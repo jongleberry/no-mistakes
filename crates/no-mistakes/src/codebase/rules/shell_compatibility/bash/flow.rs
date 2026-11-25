@@ -15,6 +15,7 @@ mod prefix;
 mod unset_fn;
 
 pub(super) use fn_summary::FnSummaries;
+const MAX_FILE_LOOP_REPLAYS: u8 = 64;
 
 pub(super) struct Flow<'a> {
     pub state: State,
@@ -37,6 +38,7 @@ pub(super) struct Flow<'a> {
     fn_dynamic_unsets: FxHashSet<&'a str>,
     fn_pending_calls: FxHashMap<&'a str, Vec<PendingCall>>,
     restart: Option<(usize, usize, usize)>,
+    loop_replays_left: u8,
 }
 
 impl<'a> Flow<'a> {

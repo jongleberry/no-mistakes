@@ -7,15 +7,14 @@ use crate::fx::{FxHashMap, FxHashSet};
 
 mod boundaries;
 mod default;
-mod finish_loop;
 mod fn_summary;
+mod loops;
 mod observe;
 mod pending_calls;
 mod prefix;
 mod unset_fn;
 
 pub(super) use fn_summary::FnSummaries;
-const MAX_FILE_LOOP_REPLAYS: u8 = 64;
 
 pub(super) struct Flow<'a> {
     pub state: State,
@@ -38,6 +37,7 @@ pub(super) struct Flow<'a> {
     fn_dynamic_unsets: FxHashSet<&'a str>,
     fn_pending_calls: FxHashMap<&'a str, Vec<PendingCall>>,
     restart: Option<(usize, usize, usize)>,
+    loop_nest_frame: Option<usize>,
     loop_replays_left: u8,
 }
 

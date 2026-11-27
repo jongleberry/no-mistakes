@@ -69,6 +69,17 @@ function expectFact(fact) {
   return "opaque";
 }
 
+function constIdentifierAlias(node, context) {
+  const defs = variableFor(node, context)?.defs;
+  const declarator = defs?.length === 1 && defs[0].type === "Variable" ? defs[0].node : null;
+  const init = unwrapExpression(declarator?.init);
+  return (
+    declarator?.parent?.kind === "const" &&
+    declarator.id?.type === "Identifier" &&
+    init?.type === "Identifier"
+  );
+}
+
 function followAlias(node, context, expectNames, seen) {
   const variable = variableFor(node, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
@@ -93,7 +104,7 @@ function expectRoot(node, context, expectNames, seen = new Set()) {
   const fact = expectFact(resolved);
   if (fact !== null && fact !== false) return fact;
   if (fact === false) return false;
-  if (!resolved) {
+  if (!resolved || constIdentifierAlias(node, context)) {
     const followed = followAlias(node, context, expectNames, seen);
     if (followed !== null) return followed;
   }

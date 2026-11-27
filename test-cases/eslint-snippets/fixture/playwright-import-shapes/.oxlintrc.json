@@ -23,6 +23,7 @@
         "e2e/assertion-branches.spec.ts",
         "e2e/assertion-members.spec.ts",
         "e2e/assertion-relative-alias.spec.ts",
+        "e2e/assertion-relative-const-alias.spec.ts",
         "src/member-require.ts",
         "src/member-require-local.ts",
         "src/member-dynamic.ts",
@@ -87,6 +88,7 @@
         "e2e/hoisted-opaque-quiet.spec.ts",
         "e2e/hoisted-opaque-write.spec.ts",
         "e2e/hoisted-default-alias.spec.ts",
+        "e2e/hoisted-named-default.spec.ts",
         "e2e/hoisted-cjs-default.spec.ts",
         "e2e/hoisted-opaque-local.spec.ts"
       ],

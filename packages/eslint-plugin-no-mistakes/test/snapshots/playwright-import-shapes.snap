@@ -364,6 +364,25 @@
       "rule": "playwright-assertion-timeout-cap"
     },
     {
+      "file": "e2e/assertion-relative-const-alias.spec.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 43,
+          "endLine": 5,
+          "file": "e2e/assertion-relative-const-alias.spec.ts",
+          "line": 5,
+          "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+          "severity": 2
+        }
+      ],
+      "name": "const alias of a relative expect keeps the cap check",
+      "options": null,
+      "rule": "playwright-assertion-timeout-cap"
+    },
+    {
       "file": "src/member-dynamic.ts",
       "findings": [
         {
@@ -723,6 +742,40 @@
         }
       ],
       "name": "it and describe beforeAll read a hoisted token",
+      "options": {
+        "tokenFactories": [
+          "makeToken"
+        ]
+      },
+      "rule": "playwright-no-hoisted-unique-token"
+    },
+    {
+      "file": "e2e/hoisted-named-default.spec.ts",
+      "findings": [
+        {
+          "column": 7,
+          "endColumn": 12,
+          "endLine": 6,
+          "file": "e2e/hoisted-named-default.spec.ts",
+          "line": 6,
+          "message": "`token` is generated once by `makeToken()` at module/describe scope, but `beforeAll` can re-run in the same worker process with module state preserved — the hoisted value is reused unchanged on re-entry and collides with itself. Move the `makeToken()` call to the first statement inside this `beforeAll` instead.",
+          "messageId": "hoisted",
+          "ruleId": "no-mistakes/playwright-no-hoisted-unique-token",
+          "severity": 2
+        },
+        {
+          "column": 7,
+          "endColumn": 12,
+          "endLine": 10,
+          "file": "e2e/hoisted-named-default.spec.ts",
+          "line": 10,
+          "message": "`token` is generated once by `makeToken()` at module/describe scope, but `beforeAll` can re-run in the same worker process with module state preserved — the hoisted value is reused unchanged on re-entry and collides with itself. Move the `makeToken()` call to the first statement inside this `beforeAll` instead.",
+          "messageId": "hoisted",
+          "ruleId": "no-mistakes/playwright-no-hoisted-unique-token",
+          "severity": 2
+        }
+      ],
+      "name": "named default import beforeAll reads a hoisted token",
       "options": {
         "tokenFactories": [
           "makeToken"
@@ -1809,6 +1862,21 @@
       "rule": "playwright-assertion-timeout-cap"
     },
     {
+      "file": "e2e/assertion-relative-const-alias.spec.ts",
+      "findings": [
+        {
+          "code": "no-mistakes(playwright-assertion-timeout-cap)",
+          "column": 1,
+          "file": "e2e/assertion-relative-const-alias.spec.ts",
+          "line": 5,
+          "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead."
+        }
+      ],
+      "name": "const alias of a relative expect keeps the cap check",
+      "options": null,
+      "rule": "playwright-assertion-timeout-cap"
+    },
+    {
       "file": "src/member-dynamic.ts",
       "findings": [
         {
@@ -2062,6 +2130,28 @@
         }
       ],
       "name": "it and describe beforeAll read a hoisted token",
+      "options": null,
+      "rule": "playwright-no-hoisted-unique-token"
+    },
+    {
+      "file": "e2e/hoisted-named-default.spec.ts",
+      "findings": [
+        {
+          "code": "no-mistakes(playwright-no-hoisted-unique-token)",
+          "column": 7,
+          "file": "e2e/hoisted-named-default.spec.ts",
+          "line": 6,
+          "message": "`token` is generated once by `makeToken()` at module/describe scope, but `beforeAll` can re-run in the same worker process with module state preserved — the hoisted value is reused unchanged on re-entry and collides with itself. Move the `makeToken()` call to the first statement inside this `beforeAll` instead."
+        },
+        {
+          "code": "no-mistakes(playwright-no-hoisted-unique-token)",
+          "column": 7,
+          "file": "e2e/hoisted-named-default.spec.ts",
+          "line": 10,
+          "message": "`token` is generated once by `makeToken()` at module/describe scope, but `beforeAll` can re-run in the same worker process with module state preserved — the hoisted value is reused unchanged on re-entry and collides with itself. Move the `makeToken()` call to the first statement inside this `beforeAll` instead."
+        }
+      ],
+      "name": "named default import beforeAll reads a hoisted token",
       "options": null,
       "rule": "playwright-no-hoisted-unique-token"
     },

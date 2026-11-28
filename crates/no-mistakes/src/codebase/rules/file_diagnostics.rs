@@ -107,6 +107,40 @@ pub fn diagnostics_with_files_and_sources(
     Ok(sorted(diagnostics))
 }
 
+pub(crate) fn collect_prepared_applications<App: Send>(
+    rule_id: &str,
+    root: &Path,
+    apps: Vec<App>,
+    sources: &SourceStore,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    defer_suppression: bool,
+    run: impl Fn(App) -> Result<AnalysisDiagnostics> + Sync,
+) -> Result<AnalysisDiagnostics> {
+    if apps.is_empty() {
+        return Ok(AnalysisDiagnostics::default());
+    }
+    use rayon::prelude::*;
+    let per_app: Result<Vec<Option<AnalysisDiagnostics>>> = apps
+        .into_par_iter()
+        .map(|app| {
+            let outcome = run(app);
+            match session {
+                Some(session) => session.capture_check_result(rule_id, outcome),
+                None => outcome.map(Some),
+            }
+        })
+        .collect();
+    let mut diagnostics = AnalysisDiagnostics::default();
+    for batch in per_app?.into_iter().flatten() {
+        diagnostics.append(batch);
+    }
+    if !defer_suppression {
+        super::suppress_rule_findings_with_sources(root, &mut diagnostics.findings, sources);
+        super::suppress_rule_findings_with_sources(root, &mut diagnostics.advisories, sources);
+    }
+    Ok(sorted(diagnostics))
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 

@@ -11,12 +11,13 @@
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
 - `no-mistakes-postgres-rules` — Rules over prepared SQL facts.
 - `no-mistakes-coverage` — LCOV.
+- `no-mistakes-metrics` — per-function complexity. `no-mistakes-rules-quality` applies metrics in quality rules.
 ## Performance Guidelines
 Follow the [core optimization rules](no-mistakes/AGENTS.md). Keep Rust Markdown inputs in [CI input folders](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants
 - Discover files once per invocation, parse TS/JS once for the requested `TsFactPlan`, and share `TsFactMap`.
 - In-memory only: use invocation-scoped fact maps, resolver/traversal caches, and dependency maps. No disk caches, daemons, databases, or cross-run state.
-- Canonical graph: project-level relationships belong in `DepGraph` as typed `EdgeKind` edges unless they are purely file-local lint rules.
+- Canonical graph: project-level relationships belong in `DepGraph` as typed `EdgeKind` edges unless purely file-local.
 - Fully parallel: per-file extraction and independent checks run through rayon or concurrent maps, with deterministic sorting before output.
 - No hardcoded domain defaults: route roots, HTTP prefixes, queue factories, and
   worker locations must be configured instead of inferred from repo conventions.

@@ -1,0 +1,237 @@
+use no_mistakes_metrics::FunctionComplexity;
+use no_mistakes_rule_kernel::baseline::{
+    BaselineEntry, BaselineFile, BaselineIndex, BASELINE_VERSION,
+};
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::complexity::{
+    evaluate, CompiledComplexityOptions, ComplexityRuleOptions, EvaluateRequest,
+    FileComplexityInput, FolderThreshold, DEFAULT_MAX_COMPLEXITY, RULE_ID,
+};
+
+fn func(file: &str, name: &str, start_line: u32, complexity: u32) -> FunctionComplexity {
+    FunctionComplexity {
+        file: file.to_string(),
+        name: name.to_string(),
+        start_line,
+        end_line: start_line + 5,
+        complexity,
+    }
+}
+
+#[test]
+fn compile_options_validates_thresholds_and_exceptions() {
+    let default_opts =
+        CompiledComplexityOptions::compile(ComplexityRuleOptions::default()).unwrap();
+    assert_eq!(default_opts.max, DEFAULT_MAX_COMPLEXITY);
+    assert_eq!(
+        default_opts.threshold_for("src/a.ts"),
+        DEFAULT_MAX_COMPLEXITY
+    );
+
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        max: Some(0),
+        ..Default::default()
+    })
+    .is_err());
+
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        thresholds: vec![FolderThreshold {
+            paths: vec![],
+            max: 10,
+        }],
+        ..Default::default()
+    })
+    .is_err());
+
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        thresholds: vec![FolderThreshold {
+            paths: vec!["src/**".to_string()],
+            max: 0,
+        }],
+        ..Default::default()
+    })
+    .is_err());
+
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        baseline_file: Some("../escape.json".to_string()),
+        ..Default::default()
+    })
+    .is_err());
+
+    let dup = BaselineEntry {
+        file: "src/a.ts".to_string(),
+        symbol: "f".to_string(),
+        max: 20,
+        reason: None,
+    };
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        exceptions: vec![dup.clone(), dup],
+        ..Default::default()
+    })
+    .is_err());
+}
+
+#[test]
+fn folder_thresholds_apply_first_match_and_fallback_to_default() {
+    let options = CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        max: Some(12),
+        thresholds: vec![
+            FolderThreshold {
+                paths: vec!["src/parsers/**".to_string()],
+                max: 25,
+            },
+            FolderThreshold {
+                paths: vec!["src/**".to_string()],
+                max: 8,
+            },
+        ],
+        ..Default::default()
+    })
+    .unwrap();
+
+    assert_eq!(options.threshold_for("src/parsers/lex.rs"), 25);
+    assert_eq!(options.threshold_for("src/api/handler.ts"), 8);
+    assert_eq!(options.threshold_for("scripts/tool.ts"), 12);
+}
+
+#[test]
+fn evaluate_enforces_thresholds_baselines_and_stale_ratchets() {
+    let options = CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        max: Some(10),
+        ..Default::default()
+    })
+    .unwrap();
+    let baseline_file = BaselineFile {
+        version: BASELINE_VERSION,
+        entries: vec![
+            BaselineEntry {
+                file: "src/legacy.ts".to_string(),
+                symbol: "grandfatheredOk".to_string(),
+                max: 16,
+                reason: None,
+            },
+            BaselineEntry {
+                file: "src/legacy.ts".to_string(),
+                symbol: "grandfatheredRegressed".to_string(),
+                max: 14,
+                reason: None,
+            },
+            BaselineEntry {
+                file: "src/legacy.ts".to_string(),
+                symbol: "nowSimple".to_string(),
+                max: 15,
+                reason: None,
+            },
+            BaselineEntry {
+                file: "src/legacy.ts".to_string(),
+                symbol: "deletedFn".to_string(),
+                max: 18,
+                reason: None,
+            },
+        ],
+    };
+    let baseline = BaselineIndex::build(RULE_ID, Some(&baseline_file), &[]).unwrap();
+    let inputs = vec![FileComplexityInput {
+        file: "src/legacy.ts".to_string(),
+        functions: vec![
+            func("src/legacy.ts", "grandfatheredOk", 1, 16),
+            func("src/legacy.ts", "grandfatheredRegressed", 10, 15),
+            func("src/legacy.ts", "nowSimple", 20, 4),
+            func("src/legacy.ts", "newComplex", 30, 12),
+        ],
+        unanalyzable: None,
+    }];
+
+    let diag = evaluate(EvaluateRequest {
+        files: &inputs,
+        options: &options,
+        baseline: &baseline,
+        baseline_file: Some("baseline.json"),
+        unanalyzable_policy: Unanalyzable::Report,
+        custom_message: None,
+        in_scope: &|_| true,
+    });
+    assert!(diag.advisories.is_empty());
+    assert_eq!(diag.findings.len(), 4);
+    assert!(diag.findings.iter().any(|f| f.file == "src/legacy.ts"
+        && f.line == 10
+        && f.target.as_deref() == Some("grandfatheredRegressed")));
+    assert!(diag.findings.iter().any(|f| f.file == "src/legacy.ts"
+        && f.line == 30
+        && f.target.as_deref() == Some("newComplex")));
+    assert_eq!(
+        diag.findings
+            .iter()
+            .filter(|f| f.file == "baseline.json" && f.target.as_deref() == Some("stale-baseline"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file() {
+    let options = CompiledComplexityOptions::compile(ComplexityRuleOptions::default()).unwrap();
+    let baseline = BaselineIndex::build(
+        RULE_ID,
+        None,
+        &[BaselineEntry {
+            file: "src/broken.rs".to_string(),
+            symbol: "keptWhileBroken".to_string(),
+            max: 20,
+            reason: None,
+        }],
+    )
+    .unwrap();
+    let broken = RuleFinding {
+        rule: RULE_ID.to_string(),
+        file: "src/broken.rs".to_string(),
+        line: 1,
+        message: "cannot verify complexity: parse error".to_string(),
+        import: None,
+        target: Some("unanalyzable".to_string()),
+        causes: Vec::new(),
+    };
+    let inputs = vec![FileComplexityInput {
+        file: "src/broken.rs".to_string(),
+        functions: Vec::new(),
+        unanalyzable: Some(broken),
+    }];
+
+    let report = evaluate(EvaluateRequest {
+        files: &inputs,
+        options: &options,
+        baseline: &baseline,
+        baseline_file: None,
+        unanalyzable_policy: Unanalyzable::Report,
+        custom_message: None,
+        in_scope: &|_| true,
+    });
+    assert_eq!(report.findings.len(), 1);
+    assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
+
+    let advise = evaluate(EvaluateRequest {
+        files: &inputs,
+        options: &options,
+        baseline: &baseline,
+        baseline_file: None,
+        unanalyzable_policy: Unanalyzable::Advise,
+        custom_message: Some("custom error"),
+        in_scope: &|_| true,
+    });
+    assert!(advise.findings.is_empty());
+    assert_eq!(advise.advisories.len(), 1);
+    assert_eq!(advise.advisories[0].message, "custom error");
+
+    let ignore = evaluate(EvaluateRequest {
+        files: &inputs,
+        options: &options,
+        baseline: &baseline,
+        baseline_file: None,
+        unanalyzable_policy: Unanalyzable::Ignore,
+        custom_message: None,
+        in_scope: &|_| true,
+    });
+    assert!(ignore.findings.is_empty());
+    assert!(ignore.advisories.is_empty());
+}

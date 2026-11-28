@@ -33,6 +33,12 @@ impl CheckFactPlan {
             Arc::make_mut(&mut self.csp_allowed_origins_paths)
                 .extend(other.csp_allowed_origins_paths.iter().cloned());
         }
+        if !other.complexity_paths.is_empty() {
+            let paths = Arc::make_mut(&mut self.complexity_paths);
+            for (path, demand) in other.complexity_paths.iter() {
+                paths.entry(path.clone()).or_default().include(*demand);
+            }
+        }
         if !other.lint_suppression_paths.is_empty() {
             Arc::make_mut(&mut self.lint_suppression_paths)
                 .extend(other.lint_suppression_paths.iter().cloned());

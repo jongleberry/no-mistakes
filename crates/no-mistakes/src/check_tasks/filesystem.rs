@@ -51,6 +51,7 @@ pub fn run_filesystem_rules_check_with_facts(
         duration,
     })
 }
+mod complexity;
 mod csp_allowed_origins;
 mod download_integrity;
 mod finite_sets;

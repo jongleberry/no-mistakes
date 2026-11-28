@@ -6,7 +6,6 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -105,36 +104,15 @@ pub fn diagnostics_prepared(
 ) -> Result<AnalysisDiagnostics> {
     let normalized_root = normalize_path(root);
     let apps = applications(&normalized_root, config, files)?;
-    if apps.is_empty() {
-        return Ok(AnalysisDiagnostics::default());
-    }
-    let per_app: Result<Vec<Option<AnalysisDiagnostics>>> = apps
-        .into_par_iter()
-        .map(|app| {
-            let outcome = check_application(&normalized_root, app, facts, sources);
-            match session {
-                Some(session) => session.capture_check_result(RULE_ID, outcome),
-                None => outcome.map(Some),
-            }
-        })
-        .collect();
-    let mut diagnostics = AnalysisDiagnostics::default();
-    for batch in per_app?.into_iter().flatten() {
-        diagnostics.append(batch);
-    }
-    if !defer_suppression {
-        super::suppress_rule_findings_with_sources(
-            &normalized_root,
-            &mut diagnostics.findings,
-            sources,
-        );
-        super::suppress_rule_findings_with_sources(
-            &normalized_root,
-            &mut diagnostics.advisories,
-            sources,
-        );
-    }
-    Ok(super::file_diagnostics::sorted(diagnostics))
+    super::file_diagnostics::collect_prepared_applications(
+        RULE_ID,
+        &normalized_root,
+        apps,
+        sources,
+        session,
+        defer_suppression,
+        |app| check_application(&normalized_root, app, facts, sources),
+    )
 }
 
 fn check_application(

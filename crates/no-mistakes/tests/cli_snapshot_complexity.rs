@@ -1,0 +1,75 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn complexity_json_matches_snapshot() {
+    let mixed = rules_path("complexity", "fixture", "mixed");
+    let baseline = rules_path("complexity", "fixture", "baseline");
+    let unanalyzable = rules_path("complexity", "fixture", "unanalyzable");
+    assert_saved_fixture(
+        "complexity",
+        &[
+            ("mixed", mixed.clone(), mixed.join(".no-mistakes.yml")),
+            ("default-off", mixed.clone(), mixed.join("default-off.yml")),
+            (
+                "optional-chaining-off",
+                mixed.clone(),
+                mixed.join("optional-chaining-off.yml"),
+            ),
+            (
+                "optional-chaining-on",
+                mixed.clone(),
+                mixed.join("optional-chaining-on.yml"),
+            ),
+            (
+                "baseline",
+                baseline.clone(),
+                baseline.join(".no-mistakes.yml"),
+            ),
+            (
+                "invalid-baseline",
+                baseline.clone(),
+                baseline.join("invalid-baseline.yml"),
+            ),
+            (
+                "unanalyzable-report",
+                unanalyzable.clone(),
+                unanalyzable.join("report.yml"),
+            ),
+            (
+                "unanalyzable-advise",
+                unanalyzable.clone(),
+                unanalyzable.join("advise.yml"),
+            ),
+            (
+                "unanalyzable-ignore",
+                unanalyzable.clone(),
+                unanalyzable.join("ignore.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn complexity_invalid_options_fail_early_with_exit_2() {
+    let root = rules_path("complexity", "fixture", "errors");
+    for (config, expected) in [
+        ("unknown-option.yml", "bogusOption"),
+        ("zero-max.yml", "options.max"),
+        ("empty-threshold-paths.yml", "options.thresholds[0]"),
+        ("escaping-baseline.yml", "options.baselineFile"),
+        ("duplicate-exception.yml", "duplicate entry"),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "--jobs", "1", "check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{config}: {stderr}");
+        assert!(output.stdout.is_empty(), "{config}: {stderr}");
+        assert!(stderr.contains(expected), "{config}: {stderr}");
+    }
+}

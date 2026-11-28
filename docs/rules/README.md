@@ -37,7 +37,7 @@ behavior.
 
 | If you need to… | Start with |
 | --- | --- |
-| Keep agent context concise and code easy to analyze | [`agents-md-max-size`](agents-md-max-size.md), [`no-empty-or-comments-only-files`](no-empty-or-comments-only-files.md), [`unconstructed-error-class`](unconstructed-error-class.md), [`unique-exports`](unique-exports.md) |
+| Keep agent context concise and code easy to analyze | [`agents-md-max-size`](agents-md-max-size.md), [`complexity`](complexity.md), [`no-empty-or-comments-only-files`](no-empty-or-comments-only-files.md), [`unconstructed-error-class`](unconstructed-error-class.md), [`unique-exports`](unique-exports.md) |
 | Check declared HTTP and queue payload compatibility | [`declared-payload-compatibility`](declared-payload-compatibility.md) |
 | Trace literal route references and HTTP calls in the dependency graph | [`route-consistency`](route-consistency.md), [`http-route-static-paths`](http-route-static-paths.md), [`http-call-static-paths`](http-call-static-paths.md) |
 | Keep fetch calls out of React component trees | [`assert-no-fetch`](assert-no-fetch.md) |
@@ -66,6 +66,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`ast-grep-ignore-freshness`](ast-grep-ignore-freshness.md)                   | Report ast-grep ignore entries that match no tracked path.                      |
 | [`banned-paths`](banned-paths.md)                                             | Ban tracked files matching configured path globs.                               |
 | [`banned-renamed-files`](banned-renamed-files.md)                             | Ban legacy filenames that should be renamed.                                    |
+| [`complexity`](complexity.md)                                                 | Enforce per-function cyclomatic complexity limits with per-folder thresholds and baseline ratchets. |
 | [`config-path-references`](config-path-references.md)                         | Validate path strings in structured config files, including well-known presets. |
 | [`csharp-max-lines-per-file`](csharp-max-lines-per-file.md)                   | Cap C# source/test file length by physical lines.                               |
 | [`csharp-no-async-void-delegate`](csharp-no-async-void-delegate.md)           | Ban async lambdas passed to void Action APIs such as Command.                   |

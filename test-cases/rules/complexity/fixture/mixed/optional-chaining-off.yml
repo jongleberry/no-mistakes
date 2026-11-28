@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include:
+      - src/optional.ts
+    options:
+      max: 2
+      countOptionalChaining: false

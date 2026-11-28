@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      max: 0

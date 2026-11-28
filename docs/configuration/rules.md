@@ -95,6 +95,13 @@ project-relative components alongside export-kind selections. Use a top-level
 `include` to restrict the entire Storybook application; see
 [`require-storybook-stories`](../rules/require-storybook-stories.md#options-and-defaults).
 
+[`complexity`](../rules/complexity.md#options) caps per-function McCabe
+cyclomatic complexity for TS/JS (from the shared `oxc` parse) and Rust (`syn`).
+Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
+(`paths` and `max`), optional `options.baselineFile` and inline
+`options.exceptions` ratchets, and `options.countOptionalChaining` (default
+`false`).
+
 [`no-single-enqueue-in-loop`](../rules/no-single-enqueue-in-loop.md#options-and-defaults)
 names the single and bulk enqueue APIs by import specifier and export name.
 A relative specifier, a package name, and a tsconfig `paths` alias match when

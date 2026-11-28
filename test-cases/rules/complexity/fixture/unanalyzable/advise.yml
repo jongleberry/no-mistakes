@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include:
+      - "src/**/*.{ts,rs}"
+    options:
+      max: 3
+      unanalyzable: advise

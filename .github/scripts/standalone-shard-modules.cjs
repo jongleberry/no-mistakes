@@ -307,6 +307,11 @@ function libraryShardCoverage(root, options = {}) {
           entries: [join(root, "crates/no-mistakes-invocation/src/lib.rs")],
         },
         {
+          crateName: "no-mistakes-metrics",
+          srcDir: join(root, "crates/no-mistakes-metrics/src"),
+          entries: [join(root, "crates/no-mistakes-metrics/src/lib.rs")],
+        },
+        {
           crateName: "no-mistakes-postgres-sql",
           srcDir: join(root, "crates/no-mistakes-postgres-sql/src"),
           entries: [join(root, "crates/no-mistakes-postgres-sql/src/lib.rs")],
@@ -315,6 +320,11 @@ function libraryShardCoverage(root, options = {}) {
           crateName: "no-mistakes-rule-kernel",
           srcDir: join(root, "crates/no-mistakes-rule-kernel/src"),
           entries: [join(root, "crates/no-mistakes-rule-kernel/src/lib.rs")],
+        },
+        {
+          crateName: "no-mistakes-rules-quality",
+          srcDir: join(root, "crates/no-mistakes-rules-quality/src"),
+          entries: [join(root, "crates/no-mistakes-rules-quality/src/lib.rs")],
         },
         {
           crateName: "no-mistakes-ts-facts",

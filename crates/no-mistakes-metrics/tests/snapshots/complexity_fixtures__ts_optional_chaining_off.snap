@@ -1,0 +1,20 @@
+---
+source: crates/no-mistakes-metrics/tests/complexity_fixtures.rs
+expression: "serde_json::to_string_pretty(&off).unwrap()"
+---
+[
+  {
+    "file": "ts_optional_chaining.ts",
+    "name": "readNested",
+    "startLine": 9,
+    "endLine": 11,
+    "complexity": 2
+  },
+  {
+    "file": "ts_optional_chaining.ts",
+    "name": "callOptional",
+    "startLine": 13,
+    "endLine": 15,
+    "complexity": 1
+  }
+]

@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      thresholds:
+        - paths: []
+          max: 5

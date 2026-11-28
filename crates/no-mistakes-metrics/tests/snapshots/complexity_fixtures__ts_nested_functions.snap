@@ -1,0 +1,69 @@
+---
+source: crates/no-mistakes-metrics/tests/complexity_fixtures.rs
+expression: "serde_json::to_string_pretty(&functions).unwrap()"
+---
+[
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "outerWithCallbacks",
+    "startLine": 1,
+    "endLine": 9,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "helper",
+    "startLine": 2,
+    "endLine": 4,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "arrow@6",
+    "startLine": 6,
+    "endLine": 6,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "assignedArrow",
+    "startLine": 11,
+    "endLine": 11,
+    "complexity": 3
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "run",
+    "startLine": 14,
+    "endLine": 16,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "alt",
+    "startLine": 17,
+    "endLine": 17,
+    "complexity": 3
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "Service::handle",
+    "startLine": 21,
+    "endLine": 26,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "Service::field",
+    "startLine": 28,
+    "endLine": 28,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "overloaded",
+    "startLine": 33,
+    "endLine": 35,
+    "complexity": 2
+  }
+]

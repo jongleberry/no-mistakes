@@ -28,7 +28,9 @@ test-instrumentation = [
 ]
 
 [dependencies]
+no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel.workspace = true
+no-mistakes-rules-quality.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-postgres-engine.workspace = true

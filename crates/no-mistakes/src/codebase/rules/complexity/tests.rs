@@ -1,0 +1,141 @@
+use super::{
+    check_with_files, collect_report, diagnostics_prepared, required_files, ComplexityDemand,
+    RULE_ID,
+};
+use crate::codebase::check_facts::{
+    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
+};
+use crate::config::v2::NoMistakesConfig;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+fn metrics_fixture_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/metrics/complexity")
+        .canonicalize()
+        .expect("canonicalize metrics fixture dir")
+}
+
+#[test]
+fn complexity_shares_single_oxc_parse_with_other_ts_rules() {
+    let root = metrics_fixture_dir();
+    let ts_file = root.join("ts_decision_points.ts");
+    let files = vec![ts_file.clone()];
+    let sources = super::super::source_store_for_files(&files);
+
+    let mut plan = CheckFactPlan {
+        imports: true,
+        symbols: true,
+        ..Default::default()
+    };
+    let mut demand = BTreeMap::new();
+    demand.insert(ts_file.clone(), ComplexityDemand::for_optional_chaining(false));
+    plan.complexity_paths = Arc::new(demand);
+
+    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        files.clone(),
+        Vec::new(),
+        plan,
+        None,
+        Arc::clone(&sources),
+    );
+
+    assert_eq!(
+        facts.stats.files_parsed, 1,
+        "TS file must be parsed exactly once even when imports, symbols, and complexity are all demanded"
+    );
+    let report = collect_report(&root, &files, false, Some(&facts), &sources).unwrap();
+    assert_eq!(report.files_analyzed, 1);
+    assert!(report.unanalyzable.is_empty());
+    assert!(report
+        .functions
+        .iter()
+        .any(|f| f.name == "allLoops" && f.complexity == 6));
+}
+
+#[test]
+fn complexity_evaluates_both_ts_and_rust_from_saved_fixtures() {
+    let root = metrics_fixture_dir();
+    let files = vec![
+        root.join("ts_decision_points.ts"),
+        root.join("rust_decision_points.rs"),
+    ];
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      max: 4
+"#,
+    )
+    .unwrap();
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    let names: Vec<(&str, Option<&str>)> = findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.target.as_deref()))
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ("rust_decision_points.rs", Some("loops")),
+            ("rust_decision_points.rs", Some("match_arms_and_guards")),
+            ("ts_decision_points.ts", Some("ternaryAndLogical")),
+            ("ts_decision_points.ts", Some("allLoops")),
+        ]
+    );
+}
+
+#[test]
+fn required_files_merges_optional_chaining_demands_for_same_ts_file() {
+    let root = metrics_fixture_dir();
+    let ts_file = root.join("ts_optional_chaining.ts");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      max: 10
+      countOptionalChaining: false
+  - rule: complexity
+    scope: repository
+    options:
+      max: 10
+      countOptionalChaining: true
+"#,
+    )
+    .unwrap();
+    let required = required_files(&root, &config, std::slice::from_ref(&ts_file)).unwrap();
+    assert_eq!(
+        required.get(&ts_file),
+        Some(&ComplexityDemand {
+            standard: true,
+            optional_chaining: true,
+        })
+    );
+}
+
+#[test]
+fn diagnostics_prepared_reports_rust_parse_failure_as_unanalyzable() {
+    let root = metrics_fixture_dir();
+    let files = vec![root.join("rust_malformed.rs")];
+    let sources = super::super::source_store_for_files(&files);
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      unanalyzable: advise
+"#,
+    )
+    .unwrap();
+    let diag = diagnostics_prepared(&root, &config, &files, None, &sources, None, false).unwrap();
+    assert!(diag.findings.is_empty());
+    assert_eq!(diag.advisories.len(), 1);
+    assert_eq!(diag.advisories[0].rule, RULE_ID);
+    assert_eq!(diag.advisories[0].target.as_deref(), Some("unanalyzable"));
+}

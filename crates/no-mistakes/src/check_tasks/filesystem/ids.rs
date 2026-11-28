@@ -30,6 +30,7 @@ pub(in super::super) const FILESYSTEM_RULE_IDS: &[&str] = &[
     rules::github_actions_download_integrity::RULE_ID,
     rules::VERSION_PIN_CONSISTENCY,
     rules::BANNED_RENAMED_FILES,
+    rules::COMPLEXITY,
     rules::CONFIG_PATH_REFERENCES,
     rules::CSHARP_MAX_LINES_PER_FILE,
     rules::CSHARP_NO_ASYNC_VOID_DELEGATE,

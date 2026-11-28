@@ -21,6 +21,7 @@ const planningFixturePath = join(
 
 const RUST_NAPI_BINDING_FILES = [
   "crates/no-mistakes-napi/src/lib.rs",
+  "crates/no-mistakes-napi/src/complexity.rs",
   "crates/no-mistakes-napi/src/diagnostics.rs",
   "crates/no-mistakes-napi/src/postgres_source.rs",
   "crates/no-mistakes-napi/src/postgres_bindings.rs",
@@ -64,6 +65,7 @@ function declarationExportNames() {
   const declarations = [
     "index.d.ts",
     "index-ci-infra.d.ts",
+    "index-complexity.d.ts",
     "index-postgres-lock-inventory.d.ts",
     "index-queues.d.ts",
     "invocation-types.d.ts",

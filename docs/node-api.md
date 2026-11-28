@@ -3,6 +3,16 @@
 The `no-mistakes` npm package exposes async functions backed by the same Rust
 analysis as the CLI. Use it for repeated structured queries without subprocess overhead.
 
+The opt-in [`complexity`](rules/complexity.md) rule runs through async `check()`
+and `analyzeProject()` check reports, sharing the CLI's single-parse TS/JS
+walk, Rust `syn` walk, per-folder `thresholds`, `baselineFile`/`exceptions`
+ratchet, and `countOptionalChaining` toggle. Call async `complexity(options)`
+(`complexityJson`) to retrieve raw per-function `ComplexityReport` metrics
+directly; `ComplexityRuleOptions`, `ComplexityFolderThreshold`,
+`ComplexityBaselineEntry`, `ComplexityBaseline`, `ComplexityOptions`,
+`ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
+exported from `no-mistakes`.
+
 The opt-in [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
 rule uses the same YAML configuration and report fields in CLI `check`,
 Node `check()`, and `analyzeProject()` check reports.
@@ -643,6 +653,7 @@ See the [migration guide](migrations/deprecated-surfaces.md).
 | `ciImpact` | `ciImpact(options)` |
 | `ciTopology` | `ciTopology(options)` |
 | `ciTopologyImpact` | `ciTopologyImpact(options)` |
+| `complexity` | `complexity(options)` returns a `ComplexityReport` with per-function TS/JS and Rust cyclomatic complexity (`FunctionComplexity[]`) and `unanalyzable` files. |
 | `dataPw` | `dataPw(options)` |
 | `deadExports` | `deadExports(options)` |
 | `dependencies` | `dependencies(options)` |

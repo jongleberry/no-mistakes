@@ -472,6 +472,28 @@ test("declared config exports its unused allow-entry policy", () => {
   );
 });
 
+test("complexity exports its rule options and programmatic report types", () => {
+  const types = readFileSync(join(packageRoot, "complexity-types.d.ts"), "utf8");
+  assert.match(types, /export interface ComplexityRuleOptions/);
+  assert.match(types, /export interface ComplexityFolderThreshold/);
+  assert.match(types, /export interface ComplexityBaselineEntry/);
+  assert.match(types, /export interface ComplexityBaseline/);
+  assert.match(types, /export interface FunctionComplexity/);
+  assert.match(types, /export interface ComplexityOptions/);
+  assert.match(types, /export interface ComplexityReport/);
+  assert.match(types, /export interface ComplexityUnanalyzableFile/);
+  assert.ok(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
+      'export type * from "./complexity-types";',
+    ),
+  );
+  assert.ok(
+    readFileSync(join(packageRoot, "index.d.ts"), "utf8").includes(
+      'export * from "./index-complexity";',
+    ),
+  );
+});
+
 test("CSP allowed origins exports its configuration type", () => {
   const types = readFileSync(join(packageRoot, "csp-allowed-origins-types.d.ts"), "utf8");
   assert.match(types, /export interface CspAllowedOriginsOptions/);

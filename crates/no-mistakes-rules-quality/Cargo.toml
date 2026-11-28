@@ -1,0 +1,17 @@
+[package]
+name = "no-mistakes-rules-quality"
+description = "Code quality rules (complexity and future metric rules) for no-mistakes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = "1"
+no-mistakes-metrics.workspace = true
+no-mistakes-rule-kernel.workspace = true
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true

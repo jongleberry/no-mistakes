@@ -9,6 +9,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::banned_renamed_files::matching::compile_basenames(&rule.strict_rule_options()?)
             .map(drop)
     }),
+    (rules::complexity::RULE_ID, |rule, _| {
+        rules::complexity::validate_options(rule.strict_rule_options()?).map(drop)
+    }),
     (rules::config_path_references::RULE_ID, |rule, _| {
         rule.strict_rule_options::<rules::config_path_references::Options>()?
             .validate()

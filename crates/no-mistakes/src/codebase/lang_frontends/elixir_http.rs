@@ -21,10 +21,23 @@ pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
     let mut prefixes: Vec<(usize, Option<String>)> = Vec::new();
     let mut routes = Vec::new();
     let mut opaque_rest = false;
+    let mut pending_resources: Option<resources::PendingResources> = None;
     for line in source.lines() {
         let indent = line.len() - line.trim_start().len();
         let trimmed = line.trim();
         if opaque_rest || trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if let Some(pending) = pending_resources {
+            let code = resources::code_without_comment(trimmed);
+            match resources::advance_multiline(pending, code) {
+                resources::PendingStep::Continue(next) => pending_resources = Some(next),
+                resources::PendingStep::OpenedBlock(open_indent) => {
+                    pending_resources = None;
+                    prefixes.push((open_indent, None));
+                }
+                resources::PendingStep::ClosedWithoutBlock => pending_resources = None,
+            }
             continue;
         }
         if is_end_line(trimmed) {
@@ -33,6 +46,7 @@ pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
             }
             continue;
         }
+        let code = resources::code_without_comment(trimmed);
         let scope = parse_scope(trimmed);
         let verb = scope.is_none().then(|| parse_verb(trimmed)).flatten();
         let resource_actions =
@@ -42,12 +56,23 @@ pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
         let resources_block = scope.is_none()
             && verb.is_none()
             && resource_actions.is_none()
-            && is_resources_block_open(trimmed);
-        if (scope.is_some() || verb.is_some() || resource_actions.is_some() || resources_block)
-
+            && resources::is_block_open(trimmed, code);
+        let multiline_resources =
+            (scope.is_none() && verb.is_none() && resource_actions.is_none() && !resources_block)
+                .then(|| resources::start_multiline(trimmed, code, indent))
+                .flatten();
+        if (scope.is_some()
+            || verb.is_some()
+            || resource_actions.is_some()
+            || resources_block
+            || multiline_resources.is_some())
             && prefixes.last().is_some_and(|(open, _)| indent <= *open)
         {
             opaque_rest = true;
+            continue;
+        }
+        if let Some(pending) = multiline_resources {
+            pending_resources = Some(pending);
             continue;
         }
         if resources_block {
@@ -109,13 +134,6 @@ fn is_end_line(trimmed: &str) -> bool {
             .is_some_and(|ch| !ch.is_ascii_alphanumeric() && ch != '_')
 }
 
-fn is_resources_block_open(trimmed: &str) -> bool {
-    if !(trimmed.starts_with("resources ") || trimmed.starts_with("resources(")) {
-        return false;
-    }
-    code_without_comment(trimmed).split_whitespace().last() == Some("do")
-}
-
 fn parse_scope(trimmed: &str) -> Option<(Option<String>, bool)> {
     if !(trimmed.starts_with("scope ") || trimmed.starts_with("scope(")) {
         return None;
@@ -128,36 +146,16 @@ fn parse_scope(trimmed: &str) -> Option<(Option<String>, bool)> {
 }
 
 fn is_inline_scope(trimmed: &str) -> bool {
-    let code = code_without_comment(trimmed);
+    let code = resources::code_without_comment(trimmed);
     code.contains(", do:")
         || (code.split_whitespace().last() == Some("end")
             && code.split_whitespace().any(|word| word == "do"))
 }
 
 fn inline_scope_verb(trimmed: &str) -> Option<&str> {
-    let code = code_without_comment(trimmed);
+    let code = resources::code_without_comment(trimmed);
     let after = code.split_once(" do ")?.1.trim();
     Some(after.strip_suffix("end")?.trim())
-}
-
-fn code_without_comment(trimmed: &str) -> &str {
-    let mut in_string = false;
-    let mut quote = '\0';
-    for (i, ch) in trimmed.char_indices() {
-        if in_string {
-            if ch == quote {
-                in_string = false;
-            }
-            continue;
-        }
-        if ch == '"' || ch == '\'' {
-            in_string = true;
-            quote = ch;
-        } else if ch == '#' {
-            return trimmed[..i].trim_end();
-        }
-    }
-    trimmed
 }
 
 fn parse_verb(trimmed: &str) -> Option<(String, String)> {

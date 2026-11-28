@@ -96,7 +96,9 @@ fn phoenix_fixture_lists_literal_routes() {
 
 #[test]
 fn phoenix_nested_resources_do_block_emits_no_parentless_routes() {
-    let report = analyze_project(&lang_fixture("phoenix-nested-resources"), None, &[]).unwrap();
+    let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/phoenix-nested-resources");
+    let report = analyze_project(&fixture, None, &[]).unwrap();
     let paths: Vec<&str> = report
         .routes
         .iter()
@@ -104,11 +106,7 @@ fn phoenix_nested_resources_do_block_emits_no_parentless_routes() {
         .collect();
     assert_eq!(
         paths,
-        vec!["/api/after-nested", "/after-inline", "/health"]
-            .into_iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>(),
+        vec!["/after-inline", "/api/after-nested", "/health"],
         "nested resources do-block must not emit parent-less child routes: {paths:?}"
     );
 }

@@ -18,5 +18,11 @@ defmodule MyAppWeb.Router do
   end
 
   resources "/inline", InlineController, do: get("/hidden", InlineController, :hidden)
+  resources(
+    "/projects",
+    ProjectController
+  ) do
+    resources "/tasks", TaskController
+  end
   get "/after-inline", InlineController, :index
 end

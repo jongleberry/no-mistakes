@@ -46,3 +46,30 @@ fn unclosed_resources_do_block_silences_remaining_routes() {
     );
     assert!(routes.is_empty(), "{routes:?}");
 }
+
+#[test]
+fn multiline_resources_call_with_do_block_emits_nothing_and_pops_on_end() {
+    let routes = extract_http_routes(
+        r#"
+    resources(
+      "/users",
+      UserController
+    ) do
+      resources "/posts", PostController
+    end
+    resources "/orgs",
+      OrgController do
+      resources "/teams", TeamController
+    end
+    resources(
+      "/bare(\"quoted\")",
+      BareController
+    )
+    get "/visible", UserController, :index
+"#,
+    );
+    assert_eq!(
+        routes,
+        vec![("/visible".into(), "UserController.index".into())]
+    );
+}

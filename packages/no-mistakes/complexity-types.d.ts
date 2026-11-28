@@ -1,4 +1,4 @@
-import type { Unanalyzable } from "./invocation-types";
+import type { Unanalyzable } from "./traversal-types";
 
 /** Folder-scoped cyclomatic complexity cap (first matching glob wins). */
 export interface ComplexityFolderThreshold {
@@ -59,7 +59,7 @@ export interface ComplexityUnanalyzableFile {
 
 /** Options for the asynchronous `complexity()` programmatic API. */
 export interface ComplexityOptions {
-  /** Repository root directory (defaults to `process.cwd()`). */
+  /** Project root. Defaults to the current working directory. */
   root?: string;
   /** Explicit files to analyze; when omitted, discovers repository files. */
   files?: string[];

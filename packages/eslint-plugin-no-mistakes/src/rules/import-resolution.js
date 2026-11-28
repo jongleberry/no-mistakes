@@ -72,13 +72,20 @@ function importBindingFact(def) {
       module: moduleName,
       kind: node.type === "ImportDefaultSpecifier" ? "default" : "namespace",
       imported: null,
+      ...(node.type === "ImportDefaultSpecifier" ? { local: node.local?.name ?? null } : {}),
       typeOnly,
     };
   if (node?.type === "ImportSpecifier") {
     const imported = importedSpecifierName(node);
     if (!imported) return { unresolved: true };
     if (imported === "default")
-      return { module: moduleName, kind: "default", imported: null, typeOnly };
+      return {
+        module: moduleName,
+        kind: "default",
+        imported: null,
+        local: node.local?.name ?? null,
+        typeOnly,
+      };
     return { module: moduleName, kind: "named", imported, typeOnly };
   }
   return { unresolved: true };
@@ -147,7 +154,7 @@ function importFact(node, context, seen = new Set(), memo = new Map()) {
   const required = requireModule(current, context);
   if (required === null) return { unresolved: true };
   if (typeof required === "string")
-    return { module: required, kind: "namespace", imported: null, typeOnly: false };
+    return { module: required, kind: "namespace", imported: null, commonjs: true, typeOnly: false };
   const member = requiredMember(current, context, seen, memo);
   if (member) return member.unresolved ? { unresolved: true } : member;
   if (current.type !== "Identifier") return null;

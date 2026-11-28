@@ -29,7 +29,7 @@ function literalString(node) {
 }
 
 function patternExport(pattern, name) {
-  for (const property of pattern.properties) {
+  for (const property of pattern?.properties ?? []) {
     if (property.type !== "Property") continue;
     let value = property.value;
     while (value?.type === "AssignmentPattern") value = value.left;

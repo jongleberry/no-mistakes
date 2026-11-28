@@ -46,7 +46,14 @@ function namespaceMember(base, imported) {
   if (base.kind !== "namespace" && base.kind !== "default") return null;
   if (imported === "default") {
     const name = base.name ? `${base.name}.default` : "default";
-    return { ...base, kind: "default", imported: null, name };
+    const { local: _local, commonjs: _commonjs, ...rest } = base;
+    return {
+      ...rest,
+      kind: "default",
+      imported: null,
+      name,
+      ...(base.name ? { nested: true } : {}),
+    };
   }
   return { module: base.module, kind: "named", imported, typeOnly: false };
 }
@@ -57,11 +64,14 @@ function factAtPath(source, names, namespaceMember) {
     if (!fact || fact.unresolved) return { unresolved: true };
     const member = namespaceMember(fact, name);
     if (member) {
-      fact = fact.name && !member.name ? { ...member, name: `${fact.name}.${name}` } : member;
+      fact =
+        fact.name && !member.name
+          ? { ...member, name: `${fact.name}.${name}`, nested: true }
+          : member;
       continue;
     }
     if (fact.kind !== "named" || !(fact.name || fact.imported)) return null;
-    fact = { ...fact, name: `${fact.name || fact.imported}.${name}`, imported: name };
+    fact = { ...fact, name: `${fact.name || fact.imported}.${name}`, imported: name, nested: true };
   }
   return fact;
 }

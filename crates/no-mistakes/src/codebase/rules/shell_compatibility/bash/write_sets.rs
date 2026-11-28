@@ -78,6 +78,7 @@ impl WriteSets {
             }
             let mut state = State::collect_writes();
             state.derived_from = std::mem::take(&mut cases.derived);
+            state.nocasematch = cases.nocasematch;
             remember_command(
                 &command.words,
                 command.scope > 0,
@@ -90,6 +91,7 @@ impl WriteSets {
                 cases.invalidate(var);
             }
             cases.derived = std::mem::take(&mut state.derived_from);
+            cases.nocasematch = state.nocasematch;
             let mut cmd = state.into_writes();
             for name in summary.call_touches(index) {
                 cases.invalidate(name);
@@ -123,7 +125,7 @@ impl WriteSets {
                 let mut state = State::collect_writes();
                 super::condition::vars::collect_arithmetic_writes(&command.words, |name| {
                     state.touch(name);
-                    cases.invalidate(name);
+                    cases.invalidate_pattern_var(name);
                 });
                 let cmd = state.into_writes();
                 let dynamic =

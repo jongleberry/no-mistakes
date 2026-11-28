@@ -30,6 +30,7 @@ pub(super) enum UnanalyzableReason {
     LoopWidening,
     DynamicUnset,
     MapfileCallback,
+    ArithmeticWrite,
 }
 
 #[derive(Clone, Default)]
@@ -130,6 +131,17 @@ impl State {
         self.touch(name);
         if let Some(empties) = &mut self.empties {
             empties.insert(name.to_owned());
+        }
+    }
+
+    pub fn mark_arith_write(&mut self, name: &str) {
+        self.touch(name);
+        if self.arrays.get(name).is_some_and(|s| !s.is_nonempty()) {
+            self.arrays.remove(name);
+            self.guarded_maybe.remove(name);
+            self.conditional.remove(name);
+            self.unanalyzable
+                .insert(name.to_owned(), UnanalyzableReason::ArithmeticWrite);
         }
     }
 

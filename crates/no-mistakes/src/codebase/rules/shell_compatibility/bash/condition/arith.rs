@@ -44,30 +44,31 @@ pub(super) fn scan_subscript_writes(
     }
 }
 
+fn closing_bracket(bytes: &[u8], open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, &b) in bytes.iter().enumerate().skip(open) {
+        if b == b'[' {
+            depth += 1;
+        } else if b == b']' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i);
+            }
+        }
+    }
+    None
+}
+
 fn assignment_subscript(raw: &str) -> Option<&str> {
     let open = raw.find('[')?;
     if !identifier(&raw[..open]) {
         return None;
     }
-    let bytes = raw.as_bytes();
-    let (mut i, mut depth) = (open, 0usize);
-    while i < bytes.len() {
-        match bytes[i] {
-            b'[' => depth += 1,
-            b']' => {
-                depth -= 1;
-                if depth == 0 {
-                    let rest = &raw[i + 1..];
-                    return (rest.starts_with('=') || rest.starts_with("+="))
-                        .then(|| indexed_subscript(&raw[..=i]))
-                        .flatten();
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    None
+    let close = closing_bracket(raw.as_bytes(), open)?;
+    let rest = &raw[close + 1..];
+    (rest.starts_with('=') || rest.starts_with("+="))
+        .then(|| indexed_subscript(&raw[..=close]))
+        .flatten()
 }
 
 fn indexed_subscript(raw: &str) -> Option<&str> {
@@ -109,6 +110,10 @@ pub(super) fn scan_inline_arith_writes(
             }
             b'$' if bytes.get(i + 1) == Some(&b'{') => {
                 i += 2;
+                let has_prefix = matches!(bytes.get(i), Some(b'#' | b'!'));
+                if has_prefix {
+                    i += 1;
+                }
                 let start = i;
                 while bytes
                     .get(i)
@@ -117,11 +122,19 @@ pub(super) fn scan_inline_arith_writes(
                     i += 1;
                 }
                 let name = &raw[start..i];
-                if identifier(name)
-                    && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
-                        || bytes.get(i..i + 2) == Some(b":="))
-                {
-                    on_write(name);
+                if identifier(name) {
+                    if bytes.get(i) == Some(&b'[') {
+                        if let Some(close) = closing_bracket(bytes, i) {
+                            scan(&raw[i + 1..close], on_write);
+                            i = close + 1;
+                        }
+                    }
+                    if !has_prefix
+                        && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
+                            || bytes.get(i..i + 2) == Some(b":="))
+                    {
+                        on_write(name);
+                    }
                 }
             }
             _ => i += 1,

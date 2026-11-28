@@ -72,6 +72,9 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                                     UnanalyzableReason::MapfileCallback => {
                                         "after `mapfile -C` callback"
                                     }
+                                    UnanalyzableReason::ArithmeticWrite => {
+                                        "after arithmetic array write"
+                                    }
                                 };
                                 ref_unanalyzable.push((
                                     line,
@@ -86,7 +89,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
             }
             if command.boundary == Boundary::CasePattern {
                 condition::vars::collect_arithmetic_writes(&command.words, |name| {
-                    state.touch(name);
+                    state.mark_arith_write(name);
                     if let Some(frames::Frame::Case(case)) = frames.last_mut() {
                         case.touch_pattern_write(name);
                     }
@@ -114,9 +117,10 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
     hits.sort_by_key(|&(_, line)| line);
     let mut seen_unan = crate::fx::FxHashSet::default();
     flow.unanalyzable.retain(|(line, msg)| {
-        let shadowed = hits
-            .iter()
-            .any(|(name, hit_line)| *hit_line == *line && msg.starts_with(&format!("array `{name}` ")));
+        let shadowed = msg
+            .strip_prefix("array `")
+            .and_then(|rest| rest.split_once("` "))
+            .is_some_and(|(name, _)| seen_hits.contains(&(name, *line)));
         !shadowed && seen_unan.insert((*line, msg.clone()))
     });
     ScanResult {

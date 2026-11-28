@@ -63,9 +63,18 @@ pub(super) fn remember_array<'a>(
 
 pub(super) fn array_assignment(word: &str) -> Option<(&str, bool)> {
     assignment(word).or_else(|| {
-        let (lhs, _) = word.split_once('=')?;
-        let append = lhs.ends_with('+');
-        indexed_name(lhs.strip_suffix('+').unwrap_or(lhs)).map(|name| (name, append))
+        let open = word.find('[')?;
+        let name = &word[..open];
+        let mut depth = 0usize;
+        for (i, byte) in word.bytes().enumerate().skip(open).filter(|_| identifier(name)) {
+            depth = if byte == b'[' { depth + 1 } else if byte == b']' { depth - 1 } else { depth };
+            if depth == 0 {
+                let rest = &word[i + 1..];
+                let append = rest.starts_with("+=");
+                return (i > open + 1 && (append || rest.starts_with('='))).then_some((name, append));
+            }
+        }
+        None
     })
 }
 
@@ -105,7 +114,7 @@ pub(super) fn forget_unset<'w, 'a: 'w>(
                     if let Some(resolved) =
                         extract_single_var(word.raw).and_then(|var| case_ctx.resolve(var))
                     {
-                        let case_insensitive = resolved.case_insensitive || state.nocasematch;
+                        let case_insensitive = resolved.case_insensitive;
                         let single = resolved.names.len() == 1 && !case_insensitive;
                         for name in resolved.names {
                             if case_insensitive {

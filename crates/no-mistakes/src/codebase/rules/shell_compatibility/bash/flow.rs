@@ -86,7 +86,7 @@ impl<'a> Flow<'a> {
         let incoming = self.incoming;
         if let Some(Frame::If(branch)) = self.frames.last_mut() {
             if branch.in_condition() {
-                branch.condition_command(words, outgoing, redirected);
+                branch.condition_command(words, outgoing, redirected, &self.seen_functions);
             }
         }
         let leave = if !redirected && matches!(outgoing, End | CaseArm(_)) {
@@ -135,7 +135,7 @@ impl<'a> Flow<'a> {
             .flatten()
             .filter(|guard| matches!(outgoing, And | Or) && guard.when_empty == (outgoing == And));
         self.pending_cond = (incoming == End && outgoing == And && !compound && !redirected)
-            .then(|| Condition::from_words(words))
+            .then(|| Condition::from_words(words, &self.seen_functions))
             .flatten();
         self.incoming = outgoing;
         None

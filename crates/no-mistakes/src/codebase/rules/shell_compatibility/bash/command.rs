@@ -14,7 +14,7 @@ pub(super) fn remember_command<'a>(
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
     condition::vars::collect_arithmetic_writes(words, |name| {
-        state.touch(name);
+        state.mark_arith_write(name);
         case_ctx.invalidate(name);
     });
     if let Some(read) = targets(words) {
@@ -90,7 +90,7 @@ pub(super) fn remember_command<'a>(
             let local_kw = first.raw == "local";
             command.next();
             while let Some((enable, flags)) = command.peek().and_then(|word| flag(word.raw)) {
-                if flags.contains('a') {
+                if flags.contains(['a', 'A']) {
                     array = enable;
                 }
                 if flags.contains('g') {

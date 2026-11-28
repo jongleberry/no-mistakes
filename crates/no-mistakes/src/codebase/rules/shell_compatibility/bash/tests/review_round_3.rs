@@ -439,3 +439,29 @@ fn element_unset_in_fn_param_assign_loop_jumps_and_fn_names() {
         "set -u\nother=(ok)\nitems=(ok)\nf() {\n  case \"$key\" in\n    other) : ;;&\n    items) unset \"$key\" ;;\n  esac\n}\nf\nprintf '%s\\n' \"${other[@]}\"\n",
     );
 }
+
+#[test]
+fn indexed_eq_case_subject_nocasematch_arith_assoc_and_test_fn() {
+    quiet("set -u\nitems=()\ni=0\nitems[i==0]=ready\n: \"${items[@]}\"\n");
+    let res = analyze(
+        "set -u\nother=(a)\ntarget=other\ncase $target in\n  \"$((target=1))\") : ;;\n  other) unset \"$target\" ;;\nesac\necho \"${other[@]}\"\n",
+    );
+    assert!(res.findings.is_empty());
+    assert_eq!(res.unanalyzable.len(), 1);
+    let res = analyze(
+        "set -u\nITEMS=(ready)\ntarget=ITEMS\nshopt -s nocasematch\ncase \"$target\" in\n  items)\n    shopt -u nocasematch\n    unset \"$target\"\n    : \"${ITEMS[@]}\"\n    ;;\nesac\n",
+    );
+    assert_eq!(res.findings, vec![("ITEMS", 9)]);
+    let res = analyze("set -u\nitems=()\n(( items[0]=1 ))\n: \"${items[@]}\"\n");
+    assert!(res.findings.is_empty());
+    assert_eq!(res.unanalyzable.len(), 1);
+    reports("set -u\ndeclare -A items\n: \"${items[@]}\"\n", "items", 3);
+    let res = analyze(
+        "set -u\nn=0\nslots=(ready)\nitems=()\nif [[ $n != 0 ]]; then items=(ready); else items=(); fi\n: \"${slots[n++]}\"\nif [[ $n != 0 ]]; then printf '%s\\n' \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+    let res = analyze(
+        "set -u\ntest() { return 0; }\nitems=()\nif test a; then items=(ready); fi\nif test a; then : \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+}

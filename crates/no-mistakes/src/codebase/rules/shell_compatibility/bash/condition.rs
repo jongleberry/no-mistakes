@@ -1,5 +1,5 @@
 use super::super::lex::{Boundary, Word};
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 
 mod arith;
 mod predicates;
@@ -12,12 +12,15 @@ pub(super) struct Condition {
 }
 
 impl Condition {
-    pub fn from_words(words: &[&Word<'_>]) -> Option<Self> {
+    pub fn from_words(
+        words: &[&Word<'_>],
+        seen_functions: &FxHashMap<&str, usize>,
+    ) -> Option<Self> {
         if words.is_empty()
             || words
                 .iter()
                 .any(|word| word.raw.contains("$(") || word.raw.contains('`'))
-            || predicates::is_uncorrelatable_predicate(words)
+            || predicates::is_uncorrelatable_predicate(words, seen_functions)
         {
             return None;
         }
@@ -109,12 +112,18 @@ impl ConditionBuilder {
         self.conjuncts.clear();
     }
 
-    pub fn push(&mut self, words: &[&Word<'_>], outgoing: Boundary<'_>, redirected: bool) {
+    pub fn push(
+        &mut self,
+        words: &[&Word<'_>],
+        outgoing: Boundary<'_>,
+        redirected: bool,
+        seen_functions: &FxHashMap<&str, usize>,
+    ) {
         if redirected {
             self.invalidate();
             return;
         }
-        let Some(part) = Condition::from_words(words) else {
+        let Some(part) = Condition::from_words(words, seen_functions) else {
             self.invalidate();
             return;
         };

@@ -1,26 +1,32 @@
 use super::super::super::lex::{skip_ansi_quote_bytes, Word};
 use super::super::assign::{has_expansion, single_word};
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 
 const EXTERNAL_TEST_OPS: &[&str] = &[
     "-b", "-c", "-d", "-e", "-f", "-g", "-h", "-k", "-o", "-p", "-r", "-s", "-t", "-u", "-w", "-x",
     "-G", "-L", "-N", "-O", "-S", "-ef", "-nt", "-ot",
 ];
 
-pub(super) fn is_uncorrelatable_predicate(words: &[&Word<'_>]) -> bool {
+pub(super) fn is_uncorrelatable_predicate(
+    words: &[&Word<'_>],
+    seen_functions: &FxHashMap<&str, usize>,
+) -> bool {
     has_external_test_predicate(words)
         || words.iter().any(|w| has_untracked_dollar(w.raw))
-        || !is_modeled_condition(words)
+        || !is_modeled_condition(words, seen_functions)
 }
 
-fn is_modeled_condition(words: &[&Word<'_>]) -> bool {
+fn is_modeled_condition(words: &[&Word<'_>], seen_functions: &FxHashMap<&str, usize>) -> bool {
     let body = if words.first().is_some_and(|word| word.raw == "!") {
         &words[1..]
     } else {
         words
     };
-    body.first()
-        .is_some_and(|head| matches!(head.raw, "[[" | "[" | "test") || head.raw.starts_with("(("))
+    body.first().is_some_and(|head| {
+        head.raw == "[["
+            || head.raw.starts_with("((")
+            || (matches!(head.raw, "[" | "test") && !seen_functions.contains_key(head.raw))
+    })
 }
 
 pub(super) fn has_volatile_var(vars: &FxHashSet<String>) -> bool {

@@ -66,9 +66,12 @@ impl<'a> Branch<'a> {
         words: &[&Word<'_>],
         outgoing: Boundary<'_>,
         redirected: bool,
+        seen_functions: &crate::fx::FxHashMap<&str, usize>,
     ) {
         if self.in_condition {
-            self.conds.builder.push(words, outgoing, redirected);
+            self.conds
+                .builder
+                .push(words, outgoing, redirected, seen_functions);
         }
     }
 

@@ -40,7 +40,7 @@ impl Case {
 
     pub fn touch_pattern_write(&mut self, name: &str) {
         self.before.touch(name);
-        self.literals.invalidate_var(name);
+        self.literals.invalidate_subject_var(name);
     }
 
     pub fn enter_pattern(&mut self, state: &mut State) -> bool {
@@ -75,7 +75,8 @@ impl Case {
         if catchall {
             self.exhaustive = true;
         }
-        self.literals.pattern(words, already_exhaustive);
+        self.literals
+            .pattern(words, already_exhaustive, state.nocasematch);
         if already_exhaustive {
             if let Some(carried) = self.carried.take() {
                 *state = carried;

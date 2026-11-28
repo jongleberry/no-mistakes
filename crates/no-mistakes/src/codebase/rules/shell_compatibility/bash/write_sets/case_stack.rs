@@ -17,6 +17,7 @@ enum CaseSlot {
 pub(super) struct WriteCaseStack {
     slots: Vec<CaseSlot>,
     pub derived: FxHashMap<String, (String, bool)>,
+    pub nocasematch: bool,
 }
 
 impl WriteCaseStack {
@@ -69,8 +70,15 @@ impl WriteCaseStack {
             if has_catchall(words) {
                 *exhaustive = true;
             }
-            literals.pattern(words, already);
+            literals.pattern(words, already, self.nocasematch);
         }
+    }
+
+    pub fn invalidate_pattern_var(&mut self, var: &str) {
+        if let Some(CaseSlot::Case { literals, .. }) = self.slots.last_mut() {
+            literals.invalidate_subject_var(var);
+        }
+        self.invalidate(var);
     }
 
     pub fn arm_end(&mut self, kind: CaseArm) {

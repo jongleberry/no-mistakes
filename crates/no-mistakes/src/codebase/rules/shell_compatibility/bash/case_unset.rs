@@ -45,12 +45,13 @@ impl CaseUnsetCtx for Vec<Frame<'_>> {
     }
 }
 
-type CarriedCase = (Option<FxHashSet<String>>, Vec<(String, bool)>);
+type CarriedCase = (Option<FxHashSet<String>>, Vec<(String, bool)>, bool);
 
 pub(super) struct CaseLiterals {
     initial_vars: Vec<(String, bool)>,
     arm_vars: Vec<(String, bool)>,
     arm_literals: Option<FxHashSet<String>>,
+    arm_nocasematch: bool,
     carried: Option<CarriedCase>,
     in_arm: bool,
 }
@@ -61,19 +62,21 @@ impl CaseLiterals {
             initial_vars: subject_vars,
             arm_vars: Vec::new(),
             arm_literals: None,
+            arm_nocasematch: false,
             carried: None,
             in_arm: false,
         }
     }
 
-    pub fn pattern(&mut self, words: &[Word<'_>], already_exhaustive: bool) {
+    pub fn pattern(&mut self, words: &[Word<'_>], already_exhaustive: bool, nocasematch: bool) {
         let pat = patterns::literal_case_patterns(words);
         let carried = self.carried.take();
         if already_exhaustive {
-            let (lits, vars) = carried.unwrap_or_default();
+            let (lits, vars, ci) = carried.unwrap_or_default();
             self.arm_literals = lits;
             self.arm_vars = vars;
-        } else if let Some((carried_lits, carried_vars)) = carried {
+            self.arm_nocasematch = ci;
+        } else if let Some((carried_lits, carried_vars, carried_ci)) = carried {
             self.arm_literals = match (carried_lits, pat) {
                 (Some(mut a), Some(b)) => {
                     a.extend(b);
@@ -91,9 +94,11 @@ impl CaseLiterals {
                         .map(|(_, c_exact)| (name.clone(), *exact && *c_exact))
                 })
                 .collect();
+            self.arm_nocasematch = carried_ci || nocasematch;
         } else {
             self.arm_literals = pat;
             self.arm_vars = self.initial_vars.clone();
+            self.arm_nocasematch = nocasematch;
         }
         self.in_arm = true;
     }
@@ -106,7 +111,11 @@ impl CaseLiterals {
             match kind {
                 CaseArm::Break | CaseArm::TestNext => self.carried = None,
                 CaseArm::Fallthrough => {
-                    self.carried = Some((self.arm_literals.clone(), self.arm_vars.clone()));
+                    self.carried = Some((
+                        self.arm_literals.clone(),
+                        self.arm_vars.clone(),
+                        self.arm_nocasematch,
+                    ));
                 }
             }
         } else if matches!(kind, CaseArm::Break | CaseArm::TestNext) {
@@ -115,11 +124,20 @@ impl CaseLiterals {
         self.in_arm = false;
         self.arm_literals = None;
         self.arm_vars.clear();
+        self.arm_nocasematch = false;
     }
 
     pub fn invalidate_var(&mut self, var: &str) {
         if self.in_arm {
             self.arm_vars.retain(|(name, _)| name != var);
+        }
+    }
+
+    pub fn invalidate_subject_var(&mut self, var: &str) {
+        self.initial_vars.retain(|(name, _)| name != var);
+        self.arm_vars.retain(|(name, _)| name != var);
+        if let Some((_, vars, _)) = &mut self.carried {
+            vars.retain(|(name, _)| name != var);
         }
     }
 
@@ -134,7 +152,7 @@ impl CaseLiterals {
         let &(_, exact) = self.arm_vars.iter().find(|(name, _)| name == var)?;
         Some(ResolvedUnset {
             names: names.clone(),
-            case_insensitive: !exact,
+            case_insensitive: !exact || self.arm_nocasematch,
         })
     }
 }

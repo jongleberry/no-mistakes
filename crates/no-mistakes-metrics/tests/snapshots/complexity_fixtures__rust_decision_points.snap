@@ -93,5 +93,12 @@ expression: "serde_json::to_string_pretty(&functions).unwrap()"
     "startLine": 87,
     "endLine": 89,
     "complexity": 2
+  },
+  {
+    "file": "rust_decision_points.rs",
+    "name": "let_else_branch",
+    "startLine": 92,
+    "endLine": 98,
+    "complexity": 2
   }
 ]

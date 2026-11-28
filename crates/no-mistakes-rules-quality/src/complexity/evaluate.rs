@@ -24,20 +24,25 @@ pub struct EvaluateRequest<'a> {
 }
 
 /// Evaluates prepared per-function complexity facts against thresholds and baseline ratchets.
+///
+/// Stale-entry tightening only checks baseline entries whose `file` was successfully analyzed in
+/// `request.files` (and passes `request.in_scope`), so partial/changed-file runs and unanalyzable
+/// files never produce false-positive "function no longer exists" findings. Deleted files are
+/// therefore not flagged by partial or absent-file runs.
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
-    let mut unanalyzable_files = BTreeSet::new();
+    let mut analyzed_files = BTreeSet::new();
     let mut observed: BTreeMap<(&str, &str), (u32, u32)> = BTreeMap::new();
 
     for input in request.files {
         if let Some(mut unanalyzable) = input.unanalyzable.clone() {
-            unanalyzable_files.insert(input.file.as_str());
             if let Some(message) = request.custom_message {
                 unanalyzable.message = message.to_owned();
             }
             diagnostics.unanalyzable(request.unanalyzable_policy, unanalyzable);
             continue;
         }
+        analyzed_files.insert(input.file.as_str());
         let threshold = request.options.threshold_for(&input.file);
         for func in &input.functions {
             observed
@@ -78,19 +83,19 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
         }
     }
 
-    append_stale_baseline_findings(&request, &unanalyzable_files, &observed, &mut diagnostics);
+    append_stale_baseline_findings(&request, &analyzed_files, &observed, &mut diagnostics);
     sorted(diagnostics)
 }
 
 fn append_stale_baseline_findings(
     request: &EvaluateRequest<'_>,
-    unanalyzable_files: &BTreeSet<&str>,
+    analyzed_files: &BTreeSet<&str>,
     observed: &BTreeMap<(&str, &str), (u32, u32)>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     for indexed in request.baseline.entries() {
         let entry = &indexed.entry;
-        if unanalyzable_files.contains(entry.file.as_str()) || !(request.in_scope)(&entry.file) {
+        if !analyzed_files.contains(entry.file.as_str()) || !(request.in_scope)(&entry.file) {
             continue;
         }
         let threshold = request.options.threshold_for(&entry.file);

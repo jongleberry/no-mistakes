@@ -12,14 +12,14 @@ expression: "serde_json::to_string_pretty(&functions).unwrap()"
   },
   {
     "file": "ts_nested_functions.ts",
-    "name": "helper",
+    "name": "outerWithCallbacks::helper",
     "startLine": 2,
     "endLine": 4,
     "complexity": 2
   },
   {
     "file": "ts_nested_functions.ts",
-    "name": "arrow@6",
+    "name": "outerWithCallbacks::arrow@6",
     "startLine": 6,
     "endLine": 6,
     "complexity": 2
@@ -33,14 +33,14 @@ expression: "serde_json::to_string_pretty(&functions).unwrap()"
   },
   {
     "file": "ts_nested_functions.ts",
-    "name": "run",
+    "name": "obj::run",
     "startLine": 14,
     "endLine": 16,
     "complexity": 2
   },
   {
     "file": "ts_nested_functions.ts",
-    "name": "alt",
+    "name": "obj::alt",
     "startLine": 17,
     "endLine": 17,
     "complexity": 3
@@ -65,5 +65,47 @@ expression: "serde_json::to_string_pretty(&functions).unwrap()"
     "startLine": 33,
     "endLine": 35,
     "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "leftScope",
+    "startLine": 37,
+    "endLine": 42,
+    "complexity": 1
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "leftScope::helper",
+    "startLine": 38,
+    "endLine": 40,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "rightScope",
+    "startLine": 44,
+    "endLine": 49,
+    "complexity": 1
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "rightScope::helper",
+    "startLine": 45,
+    "endLine": 47,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "outerWithComputedMethod",
+    "startLine": 51,
+    "endLine": 58,
+    "complexity": 2
+  },
+  {
+    "file": "ts_nested_functions.ts",
+    "name": "outerWithComputedMethod::Dynamic::flag ? \"a\" : \"b\"",
+    "startLine": 53,
+    "endLine": 55,
+    "complexity": 1
   }
 ]

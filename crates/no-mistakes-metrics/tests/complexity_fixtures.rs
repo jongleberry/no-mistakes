@@ -92,25 +92,63 @@ fn ts_optional_chaining_respects_configuration() {
 fn ts_nested_functions_are_counted_separately() {
     let functions = parse_ts("ts_nested_functions.ts", ComplexityOptions::default());
     assert_eq!(by_name(&functions, "outerWithCallbacks"), 2);
-    assert_eq!(by_name(&functions, "helper"), 2);
+    assert_eq!(by_name(&functions, "outerWithCallbacks::helper"), 2);
     assert_eq!(by_name(&functions, "assignedArrow"), 3);
-    assert_eq!(by_name(&functions, "run"), 2);
-    assert_eq!(by_name(&functions, "alt"), 3);
+    assert_eq!(by_name(&functions, "obj::run"), 2);
+    assert_eq!(by_name(&functions, "obj::alt"), 3);
     assert_eq!(by_name(&functions, "Service::handle"), 2);
     assert_eq!(by_name(&functions, "Service::field"), 2);
     assert_eq!(by_name(&functions, "overloaded"), 2);
+    assert_eq!(by_name(&functions, "leftScope::helper"), 2);
+    assert_eq!(by_name(&functions, "rightScope::helper"), 2);
+    assert_eq!(by_name(&functions, "outerWithComputedMethod"), 2);
+    assert_eq!(
+        by_name(
+            &functions,
+            "outerWithComputedMethod::Dynamic::flag ? \"a\" : \"b\""
+        ),
+        1
+    );
     assert_eq!(
         functions.iter().filter(|f| f.name == "overloaded").count(),
         1
     );
     let callback = functions
         .iter()
-        .find(|f| f.name.starts_with("arrow@"))
+        .find(|f| f.name.starts_with("outerWithCallbacks::arrow@"))
         .expect("arrow callback must be recorded separately");
     assert_eq!(callback.complexity, 2);
     insta::assert_snapshot!(
         "ts_nested_functions",
         serde_json::to_string_pretty(&functions).unwrap()
+    );
+}
+
+#[test]
+fn ts_line_terminators_support_cr_crlf_and_unicode_separators() {
+    let source = "function a() {}\rfunction b() {}\r\nfunction c() {}\u{2028}function d() {}\u{2029}function e() {}";
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let functions = collect_ts_complexity(
+        &parsed.program,
+        source,
+        "terminators.ts",
+        ComplexityOptions::default(),
+    );
+    let lines: Vec<(&str, u32, u32)> = functions
+        .iter()
+        .map(|f| (f.name.as_str(), f.start_line, f.end_line))
+        .collect();
+    assert_eq!(
+        lines,
+        vec![
+            ("a", 1, 1),
+            ("b", 2, 2),
+            ("c", 3, 3),
+            ("d", 4, 4),
+            ("e", 5, 5),
+        ]
     );
 }
 
@@ -125,6 +163,7 @@ fn rust_decision_points_match_hand_checked_counts() {
     assert_eq!(by_name(&functions, "match_arms_and_guards"), 5);
     assert_eq!(by_name(&functions, "match_wildcard"), 3);
     assert_eq!(by_name(&functions, "try_operator"), 3);
+    assert_eq!(by_name(&functions, "let_else_branch"), 2);
     assert_eq!(by_name(&functions, "outer_with_nested_and_closure"), 2);
     assert_eq!(
         by_name(&functions, "outer_with_nested_and_closure::inner_helper"),

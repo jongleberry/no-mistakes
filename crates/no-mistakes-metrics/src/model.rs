@@ -30,9 +30,22 @@ pub(crate) struct LineIndex {
 impl LineIndex {
     pub(crate) fn new(source: &str) -> Self {
         let mut line_starts = vec![0u32];
-        for (idx, byte) in source.bytes().enumerate() {
-            if byte == b'\n' {
-                line_starts.push((idx + 1) as u32);
+        let bytes = source.as_bytes();
+        let mut chars = source.char_indices();
+        while let Some((idx, ch)) = chars.next() {
+            match ch {
+                '\n' | '\u{2028}' | '\u{2029}' => {
+                    line_starts.push((idx + ch.len_utf8()) as u32);
+                }
+                '\r' => {
+                    if bytes.get(idx + 1) == Some(&b'\n') {
+                        chars.next();
+                        line_starts.push((idx + 2) as u32);
+                    } else {
+                        line_starts.push((idx + 1) as u32);
+                    }
+                }
+                _ => {}
             }
         }
         Self {

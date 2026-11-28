@@ -235,3 +235,51 @@ fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file
     assert!(ignore.findings.is_empty());
     assert!(ignore.advisories.is_empty());
 }
+
+#[test]
+fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_symbols() {
+    let options = CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        max: Some(10),
+        ..Default::default()
+    })
+    .unwrap();
+    let baseline = BaselineIndex::build(
+        RULE_ID,
+        None,
+        &[
+            BaselineEntry {
+                file: "src/not_in_partial_run.ts".to_string(),
+                symbol: "existingElsewhere".to_string(),
+                max: 25,
+                reason: None,
+            },
+            BaselineEntry {
+                file: "src/scoped.ts".to_string(),
+                symbol: "left::helper".to_string(),
+                max: 25,
+                reason: None,
+            },
+        ],
+    )
+    .unwrap();
+    let inputs = vec![FileComplexityInput {
+        file: "src/scoped.ts".to_string(),
+        functions: vec![
+            func("src/scoped.ts", "left::helper", 2, 20),
+            func("src/scoped.ts", "right::helper", 10, 20),
+        ],
+        unanalyzable: None,
+    }];
+    let diag = evaluate(EvaluateRequest {
+        files: &inputs,
+        options: &options,
+        baseline: &baseline,
+        baseline_file: None,
+        unanalyzable_policy: Unanalyzable::Report,
+        custom_message: None,
+        in_scope: &|_| true,
+    });
+    assert_eq!(diag.findings.len(), 1);
+    assert_eq!(diag.findings[0].file, "src/scoped.ts");
+    assert_eq!(diag.findings[0].target.as_deref(), Some("right::helper"));
+}

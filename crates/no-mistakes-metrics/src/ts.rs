@@ -19,7 +19,7 @@ pub(super) struct TsComplexityCollector<'s> {
     pub(super) source: &'s str,
     pub(super) lines: LineIndex,
     pub(super) options: ComplexityOptions,
-    pub(super) class_stack: Vec<Option<String>>,
+    pub(super) scope_stack: Vec<String>,
     pub(super) pending_name: Option<String>,
     pub(super) stack: Vec<Frame>,
     pub(super) finished: Vec<FunctionComplexity>,
@@ -32,14 +32,22 @@ impl TsComplexityCollector<'_> {
         }
     }
 
-    pub(super) fn qualify_with_class(&self, member: String) -> String {
-        match self.class_stack.last().and_then(|c| c.as_deref()) {
-            Some(class_name) => format!("{class_name}::{member}"),
-            None => member,
+    pub(super) fn scoped_name(&self, local: &str) -> String {
+        if self.scope_stack.is_empty() {
+            local.to_string()
+        } else {
+            format!("{}::{local}", self.scope_stack.join("::"))
         }
     }
 
-    pub(super) fn enter(&mut self, name: String, start: u32, end: u32) {
+    pub(super) fn enter_scoped(
+        &mut self,
+        local: String,
+        start: u32,
+        end: u32,
+        walk_body: impl FnOnce(&mut Self),
+    ) {
+        let name = self.scoped_name(&local);
         let start_line = self.lines.line_of(start);
         let end_line = self.lines.end_line_of(start, end);
         self.stack.push(Frame {
@@ -48,9 +56,9 @@ impl TsComplexityCollector<'_> {
             end_line,
             complexity: 1,
         });
-    }
-
-    pub(super) fn exit(&mut self) {
+        self.scope_stack.push(local);
+        walk_body(self);
+        self.scope_stack.pop();
         if let Some(frame) = self.stack.pop() {
             self.finished.push(FunctionComplexity {
                 file: self.file.to_string(),
@@ -75,7 +83,7 @@ pub fn collect_ts_complexity(
         source,
         lines: LineIndex::new(source),
         options,
-        class_stack: Vec::new(),
+        scope_stack: Vec::new(),
         pending_name: None,
         stack: Vec::new(),
         finished: Vec::new(),

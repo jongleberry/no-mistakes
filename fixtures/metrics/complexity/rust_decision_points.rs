@@ -88,3 +88,11 @@ pub trait Runner {
         if ok { 1 } else { 0 }
     }
 }
+
+pub fn let_else_branch(x: Option<i32>) -> i32 {
+    let base = 1;
+    let Some(v) = x else {
+        return 0;
+    };
+    base + v
+}

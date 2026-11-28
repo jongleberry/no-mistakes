@@ -24,6 +24,10 @@ pub(super) fn is_anonymous_callable(expr: &Expression<'_>) -> bool {
     }
 }
 
+pub(super) fn is_anonymous_class(expr: &Expression<'_>) -> bool {
+    matches!(unwrap_function_expr(expr), Expression::ClassExpression(class) if class.id.is_none())
+}
+
 pub(super) fn property_key_name(key: &PropertyKey<'_>, source: &str) -> Option<String> {
     if let Some(name) = key.static_name().and_then(|n| n.into_cow_str()) {
         return Some(name.into_owned());

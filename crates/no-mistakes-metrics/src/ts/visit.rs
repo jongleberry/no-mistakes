@@ -1,69 +1,85 @@
 //! `oxc_ast_visit::Visit` implementation for TS/JS complexity counting.
 
-use super::naming::{is_anonymous_callable, property_key_name};
+use super::naming::{is_anonymous_callable, is_anonymous_class, property_key_name};
 use super::TsComplexityCollector;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentOperator, BindingPattern,
     CallExpression, CatchClause, Class, ComputedMemberExpression, ConditionalExpression,
-    DoWhileStatement, ForInStatement, ForOfStatement, ForStatement, Function, IfStatement,
-    LogicalExpression, MethodDefinition, ObjectProperty, PropertyDefinition,
+    DoWhileStatement, Expression, ForInStatement, ForOfStatement, ForStatement, Function,
+    IfStatement, LogicalExpression, MethodDefinition, ObjectProperty, PropertyDefinition,
     StaticMemberExpression, SwitchCase, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
+impl TsComplexityCollector<'_> {
+    fn walk_named_expression<'a>(&mut self, name: Option<String>, expr: &Expression<'a>) {
+        if is_anonymous_callable(expr) || is_anonymous_class(expr) {
+            self.pending_name = name;
+            walk::walk_expression(self, expr);
+            self.pending_name = None;
+        } else if let Some(scope) = name {
+            self.scope_stack.push(scope);
+            walk::walk_expression(self, expr);
+            self.scope_stack.pop();
+        } else {
+            walk::walk_expression(self, expr);
+        }
+    }
+}
+
 impl<'a> Visit<'a> for TsComplexityCollector<'_> {
     fn visit_class(&mut self, it: &Class<'a>) {
-        let name = it.id.as_ref().map(|id| id.name.as_str().to_string());
-        self.class_stack.push(name);
+        let inherited = self.pending_name.take();
+        let name = it
+            .id
+            .as_ref()
+            .map(|id| id.name.as_str().to_string())
+            .or(inherited)
+            .unwrap_or_else(|| format!("class@{}", self.lines.line_of(it.span.start)));
+        self.scope_stack.push(name);
         walk::walk_class(self, it);
-        self.class_stack.pop();
+        self.scope_stack.pop();
     }
 
     fn visit_variable_declarator(&mut self, it: &VariableDeclarator<'a>) {
         walk::walk_binding_pattern(self, &it.id);
-        if let Some(init) = it.init.as_ref() {
-            if let BindingPattern::BindingIdentifier(id) = &it.id {
-                if is_anonymous_callable(init) {
-                    self.pending_name = Some(id.name.as_str().to_string());
-                }
-            }
-            walk::walk_expression(self, init);
-            self.pending_name = None;
-        }
+        let Some(init) = it.init.as_ref() else {
+            return;
+        };
+        let name = match &it.id {
+            BindingPattern::BindingIdentifier(id) => Some(id.name.as_str().to_string()),
+            _ => None,
+        };
+        self.walk_named_expression(name, init);
     }
 
     fn visit_object_property(&mut self, it: &ObjectProperty<'a>) {
         walk::walk_property_key(self, &it.key);
-        if is_anonymous_callable(&it.value) {
-            self.pending_name = property_key_name(&it.key, self.source);
-        }
-        walk::walk_expression(self, &it.value);
-        self.pending_name = None;
+        let key_name = property_key_name(&it.key, self.source);
+        self.walk_named_expression(key_name, &it.value);
     }
 
     fn visit_property_definition(&mut self, it: &PropertyDefinition<'a>) {
         walk::walk_property_key(self, &it.key);
-        if let Some(value) = it.value.as_ref() {
-            if is_anonymous_callable(value) {
-                self.pending_name =
-                    property_key_name(&it.key, self.source).map(|n| self.qualify_with_class(n));
-            }
-            walk::walk_expression(self, value);
-            self.pending_name = None;
-        }
+        let Some(value) = it.value.as_ref() else {
+            return;
+        };
+        let key_name = property_key_name(&it.key, self.source);
+        self.walk_named_expression(key_name, value);
     }
 
     fn visit_method_definition(&mut self, it: &MethodDefinition<'a>) {
+        if it.computed {
+            walk::walk_property_key(self, &it.key);
+        }
         let Some(body) = it.value.body.as_ref() else {
             return;
         };
-        let raw_name =
-            property_key_name(&it.key, self.source).unwrap_or_else(|| "method".to_string());
-        let name = self.qualify_with_class(raw_name);
-        self.enter(name, it.span.start, it.span.end);
-        walk::walk_formal_parameters(self, &it.value.params);
-        walk::walk_function_body(self, body);
-        self.exit();
+        let local = property_key_name(&it.key, self.source).unwrap_or_else(|| "method".to_string());
+        self.enter_scoped(local, it.span.start, it.span.end, |this| {
+            walk::walk_formal_parameters(this, &it.value.params);
+            walk::walk_function_body(this, body);
+        });
     }
 
     fn visit_function(&mut self, it: &Function<'a>, _flags: oxc_syntax::scope::ScopeFlags) {
@@ -71,26 +87,26 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
             return;
         };
         let inherited = self.pending_name.take();
-        let name = it
+        let local = it
             .id
             .as_ref()
             .map(|id| id.name.as_str().to_string())
             .or(inherited)
             .unwrap_or_else(|| format!("anon@{}", self.lines.line_of(it.span.start)));
-        self.enter(name, it.span.start, it.span.end);
-        walk::walk_formal_parameters(self, &it.params);
-        walk::walk_function_body(self, body);
-        self.exit();
+        self.enter_scoped(local, it.span.start, it.span.end, |this| {
+            walk::walk_formal_parameters(this, &it.params);
+            walk::walk_function_body(this, body);
+        });
     }
 
     fn visit_arrow_function_expression(&mut self, it: &ArrowFunctionExpression<'a>) {
-        let name = self
+        let local = self
             .pending_name
             .take()
             .unwrap_or_else(|| format!("arrow@{}", self.lines.line_of(it.span.start)));
-        self.enter(name, it.span.start, it.span.end);
-        walk::walk_arrow_function_expression(self, it);
-        self.exit();
+        self.enter_scoped(local, it.span.start, it.span.end, |this| {
+            walk::walk_arrow_function_expression(this, it);
+        });
     }
 
     fn visit_if_statement(&mut self, it: &IfStatement<'a>) {

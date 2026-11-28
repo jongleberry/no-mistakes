@@ -5,7 +5,7 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
     Arm, BinOp, ExprBinary, ExprClosure, ExprForLoop, ExprIf, ExprLoop, ExprTry, ExprWhile, File,
-    ImplItemFn, ItemFn, ItemImpl, ItemMod, ItemTrait, Pat, TraitItemFn, Type,
+    ImplItemFn, ItemFn, ItemImpl, ItemMod, ItemTrait, LocalInit, Pat, TraitItemFn, Type,
 };
 
 struct Frame {
@@ -122,6 +122,13 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
         self.enter_span(name, span);
         visit::visit_expr(self, &expr.body);
         self.exit();
+    }
+
+    fn visit_local_init(&mut self, init: &'ast LocalInit) {
+        if init.diverge.is_some() {
+            self.bump();
+        }
+        visit::visit_local_init(self, init);
     }
 
     fn visit_expr_if(&mut self, expr: &'ast ExprIf) {

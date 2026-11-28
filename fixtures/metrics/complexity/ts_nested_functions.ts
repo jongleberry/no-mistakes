@@ -33,3 +33,26 @@ export function overloaded(x: number): number;
 export function overloaded(x: string | number): string | number {
   return typeof x === "string" ? x : String(x);
 }
+
+export function leftScope(flag: boolean): number {
+  function helper(x: boolean): number {
+    return x ? 1 : 0;
+  }
+  return helper(flag);
+}
+
+export function rightScope(flag: boolean): number {
+  function helper(x: boolean): number {
+    return x ? 2 : 0;
+  }
+  return helper(flag);
+}
+
+export function outerWithComputedMethod(flag: boolean): object {
+  class Dynamic {
+    [flag ? "a" : "b"](): number {
+      return 1;
+    }
+  }
+  return new Dynamic();
+}

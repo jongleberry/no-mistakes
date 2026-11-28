@@ -46,12 +46,12 @@ not inflate the outer function):
   - optional chaining (`?.`, `?.[ ]`, `?.( )`) when `options.countOptionalChaining: true` (default `false`)
   - TypeScript type annotations, conditional types, and overload signatures without bodies add `0`
 - **Rust (`syn`)**:
-  - `if` / `else if` (including `if let`)
+  - `if` / `else if` (including `if let`) and `let ... else` diverging branches
   - `while` (including `while let`), `for`, and `loop`
   - non-wildcard `match` arms (`_` adds `0`) plus `match` arm guards (`if cond`)
   - try operator (`?`)
   - logical short-circuit operators (`&&`, `||`)
-  - free `fn`, `impl` methods, trait default methods, nested `fn`, and closures (each counted separately)
+  - free `fn`, `impl` methods, trait default methods, nested `fn`, and closures (each counted separately; nested symbols are qualified with `::` by enclosing scope in both TS/JS and Rust)
 
 Files that fail to read or parse emit an `unanalyzable` diagnostic routed
 through `options.unanalyzable` (`report`, `advise`, or `ignore`) without
@@ -69,9 +69,12 @@ The configuration loader rejects unknown option names before scanning any files.
   back to `options.max`.
 - `baselineFile` (`string`, optional): Repository-relative path to a committed
   JSON baseline file (`version: 1`). Each entry `{ file, symbol, max, reason? }`
-  sets a ratchet ceiling for an existing complex function. Exceeding `max`
-  fails; once the function drops to or below its folder threshold, or is
-  removed, the rule flags the stale baseline entry so the ratchet tightens.
+  sets a ratchet ceiling for an existing complex function (using `::`-qualified
+  names for nested or member symbols). Exceeding `max` fails; for files analyzed
+  in the current run, once a recorded function drops to or below its folder
+  threshold or is removed from that file, the rule flags the stale baseline entry
+  so the ratchet tightens. Files omitted from a partial run (or unanalyzable files)
+  are skipped for stale-entry checks so partial runs never report false positives.
 - `exceptions` (`Array<{ file: string, symbol: string, max: number, reason?: string }>`,
   optional, default: `[]`): Inline per-function baseline ceilings using the same
   schema and stale-entry ratchet as `baselineFile`. Duplicate `(file, symbol)`
@@ -159,6 +162,10 @@ function handleWrite(admin: boolean): string {
   return admin ? "admin-write" : "user-write";
 }
 
+function handleRead(retry: boolean, cached: boolean): string {
+  return retry || cached ? "fallback" : "read";
+}
+
 export function routeRequest(
   method: string,
   auth: boolean,
@@ -169,7 +176,7 @@ export function routeRequest(
   if (method === "POST" && auth) {
     return handleWrite(admin);
   }
-  return retry || cached ? "fallback" : "read";
+  return handleRead(retry, cached);
 }
 ```
 

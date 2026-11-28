@@ -41,11 +41,8 @@ fn nest_exhaustion_abstains_on_a_refilled_array() {
         "/../../test-cases/rules/shell-compatibility/exhaustion-refill/refill.sh"
     ));
     let result = analyze(source);
-    assert!(
-        !result.findings.iter().any(|(name, _)| *name == "safe"),
-        "{:?}",
-        result.findings
-    );
+    let safe_flagged = result.findings.iter().any(|(name, _)| *name == "safe");
+    assert!(!safe_flagged, "{:?}", result.findings);
     assert_eq!(result.findings, [("carry", 266)]);
     let safe_uncertain = result.unanalyzable.iter().any(|(line, detail)| {
         *line == 265 && detail.contains("array `safe`") && detail.contains("loop widening")
@@ -64,11 +61,8 @@ fn nest_exhaustion_keeps_an_uncertain_array_uncertain() {
         "/../../test-cases/rules/shell-compatibility/exhaustion-refill/uncertain-unset.sh"
     ));
     let result = analyze(source);
-    assert!(
-        !result.findings.iter().any(|(name, _)| *name == "a"),
-        "{:?}",
-        result.findings
-    );
+    let a_flagged = result.findings.iter().any(|(name, _)| *name == "a");
+    assert!(!a_flagged, "{:?}", result.findings);
 }
 
 #[test]
@@ -78,19 +72,13 @@ fn infinite_loop_exhaustion_keeps_the_break_nounset_state() {
         "/../../test-cases/rules/shell-compatibility/exhaustion-refill/infinite.sh"
     ));
     let result = analyze(source);
-    assert!(
-        result
-            .unanalyzable
-            .iter()
-            .any(|(_, detail)| detail.starts_with("Bash loop nest replay budget exhausted")),
-        "{:?}",
-        result.unanalyzable
-    );
-    assert!(
-        !result.findings.iter().any(|(name, _)| *name == "items"),
-        "{:?}",
-        result.findings
-    );
+    let exhausted = result
+        .unanalyzable
+        .iter()
+        .any(|(_, detail)| detail.starts_with("Bash loop nest replay budget exhausted"));
+    assert!(exhausted, "{:?}", result.unanalyzable);
+    let items_flagged = result.findings.iter().any(|(name, _)| *name == "items");
+    assert!(!items_flagged, "{:?}", result.findings);
 }
 
 #[test]
@@ -114,17 +102,37 @@ fn always_entering_loop_exhaustion_preserves_disabled_nounset() {
         "/../../test-cases/rules/shell-compatibility/exhaustion-refill/always-enters-nounset-off.sh"
     ));
     let result = analyze(source);
-    assert!(
-        !result.findings.iter().any(|(name, _)| matches!(*name, "a0" | "b0")),
-        "{:?}",
-        result.findings
-    );
-    assert!(
-        result
-            .unanalyzable
-            .iter()
-            .any(|(_, detail)| detail.starts_with("Bash loop nest replay budget exhausted")),
-        "{:?}",
-        result.unanalyzable
-    );
+    let flagged = result
+        .findings
+        .iter()
+        .any(|(name, _)| matches!(*name, "a0" | "b0"));
+    assert!(!flagged, "{:?}", result.findings);
+    let exhausted = result
+        .unanalyzable
+        .iter()
+        .any(|(_, detail)| detail.starts_with("Bash loop nest replay budget exhausted"));
+    assert!(exhausted, "{:?}", result.unanalyzable);
+}
+
+#[test]
+fn select_replay_and_isolated_loop_jumps_stay_bounded() {
+    let script = r#"#!/bin/bash
+set -u
+sel=(ok)
+select choice in x y; do
+  use "${sel[@]}"
+  sel=()
+done
+
+dyn=(ok)
+for f in a b; do
+  if c; then continue "$n"; fi
+  ( break "$n" )
+  ( break 2 )
+  dyn=()
+done
+use "${dyn[@]}"
+"#;
+    let result = analyze(script);
+    assert_eq!(result.findings, [("sel", 5), ("dyn", 16)]);
 }

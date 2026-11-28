@@ -145,9 +145,6 @@ impl<'a> Flow<'a> {
             }
             return;
         };
-        if remaining == 0 {
-            return;
-        }
         let mut target = None;
         for (index, frame) in self.frames.iter_mut().enumerate().rev() {
             match frame {

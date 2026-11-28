@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
 a0=(x)
+keep=(ok)
 turn_off() {
 for outer in once; do
   probe=(ok)

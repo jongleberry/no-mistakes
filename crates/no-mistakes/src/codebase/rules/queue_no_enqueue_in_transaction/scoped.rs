@@ -90,7 +90,7 @@ pub(super) fn check(
     };
     let mut cursors: FxHashMap<(CallableId, CallableId, u32, &str), usize> = FxHashMap::default();
     for lifetime in lifetimes {
-        let tx_owner = lifetime.owner.unwrap_or(CallableId(0));
+        let tx_owner = lifetime.owner.unwrap_or(CallableId(u32::MAX));
         let start = sites.partition_point(|site| site.offset < lifetime.start);
         let end = sites.partition_point(|site| site.offset < lifetime.end);
         for site in &sites[start..end] {

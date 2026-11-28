@@ -336,6 +336,11 @@ function libraryShardCoverage(root, options = {}) {
           srcDir: join(root, "crates/no-mistakes-postgres-engine/src"),
           entries: [join(root, "crates/no-mistakes-postgres-engine/src/lib.rs")],
         },
+        {
+          crateName: "no-mistakes-coverage",
+          srcDir: join(root, "crates/no-mistakes-coverage/src"),
+          entries: [join(root, "crates/no-mistakes-coverage/src/lib.rs")],
+        },
       ];
   let currentCrate = "no-mistakes";
   let currentSrcDir = roots[0].srcDir;

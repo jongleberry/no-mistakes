@@ -10,10 +10,10 @@
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
 - `no-mistakes-postgres-rules` — Rules over prepared SQL facts.
+- `no-mistakes-coverage` — LCOV parsing, merging, normalization, and serialization.
 ## Performance Guidelines
-Core check/evaluator optimizations must also follow [the crate rules](no-mistakes/AGENTS.md).
+Core check/evaluator optimizations follow [the crate rules](no-mistakes/AGENTS.md). Keep Rust repository Markdown inputs in the [CI input folders](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants
-- Keep Rust repository Markdown inputs in the [CI input folders](../docs/development/ci-builds.md#rust-markdown-inputs).
 - Discover files once per invocation, parse TS/JS once for the requested `TsFactPlan`, and share `TsFactMap`.
 - In-memory only: use invocation-scoped fact maps, resolver/traversal caches, and dependency maps. No disk caches, daemons, databases, or cross-run state.
 - Canonical graph: project-level relationships belong in `DepGraph` as typed `EdgeKind` edges unless they are purely file-local lint rules.

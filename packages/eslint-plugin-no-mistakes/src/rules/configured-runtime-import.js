@@ -1,6 +1,5 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
 const { importFact } = require("./import-resolution");
 
 const importSelectorSchema = {
@@ -14,9 +13,7 @@ const importSelectorSchema = {
 };
 
 function resolveImportedValue(expression, context) {
-  const node = unwrapExpression(expression);
-  if (!node || node.type === "SequenceExpression") return null;
-  const fact = importFact(node, context);
+  const fact = importFact(expression, context);
   if (!fact || fact.typeOnly) return null;
   if (fact.unresolved) return { unresolved: true };
   if (fact.nested) return null;

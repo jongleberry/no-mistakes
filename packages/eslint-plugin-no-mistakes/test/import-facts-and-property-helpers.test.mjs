@@ -4,6 +4,7 @@ import tsParser from "@typescript-eslint/parser";
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
 import { __dirname, fixture, lint, messages, require } from "./helpers.mjs";
+import { pluginFindings, snapshotCases, snapshotDocument } from "./diagnostic-snapshot.mjs";
 
 const {
   matchesRuntimeImport,
@@ -113,7 +114,11 @@ describe("unified ESLint import facts (#4781)", () => {
     expect(results.typeOnly).toBeNull();
     expect(results.nonImport).toBeNull();
     expect(results.nestedNamed).toBeNull();
-    expect(results.sequenceExpr).toBeNull();
+    expect(results.sequenceExpr).toEqual({
+      source: "@app/cache",
+      imported: "cache",
+      names: ["cache"],
+    });
 
     expect(results.defaultMember).toEqual({
       source: "@app/cache",
@@ -196,6 +201,95 @@ describe("unified ESLint import facts (#4781)", () => {
       "react-use-unresolved.tsx",
     ).map((item) => item.messageId);
     expect(ignored).toEqual([]);
+  });
+
+  it("snapshots wider importFact matching for aliases, sequences, direct require, and immutable var/let", async () => {
+    const readOptions = {
+      imports: [
+        { source: "@app/cache", imported: "cache" },
+        { source: "@app/cache", imported: "default" },
+      ],
+      readMethods: ["get"],
+    };
+    const callOptions = {
+      targets: [
+        {
+          sourceSpecifierPatterns: ["@example/transport"],
+          calleeNamePatterns: ["send"],
+          optionsPosition: 2,
+          requiredProperties: ["agent"],
+          allowedValueCallees: { agent: ["approvedAgent"] },
+        },
+      ],
+    };
+    const dispositionOptions = {
+      targets: [{ sourceSpecifierPatterns: ["@example/jobs"], calleeNamePatterns: ["run"] }],
+    };
+    const namedReg = {
+      registrar: { source: "@app/lifecycle", imported: "register" },
+      callback: "onStop",
+    };
+    const defaultReg = {
+      registrar: { source: "@app/lifecycle", imported: "default" },
+      callback: "onStop",
+    };
+
+    const entries = [
+      {
+        name: "unbatched-reads",
+        file: "wider-unbatched-reads.ts",
+        rule: "no-consecutive-unbatched-reads",
+        options: readOptions,
+      },
+      {
+        name: "imported-call-values",
+        file: "wider-imported-call-values.ts",
+        rule: "require-options-on-imported-call",
+        options: callOptions,
+      },
+      {
+        name: "async-disposition-observers",
+        file: "wider-async-disposition.ts",
+        rule: "async-call-disposition",
+        options: dispositionOptions,
+      },
+      {
+        name: "registration-alias",
+        file: "wider-registration-alias.ts",
+        rule: "require-top-level-registration",
+        options: namedReg,
+      },
+      {
+        name: "registration-let",
+        file: "wider-registration-let.ts",
+        rule: "require-top-level-registration",
+        options: namedReg,
+      },
+      {
+        name: "registration-seq",
+        file: "wider-registration-seq.ts",
+        rule: "require-top-level-registration",
+        options: namedReg,
+      },
+      {
+        name: "registration-direct-require",
+        file: "wider-registration-direct-require.ts",
+        rule: "require-top-level-registration",
+        options: defaultReg,
+      },
+    ].map((entry) => ({
+      ...entry,
+      findings: pluginFindings(
+        fixture(`import-facts-unresolved/${entry.file}`),
+        entry.rule,
+        entry.options,
+        entry.file,
+      ),
+    }));
+
+    await expect(snapshotDocument({ cases: snapshotCases(entries) })).toMatchFileSnapshot(
+      "snapshots/import-facts-wider-matching.snap",
+    );
   });
 });
 

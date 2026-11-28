@@ -104,7 +104,9 @@ impl BranchKey {
 fn cmp_natural_id(left: &str, right: &str) -> Ordering {
     match (left.parse::<u64>(), right.parse::<u64>()) {
         (Ok(a), Ok(b)) => a.cmp(&b).then_with(|| left.cmp(right)),
-        _ => left.cmp(right),
+        (Ok(_), Err(_)) => Ordering::Less,
+        (Err(_), Ok(_)) => Ordering::Greater,
+        (Err(_), Err(_)) => left.cmp(right),
     }
 }
 

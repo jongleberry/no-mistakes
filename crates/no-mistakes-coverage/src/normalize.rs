@@ -112,20 +112,20 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
         };
     }
 
-    if options.strip_ci_work_prefix
-        && matches!(cleaned.kind, PathKind::PosixAbs | PathKind::WindowsDrive(_))
-    {
-        if let Some(stripped) = strip_ci_work_segments(cleaned.suffix_after_drive()) {
-            return Ok(stripped);
-        }
-    }
-
     if options.reject_outside_root {
         return Err(if foreign {
             PathNormalizeError::ForeignAbsolutePath
         } else {
             PathNormalizeError::OutsideRoot
         });
+    }
+
+    if options.strip_ci_work_prefix
+        && matches!(cleaned.kind, PathKind::PosixAbs | PathKind::WindowsDrive(_))
+    {
+        if let Some(stripped) = strip_ci_work_segments(cleaned.suffix_after_drive()) {
+            return Ok(stripped);
+        }
     }
 
     Ok(cleaned.text)

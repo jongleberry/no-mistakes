@@ -162,6 +162,52 @@ fn covers_direct_path_normalization_variants_and_errors() {
         Err(PathNormalizeError::OutsideRoot)
     );
 
+    let strict_with_default_ci_strip = NormalizeOptions::default()
+        .with_root("/repo")
+        .with_reject_outside_root(true);
+    assert_eq!(
+        normalize_path("/etc/work/a/a/secrets.ts", &strict_with_default_ci_strip),
+        Err(PathNormalizeError::OutsideRoot)
+    );
+    assert_eq!(
+        normalize_path(
+            "/home/runner/work/other/other/outside.ts",
+            &strict_with_default_ci_strip
+        ),
+        Err(PathNormalizeError::OutsideRoot)
+    );
+    assert_eq!(
+        normalize_path(
+            r"D:\a\_work\other\other\win_outside.ts",
+            &strict_with_default_ci_strip
+        ),
+        Err(PathNormalizeError::ForeignAbsolutePath)
+    );
+    assert_eq!(
+        normalize_path("/etc/work/a/a/secrets.ts", &default_opts),
+        Ok("/etc/work/a/a/secrets.ts".to_string())
+    );
+    assert_eq!(
+        normalize_path("/_work/repo/repo/src/root_work.ts", &default_opts),
+        Ok("src/root_work.ts".to_string())
+    );
+    assert_eq!(
+        normalize_path("/Users/runner/work/repo/repo/src/mac.ts", &default_opts),
+        Ok("src/mac.ts".to_string())
+    );
+
+    let parsed_bypass = parse_lcov_bytes(
+        &read_fixture_bytes("path_security_ci_work_bypass.lcov"),
+        &ParseOptions::with_normalize(strict_with_default_ci_strip),
+    );
+    assert_eq!(parsed_bypass.report.len(), 1);
+    assert_eq!(parsed_bypass.report.files["src/allowed.ts"].lines[&1], 4);
+    assert_eq!(parsed_bypass.diagnostics.len(), 3);
+    assert!(parsed_bypass
+        .diagnostics
+        .iter()
+        .all(|d| d.kind == ParseDiagnosticKind::InvalidPath));
+
     for err in [
         PathNormalizeError::Empty,
         PathNormalizeError::ContainsNul,

@@ -14,14 +14,21 @@ pub fn to_lcov(report: &CoverageReport) -> String {
         let _ = writeln!(out, "TN:");
         let _ = writeln!(out, "SF:{file}");
 
-        let mut fn_defs: Vec<(u32, &str)> = cov
+        let mut fn_defs: Vec<(u32, Option<u32>, &str)> = cov
             .functions
             .iter()
-            .filter_map(|(name, data)| data.line.map(|line| (line, name.as_str())))
+            .filter_map(|(name, data)| data.line.map(|line| (line, data.end_line, name.as_str())))
             .collect();
         fn_defs.sort_unstable();
-        for (line, name) in fn_defs {
-            let _ = writeln!(out, "FN:{line},{name}");
+        for (line, end_line, name) in fn_defs {
+            match end_line {
+                Some(end) => {
+                    let _ = writeln!(out, "FN:{line},{end},{name}");
+                }
+                None => {
+                    let _ = writeln!(out, "FN:{line},{name}");
+                }
+            }
         }
 
         for (name, data) in &cov.functions {

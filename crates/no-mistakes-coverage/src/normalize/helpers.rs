@@ -68,13 +68,19 @@ fn hex_val(byte: u8) -> Option<u8> {
 pub(super) fn strip_ci_work_segments(rest: &str) -> Option<String> {
     let trimmed = rest.strip_prefix('/').unwrap_or(rest);
     let segments: Vec<&str> = trimmed.split('/').filter(|s| !s.is_empty()).collect();
-    for idx in 0..segments.len() {
-        if (segments[idx] == "work" || segments[idx] == "_work")
-            && idx + 3 < segments.len()
-            && segments[idx + 1] == segments[idx + 2]
+    let work_idx = match segments.as_slice() {
+        [root, _, work, ..]
+            if (*root == "home" || *root == "Users" || *root == "mnt")
+                && (*work == "work" || *work == "_work") =>
         {
-            return Some(segments[idx + 3..].join("/"));
+            2
         }
+        [_, "_work", ..] | ["a", "work", ..] => 1,
+        ["_work", ..] => 0,
+        _ => return None,
+    };
+    if work_idx + 3 < segments.len() && segments[work_idx + 1] == segments[work_idx + 2] {
+        return Some(segments[work_idx + 3..].join("/"));
     }
     None
 }

@@ -119,3 +119,71 @@ fn round_trips_coverage_report_and_branch_keys_through_json() {
     let b = BranchKey::new(1, "2", "0");
     assert!(a < b);
 }
+
+#[test]
+fn branch_key_ordering_is_total_across_mixed_numeric_and_non_numeric_ids() {
+    let k_num_small = BranchKey::new(10, "2", "0");
+    let k_num_large = BranchKey::new(10, "10", "0");
+    let k_alpha = BranchKey::new(10, "1a", "0");
+    assert!(k_num_small < k_num_large);
+    assert!(k_num_large < k_alpha);
+    assert!(k_num_small < k_alpha);
+    assert!(k_alpha > k_num_small);
+
+    let a = parse_fixture_report("brda_mixed_order/order_a.lcov");
+    let b = parse_fixture_report("brda_mixed_order/order_b.lcov");
+    let expected_keys = vec!["10,2,0", "10,10,0", "10,1a,0"];
+    let keys_a: Vec<String> = a.files["src/mixed_order.ts"]
+        .branches
+        .keys()
+        .map(BranchKey::as_lcov_key)
+        .collect();
+    let keys_b: Vec<String> = b.files["src/mixed_order.ts"]
+        .branches
+        .keys()
+        .map(BranchKey::as_lcov_key)
+        .collect();
+    assert_eq!(keys_a, expected_keys);
+    assert_eq!(keys_b, expected_keys);
+
+    let merged_ab = merge_reports([&a, &b]);
+    let merged_ba = merge_reports([&b, &a]);
+    assert_eq!(merged_ab, merged_ba);
+    let branches = &merged_ab.files["src/mixed_order.ts"].branches;
+    assert_eq!(branches.len(), 3);
+    assert_eq!(branches[&k_num_small], 8);
+    assert_eq!(branches[&k_num_large], 7);
+    assert_eq!(branches[&k_alpha], 6);
+    assert_eq!(to_lcov(&merged_ab), to_lcov(&merged_ba));
+}
+
+#[test]
+fn to_lcov_preserves_function_end_lines_including_names_with_commas() {
+    let report = parse_fixture_report("fn_end_line_roundtrip.lcov");
+    let serialized = to_lcov(&report);
+    assert!(serialized.contains("FN:1,5,foo\n"), "{serialized}");
+    assert!(
+        serialized.contains("FN:10,25,genericFn(a, b)\n"),
+        "{serialized}"
+    );
+    assert!(serialized.contains("FN:30,plain(x, y)\n"), "{serialized}");
+
+    let reparsed = parse_lcov_str(&serialized, &ParseOptions::default());
+    assert!(reparsed.diagnostics.is_empty());
+    assert_eq!(reparsed.report, report);
+    assert_eq!(
+        reparsed.report.files["src/fn_end_line.ts"].functions["genericFn(a, b)"].end_line,
+        Some(25)
+    );
+    assert_eq!(
+        reparsed.report.files["src/fn_end_line.ts"].functions["plain(x, y)"].end_line,
+        None
+    );
+
+    let conflict_a = parse_fixture_report("merge_fn_line_conflict/shard_a.lcov");
+    let conflict_b = parse_fixture_report("merge_fn_line_conflict/shard_b.lcov");
+    let conflict_merged = merge_reports([&conflict_a, &conflict_b]);
+    let conflict_reparsed = parse_lcov_str(&to_lcov(&conflict_merged), &ParseOptions::default());
+    assert!(conflict_reparsed.diagnostics.is_empty());
+    assert_eq!(conflict_reparsed.report, conflict_merged);
+}

@@ -111,6 +111,32 @@ pub(super) fn function_keyword<'a>(words: &[Word<'a>]) -> Option<Function<'a>> {
     )
 }
 
+fn is_bash_fn_name(raw: &str) -> bool {
+    !raw.is_empty()
+        && !matches!(
+            raw,
+            "!" | "[["
+                | "]]"
+                | "if"
+                | "then"
+                | "else"
+                | "elif"
+                | "fi"
+                | "for"
+                | "while"
+                | "until"
+                | "select"
+                | "do"
+                | "done"
+                | "case"
+                | "esac"
+                | "in"
+                | "coproc"
+                | "time"
+        )
+        && !raw.contains(['$', '`', '=', '/', '\'', '"', '\\'])
+}
+
 pub(super) fn function_parentheses<'a>(words: &[Word<'a>], is_zsh: bool) -> Option<Function<'a>> {
     let mut command = command_words(words);
     let Some(word) = command.next() else {
@@ -119,7 +145,7 @@ pub(super) fn function_parentheses<'a>(words: &[Word<'a>], is_zsh: bool) -> Opti
     if word.raw == "function" {
         function_keyword(words)
     } else {
-        let valid_name = is_zsh || identifier(word.raw);
+        let valid_name = is_zsh || is_bash_fn_name(word.raw);
         (valid_name && command.next().is_none()).then_some(Function::Named(word.raw))
     }
 }

@@ -82,6 +82,17 @@ printf '%s\n' "${exit_all[@]}"
             ("exit_all", 59),
         ]
     );
+    let retest = r#"#!/bin/bash
+set -u
+retest=()
+case "${1:-}" in
+  a) retest=(one) ;;&
+  a) retest=() ;;
+  *) exit 1 ;;
+esac
+printf '%s\n' "${retest[@]}"
+"#;
+    assert_eq!(scan(retest), vec![("retest", 9)]);
 }
 
 #[test]

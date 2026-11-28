@@ -78,7 +78,9 @@ impl<'a> Flow<'a> {
                     guard: self.pending,
                     leave: Leave::None,
                     return_true: None,
+                    return_empty: None,
                     return_nounset: None,
+                    escapes_loop: false,
                     saved_fns: None,
                     unset_fns: FxHashMap::default(),
                     dynamic_fn_unset: false,
@@ -153,37 +155,6 @@ impl<'a> Flow<'a> {
                 if group.isolated {
                     return;
                 }
-            }
-        }
-    }
-
-    pub(super) fn record_loop_jump(&mut self, levels: usize, is_break: bool) {
-        if levels == 0 {
-            return;
-        }
-        let mut remaining = levels;
-        let mut target = None;
-        for (index, frame) in self.frames.iter().enumerate().rev() {
-            match frame {
-                Frame::Repeat(_) => {
-                    target = Some(index);
-                    remaining -= 1;
-                    if remaining == 0 {
-                        break;
-                    }
-                }
-                Frame::Group(group) if group.isolated => break,
-                _ => {}
-            }
-        }
-        let Some(index) = target else {
-            return;
-        };
-        if let Frame::Repeat(repeat) = &mut self.frames[index] {
-            if is_break {
-                repeat.record_break(&self.state);
-            } else {
-                repeat.record_continue(&self.state);
             }
         }
     }

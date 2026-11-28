@@ -136,7 +136,8 @@ pub(super) fn single_word(raw: &str) -> Option<String> {
 }
 
 fn unset_element(state: &mut State, name: &str, case_ctx: &mut dyn CaseUnsetCtx) {
-    state.touch(name);
+    state.touch_empty(name);
+    state.conditional.remove(name);
     if state
         .arrays
         .get(name)

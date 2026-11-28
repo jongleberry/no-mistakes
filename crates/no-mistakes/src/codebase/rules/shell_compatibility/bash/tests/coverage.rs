@@ -94,7 +94,7 @@ fn merge_keeps_an_empty_array_the_other_side_could_not_analyze() {
 
     left.merge(&right);
 
-    assert!(left.arrays.get("items") == Some(&ArrayState::Empty));
+    assert!(left.arrays.get("items") == Some(&ArrayState::MaybeEmpty));
     assert!(!left.unanalyzable.contains_key("items"));
 }
 
@@ -198,14 +198,14 @@ offset=1
 set -u
 alpha=(1); beta=(2); gamma=(3); keep=(4)
 case "$target" in
-  alpha) : ;;&
-  beta) : ;;&
+  alpha) : ;&
+  beta) : ;&
   gamma) unset "$target" ;;
   *) : ;&
   delta) unset "$target" ;;
 esac
 case "$target" in
-  alpha) exit 1 ;;
+  alpha) exit 1 ;;&
 esac
 case "$target" in
   *) exit 1 ;;

@@ -14,6 +14,8 @@ pub(in super::super) struct FnSummaries<'a> {
     pub(super) active: FxHashMap<&'a str, usize>,
     pub(super) exits: FxHashSet<&'a str>,
     pub(super) nonempty: FxHashMap<&'a str, FxHashSet<String>>,
+    pub(super) must_empty: FxHashMap<&'a str, FxHashSet<String>>,
+    pub(super) loop_jumps: FxHashSet<&'a str>,
     pub(super) nounset: FxHashMap<&'a str, bool>,
     pub(super) redirected: FxHashSet<&'a str>,
     pub(super) unsets: FxHashMap<&'a str, FxHashMap<String, bool>>,
@@ -29,6 +31,8 @@ impl<'a> Flow<'a> {
             active: self.active_functions.clone(),
             exits: self.fn_exits.clone(),
             nonempty: self.fn_nonempty.clone(),
+            must_empty: self.fn_must_empty.clone(),
+            loop_jumps: self.fn_loop_jumps.clone(),
             nounset: self.fn_nounset.clone(),
             redirected: self.fn_redirected.clone(),
             unsets: self.fn_unsets.clone(),
@@ -43,6 +47,8 @@ impl<'a> Flow<'a> {
         self.active_functions = saved.active;
         self.fn_exits = saved.exits;
         self.fn_nonempty = saved.nonempty;
+        self.fn_must_empty = saved.must_empty;
+        self.fn_loop_jumps = saved.loop_jumps;
         self.fn_nounset = saved.nounset;
         self.fn_redirected = saved.redirected;
         self.fn_unsets = saved.unsets;
@@ -67,27 +73,38 @@ impl<'a> Flow<'a> {
         write_sets: &WriteSets,
     ) {
         self.active_functions.insert(name, group.open_index);
-        let (exits, nonempty, nounset) = group.function_summary(
+        let summary = group.function_summary(
             &self.state,
             write_sets.touches(group.open_index),
             write_sets.locals(group.open_index),
         );
-        if exits && !def_redirected {
+        if summary.exits && !def_redirected {
             self.fn_exits.insert(name);
             self.fn_nonempty.remove(name);
+            self.fn_must_empty.remove(name);
             self.fn_nounset.remove(name);
         } else {
             self.fn_exits.remove(name);
-            if nonempty.is_empty() {
+            if summary.nonempty.is_empty() {
                 self.fn_nonempty.remove(name);
             } else {
-                self.fn_nonempty.insert(name, nonempty);
+                self.fn_nonempty.insert(name, summary.nonempty);
             }
-            if let Some(active) = nounset {
+            if summary.must_empty.is_empty() {
+                self.fn_must_empty.remove(name);
+            } else {
+                self.fn_must_empty.insert(name, summary.must_empty);
+            }
+            if let Some(active) = summary.nounset {
                 self.fn_nounset.insert(name, active);
             } else {
                 self.fn_nounset.remove(name);
             }
+        }
+        if group.escapes_loop {
+            self.fn_loop_jumps.insert(name);
+        } else {
+            self.fn_loop_jumps.remove(name);
         }
         if def_redirected {
             self.fn_redirected.insert(name);

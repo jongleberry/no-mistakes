@@ -123,7 +123,7 @@ impl State {
                     true
                 }
                 (ArrayState::Nonempty, None) => false,
-                (ArrayState::Empty, Some(ArrayState::Nonempty | ArrayState::MaybeEmpty)) => {
+                (ArrayState::Empty, Some(ArrayState::Nonempty | ArrayState::MaybeEmpty) | None) => {
                     *state = ArrayState::MaybeEmpty;
                     true
                 }
@@ -132,7 +132,7 @@ impl State {
         );
         for (name, &state) in &other.arrays {
             if !state.is_nonempty() && !self.arrays.contains_key(name) {
-                self.arrays.insert(name.clone(), state);
+                self.arrays.insert(name.clone(), ArrayState::MaybeEmpty);
             }
         }
         for (name, &state) in &self.arrays {

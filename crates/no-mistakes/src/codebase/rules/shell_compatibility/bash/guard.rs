@@ -103,24 +103,22 @@ fn length_name(word: &str) -> Option<&str> {
     identifier(name).then_some(name)
 }
 
-pub(super) fn loop_levels(words: &[&Word<'_>]) -> usize {
-    words.get(1).map(|arg| jump_count(arg.raw)).unwrap_or(1)
+pub(super) fn loop_levels(words: &[&Word<'_>]) -> Option<usize> {
+    let Some(arg) = words.get(1) else {
+        return Some(1);
+    };
+    (!has_expansion(arg.raw))
+        .then(|| strip_static_quotes(arg.raw).parse::<usize>().ok())
+        .flatten()
 }
 
 fn strip_static_quotes(raw: &str) -> &str {
-    let bytes = raw.as_bytes();
-    if bytes.len() >= 2
-        && (bytes[0] == b'\'' || bytes[0] == b'"')
-        && bytes[0] == bytes[bytes.len() - 1]
-    {
+    let b = raw.as_bytes();
+    if b.len() >= 2 && matches!(b[0], b'\'' | b'"') && b[0] == b[b.len() - 1] {
         &raw[1..raw.len() - 1]
     } else {
         raw
     }
-}
-
-fn jump_count(raw: &str) -> usize {
-    strip_static_quotes(raw).parse::<usize>().unwrap_or(1)
 }
 
 pub(super) fn leaves(
@@ -153,17 +151,16 @@ pub(super) fn leaves(
         "exit" => Leave::Exit,
         "return" if scope > 0 => Leave::Flow,
         "continue" | "break" => {
-            let requested = argument.map(jump_count).unwrap_or(1);
-            if requested == 0 {
+            let Some(requested) = loop_levels(words) else {
                 return Leave::None;
-            }
+            };
             let available = frames
                 .iter()
                 .rev()
                 .take_while(|frame| !matches!(frame, Frame::Group(group) if group.isolated))
                 .filter(|frame| matches!(frame, Frame::Repeat(_)))
                 .count();
-            if available == 0 {
+            if requested == 0 || available == 0 {
                 Leave::None
             } else {
                 Leave::Flow

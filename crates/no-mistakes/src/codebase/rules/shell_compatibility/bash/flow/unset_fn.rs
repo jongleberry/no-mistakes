@@ -1,11 +1,18 @@
 use super::{
     super::{
-        super::lex::{identifier, Word},
+        super::lex::Word,
         assign::{has_expansion, single_word},
         frames::Frame,
     },
     Flow,
 };
+
+fn is_fn_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('-')
+        && !name.contains(['/', '$', '`', '=', '[', ']'])
+        && !name.chars().any(char::is_whitespace)
+}
 
 fn static_word(word: &Word<'_>) -> Option<String> {
     (!word.dynamic && !has_expansion(word.raw))
@@ -31,7 +38,7 @@ impl<'a> Flow<'a> {
         if second_val == "-f" {
             for word in iter {
                 if let Some(name) = static_word(word) {
-                    if name != "--" && identifier(&name) {
+                    if name != "--" && is_fn_name(&name) {
                         self.unset_function_name(&name, conditional);
                     }
                 } else {
@@ -61,7 +68,7 @@ impl<'a> Flow<'a> {
     }
 
     fn clear_plain_unset(&mut self, name: &str, conditional: bool, consumed: &mut Vec<String>) {
-        if !identifier(name) {
+        if !is_fn_name(name) {
             return;
         }
         if self.state.arrays.contains_key(name) && !consumed.iter().any(|item| item == name) {
@@ -109,6 +116,7 @@ impl<'a> Flow<'a> {
         }
         self.fn_exits.clear();
         self.fn_nonempty.clear();
+        self.fn_must_empty.clear();
         self.fn_nounset.retain(|_, &mut active| active);
     }
 
@@ -119,6 +127,8 @@ impl<'a> Flow<'a> {
     fn clear_function_inner(&mut self, name: &str, keep_nounset: bool) {
         self.fn_exits.remove(name);
         self.fn_nonempty.remove(name);
+        self.fn_must_empty.remove(name);
+        self.fn_loop_jumps.remove(name);
         self.fn_unsets.remove(name);
         self.fn_dynamic_unsets.remove(name);
         if keep_nounset {

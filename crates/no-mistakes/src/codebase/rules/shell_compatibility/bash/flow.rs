@@ -28,6 +28,8 @@ pub(super) struct Flow<'a> {
     redefined_functions: FxHashSet<&'a str>,
     fn_exits: FxHashSet<&'a str>,
     fn_nonempty: FxHashMap<&'a str, FxHashSet<String>>,
+    fn_must_empty: FxHashMap<&'a str, FxHashSet<String>>,
+    fn_loop_jumps: FxHashSet<&'a str>,
     fn_nounset: FxHashMap<&'a str, bool>,
     fn_redirected: FxHashSet<&'a str>,
     fn_unsets: FxHashMap<&'a str, FxHashMap<String, bool>>,
@@ -102,12 +104,17 @@ impl<'a> Flow<'a> {
             let unconditional = if incoming == End { leave } else { Leave::None };
             self.observe_statement(unconditional);
         }
+        let head = words.first().map(|w| w.raw);
         if leave == Leave::Flow {
-            let head = words.first().map(|w| w.raw);
             if head == Some("return") {
                 self.record_function_return();
             } else {
                 self.record_loop_jump(loop_levels(words), head == Some("break"));
+            }
+        } else if !redirected && matches!(outgoing, End | CaseArm(_)) && matches!(head, Some("break" | "continue")) {
+            let levels = loop_levels(words);
+            if levels != Some(0) {
+                self.record_loop_jump(levels, head == Some("break"));
             }
         }
 

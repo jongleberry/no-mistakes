@@ -151,12 +151,15 @@ impl State {
 
     pub fn invalidate(&mut self, empties: &FxHashSet<String>, touches: &FxHashSet<String>) {
         for name in empties {
-            self.arrays.insert(name.clone(), ArrayState::Empty);
+            self.arrays.insert(name.clone(), ArrayState::MaybeEmpty);
             self.unanalyzable.remove(name);
             self.guarded_maybe.remove(name);
             self.conditional.remove(name);
         }
         for name in touches {
+            if self.arrays.get(name) == Some(&ArrayState::Empty) {
+                self.arrays.insert(name.clone(), ArrayState::MaybeEmpty);
+            }
             self.derived_from.remove(name);
             self.derived_from.retain(|_, (src, _)| src != name);
             self.invalidate_condition_var(name);
@@ -180,13 +183,5 @@ impl State {
         if write_sets.dynamic_unset_after(index) {
             self.record_dynamic_unset();
         }
-    }
-
-    pub fn true_arrays(&self) -> FxHashSet<String> {
-        self.arrays
-            .iter()
-            .filter(|&(_, s)| s.is_nonempty())
-            .map(|(name, _)| name.clone())
-            .collect()
     }
 }

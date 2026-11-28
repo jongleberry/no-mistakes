@@ -47,4 +47,57 @@ impl<'a> Flow<'a> {
             }
         }
     }
+
+    pub(super) fn record_loop_jump(&mut self, levels: Option<usize>, is_break: bool) {
+        let Some(mut remaining) = levels else {
+            for frame in self.frames.iter_mut().rev() {
+                match frame {
+                    Frame::Repeat(repeat) => {
+                        if is_break {
+                            repeat.record_break(&self.state);
+                        } else {
+                            repeat.record_continue(&self.state);
+                        }
+                    }
+                    Frame::Group(group) if group.isolated => {
+                        if group.function.is_some() {
+                            group.escapes_loop = true;
+                        }
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            return;
+        };
+        if remaining == 0 {
+            return;
+        }
+        let mut target = None;
+        for (index, frame) in self.frames.iter_mut().enumerate().rev() {
+            match frame {
+                Frame::Repeat(_) => {
+                    target = Some(index);
+                    remaining -= 1;
+                    if remaining == 0 {
+                        break;
+                    }
+                }
+                Frame::Group(group) if group.isolated => {
+                    if group.function.is_some() {
+                        group.escapes_loop = true;
+                    }
+                    break;
+                }
+                _ => {}
+            }
+        }
+        if let Some(Frame::Repeat(repeat)) = target.and_then(|i| self.frames.get_mut(i)) {
+            if is_break {
+                repeat.record_break(&self.state);
+            } else {
+                repeat.record_continue(&self.state);
+            }
+        }
+    }
 }

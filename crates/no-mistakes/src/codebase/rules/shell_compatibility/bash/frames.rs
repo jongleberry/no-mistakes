@@ -33,7 +33,9 @@ pub(super) struct Group<'a> {
     pub guard: Option<Guard<'a>>,
     pub leave: Leave,
     pub return_true: Option<FxHashSet<String>>,
+    pub return_empty: Option<FxHashSet<String>>,
     pub return_nounset: Option<Option<bool>>,
+    pub escapes_loop: bool,
     pub saved_fns: Option<super::flow::FnSummaries<'a>>,
     pub unset_fns: FxHashMap<String, bool>,
     pub dynamic_fn_unset: bool,
@@ -48,6 +50,13 @@ pub(super) fn merge_nounset_effect(a: Option<bool>, b: Option<bool>) -> Option<b
     }
 }
 
+pub(super) struct FnSummaryResult {
+    pub exits: bool,
+    pub nonempty: FxHashSet<String>,
+    pub must_empty: FxHashSet<String>,
+    pub nounset: Option<bool>,
+}
+
 impl Group<'_> {
     pub fn record_return(&mut self, state: &State) {
         let current = state.true_arrays();
@@ -55,6 +64,12 @@ impl Group<'_> {
             existing.retain(|name| current.contains(name));
         } else {
             self.return_true = Some(current);
+        }
+        let empty = state.empty_arrays();
+        if let Some(existing) = &mut self.return_empty {
+            existing.retain(|name| empty.contains(name));
+        } else {
+            self.return_empty = Some(empty);
         }
         self.return_nounset = Some(match self.return_nounset {
             Some(existing) => merge_nounset_effect(existing, state.nounset_effect),
@@ -67,11 +82,17 @@ impl Group<'_> {
         body: &State,
         touches: &FxHashSet<String>,
         locals: &FxHashSet<String>,
-    ) -> (bool, FxHashSet<String>, Option<bool>) {
+    ) -> FnSummaryResult {
         if self.leave == Leave::Exit && self.return_true.is_none() {
-            return (true, FxHashSet::default(), None);
+            return FnSummaryResult {
+                exits: true,
+                nonempty: FxHashSet::default(),
+                must_empty: FxHashSet::default(),
+                nounset: None,
+            };
         }
         let mut guaranteed = self.return_true.clone();
+        let mut guaranteed_empty = self.return_empty.clone();
         let mut effect = self.return_nounset;
         if !self.leave.is_leaving() {
             let current = body.true_arrays();
@@ -80,6 +101,12 @@ impl Group<'_> {
             } else {
                 guaranteed = Some(current);
             }
+            let empty = body.empty_arrays();
+            if let Some(existing) = &mut guaranteed_empty {
+                existing.retain(|name| empty.contains(name));
+            } else {
+                guaranteed_empty = Some(empty);
+            }
             effect = Some(match effect {
                 Some(existing) => merge_nounset_effect(existing, body.nounset_effect),
                 None => body.nounset_effect,
@@ -87,7 +114,14 @@ impl Group<'_> {
         }
         let mut nonempty = guaranteed.unwrap_or_default();
         nonempty.retain(|name| touches.contains(name) && !locals.contains(name));
-        (false, nonempty, effect.flatten())
+        let mut must_empty = guaranteed_empty.unwrap_or_default();
+        must_empty.retain(|name| touches.contains(name) && !locals.contains(name));
+        FnSummaryResult {
+            exits: false,
+            nonempty,
+            must_empty,
+            nounset: effect.flatten(),
+        }
     }
 
     pub fn finish(mut self, state: &mut State, completes_list: bool, redirected: bool) -> Leave {

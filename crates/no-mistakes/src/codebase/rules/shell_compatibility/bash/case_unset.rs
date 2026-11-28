@@ -104,24 +104,12 @@ impl CaseLiterals {
         }
         if !leaving {
             match kind {
-                CaseArm::Break => self.carried = None,
+                CaseArm::Break | CaseArm::TestNext => self.carried = None,
                 CaseArm::Fallthrough => {
                     self.carried = Some((self.arm_literals.clone(), self.arm_vars.clone()));
                 }
-                CaseArm::TestNext => {
-                    let prev = self.carried.take().map(|(lits, _)| lits);
-                    let merged = match (prev, &self.arm_literals) {
-                        (Some(Some(mut a)), Some(b)) => {
-                            a.extend(b.iter().cloned());
-                            Some(a)
-                        }
-                        (None, Some(b)) => Some(b.clone()),
-                        _ => None,
-                    };
-                    self.carried = Some((merged, self.arm_vars.clone()));
-                }
             }
-        } else if kind == CaseArm::Break {
+        } else if matches!(kind, CaseArm::Break | CaseArm::TestNext) {
             self.carried = None;
         }
         self.in_arm = false;

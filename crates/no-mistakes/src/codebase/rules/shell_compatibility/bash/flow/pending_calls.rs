@@ -95,6 +95,17 @@ impl<'a> Flow<'a> {
                 }
             }
         }
+        if !conditional {
+            if let Some(must_empty) = self.fn_must_empty.get(called) {
+                for name in must_empty {
+                    self.state.set_known(name, ArrayState::Empty);
+                }
+            }
+        }
+        if self.fn_loop_jumps.contains(called) {
+            self.record_loop_jump(None, true);
+            self.record_loop_jump(None, false);
+        }
         if let Some(&active) = self.fn_nounset.get(called) {
             self.state.set_nounset(active);
         }
@@ -149,21 +160,6 @@ impl<'a> Flow<'a> {
         let eff_cond =
             conditional || call.conditional || self.fn_redirected.contains(call.callee.as_str());
         let saved = eff_cond.then(|| self.state.clone());
-        self.apply_callee_writes(callee_idx, call, own_nonempty, write_sets);
-        self.apply_function_call_inner(&call.callee, eff_cond, write_sets, &child_blocked, visited);
-        if let Some(mut merged) = saved {
-            merged.merge(&self.state);
-            self.state = merged;
-        }
-    }
-
-    fn apply_callee_writes(
-        &mut self,
-        callee_idx: usize,
-        call: &PendingCall,
-        own_nonempty: Option<&FxHashSet<String>>,
-        write_sets: &WriteSets,
-    ) {
         let touches = write_sets.touches(callee_idx);
         for name in touches {
             self.frames.invalidate(name);
@@ -174,6 +170,7 @@ impl<'a> Flow<'a> {
         if write_sets.has_dynamic_unset(callee_idx) {
             self.state.record_dynamic_unset();
         }
+        self.apply_function_call_inner(&call.callee, eff_cond, write_sets, &child_blocked, visited);
         if let Some(nonempty) = own_nonempty {
             for name in empties {
                 if nonempty.contains(name)
@@ -183,6 +180,10 @@ impl<'a> Flow<'a> {
                     self.state.set_known(name, ArrayState::Nonempty);
                 }
             }
+        }
+        if let Some(mut merged) = saved {
+            merged.merge(&self.state);
+            self.state = merged;
         }
     }
 }

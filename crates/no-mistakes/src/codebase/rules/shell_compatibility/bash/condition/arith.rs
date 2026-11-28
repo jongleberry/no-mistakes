@@ -107,6 +107,23 @@ pub(super) fn scan_inline_arith_writes(
                 scan(&after[..end], on_write);
                 i += 3 + end + 2;
             }
+            b'$' if bytes.get(i + 1) == Some(&b'{') => {
+                i += 2;
+                let start = i;
+                while bytes
+                    .get(i)
+                    .is_some_and(|&b| b == b'_' || b.is_ascii_alphanumeric())
+                {
+                    i += 1;
+                }
+                let name = &raw[start..i];
+                if identifier(name)
+                    && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
+                        || bytes.get(i..i + 2) == Some(b":="))
+                {
+                    on_write(name);
+                }
+            }
             _ => i += 1,
         }
     }

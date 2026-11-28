@@ -3,6 +3,22 @@ use super::{ArrayState, State};
 use crate::fx::FxHashSet;
 
 impl State {
+    pub fn true_arrays(&self) -> FxHashSet<String> {
+        self.arrays
+            .iter()
+            .filter(|&(_, s)| s.is_nonempty())
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
+    pub fn empty_arrays(&self) -> FxHashSet<String> {
+        self.arrays
+            .iter()
+            .filter(|&(_, s)| *s == ArrayState::Empty)
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     pub fn clear_current_locals(&mut self) {
         self.must_locals.clear();
         self.may_locals.clear();

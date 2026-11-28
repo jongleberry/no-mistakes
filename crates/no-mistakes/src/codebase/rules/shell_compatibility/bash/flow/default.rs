@@ -17,6 +17,8 @@ impl Default for Flow<'_> {
             redefined_functions: FxHashSet::default(),
             fn_exits: FxHashSet::default(),
             fn_nonempty: FxHashMap::default(),
+            fn_must_empty: FxHashMap::default(),
+            fn_loop_jumps: FxHashSet::default(),
             fn_nounset: FxHashMap::default(),
             fn_redirected: FxHashSet::default(),
             fn_unsets: FxHashMap::default(),

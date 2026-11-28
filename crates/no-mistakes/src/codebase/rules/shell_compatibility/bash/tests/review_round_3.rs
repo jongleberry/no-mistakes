@@ -389,3 +389,53 @@ fn loop_replay_retains_earlier_definite_hits_and_minor_edge_fixes() {
         4,
     );
 }
+
+#[test]
+fn element_unset_in_fn_param_assign_loop_jumps_and_fn_names() {
+    reports(
+        "set -u\nitems=(one)\nerase_first() { unset 'items[0]'; }\nerase_first\n: \"${items[@]}\"\n",
+        "items",
+        5,
+    );
+    let res = analyze(
+        "set -u\nFLAG=${1:-yes}\nitems=()\n[[ $FLAG == yes ]] && items=(one)\nunset 'items[0]'\n[[ $FLAG == yes ]] && printf '%s\\n' \"${items[@]}\"\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+    let res = analyze(
+        "set -u\nflag=\nif [[ $flag == yes ]]; then items=(ready); else items=(); fi\n: \"${flag:=yes}\"\nif [[ $flag == yes ]]; then printf '%s\\n' \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+    reports(
+        "set -u\nstop() { break; }\nitems=()\nif [[ ${#items[@]} -eq 0 ]]; then\n  while true; do stop; done\nfi\nprintf '%s\\n' \"${items[@]}\"\n",
+        "items",
+        7,
+    );
+    reports(
+        "set -u\nfunction stop-here { exit 1; }\nunset -f stop-here\nitems=()\n[[ ${#items[@]} -eq 0 ]] && stop-here\nprintf '%s\\n' \"${items[@]}\"\n",
+        "items",
+        6,
+    );
+    reports(
+        "set -u\nitems=()\nensure-items() { [[ ${#items[@]} -gt 0 ]] || exit 1; }\nprintf '%s\\n' \"${items[@]}\"\n",
+        "items",
+        4,
+    );
+    reports(
+        "set -u\nlevels=2\nitems=()\nif [[ ${#items[@]} -eq 0 ]]; then\n  while :; do\n    while :; do break \"$levels\"; done\n  done\nfi\nprintf '%s\\n' \"${items[@]}\"\n",
+        "items",
+        9,
+    );
+    reports(
+        "set -u\ngate=()\nbad=()\nmaybe_fill() {\n  if [[ $FLAG == yes ]]; then gate=(); else gate=(ready); fi\n}\nmaybe_fill\nif [[ ${#gate[@]} -gt 0 ]]; then : \"${bad[@]}\"; fi\n",
+        "bad",
+        8,
+    );
+    reports(
+        "set -u\nFLAG=no\ngate[0]=ready\nbad=()\n[[ $FLAG == yes ]] && gate=()\nif [[ ${#gate[@]} -gt 0 ]]; then : \"${bad[@]}\"; fi\n",
+        "bad",
+        6,
+    );
+    quiet(
+        "set -u\nother=(ok)\nitems=(ok)\nf() {\n  case \"$key\" in\n    other) : ;;&\n    items) unset \"$key\" ;;\n  esac\n}\nf\nprintf '%s\\n' \"${other[@]}\"\n",
+    );
+}

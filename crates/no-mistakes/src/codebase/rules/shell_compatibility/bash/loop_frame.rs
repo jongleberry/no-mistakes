@@ -112,6 +112,9 @@ impl<'a> Repeat<'a> {
             let exit = state.clone();
             if !self.kind.infinite {
                 state.merge(&self.entry);
+                if self.kind.always_enters && !self.kind.optional && !optional && !exit.active {
+                    state.active = false;
+                }
             }
             state.keep_exit_findings_under_exhaustion(&exit);
             state.widen_unanalyzable(self.empties, self.touches);

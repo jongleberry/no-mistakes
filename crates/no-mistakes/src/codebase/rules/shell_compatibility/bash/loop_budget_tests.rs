@@ -106,3 +106,25 @@ fn infinite_loop_exhaustion_without_break_widens_post_loop_state() {
     });
     assert!(ready_uncertain, "{:?}", result.unanalyzable);
 }
+
+#[test]
+fn always_entering_loop_exhaustion_preserves_disabled_nounset() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/exhaustion-refill/always-enters-nounset-off.sh"
+    ));
+    let result = analyze(source);
+    assert!(
+        !result.findings.iter().any(|(name, _)| *name == "a0"),
+        "{:?}",
+        result.findings
+    );
+    assert!(
+        result
+            .unanalyzable
+            .iter()
+            .any(|(_, detail)| detail.starts_with("Bash loop nest replay budget exhausted")),
+        "{:?}",
+        result.unanalyzable
+    );
+}

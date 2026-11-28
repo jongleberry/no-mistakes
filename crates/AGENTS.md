@@ -1,13 +1,14 @@
 <!-- cspell:ignore rustc -->
 ## Workspace crates
-- `crates/no-mistakes` — CLI, graph, and rules (`invocation`, `codebase::postgres`, `ts_resolver` re-export extracted crates).
-- `crates/no-mistakes-napi` — Node/N-API `cdylib` (`publish = false`, depends on `no-mistakes`; CLI builds skip it).
-- `crates/no-mistakes-invocation` — invocation locking, deadlines, watchdogs, process trees, `macos_invocation` (`hooks.rs`).
-- `crates/no-mistakes-postgres-sql` — pure PostgreSQL SQL parsing, statement/DML/lock/bound facts, identifiers (no `no-mistakes` dep).
-- `crates/no-mistakes-postgres-engine` — embedded SQL extraction, schema catalog, ON CONFLICT, view bounds, options/verdicts (`SourceAccess`, `hooks`).
-- `crates/no-mistakes-rule-kernel` — shared rule findings, contexts, suppression, source access, diagnostics, path matching, validators.
-- `crates/no-mistakes-ts-facts` — pure OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
-- `crates/no-mistakes-ts-analysis` — TS/JS resolution, routes/resources/queues/symbols/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
+- `no-mistakes` — CLI, graph, rules (re-exports extracted crates).
+- `no-mistakes-napi` — Node/N-API `cdylib` (`publish = false`, depends on `no-mistakes`; CLI skips it).
+- `no-mistakes-invocation` — locking, deadlines, watchdogs, process trees, `macos_invocation` (`hooks.rs`).
+- `no-mistakes-lockfile` — lockfile parsers, `pnpm_lock`, `swift_resolved`, validation, `keyed_diff` (`no-mistakes-invocation` dep).
+- `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/DML/lock/bound facts, identifiers (no `no-mistakes` dep).
+- `no-mistakes-postgres-engine` — embedded SQL, schema catalog, ON CONFLICT, view bounds, options/verdicts (`SourceAccess`, `hooks`).
+- `no-mistakes-rule-kernel` — findings, contexts, suppression, source access, diagnostics, path matching, validators.
+- `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
+- `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
 ## Performance Guidelines
 Core check/evaluator optimizations must also follow [the crate rules](no-mistakes/AGENTS.md).
 ### Core architecture invariants

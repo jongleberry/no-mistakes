@@ -66,3 +66,35 @@ fn registered_hooks_forward_observer_and_suppression_queries() {
         "postgres-no-offset"
     ));
 }
+
+#[test]
+fn test_observer_and_fs_sources_cover_hook_and_catalog_helpers() {
+    use no_mistakes_ts_analysis::source_access::SourceAccess;
+    let observer = super::test_observer::TestObserver::new(true);
+    super::test_observer::with_observer(Some(Arc::clone(&observer)), || {
+        assert!(!super::has_matching_disable_directive("code", 1, "rule"));
+        let current = super::current_observer().expect("active test observer");
+        assert!(current.verbose());
+        current.increment("test.metric", 2);
+    });
+    assert_eq!(observer.snapshot().work["test.metric"], 2);
+
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/catalog");
+    let valid = root.join("wrong-version.json");
+    let invalid = root.join("invalid.json");
+    assert!(crate::test_support::FsSources
+        .read_source_path(&valid)
+        .is_ok());
+    assert!(crate::test_support::FsSources
+        .parse_json_path(&valid)
+        .is_ok());
+    assert!(crate::test_support::FsSources
+        .parse_json_path(&invalid)
+        .is_err());
+    assert!(crate::test_support::FsSources
+        .parse_json_path(&root.join("missing.json"))
+        .is_err());
+    assert!(crate::SchemaCatalog::from_json("{not json").is_err());
+    assert!(crate::SchemaCatalog::from_json(r#"{"formatVersion": 1}"#).is_err());
+}

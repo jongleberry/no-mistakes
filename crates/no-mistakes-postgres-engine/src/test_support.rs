@@ -29,13 +29,7 @@ impl SourceAccess for FsSources {
     }
 
     fn read_source_path(&self, path: &Path) -> SourceReadOutcome {
-        let bytes = std::fs::read(path).map_err(Arc::new)?;
-        match String::from_utf8(bytes) {
-            Ok(text) => Ok(Arc::from(text)),
-            Err(error) => Ok(Arc::from(
-                String::from_utf8_lossy(error.as_bytes()).as_ref(),
-            )),
-        }
+        self.read_path(path)
     }
 
     fn parse_json_path(&self, path: &Path) -> JsonParseOutcome {

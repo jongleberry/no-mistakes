@@ -3,7 +3,8 @@ use super::helpers::{
     source_info,
 };
 use super::{Options, RULE_ID};
-use crate::codebase::check_facts::CheckFactPlan;
+pub use crate::codebase::check_facts::PreparedCompanionImportPlan;
+use crate::codebase::check_facts::{CheckFactPlan, CompanionImportSourceCheck as SourceCheck};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -12,20 +13,6 @@ use anyhow::Result;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
-#[doc(hidden)]
-pub struct PreparedCompanionImportPlan {
-    root: PathBuf,
-    config: NoMistakesConfig,
-    pub(super) checks: Vec<SourceCheck>,
-    pub(crate) import_paths: Vec<PathBuf>,
-}
-
-pub(super) struct SourceCheck {
-    pub(super) rel: String,
-    pub(super) expected: String,
-    pub(super) companions: Arc<Vec<PathBuf>>,
-}
 
 struct Candidate {
     file: PathBuf,
@@ -56,14 +43,13 @@ pub fn configure_fact_plan(
         Arc::make_mut(&mut plan.production_import_paths)
             .extend(prepared.import_paths.iter().cloned());
     }
-    let opaque: Arc<dyn std::any::Any + Send + Sync> = Arc::new(prepared);
-    Arc::make_mut(&mut plan.companion_import_plans).push(opaque);
+    Arc::make_mut(&mut plan.companion_import_plans).push(Arc::new(prepared));
     Ok(())
 }
 
 impl PreparedCompanionImportPlan {
     pub(crate) fn matches(&self, root: &Path, config: &NoMistakesConfig) -> bool {
-        self.root == normalize_path(root) && self.config == companion_view(config)
+        self.matches_view(root, &companion_view(config))
     }
 }
 
@@ -177,12 +163,12 @@ fn prepare(
         .collect::<Vec<_>>();
     import_paths.sort();
     import_paths.dedup();
-    Ok(PreparedCompanionImportPlan {
+    Ok(PreparedCompanionImportPlan::new(
         root,
-        config: companion_view(config),
+        companion_view(config),
         checks,
         import_paths,
-    })
+    ))
 }
 
 fn relative_paths(root: &Path, file: &Path, roots: &[PathBuf]) -> Vec<String> {

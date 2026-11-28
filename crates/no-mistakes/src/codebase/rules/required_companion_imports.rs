@@ -70,7 +70,6 @@ pub(crate) fn check_with_files_sources_and_facts(
     let prepared = facts
         .companion_import_plans()
         .iter()
-        .filter_map(|plan| plan.downcast_ref::<PreparedCompanionImportPlan>())
         .find(|plan| plan.matches(root, config))
         .ok_or_else(|| {
             anyhow::anyhow!("required-companion-imports requires its prepared companion selection")

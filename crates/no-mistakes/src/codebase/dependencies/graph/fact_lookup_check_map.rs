@@ -1,5 +1,7 @@
 impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
-    fn companion_import_plans(&self) -> &[Arc<dyn std::any::Any + Send + Sync>] {
+    fn companion_import_plans(
+        &self,
+    ) -> &[Arc<crate::codebase::check_facts::PreparedCompanionImportPlan>] {
         &self.companion_import_plans
     }
     fn get_production_imports(&self, path: &Path) -> Option<&[ExtractedImport]> {

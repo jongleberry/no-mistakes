@@ -49,7 +49,7 @@ pub struct CheckFactMap {
         OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
     >,
     pub accepted_statement_bounds: Arc<Mutex<Vec<super::accepted_bounds::AcceptedStatementBound>>>,
-    pub companion_import_plans: Arc<Vec<Arc<dyn std::any::Any + Send + Sync>>>,
+    pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
     pub postgres_payload: crate::codebase::postgres_analysis::MapPayload,
     pub(crate) integration_route_links:
         crate::codebase::playwright_facts::integration::PreparedLinks,

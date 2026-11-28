@@ -107,8 +107,7 @@ fn runtime_edges() -> HashSet<EdgeKind> {
     ])
 }
 
-#[doc(hidden)]
-pub fn run_with_prepared(
+pub(crate) fn run_with_prepared(
     root: &Path,
     component: &Path,
     depth: Option<usize>,

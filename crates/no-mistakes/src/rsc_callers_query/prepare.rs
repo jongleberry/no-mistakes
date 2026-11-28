@@ -52,3 +52,22 @@ pub fn run(
 
     run_with_prepared(&root, component, depth, &graph, &facts, &interner)
 }
+
+impl crate::codebase::dependencies::SharedTraversalContext {
+    pub fn rsc_callers_report(
+        &self,
+        component: &Path,
+        depth: Option<usize>,
+    ) -> Result<RscCallersReport> {
+        let graph = self.graph_shared()?;
+        let session = self.session_arc();
+        run_with_prepared(
+            self.root(),
+            component,
+            depth,
+            graph.as_ref(),
+            self.prepared_facts(),
+            session.interner(),
+        )
+    }
+}

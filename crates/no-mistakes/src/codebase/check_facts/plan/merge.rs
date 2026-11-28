@@ -45,8 +45,10 @@ impl CheckFactPlan {
             &mut self.sql_identifier_profiles,
             other.sql_identifier_profiles,
         );
-        self.companion_import_plans =
-            merge_opaque_plans(&self.companion_import_plans, &other.companion_import_plans);
+        self.companion_import_plans = super::super::merge_companion_import_plans(
+            &self.companion_import_plans,
+            &other.companion_import_plans,
+        );
         if !other.production_import_paths.is_empty() {
             if self.production_import_paths.is_empty() {
                 self.production_import_paths = other.production_import_paths;
@@ -135,23 +137,4 @@ impl CheckFactPlan {
         self.graph.include(other.graph);
         self.graph_context.include(other.graph_context);
     }
-}
-
-pub(crate) fn merge_opaque_plans(
-    left: &Arc<Vec<Arc<dyn std::any::Any + Send + Sync>>>,
-    right: &Arc<Vec<Arc<dyn std::any::Any + Send + Sync>>>,
-) -> Arc<Vec<Arc<dyn std::any::Any + Send + Sync>>> {
-    if left.is_empty() {
-        return Arc::clone(right);
-    }
-    if right.is_empty() || Arc::ptr_eq(left, right) {
-        return Arc::clone(left);
-    }
-    let mut plans = left.as_ref().clone();
-    for plan in right.iter() {
-        if !plans.iter().any(|existing| Arc::ptr_eq(existing, plan)) {
-            plans.push(Arc::clone(plan));
-        }
-    }
-    Arc::new(plans)
 }

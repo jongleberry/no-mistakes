@@ -50,6 +50,9 @@ pub(super) fn files(
                 facts
                     .companion_import_plans
                     .iter()
+                    .filter_map(|plan| {
+                        plan.downcast_ref::<crate::codebase::rules::required_companion_imports::PreparedCompanionImportPlan>()
+                    })
                     .find(|plan| plan.matches(root, config))
             })
             .map(|plan| plan.import_paths.clone())

@@ -17,9 +17,9 @@ mod load;
 mod options;
 mod policy;
 
-pub(crate) use extract::collect_for_plan;
+pub(crate) use extract::collect_for_plan_opaque;
 use findings::{
-    csp_unanalyzable_finding, origin_finding, parse_error_finding, unanalyzable_finding,
+    append_origin_diagnostics, csp_unanalyzable_finding, origins_from_payload, parse_error_finding,
 };
 pub(crate) use findings::{CollectedOrigins, OriginRef, UnanalyzableReason, UnanalyzableRef};
 use load::load_policy;
@@ -167,30 +167,10 @@ fn check_application(
             diagnostics.unanalyzable(app.unanalyzable, finding);
             continue;
         }
-        if !loaded.policy.is_empty() && loaded.unanalyzable.is_empty() {
-            for origin_ref in &file_facts.csp_allowed_origins.refs {
-                if !loaded.policy.allows(
-                    origin_ref.directive,
-                    &origin_ref.origin,
-                    &app.self_origins,
-                ) {
-                    diagnostics.findings.push(origin_finding(
-                        &file,
-                        origin_ref.line,
-                        origin_ref.directive,
-                        &origin_ref.origin,
-                        &csp_label,
-                        app.message,
-                    ));
-                }
-            }
-        }
-        for item in &file_facts.csp_allowed_origins.unanalyzable {
-            diagnostics.unanalyzable(
-                app.unanalyzable,
-                unanalyzable_finding(&file, item, &csp_label, app.message),
-            );
-        }
+        let Some(origins) = origins_from_payload(file_facts.csp_allowed_origins.as_deref()) else {
+            continue;
+        };
+        append_origin_diagnostics(&mut diagnostics, &file, origins, &loaded, &app, &csp_label);
     }
     Ok(diagnostics)
 }

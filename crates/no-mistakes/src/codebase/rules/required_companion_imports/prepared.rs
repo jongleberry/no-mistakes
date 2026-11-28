@@ -51,12 +51,13 @@ pub fn configure_fact_plan(
     if prepared
         .import_paths
         .iter()
-        .any(|path| !plan.production_import_paths.contains(path))
+        .any(|p| !plan.production_import_paths.contains(p))
     {
         Arc::make_mut(&mut plan.production_import_paths)
             .extend(prepared.import_paths.iter().cloned());
     }
-    Arc::make_mut(&mut plan.companion_import_plans).push(Arc::new(prepared));
+    let opaque: Arc<dyn std::any::Any + Send + Sync> = Arc::new(prepared);
+    Arc::make_mut(&mut plan.companion_import_plans).push(opaque);
     Ok(())
 }
 
@@ -66,9 +67,7 @@ impl PreparedCompanionImportPlan {
     }
 }
 
-/// The config as this rule sees it. Aggregate runners hand a rule's domain a
-/// copy with sibling rules (for example nextjs-redirect-destinations) removed
-/// after fact preparation; those siblings never influence companion selection.
+/// Config view for this rule: sibling rules never influence companion selection.
 fn companion_view(config: &NoMistakesConfig) -> NoMistakesConfig {
     let mut view = config.clone();
     view.rules.retain(|rule| rule.rule == RULE_ID);

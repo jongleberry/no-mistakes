@@ -33,16 +33,22 @@ pub(super) fn load_policy(
                     format!("{message}. Repair the CSP file so {RULE_ID} can read its directives."),
                 ));
             }
+            if let Some(origins) = file_facts
+                .csp_allowed_origins
+                .as_deref()
+                .and_then(|payload| payload.downcast_ref::<super::CollectedOrigins>())
             {
-                let mut strings = file_facts.csp_allowed_origins.csp_strings.clone();
-                let mut unanalyzable = file_facts.csp_allowed_origins.csp_unanalyzable.clone();
-                for deferred in &file_facts.csp_allowed_origins.deferred_policies {
+                let mut strings = origins.csp_strings.clone();
+                let mut unanalyzable = origins.csp_unanalyzable.clone();
+                for deferred in &origins.deferred_policies {
                     match expand_deferred(deferred, facts) {
                         Some(text) => strings.push(text),
                         None => unanalyzable.push(deferred.line),
                     }
                 }
                 (CspPolicySet::parse_from_strings(&strings), unanalyzable)
+            } else {
+                (CspPolicySet::default(), Vec::new())
             }
         } else {
             let text = sources.read_source_path(path).map_err(|err| {
@@ -81,6 +87,8 @@ fn expand_deferred(policy: &DeferredPolicy, facts: Option<&CheckFactMap>) -> Opt
                     .ts
                     .get(module)?
                     .csp_allowed_origins
+                    .as_deref()
+                    .and_then(|payload| payload.downcast_ref::<super::CollectedOrigins>())?
                     .const_string_exports
                     .get(export_name)?;
                 out.push_str(&strings.join(separator));

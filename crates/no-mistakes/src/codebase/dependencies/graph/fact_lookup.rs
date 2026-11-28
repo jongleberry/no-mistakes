@@ -5,10 +5,7 @@
 /// analyze the whole app). See `crates/AGENTS.md`'s "Duplicate full-repo work
 /// across independent call paths" section for the pattern this backs.
 pub trait TsFactLookup: Sync {
-    fn companion_import_plans(
-        &self,
-    ) -> &[Arc<crate::codebase::rules::required_companion_imports::PreparedCompanionImportPlan>]
-    {
+    fn companion_import_plans(&self) -> &[Arc<dyn std::any::Any + Send + Sync>] {
         &[]
     }
     fn integration_route_links(

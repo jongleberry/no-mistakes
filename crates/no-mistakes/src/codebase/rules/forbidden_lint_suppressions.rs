@@ -18,7 +18,7 @@ use std::{
 };
 mod comments;
 pub(in crate::codebase::rules) mod options;
-pub(crate) use comments::{collect, Suppression};
+pub(crate) use comments::{collect_opaque, Suppression};
 pub const RULE_ID: &str = "forbidden-lint-suppressions";
 
 /// Exact configured scope, shared by fact preparation and finding projection.
@@ -94,7 +94,11 @@ pub(crate) fn check_prepared(
         for path in files.iter().filter(|path| crate::codebase::dependencies::extract::is_indexable(path)
             && matcher.is_match(&relative_slash_path(root, path))) {
             let file = relative_slash_path(root, path);
-            let comments = facts.and_then(|facts| facts.lint_suppressions(path)).with_context(|| format!("{RULE_ID}: missing prepared comment facts for {file}"))?;
+            let comments = facts
+                .and_then(|facts| facts.lint_suppressions_payload(path))
+                .and_then(|payload| payload.downcast_ref::<Vec<Suppression>>())
+                .map(Vec::as_slice)
+                .with_context(|| format!("{RULE_ID}: missing prepared comment facts for {file}"))?;
             for comment in comments.iter().filter(|c| options.enabled(&c.directive)) {
                 let targets: Vec<&str> = if comment.directive.starts_with('@') { vec![&comment.directive] }
                     else if comment.rules.is_empty() && options.ban_blanket_disable { vec!["*"] }

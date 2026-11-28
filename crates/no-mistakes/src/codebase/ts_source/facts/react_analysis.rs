@@ -4,12 +4,20 @@ use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
 use crate::fx::PathSet;
 use oxc_ast::ast::Program;
+use std::any::Any;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 pub(crate) mod component;
 pub(crate) use no_mistakes_ts_analysis::server_routes_extract::model as server;
 pub(crate) mod usages;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ServerRouteClientBoundaryFacts {
+    pub(crate) has_server_route_shape: bool,
+    pub(crate) client_call_lines: Vec<usize>,
+    pub(crate) disabled: bool,
+}
 
 type ComponentExtractor =
     fn(&Path, &str, &Program<'_>, &TsFactContext) -> Arc<Vec<component::ComponentFacts>>;
@@ -23,12 +31,17 @@ type ServerRouteProjector = fn(
     &dyn TsFactLookup,
     &AnalysisSession,
 ) -> Vec<(PathBuf, String)>;
+type NestedControlsExtractor = fn(&str, &Program<'_>) -> Box<dyn Any + Send + Sync>;
+type ServerRouteClientBoundaryExtractor =
+    fn(&Path, &str, &Program<'_>) -> ServerRouteClientBoundaryFacts;
 
 pub(crate) struct Hooks {
     pub(crate) extract_components: ComponentExtractor,
     pub(crate) extract_usages: UsageExtractor,
     pub(crate) extract_server_routes: ServerRouteExtractor,
     pub(crate) project_server_routes: ServerRouteProjector,
+    pub(crate) extract_nested_controls: NestedControlsExtractor,
+    pub(crate) extract_server_route_client_boundary: ServerRouteClientBoundaryExtractor,
 }
 
 static HOOKS: OnceLock<&'static Hooks> = OnceLock::new();

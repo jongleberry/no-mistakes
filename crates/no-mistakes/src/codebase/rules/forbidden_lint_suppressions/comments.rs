@@ -10,6 +10,13 @@ pub(crate) struct Suppression {
     pub line: usize,
 }
 
+pub(crate) fn collect_opaque(
+    program: &Program<'_>,
+    source: &str,
+) -> Box<dyn std::any::Any + Send + Sync> {
+    Box::new(collect(program, source))
+}
+
 pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
     let lines = line_starts(source);
     program

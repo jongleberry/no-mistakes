@@ -114,9 +114,16 @@ impl PreparedScope {
             .component
             .as_deref()
             .context("component is required for rsc-callers")?;
-        let report = self
-            .traversal
-            .rsc_callers_report(Path::new(component), parsed.depth)?;
+        let graph = self.traversal.graph_shared()?;
+        let session = self.traversal.session_arc();
+        let report = no_mistakes::rsc_callers_query::run_with_prepared(
+            self.traversal.root(),
+            Path::new(component),
+            parsed.depth,
+            graph.as_ref(),
+            self.traversal.prepared_facts(),
+            session.interner(),
+        )?;
         Ok(json_raw_report(&report))
     }
 }

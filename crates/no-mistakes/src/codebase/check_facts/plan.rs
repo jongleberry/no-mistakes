@@ -39,9 +39,7 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub production_import_paths: Arc<std::collections::BTreeSet<std::path::PathBuf>>,
     #[doc(hidden)]
-    pub companion_import_plans: Arc<
-        Vec<Arc<crate::codebase::rules::required_companion_imports::PreparedCompanionImportPlan>>,
-    >,
+    pub companion_import_plans: Arc<Vec<Arc<dyn std::any::Any + Send + Sync>>>,
     pub symbols: bool,
     #[doc(hidden)]
     pub symbols_paths: super::FamilyPathScope,
@@ -139,6 +137,7 @@ pub struct CheckFactPlan {
     pub graph_context: crate::codebase::ts_source::facts::TsFactContext,
 }
 mod merge;
+pub(crate) use merge::merge_opaque_plans;
 
 mod head_calls_only;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

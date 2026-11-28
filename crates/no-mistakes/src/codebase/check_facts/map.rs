@@ -49,9 +49,7 @@ pub struct CheckFactMap {
         OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
     >,
     pub accepted_statement_bounds: Arc<Mutex<Vec<super::accepted_bounds::AcceptedStatementBound>>>,
-    pub companion_import_plans: Arc<
-        Vec<Arc<crate::codebase::rules::required_companion_imports::PreparedCompanionImportPlan>>,
-    >,
+    pub companion_import_plans: Arc<Vec<Arc<dyn std::any::Any + Send + Sync>>>,
     pub postgres_payload: crate::codebase::postgres_analysis::MapPayload,
     pub(crate) integration_route_links:
         crate::codebase::playwright_facts::integration::PreparedLinks,
@@ -125,18 +123,17 @@ impl CheckFactMap {
 #[derive(Default)]
 pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
-    pub(crate) nested_controls: Option<Vec<crate::codebase::rules::nested_controls::Location>>,
+    pub(crate) nested_controls: Option<Box<dyn std::any::Any + Send + Sync>>,
     pub(crate) test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) fixture_initializers: Option<
         crate::codebase::testing_analysis::reliability::playwright_provenance::FixtureInitializers,
     >,
     pub(crate) vitest_default_excludes:
         crate::codebase::testing_analysis::vitest_excludes::CollectedExcludes,
-    pub(crate) csp_allowed_origins: crate::codebase::rules::csp_allowed_origins::CollectedOrigins,
+    pub(crate) csp_allowed_origins: Option<Box<dyn std::any::Any + Send + Sync>>,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
-    pub(crate) lint_suppressions:
-        Option<Vec<crate::codebase::rules::forbidden_lint_suppressions::Suppression>>,
+    pub(crate) lint_suppressions: Option<Box<dyn std::any::Any + Send + Sync>>,
     pub production_imports:
         Option<Arc<Vec<crate::codebase::dependencies::extract::ExtractedImport>>>,
     pub source: Option<Arc<str>>,
@@ -153,7 +150,7 @@ pub struct CheckFileFacts {
     pub(crate) storybook: Option<StorybookFileFacts>,
     pub postgres_file: crate::codebase::postgres_analysis::FilePayload,
     pub(crate) server_route_client_boundary:
-        Option<crate::codebase::rules::server_route_client_boundary::FileFacts>,
+        Option<crate::codebase::ts_source::facts::react_analysis::ServerRouteClientBoundaryFacts>,
     pub(crate) playwright: Option<PlaywrightTestFacts>,
     pub(crate) playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
     pub playwright_app_selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,

@@ -5,9 +5,9 @@ impl CheckFactPlan {
         path: &std::path::Path,
         program: &oxc_ast::ast::Program<'_>,
         source: &str,
-    ) -> Option<Vec<crate::codebase::rules::forbidden_lint_suppressions::Suppression>> {
-        self.lint_suppression_paths
-            .contains(path)
-            .then(|| crate::codebase::rules::forbidden_lint_suppressions::collect(program, source))
+    ) -> Option<Box<dyn std::any::Any + Send + Sync>> {
+        self.lint_suppression_paths.contains(path).then(|| {
+            crate::codebase::rule_analysis_hooks::collect_lint_suppressions(program, source)
+        })
     }
 }

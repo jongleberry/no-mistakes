@@ -51,20 +51,4 @@ impl SharedTraversalContext {
             self.session.interner(),
         )
     }
-
-    pub fn rsc_callers_report(
-        &self,
-        component: &Path,
-        depth: Option<usize>,
-    ) -> Result<crate::rsc_callers_query::RscCallersReport> {
-        let graph = self.graph_shared()?;
-        crate::rsc_callers_query::run_with_prepared(
-            &self.root,
-            component,
-            depth,
-            graph.as_ref(),
-            self.prepared_facts(),
-            self.session.interner(),
-        )
-    }
 }

@@ -32,7 +32,6 @@ pub(crate) fn collect_with_postgres(
         &crate::codebase::ts_source::facts::TsFileFacts,
     ) -> crate::codebase::postgres_analysis::FilePayload,
 ) -> CheckFileFacts {
-    use crate::codebase::rules::{csp_allowed_origins, nested_controls};
     let crate::codebase::postgres_analysis::FileInput {
         root,
         path,
@@ -94,9 +93,7 @@ pub(crate) fn collect_with_postgres(
     let fused = super::program_walk::collect_fused_check_program(path, source, program, plan);
     let server_route_client_boundary = plan.server_route_client_boundary.then(|| {
         if crate::codebase::check_facts::family_scope::applies(&plan.boundary_paths, path) {
-            crate::codebase::rules::server_route_client_boundary::extract_program(
-                path, source, program,
-            )
+            (react_analysis::hooks().extract_server_route_client_boundary)(path, source, program)
         } else {
             Default::default()
         }
@@ -129,13 +126,18 @@ pub(crate) fn collect_with_postgres(
     let postgres_file = finish_sql(&ts);
     let symbols = ts.symbols.clone();
     CheckFileFacts {
-        nested_controls: nested_controls::collect(path, source, program, plan),
+        nested_controls: plan
+            .nested_control_paths
+            .contains(path)
+            .then(|| (react_analysis::hooks().extract_nested_controls)(source, program)),
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
         fixture_initializers: prepared.fixture_initializers,
         lint_suppressions: plan.collect_lint_suppressions(path, program, source),
         vitest_default_excludes: prepared.vitest_default_excludes,
-        csp_allowed_origins: csp_allowed_origins::collect_for_plan(path, source, program, plan),
+        csp_allowed_origins: crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins(
+            path, source, program, plan,
+        ),
         ts: ts.into(),
         production_imports: None,
         source: stored_source,

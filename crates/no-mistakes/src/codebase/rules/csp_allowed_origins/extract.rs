@@ -14,17 +14,15 @@ mod visit;
 
 use registries::ConstArrays;
 
-pub(crate) fn collect_for_plan(
+pub(crate) fn collect_for_plan_opaque(
     path: &std::path::Path,
     source: &str,
     program: &Program<'_>,
     plan: &crate::codebase::check_facts::CheckFactPlan,
-) -> CollectedOrigins {
-    if plan.csp_allowed_origins_paths.contains(path) {
-        collect(program, source, path)
-    } else {
-        CollectedOrigins::default()
-    }
+) -> Option<Box<dyn std::any::Any + Send + Sync>> {
+    plan.csp_allowed_origins_paths
+        .contains(path)
+        .then(|| Box::new(collect(program, source, path)) as Box<dyn std::any::Any + Send + Sync>)
 }
 
 fn collect(program: &Program<'_>, source: &str, path: &Path) -> CollectedOrigins {

@@ -163,6 +163,45 @@ fn covers_direct_path_normalization_variants_and_errors() {
         Ok("//server/share".to_string())
     );
     assert_eq!(normalize_path("C:", &default_opts), Ok("C:/".to_string()));
+    assert_eq!(
+        normalize_path("c:/repo/src/a.ts", &default_opts),
+        Ok("C:/repo/src/a.ts".to_string())
+    );
+    assert_eq!(
+        normalize_path("C:/repo/src/a.ts", &default_opts),
+        Ok("C:/repo/src/a.ts".to_string())
+    );
+    let merged_drives = parse_lcov_bytes(
+        b"SF:C:/repo/src/a.ts\nDA:1,2\nend_of_record\nSF:c:/repo/src/a.ts\nDA:1,3\nend_of_record\n",
+        &ParseOptions::default(),
+    );
+    assert!(merged_drives.diagnostics.is_empty());
+    assert_eq!(merged_drives.report.len(), 1);
+    assert_eq!(merged_drives.report.files["C:/repo/src/a.ts"].lines[&1], 5);
+
+    assert_eq!(
+        normalize_path("a\nb", &default_opts),
+        Err(PathNormalizeError::ContainsLineBreak)
+    );
+    assert_eq!(
+        normalize_path("file:///repo/src/a.ts%0ADA:99,1", &default_opts),
+        Err(PathNormalizeError::ContainsLineBreak)
+    );
+    assert_eq!(
+        normalize_path("file:///repo/src/a.ts%0D", &default_opts),
+        Err(PathNormalizeError::ContainsLineBreak)
+    );
+    let crlf_url = parse_lcov_bytes(
+        b"SF:file:///repo/src/a.ts%0ADA:99,1\nDA:1,1\nend_of_record\nSF:src/ok.ts\nDA:2,2\nend_of_record\n",
+        &ParseOptions::default(),
+    );
+    assert_eq!(crlf_url.diagnostics.len(), 1);
+    assert_eq!(
+        crlf_url.diagnostics[0].kind,
+        ParseDiagnosticKind::InvalidPath
+    );
+    assert_eq!(crlf_url.report.len(), 1);
+    assert_eq!(crlf_url.report.files["src/ok.ts"].lines[&2], 2);
 
     let strict_posix = NormalizeOptions::default()
         .with_root("/repo")
@@ -222,6 +261,7 @@ fn covers_direct_path_normalization_variants_and_errors() {
     for err in [
         PathNormalizeError::Empty,
         PathNormalizeError::ContainsNul,
+        PathNormalizeError::ContainsLineBreak,
         PathNormalizeError::EscapesRoot,
         PathNormalizeError::ForeignAbsolutePath,
         PathNormalizeError::OutsideRoot,

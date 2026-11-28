@@ -53,7 +53,7 @@ pub(super) fn clean_path(raw: &str) -> Result<CleanedPath, PathNormalizeError> {
         && bytes[1] == b':'
         && (bytes.len() == 2 || bytes[2] == b'/')
     {
-        let drive_char = bytes[0] as char;
+        let drive_char = bytes[0].to_ascii_uppercase() as char;
         let segs = clean_segments(&slashed[2..], true)?;
         return Ok(CleanedPath {
             kind: PathKind::WindowsDrive(bytes[0].to_ascii_lowercase()),

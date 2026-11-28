@@ -86,25 +86,39 @@ fn parse_da(rest: &str, cov: &mut FileCoverage) -> Result<(), &'static str> {
     Ok(())
 }
 
+fn parse_brda_taken(raw: &str) -> Result<u64, &'static str> {
+    if raw == "-" {
+        Ok(0)
+    } else {
+        raw.parse::<u64>().map_err(|_| "invalid BRDA taken count")
+    }
+}
+
 fn parse_brda(rest: &str, cov: &mut FileCoverage) -> Result<(), &'static str> {
     let (line_raw, r1) = rest.split_once(',').ok_or("malformed BRDA record")?;
     let (block, r2) = r1.split_once(',').ok_or("malformed BRDA record")?;
-    let (branch, r3) = r2.split_once(',').ok_or("malformed BRDA record")?;
-    let taken_raw = r3.split_once(',').map_or(r3, |(taken, _)| taken);
+    let (first_branch, after_first) = r2.split_once(',').ok_or("malformed BRDA record")?;
 
     let line_no = line_raw
         .parse::<u32>()
         .map_err(|_| "invalid BRDA line number")?;
+    // LCOV 2.3.1 splits BRDA on the last comma so comma-containing branch expressions parse intact;
+    // when trailing non-count metadata follows field 4, fall back to the 4th comma-separated field.
+    let (branch, taken) = match r2
+        .rsplit_once(',')
+        .and_then(|(b, t)| parse_brda_taken(t).ok().map(|v| (b, v)))
+    {
+        Some(parsed) => parsed,
+        None => {
+            let taken_raw = after_first
+                .split_once(',')
+                .map_or(after_first, |(taken, _)| taken);
+            (first_branch, parse_brda_taken(taken_raw)?)
+        }
+    };
     if block.is_empty() || branch.is_empty() {
         return Err("empty BRDA block or branch id");
     }
-    let taken = if taken_raw == "-" {
-        0
-    } else {
-        taken_raw
-            .parse::<u64>()
-            .map_err(|_| "invalid BRDA taken count")?
-    };
 
     let key = BranchKey::new(line_no, block, branch);
     let entry = cov.branches.entry(key).or_insert(0);

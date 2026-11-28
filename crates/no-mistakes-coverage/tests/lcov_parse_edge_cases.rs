@@ -256,3 +256,19 @@ fn decodes_invalid_utf8_lossily_with_scoped_diagnostic() {
     assert_eq!(multi.report.files["src/first.ts"].lines[&1], 1);
     assert_eq!(multi.report.files["src/second.ts"].lines[&2], 2);
 }
+
+#[test]
+fn parses_brda_branch_expressions_containing_commas() {
+    let parsed = parse_fixture("brda_comma_expression.lcov");
+    assert!(parsed.diagnostics.is_empty());
+    let cov = &parsed.report.files["src/brda_expr.ts"];
+    assert_eq!(cov.branches[&BranchKey::new(10, "0", "check(a,b)")], 1);
+    assert_eq!(cov.branches[&BranchKey::new(10, "0", "f(1,2)")], 2);
+    assert_eq!(cov.branches[&BranchKey::new(10, "0", "g(x,y)")], 0);
+    let roundtrip = no_mistakes_coverage::parse_lcov_str(
+        &no_mistakes_coverage::to_lcov(&parsed.report),
+        &ParseOptions::default(),
+    );
+    assert!(roundtrip.diagnostics.is_empty());
+    assert_eq!(roundtrip.report, parsed.report);
+}

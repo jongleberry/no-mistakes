@@ -54,6 +54,7 @@ impl NormalizeOptions {
 pub enum PathNormalizeError {
     Empty,
     ContainsNul,
+    ContainsLineBreak,
     EscapesRoot,
     ForeignAbsolutePath,
     OutsideRoot,
@@ -64,6 +65,7 @@ impl fmt::Display for PathNormalizeError {
         let message = match self {
             Self::Empty => "path is empty after normalization",
             Self::ContainsNul => "path contains a NUL byte",
+            Self::ContainsLineBreak => "path contains CR or LF line break",
             Self::EscapesRoot => "relative path escapes root via '..'",
             Self::ForeignAbsolutePath => "path uses a foreign OS absolute root",
             Self::OutsideRoot => "absolute path is outside the configured root",
@@ -84,6 +86,9 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
     }
 
     let unurl = strip_file_url(raw)?;
+    if unurl.contains(['\r', '\n']) {
+        return Err(PathNormalizeError::ContainsLineBreak);
+    }
     let cleaned = clean_path(&unurl)?;
 
     for raw_prefix in &options.strip_prefixes {

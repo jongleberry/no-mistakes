@@ -68,3 +68,47 @@ fn conditional_local_line_continuation_brace_dynamic_read_break_zero_and_budget(
     assert!(res.findings.is_empty());
     assert_eq!(res.unanalyzable.len(), 1);
 }
+
+#[test]
+fn review_round_4_branch_and_region_coverage() {
+    let res = analyze(concat!(
+        "set -u\n",
+        "items=()\n",
+        "cont() { continue; }\n",
+        "dyn_cont() { continue \"$n\"; }\n",
+        "for x in a; do cont; dyn_cont; continue 0; continue \"$n\"; done\n",
+        "cyc_a() { cyc_b; }\n",
+        "cyc_b() { cyc_a; }\n",
+        "false && unset -f cyc_a\n",
+        "unset\n",
+        "unset \"$dyn\"\n",
+        "unset -v items\n",
+        "unset -f --\n",
+        "unset -- 'bad/name' stop-here\n",
+        "dup=(1); unset dup dup\n",
+        "f_sub() { ( cyc_a ); A=1; }\n",
+        "f_cond_empty() { if cond; then items=(); fi; }\n",
+        "f_cond_empty\n",
+        "wrap_u() { dead_fn; }\n",
+        "dead_fn() { items=(ok); }\n",
+        "unset -f dead_fn\n",
+        "wrap_u\n",
+        ": \"${a[b[0]]=1}\" \"${#a[n++]}\" \"${!a[n++]}\" \"${a==1}\"\n",
+        "if test 'a' = \"b\" && test a\\ b = $'c\\'d' && test x = x? && test x = [a]; then :; fi\n",
+        "v=$( { :; }\\\r\n)\n",
+        "1a[0]=x; a[b[0]]=x; a[0=x; a[]=x; a[i==0]+=y\n",
+        "case \"$t\" in\n",
+        "  a) : ;&\n",
+        "  \"$((t=1))\") : ;;\n",
+        "  *) : ;&\n",
+        "  b) exit 1 ;;&\n",
+        "esac\n",
+        "case x in $((items[0]=1))) : ;; esac\n",
+        "ok=(1); (( ok[0]=2 )); read; read -- flag; declare +A items\n",
+        "f_case_local() { case x in a) local -a items ;; esac; cond && local b; local c >/dev/null; }\n",
+        "printf '%s\\n' \"${items[@]}\"\n",
+    ));
+    assert!(!res.findings.is_empty() || !res.unanalyzable.is_empty());
+    let _ = analyze("set -u\nw=$( { :; }\\x )\n");
+    let _ = analyze("set -u\n: \"${a[0\"\n");
+}

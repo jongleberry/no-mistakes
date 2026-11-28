@@ -47,36 +47,23 @@ impl<'a> Flow<'a> {
         hits_len: usize,
         mut analyze: impl FnMut(&mut State, &mut Vec<Frame<'a>>),
     ) -> Option<(usize, usize, usize)> {
-        use Boundary::{And, CaseArm, End, Or};
         let words = &command.words;
-        let scope = command.scope;
         let outgoing = command.boundary;
-        let header_redirected = words.iter().any(|word| word.redirect);
+        let redirected = words.iter().any(|word| word.redirect);
         if self.handle_boundary(
             index,
             outgoing,
             words.is_empty(),
-            header_redirected,
+            redirected,
             write_sets,
             &mut analyze,
         ) {
             return None;
         }
         if outgoing == Boundary::CasePattern {
-            let eval_pattern = match self.frames.last_mut() {
-                Some(Frame::Case(case)) => case.enter_pattern(&mut self.state),
-                _ => true,
-            };
-            self.reset_list();
-            if eval_pattern {
-                analyze(&mut self.state, &mut self.frames);
-            }
-            if let Some(Frame::Case(case)) = self.frames.last_mut() {
-                case.pattern(words, &mut self.state);
-            }
+            self.handle_case_pattern(words, &mut analyze);
             return None;
         }
-        let redirected = words.iter().any(|word| word.redirect);
         let words: Vec<_> = words.iter().filter(|word| !word.redirect).collect();
         let (words, compound) =
             self.prefix(index, &words, outgoing, redirected, write_sets, hits_len);
@@ -85,11 +72,54 @@ impl<'a> Flow<'a> {
         }
         let incoming = self.incoming;
         if let Some(Frame::If(branch)) = self.frames.last_mut() {
-            if branch.in_condition() {
-                branch.condition_command(words, outgoing, redirected, &self.seen_functions);
-            }
+            branch.condition_command(words, outgoing, redirected, &self.seen_functions);
         }
-        let leave = if !redirected && matches!(outgoing, End | CaseArm(_)) {
+        let leave = self.compute_leave(words, command.scope, outgoing, redirected);
+        if !compound {
+            self.observe_statement(if incoming == Boundary::End {
+                leave
+            } else {
+                Leave::None
+            });
+        }
+        self.record_jump(words, leave, outgoing, redirected);
+        let conditional_unset = incoming != Boundary::End
+            || outgoing == Boundary::Other
+            || redirected
+            || self.in_conditional_frame();
+        self.forget_function_unset(words, conditional_unset);
+        self.record_pending_call(index, &command.words, words, conditional_unset, write_sets);
+        self.run_command(index, outgoing, redirected, leave, write_sets, analyze);
+        self.update_pending(words, incoming, outgoing, compound, redirected, leave);
+        None
+    }
+
+    fn handle_case_pattern(
+        &mut self,
+        words: &[super::super::lex::Word<'a>],
+        analyze: &mut impl FnMut(&mut State, &mut Vec<Frame<'a>>),
+    ) {
+        let eval_pattern = match self.frames.last_mut() {
+            Some(Frame::Case(case)) => case.enter_pattern(&mut self.state),
+            _ => true,
+        };
+        self.reset_list();
+        if eval_pattern {
+            analyze(&mut self.state, &mut self.frames);
+        }
+        if let Some(Frame::Case(case)) = self.frames.last_mut() {
+            case.pattern(words, &mut self.state);
+        }
+    }
+
+    fn compute_leave(
+        &self,
+        words: &[&super::super::lex::Word<'a>],
+        scope: usize,
+        outgoing: Boundary<'a>,
+        redirected: bool,
+    ) -> Leave {
+        if !redirected && matches!(outgoing, Boundary::End | Boundary::CaseArm(_)) {
             super::guard::leaves(
                 words,
                 scope,
@@ -99,11 +129,16 @@ impl<'a> Flow<'a> {
             )
         } else {
             Leave::None
-        };
-        if !compound {
-            let unconditional = if incoming == End { leave } else { Leave::None };
-            self.observe_statement(unconditional);
         }
+    }
+
+    fn record_jump(
+        &mut self,
+        words: &[&super::super::lex::Word<'a>],
+        leave: Leave,
+        outgoing: Boundary<'a>,
+        redirected: bool,
+    ) {
         let head = words.first().map(|w| w.raw);
         if leave == Leave::Flow {
             if head == Some("return") {
@@ -112,7 +147,7 @@ impl<'a> Flow<'a> {
                 self.record_loop_jump(loop_levels(words), head == Some("break"));
             }
         } else if !redirected
-            && matches!(outgoing, End | CaseArm(_))
+            && matches!(outgoing, Boundary::End | Boundary::CaseArm(_))
             && matches!(head, Some("break" | "continue"))
         {
             let levels = loop_levels(words);
@@ -122,27 +157,33 @@ impl<'a> Flow<'a> {
                 self.record_loop_jump(levels, head == Some("break"));
             }
         }
+    }
 
-        let conditional_unset = incoming != End
-            || outgoing == Boundary::Other
-            || redirected
-            || self.in_conditional_frame();
-        self.forget_function_unset(words, conditional_unset);
-        self.record_pending_call(index, &command.words, words, conditional_unset, write_sets);
-        self.run_command(index, outgoing, redirected, leave, write_sets, analyze);
+    fn update_pending(
+        &mut self,
+        words: &[&super::super::lex::Word<'a>],
+        incoming: Boundary<'a>,
+        outgoing: Boundary<'a>,
+        compound: bool,
+        redirected: bool,
+        leave: Leave,
+    ) {
         if leave.is_leaving() {
             if let Some(guard) = self.pending {
                 self.state.set_known(guard.name, ArrayState::Nonempty);
             }
         }
-        self.pending = (incoming == End && !compound && !redirected)
+        let eligible = incoming == Boundary::End && !compound && !redirected;
+        self.pending = eligible
             .then(|| Guard::parse(words, &self.seen_functions))
             .flatten()
-            .filter(|guard| matches!(outgoing, And | Or) && guard.when_empty == (outgoing == And));
-        self.pending_cond = (incoming == End && outgoing == And && !compound && !redirected)
+            .filter(|guard| {
+                matches!(outgoing, Boundary::And | Boundary::Or)
+                    && guard.when_empty == (outgoing == Boundary::And)
+            });
+        self.pending_cond = (eligible && outgoing == Boundary::And)
             .then(|| Condition::from_words(words, &self.seen_functions))
             .flatten();
         self.incoming = outgoing;
-        None
     }
 }

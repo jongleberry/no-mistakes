@@ -47,10 +47,6 @@ impl<'a> Branch<'a> {
         }
     }
 
-    pub fn in_condition(&self) -> bool {
-        self.in_condition
-    }
-
     pub fn arm_is_dead(&self) -> bool {
         self.dead_arm
     }

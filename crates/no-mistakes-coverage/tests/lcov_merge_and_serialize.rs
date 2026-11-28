@@ -110,7 +110,16 @@ fn round_trips_coverage_report_and_branch_keys_through_json() {
     assert!(BranchKey::from_lcov_key("abc,0,0").is_none());
     assert!(BranchKey::from_lcov_key("10,,0").is_none());
     assert!(BranchKey::from_lcov_key("10,0,").is_none());
-    assert!(BranchKey::from_lcov_key("10,0,0,extra").is_none());
+    assert_eq!(
+        BranchKey::from_lcov_key("10,0,0,extra"),
+        Some(BranchKey::new(10, "0", "0,extra"))
+    );
+
+    let comma_report = parse_fixture_report("brda_comma_expression.lcov");
+    let comma_json = serde_json::to_string(&comma_report).expect("serialize comma branch report");
+    let comma_round_tripped: CoverageReport =
+        serde_json::from_str(&comma_json).expect("deserialize comma branch report");
+    assert_eq!(comma_round_tripped, comma_report);
 
     let bad_key: Result<BranchKey, _> = serde_json::from_str("\"invalid\"");
     assert!(bad_key.is_err());

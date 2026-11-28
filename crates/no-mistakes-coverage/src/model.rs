@@ -90,11 +90,10 @@ impl BranchKey {
     }
 
     pub fn from_lcov_key(raw: &str) -> Option<Self> {
-        let mut parts = raw.split(',');
-        let line = parts.next()?.parse::<u32>().ok()?;
-        let block = parts.next()?;
-        let branch = parts.next()?;
-        if block.is_empty() || branch.is_empty() || parts.next().is_some() {
+        let (line_raw, rest) = raw.split_once(',')?;
+        let (block, branch) = rest.split_once(',')?;
+        let line = line_raw.parse::<u32>().ok()?;
+        if block.is_empty() || branch.is_empty() {
             return None;
         }
         Some(Self::new(line, block, branch))

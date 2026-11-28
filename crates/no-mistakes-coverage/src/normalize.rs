@@ -8,6 +8,10 @@ use helpers::{strip_ci_work_segments, strip_file_url};
 use std::fmt;
 
 /// Configuration for normalizing LCOV `SF:` source file paths.
+///
+/// Precedence for absolute paths: `strip_prefixes` are matched first, then `root`;
+/// unmatched absolute paths fail when `reject_outside_root` is enabled before
+/// `strip_ci_work_prefix` fallback is considered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NormalizeOptions {
     pub root: Option<String>,

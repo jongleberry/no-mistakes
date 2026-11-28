@@ -11,14 +11,14 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
 - Cache only in memory — parsed facts, resolver lookups, traversal results, and forward/reverse dependency maps may be cached during a run, but never persisted.
 - Build one canonical graph — relationship features should produce typed edges in the shared dependency graph instead of maintaining separate graph shapes.
 - Programmatic API parity — every stable `no-mistakes` CLI capability must expose
-  an equivalent N-API interface for Node/programmatic usage. Downstream tools should call
-  structured in-process APIs instead of shelling out to `no-mistakes`, avoiding
-  repeated graph builds, output parsing, subprocess overhead, and flaky runs.
+  an equivalent N-API interface. Downstream tools should call structured
+  in-process APIs instead of shelling out, avoiding repeated graph builds,
+  output parsing, subprocess overhead, and flaky runs.
 - N-API functions must be asynchronous. CPU-heavy analysis must run through
   libuv async tasks and JS-facing helpers must return promises rather than
   blocking the Node event loop.
-- Fully parallel, deterministic output — independent file analysis and domain checks should use rayon/concurrent data structures, then sort/merge before
-  rendering results.
+- Fully parallel, deterministic output — independent file analysis and domain
+  checks use rayon/concurrent structures, then sort/merge before rendering.
 - Narrow by configuration: analyze only configured locations (project roots,
   `include`) and targets (executor imports, factories, tags), not every file,
   call, or string that looks like one. Declare a scope once and share it. No
@@ -32,6 +32,10 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
   query over a file the compiler accepts; report files that still cannot be
   analyzed in a structured field with a warning, and fail only when such a
   file could change the answer.
+- Parse with a library: use a real parser crate per language or format (oxc,
+  syn, sqlparser, serde_yaml, toml, a maintained grammar), not hand-written
+  line scanners or lexers. Line scanning needs a stated reason no library
+  exists. See [why](docs/why.md#parse-with-a-library).
 - Reduce Agent token usage
 - Allow custom error messages for agents
 - Automatically fix when possible
@@ -62,10 +66,9 @@ graph. Details:
 ## Development
 
 - Keep Rust source files within 200 physical lines and test files within 500.
-  Audit with `wc -l`; `rust-max-lines-per-file` counts code lines instead, so a
-  passing check does not establish this guideline. See the [rule](docs/rules/rust-max-lines-per-file.md).
-
-- Run `rustup update stable` before validation (`rust-toolchain.toml` pins stable).
+  Audit with `wc -l`; `rust-max-lines-per-file` counts code lines, so passing it
+  does not establish this. See the [rule](docs/rules/rust-max-lines-per-file.md).
+- Run `rustup update stable` before validation.
 - When finding an error, always create a regression test
 - Continuously add test fixtures for cases you find. Which tree (`test-cases/` or `fixtures/`) a suite loads is in [Contributing](CONTRIBUTING.md); add to the tree its loader reads.
 - Do NOT create fixtures inline in test code (`fs::write`, `std::fs::write`,
@@ -75,11 +78,10 @@ graph. Details:
   `materialize_saved_fixture`. `no-inline-test-fixture-write` and
   `no-inline-test-fixture-write-cfg` enforce this for `tests.rs`, `*_tests.rs`,
   `tests/**`, `include!` slices of those files, child `mod`s of those files,
-  and `#[cfg(test)]` modules
-  ([ast-grep rules](docs/ast-grep-rules.md)). Runtime exceptions need a one-line
+  and `#[cfg(test)]` modules ([ast-grep rules](docs/ast-grep-rules.md)). Runtime exceptions need a one-line
   justification in `.ast-grep/inline-fixture-write-allowlist.txt`. Existing
   violations are listed in `.ast-grep/inline-fixture-write-baseline.txt`; that
-  list can only shrink. Do not add fixture content writes to an allowlisted file.
+  list can only shrink. Add no fixture writes to an allowlisted file.
 - Rule output tests commit file snapshots and review those diffs like code.
   Rust `check --format json` goes through
   `crates/no-mistakes/tests/common/check_json_snapshot.rs`. The helper runs a
@@ -87,9 +89,8 @@ graph. Details:
   report. Normalization rewrites absolute paths to `<root>`, temporary
   directories to `<temp>`, process ids to `<pid>`, and timings to `<timing>`,
   uses `/` separators, and sorts arrays so Linux, macOS, and Windows agree.
-  Each finding with a `file` and `line` also carries `sourceLine`, the trimmed
-  text of that line read from the saved fixture, so a finding on the wrong line
-  is visible in the snapshot diff.
+  Each finding with a `file` and `line` also carries `sourceLine` (the trimmed
+  fixture line), so a wrong line shows in the snapshot diff.
   CI sets `INSTA_UPDATE=no` (quoted in `.github/workflows/ci.yml` and
   `release.yml`); a missing or changed `.snap` fails. Regenerate only on
   purpose with `INSTA_UPDATE=1 cargo test -p no-mistakes --test suite_cli_rules check_json_snapshot`
@@ -106,17 +107,16 @@ graph. Details:
 - When replacing an analyzer or graph pipeline, compare old and new behavior
   explicitly for public output shape, config fallback, rewrites, and route or
   selector index construction before opening a PR.
-- Keep code comments rare. The why, goal, and expected outcome belong in docs
-  (`docs/rules/*`, `docs/*`). Comment only a non-obvious local invariant a
-  reader would otherwise break, such as an intentionally odd fixture: one line,
-  pointing to the doc when one exists. Prefer a regression test over a comment.
+- Keep code comments rare: why and goals belong in `docs/*`. Comment only a
+  non-obvious local invariant a reader would break (e.g. an odd fixture), in one
+  line pointing to the doc. Prefer a regression test over a comment.
 - In coverage-gated code, run focused coverage early after adding defensive
   branches; prefer small helpers or refactors that avoid hard-to-cover ones.
 - When rejecting an automated review suggestion, add the rationale to the PR's
   Shepherd Journal before resolving the thread.
 - Every `no-mistakes` rule supports `no-mistakes-disable-file` (never
-  `guardrails`), plus
-  `-disable-line` / `-disable-next-line` where findings have lines.
+  `guardrails`), plus `-disable-line` / `-disable-next-line` where findings
+  have lines.
 - After cargo builds in a throwaway worktree, `rm -rf <workspace-root>/target`
   (not `cargo clean`, which may follow `CARGO_TARGET_DIR`), after any Criterion
   baseline comparison finishes. Never delete the main workspace `target/`.

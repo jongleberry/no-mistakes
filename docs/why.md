@@ -76,6 +76,19 @@ need that explicit opt-in. Dotnet and Swift stay inside that framework in
 `tests_plan_json_reports_configured_swift_source_impact`
 (`crates/no-mistakes-napi/src/tests/tests_native_fallback.rs`).
 
+## Parse with a library
+
+A hand-written line scanner or lexer recognizes syntax by shape: it counts
+braces, tracks indentation, or matches a regex per line. Such code drifts from
+the language grammar, mishandles strings, comments, and continuations, and
+adds code to maintain. Use a maintained parser for each language or format
+(oxc for TS/JS, syn for Rust, sqlparser for SQL, serde_yaml for YAML, toml for
+TOML, or a grammar crate such as tree-sitter) and walk its syntax tree.
+Line scanning is acceptable only for line-oriented data with no grammar, such
+as a list of paths, or when no usable library exists; state that reason where
+the scanner lives. A grammar crate adds binary size, so weigh that cost per
+grammar.
+
 ## Recall over precision
 
 A missed mistake is worse than a noisy report. An over-report costs a reviewer

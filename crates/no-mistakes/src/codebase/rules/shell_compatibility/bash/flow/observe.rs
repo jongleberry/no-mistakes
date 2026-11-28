@@ -1,6 +1,7 @@
 use super::{
     super::{
         super::lex::Boundary,
+        case_unset::CaseUnsetCtx,
         frames::Frame,
         guard::Leave,
         state::{ArrayState, State},
@@ -51,10 +52,11 @@ impl<'a> Flow<'a> {
             self.state.mark_guarded_maybe();
         }
         analyze(&mut self.state, &mut self.frames);
-        self.state.invalidate(
-            write_sets.call_empties(index),
-            write_sets.call_touches(index),
-        );
+        let call_touches = write_sets.call_touches(index);
+        for name in call_touches {
+            self.frames.invalidate(name);
+        }
+        self.state.invalidate(write_sets.call_empties(index), call_touches);
         self.state.invalidate_ci(write_sets.call_ci_empties(index));
         if write_sets.call_dynamic_unset(index) {
             self.state.record_dynamic_unset();

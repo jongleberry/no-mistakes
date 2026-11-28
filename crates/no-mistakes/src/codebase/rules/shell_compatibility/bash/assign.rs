@@ -1,4 +1,4 @@
-use super::super::lex::{assignment, identifier, Word};
+use super::super::lex::{assignment, identifier, skip_ansi_quote_bytes, Word};
 use super::case_unset::{extract_derivation, extract_single_var, CaseUnsetCtx};
 use super::state::{ArrayState, State};
 use crate::codebase::command_lex::words::{split_quoted_words, Whitespace};
@@ -38,7 +38,8 @@ pub(super) fn remember_array<'a>(
                 .any(|copy| state.arrays.get(*copy) == Some(&ArrayState::Nonempty))
             || (append && previous == Some(ArrayState::Nonempty));
         let maybe_empty = !nonempty
-            && ((append && previous != Some(ArrayState::Empty))
+            && (word.array_dynamic
+                || (append && previous != Some(ArrayState::Empty))
                 || word
                     .array_copies
                     .iter()
@@ -104,9 +105,10 @@ pub(super) fn forget_unset<'w, 'a: 'w>(
                     if let Some(resolved) =
                         extract_single_var(word.raw).and_then(|var| case_ctx.resolve(var))
                     {
-                        let single = resolved.names.len() == 1 && !resolved.case_insensitive;
+                        let case_insensitive = resolved.case_insensitive || state.nocasematch;
+                        let single = resolved.names.len() == 1 && !case_insensitive;
                         for name in resolved.names {
-                            if resolved.case_insensitive {
+                            if case_insensitive {
                                 state.touch_ci_empty(&name);
                             }
                             if single {
@@ -170,6 +172,9 @@ pub(super) fn has_expansion(raw: &str) -> bool {
             b'"' => {
                 double_quoted = !double_quoted;
                 i += 1;
+            }
+            b'$' if !double_quoted && bytes.get(i + 1) == Some(&b'\'') => {
+                i = skip_ansi_quote_bytes(bytes, i);
             }
             b'$' | b'`' => return true,
             _ => i += 1,

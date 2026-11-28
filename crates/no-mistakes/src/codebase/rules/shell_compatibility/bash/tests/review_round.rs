@@ -40,7 +40,7 @@ fn advises_at(source: &str, line: usize) {
 
 #[test]
 fn direct_condition_correlation_still_suppresses_the_later_read() {
-    let result = analyze(
+    quiet(
         r#"#!/bin/bash
 set -u
 flag=yes
@@ -49,7 +49,6 @@ if [[ $flag == yes ]]; then items=(ready); fi
 if [[ $flag == yes ]]; then printf '%s\n' "${items[@]}"; fi
 "#,
     );
-    assert!(result.findings.is_empty(), "{:?}", result.findings);
 }
 
 #[test]

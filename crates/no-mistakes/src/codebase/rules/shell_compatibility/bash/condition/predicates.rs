@@ -1,4 +1,5 @@
-use super::super::super::lex::Word;
+use super::super::super::lex::{skip_ansi_quote_bytes, Word};
+use super::super::assign::{has_expansion, single_word};
 use crate::fx::FxHashSet;
 
 const EXTERNAL_TEST_OPS: &[&str] = &[
@@ -44,10 +45,15 @@ fn has_external_test_predicate(words: &[&Word<'_>]) -> bool {
         words
     };
     body.split_first().is_some_and(|(head, rest)| {
-        matches!(head.raw, "[[" | "[" | "test")
-            && rest
-                .iter()
-                .any(|w| EXTERNAL_TEST_OPS.contains(&w.raw) || w.raw == "-a")
+        let is_test = matches!(head.raw, "[" | "test");
+        (head.raw == "[[" || is_test)
+            && rest.iter().any(|w| {
+                let unquoted = (is_test && !w.dynamic && !has_expansion(w.raw))
+                    .then(|| single_word(w.raw))
+                    .flatten();
+                let op = unquoted.as_deref().unwrap_or(w.raw);
+                EXTERNAL_TEST_OPS.contains(&op) || op == "-a"
+            })
     })
 }
 
@@ -67,6 +73,9 @@ fn has_untracked_dollar(raw: &str) -> bool {
             b'"' => {
                 double_quoted = !double_quoted;
                 i += 1;
+            }
+            b'$' if !double_quoted && bytes.get(i + 1) == Some(&b'\'') => {
+                i = skip_ansi_quote_bytes(bytes, i);
             }
             b'$' => {
                 i += 1;

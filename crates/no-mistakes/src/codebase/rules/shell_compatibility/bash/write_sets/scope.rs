@@ -21,6 +21,10 @@ pub(super) fn record_global_writes(
         let entry = summary.range_touches.entry(name.clone()).or_default();
         entry.push(index);
     }
+    for name in &cmd.empties {
+        let entry = summary.range_empties.entry(name.clone()).or_default();
+        entry.push(index);
+    }
     if in_subshell(stack) {
         return;
     }

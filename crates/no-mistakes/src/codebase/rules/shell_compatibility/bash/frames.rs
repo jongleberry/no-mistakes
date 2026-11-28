@@ -14,6 +14,15 @@ pub(super) enum Frame<'a> {
     Group(Box<Group<'a>>),
 }
 
+#[derive(Clone)]
+pub(super) struct PendingCall {
+    pub callee: String,
+    pub conditional: bool,
+    pub call_index: usize,
+    pub end_index: usize,
+    pub shadowed_locals: FxHashSet<String>,
+}
+
 pub(super) struct Group<'a> {
     pub open_index: usize,
     pub before: State,
@@ -28,7 +37,7 @@ pub(super) struct Group<'a> {
     pub saved_fns: Option<super::flow::FnSummaries<'a>>,
     pub unset_fns: FxHashMap<String, bool>,
     pub dynamic_fn_unset: bool,
-    pub pending_calls: Vec<(String, bool)>,
+    pub pending_calls: Vec<PendingCall>,
 }
 
 pub(super) fn merge_nounset_effect(a: Option<bool>, b: Option<bool>) -> Option<bool> {

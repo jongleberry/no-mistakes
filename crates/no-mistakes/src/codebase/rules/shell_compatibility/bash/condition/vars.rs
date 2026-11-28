@@ -1,4 +1,4 @@
-use super::super::super::lex::{command_words, Word};
+use super::super::super::lex::{command_words, skip_ansi_quote_bytes, Word};
 use crate::fx::FxHashSet;
 
 fn arith_body(raw: &str) -> Option<&str> {
@@ -165,6 +165,9 @@ fn collect_dollar_vars(raw: &str, vars: &mut FxHashSet<String>) {
             b'"' => {
                 double_quoted = !double_quoted;
                 i += 1;
+            }
+            b'$' if !double_quoted && bytes.get(i + 1) == Some(&b'\'') => {
+                i = skip_ansi_quote_bytes(bytes, i);
             }
             b'$' => {
                 i += 1;

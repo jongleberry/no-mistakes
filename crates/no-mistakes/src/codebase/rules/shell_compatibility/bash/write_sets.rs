@@ -1,8 +1,5 @@
 use super::{
-    super::{
-        lex::{assignment, command_words, Boundary, Word},
-        read_targets::targets,
-    },
+    super::lex::{Boundary, Word},
     case_unset::CaseUnsetCtx,
     command::remember_command,
     state::State,
@@ -38,6 +35,7 @@ pub(super) struct WriteSets {
     dynamic_touches: FxHashSet<String>,
     touches: FxHashMap<String, Vec<usize>>,
     range_touches: FxHashMap<String, Vec<usize>>,
+    range_empties: FxHashMap<String, Vec<usize>>,
     empty: FxHashSet<String>,
 }
 
@@ -66,34 +64,8 @@ impl WriteSets {
             let dynamic =
                 command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));
             let pos = if dynamic { usize::MAX } else { index };
-            let read_target = targets(&command.words);
             let called = (!is_function_header(commands, index))
-                .then(|| {
-                    if let Some(Some(cb)) = read_target.as_ref().and_then(|t| t.callback.as_ref()) {
-                        return functions
-                            .get(cb.as_str())
-                            .map(|&fn_idx| (fn_idx, cb.clone(), true))
-                            .or_else(|| {
-                                if summary.all_functions.contains(cb.as_str()) {
-                                    summary.forward_called.insert(cb.clone());
-                                }
-                                None
-                            });
-                    }
-                    command_words(&command.words)
-                        .find(|word| assignment(word.raw).is_none())
-                        .and_then(|word| {
-                            functions
-                                .get(word.raw)
-                                .map(|&fn_idx| (fn_idx, word.raw.to_owned(), false))
-                                .or_else(|| {
-                                    if summary.all_functions.contains(word.raw) {
-                                        summary.forward_called.insert(word.raw.to_owned());
-                                    }
-                                    None
-                                })
-                        })
-                })
+                .then(|| summary.resolve_call(&command.words, &functions))
                 .flatten();
             let callback_known = called.as_ref().is_some_and(|(_, _, is_cb)| *is_cb);
             if let Some((fn_idx, name, is_cb)) = called {
@@ -119,6 +91,9 @@ impl WriteSets {
             }
             cases.derived = std::mem::take(&mut state.derived_from);
             let mut cmd = state.into_writes();
+            for name in summary.call_touches(index) {
+                cases.invalidate(name);
+            }
             cmd.touches
                 .extend(summary.call_touches(index).iter().cloned());
             cmd.empties
@@ -145,6 +120,17 @@ impl WriteSets {
     ) -> bool {
         match command.boundary {
             Boundary::CasePattern => {
+                let mut state = State::collect_writes();
+                super::condition::vars::collect_arithmetic_writes(&command.words, |name| {
+                    state.touch(name);
+                    cases.invalidate(name);
+                });
+                let cmd = state.into_writes();
+                let dynamic =
+                    command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));
+                let pos = if dynamic { usize::MAX } else { index };
+                record_global_writes(self, stack, &cmd, (index, pos, dynamic));
+                extend_scope_writes(stack, cmd);
                 cases.pattern(&command.words);
                 true
             }

@@ -10,7 +10,11 @@ impl Branch<'_> {
     ) -> Leave {
         self.save(state);
         let opt = self.optional || optional;
-        let out_leave = if self.otherwise && self.completed.is_none() && !opt {
+        let cond_state = self.condition.as_ref().unwrap_or(&self.before);
+        let false_dead =
+            !self.otherwise && self.guard.is_some_and(|g| contradicts(g, cond_state, false));
+        let exhaustive = self.otherwise || false_dead;
+        let out_leave = if exhaustive && self.completed.is_none() && !opt {
             if self.all_exit {
                 Leave::Exit
             } else {
@@ -21,6 +25,8 @@ impl Branch<'_> {
         };
         let mut next = if self.otherwise {
             self.completed.take().unwrap_or_else(|| self.before.clone())
+        } else if false_dead {
+            self.completed.take().unwrap_or_else(|| self.fallthrough())
         } else {
             self.fallthrough()
         };

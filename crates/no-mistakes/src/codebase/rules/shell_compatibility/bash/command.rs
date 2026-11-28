@@ -49,13 +49,40 @@ pub(super) fn remember_command<'a>(
             }
         }
         "shopt" => {
-            if command.skip(1).any(|word| {
-                flag(word.raw).is_some_and(|(on, f)| on && (f.contains('s') || f.contains('u')))
-            }) {
+            let (mut enable, mut disable, mut has_nocasematch) = (false, false, false);
+            for word in command.skip(1) {
+                if let Some((on, f)) = flag(word.raw) {
+                    enable |= on && f.contains('s');
+                    disable |= on && f.contains('u');
+                } else if word.raw == "nocasematch" {
+                    has_nocasematch = true;
+                }
+            }
+            if enable || disable {
                 state.conditional.clear();
+                if has_nocasematch {
+                    state.nocasematch = enable && !disable;
+                }
             }
         }
         "unset" => forget_unset(command.skip(1), state, case_ctx),
+        "export" | "readonly" => {
+            let mut display = false;
+            command.next();
+            while let Some((enable, flags)) = command.peek().and_then(|word| flag(word.raw)) {
+                display |= enable && flags.contains(['p', 'f']);
+                command.next();
+            }
+            if display {
+                return;
+            }
+            command.next_if(|word| word.raw == "--");
+            for word in command {
+                if let Some(assignment) = array_assignment(word.raw) {
+                    remember_array(state, word, assignment, false, false, case_ctx);
+                }
+            }
+        }
         "declare" | "typeset" | "local" => {
             let mut array = false;
             let mut global = false;

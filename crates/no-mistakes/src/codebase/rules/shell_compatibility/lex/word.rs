@@ -5,6 +5,7 @@ pub(in super::super) struct Word<'a> {
     pub line: usize,
     pub refs: Vec<(&'a str, usize)>,
     pub array_literal: Option<bool>,
+    pub array_dynamic: bool,
     pub array_copies: Vec<&'a str>,
     pub redirect: bool,
     pub dynamic: bool,
@@ -17,6 +18,7 @@ impl<'a> Word<'a> {
             line,
             refs: Vec::new(),
             array_literal: None,
+            array_dynamic: false,
             array_copies: Vec::new(),
             redirect: false,
             dynamic: false,
@@ -87,13 +89,15 @@ impl<'a> Lexer<'a> {
                     self.skip_literal_array_index();
                     let item = self.word();
                     literal |= !item.dynamic;
-                    if let Some(name) = item
+                    let is_copy = item
                         .raw
                         .strip_prefix("\"${")
                         .and_then(|body| body.strip_suffix("[@]}\""))
-                        .filter(|name| identifier(name))
-                    {
+                        .filter(|name| identifier(name));
+                    if let Some(name) = is_copy {
                         word.array_copies.push(name);
+                    } else if item.dynamic {
+                        word.array_dynamic = true;
                     }
                     word.refs.extend(item.refs);
                 }
@@ -169,4 +173,16 @@ pub(in super::super) fn assignment(word: &str) -> Option<(&str, bool)> {
     let append = lhs.ends_with('+');
     let name = lhs.strip_suffix('+').unwrap_or(lhs);
     identifier(name).then_some((name, append))
+}
+
+pub(in super::super) fn skip_ansi_quote_bytes(bytes: &[u8], mut i: usize) -> usize {
+    i += 2;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'\'' => return i + 1,
+            _ => i += 1,
+        }
+    }
+    i
 }

@@ -1,6 +1,6 @@
 use super::super::lex::Boundary;
 use super::{
-    condition::Condition, frames::Frame, guard::{loop_levels, Guard, Leave},
+    condition::Condition, frames::{Frame, PendingCall}, guard::{loop_levels, Guard, Leave},
     state::{ArrayState, State}, write_sets::{Command, WriteSets},
 };
 use crate::fx::{FxHashMap, FxHashSet};
@@ -32,7 +32,7 @@ pub(super) struct Flow<'a> {
     fn_redirected: FxHashSet<&'a str>,
     fn_unsets: FxHashMap<&'a str, FxHashMap<String, bool>>,
     fn_dynamic_unsets: FxHashSet<&'a str>,
-    fn_pending_calls: FxHashMap<&'a str, Vec<(String, bool)>>,
+    fn_pending_calls: FxHashMap<&'a str, Vec<PendingCall>>,
     restart: Option<(usize, usize, usize)>,
 }
 
@@ -116,7 +116,7 @@ impl<'a> Flow<'a> {
             || redirected
             || self.in_conditional_frame();
         self.forget_function_unset(words, conditional_unset);
-        self.record_pending_call(&command.words, words, conditional_unset, write_sets);
+        self.record_pending_call(index, &command.words, words, conditional_unset, write_sets);
         self.run_command(index, outgoing, redirected, leave, write_sets, analyze);
         if leave.is_leaving() {
             if let Some(guard) = self.pending {

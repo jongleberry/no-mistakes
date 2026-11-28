@@ -1,4 +1,6 @@
-use super::super::super::lex::{assignment, command_words, identifier, Word};
+use super::super::super::lex::{
+    assignment, command_words, identifier, skip_ansi_quote_bytes, Word,
+};
 use super::super::assign::single_word;
 
 pub(super) fn scan_subscript_writes(
@@ -43,8 +45,29 @@ pub(super) fn scan_subscript_writes(
 }
 
 fn assignment_subscript(raw: &str) -> Option<&str> {
-    let (lhs, _) = raw.split_once('=')?;
-    indexed_subscript(lhs.strip_suffix('+').unwrap_or(lhs))
+    let open = raw.find('[')?;
+    if !identifier(&raw[..open]) {
+        return None;
+    }
+    let bytes = raw.as_bytes();
+    let (mut i, mut depth) = (open, 0usize);
+    while i < bytes.len() {
+        match bytes[i] {
+            b'[' => depth += 1,
+            b']' => {
+                depth -= 1;
+                if depth == 0 {
+                    let rest = &raw[i + 1..];
+                    return (rest.starts_with('=') || rest.starts_with("+="))
+                        .then(|| indexed_subscript(&raw[..=i]))
+                        .flatten();
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
 }
 
 fn indexed_subscript(raw: &str) -> Option<&str> {
@@ -72,6 +95,9 @@ pub(super) fn scan_inline_arith_writes(
             b'"' => {
                 double_quoted = !double_quoted;
                 i += 1;
+            }
+            b'$' if !double_quoted && bytes.get(i + 1) == Some(&b'\'') => {
+                i = skip_ansi_quote_bytes(bytes, i);
             }
             b'$' if bytes.get(i..i + 3) == Some(b"$((") => {
                 let after = &raw[i + 3..];

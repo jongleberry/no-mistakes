@@ -102,14 +102,23 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
             }
         });
         flow.unanalyzable.extend(ref_unanalyzable);
-        if let Some((next_index, truncate_hits, truncate_unanalyzable)) = restart {
-            hits.truncate(truncate_hits);
+        if let Some((next_index, _truncate_hits, truncate_unanalyzable)) = restart {
             flow.unanalyzable.truncate(truncate_unanalyzable);
             index = next_index;
         } else {
             index += 1;
         }
     }
+    let mut seen_hits = crate::fx::FxHashSet::default();
+    hits.retain(|hit| seen_hits.insert(*hit));
+    hits.sort_by_key(|&(_, line)| line);
+    let mut seen_unan = crate::fx::FxHashSet::default();
+    flow.unanalyzable.retain(|(line, msg)| {
+        let shadowed = hits
+            .iter()
+            .any(|(name, hit_line)| *hit_line == *line && msg.starts_with(&format!("array `{name}` ")));
+        !shadowed && seen_unan.insert((*line, msg.clone()))
+    });
     ScanResult {
         findings: hits,
         unanalyzable: flow.unanalyzable,

@@ -71,7 +71,7 @@ impl<'a> Flow<'a> {
         self.unset_function_name(name, conditional);
     }
 
-    fn ensure_isolated_snapshot(&mut self) -> Option<&mut super::super::frames::Group<'a>> {
+    pub(super) fn ensure_isolated_snapshot(&mut self) -> Option<&mut super::super::frames::Group<'a>> {
         let needs = self.frames.iter().rev().find_map(|frame| match frame {
             Frame::Group(group) if group.isolated => Some(group.saved_fns.is_none()),
             _ => None,
@@ -117,15 +117,19 @@ impl<'a> Flow<'a> {
     }
 
     fn clear_function_inner(&mut self, name: &str, keep_nounset: bool) {
-        self.active_functions.remove(name);
         self.fn_exits.remove(name);
         self.fn_nonempty.remove(name);
-        if !keep_nounset {
-            self.fn_nounset.remove(name);
-        }
-        self.fn_redirected.remove(name);
         self.fn_unsets.remove(name);
         self.fn_dynamic_unsets.remove(name);
-        self.fn_pending_calls.remove(name);
+        if keep_nounset {
+            if let Some((&key, _)) = self.active_functions.get_key_value(name) {
+                self.fn_redirected.insert(key);
+            }
+        } else {
+            self.active_functions.remove(name);
+            self.fn_nounset.remove(name);
+            self.fn_redirected.remove(name);
+            self.fn_pending_calls.remove(name);
+        }
     }
 }

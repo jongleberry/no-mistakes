@@ -26,7 +26,10 @@ impl<'a> Flow<'a> {
         let mut compound = false;
         while let Some((first, rest)) = words.split_first() {
             match first.raw {
-                "!" if rest.first().is_some_and(|word| word.raw == "case") => {}
+                "!" if rest.first().is_some_and(|word| word.raw == "case") => {
+                    words = rest;
+                    continue;
+                }
                 "then" => {
                     if let Some(Frame::If(branch)) = self.frames.last_mut() {
                         branch.then(&mut self.state);
@@ -164,8 +167,8 @@ impl<'a> Flow<'a> {
         let infinite = !redirected
             && outgoing == Boundary::End
             && is_infinite_loop(keyword, rest, &self.seen_functions);
-        let for_assigns_var = keyword == "for" && for_has_literal_item(rest);
-        let always_enters = infinite || for_assigns_var;
+        let for_assigns_var = keyword == "for";
+        let always_enters = infinite || (for_assigns_var && for_has_literal_item(rest));
         let kind = LoopKind {
             always_enters,
             for_assigns_var,

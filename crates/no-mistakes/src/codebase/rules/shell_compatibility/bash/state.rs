@@ -40,13 +40,14 @@ pub(super) struct State {
     pub conditional: FxHashMap<String, Vec<Condition>>,
     pub derived_from: FxHashMap<String, (String, bool)>,
     pub active: bool,
+    pub nocasematch: bool,
     pub nounset_effect: Option<bool>,
     writes: Option<FxHashSet<String>>,
     empties: Option<FxHashSet<String>>,
     ci_empties: Option<FxHashSet<String>>,
     locals: Option<FxHashSet<String>>,
     must_locals: FxHashSet<String>,
-    may_locals: FxHashSet<String>,
+    pub(super) may_locals: FxHashSet<String>,
     dynamic_unset: bool,
 }
 

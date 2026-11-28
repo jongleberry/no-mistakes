@@ -25,6 +25,7 @@ impl State {
                 .insert(name, UnanalyzableReason::DynamicUnset);
         }
         self.conditional.clear();
+        self.derived_from.clear();
     }
 
     pub fn record_mapfile_callback(&mut self) {
@@ -89,6 +90,7 @@ impl State {
                 .iter()
                 .any(|name| !self.may_locals.contains(name));
         (!self.active && next.active)
+            || (!self.nocasematch && next.nocasematch)
             || array
             || guard_lost
             || deriv_lost
@@ -103,6 +105,7 @@ impl State {
 
     pub fn merge(&mut self, other: &Self) {
         self.active |= other.active;
+        self.nocasematch |= other.nocasematch;
         self.nounset_effect = merge_nounset_effect(self.nounset_effect, other.nounset_effect);
         self.must_locals
             .retain(|name| other.must_locals.contains(name));

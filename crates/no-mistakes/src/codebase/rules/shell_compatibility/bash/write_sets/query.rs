@@ -1,7 +1,41 @@
+use super::super::super::{
+    lex::{assignment, command_words, Word},
+    read_targets::targets,
+};
 use super::WriteSets;
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 
 impl WriteSets {
+    pub(super) fn resolve_call(
+        &mut self,
+        words: &[Word<'_>],
+        functions: &FxHashMap<&str, usize>,
+    ) -> Option<(usize, String, bool)> {
+        if let Some(Some(cb)) = targets(words).and_then(|t| t.callback) {
+            return functions
+                .get(cb.as_str())
+                .map(|&fn_idx| (fn_idx, cb.clone(), true))
+                .or_else(|| {
+                    if self.all_functions.contains(cb.as_str()) {
+                        self.forward_called.insert(cb);
+                    }
+                    None
+                });
+        }
+        command_words(words)
+            .find(|word| assignment(word.raw).is_none())
+            .and_then(|word| {
+                functions
+                    .get(word.raw)
+                    .map(|&fn_idx| (fn_idx, word.raw.to_owned(), false))
+                    .or_else(|| {
+                        if self.all_functions.contains(word.raw) {
+                            self.forward_called.insert(word.raw.to_owned());
+                        }
+                        None
+                    })
+            })
+    }
     pub fn touches(&self, index: usize) -> &FxHashSet<String> {
         self.touches_by_scope.get(&index).unwrap_or(&self.empty)
     }
@@ -98,6 +132,12 @@ impl WriteSets {
 
     pub fn touched_in_range(&self, name: &str, start: usize, end: usize) -> bool {
         self.range_touches
+            .get(name)
+            .is_some_and(|indices| indices.iter().any(|&i| i >= start && i <= end))
+    }
+
+    pub fn emptied_in_range(&self, name: &str, start: usize, end: usize) -> bool {
+        self.range_empties
             .get(name)
             .is_some_and(|indices| indices.iter().any(|&i| i >= start && i <= end))
     }

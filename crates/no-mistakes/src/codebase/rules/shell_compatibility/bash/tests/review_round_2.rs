@@ -440,6 +440,7 @@ set -u
 items=(ready)
 f() { :; } > "${items[@]}"
 items=()
+f
 "#,
         "items",
         4,

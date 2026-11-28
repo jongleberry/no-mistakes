@@ -41,6 +41,7 @@ impl<'a> Flow<'a> {
                             }
                         }
                     }
+                    self.ensure_isolated_snapshot();
                     let first = *self.seen_functions.entry(name).or_insert(index);
                     if first != index {
                         self.redefined_functions.insert(name);
@@ -102,7 +103,13 @@ impl<'a> Flow<'a> {
                     }
                     if let Some(name) = group.function {
                         if self.frames.is_empty() && !self.redefined_functions.contains(name) {
-                            self.record_function_summary(name, &group, redirected, write_sets);
+                            self.record_function_summary(
+                                name,
+                                &group,
+                                index,
+                                redirected,
+                                write_sets,
+                            );
                         }
                     }
                     let leave = group.finish(&mut self.state, completes_list, redirected);

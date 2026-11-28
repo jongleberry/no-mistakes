@@ -280,4 +280,112 @@ fn coproc_bodies_do_not_promote_parent_facts() {
         "items",
         6,
     );
+    reports(
+        "set -u\nitems=()\ncoproc (( x++ ))\ncoproc MYPROC (( x++ ))\ncoproc ( items=(x) )\ncoproc [[ ${#items[@]} -gt 0 ]]\ncoproc echo hi\ncoproc case x in a) : ;; esac\nprintf '%s\\n' \"${items[@]}\"\n",
+        "items",
+        9,
+    );
+}
+
+#[test]
+fn case_pattern_arith_export_quoted_test_and_ansi_quotes() {
+    let res = analyze(
+        "set -u\nflag=0\nitems=()\nif [[ $flag -eq 0 ]]; then\n  items=(x)\n  case x in $((flag=1))) : ;; esac\nfi\nif [[ $flag -eq 0 ]]; then\n  : \"${items[@]}\"\nfi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+    assert_eq!(res.unanalyzable[0].0, 9);
+
+    let res = analyze(
+        "set -u\nflag=0\nitems=()\nif [[ $flag -eq 0 ]]; then items=(x); fi\nexport flag=1\nif [[ $flag -eq 0 ]]; then : \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+    quiet("set -u\nflag=0\nitems=()\nif [[ $flag -eq 0 ]]; then items=(x); fi\nexport flag\nexport -p\nif [[ $flag -eq 0 ]]; then : \"${items[@]}\"; fi\n");
+
+    let res = analyze(
+        "set -u\nitems=()\nif [ '-f' /tmp/a ]; then items=(x); fi\nif [ '-f' /tmp/a ]; then : \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+
+    let res = analyze(
+        "set -u\nflag=a\nitems=()\nif [[ $'x\\'y'$flag == \"x'ya\" ]]; then items=(x); fi\nflag=b\nif [[ $'x\\'y'$flag == \"x'ya\" ]]; then : \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+}
+
+#[test]
+fn pending_call_order_locals_conditional_unset_and_cycles() {
+    reports(
+        "set -u\nwrap() { fill; items=(); }\nfill() { items=(x); }\nitems=()\nwrap\n: \"${items[@]}\"\n",
+        "items",
+        6,
+    );
+    quiet(
+        "set -u\nwrap() { items=(); fill; }\nfill() { items=(x); }\nitems=()\nwrap\n: \"${items[@]}\"\n",
+    );
+    quiet(
+        "set -u\nwrap() { wipe; items=(x); }\nwipe() { items=(); }\nitems=(x)\nwrap\n: \"${items[@]}\"\n",
+    );
+    reports(
+        "set -u\nwrap() { local items; fill; }\nfill() { items=(x); }\nitems=()\nwrap\n: \"${items[@]}\"\n",
+        "items",
+        6,
+    );
+    reports(
+        "wrap() { enable; }\nenable() { set -u; }\ncond && unset -f enable\na=()\nwrap\n: \"${a[@]}\"\n",
+        "a",
+        6,
+    );
+    quiet(
+        "wrap() { enable; }\nenable() { set -u; }\nunset -f enable\na=()\nwrap\n: \"${a[@]}\"\n",
+    );
+    reports(
+        "set -u\nitems=(x)\na() { b; }\nb() { a; }\na\nwrap() { if cond; then drop; fi; mapfile -c1 -C wipe lines <<< x; }\ndrop() { unset -f other; unset \"$dyn\"; }\nwipe() { items=(); }\nwrap\n: \"${items[@]}\"\n",
+        "items",
+        10,
+    );
+    quiet("set -u\nitems=(x)\n( f() { :; } )\nf() { :; }\n: \"${items[@]}\"\n");
+}
+
+#[test]
+fn loop_replay_retains_earlier_definite_hits_and_minor_edge_fixes() {
+    reports(
+        "set -u\na=()\nwhile cond; do\n  if [[ $flag == 1 ]]; then\n    : \"${a[@]}\"\n  fi\n  a=(x)\ndone\n",
+        "a",
+        5,
+    );
+    reports(
+        "set -u\ngate=($var)\nbad=()\nif [[ ${#gate[@]} -gt 0 ]]; then : \"${bad[@]}\"; fi\n",
+        "bad",
+        4,
+    );
+    quiet(
+        "set -u\nitems=(x)\nbad=()\nif cond; then\n  if [[ ${#items[@]} -gt 0 ]]; then exit 1; fi\nelse\n  bad=(y)\nfi\n: \"${bad[@]}\"\n",
+    );
+    quiet(
+        "set -u\nitems=(x)\na=()\nif [[ ${#items[@]} -gt 0 ]]; then a=(ready); fi\n: \"${a[@]}\"\n",
+    );
+    reports(
+        "set -u\nITEMS=(x)\nbad=()\nshopt -s nocasematch\ncase \"$t\" in\n  items) unset \"$t\" ;;\nesac\nif [[ ${#ITEMS[@]} -gt 0 ]]; then : \"${bad[@]}\"; fi\n",
+        "bad",
+        8,
+    );
+    let res = analyze(
+        "set -u\nFLAG=1\nitems=()\nif [[ $FLAG -eq 1 ]]; then items=(x); fi\nslot[FLAG=0]=x\nif [[ $FLAG -eq 1 ]]; then : \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+    reports(
+        "set -u\ngate=()\nbad=()\nfor gate in $dyn; do\n  if [[ ${#gate[@]} -gt 0 ]]; then : \"${bad[@]}\"; fi\ndone\n",
+        "bad",
+        5,
+    );
+    reports(
+        "set -u\na=()\ncond && ! case x in *) a=(x) ;; esac\n: \"${a[@]}\"\n",
+        "a",
+        4,
+    );
+    reports(
+        "set -u\nitems=(x)\n( f() { :; } )\nlocal_test() { local a; local -a a; : \"${a[@]}\"; }\nlocal_test\nA=1 slot[n++]=2\ndeclare 'slot[m++]=1'\nunset 'slot[k++]'\nread 'slot[j++]' <<< x\nmapfile -c1 -C \"$cb\" lines <<< x\n",
+        "a",
+        4,
+    );
 }

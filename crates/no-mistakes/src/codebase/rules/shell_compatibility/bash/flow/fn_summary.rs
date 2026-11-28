@@ -1,6 +1,6 @@
 use super::{
     super::{
-        frames::{Frame, Group},
+        frames::{Frame, Group, PendingCall},
         write_sets::WriteSets,
     },
     Flow,
@@ -9,6 +9,8 @@ use crate::fx::{FxHashMap, FxHashSet};
 
 #[derive(Clone)]
 pub(in super::super) struct FnSummaries<'a> {
+    pub(super) seen: FxHashMap<&'a str, usize>,
+    pub(super) redefined: FxHashSet<&'a str>,
     pub(super) active: FxHashMap<&'a str, usize>,
     pub(super) exits: FxHashSet<&'a str>,
     pub(super) nonempty: FxHashMap<&'a str, FxHashSet<String>>,
@@ -16,12 +18,14 @@ pub(in super::super) struct FnSummaries<'a> {
     pub(super) redirected: FxHashSet<&'a str>,
     pub(super) unsets: FxHashMap<&'a str, FxHashMap<String, bool>>,
     pub(super) dynamic_unsets: FxHashSet<&'a str>,
-    pub(super) pending_calls: FxHashMap<&'a str, Vec<(String, bool)>>,
+    pub(super) pending_calls: FxHashMap<&'a str, Vec<PendingCall>>,
 }
 
 impl<'a> Flow<'a> {
     pub(super) fn snapshot_fns(&self) -> FnSummaries<'a> {
         FnSummaries {
+            seen: self.seen_functions.clone(),
+            redefined: self.redefined_functions.clone(),
             active: self.active_functions.clone(),
             exits: self.fn_exits.clone(),
             nonempty: self.fn_nonempty.clone(),
@@ -34,6 +38,8 @@ impl<'a> Flow<'a> {
     }
 
     pub(super) fn restore_fns(&mut self, saved: FnSummaries<'a>) {
+        self.seen_functions = saved.seen;
+        self.redefined_functions = saved.redefined;
         self.active_functions = saved.active;
         self.fn_exits = saved.exits;
         self.fn_nonempty = saved.nonempty;
@@ -56,6 +62,7 @@ impl<'a> Flow<'a> {
         &mut self,
         name: &'a str,
         group: &Group<'a>,
+        close_index: usize,
         def_redirected: bool,
         write_sets: &WriteSets,
     ) {
@@ -100,8 +107,16 @@ impl<'a> Flow<'a> {
         if group.pending_calls.is_empty() {
             self.fn_pending_calls.remove(name);
         } else {
-            self.fn_pending_calls
-                .insert(name, group.pending_calls.clone());
+            let calls = group
+                .pending_calls
+                .iter()
+                .cloned()
+                .map(|mut call| {
+                    call.end_index = close_index;
+                    call
+                })
+                .collect();
+            self.fn_pending_calls.insert(name, calls);
         }
     }
 }

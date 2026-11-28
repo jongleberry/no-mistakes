@@ -1,6 +1,6 @@
 //! Per-function McCabe cyclomatic complexity walk over a `syn` Rust AST.
 
-use crate::model::FunctionComplexity;
+use crate::model::{disambiguate_duplicate_names, FunctionComplexity};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
@@ -70,13 +70,12 @@ impl RustComplexityCollector<'_> {
 
 fn impl_type_name(ty: &Type) -> String {
     match ty {
-        Type::Path(path) => path
+        Type::Path(p) => p
             .path
             .segments
             .last()
-            .map(|seg| seg.ident.to_string())
-            .unwrap_or_else(|| "impl".to_string()),
-        Type::Reference(reference) => impl_type_name(&reference.elem),
+            .map_or_else(|| "impl".into(), |s| s.ident.to_string()),
+        Type::Reference(r) => impl_type_name(&r.elem),
         _ => "impl".to_string(),
     }
 }
@@ -196,5 +195,6 @@ pub fn collect_rust_complexity_from_file(ast: &File, file: &str) -> Vec<Function
     collector.finished.sort_by(|a, b| {
         (a.start_line, a.end_line, &a.name).cmp(&(b.start_line, b.end_line, &b.name))
     });
+    disambiguate_duplicate_names(&mut collector.finished);
     collector.finished
 }

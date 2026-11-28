@@ -3,7 +3,9 @@
 mod naming;
 mod visit;
 
-use crate::model::{ComplexityOptions, FunctionComplexity, LineIndex};
+use crate::model::{
+    disambiguate_duplicate_names, ComplexityOptions, FunctionComplexity, LineIndex,
+};
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 
@@ -92,5 +94,6 @@ pub fn collect_ts_complexity(
     collector.finished.sort_by(|a, b| {
         (a.start_line, a.end_line, &a.name).cmp(&(b.start_line, b.end_line, &b.name))
     });
+    disambiguate_duplicate_names(&mut collector.finished);
     collector.finished
 }

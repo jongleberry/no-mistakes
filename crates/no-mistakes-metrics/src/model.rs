@@ -66,3 +66,19 @@ impl LineIndex {
         self.line_of(inclusive_end)
     }
 }
+
+/// Appends deterministic `#1`, `#2`, ... suffixes when multiple callables share a scoped name.
+pub(crate) fn disambiguate_duplicate_names(functions: &mut [FunctionComplexity]) {
+    let mut counts = std::collections::BTreeMap::new();
+    for func in functions.iter() {
+        *counts.entry(func.name.clone()).or_insert(0usize) += 1;
+    }
+    let mut seen = std::collections::BTreeMap::new();
+    for func in functions.iter_mut() {
+        if counts.get(&func.name).copied().unwrap_or(0) > 1 {
+            let ordinal = seen.entry(func.name.clone()).or_insert(0usize);
+            *ordinal += 1;
+            func.name = format!("{}#{ordinal}", func.name);
+        }
+    }
+}

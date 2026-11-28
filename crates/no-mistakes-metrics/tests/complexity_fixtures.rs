@@ -188,3 +188,55 @@ fn rust_malformed_returns_syn_error() {
     let source = read_fixture("rust_malformed.rs");
     assert!(collect_rust_complexity(&source, "rust_malformed.rs").is_err());
 }
+
+#[test]
+fn ts_member_decorators_and_block_local_duplicates_are_tracked_distinctly() {
+    let source = r#"
+class Decorated {
+  @dec((x: boolean) => (x ? 1 : 0))
+  prop = 1;
+
+  @dec((z: boolean) => (z || false ? 1 : 0))
+  method() { return 1; }
+}
+
+function outer(flag: boolean, a: boolean, b: boolean, c: boolean) {
+  if (flag) {
+    const helper = () => a && b && c;
+    return helper();
+  } else {
+    const helper = () => a || b;
+    return helper();
+  }
+}
+"#;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let functions = collect_ts_complexity(
+        &parsed.program,
+        source,
+        "decorators_and_blocks.ts",
+        ComplexityOptions::default(),
+    );
+    assert_eq!(by_name(&functions, "Decorated::arrow@3"), 2);
+    assert_eq!(by_name(&functions, "Decorated::arrow@6"), 3);
+    assert_eq!(by_name(&functions, "Decorated::method"), 1);
+    assert_eq!(by_name(&functions, "outer::helper#1"), 3);
+    assert_eq!(by_name(&functions, "outer::helper#2"), 2);
+
+    let rust_blocks = r#"
+fn outer(flag: bool, a: bool, b: bool) -> bool {
+    if flag {
+        fn helper(x: bool, y: bool) -> bool { x && y }
+        helper(a, b)
+    } else {
+        fn helper(x: bool) -> bool { x }
+        helper(a)
+    }
+}
+"#;
+    let rust_fns = collect_rust_complexity(rust_blocks, "blocks.rs").unwrap();
+    assert_eq!(by_name(&rust_fns, "outer::helper#1"), 2);
+    assert_eq!(by_name(&rust_fns, "outer::helper#2"), 1);
+}

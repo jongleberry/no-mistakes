@@ -92,3 +92,17 @@ fn infinite_loop_exhaustion_keeps_the_break_nounset_state() {
         result.findings
     );
 }
+
+#[test]
+fn infinite_loop_exhaustion_without_break_widens_post_loop_state() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/exhaustion-refill/infinite-no-break.sh"
+    ));
+    let result = analyze(source);
+    assert!(result.findings.is_empty(), "{:?}", result.findings);
+    let ready_uncertain = result.unanalyzable.iter().any(|(line, detail)| {
+        *line == 264 && detail.contains("array `ready`") && detail.contains("loop widening")
+    });
+    assert!(ready_uncertain, "{:?}", result.unanalyzable);
+}

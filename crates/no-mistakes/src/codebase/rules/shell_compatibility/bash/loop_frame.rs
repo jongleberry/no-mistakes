@@ -104,8 +104,11 @@ impl<'a> Repeat<'a> {
     }
 
     pub fn finish(mut self, state: &mut State, optional: bool, exhausted: bool) -> Leave {
-        let leave = self.finish_iteration(state, optional);
-        if exhausted && !leave.is_leaving() {
+        let mut leave = self.finish_iteration(state, optional);
+        if exhausted && self.kind.infinite && leave == Leave::Exit {
+            leave = Leave::None;
+            state.widen_unanalyzable(self.empties, self.touches);
+        } else if exhausted && !leave.is_leaving() {
             let exit = state.clone();
             if !self.kind.infinite {
                 state.merge(&self.entry);

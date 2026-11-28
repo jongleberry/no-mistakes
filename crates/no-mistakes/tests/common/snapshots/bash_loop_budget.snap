@@ -16,14 +16,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "deep.sh",
-          "line": 43,
-          "message": "Cannot prove bash array safety: array `level_7_first` safety could not be proved after loop widening; guard with ${level_7_first[@]+...}",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "collect \"${level_7_first[@]}\"",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "deep.sh",
           "line": 47,
           "message": "Cannot prove bash array safety: Bash loop nest replay budget exhausted; cannot prove array safety on later iterations",
           "rule": "bash-empty-array-nounset",
@@ -32,26 +24,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "deep.sh",
-          "line": 48,
-          "message": "Cannot prove bash array safety: array `level_6_first` safety could not be proved after loop widening; guard with ${level_6_first[@]+...}",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "collect \"${level_6_first[@]}\"",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "deep.sh",
           "line": 52,
           "message": "Cannot prove bash array safety: Bash loop nest replay budget exhausted; cannot prove array safety on later iterations",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "done",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "deep.sh",
-          "line": 53,
-          "message": "Cannot prove bash array safety: array `level_5_first` safety could not be proved after loop widening; guard with ${level_5_first[@]+...}",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "collect \"${level_5_first[@]}\"",
           "target": "unanalyzable"
         },
         {
@@ -124,6 +100,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "deep.sh",
+          "line": 28,
+          "message": "Array `level_5_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_5_first[@]}\"",
+          "target": "level_5_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 33,
+          "message": "Array `level_6_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_6_first[@]}\"",
+          "target": "level_6_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 38,
+          "message": "Array `level_7_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_7_first[@]}\"",
+          "target": "level_7_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 39,
+          "message": "Array `level_7_second` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_second[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_7_first=(\"${level_7_second[@]}\")",
+          "target": "level_7_second"
+        },
+        {
+          "file": "deep.sh",
+          "line": 40,
+          "message": "Array `level_7_third` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_third[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_7_second=(\"${level_7_third[@]}\")",
+          "target": "level_7_third"
+        },
+        {
+          "file": "deep.sh",
+          "line": 43,
+          "message": "Array `level_7_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_7_first[@]}\"",
+          "target": "level_7_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 44,
+          "message": "Array `level_6_second` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_second[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_6_first=(\"${level_6_second[@]}\")",
+          "target": "level_6_second"
+        },
+        {
+          "file": "deep.sh",
+          "line": 45,
+          "message": "Array `level_6_third` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_third[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_6_second=(\"${level_6_third[@]}\")",
+          "target": "level_6_third"
+        },
+        {
+          "file": "deep.sh",
+          "line": 48,
+          "message": "Array `level_6_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_6_first[@]}\"",
+          "target": "level_6_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 49,
+          "message": "Array `level_5_second` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_second[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_5_first=(\"${level_5_second[@]}\")",
+          "target": "level_5_second"
+        },
+        {
+          "file": "deep.sh",
+          "line": 50,
+          "message": "Array `level_5_third` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_third[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_5_second=(\"${level_5_third[@]}\")",
+          "target": "level_5_third"
+        },
+        {
+          "file": "deep.sh",
+          "line": 53,
+          "message": "Array `level_5_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_5_first[@]}\"",
+          "target": "level_5_first"
+        },
         {
           "file": "deep.sh",
           "line": 55,
@@ -840,6 +912,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "deep.sh",
+          "line": 28,
+          "message": "Array `level_5_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_5_first[@]}\"",
+          "target": "level_5_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 33,
+          "message": "Array `level_6_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_6_first[@]}\"",
+          "target": "level_6_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 38,
+          "message": "Array `level_7_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_first[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "collect \"${level_7_first[@]}\"",
+          "target": "level_7_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 39,
+          "message": "Array `level_7_second` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_second[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_7_first=(\"${level_7_second[@]}\")",
+          "target": "level_7_second"
+        },
+        {
+          "file": "deep.sh",
+          "line": 40,
+          "message": "Array `level_7_third` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_third[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_7_second=(\"${level_7_third[@]}\")",
+          "target": "level_7_third"
+        },
+        {
+          "file": "deep.sh",
           "line": 42,
           "message": "Cannot prove bash array safety: Bash loop nest replay budget exhausted; cannot prove array safety on later iterations",
           "rule": "bash-empty-array-nounset",
@@ -849,10 +961,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "deep.sh",
           "line": 43,
-          "message": "Cannot prove bash array safety: array `level_7_first` safety could not be proved after loop widening; guard with ${level_7_first[@]+...}",
+          "message": "Array `level_7_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_7_first[@]+...} to guard it and keep the original array selector.",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "collect \"${level_7_first[@]}\"",
-          "target": "unanalyzable"
+          "target": "level_7_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 44,
+          "message": "Array `level_6_second` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_second[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_6_first=(\"${level_6_second[@]}\")",
+          "target": "level_6_second"
+        },
+        {
+          "file": "deep.sh",
+          "line": 45,
+          "message": "Array `level_6_third` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_third[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_6_second=(\"${level_6_third[@]}\")",
+          "target": "level_6_third"
         },
         {
           "file": "deep.sh",
@@ -865,10 +993,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "deep.sh",
           "line": 48,
-          "message": "Cannot prove bash array safety: array `level_6_first` safety could not be proved after loop widening; guard with ${level_6_first[@]+...}",
+          "message": "Array `level_6_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_6_first[@]+...} to guard it and keep the original array selector.",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "collect \"${level_6_first[@]}\"",
-          "target": "unanalyzable"
+          "target": "level_6_first"
+        },
+        {
+          "file": "deep.sh",
+          "line": 49,
+          "message": "Array `level_5_second` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_second[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_5_first=(\"${level_5_second[@]}\")",
+          "target": "level_5_second"
+        },
+        {
+          "file": "deep.sh",
+          "line": 50,
+          "message": "Array `level_5_third` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_third[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "level_5_second=(\"${level_5_third[@]}\")",
+          "target": "level_5_third"
         },
         {
           "file": "deep.sh",
@@ -881,10 +1025,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "deep.sh",
           "line": 53,
-          "message": "Cannot prove bash array safety: array `level_5_first` safety could not be proved after loop widening; guard with ${level_5_first[@]+...}",
+          "message": "Array `level_5_first` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${level_5_first[@]+...} to guard it and keep the original array selector.",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "collect \"${level_5_first[@]}\"",
-          "target": "unanalyzable"
+          "target": "level_5_first"
         },
         {
           "file": "deep.sh",

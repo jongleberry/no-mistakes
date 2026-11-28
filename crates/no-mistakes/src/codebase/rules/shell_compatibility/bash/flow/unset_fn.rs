@@ -67,7 +67,7 @@ impl<'a> Flow<'a> {
         }
     }
 
-    fn clear_plain_unset(&mut self, name: &str, conditional: bool, consumed: &mut Vec<String>) {
+    fn clear_plain_unset(&mut self, name: &str, _conditional: bool, consumed: &mut Vec<String>) {
         if !is_fn_name(name) {
             return;
         }
@@ -75,7 +75,7 @@ impl<'a> Flow<'a> {
             consumed.push(name.to_owned());
             return;
         }
-        self.unset_function_name(name, conditional);
+        self.unset_function_name(name, true);
     }
 
     pub(super) fn ensure_isolated_snapshot(&mut self) -> Option<&mut super::super::frames::Group<'a>> {
@@ -104,8 +104,21 @@ impl<'a> Flow<'a> {
                 *entry |= !conditional;
             }
         }
-        let keep_enable = conditional && self.fn_nounset.get(name) == Some(&true);
+        let keep_enable =
+            conditional && self.fn_may_enable_nounset(name, &mut crate::fx::FxHashSet::default());
         self.clear_function_inner(name, keep_enable);
+    }
+
+    fn fn_may_enable_nounset(&self, name: &str, visited: &mut crate::fx::FxHashSet<String>) -> bool {
+        if !visited.insert(name.to_owned()) {
+            return false;
+        }
+        self.fn_nounset.get(name) == Some(&true)
+            || self.fn_pending_calls.get(name).is_some_and(|calls| {
+                calls
+                    .iter()
+                    .any(|call| self.fn_may_enable_nounset(&call.callee, visited))
+            })
     }
 
     pub(super) fn unset_dynamic_functions(&mut self) {

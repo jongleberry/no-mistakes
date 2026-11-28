@@ -125,15 +125,23 @@ impl WriteSets {
             return true;
         }
         let limit = self.last_call(fn_index);
-        self.touches
-            .get(name)
-            .is_some_and(|indices| indices.iter().any(|&pos| pos > fn_index && pos <= limit))
+        self.dynamic_scalar_positions
+            .iter()
+            .any(|&pos| pos > fn_index && pos <= limit)
+            || self
+                .touches
+                .get(name)
+                .is_some_and(|indices| indices.iter().any(|&pos| pos > fn_index && pos <= limit))
     }
 
     pub fn touched_in_range(&self, name: &str, start: usize, end: usize) -> bool {
-        self.range_touches
-            .get(name)
-            .is_some_and(|indices| indices.iter().any(|&i| i >= start && i <= end))
+        self.dynamic_scalar_positions
+            .iter()
+            .any(|&i| i >= start && i <= end)
+            || self
+                .range_touches
+                .get(name)
+                .is_some_and(|indices| indices.iter().any(|&i| i >= start && i <= end))
     }
 
     pub fn emptied_in_range(&self, name: &str, start: usize, end: usize) -> bool {

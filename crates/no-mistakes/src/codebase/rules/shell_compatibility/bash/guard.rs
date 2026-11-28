@@ -33,14 +33,18 @@ pub(super) struct Guard<'a> {
 }
 
 impl<'a> Guard<'a> {
-    pub(super) fn parse(words: &[&Word<'a>]) -> Option<Self> {
+    pub(super) fn parse(
+        words: &[&Word<'a>],
+        seen_functions: &FxHashMap<&str, usize>,
+    ) -> Option<Self> {
         let (negated, words) = match words {
             [first, rest @ ..] if first.raw == "!" => (true, rest),
             _ => (false, words),
         };
         let guard = match words {
             [open, length, op, value, close]
-                if matches!((open.raw, close.raw), ("[[", "]]") | ("[", "]")) =>
+                if matches!((open.raw, close.raw), ("[[", "]]") | ("[", "]"))
+                    && !(open.raw == "[" && seen_functions.contains_key("[")) =>
             {
                 if value.dynamic || has_expansion(value.raw) {
                     return None;

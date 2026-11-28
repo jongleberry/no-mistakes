@@ -1,0 +1,70 @@
+use super::super::analyze;
+
+#[test]
+fn glob_test_operands_shadowed_bracket_plain_unset_and_deferred_nounset() {
+    let res = analyze(
+        "set -u\nitems=()\nif [ x = x* ]; then items=(ready); else items=(); fi\n: > x\nif [ x = x* ]; then printf '%s\\n' \"${items[@]}\"; fi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+    let quoted = analyze(
+        "set -u\nitems=()\nif [ x = 'x*' ]; then items=(ready); else items=(); fi\nif [ x = 'x*' ]; then printf '%s\\n' \"${items[@]}\"; fi\n",
+    );
+    assert!(quoted.findings.is_empty());
+    assert!(quoted.unanalyzable.is_empty());
+
+    let res = analyze(
+        "set -u\nturn_on=1\nturn_on() { set -u; }\nunset turn_on\nturn_on\na=()\n: \"${a[@]}\"\n",
+    );
+    assert_eq!(res.findings, vec![("a", 7)]);
+    let res = analyze(
+        "turn_on=1\nturn_on() { set -u; }\nunset turn_on\nturn_on\na=()\n: \"${a[@]}\"\n",
+    );
+    assert_eq!(res.findings, vec![("a", 6)]);
+    let res = analyze(
+        "wrap() { turn_on; }\nturn_on() { set -u; }\nfalse && unset -f wrap\nwrap\na=()\n: \"${a[@]}\"\n",
+    );
+    assert_eq!(res.findings, vec![("a", 6)]);
+    let res = analyze(
+        "wrap() { turn_on; }\nturn_on() { set -u; }\nunset -f wrap\nwrap\na=()\n: \"${a[@]}\"\n",
+    );
+    assert!(res.findings.is_empty());
+
+    let res = analyze(
+        "set -u\nfunction [ { return 1; }\nitems=()\n[ \"${#items[@]}\" -eq 0 ] && exit 1\n: \"${items[@]}\"\n",
+    );
+    assert_eq!(res.findings, vec![("items", 5)]);
+    let res = analyze(
+        "set -u\nfunction [ { return 1; }\nitems=()\nif [ \"${#items[@]}\" -eq 0 ]; then exit 1; fi\n: \"${items[@]}\"\n",
+    );
+    assert_eq!(res.findings, vec![("items", 5)]);
+}
+
+#[test]
+fn conditional_local_line_continuation_brace_dynamic_read_break_zero_and_budget() {
+    let res = analyze(
+        "set -u\nflag=no\nitems=(ready)\nf() {\n  if [[ $flag == yes ]]; then\n    local -a items\n  fi\n  items=()\n}\nf\nprintf '%s\\n' \"${items[@]}\"\n",
+    );
+    assert_eq!(res.findings, vec![("items", 11)]);
+
+    let res = analyze("set -u\nitems=()\nvalue=$( { :; }\\\n)\nprintf '%s\\n' \"${items[@]}\"\n");
+    assert_eq!(res.findings, vec![("items", 5)]);
+
+    let res = analyze(
+        "set -u\nflag=no\ntarget=flag\nitems=()\nif [[ $flag == yes ]]; then items=(x); else items=(); fi\nread \"$target\"\nif [[ $flag == yes ]]; then\n  printf '%s\\n' \"${items[@]}\"\nfi\n",
+    );
+    assert_eq!(res.unanalyzable.len(), 1);
+
+    let res = analyze(
+        "set -u\nitems=()\nif [[ ${#items[@]} -eq 0 ]]; then\n  while :; do break 0; done\nfi\nprintf '%s\\n' \"${items[@]}\"\n",
+    );
+    assert_eq!(res.findings, vec![("items", 6)]);
+
+    let mut script = String::from("set -u\nitems=(ok)\n");
+    for i in 0..10 {
+        script.push_str(&format!("f{i}() {{ f{}; f{}; }}\n", i + 1, i + 1));
+    }
+    script.push_str("f10() { :; }\nf0\n: \"${items[@]}\"\n");
+    let res = analyze(&script);
+    assert!(res.findings.is_empty());
+    assert_eq!(res.unanalyzable.len(), 1);
+}

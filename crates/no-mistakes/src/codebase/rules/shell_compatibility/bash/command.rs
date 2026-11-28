@@ -33,6 +33,9 @@ pub(super) fn remember_command<'a>(
             }
             case_ctx.invalidate(&scalar);
         }
+        if read.dynamic_scalar {
+            state.record_dynamic_scalar();
+        }
         if read.callback.is_some() && !callback_known {
             state.record_mapfile_callback();
         }

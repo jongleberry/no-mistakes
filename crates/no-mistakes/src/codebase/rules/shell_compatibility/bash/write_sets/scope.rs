@@ -25,6 +25,9 @@ pub(super) fn record_global_writes(
         let entry = summary.range_empties.entry(name.clone()).or_default();
         entry.push(index);
     }
+    if cmd.dynamic_scalar {
+        summary.dynamic_scalar_positions.push(index);
+    }
     if in_subshell(stack) {
         return;
     }
@@ -33,19 +36,11 @@ pub(super) fn record_global_writes(
     }
     for name in &cmd.empties {
         if !is_local_in_enclosing_function(stack, name) {
-            summary
-                .empty_positions
-                .entry(name.clone())
-                .or_default()
-                .push(pos);
+            summary.empty_positions.entry(name.clone()).or_default().push(pos);
         }
     }
     for lower in &cmd.ci_empties {
-        summary
-            .ci_empty_positions
-            .entry(lower.clone())
-            .or_default()
-            .push(pos);
+        summary.ci_empty_positions.entry(lower.clone()).or_default().push(pos);
     }
     for name in &cmd.touches {
         if !is_local_in_enclosing_function(stack, name) {
@@ -127,16 +122,10 @@ fn in_subshell(stack: &[Writes<'_>]) -> bool {
 
 fn is_local_in_enclosing_function(stack: &[Writes<'_>], name: &str) -> bool {
     for frame in stack.iter().rev() {
-        if frame.locals.contains(name) {
+        if frame.must_locals.contains(name) {
             return true;
         }
-        if matches!(
-            frame.scope,
-            Scope::Group {
-                function: Some(_),
-                ..
-            }
-        ) {
+        if matches!(frame.scope, Scope::Group { function: Some(_), .. }) {
             break;
         }
     }
@@ -150,6 +139,8 @@ pub(super) struct Writes<'a> {
     pub empties: FxHashSet<String>,
     pub ci_empties: FxHashSet<String>,
     pub locals: FxHashSet<String>,
+    pub must_locals: FxHashSet<String>,
+    pub cond_depth: usize,
     pub dynamic_unset: bool,
 }
 
@@ -162,6 +153,8 @@ impl<'a> Writes<'a> {
             empties: FxHashSet::default(),
             ci_empties: FxHashSet::default(),
             locals: FxHashSet::default(),
+            must_locals: FxHashSet::default(),
+            cond_depth: 0,
             dynamic_unset: false,
         }
     }
@@ -184,12 +177,20 @@ pub(super) fn track_loop<'a>(
         _ => None,
     };
     match keyword {
-        Some("for" | "while" | "until" | "select") => {
-            stack.push(Writes::new(index, Scope::Repeat));
-        }
+        Some("for" | "while" | "until" | "select") => stack.push(Writes::new(index, Scope::Repeat)),
         Some("done") if matches!(stack.last().map(|w| &w.scope), Some(Scope::Repeat)) => {
             if let Some(writes) = stack.pop() {
                 finish_scope(summary, writes, stack.last_mut());
+            }
+        }
+        Some("if" | "case") => {
+            if let Some(writes) = stack.last_mut() {
+                writes.cond_depth += 1;
+            }
+        }
+        Some("fi" | "esac") => {
+            if let Some(writes) = stack.last_mut() {
+                writes.cond_depth = writes.cond_depth.saturating_sub(1);
             }
         }
         _ => {}

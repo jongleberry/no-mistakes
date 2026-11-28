@@ -13,6 +13,8 @@ use super::{
 };
 use crate::fx::FxHashSet;
 
+const MAX_PENDING_CALL_STEPS: usize = 256;
+
 impl<'a> Flow<'a> {
     pub(super) fn record_pending_call(
         &mut self,
@@ -26,13 +28,11 @@ impl<'a> Flow<'a> {
             .frames
             .iter_mut()
             .rev()
-            .find(|frame| matches!(frame, Frame::Group(g) if g.isolated))
+            .find(|f| matches!(f, Frame::Group(g) if g.isolated))
+            .filter(|f| matches!(f, Frame::Group(g) if g.function.is_some()))
         else {
             return;
         };
-        if group.function.is_none() {
-            return;
-        }
         let target = targets(raw_words)
             .and_then(|t| t.callback.flatten())
             .map(|cb| (cb, true))
@@ -43,17 +43,13 @@ impl<'a> Flow<'a> {
                     .find(|w| assignment(w.raw).is_none())
                     .map(|w| (w.raw.to_owned(), false))
             });
-        let Some((callee, is_cb)) = target else {
+        let Some((callee, is_cb)) = target.filter(|(c, _)| {
+            write_sets.is_known_function(c)
+                && (!self.active_functions.contains_key(c.as_str())
+                    || self.fn_pending_calls.contains_key(c.as_str()))
+        }) else {
             return;
         };
-        if !write_sets.is_known_function(&callee) {
-            return;
-        }
-        if self.active_functions.contains_key(callee.as_str())
-            && !self.fn_pending_calls.contains_key(callee.as_str())
-        {
-            return;
-        }
         group.pending_calls.push(PendingCall {
             callee,
             conditional: conditional || is_cb,
@@ -63,15 +59,10 @@ impl<'a> Flow<'a> {
         });
     }
 
-    pub(super) fn apply_function_call(
-        &mut self,
-        called: &str,
-        conditional: bool,
-        write_sets: &WriteSets,
-    ) {
-        let mut visited = FxHashSet::default();
-        let blocked = FxHashSet::default();
-        self.apply_function_call_inner(called, conditional, write_sets, &blocked, &mut visited);
+    pub(super) fn apply_function_call(&mut self, called: &str, conditional: bool, write_sets: &WriteSets) {
+        let (mut visited, blocked, mut budget) =
+            (FxHashSet::default(), FxHashSet::default(), MAX_PENDING_CALL_STEPS);
+        self.apply_function_call_inner(called, conditional, write_sets, &blocked, (&mut visited, &mut budget));
     }
 
     fn apply_function_call_inner(
@@ -80,26 +71,27 @@ impl<'a> Flow<'a> {
         conditional: bool,
         write_sets: &WriteSets,
         blocked_nonempty: &FxHashSet<String>,
-        visited: &mut FxHashSet<String>,
+        (visited, budget): (&mut FxHashSet<String>, &mut usize),
     ) {
+        if *budget == 0 {
+            self.state.record_dynamic_unset();
+            return;
+        }
+        *budget -= 1;
         if !visited.insert(called.to_owned()) {
             return;
         }
         let own_nonempty = self.fn_nonempty.get(called).cloned();
         let own_enabled = self.fn_nounset.get(called) == Some(&true);
         let own_idx = self.active_functions.get(called).copied();
-        if let Some(nonempty) = &own_nonempty {
-            for name in nonempty {
-                if !blocked_nonempty.contains(name) {
-                    self.state.set_known(name, ArrayState::Nonempty);
-                }
+        for name in own_nonempty.iter().flatten() {
+            if !blocked_nonempty.contains(name) {
+                self.state.set_known(name, ArrayState::Nonempty);
             }
         }
         if !conditional {
-            if let Some(must_empty) = self.fn_must_empty.get(called) {
-                for name in must_empty {
-                    self.state.set_known(name, ArrayState::Empty);
-                }
+            for name in self.fn_must_empty.get(called).into_iter().flatten() {
+                self.state.set_known(name, ArrayState::Empty);
             }
         }
         if self.fn_loop_jumps.contains(called) {
@@ -118,17 +110,15 @@ impl<'a> Flow<'a> {
                 self.unset_function_name(&name, call_cond || !must_unset);
             }
         }
-        if let Some(pending) = self.fn_pending_calls.get(called).cloned() {
-            for call in pending {
-                self.apply_pending_call(
-                    &call,
-                    conditional,
-                    (own_idx, own_nonempty.as_ref()),
-                    write_sets,
-                    blocked_nonempty,
-                    visited,
-                );
-            }
+        for call in self.fn_pending_calls.get(called).cloned().into_iter().flatten() {
+            self.apply_pending_call(
+                &call,
+                conditional,
+                (own_idx, own_nonempty.as_ref()),
+                write_sets,
+                blocked_nonempty,
+                (visited, budget),
+            );
         }
         if own_enabled {
             self.state.set_nounset(true);
@@ -143,7 +133,7 @@ impl<'a> Flow<'a> {
         (own_idx, own_nonempty): (Option<usize>, Option<&FxHashSet<String>>),
         write_sets: &WriteSets,
         blocked_nonempty: &FxHashSet<String>,
-        visited: &mut FxHashSet<String>,
+        (visited, budget): (&mut FxHashSet<String>, &mut usize),
     ) {
         let Some(&callee_idx) = self.active_functions.get(call.callee.as_str()) else {
             return;
@@ -170,7 +160,13 @@ impl<'a> Flow<'a> {
         if write_sets.has_dynamic_unset(callee_idx) {
             self.state.record_dynamic_unset();
         }
-        self.apply_function_call_inner(&call.callee, eff_cond, write_sets, &child_blocked, visited);
+        self.apply_function_call_inner(
+            &call.callee,
+            eff_cond,
+            write_sets,
+            &child_blocked,
+            (visited, budget),
+        );
         if let Some(nonempty) = own_nonempty {
             for name in empties {
                 if nonempty.contains(name)

@@ -130,12 +130,20 @@ impl<'a> Lexer<'a> {
     }
 
     pub(super) fn brace_boundary(&self) -> bool {
-        self.source
-            .as_bytes()
-            .get(self.offset + 1)
-            .is_none_or(|byte| {
-                byte.is_ascii_whitespace()
-                    || matches!(byte, b';' | b'&' | b'|' | b')' | b'<' | b'>')
-            })
+        let bytes = self.source.as_bytes();
+        let mut i = self.offset + 1;
+        while bytes.get(i) == Some(&b'\\') {
+            if bytes.get(i + 1) == Some(&b'\n') {
+                i += 2;
+            } else if bytes.get(i + 1) == Some(&b'\r') && bytes.get(i + 2) == Some(&b'\n') {
+                i += 3;
+            } else {
+                break;
+            }
+        }
+        bytes.get(i).is_none_or(|byte| {
+            byte.is_ascii_whitespace()
+                || matches!(byte, b';' | b'&' | b'|' | b')' | b'<' | b'>')
+        })
     }
 }

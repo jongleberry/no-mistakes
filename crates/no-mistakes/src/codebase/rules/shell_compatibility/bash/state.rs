@@ -13,11 +13,7 @@ pub(super) enum ArrayState {
 
 impl ArrayState {
     pub fn from_nonempty(nonempty: bool) -> Self {
-        if nonempty {
-            Self::Nonempty
-        } else {
-            Self::Empty
-        }
+        if nonempty { Self::Nonempty } else { Self::Empty }
     }
 
     pub fn is_nonempty(self) -> bool {
@@ -50,6 +46,7 @@ pub(super) struct State {
     must_locals: FxHashSet<String>,
     pub(super) may_locals: FxHashSet<String>,
     dynamic_unset: bool,
+    pub(super) dynamic_scalar: bool,
 }
 
 pub(super) struct CollectedWrites {
@@ -58,6 +55,7 @@ pub(super) struct CollectedWrites {
     pub ci_empties: FxHashSet<String>,
     pub locals: FxHashSet<String>,
     pub dynamic_unset: bool,
+    pub dynamic_scalar: bool,
 }
 
 impl State {
@@ -158,6 +156,7 @@ impl State {
             ci_empties: self.ci_empties.unwrap_or_default(),
             locals: self.locals.unwrap_or_default(),
             dynamic_unset: self.dynamic_unset,
+            dynamic_scalar: self.dynamic_scalar,
         }
     }
 

@@ -4,6 +4,7 @@ pub(super) struct Targets {
     pub names: Vec<String>,
     pub scalars: Vec<String>,
     pub keep: bool,
+    pub dynamic_scalar: bool,
     pub callback: Option<Option<String>>,
 }
 
@@ -43,6 +44,7 @@ pub(super) fn targets(words: &[Word<'_>]) -> Option<Targets> {
             callback = argument.and_then(decode_callback);
         }
     }
+    let mut dynamic_scalar = false;
     let scalars = if mapfile || has_array_opt {
         if mapfile {
             names = vec![positional.first().copied().unwrap_or("MAPFILE")];
@@ -51,16 +53,22 @@ pub(super) fn targets(words: &[Word<'_>]) -> Option<Targets> {
     } else if positional.is_empty() {
         vec!["REPLY".to_owned()]
     } else {
-        positional
-            .into_iter()
-            .filter_map(decode_scalar_target)
-            .collect()
+        let mut out = Vec::new();
+        for raw in positional {
+            if let Some(target) = decode_scalar_target(raw) {
+                out.push(target);
+            } else {
+                dynamic_scalar = true;
+            }
+        }
+        out
     };
     let names = names.into_iter().filter_map(decode_target).collect();
     Some(Targets {
         names,
         scalars,
         keep,
+        dynamic_scalar,
         callback,
     })
 }

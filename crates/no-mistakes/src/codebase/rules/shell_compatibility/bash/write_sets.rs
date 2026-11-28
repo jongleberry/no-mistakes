@@ -32,6 +32,7 @@ pub(super) struct WriteSets {
     empty_positions: FxHashMap<String, Vec<usize>>,
     ci_empty_positions: FxHashMap<String, Vec<usize>>,
     dynamic_unset_positions: Vec<usize>,
+    dynamic_scalar_positions: Vec<usize>,
     dynamic_touches: FxHashSet<String>,
     touches: FxHashMap<String, Vec<usize>>,
     range_touches: FxHashMap<String, Vec<usize>>,
@@ -54,9 +55,11 @@ impl WriteSets {
         let mut stack = Vec::new();
         let mut functions = FxHashMap::default();
         let mut cases = WriteCaseStack::default();
+        let mut incoming = Boundary::End;
         for (index, command) in commands.iter().enumerate() {
             if summary.handle_scope_boundary(index, command, &mut stack, &mut functions, &mut cases)
             {
+                incoming = Boundary::End;
                 continue;
             }
             cases.track_command(&command.words);
@@ -103,11 +106,21 @@ impl WriteSets {
             cmd.ci_empties
                 .extend(summary.call_ci_empties(index).iter().cloned());
             cmd.dynamic_unset |= summary.call_dynamic_unset(index);
+            let uncond_local = incoming == Boundary::End
+                && command.boundary != Boundary::Other
+                && !command.words.iter().any(|w| w.redirect);
             if let Some(scope) = stack.last_mut() {
                 scope.locals.extend(cmd.locals.iter().cloned());
+                if uncond_local
+                    && scope.cond_depth == 0
+                    && matches!(scope.scope, Scope::Group { function: Some(_), .. })
+                {
+                    scope.must_locals.extend(cmd.locals.iter().cloned());
+                }
             }
             record_global_writes(&mut summary, &stack, &cmd, (index, pos, dynamic));
             extend_scope_writes(&mut stack, cmd);
+            incoming = command.boundary;
         }
         summary
     }

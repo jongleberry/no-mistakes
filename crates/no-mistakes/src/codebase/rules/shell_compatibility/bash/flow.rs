@@ -111,9 +111,14 @@ impl<'a> Flow<'a> {
             } else {
                 self.record_loop_jump(loop_levels(words), head == Some("break"));
             }
-        } else if !redirected && matches!(outgoing, End | CaseArm(_)) && matches!(head, Some("break" | "continue")) {
+        } else if !redirected
+            && matches!(outgoing, End | CaseArm(_))
+            && matches!(head, Some("break" | "continue"))
+        {
             let levels = loop_levels(words);
-            if levels != Some(0) {
+            if levels == Some(0) && head == Some("break") {
+                self.record_loop_jump(None, true);
+            } else if levels != Some(0) {
                 self.record_loop_jump(levels, head == Some("break"));
             }
         }
@@ -131,7 +136,7 @@ impl<'a> Flow<'a> {
             }
         }
         self.pending = (incoming == End && !compound && !redirected)
-            .then(|| Guard::parse(words))
+            .then(|| Guard::parse(words, &self.seen_functions))
             .flatten()
             .filter(|guard| matches!(outgoing, And | Or) && guard.when_empty == (outgoing == And));
         self.pending_cond = (incoming == End && outgoing == And && !compound && !redirected)

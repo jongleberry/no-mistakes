@@ -52,15 +52,49 @@ fn has_external_test_predicate(words: &[&Word<'_>]) -> bool {
     };
     body.split_first().is_some_and(|(head, rest)| {
         let is_test = matches!(head.raw, "[" | "test");
+        let operands = if head.raw == "[" && rest.last().is_some_and(|w| w.raw == "]") {
+            &rest[..rest.len() - 1]
+        } else {
+            rest
+        };
         (head.raw == "[[" || is_test)
-            && rest.iter().any(|w| {
+            && operands.iter().any(|w| {
                 let unquoted = (is_test && !w.dynamic && !has_expansion(w.raw))
                     .then(|| single_word(w.raw))
                     .flatten();
                 let op = unquoted.as_deref().unwrap_or(w.raw);
-                EXTERNAL_TEST_OPS.contains(&op) || op == "-a"
+                EXTERNAL_TEST_OPS.contains(&op)
+                    || op == "-a"
+                    || (is_test && has_unquoted_glob(w.raw))
             })
     })
+}
+
+fn has_unquoted_glob(raw: &str) -> bool {
+    let bytes = raw.as_bytes();
+    let (mut i, mut double_quoted) = (0, false);
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'\'' if !double_quoted => {
+                i += 1;
+                while i < bytes.len() && bytes[i] != b'\'' {
+                    i += 1;
+                }
+                i += 1;
+            }
+            b'"' => {
+                double_quoted = !double_quoted;
+                i += 1;
+            }
+            b'$' if !double_quoted && bytes.get(i + 1) == Some(&b'\'') => {
+                i = skip_ansi_quote_bytes(bytes, i);
+            }
+            b'*' | b'?' | b'[' if !double_quoted => return true,
+            _ => i += 1,
+        }
+    }
+    false
 }
 
 fn has_untracked_dollar(raw: &str) -> bool {

@@ -6,6 +6,7 @@ mod review;
 mod review_round;
 mod review_round_2;
 mod review_round_3;
+mod review_round_4;
 
 pub(super) fn scan(source: &str) -> Vec<(&str, usize)> {
     analyze(source).findings

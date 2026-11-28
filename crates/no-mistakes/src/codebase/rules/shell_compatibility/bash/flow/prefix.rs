@@ -109,7 +109,7 @@ impl<'a> Flow<'a> {
     ) {
         self.observe_statement(Leave::None);
         let guard = (!redirected && outgoing == Boundary::End)
-            .then(|| Guard::parse(rest))
+            .then(|| Guard::parse(rest, &self.seen_functions))
             .flatten();
         self.frames.push(Frame::If(Box::new(Branch::new(
             index,

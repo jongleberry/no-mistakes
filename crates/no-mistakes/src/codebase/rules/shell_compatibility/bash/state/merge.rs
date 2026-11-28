@@ -11,6 +11,12 @@ impl State {
         }
     }
 
+    pub fn record_dynamic_scalar(&mut self) {
+        self.dynamic_scalar = true;
+        self.conditional.clear();
+        self.derived_from.clear();
+    }
+
     pub fn record_dynamic_unset(&mut self) {
         self.dynamic_unset = true;
         let nonempty: Vec<String> = self

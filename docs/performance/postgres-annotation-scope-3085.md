@@ -4,24 +4,27 @@ Scoped executor seeds prune irrelevant roots. Excluded callers that can
 supply SQL arguments to selected helpers keep contextual evaluation. A profile
 with at least two roots, no failed SQL prerequisite sources, and at least one
 statically shared imported module builds a per-profile pure-module cache. Pure
-imported modules initialize once during ordinary evaluation and remap into each
-importing root. Impure or cyclic modules stay per root.
-
-[PR #3088](https://github.com/jongleberry/no-mistakes/pull/3088) is the baseline
-for the consumer comparison below. That change removed an earlier shared scalar
-module-initialization cache after downstream validation reported higher CPU cost.
-
-The reported consumer comparison used 0.109.6 versus 0.109.6 plus this PR's changes,
-an unchanged configuration, maximum effort, three interleaved runs per variant,
-and the CI darwin release profile: thin LTO with 16 code generation units.
-The report described about 9% higher user CPU and 7% higher wall time, user CPU
-ranges of 695–720 versus 767–806 seconds, and peak RSS of 8.3 versus 8.5 GB.
-All 169 annotation findings were byte-identical. These are supplied downstream
-observations, not measurements reproduced by the public fixture.
+imported modules are captured once a root initializes them and remapped on
+demand into each importing root; concurrent roots or a deferred dependency can
+initialize a module again before capture is stored. Impure or cyclic modules
+stay per root.
 
 ## Why the earlier scalar cache was removed
 
-The scalar cache from [PR #3088](https://github.com/jongleberry/no-mistakes/pull/3088)
+[PR #3088](https://github.com/jongleberry/no-mistakes/pull/3088) removed an
+earlier shared scalar module-initialization cache after downstream validation
+reported higher CPU cost. That consumer comparison measured 0.109.6 versus
+0.109.6 plus the earlier scalar cache (not the per-profile pure-module cache
+above), with an unchanged configuration, maximum effort, three interleaved runs
+per variant, and the CI darwin release profile: thin LTO with 16 code
+generation units. The report described about 9% higher user CPU and 7% higher
+wall time, user CPU ranges of 695–720 versus 767–806 seconds, and peak RSS of
+8.3 versus 8.5 GB. All 169 annotation findings were byte-identical. These are
+supplied downstream observations, not measurements reproduced by the public
+fixture.
+
+The earlier scalar cache removed in
+[PR #3088](https://github.com/jongleberry/no-mistakes/pull/3088)
 rejected in-scope modules and excluded modules with imports. An excluded test
 importing a large in-scope helper kept the same initialization work and also
 paid for negative cache entries and shared-handle cloning in evaluator

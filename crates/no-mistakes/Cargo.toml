@@ -75,6 +75,9 @@ ruff_text_size = "0.0.23"
 regex = "1"
 regex-syntax = "0.8"
 roxmltree = "0.21"
+# Astral internal 0.0.x crates have no semver guarantee; pin exact versions.
+ruff_python_ast = "=0.0.22"
+ruff_python_parser = "=0.0.22"
 rustc-hash = "2.1.3"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["raw_value"] }

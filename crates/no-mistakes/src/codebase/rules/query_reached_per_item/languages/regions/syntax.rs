@@ -1,4 +1,4 @@
-use super::lex::{first_word, last_ident, leading_ident, words};
+use super::lex::{first_word, last_ident, words};
 use super::Header;
 
 mod block;
@@ -71,28 +71,6 @@ fn function_declarator(line: &str, paren: usize, name: &str) -> bool {
     name_at > 0
         && before.as_bytes()[name_at - 1].is_ascii_whitespace()
         && !words(&before[..name_at]).is_empty()
-}
-
-pub(super) fn indent_header(line: &str) -> Option<Header> {
-    let trimmed = line.trim();
-    if let Some(rest) = trimmed
-        .strip_prefix("async def ")
-        .or_else(|| trimmed.strip_prefix("def "))
-    {
-        let name = leading_ident(rest);
-        return (!name.is_empty()).then(|| Header::Function(name.to_string()));
-    }
-    let logical = async_for(trimmed);
-    let word = first_word(logical);
-    matches!(word, "for" | "while").then(|| Header::Loop(construct_label(logical)))
-}
-
-fn async_for(trimmed: &str) -> &str {
-    if trimmed.starts_with("async for") {
-        trimmed["async ".len()..].trim_start()
-    } else {
-        trimmed
-    }
 }
 
 fn opens_control(trimmed: &str) -> bool {

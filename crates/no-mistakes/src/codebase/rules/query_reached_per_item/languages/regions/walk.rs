@@ -9,8 +9,6 @@ use super::syntax::{
 };
 use super::{push, step_brace_loops, Header, Scan};
 
-pub(super) use super::indent::scan_indent;
-
 struct Pending {
     header: Header,
     calls: Vec<String>,

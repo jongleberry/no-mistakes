@@ -1,10 +1,11 @@
 mod calls;
 mod carry;
-mod indent;
 mod lex;
 mod notes;
 mod params;
 mod prepare;
+mod python;
+mod rust;
 mod statement;
 mod syntax;
 mod walk;
@@ -18,6 +19,7 @@ pub(super) struct Scan {
     pub(super) body_calls: Vec<(String, String)>,
     /// Parameter and enclosing-parameter names for each function, in source order.
     pub(super) shadows: Vec<(String, Vec<String>)>,
+    pub(super) unparseable: bool,
 }
 
 pub(super) struct LoopCall {
@@ -29,7 +31,6 @@ pub(super) struct LoopCall {
 
 pub(super) enum Style {
     Brace,
-    Indent,
     Block,
 }
 
@@ -61,21 +62,26 @@ impl Frame {
 
 fn style_for(extension: &str) -> Option<Style> {
     match extension {
-        "py" => Some(Style::Indent),
         "rb" | "ex" | "exs" => Some(Style::Block),
-        "go" | "rs" | "php" | "java" | "kt" | "dart" | "swift" | "cs" => Some(Style::Brace),
+        "go" | "php" | "java" | "kt" | "dart" | "swift" | "cs" => Some(Style::Brace),
         _ => None,
     }
 }
 
+// Python (`ruff_python_parser`) and Rust (`syn`) use real AST parsers. The remaining nine
+// languages stay on this temporary line scanner until the follow-up tree-sitter PR (see docs/why.md#parse-with-a-library).
 pub(super) fn scan(source: &str, extension: &str) -> Scan {
+    match extension {
+        "py" => return python::scan(source),
+        "rs" => return rust::scan(source),
+        _ => {}
+    }
     let Some(style) = style_for(extension) else {
         return Scan::default();
     };
     let prepared = prepare::prepare(source, extension);
     match style {
         Style::Brace => walk::scan_brace(&prepared),
-        Style::Indent => walk::scan_indent(&prepared),
         Style::Block => walk::scan_block(&prepared),
     }
 }

@@ -8,6 +8,7 @@ use crate::config::v2::schema::{
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use std::path::{Path, PathBuf};
 
+mod parser_regressions;
 mod regressions;
 mod review_regressions;
 mod shapes;
@@ -334,8 +335,8 @@ fn module_loops_clean_helpers_and_bare_receivers_stay_distinct() {
     assert_eq!(spaced.len(), 1);
     assert!(spaced[0].message.contains("load → read_row"));
     let tail = project_ext(
-        "fn load(items: &[&str]) {\n    for item in items {\n        item.();\n    }\n}\n",
-        "rs",
+        "func load(items []string) {\n    for _, item := range items {\n        item.()\n    }\n}\n",
+        "go",
     );
     assert!(tail
         .iter()

@@ -238,8 +238,8 @@ fn once_only_headers_keep_later_calls_in_the_loop() {
         "{outer:#?}"
     );
     let keyword = project_ext(
-        "fn load(items: &[&str]) {\n    for item in items {\n        other.mod.new(item);\n    }\n}\n",
-        "rs",
+        "func load(items []string) {\n    for _, item := range items {\n        other.mod.new(item)\n    }\n}\n",
+        "go",
     );
     assert!(
         keyword.iter().any(|finding| {

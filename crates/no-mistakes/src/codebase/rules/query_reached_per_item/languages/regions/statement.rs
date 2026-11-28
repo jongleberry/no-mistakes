@@ -82,22 +82,6 @@ pub(super) fn close_unbraced(
     }
 }
 
-pub(super) fn with_loop_held(
-    stack: &mut Vec<Frame>,
-    hold: bool,
-    body: impl FnOnce(&mut Vec<Frame>),
-) {
-    let held = if hold && matches!(stack.last(), Some(Frame::Loop { .. })) {
-        stack.pop()
-    } else {
-        None
-    };
-    body(stack);
-    if let Some(frame) = held {
-        stack.push(frame);
-    }
-}
-
 fn opens_nested_header(line: &str) -> bool {
     let trimmed = line.trim();
     if trimmed.contains('{') || trimmed.ends_with(';') {
@@ -130,41 +114,4 @@ fn paren_delta(line: &str) -> i32 {
         ')' | ']' => delta - 1,
         _ => delta,
     })
-}
-
-pub(super) fn delimiter_delta(line: &str) -> i32 {
-    line.chars().fold(0, |delta, ch| match ch {
-        '(' | '[' | '{' => delta + 1,
-        ')' | ']' | '}' => delta - 1,
-        _ => delta,
-    })
-}
-
-#[derive(Default)]
-pub(super) struct IndentHold {
-    delimiters: i32,
-    for_header: bool,
-    backslash: bool,
-}
-
-impl IndentHold {
-    pub(super) fn continued(&self) -> bool {
-        self.delimiters != 0 || self.backslash
-    }
-
-    pub(super) fn for_iterable(&self) -> bool {
-        self.for_header
-    }
-
-    pub(super) fn advance(&mut self, line: &str, opened_for: bool) {
-        let next = (self.delimiters + delimiter_delta(line)).max(0);
-        if self.delimiters == 0 && opened_for && next > 0 {
-            self.for_header = true;
-        }
-        if next == 0 {
-            self.for_header = false;
-        }
-        self.delimiters = next;
-        self.backslash = line.trim_end().ends_with('\\');
-    }
 }

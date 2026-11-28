@@ -413,25 +413,27 @@ configuration. Each name requires a non-empty tests root:
 Selected files are visible sources under that root matching the language's
 source extensions, after the rule's include and exclude filters.
 
-Non-TypeScript languages use a best-effort line-oriented source scan rather
-than per-language AST call graphs. The scan matches `effects.<family>.targets`
-only; `returnedExecutors`, `typedExecutors`, `returnedMembers`, transaction
-markers, and batch exemptions stay on the TypeScript path.
+Python (`ruff_python_parser`) and Rust (`syn`) parse with AST libraries. The
+remaining nine languages currently use a temporary line-oriented source scan
+until a follow-up PR migrates them to tree-sitter. All eleven languages match
+`effects.<family>.targets` only; `returnedExecutors`, `typedExecutors`,
+`returnedMembers`, transaction markers, and batch exemptions stay on the
+TypeScript path.
 
-- **Proven**: an explicit qualified call whose head (normalizing `::`, `\`,
-  and `/` to `.`) matches a configured target `module` and whose tail matches
-  `export` (`enclosing → export`), or one bare local function hop whose body
-  reaches such a sink (`enclosing → local → export`), with `<module>` at file
-  scope.
+- **Proven**: an explicit qualified call whose normalized path (converting `::`,
+  `\`, and `/` to `.`) matches a configured target `module` followed by `.` and
+  `export` (including dotted exports such as `client.query`, reported as
+  `enclosing → export`), or one bare local function hop whose body reaches such
+  a sink (`enclosing → local → export`), with `<module>` at file scope.
 - **Silent**: a qualified call on a configured target `module` whose export
   does not match a configured sink, or a bare local helper proven clean.
 - **Unproven**: a member call on a receiver that is not a configured module (`item.fetch`,
   `$item->fetch`), a bare call shadowed by a parameter, a second hop, a
-  duplicate local function name, or an unreadable file. Unproven calls route
-  through `options.unanalyzable` instead of passing silently. A file-only
-  `allow` entry suppresses unreadable-source findings as well as per-item
-  calls in that file; selector-narrowed entries (`callee`, `function`, `line`)
-  apply only to matching calls.
+  duplicate local function name, or an unreadable or unparseable file. Unproven
+  calls route through `options.unanalyzable` instead of passing silently. A
+  file-only `allow` entry suppresses unreadable-source findings as well as
+  per-item calls in that file; selector-narrowed entries (`callee`, `function`,
+  `line`) apply only to matching calls.
 
 See the saved fixtures in
 `test-cases/rules/query-reached-per-item/language-call-policy/` and the unit

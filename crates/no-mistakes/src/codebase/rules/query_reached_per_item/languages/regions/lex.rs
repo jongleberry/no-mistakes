@@ -28,25 +28,6 @@ pub(super) fn standalone_words(line: &str) -> Vec<&str> {
     found
 }
 
-pub(super) fn top_level_colon(line: &str) -> Option<usize> {
-    let bytes = line.as_bytes();
-    let mut depth = 0i32;
-    for (index, byte) in bytes.iter().enumerate() {
-        match *byte {
-            b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' => depth = (depth - 1).max(0),
-            b':' if depth == 0
-                && bytes.get(index.wrapping_sub(1)) != Some(&b':')
-                && bytes.get(index + 1) != Some(&b':') =>
-            {
-                return Some(index);
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
 pub(super) fn matching_brace_close(line: &str, open: usize) -> Option<usize> {
     let bytes = line.as_bytes();
     if bytes.get(open) != Some(&b'{') {
@@ -165,8 +146,5 @@ pub(super) fn body_offset(line: &str, construct: &str) -> Option<usize> {
     if let Some(at) = line.find('{') {
         return Some(at);
     }
-    if let Some(at) = line.find(" do") {
-        return Some(at);
-    }
-    top_level_colon(line)
+    line.find(" do")
 }

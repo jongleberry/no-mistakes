@@ -1,0 +1,19 @@
+version: 2
+effects:
+  store:
+    targets:
+      - { module: example.store, export: client.query, category: query }
+tests:
+  python:
+    packages: [python]
+  rust:
+    packages: [rust]
+  go:
+    modules: [go]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      unanalyzable: advise
+      effects: [store]
+      languages: [python, rust, go]

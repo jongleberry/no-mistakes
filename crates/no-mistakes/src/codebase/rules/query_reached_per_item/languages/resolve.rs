@@ -15,7 +15,11 @@ pub(super) fn project(
     let Some(source) = text else {
         return unreadable(file, ctx);
     };
-    project_scan(file, &super::regions::scan(source, extension), ctx)
+    let scan = super::regions::scan(source, extension);
+    if scan.unparseable {
+        return unreadable(file, ctx);
+    }
+    project_scan(file, &scan, ctx)
 }
 
 fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
@@ -45,10 +49,7 @@ fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
                 ctx.message,
             )),
             Outcome::Unproven => {
-                if let Some(finding) = unproven(file, call.line, &call.callee, call.construct, ctx)
-                {
-                    findings.push(finding);
-                }
+                findings.extend(unproven(file, call.line, &call.callee, call.construct, ctx));
             }
         }
     }
@@ -113,23 +114,30 @@ enum Kind<'a> {
 }
 
 fn kind_of<'a>(callee: &'a str, sinks: &'a [Sink]) -> Kind<'a> {
-    let Some((head, tail)) = split_separator(callee) else {
+    let Some((_, tail)) = split_separator(callee) else {
         return Kind::Bare;
     };
     if tail.is_empty() {
         return Kind::Receiver;
     }
-    let head = normalize(head);
-    if let Some(sink) = sinks
-        .iter()
-        .find(|sink| sink.module == head && sink.export == tail)
-    {
-        return Kind::Sink {
-            kind: &sink.kind,
-            export: &sink.export,
+    let normalized = normalize(callee);
+    let mut same_module = false;
+    for sink in sinks {
+        let Some(rest) = normalized
+            .strip_prefix(&normalize(&sink.module))
+            .and_then(|rest| rest.strip_prefix('.'))
+        else {
+            continue;
         };
+        if rest == normalize(&sink.export) {
+            return Kind::Sink {
+                kind: &sink.kind,
+                export: &sink.export,
+            };
+        }
+        same_module = true;
     }
-    if sinks.iter().any(|sink| sink.module == head) {
+    if same_module {
         Kind::Clean
     } else {
         Kind::Receiver
@@ -170,10 +178,7 @@ fn index_functions(scan: &Scan) -> HashMap<String, Result<Vec<String>, ()>> {
     }
     let mut grouped: HashMap<&str, Vec<String>> = HashMap::new();
     for (name, callee) in &scan.body_calls {
-        grouped
-            .entry(name.as_str())
-            .or_default()
-            .push(callee.clone());
+        grouped.entry(name.as_str()).or_default().push(callee.clone());
     }
     counts
         .into_iter()

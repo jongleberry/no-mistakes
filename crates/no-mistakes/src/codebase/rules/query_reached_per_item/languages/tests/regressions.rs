@@ -199,7 +199,7 @@ fn multiline_signatures_and_mixed_helper_bodies_prove_sinks() {
 #[test]
 fn lexer_edges_inline_ruby_clean_helpers_and_duplicate_enclosing_scopes() {
     let nested_braces = project_ext(
-        "fn load(items: &[&str]) {\n    for item in items { let x = { 1 }; example.store.read_row(item); } tail();\n    {\n        let escaped = '\\n';\n        let digit = '1';\n        let suffix = foo'a;\n        let eof = '\n    }\n}\n",
+        "fn load(items: &[&str]) {\n    for item in items { let x = { 1 }; example.store.read_row(item); } tail();\n    {\n        let escaped = '\\n';\n        let digit = '1';\n        let lt: &'static str = \"a\";\n    }\n}\n",
         "rs",
     );
     assert_eq!(nested_braces.len(), 1, "{nested_braces:#?}");

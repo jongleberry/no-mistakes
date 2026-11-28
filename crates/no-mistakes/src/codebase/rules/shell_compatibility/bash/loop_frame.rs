@@ -114,6 +114,7 @@ impl<'a> Repeat<'a> {
                 state.merge(&self.entry);
                 if self.kind.always_enters && !self.kind.optional && !optional && !exit.active {
                     state.active = false;
+                    state.nounset_effect = exit.nounset_effect;
                 }
             }
             state.keep_exit_findings_under_exhaustion(&exit);

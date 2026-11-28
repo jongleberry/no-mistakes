@@ -115,7 +115,7 @@ fn always_entering_loop_exhaustion_preserves_disabled_nounset() {
     ));
     let result = analyze(source);
     assert!(
-        !result.findings.iter().any(|(name, _)| *name == "a0"),
+        !result.findings.iter().any(|(name, _)| matches!(*name, "a0" | "b0")),
         "{:?}",
         result.findings
     );

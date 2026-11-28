@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
 a0=(x)
+turn_off() {
 for outer in once; do
   probe=(ok)
   for inner in a b; do
@@ -262,3 +263,7 @@ for outer in once; do
   set +u
 done
 printf '%s\n' "${a0[@]}"
+}
+turn_off
+b0=()
+printf '%s\n' "${b0[@]}"

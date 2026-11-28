@@ -75,16 +75,20 @@ fn multiline_resources_call_with_do_block_emits_nothing_and_pops_on_end() {
 }
 
 #[test]
-fn escaped_quotes_and_sigils_do_not_corrupt_resources_scanning() {
+fn escaped_quotes_sigils_char_literals_and_interpolations_scan_safely() {
     let routes = extract_http_routes(
         r##"
     resources "/users", UserController, private: %{note: "\"#"} do
       get "/profile", UserController, :profile
     end
-    resources "/sigil-hash", UserController, private: %{note: ~s|#|} do
+    resources "/interp", UserController, private: %{note: "#{inspect("#", %{k: 1})}"} do
+      get "/interp-hidden", UserController, :hidden
+    end
+    resources "/sigil-hash", UserController, private: %{note: ~s|#{inspect("|")}#|} do
       get "/hidden", UserController, :hidden
     end
     resources "/sigil-paren", UserController, private: %{label: ~s|(|, a: ~s|\|(|, b: ~S|\|, c: ~R/(/, d: ~w[(], e: ~W{(}, f: ~MY2<(>, g: ~s"(", h: ~c'(', i: ~s(a)}
+    resources "/char-lit", UserController, private: %{marker: ?(, esc: ?\(, space: ? , pred: ok?(1)}
     resources "/not-sigil", UserController, private: %{op: a ~> b, bare: ~a x}
     get "/health", HealthController, :index
 "##,
@@ -92,5 +96,30 @@ fn escaped_quotes_and_sigils_do_not_corrupt_resources_scanning() {
     assert_eq!(
         routes,
         vec![("/health".into(), "HealthController.index".into())]
+    );
+}
+
+#[test]
+fn multiline_list_and_map_options_keep_resources_header_pending() {
+    let routes = extract_http_routes(
+        r#"
+    resources "/users", UserController,
+      only: [
+        :show
+      ] do
+      get "/profile", UserController, :profile
+    end
+    resources "/orgs", OrgController,
+      private: %{
+        role: :admin
+      } do
+      resources "/teams", TeamController
+    end
+    get "/visible", UserController, :index
+"#,
+    );
+    assert_eq!(
+        routes,
+        vec![("/visible".into(), "UserController.index".into())]
     );
 }

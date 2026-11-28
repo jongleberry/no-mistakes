@@ -3,8 +3,8 @@ use no_mistakes_postgres_sql::statements::work;
 
 #[test]
 fn conflict_only_demand_skips_irrelevant_statement_extractions() {
-    use crate::codebase::postgres::collect::dml::embedded_call_facts_with_demand;
     use crate::codebase::postgres::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+    use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_demand;
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/embedded/conflict-only-demand-gate.ts");
     let source = std::fs::read_to_string(&path).unwrap();

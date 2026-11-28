@@ -79,11 +79,13 @@ pub(super) fn finish(
     });
     findings.extend(advice);
     findings.sort();
-    let mut findings = opts.allow.clone().apply_located_consumed(
+    let mut findings = crate::codebase::rules::PostgresFindings(opts.allow.clone().apply_with(
         &opts.schema_catalog_path,
-        findings,
+        findings.0,
+        |located| &located.finding,
+        crate::codebase::rules::LocatedRuleFinding::from,
         &redundant.consumed,
-    );
+    ));
     if let Some(advice_sites) = advice_sites {
         findings.0.retain(|located| {
             if !advice_sites.contains(located) {

@@ -11,9 +11,9 @@ use std::sync::{Arc, OnceLock};
 
 pub mod executor_warning_scan;
 pub mod identifier_plan;
-pub mod options;
+pub use no_mistakes_postgres_engine::options;
 pub mod scans;
-pub mod verdict;
+pub use no_mistakes_postgres_engine::verdict;
 
 pub type FilePayload = OnceLock<Box<dyn Any + Send + Sync>>;
 pub type MapPayload = Option<Arc<dyn Any + Send + Sync>>;

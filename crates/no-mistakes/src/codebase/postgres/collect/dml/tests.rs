@@ -1,4 +1,4 @@
-use super::rebase::rebase_embedded_lines;
+use super::rebase_embedded_lines;
 mod variant_metadata;
 mod variants;
 use crate::codebase::postgres::embedded::{

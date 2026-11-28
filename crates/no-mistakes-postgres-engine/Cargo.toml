@@ -1,0 +1,46 @@
+[package]
+name = "no-mistakes-postgres-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "PostgreSQL embedded SQL extraction, schema catalog, and replay-safety analysis for no-mistakes"
+repository.workspace = true
+documentation = "https://github.com/jongleberry/no-mistakes"
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+default = []
+test-instrumentation = [
+  "no-mistakes-postgres-sql/test-instrumentation",
+  "no-mistakes-ts-facts/test-instrumentation",
+  "no-mistakes-ts-analysis/test-instrumentation",
+]
+
+[dependencies]
+anyhow = "1"
+dashmap = "6.2.1"
+jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+no-mistakes-postgres-sql.workspace = true
+no-mistakes-rule-kernel.workspace = true
+no-mistakes-ts-analysis.workspace = true
+no-mistakes-ts-facts.workspace = true
+oxc_allocator = "0.159.0"
+oxc_ast = "0.159.0"
+oxc_ast_visit = "0.159.0"
+oxc_span = "0.159.0"
+oxc_syntax = { version = "0.159.0", features = ["to_js_string"] }
+regex = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["raw_value"] }
+serde_path_to_error = "0.1"
+sqlparser = { version = "0.64", features = ["visitor", "serde"] }
+
+[dev-dependencies]
+insta = "1.49.0"
+oxc_parser = "0.159.0"

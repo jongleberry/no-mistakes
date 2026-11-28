@@ -4,40 +4,8 @@ use crate::codebase::postgres::{
     EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, EmbeddedSqlOptions,
     SqlStatementFileFacts,
 };
+pub use no_mistakes_postgres_engine::verdict::SqlBranchJudgment;
 use std::borrow::Cow;
-
-/// A branch judgment made by the owning rule's actual policy evaluator.
-pub struct SqlBranchJudgment {
-    pub status: SqlVerdictStatus,
-    pub survives_unknown: bool,
-    pub reason: Option<&'static str>,
-}
-
-impl SqlBranchJudgment {
-    pub fn clear() -> Self {
-        Self {
-            status: SqlVerdictStatus::ProvenClear,
-            survives_unknown: false,
-            reason: None,
-        }
-    }
-
-    pub fn violation(survives_unknown: bool) -> Self {
-        Self {
-            status: SqlVerdictStatus::Violation,
-            survives_unknown,
-            reason: None,
-        }
-    }
-
-    pub fn abstain(reason: &'static str) -> Self {
-        Self {
-            status: SqlVerdictStatus::Abstain,
-            survives_unknown: false,
-            reason: Some(reason),
-        }
-    }
-}
 
 enum Branch<'a> {
     MissingText,

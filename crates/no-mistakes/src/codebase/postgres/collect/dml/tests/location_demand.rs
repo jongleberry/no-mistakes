@@ -1,7 +1,9 @@
-use super::super::{embedded_call_facts_with_demand, embedded_call_facts_with_locations};
 use crate::codebase::postgres::statement_facts::SqlLocationDemand;
 use crate::codebase::postgres::{
     extract_embedded_sql_from_source, EmbeddedSqlOptions, TrustedSqlTag,
+};
+use no_mistakes_postgres_engine::embedded_dml::{
+    embedded_call_facts_with_demand, embedded_call_facts_with_locations,
 };
 
 #[test]

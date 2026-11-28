@@ -156,4 +156,36 @@ fn read_baseline_file_loads_saved_fixtures_via_sources() {
         &FsSources,
     )
     .is_err());
+
+    assert!(read_baseline_file(
+        &root,
+        "complexity",
+        "fixtures/metrics/complexity",
+        &FsSources,
+    )
+    .is_err());
+
+    struct FailingSources;
+    impl RuleSources for FailingSources {
+        fn read_path(&self, _path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+            Err(Arc::new(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "denied",
+            )))
+        }
+
+        fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+            self.read_path(path)
+        }
+    }
+    assert!(read_baseline_file(
+        &root,
+        "complexity",
+        "fixtures/metrics/complexity/baseline-valid.json",
+        &FailingSources,
+    )
+    .is_err());
+    assert!(parse_baseline_json("complexity", "{not-json").is_err());
+    assert!(!InvalidBaseline.to_string().is_empty());
+    assert!(relative_baseline_path("complexity", "baselineFile", " a.json").is_err());
 }

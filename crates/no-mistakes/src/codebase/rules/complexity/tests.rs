@@ -139,3 +139,110 @@ rules:
     assert_eq!(diag.advisories[0].rule, RULE_ID);
     assert_eq!(diag.advisories[0].target.as_deref(), Some("unanalyzable"));
 }
+
+#[test]
+fn complexity_covers_error_branches_and_programmatic_api_filters() {
+    let root = metrics_fixture_dir();
+    let ts_file = root.join("ts_decision_points.ts");
+    let sources = super::super::source_store_for_files(std::slice::from_ref(&ts_file));
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      max: 4
+"#,
+    )
+    .unwrap();
+    assert!(diagnostics_prepared(
+        &root,
+        &config,
+        std::slice::from_ref(&ts_file),
+        None,
+        &sources,
+        None,
+        false,
+    )
+    .is_err());
+
+    let missing_projection = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        vec![ts_file.clone()],
+        Vec::new(),
+        CheckFactPlan::default(),
+        None,
+        Arc::clone(&sources),
+    );
+    assert!(diagnostics_prepared(
+        &root,
+        &config,
+        std::slice::from_ref(&ts_file),
+        Some(&missing_projection),
+        &sources,
+        None,
+        false,
+    )
+    .is_err());
+
+    let missing_rust = root.join("does_not_exist_complexity.rs");
+    let rust_sources = super::super::source_store_for_files(std::slice::from_ref(&missing_rust));
+    let rust_diag = diagnostics_prepared(
+        &root,
+        &config,
+        std::slice::from_ref(&missing_rust),
+        None,
+        &rust_sources,
+        None,
+        false,
+    )
+    .unwrap();
+    assert_eq!(rust_diag.findings.len(), 1);
+
+    let missing_baseline_cfg: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      baselineFile: missing-baseline.json
+"#,
+    )
+    .unwrap();
+    assert!(diagnostics_prepared(
+        &root,
+        &missing_baseline_cfg,
+        &[],
+        None,
+        &sources,
+        None,
+        false,
+    )
+    .is_err());
+
+    let api_discovered = super::analyze_complexity(&super::ComplexityApiOptions {
+        root: Some(root.clone()),
+        files: Vec::new(),
+        include: vec!["ts_decision_points.ts".to_string()],
+        exclude: vec!["rust_*".to_string()],
+        count_optional_chaining: false,
+    })
+    .unwrap();
+    assert_eq!(api_discovered.files_analyzed, 1);
+
+    let api_abs = super::analyze_complexity(&super::ComplexityApiOptions {
+        root: Some(root.clone()),
+        files: vec![ts_file, root.join("types.d.ts")],
+        include: Vec::new(),
+        exclude: Vec::new(),
+        count_optional_chaining: false,
+    })
+    .unwrap();
+    assert_eq!(api_abs.files_analyzed, 1);
+
+    assert!(super::analyze_complexity(&super::ComplexityApiOptions {
+        root: Some(root.join("nonexistent-dir")),
+        ..Default::default()
+    })
+    .is_err());
+}

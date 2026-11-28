@@ -235,8 +235,94 @@ fn outer(flag: bool, a: bool, b: bool) -> bool {
         helper(a)
     }
 }
+
+fn paren_wildcards(x: i32, flag: bool) -> i32 {
+    match x {
+        1 => 10,
+        (_) if flag => 20,
+        ((_)) => 0,
+    }
+}
 "#;
     let rust_fns = collect_rust_complexity(rust_blocks, "blocks.rs").unwrap();
     assert_eq!(by_name(&rust_fns, "outer::helper#1"), 2);
     assert_eq!(by_name(&rust_fns, "outer::helper#2"), 1);
+    assert_eq!(by_name(&rust_fns, "paren_wildcards"), 3);
+
+    let collision_src = r#"
+const obj = {
+  "f#1"() { return 1; },
+  f() { return 2; },
+  f() { return 3; },
+};
+"#;
+    let parsed_col = Parser::new(&allocator, collision_src, SourceType::ts()).parse();
+    assert!(parsed_col.diagnostics.is_empty());
+    let col_fns = collect_ts_complexity(
+        &parsed_col.program,
+        collision_src,
+        "collision.ts",
+        ComplexityOptions::default(),
+    );
+    let mut col_names: Vec<&str> = col_fns.iter().map(|f| f.name.as_str()).collect();
+    col_names.sort();
+    assert_eq!(col_names, vec!["obj::f#1", "obj::f#2", "obj::f#3"]);
+
+    let ts_shapes = r#"
+let uninit: number;
+const { a } = { a: (x: boolean) => (x ? 1 : 0) };
+const AnonClass = class { m() { return 1; } };
+function makeClass() {
+  return class { run() { return 1; } };
+}
+class Props {
+  empty?: number;
+  nested = { go() { return 1; } };
+}
+const wrappedArrow = ((() => 1) as (() => number)) satisfies (() => number);
+const angleFn = <(() => number)>(function () { return 1; });
+const namedFn = function explicit() { return 1; };
+const bare = [function () { return 1; }];
+"#;
+    let parsed_shapes = Parser::new(&allocator, ts_shapes, SourceType::ts()).parse();
+    assert!(
+        parsed_shapes.diagnostics.is_empty(),
+        "{:?}",
+        parsed_shapes.diagnostics
+    );
+    let shape_fns = collect_ts_complexity(
+        &parsed_shapes.program,
+        ts_shapes,
+        "shapes.ts",
+        ComplexityOptions::default(),
+    );
+    assert_eq!(by_name(&shape_fns, "a"), 2);
+    assert_eq!(by_name(&shape_fns, "AnonClass::m"), 1);
+    assert_eq!(by_name(&shape_fns, "makeClass::class@6::run"), 1);
+    assert_eq!(by_name(&shape_fns, "Props::nested::go"), 1);
+    assert_eq!(by_name(&shape_fns, "wrappedArrow"), 1);
+    assert_eq!(by_name(&shape_fns, "angleFn"), 1);
+    assert_eq!(by_name(&shape_fns, "namedFn::explicit"), 1);
+    assert!(shape_fns.iter().any(|f| f.name.starts_with("bare::anon@")));
+
+    let rust_shapes = r#"
+mod ext;
+mod inline_mod {
+    pub fn inner(flag: bool) -> i32 {
+        if flag { 1 } else { 0 }
+    }
+}
+trait Marker { fn mark(&self) -> i32; }
+struct Boxed;
+impl Marker for &Boxed {
+    fn mark(&self) -> i32 { 1 }
+}
+impl Marker for (i32, i32) {
+    fn mark(&self) -> i32 { 2 }
+}
+"#;
+    let rust_shape_fns = collect_rust_complexity(rust_shapes, "shapes.rs").unwrap();
+    assert_eq!(by_name(&rust_shape_fns, "inline_mod::inner"), 2);
+    assert_eq!(by_name(&rust_shape_fns, "Boxed::mark"), 1);
+    assert_eq!(by_name(&rust_shape_fns, "impl::mark"), 1);
 }

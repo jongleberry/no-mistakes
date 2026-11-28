@@ -60,4 +60,7 @@ fn complexity_json_surfaces_unanalyzable_rust_file_without_aborting_other_files(
     assert_eq!(report["filesAnalyzed"], 1);
     assert_eq!(report["unanalyzable"].as_array().unwrap().len(), 1);
     assert_eq!(report["unanalyzable"][0]["file"], "rust_malformed.rs");
+
+    assert!(complexity_json_impl(json!({ "unknownField": true })).is_err());
+    assert!(complexity_json_impl(json!({ "root": "/nonexistent-complexity-root-4854" })).is_err());
 }

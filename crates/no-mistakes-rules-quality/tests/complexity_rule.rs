@@ -54,6 +54,24 @@ fn compile_options_validates_thresholds_and_exceptions() {
     .is_err());
 
     assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        thresholds: vec![FolderThreshold {
+            paths: vec!["   ".to_string()],
+            max: 10,
+        }],
+        ..Default::default()
+    })
+    .is_err());
+
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        thresholds: vec![FolderThreshold {
+            paths: vec!["[invalid".to_string()],
+            max: 10,
+        }],
+        ..Default::default()
+    })
+    .is_err());
+
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
         baseline_file: Some("../escape.json".to_string()),
         ..Default::default()
     })
@@ -282,4 +300,56 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
     assert_eq!(diag.findings.len(), 1);
     assert_eq!(diag.findings[0].file, "src/scoped.ts");
     assert_eq!(diag.findings[0].target.as_deref(), Some("right::helper"));
+
+    let inline_stale = BaselineIndex::build(
+        RULE_ID,
+        None,
+        &[
+            BaselineEntry {
+                file: "src/inline.ts".to_string(),
+                symbol: "cleanNow".to_string(),
+                max: 20,
+                reason: None,
+            },
+            BaselineEntry {
+                file: "src/inline.ts".to_string(),
+                symbol: "goneNow".to_string(),
+                max: 20,
+                reason: None,
+            },
+            BaselineEntry {
+                file: "src/inline.ts".to_string(),
+                symbol: "regressed".to_string(),
+                max: 12,
+                reason: None,
+            },
+        ],
+    )
+    .unwrap();
+    let inline_inputs = vec![FileComplexityInput {
+        file: "src/inline.ts".to_string(),
+        functions: vec![
+            func("src/inline.ts", "cleanNow", 4, 2),
+            func("src/inline.ts", "cleanNow", 8, 3),
+            func("src/inline.ts", "regressed", 12, 15),
+        ],
+        unanalyzable: None,
+    }];
+    let custom = evaluate(EvaluateRequest {
+        files: &inline_inputs,
+        options: &options,
+        baseline: &inline_stale,
+        baseline_file: None,
+        unanalyzable_policy: Unanalyzable::Report,
+        custom_message: Some("custom complexity message"),
+        in_scope: &|_| true,
+    });
+    assert_eq!(custom.findings.len(), 3);
+    assert!(custom
+        .findings
+        .iter()
+        .all(|f| f.message == "custom complexity message"));
+    assert!(custom.findings.iter().any(|f| f.file == "src/inline.ts"
+        && f.line == 4
+        && f.target.as_deref() == Some("stale-baseline")));
 }

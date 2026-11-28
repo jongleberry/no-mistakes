@@ -1,0 +1,106 @@
+//! `syn::visit::Visit` implementation for Rust complexity counting.
+
+use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
+use syn::spanned::Spanned;
+use syn::visit::{self, Visit};
+use syn::{
+    Arm, BinOp, ExprBinary, ExprClosure, ExprForLoop, ExprIf, ExprLoop, ExprTry, ExprWhile,
+    ImplItemFn, ItemFn, ItemImpl, ItemMod, ItemTrait, LocalInit, Pat, TraitItemFn,
+};
+
+impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
+    fn visit_item_mod(&mut self, item: &'ast ItemMod) {
+        if item.content.is_some() {
+            self.scope_stack.push(item.ident.to_string());
+            visit::visit_item_mod(self, item);
+            self.scope_stack.pop();
+        }
+    }
+
+    fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
+        self.scope_stack.push(impl_type_name(&item.self_ty));
+        visit::visit_item_impl(self, item);
+        self.scope_stack.pop();
+    }
+
+    fn visit_item_trait(&mut self, item: &'ast ItemTrait) {
+        self.scope_stack.push(item.ident.to_string());
+        visit::visit_item_trait(self, item);
+        self.scope_stack.pop();
+    }
+
+    fn visit_item_fn(&mut self, item: &'ast ItemFn) {
+        self.enter_fn_block(item.sig.ident.to_string(), item.span(), &item.block);
+    }
+
+    fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
+        self.enter_fn_block(item.sig.ident.to_string(), item.span(), &item.block);
+    }
+
+    fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
+        if let Some(block) = item.default.as_ref() {
+            self.enter_fn_block(item.sig.ident.to_string(), item.span(), block);
+        }
+    }
+
+    fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
+        let span = expr.span();
+        let name = format!("closure@{}", span.start().line);
+        self.enter_span(name, span);
+        visit::visit_expr(self, &expr.body);
+        self.exit();
+    }
+
+    fn visit_local_init(&mut self, init: &'ast LocalInit) {
+        if init.diverge.is_some() {
+            self.bump();
+        }
+        visit::visit_local_init(self, init);
+    }
+
+    fn visit_expr_if(&mut self, expr: &'ast ExprIf) {
+        self.bump();
+        visit::visit_expr_if(self, expr);
+    }
+
+    fn visit_expr_while(&mut self, expr: &'ast ExprWhile) {
+        self.bump();
+        visit::visit_expr_while(self, expr);
+    }
+
+    fn visit_expr_for_loop(&mut self, expr: &'ast ExprForLoop) {
+        self.bump();
+        visit::visit_expr_for_loop(self, expr);
+    }
+
+    fn visit_expr_loop(&mut self, expr: &'ast ExprLoop) {
+        self.bump();
+        visit::visit_expr_loop(self, expr);
+    }
+
+    fn visit_arm(&mut self, arm: &'ast Arm) {
+        match unwrap_paren_pat(&arm.pat) {
+            Pat::Wild(_) => {}
+            Pat::Guard(g) => {
+                if !matches!(unwrap_paren_pat(&g.pat), Pat::Wild(_)) {
+                    self.bump();
+                }
+                self.bump();
+            }
+            _ => self.bump(),
+        }
+        visit::visit_arm(self, arm);
+    }
+
+    fn visit_expr_try(&mut self, expr: &'ast ExprTry) {
+        self.bump();
+        visit::visit_expr_try(self, expr);
+    }
+
+    fn visit_expr_binary(&mut self, expr: &'ast ExprBinary) {
+        if matches!(expr.op, BinOp::And(_) | BinOp::Or(_)) {
+            self.bump();
+        }
+        visit::visit_expr_binary(self, expr);
+    }
+}

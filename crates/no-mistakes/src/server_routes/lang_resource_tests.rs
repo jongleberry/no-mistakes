@@ -94,6 +94,25 @@ fn phoenix_fixture_lists_literal_routes() {
         .any(|route| { route.route == "/v1/members/*/edit" && route.file.ends_with("router.ex") }));
 }
 
+#[test]
+fn phoenix_nested_resources_do_block_emits_no_parentless_routes() {
+    let report = analyze_project(&lang_fixture("phoenix-nested-resources"), None, &[]).unwrap();
+    let paths: Vec<&str> = report
+        .routes
+        .iter()
+        .map(|route| route.route.as_str())
+        .collect();
+    assert_eq!(
+        paths,
+        vec!["/api/after-nested", "/after-inline", "/health"]
+            .into_iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>(),
+        "nested resources do-block must not emit parent-less child routes: {paths:?}"
+    );
+}
+
 fn web_route(report: &crate::server_routes::ProjectReport, path: &str) -> bool {
     report
         .routes

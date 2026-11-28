@@ -39,10 +39,19 @@ pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
             (scope.is_none() && verb.is_none() && trimmed.starts_with("resources"))
                 .then(|| resources::parse_resources(code_without_comment(trimmed)))
                 .flatten();
-        if (scope.is_some() || verb.is_some() || resource_actions.is_some())
+        let resources_block = scope.is_none()
+            && verb.is_none()
+            && resource_actions.is_none()
+            && is_resources_block_open(trimmed);
+        if (scope.is_some() || verb.is_some() || resource_actions.is_some() || resources_block)
+
             && prefixes.last().is_some_and(|(open, _)| indent <= *open)
         {
             opaque_rest = true;
+            continue;
+        }
+        if resources_block {
+            prefixes.push((indent, None));
             continue;
         }
         if let Some((prefix, inline)) = scope {
@@ -98,6 +107,13 @@ fn is_end_line(trimmed: &str) -> bool {
             .chars()
             .next()
             .is_some_and(|ch| !ch.is_ascii_alphanumeric() && ch != '_')
+}
+
+fn is_resources_block_open(trimmed: &str) -> bool {
+    if !(trimmed.starts_with("resources ") || trimmed.starts_with("resources(")) {
+        return false;
+    }
+    code_without_comment(trimmed).split_whitespace().last() == Some("do")
 }
 
 fn parse_scope(trimmed: &str) -> Option<(Option<String>, bool)> {
@@ -172,3 +188,7 @@ fn phoenix_route_re() -> &'static Regex {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "elixir_http_tests.rs"]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "elixir_http_nested_resources_tests.rs"]
+mod nested_resources_tests;

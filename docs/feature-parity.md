@@ -1043,8 +1043,9 @@ action (`index`, `create`, `new`, `show`, `edit`, `update`, `delete`). A
 trailing comment does not change those actions. Configured `test` trees
 contribute static HTTP client facts, with route extraction disabled there.
 Computed `scope path` blocks stay non-edges, including a `resources` macro
-nested inside one. A `resources` call with options such as `only:` stays a
-non-edge.
+nested inside one. A `resources` call with options such as `only:`, and a
+nested `resources ... do` block (including child resources or routes inside
+it), stay non-edges.
 
 | Feature          | TS/JS reference     | Elixir equivalent                                                                                                            |
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -1073,8 +1074,8 @@ end
 
 Nested brace aliases, wildcard imports, same-package refs without
 `alias`/`import`/`use`, computed `scope path` blocks (including a nested
-`resources` macro), `resources` calls with options, and `mix.lock` /
-`config.exs` native fallback are non-edges. The Elixir queue cell is declined because no
+`resources` macro), `resources` calls with options, nested `resources ... do`
+blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `mix.exs` plus non-test `.ex` files under configured apps. Any `.ex`/`.exs`
@@ -1233,7 +1234,7 @@ Queue cells that say `declined` are closed. Do not invent a framework for them.
 
 Keep using `rg` for holes the status table still marks `no` or later:
 Laravel resource routes with computed options or arguments, Phoenix resource
-routes with options, Kafka calls outside the documented literal shapes, and rule
+routes with options or nested `resources ... do` blocks, Kafka calls outside the documented literal shapes, and rule
 families that apply only to TS/JS or `.sql`
 ([#4740](https://github.com/jongleberry/no-mistakes/issues/4740)).
 

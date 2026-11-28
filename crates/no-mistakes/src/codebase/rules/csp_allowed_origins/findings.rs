@@ -48,10 +48,15 @@ pub(crate) enum DeferredPart {
     },
 }
 
+static EMPTY_ORIGINS: std::sync::LazyLock<CollectedOrigins> =
+    std::sync::LazyLock::new(CollectedOrigins::default);
+
 pub(super) fn origins_from_payload(
     payload: Option<&(dyn std::any::Any + Send + Sync)>,
-) -> Option<&CollectedOrigins> {
-    payload.and_then(|payload| payload.downcast_ref::<CollectedOrigins>())
+) -> &CollectedOrigins {
+    payload
+        .and_then(|payload| payload.downcast_ref::<CollectedOrigins>())
+        .unwrap_or(&EMPTY_ORIGINS)
 }
 
 pub(super) fn append_origin_diagnostics(

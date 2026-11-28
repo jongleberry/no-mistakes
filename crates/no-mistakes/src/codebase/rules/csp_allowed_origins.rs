@@ -167,9 +167,7 @@ fn check_application(
             diagnostics.unanalyzable(app.unanalyzable, finding);
             continue;
         }
-        let Some(origins) = origins_from_payload(file_facts.csp_allowed_origins.as_deref()) else {
-            continue;
-        };
+        let origins = origins_from_payload(file_facts.csp_allowed_origins.as_deref());
         append_origin_diagnostics(&mut diagnostics, &file, origins, &loaded, &app, &csp_label);
     }
     Ok(diagnostics)

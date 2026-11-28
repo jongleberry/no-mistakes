@@ -73,3 +73,24 @@ fn multiline_resources_call_with_do_block_emits_nothing_and_pops_on_end() {
         vec![("/visible".into(), "UserController.index".into())]
     );
 }
+
+#[test]
+fn escaped_quotes_and_sigils_do_not_corrupt_resources_scanning() {
+    let routes = extract_http_routes(
+        r##"
+    resources "/users", UserController, private: %{note: "\"#"} do
+      get "/profile", UserController, :profile
+    end
+    resources "/sigil-hash", UserController, private: %{note: ~s|#|} do
+      get "/hidden", UserController, :hidden
+    end
+    resources "/sigil-paren", UserController, private: %{label: ~s|(|, a: ~s|\|(|, b: ~S|\|, c: ~R/(/, d: ~w[(], e: ~W{(}, f: ~MY2<(>, g: ~s"(", h: ~c'(', i: ~s(a)}
+    resources "/not-sigil", UserController, private: %{op: a ~> b, bare: ~a x}
+    get "/health", HealthController, :index
+"##,
+    );
+    assert_eq!(
+        routes,
+        vec![("/health".into(), "HealthController.index".into())]
+    );
+}

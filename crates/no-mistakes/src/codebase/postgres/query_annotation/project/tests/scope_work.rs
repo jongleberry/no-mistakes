@@ -294,3 +294,49 @@ fn lazy_import_is_not_preinstalled_when_root_never_calls_lazy_export() {
         "root-b only touches middle.version and must not preinstall lazy or state: {work:?}"
     );
 }
+
+#[test]
+fn mutable_module_export_matches_unshared_and_keeps_roots_isolated() {
+    let (report, diagnostics) =
+        observed_check(&fixture("helper-tracing-shared-init-mutable-export"));
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    let mut actual: Vec<(&str, &str, u64)> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["rule"].as_str().unwrap(),
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    actual.sort_unstable();
+    assert_eq!(
+        actual,
+        vec![
+            (
+                "postgres-require-query-annotation",
+                "src/roots/root-a.mts",
+                6
+            ),
+            (
+                "postgres-require-query-annotation",
+                "src/roots/root-a.mts",
+                7
+            ),
+            (
+                "postgres-require-query-annotation",
+                "src/roots/root-b.mts",
+                6
+            ),
+        ],
+        "{report}"
+    );
+    let work = diagnostics.work;
+    assert_eq!(work["postgres.annotation.shared_init.disabled"], 0);
+    assert_eq!(work["postgres.annotation.shared_init.builds"], 1);
+    assert_eq!(work["postgres.annotation.shared_init.cache_hits"], 1);
+    assert_eq!(work["postgres.annotation.module_initializations"], 3);
+}

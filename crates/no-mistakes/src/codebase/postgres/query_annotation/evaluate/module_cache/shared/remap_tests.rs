@@ -132,3 +132,36 @@ fn remap_preserves_shared_arc_for_unchanged_containers() {
     assert_eq!(a_items.identity(), original_id);
     assert_eq!(b_items.identity(), original_id);
 }
+
+#[test]
+fn remap_memoizes_deep_shared_value_dags() {
+    let mut node = Value::Object(Values::from(vec![dummy_fn(0)]));
+    for _ in 0..30 {
+        node = Value::Object(Values::from(vec![node.clone(), node]));
+    }
+    let scope = Scope::from(FxHashMap::from_iter([("dag".into(), node)]));
+    let strict_map = FxHashMap::from_iter([(0, 4)]);
+    let remapped = remap_scope_strict(&scope, &strict_map).expect("strict DAG remap");
+    let Value::Object(ref top) = remapped["dag"] else {
+        panic!("expected remapped object");
+    };
+    let (Value::Object(ref left), Value::Object(ref right)) = (&top[0], &top[1]) else {
+        panic!("expected shared children");
+    };
+    assert_eq!(
+        left.identity(),
+        right.identity(),
+        "remapped DAG branches must keep shared Values Arc"
+    );
+    let mut cur = &remapped["dag"];
+    for _ in 0..30 {
+        let Value::Object(ref items) = cur else {
+            panic!("expected object level");
+        };
+        cur = &items[0];
+    }
+    let Value::Object(ref leaf) = cur else {
+        panic!("expected leaf object");
+    };
+    assert!(leaf[0] == dummy_fn(4));
+}

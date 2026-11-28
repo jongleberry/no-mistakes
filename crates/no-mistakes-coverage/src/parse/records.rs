@@ -102,8 +102,7 @@ fn parse_brda(rest: &str, cov: &mut FileCoverage) -> Result<(), &'static str> {
     let line_no = line_raw
         .parse::<u32>()
         .map_err(|_| "invalid BRDA line number")?;
-    // LCOV 2.3.1 splits BRDA on the last comma so comma-containing branch expressions parse intact;
-    // when trailing non-count metadata follows field 4, fall back to the 4th comma-separated field.
+    // LCOV 2.3.1 splits BRDA on the last comma; fall back to field 4 when trailing metadata follows.
     let (branch, taken) = match r2
         .rsplit_once(',')
         .and_then(|(b, t)| parse_brda_taken(t).ok().map(|v| (b, v)))

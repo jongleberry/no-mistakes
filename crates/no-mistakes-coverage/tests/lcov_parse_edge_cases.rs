@@ -229,8 +229,30 @@ fn decodes_invalid_utf8_lossily_with_scoped_diagnostic() {
     assert_eq!(parsed.diagnostics.len(), 1);
     assert_eq!(parsed.diagnostics[0].kind, ParseDiagnosticKind::InvalidUtf8);
     assert_eq!(parsed.diagnostics[0].line, 4);
+    assert_eq!(
+        parsed.diagnostics[0].record_path.as_deref(),
+        Some("src/bad_\u{FFFD}\u{FFFD}_name.ts")
+    );
     assert_eq!(parsed.report.files["src/before.ts"].lines[&1], 1);
     assert_eq!(parsed.report.files["src/after.ts"].lines[&4], 5);
     assert_eq!(parsed.report.len(), 3);
     insta::assert_snapshot!("invalid_utf8", pretty_json(&parsed));
+
+    let multi = parse_lcov_bytes(
+        b"SF:src/first.ts\nFN:1,bad\xffname\nDA:1,1\nend_of_record\nSF:src/second.ts\nFN:2,bad\xfename\nDA:2,2\nend_of_record\n",
+        &ParseOptions::default(),
+    );
+    assert_eq!(multi.diagnostics.len(), 2);
+    assert_eq!(multi.diagnostics[0].kind, ParseDiagnosticKind::InvalidUtf8);
+    assert_eq!(
+        multi.diagnostics[0].record_path.as_deref(),
+        Some("src/first.ts")
+    );
+    assert_eq!(multi.diagnostics[1].kind, ParseDiagnosticKind::InvalidUtf8);
+    assert_eq!(
+        multi.diagnostics[1].record_path.as_deref(),
+        Some("src/second.ts")
+    );
+    assert_eq!(multi.report.files["src/first.ts"].lines[&1], 1);
+    assert_eq!(multi.report.files["src/second.ts"].lines[&2], 2);
 }

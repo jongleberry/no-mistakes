@@ -31,6 +31,7 @@ expression: pretty_json(&parsed)
   "diagnostics": [
     {
       "line": 4,
+      "record_path": "src/bad_��_name.ts",
       "kind": "invalid_utf8",
       "message": "invalid UTF-8 sequence decoded lossily at byte 49"
     }

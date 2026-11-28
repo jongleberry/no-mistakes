@@ -186,4 +186,58 @@ fn to_lcov_preserves_function_end_lines_including_names_with_commas() {
     let conflict_reparsed = parse_lcov_str(&to_lcov(&conflict_merged), &ParseOptions::default());
     assert!(conflict_reparsed.diagnostics.is_empty());
     assert_eq!(conflict_reparsed.report, conflict_merged);
+
+    // Do not copy an incoming end_line onto an existing function with a different start line.
+    let first = parse_lcov_str(
+        "SF:src/range.ts\nFN:20,foo\nFNDA:1,foo\nend_of_record\n",
+        &ParseOptions::default(),
+    )
+    .report;
+    let second = parse_lcov_str(
+        "SF:src/range.ts\nFN:1,5,foo\nFNDA:2,foo\nend_of_record\n",
+        &ParseOptions::default(),
+    )
+    .report;
+    let merged_mismatch = merge_reports([&first, &second]);
+    assert_eq!(
+        merged_mismatch.files["src/range.ts"].functions["foo"].line,
+        Some(20)
+    );
+    assert_eq!(
+        merged_mismatch.files["src/range.ts"].functions["foo"].end_line,
+        None
+    );
+    assert_eq!(
+        merged_mismatch.files["src/range.ts"].functions["foo"].hits,
+        3
+    );
+
+    let same_start = parse_lcov_str(
+        "SF:src/range.ts\nFN:20,25,foo\nFNDA:1,foo\nend_of_record\n",
+        &ParseOptions::default(),
+    )
+    .report;
+    let merged_match = merge_reports([&first, &same_start]);
+    assert_eq!(
+        merged_match.files["src/range.ts"].functions["foo"].line,
+        Some(20)
+    );
+    assert_eq!(
+        merged_match.files["src/range.ts"].functions["foo"].end_line,
+        Some(25)
+    );
+
+    let same_record_mismatch = parse_lcov_str(
+        "SF:src/range.ts\nFN:20,foo\nFN:1,5,foo\nFNDA:1,foo\nend_of_record\n",
+        &ParseOptions::default(),
+    )
+    .report;
+    assert_eq!(
+        same_record_mismatch.files["src/range.ts"].functions["foo"].line,
+        Some(20)
+    );
+    assert_eq!(
+        same_record_mismatch.files["src/range.ts"].functions["foo"].end_line,
+        None
+    );
 }

@@ -12,8 +12,8 @@ pub fn merge_file_coverage(target: &mut FileCoverage, incoming: &FileCoverage) {
             Some(existing) => {
                 if existing.line.is_none() {
                     existing.line = incoming_fn.line;
-                }
-                if existing.end_line.is_none() {
+                    existing.end_line = incoming_fn.end_line;
+                } else if existing.end_line.is_none() && existing.line == incoming_fn.line {
                     existing.end_line = incoming_fn.end_line;
                 }
                 existing.hits = existing.hits.saturating_add(incoming_fn.hits);

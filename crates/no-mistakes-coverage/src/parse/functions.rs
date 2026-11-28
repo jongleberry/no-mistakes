@@ -21,8 +21,8 @@ fn record_fn_def(active: &mut ActiveRecord, start: u32, end: Option<u32>, name: 
         });
     if entry.line.is_none() {
         entry.line = Some(start);
-    }
-    if entry.end_line.is_none() {
+        entry.end_line = end;
+    } else if entry.end_line.is_none() && entry.line == Some(start) {
         entry.end_line = end;
     }
 }

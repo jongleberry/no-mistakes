@@ -136,6 +136,17 @@ fn covers_direct_path_normalization_variants_and_errors() {
         Err(PathNormalizeError::EscapesRoot)
     );
     assert_eq!(
+        normalize_path(
+            "file://fileserver/share/repo/backend/unc.mts",
+            &NormalizeOptions::default().with_strip_prefix(r"\\fileserver\share\repo")
+        ),
+        Ok("backend/unc.mts".to_string())
+    );
+    assert_eq!(
+        normalize_path("file://fileserver/share/file.mts", &default_opts),
+        Ok("//fileserver/share/file.mts".to_string())
+    );
+    assert_eq!(
         normalize_path("file:///%2A%2f%zz/a.ts", &default_opts),
         Ok("/*/%zz/a.ts".to_string())
     );

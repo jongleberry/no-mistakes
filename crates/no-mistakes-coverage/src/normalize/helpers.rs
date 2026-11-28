@@ -12,17 +12,24 @@ pub(super) fn strip_file_url(raw: &str) -> Result<Cow<'_, str>, PathNormalizeErr
     }
 
     let mut rest = &raw[7..];
+    let mut unc_authority = false;
     if let Some(after_host) = rest
         .get(..10)
         .filter(|h| h.eq_ignore_ascii_case("localhost/"))
         .map(|_| &rest[9..])
     {
         rest = after_host;
+    } else if !rest.starts_with('/') && !rest.is_empty() {
+        unc_authority = true;
     }
 
     let decoded = percent_decode_lossy(rest);
     if decoded.contains('\0') {
         return Err(PathNormalizeError::ContainsNul);
+    }
+
+    if unc_authority {
+        return Ok(Cow::Owned(format!("//{decoded}")));
     }
 
     let bytes = decoded.as_bytes();

@@ -3,11 +3,11 @@ use super::{
 };
 use crate::codebase::dependencies::graph::VitestSetupProject;
 use crate::codebase::dotnet::DotnetFactMap;
+use crate::codebase::playwright_facts::integration::RouteOccurrence;
 use crate::codebase::swift::SwiftFactMap;
 use crate::codebase::ts_resolver::TsConfig;
 use crate::codebase::ts_source::facts::TsFactMap;
 use crate::config::v2::NoMistakesConfig;
-use crate::playwright::integration_routes::RouteOccurrence;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},

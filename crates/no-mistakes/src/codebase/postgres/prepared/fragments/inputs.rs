@@ -17,6 +17,19 @@ pub(super) struct Input<'a> {
 pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
     let executed = executed::Executed::collect(file);
     let located = file.calls.iter().any(|call| !call.variants.is_empty());
+    let mut append_spans = crate::fx::FxHashMap::default();
+    for fragment in file.call_fragments.values().flatten() {
+        if let Some(site) = fragment.append_site {
+            append_spans
+                .entry((site, fragment.sql.as_str()))
+                .and_modify(|span| {
+                    if *span != Some(fragment.span) {
+                        *span = None;
+                    }
+                })
+                .or_insert(Some(fragment.span));
+        }
+    }
     let mut out = Vec::new();
     for (index, fragment) in file.fragments.iter().enumerate() {
         let variants = file
@@ -24,6 +37,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             .get(index)
             .map(Vec::as_slice)
             .unwrap_or_default();
+        let append_site = file.fragment_sites.get(index).copied().flatten();
         if let Some(sql) = &fragment.sql_text {
             let origins = located
                 .then(|| {
@@ -39,19 +53,20 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             out.push(Input {
                 line: fragment.line,
                 original_line: fragment.line,
-                append_site: file.fragment_sites.get(index).copied().flatten(),
+                append_site,
                 sql,
                 binds: &fragment.recovered_placeholder_positions,
                 origins,
                 enumerated: false,
                 executor_lines: Vec::new(),
-                span: None,
+                span: append_site
+                    .and_then(|site| append_spans.get(&(site, sql.as_str())).copied().flatten()),
             });
         } else {
             out.extend(variants.iter().map(|variant| Input {
                 line: variant.line,
                 original_line: fragment.line,
-                append_site: file.fragment_sites.get(index).copied().flatten(),
+                append_site,
                 sql: &variant.sql_text,
                 binds: &variant.recovered_placeholder_positions,
                 origins: &variant.sql_source_offsets,

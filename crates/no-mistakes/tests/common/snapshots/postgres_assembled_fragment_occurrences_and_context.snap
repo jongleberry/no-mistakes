@@ -13,6 +13,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "query.ts",
+          "line": 104,
+          "message": "query.ts:104: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(\" ORDER BY id OFFSET 2\");",
+          "target": "offset#5"
+        },
+        {
+          "file": "query.ts",
+          "line": 109,
+          "message": "query.ts:109: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "query(\"SELECT id FROM entries WHERE id NOT IN (SELECT id FROM archived_entries)\"); query(\"SELECT id FROM entries WHERE active \" + filter + \" AND id NOT IN (SELECT id FROM ignored_entries)\");",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 109,
+          "message": "query.ts:109: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "query(\"SELECT id FROM entries WHERE id NOT IN (SELECT id FROM archived_entries)\"); query(\"SELECT id FROM entries WHERE active \" + filter + \" AND id NOT IN (SELECT id FROM ignored_entries)\");",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
           "line": 20,
           "message": "query.ts:20: uuidv7() is banned in WHERE",
           "rule": "postgres-sql-shape-policy",
@@ -74,6 +98,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries HAVING count(*) > 0)\"",
           "target": "count-for-existence"
+        },
+        {
+          "file": "query.ts",
+          "line": 95,
+          "message": "query.ts:95: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT \" + columns + \" FROM entries ORDER BY id OFFSET 1\");",
+          "target": "offset#4"
         }
       ],
       "warnings": []

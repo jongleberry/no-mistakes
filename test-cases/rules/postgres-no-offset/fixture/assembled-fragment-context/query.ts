@@ -90,3 +90,21 @@ export function nestedCount(filter: string) {
       " AND EXISTS (SELECT 1 FROM entries HAVING count(*) > 0)"
   );
 }
+
+export function fromTail(columns: string) {
+  return query("SELECT " + columns + " FROM entries ORDER BY id OFFSET 1");
+}
+
+export function deferredAppend(filter: string) {
+  const q = sql`SELECT id FROM entries`;
+  function changeNote() {
+    q.append(" WHERE note = '");
+  }
+  q.append(filter);
+  q.append(" ORDER BY id OFFSET 2");
+  return query(q);
+}
+
+export function independentShape(filter: string) {
+  query("SELECT id FROM entries WHERE id NOT IN (SELECT id FROM archived_entries)"); query("SELECT id FROM entries WHERE active " + filter + " AND id NOT IN (SELECT id FROM ignored_entries)");
+}

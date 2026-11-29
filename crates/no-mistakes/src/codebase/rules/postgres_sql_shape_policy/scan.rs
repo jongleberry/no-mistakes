@@ -38,16 +38,19 @@ pub(super) fn scan(
         unknown::record(&rel, &mut findings, file, opts);
         let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
         super::audit::observe_source(opts, source.as_deref());
-        for fragment in prepared.postgres_fragments(path, &opts.embedded)? {
-            if fragment.is_call_fallback() {
-                fallback_findings.extend(call_fallback::findings(
-                    &rel,
-                    fragment,
-                    opts,
-                    source.as_deref(),
-                ));
-                continue;
-            }
+        let fragments = prepared.postgres_fragments(path, &opts.embedded)?;
+        fallback_findings.extend(
+            fragments
+                .iter()
+                .filter(|fragment| fragment.is_call_fallback())
+                .flat_map(|fragment| {
+                    call_fallback::findings(&rel, fragment, opts, source.as_deref())
+                }),
+        );
+        for fragment in fragments
+            .iter()
+            .filter(|fragment| !fragment.is_call_fallback())
+        {
             let statements = &fragment.statements;
             super::audit::observe_statements(opts, statements);
             let line_at =
@@ -186,7 +189,7 @@ pub(super) fn scan(
         }
     }
     fragment_findings.extend(&mut findings);
-    call_fallback::extend(&mut findings, fallback_findings);
+    findings.extend(fallback_findings);
     findings.sort();
     Ok(findings)
 }

@@ -45,7 +45,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
         .into_iter()
         .map(|fragment| {
             let call_fallback = !fragment.executor_lines.is_empty();
-            let located = call_fallback || !fragment.origins.is_empty();
+            let located = fragment.span.is_some() || call_fallback || !fragment.origins.is_empty();
             let key = (
                 fragment.sql.to_string(),
                 fragment.binds.to_vec(),
@@ -178,7 +178,7 @@ fn starts_with_clause(text: &str, located: bool) -> bool {
             matches!(tokens.next(), Some(Token::Word(word)) if word.keyword == Keyword::BY)
         }
         Some(Token::Word(word)) => {
-            located && word.keyword == Keyword::WHERE
+            located && matches!(word.keyword, Keyword::WHERE | Keyword::FROM)
                 || matches!(
                     word.keyword,
                     Keyword::LIMIT | Keyword::OFFSET | Keyword::FETCH

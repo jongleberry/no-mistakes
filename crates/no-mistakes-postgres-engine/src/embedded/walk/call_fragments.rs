@@ -134,8 +134,10 @@ impl ScopeVisitor<'_> {
                     )
                 },
             );
-        let straight_line = (self.control_depth, self.loop_depth) == decl_depth;
-        if binding.initialized
+        let deferred = self.append_crosses_function(receiver);
+        let straight_line = !deferred && (self.control_depth, self.loop_depth) == decl_depth;
+        if !deferred
+            && binding.initialized
             && partial::try_relation_append(
                 self,
                 &key,
@@ -155,7 +157,7 @@ impl ScopeVisitor<'_> {
             call.span.start,
             straight_line,
         );
-        if self.append_crosses_function(receiver) {
+        if deferred {
             for fragment in &mut added {
                 fragment.deferred_append = true;
             }
@@ -168,7 +170,7 @@ impl ScopeVisitor<'_> {
             return;
         }
         let trace = self.call_fragment_state.builders.entry(key).or_default();
-        if trace.prefix.is_none() {
+        if !deferred && trace.prefix.is_none() {
             trace.prefix = context;
         }
         trace::extend_prefix(trace, &added, straight_line);

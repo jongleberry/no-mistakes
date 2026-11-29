@@ -26,40 +26,46 @@ pub(super) fn definition_name(node: Node<'_>, name: &str) -> String {
     name.to_owned()
 }
 
-pub(super) fn local_bindings<'tree>(node: Node<'tree>, names: &mut Vec<Node<'tree>>) {
+pub(super) fn possible_bindings<'tree>(
+    node: Node<'tree>,
+    names: &mut Vec<Node<'tree>>,
+    nested_definitions: bool,
+) {
     if let Some(name) = syntax::function_name(node) {
-        names.push(name);
-        return;
-    }
-    if syntax::closure(node) {
-        return;
-    }
-    let field = match node.kind() {
-        "variable_declarator" | "variable_declaration" | "enhanced_for_statement" => "name",
-        "assignment" | "assignment_expression" | "short_var_declaration" | "foreach_statement" => {
-            "left"
+        if nested_definitions {
+            names.push(name);
         }
-        "for" | "for_statement" => "pattern",
-        "range_clause" => "left",
-        _ => "",
-    };
-    if let Some(binding) = node.child_by_field_name(field) {
-        collect_target(binding, names);
+        return;
+    }
+    if matches!(
+        node.kind(),
+        "class"
+            | "class_declaration"
+            | "interface_declaration"
+            | "struct_declaration"
+            | "module"
+            | "namespace_definition"
+            | "namespace_declaration"
+    ) {
+        names.extend(node.child_by_field_name("name"));
+        return;
+    }
+    if syntax::closure(node)
+        || node
+            .parent()
+            .is_some_and(|parent| syntax::iterator_body(parent, node))
+    {
+        return;
+    }
+    if matches!(
+        node.kind(),
+        "identifier" | "simple_identifier" | "variable_name" | "name" | "alias"
+    ) && !super::calls::is_callee_name(node)
+    {
+        names.push(node);
     }
     for child in children(node) {
-        local_bindings(child, names);
-    }
-}
-
-fn collect_target<'tree>(node: Node<'tree>, names: &mut Vec<Node<'tree>>) {
-    match node.kind() {
-        "identifier" | "simple_identifier" | "variable_name" | "name" => names.push(node),
-        "expression_list" | "pattern" | "tuple_pattern" | "list_pattern" => {
-            for child in children(node) {
-                collect_target(child, names);
-            }
-        }
-        _ => {}
+        possible_bindings(child, names, nested_definitions);
     }
 }
 

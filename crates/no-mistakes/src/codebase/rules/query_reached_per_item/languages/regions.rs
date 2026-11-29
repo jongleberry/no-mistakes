@@ -32,6 +32,7 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
 pub(super) fn split_separator(callee: &str) -> Option<(&str, &str)> {
     let (index, width) = [
         (callee.rfind('.'), 1),
+        (callee.rfind('\\'), 1),
         (callee.rfind("::"), 2),
         (callee.rfind("->"), 2),
     ]

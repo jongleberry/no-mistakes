@@ -187,7 +187,11 @@ fn ruby_until_hash_braces_and_unreadable_file_allowance_stay_accurate() {
         "def load(items)\n  items.each do |item|\n    x += 1 while cond\n    y += 1 until done\n  end\n  example.store.read_row(other)\nend\n",
         "rb",
     );
-    assert!(postfix.is_empty(), "{postfix:#?}");
+    assert_eq!(postfix.len(), 2, "{postfix:#?}");
+    for (finding, line) in postfix.iter().zip([3, 4]) {
+        assert_eq!(finding.line, line);
+        assert_eq!(finding.causes[0].kind, "unresolved-dispatch");
+    }
 
     let elixir_cond = project_ext(
         "defmodule Worker do\n  def load(items) do\n    for item <- items do\n      cond do\n        true -> example.store.read_row(item)\n      end\n    end\n    example.store.read_row(other)\n  end\nend\n",

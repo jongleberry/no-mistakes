@@ -4,6 +4,8 @@ use tree_sitter::{Language, Node, Parser};
 mod callbacks;
 mod calls;
 mod elixir;
+mod ruby;
+mod scope_context;
 mod scopes;
 mod syntax;
 
@@ -37,14 +39,18 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
         extension,
         scan: Scan::default(),
         function_values: scopes::function_values(tree.root_node(), source),
+        possible_bindings: Vec::new(),
+        ruby_locals: ruby::locals(extension, tree.root_node(), source),
     };
-    walker.walk(tree.root_node(), Context::default());
+    let context = walker.with_bindings(tree.root_node(), Context::default());
+    walker.walk(tree.root_node(), context);
     walker.scan
 }
 
 #[derive(Clone, Copy, Default)]
 struct Context {
     function: Option<usize>,
+    binding_scope: Option<usize>,
     repeated: Option<&'static str>,
     iterator_argument: bool,
 }
@@ -54,6 +60,8 @@ struct Walker<'source> {
     extension: &'source str,
     scan: Scan,
     function_values: std::collections::HashSet<&'source str>,
+    possible_bindings: Vec<std::collections::HashSet<&'source str>>,
+    ruby_locals: ruby::Locals<'source>,
 }
 
 impl Walker<'_> {
@@ -62,13 +70,12 @@ impl Walker<'_> {
             return;
         }
         if let Some((name, body)) = syntax::function_name(node).zip(syntax::function_body(node)) {
-            let mut bindings = syntax::parameters(node);
-            scopes::local_bindings(body, &mut bindings);
             let function = self.enter_function(
                 scopes::definition_name(node, text(name, self.source)),
-                bindings,
+                syntax::parameters(node),
                 context,
             );
+            let function = self.with_bindings(node, function);
             let parameters = syntax::parameter_list(node);
             let mut cursor = node.walk();
             let defaults: Vec<_> = node
@@ -94,6 +101,12 @@ impl Walker<'_> {
             return;
         }
 
+        if self.extension == "rb"
+            && context.repeated.is_some()
+            && ruby::possible_bare_call(node, self.source, &self.ruby_locals)
+        {
+            self.record(node, "<expr>", context);
+        }
         let callee = calls::callee(node, self.source);
         if let Some(callee) = &callee {
             self.record(node, callee, context);
@@ -123,50 +136,6 @@ impl Walker<'_> {
         }
     }
 
-    fn enter_function(
-        &mut self,
-        name: String,
-        parameters: Vec<Node<'_>>,
-        outer: Context,
-    ) -> Context {
-        let mut shadows = parameters
-            .into_iter()
-            .map(|parameter| {
-                text(parameter, self.source)
-                    .trim_start_matches('$')
-                    .to_owned()
-            })
-            .collect::<Vec<_>>();
-        if let Some(outer) = outer.function {
-            shadows.extend(self.scan.shadows[outer].1.iter().cloned());
-        }
-        let function = self.scan.functions.len();
-        self.scan.functions.push(name.clone());
-        self.scan.shadows.push((name, shadows));
-        Context {
-            function: Some(function),
-            ..Context::default()
-        }
-    }
-
-    fn closure_context(&mut self, node: Node<'_>, context: Context) -> Context {
-        if context.iterator_argument {
-            Context {
-                repeated: Some("each"),
-                iterator_argument: false,
-                ..context
-            }
-        } else {
-            self.enter_closure(node, context)
-        }
-    }
-
-    fn enter_closure(&mut self, node: Node<'_>, outer: Context) -> Context {
-        let point = node.start_position();
-        let name = format!("<closure:{}:{}>", point.row + 1, point.column + 1);
-        self.enter_function(name, syntax::parameters(node), outer)
-    }
-
     fn record(&mut self, node: Node<'_>, callee: &str, context: Context) {
         let function = context.function.map(|index| &self.scan.functions[index]);
         if let Some(function) = function {
@@ -175,11 +144,12 @@ impl Walker<'_> {
                 .push((function.clone(), callee.to_owned()));
         }
         if let Some(construct) = context.repeated {
+            let shadowed = self.could_shadow(callee, context);
             self.scan.loops.push(LoopCall {
                 line: node.start_position().row as u32 + 1,
                 callee: callee.to_owned(),
                 construct,
-                shadowed: false,
+                shadowed,
                 function: function.cloned().unwrap_or_else(|| "<module>".to_owned()),
             });
         }

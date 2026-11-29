@@ -77,6 +77,9 @@ fn query_reached_per_item_language_call_policy() {
         ("ruby/defaults.rb", &[7]),
         ("swift/Defaults.swift", &[7]),
         ("python/defaults.py", &[10]),
+        ("go/shadow_evidence.go", &[23]),
+        ("elixir/defaults.ex", &[6]),
+        ("php/namespaced_calls.php", &[4]),
         ("python/callbacks.py", &[4, 6]),
         ("python/helper_bindings.py", &[27, 33]),
     ] {
@@ -153,6 +156,8 @@ fn query_reached_per_item_language_call_policy() {
         ("ruby/unknown_iterator.rb", &[2, 3]),
         ("rust/unknown_iterator.rs", &[4, 5]),
         ("rust/helper_bindings.rs", &[6, 20]),
+        ("go/shadow_evidence.go", &[11, 19, 30]),
+        ("ruby/bare_identifiers.rb", &[4, 10, 18]),
     ] {
         let mut lines: Vec<_> = advisories
             .iter()
@@ -168,6 +173,9 @@ fn query_reached_per_item_language_call_policy() {
     assert!(advisories
         .iter()
         .all(|finding| finding["file"] != "rust/callbacks.rs"));
+    assert!(rules
+        .iter()
+        .all(|finding| finding["file"] != "ruby/bare_identifiers.rb"));
     let recovered: Vec<_> = advisories
         .iter()
         .filter(|finding| finding["file"] == "python/recovered.py")

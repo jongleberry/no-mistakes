@@ -299,6 +299,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             {
               "callee": "<expr>",
               "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "ruby/bare_identifiers.rb",
+              "kind": "unresolved-dispatch",
+              "line": 10,
+              "sourceLine": "refresh"
+            }
+          ],
+          "file": "ruby/bare_identifiers.rb",
+          "import": "<expr>",
+          "line": 10,
+          "message": "per-item call is unanalyzable: each `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "refresh"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "ruby/bare_identifiers.rb",
+              "kind": "unresolved-dispatch",
+              "line": 18,
+              "sourceLine": "result = refresh + item"
+            }
+          ],
+          "file": "ruby/bare_identifiers.rb",
+          "import": "<expr>",
+          "line": 18,
+          "message": "per-item call is unanalyzable: for `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "result = refresh + item"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "ruby/bare_identifiers.rb",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "refresh"
+            }
+          ],
+          "file": "ruby/bare_identifiers.rb",
+          "import": "<expr>",
+          "line": 4,
+          "message": "per-item call is unanalyzable: for `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "refresh"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
               "file": "ruby/opaque_callbacks.rb",
               "kind": "unresolved-dispatch",
               "line": 4,
@@ -365,6 +419,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for `<macro>.vec` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "let _ = vec![example::store::read_row(&item)];"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "go/shadow_evidence.go",
+              "kind": "unresolved-dispatch",
+              "line": 11,
+              "sourceLine": "fetch(item)"
+            }
+          ],
+          "file": "go/shadow_evidence.go",
+          "import": "fetch",
+          "line": 11,
+          "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "go/shadow_evidence.go",
+              "kind": "unresolved-dispatch",
+              "line": 19,
+              "sourceLine": "fetch(item)"
+            }
+          ],
+          "file": "go/shadow_evidence.go",
+          "import": "fetch",
+          "line": 19,
+          "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "go/shadow_evidence.go",
+              "kind": "unresolved-dispatch",
+              "line": 30,
+              "sourceLine": "fetch(item)"
+            }
+          ],
+          "file": "go/shadow_evidence.go",
+          "import": "fetch",
+          "line": 30,
+          "message": "per-item call is unanalyzable: each `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)"
         },
         {
           "causes": [
@@ -742,6 +850,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → fetch → read_row"
         },
         {
+          "file": "elixir/defaults.ex",
+          "import": "fetch",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via load → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)",
+          "target": "store: load → fetch → read_row"
+        },
+        {
           "file": "elixir/enum_callbacks.ex",
           "import": "example.store.read_row",
           "line": 3,
@@ -823,6 +940,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: callbacks → read_row"
         },
         {
+          "file": "go/shadow_evidence.go",
+          "import": "fetch",
+          "line": 23,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via closure → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)",
+          "target": "store: closure → fetch → read_row"
+        },
+        {
           "file": "go/worker.go",
           "import": "fetch",
           "line": 9,
@@ -884,6 +1010,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "array_map(fn($item) => example\\store::read_row($item), $items);",
           "target": "store: callbacks → read_row"
+        },
+        {
+          "file": "php/namespaced_calls.php",
+          "import": "example/store/read_row",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: foreach `example/store/read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "\\example\\store\\read_row($item);",
+          "target": "store: load → read_row"
         },
         {
           "file": "php/worker.php",

@@ -31,13 +31,14 @@ impl Walker<'_> {
         for child in children(host) {
             if Some(child) == callback {
                 if syntax::iterator_body(node, child) {
-                    self.walk(
+                    let scope = self.with_bindings(
                         child,
                         Context {
                             repeated: Some("each"),
                             ..context
                         },
                     );
+                    self.walk(child, scope);
                 } else {
                     self.walk_callback(child, context);
                 }

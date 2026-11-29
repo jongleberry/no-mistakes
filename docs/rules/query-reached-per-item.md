@@ -427,10 +427,12 @@ identified, follows `options.unanalyzable`. Calls outside the modeled iterator
 set also follow that policy when their arguments contain an identifiable
 function value. Python models callback positions in `map`, `filter`, and
 `reduce`. Bare helper proof requires a unique definition in the indexed
-scope. Rebinding and scopes with insufficient visibility evidence are
-unanalyzable. In Kotlin, Ruby, and Swift, helper proof treats calls in defaults
+scope. A name that could have another binding follows the unanalyzable
+policy. In Elixir, Kotlin, Ruby, and Swift, helper proof treats calls in defaults
 as potential calls at every invocation, including when the caller supplies an
-argument. Python defaults are analyzed at definition time.
+argument. Python defaults are analyzed at definition time. A bare Ruby
+identifier used as an expression in a loop follows the unanalyzable policy
+when the parser cannot establish a local binding.
 All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
 `typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
 stay on the TypeScript path.
@@ -443,7 +445,7 @@ stay on the TypeScript path.
 - **Silent**: a qualified call on a configured target `module` whose export
   does not match a configured sink, or a bare local helper proven clean.
 - **Unproven**: a member call on a receiver that is not a configured module (`item.fetch`,
-  `$item->fetch`), a bare call shadowed by a parameter, a second hop, a
+  `$item->fetch`), a bare call with a possible shadowing binding, a second hop, a
   duplicate local function name, or an unreadable or unparseable file. Unproven
   calls route through `options.unanalyzable` instead of passing silently. A
   file-only `allow` entry suppresses unreadable-source findings as well as

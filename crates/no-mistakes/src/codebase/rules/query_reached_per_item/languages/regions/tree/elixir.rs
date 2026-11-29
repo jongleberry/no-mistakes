@@ -1,6 +1,8 @@
 use super::{calls::chain, children, syntax::child_kind, text, Context, Walker};
 use tree_sitter::Node;
 
+mod definition;
+
 impl Walker<'_> {
     pub(super) fn walk_elixir(&mut self, node: Node<'_>, context: Context) -> bool {
         if let Some(operand) = capture_operand(node) {
@@ -138,49 +140,6 @@ impl Walker<'_> {
             }
         }
         true
-    }
-
-    fn walk_elixir_definition(
-        &mut self,
-        mut signature: Node<'_>,
-        body: Option<Node<'_>>,
-        arguments: Option<Node<'_>>,
-        context: Context,
-    ) {
-        if signature.kind() == "binary_operator" {
-            signature = signature.child_by_field_name("left").unwrap_or(signature);
-        }
-        let name = signature.child_by_field_name("target").unwrap_or(signature);
-        let mut parameters = Vec::new();
-        for parameter in child_kind(signature, "arguments")
-            .into_iter()
-            .flat_map(children)
-        {
-            collect_bindings(parameter, &mut parameters);
-        }
-        let inner = self.enter_function(
-            super::scopes::definition_name(signature, text(name, self.source)),
-            parameters,
-            context,
-        );
-        for body in body.into_iter().chain(
-            arguments
-                .into_iter()
-                .flat_map(children)
-                .filter(|node| node.kind() == "keywords"),
-        ) {
-            self.walk(body, inner);
-        }
-    }
-}
-
-fn collect_bindings<'tree>(node: Node<'tree>, parameters: &mut Vec<Node<'tree>>) {
-    if node.kind() == "identifier" {
-        parameters.push(node);
-    } else {
-        for child in children(node) {
-            collect_bindings(child, parameters);
-        }
     }
 }
 

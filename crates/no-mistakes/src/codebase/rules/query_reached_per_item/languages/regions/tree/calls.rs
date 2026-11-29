@@ -64,6 +64,34 @@ fn call_name(node: Node<'_>, source: &str) -> Option<String> {
     }
 }
 
+pub(super) fn is_callee_name(node: Node<'_>) -> bool {
+    let Some(parent) = node.parent() else {
+        return false;
+    };
+    let field = |name| parent.child_by_field_name(name) == Some(node);
+    match parent.kind() {
+        "call" => field("method") || field("target"),
+        "method_invocation"
+        | "member_call_expression"
+        | "nullsafe_member_call_expression"
+        | "scoped_call_expression" => field("name"),
+        "call_expression" | "function_call_expression" | "invocation_expression" => {
+            parent
+                .child_by_field_name("function")
+                .or_else(|| parent.named_child(0))
+                == Some(node)
+        }
+        "selector_expression" | "field_access" => field("field"),
+        "member_access_expression" | "scope_resolution" => field("name"),
+        "member_expression" | "null_aware_member_expression" => field("property"),
+        "navigation_suffix" | "navigation_expression" => {
+            field("suffix") || parent.named_child(1) == Some(node)
+        }
+        "dot" => field("right"),
+        _ => false,
+    }
+}
+
 pub(super) fn chain(node: Node<'_>, source: &str) -> Option<String> {
     let field = |name| node.child_by_field_name(name);
     let pair = |left: Node<'_>, right: Node<'_>, separator: &str| {

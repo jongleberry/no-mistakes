@@ -97,8 +97,8 @@ fn loop_headers_boundaries_and_call_shapes_keep_per_item_calls() {
         (
             "def load(items)\n  items.each do\n    hash = { a: 1 }\n    example.store.read_row(item)\n  end\nend\n",
             "rb",
-            1,
-            &["each `example.store.read_row`"],
+            2,
+            &["each `example.store.read_row`", "each `<expr>`"],
         ),
         (
             "def load(items)\n  stray = {}\n  for item in items do\n    example.store.read_row(item)\n  end\nend\n",

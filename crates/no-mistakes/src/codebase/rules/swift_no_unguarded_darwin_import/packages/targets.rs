@@ -1,7 +1,5 @@
 use super::manifest;
-use crate::codebase::swift::tools_version_directive;
 use crate::codebase::ts_resolver::normalize_path;
-use rustc_hash::FxHashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) struct ParsedTarget {
@@ -34,8 +32,7 @@ impl ParsedTarget {
 pub(super) fn parse_targets(
     package_root: &Path,
     body: &str,
-    source: &str,
-    directories: &FxHashSet<&Path>,
+    supports_single_target_root: bool,
 ) -> (Vec<ParsedTarget>, bool) {
     let Some(expr) = manifest::top_level_label_value(body, "targets") else {
         return (Vec::new(), false);
@@ -50,7 +47,7 @@ pub(super) fn parse_targets(
     let test_parent = ["Tests", "Sources", "Source", "src", "srcs"]
         .into_iter()
         .map(|dir| package_root.join(dir))
-        .find(|dir| directories.contains(dir.as_path()))
+        .find(|dir| dir.is_dir())
         .unwrap_or_else(|| package_root.join("Tests"));
     let allow_test_parent = calls.iter().all(Option::is_some)
         && calls
@@ -59,17 +56,11 @@ pub(super) fn parse_targets(
             .filter(|(kind, _)| *kind == "testTarget")
             .count()
             == 1
-        && supports_single_target_root(source);
+        && supports_single_target_root;
     let mut targets = Vec::new();
     let mut uncertain = false;
     for call in calls {
-        match parse_target(
-            package_root,
-            call,
-            &test_parent,
-            allow_test_parent,
-            directories,
-        ) {
+        match parse_target(package_root, call, &test_parent, allow_test_parent) {
             TargetParse::Targets(found) => targets.extend(found),
             TargetParse::SkipBinary => {}
             TargetParse::Uncertain => uncertain = true,
@@ -89,7 +80,6 @@ fn parse_target(
     call: Option<(&str, &str)>,
     test_parent: &Path,
     allow_test_parent: bool,
-    directories: &FxHashSet<&Path>,
 ) -> TargetParse {
     let Some((kind, args)) = call else {
         return TargetParse::Uncertain;
@@ -115,7 +105,7 @@ fn parse_target(
         },
         None if is_test => {
             let named = test_parent.join(name);
-            if allow_test_parent && !directories.contains(named.as_path()) {
+            if allow_test_parent && !named.is_dir() {
                 vec![test_parent.to_path_buf()]
             } else {
                 vec![named]
@@ -157,14 +147,4 @@ fn parse_optional_paths(args: &str, label: &str, root: &Path) -> Option<Option<V
         }),
         None => Some(None),
     }
-}
-
-fn supports_single_target_root(source: &str) -> bool {
-    let Some(version) = tools_version_directive(source) else {
-        return false;
-    };
-    let mut parts = version.split('.');
-    let major = parts.next().and_then(|part| part.parse::<u32>().ok());
-    let minor = parts.next().and_then(|part| part.parse::<u32>().ok());
-    major.zip(minor).is_some_and(|version| version >= (5, 9))
 }

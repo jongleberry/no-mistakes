@@ -10,3 +10,6 @@ func unrelated() -> Package {
     let decoy = Package(name: "Comment")
 */
 let package = Package(name: "Example", targets: [.testTarget(name: "ExampleTests")])
+let targetCount = package.targets.count
+let other = unrelated()
+other.targets = [.testTarget(name: "UnrelatedTests")]

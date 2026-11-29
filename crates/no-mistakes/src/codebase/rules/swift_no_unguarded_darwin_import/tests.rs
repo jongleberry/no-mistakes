@@ -4,10 +4,7 @@ use super::*;
 use std::sync::Arc;
 
 fn manifest_index(root: &Path, source: &str) -> packages::PackageIndex {
-    packages::PackageIndex::from_manifests(
-        [(root.to_path_buf(), Some(Arc::from(source)))],
-        &Default::default(),
-    )
+    packages::PackageIndex::from_manifests([(root.to_path_buf(), Some(Arc::from(source)))])
 }
 
 #[test]
@@ -31,6 +28,22 @@ fn swift_darwin_imports_report_unreadable_selected_sources() {
     assert_eq!(findings[1].file, "Tests/ClockTests.swift/Unreadable.swift");
     assert_eq!(findings[1].target.as_deref(), Some("unanalyzable"));
     assert!(findings[1].message.contains("cannot read source"));
+}
+
+#[test]
+fn empty_named_test_directory_prevents_package_root_fallback() {
+    let fixture = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/swift-no-unguarded-darwin-import"),
+    );
+    let root = fixture.join("scope-empty-named-test");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
+    let files = [
+        root.join("Package.swift"),
+        root.join("Tests/Other/Imports.swift"),
+    ];
+    assert!(check_with_files(&root, &config, &files).unwrap().is_empty());
 }
 
 #[test]
@@ -226,8 +239,7 @@ fn package_manifest_classifier_handles_platforms_targets_excludes_and_uncertaint
         FileScope::Uncertain(_)
     ));
 
-    let unreadable =
-        packages::PackageIndex::from_manifests([(root.to_path_buf(), None)], &Default::default());
+    let unreadable = packages::PackageIndex::from_manifests([(root.to_path_buf(), None)]);
     assert!(matches!(
         unreadable.classify(&root.join("Tests/Any/A.swift")),
         FileScope::Uncertain(_)
@@ -239,12 +251,11 @@ fn package_manifest_classifier_handles_nested_packages_plugins_and_dynamic_field
     let outer = Path::new("/synthetic/repo");
     let sibling = Path::new("/synthetic/other");
     let inner = Path::new("/synthetic/repo/SubPkg");
-    let nested = packages::PackageIndex::from_manifests(
-        [
-            (
-                outer.to_path_buf(),
-                Some(Arc::from(
-                    r#"
+    let nested = packages::PackageIndex::from_manifests([
+        (
+            outer.to_path_buf(),
+            Some(Arc::from(
+                r#"
                 import PackageDescription
                 let helper = Helper.Package()
                 let PackageInfo = 1
@@ -260,27 +271,25 @@ fn package_manifest_classifier_handles_nested_packages_plugins_and_dynamic_field
                     ]
                 )
                 "#,
-                )),
-            ),
-            (
-                sibling.to_path_buf(),
-                Some(Arc::from(r#"let package = Package(name: "Other")"#)),
-            ),
-            (
-                inner.to_path_buf(),
-                Some(Arc::from(
-                    r#"
+            )),
+        ),
+        (
+            sibling.to_path_buf(),
+            Some(Arc::from(r#"let package = Package(name: "Other")"#)),
+        ),
+        (
+            inner.to_path_buf(),
+            Some(Arc::from(
+                r#"
                 let package = Package(
                     name: "Inner",
                     platforms: [.iOS(.v17)],
                     targets: [.testTarget(name: "InnerTests")]
                 )
                 "#,
-                )),
-            ),
-        ],
-        &Default::default(),
-    );
+            )),
+        ),
+    ]);
     assert!(matches!(
         nested.classify(&outer.join("Plugins/GenPlugin/Plugin.swift")),
         FileScope::Skip

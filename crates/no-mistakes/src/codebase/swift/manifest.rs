@@ -3,7 +3,6 @@ mod read;
 use super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
 };
-use super::tools_version_directive;
 use parser::target_calls;
 pub(super) use read::{
     parse_local_package_bindings, parse_local_package_paths, parse_manifest_products,
@@ -35,7 +34,7 @@ fn normalize_manifest(source: &str) -> String {
     let mut normalized = String::new();
     if let Some(version) = tools_version_directive(source) {
         normalized.push_str("swift-tools-version:");
-        normalized.push_str(version);
+        normalized.push_str(&version);
         normalized.push('\n');
     }
     let mut scanner = Scanner::new(source);
@@ -56,6 +55,18 @@ fn normalize_manifest(source: &str) -> String {
         }
     }
     normalized
+}
+
+fn tools_version_directive(source: &str) -> Option<String> {
+    source.lines().next().and_then(|line| {
+        let line = line.trim();
+        let version = line
+            .strip_prefix("//")?
+            .trim_start()
+            .strip_prefix("swift-tools-version:")?
+            .trim();
+        (!version.is_empty()).then(|| version.to_string())
+    })
 }
 
 fn manifest_projection(source: &str) -> Result<String, SwiftManifestDiagnostic> {

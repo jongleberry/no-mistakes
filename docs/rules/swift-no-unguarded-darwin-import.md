@@ -27,7 +27,7 @@ entries in a portable `Package.swift`. It skips:
 - Xcode and XcodeGen app projects that have no `Package.swift`.
 
 A `platforms:` list only sets deployment floors, so it never exempts a package.
-With no explicit test target path, the rule looks in the first visible directory
+With no explicit test target path, the rule looks in the first existing directory
 among `Tests`, `Sources`, `Source`, `src`, and `srcs`. For a single test target
 and Swift tools version 5.9 or later, the directory itself can hold the target
 when the named subdirectory is absent.

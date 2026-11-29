@@ -1,12 +1,35 @@
 use tree_sitter::{Node, Parser};
 
-pub(super) fn find_package_call(source: &str) -> Option<(usize, usize)> {
+#[path = "target_mutation.rs"]
+mod target_mutation;
+#[path = "tools_version.rs"]
+mod tools_version;
+
+pub(super) struct Initializer {
+    pub(super) argument_bounds: (usize, usize),
+    pub(super) supports_single_target_root: bool,
+    pub(super) targets_mutated: bool,
+}
+
+pub(super) fn parse(source: &str) -> Option<Initializer> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_swift::LANGUAGE.into())
         .ok()?;
     let tree = parser.parse(source, None)?;
     let root = tree.root_node();
+    let (args, binding) = package_initializer(root, source)?;
+    Some(Initializer {
+        argument_bounds: (args.start_byte(), args.end_byte().checked_sub(1)?),
+        supports_single_target_root: tools_version::supports_single_target_root(root, source),
+        targets_mutated: target_mutation::targets_mutated(root, args, binding, source),
+    })
+}
+
+fn package_initializer<'a, 'tree>(
+    root: Node<'tree>,
+    source: &'a str,
+) -> Option<(Node<'tree>, &'a str)> {
     let mut package = None;
     let mut cursor = root.walk();
     for declaration in root
@@ -15,18 +38,19 @@ pub(super) fn find_package_call(source: &str) -> Option<(usize, usize)> {
     {
         let mut cursor = declaration.walk();
         for value in declaration.children_by_field_name("value", &mut cursor) {
-            if let Some(args) = package_arguments(value, source) {
-                if package.replace(args).is_some() {
-                    return None;
-                }
+            let Some(args) = package_arguments(value, source) else {
+                continue;
+            };
+            let mut names_cursor = declaration.walk();
+            let mut names = declaration.children_by_field_name("name", &mut names_cursor);
+            let name = names.next()?.child_by_field_name("bound_identifier")?;
+            if names.next().is_some() || package.replace((args, text(name, source)?)).is_some() {
+                return None;
             }
         }
     }
-    let args = package?;
-    if args.has_error() {
-        return None;
-    }
-    Some((args.start_byte(), args.end_byte().checked_sub(1)?))
+    let (args, binding) = package?;
+    (!args.has_error()).then_some((args, binding))
 }
 
 fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tree>> {
@@ -37,7 +61,7 @@ fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tr
     let mut children = value
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra());
-    let name = children.next()?.utf8_text(source.as_bytes()).ok()?;
+    let name = text(children.next()?, source)?;
     if !matches!(name, "Package" | "PackageDescription.Package") {
         return None;
     }
@@ -52,6 +76,10 @@ fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tr
     let args = children.next()?;
     (args.kind() == "value_arguments"
         && children.next().is_none()
-        && args.utf8_text(source.as_bytes()).ok()?.ends_with(')'))
+        && text(args, source)?.ends_with(')'))
     .then_some(args)
+}
+
+fn text<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    source.get(node.byte_range())
 }

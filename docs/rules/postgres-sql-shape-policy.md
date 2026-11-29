@@ -94,7 +94,7 @@ rules:
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
 `self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, and `vacuous-not-null-or` are opt-in.
+`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -160,7 +160,7 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
 `banned-function-call`, `noop-upsert`, `self-assignment-update`,
 `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, and `vacuous-not-null-or`.
+`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 

@@ -32,6 +32,7 @@ pub(super) fn collect(
                     statements,
                     &tokens,
                     policy.statement_locations,
+                    policy.synthetic_fragment_where,
                 );
                 (
                     facts.statement_kinds,

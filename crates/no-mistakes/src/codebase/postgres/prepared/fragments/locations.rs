@@ -37,3 +37,43 @@ pub(super) fn collect(
     }
     out
 }
+
+pub(super) struct FragmentOrigin {
+    pub span: (u32, u32),
+    pub sql: Box<str>,
+    pub prefix_size: usize,
+}
+
+impl FragmentOrigin {
+    pub(super) fn position(&self, source: &str, line: usize, column: usize) -> Option<usize> {
+        let start = self.span.0 as usize;
+        let raw = source.get(start..self.span.1 as usize)?;
+        let mut matches = raw.match_indices(self.sql.as_ref());
+        let (origin, _) = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+        let mut lines = self.sql.split_inclusive('\n');
+        let line_start: usize = lines
+            .by_ref()
+            .take(line.checked_sub(1)?)
+            .map(str::len)
+            .sum();
+        let column_prefix = if line == 1 { self.prefix_size } else { 0 };
+        let column = column.checked_sub(column_prefix + 1)?;
+        let (byte, _) = lines.next()?.char_indices().nth(column)?;
+        Some(start + origin + line_start + byte)
+    }
+}
+
+impl super::PreparedSqlFragment {
+    pub(crate) fn offset_source_position(
+        &self,
+        source: Option<&str>,
+        offset: &crate::codebase::postgres::SqlOffsetFact,
+    ) -> Option<usize> {
+        self.origin
+            .as_ref()?
+            .position(source?, offset.line, offset.column)
+    }
+}

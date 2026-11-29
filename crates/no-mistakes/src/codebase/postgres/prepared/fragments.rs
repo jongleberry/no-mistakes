@@ -4,7 +4,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 mod inputs;
 mod locations;
-
 pub(crate) struct PreparedSqlFragment {
     pub line: u32,
     pub original_line: u32,
@@ -13,6 +12,7 @@ pub(crate) struct PreparedSqlFragment {
     pub enumerated: bool,
     executor_lines: Vec<u32>,
     pub synthetic_context: bool,
+    origin: Option<locations::FragmentOrigin>,
     pub physical_sites: FxHashMap<crate::codebase::postgres::statements::SqlFactSite, usize>,
 }
 
@@ -44,10 +44,17 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
     inputs::collect(file)
         .into_iter()
         .map(|fragment| {
-            let located = !fragment.executor_lines.is_empty() || !fragment.origins.is_empty();
-            let key = (fragment.sql.to_string(), fragment.binds.to_vec(), located);
+            let call_fallback = !fragment.executor_lines.is_empty();
+            let located = call_fallback || !fragment.origins.is_empty();
+            let key = (
+                fragment.sql.to_string(),
+                fragment.binds.to_vec(),
+                located,
+                call_fallback,
+            );
             let (statements, sql) = parsed.entry(key).or_insert_with(|| {
-                let (facts, sql) = statement_facts(fragment.sql, fragment.binds, located);
+                let (facts, sql) =
+                    statement_facts(fragment.sql, fragment.binds, located, call_fallback);
                 (Arc::new(facts), sql)
             });
             PreparedSqlFragment {
@@ -58,6 +65,11 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
                 enumerated: fragment.enumerated,
                 executor_lines: fragment.executor_lines,
                 synthetic_context: sql.len() != fragment.sql.len(),
+                origin: fragment.span.map(|span| locations::FragmentOrigin {
+                    span,
+                    sql: fragment.sql.into(),
+                    prefix_size: sql.len() - fragment.sql.len(),
+                }),
                 physical_sites: locations::collect(statements, sql, fragment.sql, fragment.origins),
             }
         })
@@ -68,6 +80,7 @@ fn statement_facts(
     sql: &str,
     recovered_placeholder_positions: &[(u32, u32)],
     located: bool,
+    call_fallback: bool,
 ) -> (SqlStatementFileFacts, String) {
     use crate::codebase::postgres::statements::{
         extract_sql_statement_facts_with_recovered_placeholders,
@@ -96,7 +109,26 @@ fn statement_facts(
         (prefix, format!("{prefix}{sql}"))
     };
     let wrapped_positions = prefix_positions(recovered_placeholder_positions, prefix);
-    (extract(&wrapper, false, &wrapped_positions), wrapper)
+    let facts = if call_fallback && prefix.starts_with("SELECT 1 WHERE ") {
+        use crate::codebase::postgres::statement_facts::SqlLocationDemand;
+        use crate::codebase::postgres::statements::{
+            extract_sql_statement_facts_with_policy, StatementPolicySources,
+        };
+        extract_sql_statement_facts_with_policy(
+            &wrapper,
+            false,
+            Some(&wrapped_positions),
+            SqlLocationDemand::Full,
+            StatementPolicySources {
+                synthetic_fragment_where: true,
+                ..Default::default()
+            },
+            false,
+        )
+    } else {
+        extract(&wrapper, false, &wrapped_positions)
+    };
+    (facts, wrapper)
 }
 
 fn prefix_positions(positions: &[(u32, u32)], prefix: &str) -> Vec<(u32, u32)> {

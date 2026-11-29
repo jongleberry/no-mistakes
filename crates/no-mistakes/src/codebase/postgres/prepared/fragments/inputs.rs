@@ -10,6 +10,7 @@ pub(super) struct Input<'a> {
     pub origins: &'a SqlByteOrigins,
     pub enumerated: bool,
     pub executor_lines: Vec<u32>,
+    pub span: Option<(u32, u32)>,
 }
 
 pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
@@ -43,6 +44,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 origins,
                 enumerated: false,
                 executor_lines: Vec::new(),
+                span: None,
             });
         } else {
             out.extend(variants.iter().map(|variant| Input {
@@ -54,6 +56,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 origins: &variant.sql_source_offsets,
                 enumerated: true,
                 executor_lines: Vec::new(),
+                span: None,
             }));
         }
     }
@@ -105,6 +108,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                         origins: SqlByteOrigins::empty(),
                         enumerated: false,
                         executor_lines: Vec::new(),
+                        span: Some(fragment.span),
                     });
                     index
                 });

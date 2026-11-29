@@ -25,19 +25,25 @@ pub(super) fn findings(
     let mut output = Vec::new();
     for (index, select) in statements.selects.iter().enumerate() {
         output.extend(
-            super::super::select_findings::located_findings(rel, select, &shapes, index, line_at)
-                .into_iter()
-                .map(|(_, finding)| finding),
+            super::super::select_findings::located_findings_with_count_scope(
+                rel,
+                select,
+                &shapes,
+                index,
+                line_at,
+                !fragment.synthetic_context,
+            )
+            .into_iter()
+            .map(|(_, finding)| finding),
         );
     }
     output.extend(
-        super::super::functions::findings_with_context(
+        super::super::functions::located_findings(
             rel,
             statements,
             &shapes,
             &opts.banned_functions,
             line_at,
-            !fragment.synthetic_context,
         )
         .into_iter()
         .map(|(_, finding)| finding),

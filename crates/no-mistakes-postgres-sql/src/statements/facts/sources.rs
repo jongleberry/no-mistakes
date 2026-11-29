@@ -9,6 +9,7 @@ pub struct StatementPolicySources<'a> {
     pub collect_json_writes: bool,
     pub collect_duplicate_keyed_lookups: bool,
     pub collect_grouping: bool,
+    pub synthetic_fragment_where: bool,
     pub statement_complete: Option<&'a [bool]>,
     pub collect_index_probes: bool,
     pub collect_body_bounds: bool,

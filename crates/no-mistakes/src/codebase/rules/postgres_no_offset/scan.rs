@@ -75,7 +75,6 @@ pub(super) fn scan(
         } else {
             None
         };
-        let first_finding = findings.len();
         let mut ordinal = 0;
         let mut variant_ordinals = FxHashMap::default();
         for statement in statements {
@@ -102,18 +101,11 @@ pub(super) fn scan(
                     .variant_locations
                     .as_ref()
                     .and_then(|locations| locations.position(site.clone()));
-                let occurrence = match position.and_then(|position| position.source_offset) {
-                    Some(source_offset) => {
-                        *variant_ordinals.entry(source_offset).or_insert_with(|| {
-                            ordinal += 1;
-                            ordinal
-                        })
-                    }
-                    None => {
-                        ordinal += 1;
-                        ordinal
-                    }
-                };
+                let occurrence = offset_ordinal(
+                    &mut variant_ordinals,
+                    &mut ordinal,
+                    position.and_then(|position| position.source_offset),
+                );
                 let mut offset = *offset;
                 if let Some(call) = disabled_call {
                     // Preserve existing executor directives through the common suppression pass.
@@ -129,29 +121,39 @@ pub(super) fn scan(
             }
         }
         if let Some(profile) = profile {
-            let existing: crate::fx::FxHashSet<_> = findings.0[first_finding..]
-                .iter()
-                .map(|item| item.finding.line)
-                .collect();
             for fragment in prepared.postgres_fragments(path, profile)? {
                 if !fragment.is_call_fallback() || fragment.statements.parse_failed {
                     continue;
                 }
                 let suppressed = fragment.suppressed_executor_line(source.as_deref(), RULE_ID);
                 for offset in &fragment.statements.offset_uses {
+                    let position = fragment.offset_source_position(source.as_deref(), offset);
+                    let occurrence = offset_ordinal(&mut variant_ordinals, &mut ordinal, position);
                     let mut offset = *offset;
-                    offset.line += fragment.line.saturating_sub(1) as usize;
-                    if !existing.contains(&offset.line) {
-                        ordinal += 1;
-                        offset.line = suppressed.unwrap_or(offset.line);
-                        findings.push(finding(&rel, &offset, ordinal));
-                    }
+                    offset.line = suppressed
+                        .unwrap_or(offset.line + fragment.line.saturating_sub(1) as usize);
+                    findings.push_at(finding(&rel, &offset, occurrence), position);
                 }
             }
         }
     }
     findings.sort();
     Ok(findings)
+}
+
+fn offset_ordinal(
+    ordinals: &mut FxHashMap<usize, usize>,
+    ordinal: &mut usize,
+    position: Option<usize>,
+) -> usize {
+    let mut add = || {
+        *ordinal += 1;
+        *ordinal
+    };
+    match position {
+        Some(position) => *ordinals.entry(position).or_insert_with(add),
+        None => add(),
+    }
 }
 
 fn dynamic_select_prefix(call: &EmbeddedSqlCall) -> bool {

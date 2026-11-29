@@ -282,3 +282,32 @@ fn postgres_assembled_fragment_executor_directives_check_json_snapshot() {
     assert_eq!(report["advisories"], serde_json::json!([]));
     assert_eq!(report["suppressed"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "assembled-fragment-context",
+    );
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_fragment_occurrences_and_context",
+        &[("context", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["context"]["report"]["rules"].as_array().unwrap();
+    let targets: std::collections::BTreeSet<_> = findings
+        .iter()
+        .map(|row| row["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(findings.len(), 3);
+    assert_eq!(
+        targets,
+        ["offset", "offset#2", "banned-function-call"].into()
+    );
+    assert!(findings.iter().any(|row| {
+        row["target"] == "banned-function-call"
+            && row["sourceLine"].as_str().unwrap().contains("AND EXISTS")
+    }));
+}

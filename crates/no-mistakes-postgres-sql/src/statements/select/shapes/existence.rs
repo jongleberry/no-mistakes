@@ -10,22 +10,24 @@ pub(super) fn existence(
     left: &Expr,
     right: &Expr,
     bare: bool,
-) -> Option<bool> {
-    let (literal_on_right, number) = if is_count_side(left, bare) {
-        (true, int_literal(right)?)
+) -> Option<(bool, bool)> {
+    let (literal_on_right, number, count) = if is_count_side(left, bare) {
+        (true, int_literal(right)?, left)
     } else if is_count_side(right, bare) {
-        (false, int_literal(left)?)
+        (false, int_literal(left)?, right)
     } else {
         return None;
     };
-    pair(op, literal_on_right, number).then_some(matches!(
+    let negated = matches!(
         (op, literal_on_right, number),
         (BinaryOperator::Eq, _, 0)
             | (BinaryOperator::Lt, true, 1)
             | (BinaryOperator::Gt, false, 1)
             | (BinaryOperator::LtEq, true, 0)
             | (BinaryOperator::GtEq, false, 0)
-    ))
+    );
+    pair(op, literal_on_right, number)
+        .then_some((negated, matches!(unwrap_count(count), Expr::Subquery(_))))
 }
 
 fn pair(op: &BinaryOperator, literal_on_right: bool, number: u8) -> bool {

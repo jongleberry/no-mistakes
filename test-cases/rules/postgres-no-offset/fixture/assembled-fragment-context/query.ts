@@ -1,0 +1,27 @@
+import { query } from "@example/db";
+import sql from "sql-template-strings";
+
+export function sameLine(filter: string) {
+  query(sql`SELECT id FROM entries OFFSET 1`); query("SELECT id FROM entries WHERE active " + filter + " ORDER BY id OFFSET 0");
+}
+
+export function grouped(filter: string) {
+  return query(
+    "SELECT account_id FROM entries GROUP BY account_id HAVING true " +
+      filter +
+      " AND count(*) > 0"
+  );
+}
+
+export function scopedFunctions(filter: string) {
+  query(
+    "SELECT id FROM entries WHERE active " +
+      filter +
+      " AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7())"
+  );
+  return query(
+    "SELECT account_id FROM entries GROUP BY account_id HAVING true " +
+      filter +
+      " AND max(id) >= uuidv7()"
+  );
+}

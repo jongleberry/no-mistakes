@@ -76,6 +76,28 @@
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
       "severity": 2
+    },
+    {
+      "column": 3,
+      "endColumn": 94,
+      "endLine": 99,
+      "file": "path-identity.test.ts",
+      "line": 99,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
+      "messageId": "configMirror",
+      "ruleId": "no-mistakes/test-no-config-mirror-assertion",
+      "severity": 2
+    },
+    {
+      "column": 3,
+      "endColumn": 94,
+      "endLine": 106,
+      "file": "path-identity.test.ts",
+      "line": 106,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
+      "messageId": "configMirror",
+      "ruleId": "no-mistakes/test-no-config-mirror-assertion",
+      "severity": 2
     }
   ],
   "oxlint": [
@@ -126,6 +148,20 @@
       "column": 3,
       "file": "path-identity.test.ts",
       "line": 86,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
+    },
+    {
+      "code": "no-mistakes(test-no-config-mirror-assertion)",
+      "column": 3,
+      "file": "path-identity.test.ts",
+      "line": 99,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
+    },
+    {
+      "code": "no-mistakes(test-no-config-mirror-assertion)",
+      "column": 3,
+      "file": "path-identity.test.ts",
+      "line": 106,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     }
   ]

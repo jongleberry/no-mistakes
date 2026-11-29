@@ -2,7 +2,7 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { isFunction, unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { bindingResolver, isFilesystemMock } = require("./test-no-fixed-temp-paths-bindings");
 const {
@@ -17,8 +17,9 @@ const {
   recordScopePath,
 } = require("./test-no-config-mirror-scopes");
 const { classifyExpectCall, writePathArgument } = require("./test-no-config-mirror-sinks");
+const { hasSharedUrlInput } = require("./test-no-config-mirror-containers");
 const { collectExecutedArguments } = require("./test-no-config-mirror-execution");
-const { collectSources } = require("./test-no-config-mirror-sources");
+const { collectSources, isReadCall } = require("./test-no-config-mirror-sources");
 const { analyzeSourceUsage } = require("./test-no-config-mirror-flow");
 
 const RULE_NAME = "test-no-config-mirror-assertion";
@@ -90,6 +91,17 @@ module.exports = rule(
     const calls = [];
     const expectMap = new Map();
     const exemptPaths = new Map();
+    function usesUrlWithoutMutation(identifier) {
+      const node = unwrapTransparentParent(identifier);
+      const call = node.parent;
+      if (call?.type !== "CallExpression") return false;
+      const binding = resolve(call.callee);
+      return (
+        writePathArgument(call, binding) === node ||
+        (call.arguments[0] === node &&
+          (binding === "url.fileURLToPath" || isReadCall(call, resolve, promisifiedVars, context)))
+      );
+    }
 
     return {
       VariableDeclarator(node) {
@@ -121,7 +133,7 @@ module.exports = rule(
         if (classified) expectMap.set(classified.expectCall, classified);
         const scope = effectiveExemptionScope(node, context);
         const writeArg = writePathArgument(node, binding);
-        if (writeArg) {
+        if (writeArg && !hasSharedUrlInput(writeArg, context, resolve, usesUrlWithoutMutation)) {
           recordScopePath(
             exemptPaths,
             scope,

@@ -12,6 +12,7 @@ const {
   SCRIPT_INTERPRETERS,
   staticShellScript,
 } = require("./test-no-config-mirror-shell");
+const { hasOtherContainerUses, hasSharedUrlInput } = require("./test-no-config-mirror-containers");
 const { hasDirectorySeparator } = require("./test-no-config-mirror-path-identity");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
@@ -23,22 +24,6 @@ const EXEC_ARGV_METHODS = new Set([
   "child_process.fork",
 ]);
 const EXEC_SHELL_METHODS = new Set(["child_process.exec", "child_process.execSync"]);
-
-function hasOtherContainerUses(input, context, array = false) {
-  const node = unwrapExpression(input);
-  if (node?.type !== "Identifier") return false;
-  const binding = resolveVariable(node, context);
-  return binding?.references.some(
-    ({ init, identifier }) =>
-      !init &&
-      identifier !== node &&
-      !(
-        array &&
-        identifier.parent?.type === "SpreadElement" &&
-        identifier.parent.parent?.type === "ArrayExpression"
-      ),
-  );
-}
 
 function isOmitted(node, context) {
   return (
@@ -76,23 +61,10 @@ function optionValue(options, name) {
   return unwrapExpression(property?.value);
 }
 
-function sharedUrlArgument(node, context) {
-  let current = node;
-  let shared = false;
-  const seen = new Set();
-  while (current?.type === "Identifier") {
-    const initializer = stableConstInitializer(current, context, seen);
-    if (!initializer) return false;
-    shared ||= hasOtherContainerUses(current, context);
-    current = unwrapExpression(initializer);
-  }
-  return shared && current?.type === "NewExpression";
-}
-
 function executionCwd(options, context) {
   if (options === null) return null;
   const value = optionValue(options, "cwd");
-  if (sharedUrlArgument(value, context)) return null;
+  if (hasSharedUrlInput(value, context)) return null;
   return isOmitted(value, context) ? undefined : value;
 }
 
@@ -156,7 +128,7 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
       const script = scriptArgument("node", [cmd], (input) => executionText(input, true));
       if (
         script &&
-        !sharedUrlArgument(script, context) &&
+        !hasSharedUrlInput(script, context) &&
         runsForkModule(options, executionText, context)
       ) {
         visit(script, cwd);

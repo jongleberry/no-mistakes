@@ -143,4 +143,4 @@ function collectSources({
   return sources;
 }
 
-module.exports = { collectSources, isParserCallee };
+module.exports = { collectSources, isParserCallee, isReadCall };

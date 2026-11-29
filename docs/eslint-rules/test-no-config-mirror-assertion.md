@@ -47,7 +47,8 @@ The rule does **not** flag:
   `fixtures/../.github/workflows/ci.yml`) is still reported.
 - **Files written by the test itself** (via `writeFile*`, `appendFile*`,
   `copyFile*`, `createWriteStream`) or created in temporary directories
-  (`mkdtemp*`, `tmpdir()`, `/tmp/`, `/var/tmp/`).
+  (`mkdtemp*`, `tmpdir()`, `/tmp/`, `/var/tmp/`). A file URL can exempt a write
+  when its destination is statically known and the URL cannot have changed.
 - Files that mock `fs`, `fs/promises`, or `fs-extra` with `vi.mock` or
   `jest.mock`, or tests that pass the read text into production code under test.
 

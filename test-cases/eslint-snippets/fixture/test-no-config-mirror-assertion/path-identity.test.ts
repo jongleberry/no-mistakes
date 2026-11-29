@@ -90,3 +90,25 @@ it("skips URL conversion with platform-specific options", () => {
   const path = fileURLToPath(new URL("./data/config.json", import.meta.url), { windows: true });
   expect(readFileSync(path, "utf8")).toBe("pinned");
 });
+
+it("does not exempt the original destination of a changed write URL", () => {
+  const output = new URL("./config.json", import.meta.url);
+  const alias = output;
+  alias.pathname = "/repo/generated.json";
+  writeFileSync(output, "{}");
+  expect(readFileSync(new URL("./config.json", import.meta.url), "utf8")).toContain("pinned");
+});
+
+it("does not exempt the original destination when the write converts a changed URL", () => {
+  const output = new URL("./config.json", import.meta.url);
+  output.pathname = "/repo/generated.json";
+  writeFileSync(fileURLToPath(output), "{}");
+  expect(readFileSync(new URL("./config.json", import.meta.url), "utf8")).toContain("pinned");
+});
+
+it("exempts an unchanged URL used as a write destination", () => {
+  const output = new URL("./config.json", import.meta.url);
+  writeFileSync(output, "{}");
+  expect(readFileSync(new URL("./config.json", import.meta.url), "utf8")).toContain("{}");
+  expect(readFileSync(output, "utf8")).toContain("{}");
+});

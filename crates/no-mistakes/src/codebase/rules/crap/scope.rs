@@ -28,6 +28,17 @@ impl Selection {
         }
     }
 
+    pub(super) fn unmatched_files(&self, root: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
+        let Self::Files(requested) = self else {
+            return Vec::new();
+        };
+        let matched = files
+            .iter()
+            .map(|path| PathBuf::from(crate::codebase::ts_source::relative_slash_path(root, path)))
+            .collect::<BTreeSet<_>>();
+        requested.difference(&matched).cloned().collect()
+    }
+
     pub(super) fn includes(&self, function: &FunctionComplexity) -> bool {
         match self {
             Self::Diff(lines) => lines.get(&function.file).is_some_and(|lines| {

@@ -9,6 +9,11 @@ fn crap_json_matches_snapshot() {
             ("project", root.clone(), root.join(".no-mistakes.yml")),
             ("file", root.clone(), root.join("file.yml")),
             ("missing", root.clone(), root.join("missing.yml")),
+            (
+                "missing-scope-path",
+                root.clone(),
+                root.join("missing-scope-path.yml"),
+            ),
         ],
         &[],
         &[],
@@ -20,4 +25,10 @@ fn crap_json_matches_snapshot() {
     assert_eq!(findings[0]["target"], "deliveryFee");
     assert_eq!(result["file"]["exitCode"], 0);
     assert_eq!(result["missing"]["exitCode"], 0);
+    let missing_scope = &result["missing-scope-path"];
+    assert_eq!(missing_scope["exitCode"], 1);
+    let findings = missing_scope["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["file"], "src/absent.ts");
+    assert_eq!(findings[0]["target"], "unanalyzable");
 }

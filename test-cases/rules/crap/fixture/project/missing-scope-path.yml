@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/**]
+    options:
+      max: 30
+      thresholds:
+        - paths: [src/**]
+          max: 2
+      baselineFile: baseline.json
+      lcovFiles: [coverage.lcov]
+      scope:
+        kind: file
+        paths: [src/delivery.ts, src/absent.ts]

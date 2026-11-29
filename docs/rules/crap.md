@@ -45,7 +45,8 @@ repository-relative path, or `{ kind: diff, base: origin/main }` to score
 functions that intersect worktree changes since the merge base. Deletion-only
 hunks use the preceding surviving line, or the first line at the start of a
 file. Diff scope works from a repository or nested project root and scores
-each selected function's full span.
+each selected function's full span. A file-scope path that matches no eligible
+source follows the rule's unanalyzable policy.
 
 Use positive integer ceilings for the default `max` (30), folder thresholds
 (first match wins), and per-symbol entries in the shared version 1 baseline.

@@ -128,15 +128,30 @@ fn run_application(
     let baseline =
         BaselineIndex::build(RULE_ID, baseline_doc.as_ref(), &options.limits.exceptions)?;
     let coverage = load_coverage(root, &options.lcov_files, sources);
-    Ok(evaluate(EvaluateRequest {
+    let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+    let mut output = evaluate(EvaluateRequest {
         files: &inputs,
         coverage: &coverage,
         options: &options,
         baseline: &baseline,
-        unanalyzable: config.effective_rule_analysis(rule)?.unanalyzable,
+        unanalyzable: policy,
         message: rule.message.as_deref(),
         includes: &|function| selection.includes(function),
-    }))
+    });
+    for missing in selection.unmatched_files(root, &paths) {
+        output.unanalyzable(policy, RuleFinding {
+            rule: RULE_ID.to_owned(),
+            file: relative_slash_path(root, &root.join(missing)),
+            line: 1,
+            message: rule.message.clone().unwrap_or_else(|| {
+                "configured scope.paths entry matched no eligible source file; correct the path or include filters".to_owned()
+            }),
+            import: None,
+            target: Some("unanalyzable".to_owned()),
+            causes: Vec::new(),
+        });
+    }
+    Ok(output)
 }
 
 fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCoverage {

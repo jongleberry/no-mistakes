@@ -70,8 +70,13 @@ The orchestrator validates each release before publishing it:
    the requester's acceptance criteria are the bar.
 3. If either validator rejects the candidate, fix forward or revert, then build
    a new candidate.
-4. Run `release.yml` only from the `main` commit both validators approved, and
-   only after a maintainer confirms the npm trusted-publishing setup is current.
+4. Dispatch `release.yml` only while `main` is still at the commit both
+   validators approved, and only after a maintainer confirms the npm
+   trusted-publishing setup is current. The workflow builds from `main` and
+   publishes its own version commit on top, so if `main` has moved, build a new
+   candidate instead of dispatching.
+5. After the run, check that the published version commit's parent is the
+   approved commit and that it changes only version numbers.
 
 Changes to `release.yml`, signing, npm provenance, or publish tokens need a
 maintainer. See [release stages](release.md) for what the workflow does.

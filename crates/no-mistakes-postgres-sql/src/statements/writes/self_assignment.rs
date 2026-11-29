@@ -18,15 +18,11 @@ pub(super) fn all(update: &Update) -> bool {
 fn matches_assignment(assignment: &Assignment, table: &ObjectName, alias: Option<&Ident>) -> bool {
     match (&assignment.target, unwrap_expr(&assignment.value)) {
         (AssignmentTarget::ColumnName(target), value) => same_column(target, value, table, alias),
-        (AssignmentTarget::Tuple(targets), Expr::Tuple(values)) => {
-            !targets.is_empty()
-                && targets.len() == values.len()
-                && targets
-                    .iter()
-                    .zip(values)
-                    .all(|(target, value)| same_column(target, value, table, alias))
+        (AssignmentTarget::Tuple(targets), value) => {
+            super::super::row_values::all_pairs(targets, value, |target, value| {
+                same_column(target, value, table, alias)
+            })
         }
-        _ => false,
     }
 }
 

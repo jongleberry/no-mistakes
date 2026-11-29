@@ -1,8 +1,6 @@
 use super::{iteration, scan::finding, CompiledOptions, NOOP_UPSERT, SELF_ASSIGNMENT_UPDATE};
 use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::{
-    SqlConflictArbiter, SqlOnConflictAction, SqlOnConflictFact, SqlStatementFileFacts, SqlValueForm,
-};
+use crate::codebase::postgres::{SqlConflictArbiter, SqlOnConflictFact, SqlStatementFileFacts};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn located_findings(
@@ -53,13 +51,5 @@ pub(super) fn located_findings(
 }
 
 fn is_noop_upsert(conflict: &SqlOnConflictFact) -> bool {
-    let SqlConflictArbiter::Columns(columns) = &conflict.arbiter else {
-        return false;
-    };
-    conflict.action == SqlOnConflictAction::DoUpdate
-        && !conflict.assignments.is_empty()
-        && conflict.assignments.iter().all(|assignment| {
-            columns.contains(&assignment.column)
-                && matches!(&assignment.form, SqlValueForm::Excluded { column } if column == &assignment.column)
-        })
+    matches!(conflict.arbiter, SqlConflictArbiter::Columns(_)) && conflict.copies_conflict_keys_only
 }

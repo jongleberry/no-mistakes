@@ -69,6 +69,7 @@ fn from_conflict(
             arbiter,
             assignments: Vec::new(),
             where_proof: Default::default(),
+            copies_conflict_keys_only: false,
         },
         OnConflictAction::DoUpdate(update) => super::SqlOnConflictFact {
             action: super::SqlOnConflictAction::DoUpdate,
@@ -79,6 +80,10 @@ fn from_conflict(
                 .map(|assignment| super::value::from_assignment_at(assignment, positions))
                 .collect(),
             where_proof: super::conflict::where_proof_at(update.selection.as_ref(), positions),
+            copies_conflict_keys_only: super::conflict::copies_conflict_keys_only(
+                conflict,
+                &update.assignments,
+            ),
         },
     }
 }

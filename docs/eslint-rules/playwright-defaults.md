@@ -21,8 +21,10 @@ export function RowButton() {
 }
 ```
 
-A spread the rule cannot read, and a spread that sets a selector attribute to
-a non-literal, are `unanalyzable`. A literal selector spread is quiet.
+A spread with a statically named selector attribute and a non-literal value
+reports `unanalyzable`, even when that object also spreads other props.
+Spreads without a known selector key and spreads with only literal selector
+values stay quiet.
 
 ## Allowed
 

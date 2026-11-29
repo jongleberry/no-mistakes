@@ -52,15 +52,19 @@ function spreadSelectorShape(node, attrs, canonical) {
   let nonCanonical = false;
   let dynamicValue = false;
   let sawSelector = false;
+  let opaque = false;
   for (const prop of arg.properties) {
-    if (prop.type !== "Property") return { kind: "opaque" };
-    const key = propertyName(prop);
-    if (!key) return { kind: "opaque" };
+    const key = prop.type === "Property" ? propertyName(prop) : null;
+    if (!key) {
+      opaque = true;
+      continue;
+    }
     if (!attrs.includes(key)) continue;
     sawSelector = true;
     if (key !== canonical) nonCanonical = true;
     if (literalString(prop.value) === null) dynamicValue = true;
   }
+  if (opaque) return { kind: "opaque", dynamicValue };
   return sawSelector ? { kind: "selector", nonCanonical, dynamicValue } : null;
 }
 

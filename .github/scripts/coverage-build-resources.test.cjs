@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
+const { isCacheExtractor } = require("./discard-coverage-cache.cjs");
 const { readWorkflow, workflowJob } = require("./workflow-contract.cjs");
 const evidence = require("./fixtures/coverage-build-resources.json");
 const root = join(__dirname, "../..");
@@ -82,9 +83,19 @@ test("coverage cache restore is bounded and optional in both producers", () => {
     assert.equal(steps[restore]["timeout-minutes"], 3, name);
     assert.match(steps[restore + 1].if, /!cancelled\(\)/);
     assert.match(steps[restore + 1].if, /outcome == 'failure'/);
-    assert.match(steps[restore + 1].run, /CARGO_TARGET_DIR\/debug/);
+    assert.equal(steps[restore + 1].run, "node .github/scripts/discard-coverage-cache.cjs");
     assert.equal(steps[restore + 2].name, "Install Rust coverage tools");
     const build = steps.find((step) => step.name === "Build and archive instrumented Rust tests");
     assert.doesNotMatch(build.if, /coverage-workspace-cache/);
   }
+});
+
+test("only the timed-out workspace cache extractor matches the hosted process arguments", () => {
+  const {
+    cases,
+    workspace,
+    runnerTemp,
+  } = require("../../fixtures/ci-coverage-cache/extractors.json");
+  for (const { args, expected } of cases)
+    assert.equal(isCacheExtractor(args, workspace, runnerTemp), expected, JSON.stringify(args));
 });

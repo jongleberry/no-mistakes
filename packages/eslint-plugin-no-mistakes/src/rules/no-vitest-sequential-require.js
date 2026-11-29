@@ -1,9 +1,10 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { requireSource } = require("./async-target-sources");
-const { literalString } = require("./logical-call");
-const { moduleLoad } = require("./module-load");
+const { stableConstInitializer } = require("./async-target-bindings");
+const { requireResolution, requireSource } = require("./async-target-sources");
+const { literalString, patternExport } = require("./ast-property-name");
+const { isUnresolved, moduleLoad } = require("./module-load");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
 const TEST_NAMES = new Set(["test", "it", "describe"]);
@@ -52,48 +53,32 @@ function reassignedDestructuredRunner(root, context) {
   );
 }
 
-function exportKey(pattern, name) {
-  for (const property of pattern?.properties || []) {
-    if (property.type !== "Property") continue;
-    let value = property.value;
-    while (value?.type === "AssignmentPattern") value = value.left;
-    if (value?.type === "ObjectPattern") continue;
-    if (value?.type !== "Identifier" || value.name !== name) continue;
-    if (!property.computed && property.key?.type === "Identifier") return property.key.name;
-    return literalString(property.key);
-  }
-  return undefined;
+function dynamicLetRequire(root, context) {
+  const variable = resolveVariable(root, context);
+  if (!variable || variable.defs.length !== 1) return false;
+  const def = variable.defs[0];
+  return (
+    def.type === "Variable" &&
+    def.parent?.kind !== "const" &&
+    def.node?.id?.type === "Identifier" &&
+    requireResolution(def.node.init, context)?.source === null
+  );
 }
 
-function constAlias(node, context, seen = new Set()) {
-  let current = unwrapSequence(node);
-  if (current?.type === "MemberExpression" || current?.type === "CallExpression") {
-    let root = current;
-    while (root?.type === "MemberExpression" || root?.type === "CallExpression") {
-      root = unwrapSequence(root.type === "CallExpression" ? root.callee : root.object);
-    }
-    if (root?.type !== "Identifier") return current;
-    const followed = constAlias(root, context, seen);
-    return followed === root ? current : followed;
+function unstableBinding(root, context, seen = new Set()) {
+  if (!root) return false;
+  if (
+    reassignedVitestRequire(root, context) ||
+    dynamicLetRequire(root, context) ||
+    reassignedDestructuredRunner(root, context)
+  ) {
+    return true;
   }
-  while (current?.type === "Identifier") {
-    if (seen.has(current.name)) return current;
-    const variable = resolveVariable(current, context);
-    const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-    if (
-      def?.type !== "Variable" ||
-      def.node?.parent?.kind !== "const" ||
-      def.node.id?.type !== "Identifier" ||
-      !def.node.init
-    ) {
-      return current;
-    }
-    seen.add(current.name);
-    const next = unwrapSequence(def.node.init);
-    if (next?.type !== "Identifier") return next;
-    current = next;
-  }
-  return current;
+  const init = unwrapExpression(stableConstInitializer(root, context, seen));
+  if (!init) return false;
+  const value = unwrapSequence(init);
+  if (value !== init && isUnresolved(moduleLoad(value, context))) return true;
+  return unstableBinding(loads().bindingRoot(value), context, seen);
 }
 
 function unknownComputedExport(root, context) {
@@ -113,7 +98,7 @@ function unknownComputedExport(root, context) {
   if (def.node?.id?.type !== "ObjectPattern") return false;
   const loaded = moduleLoad(def.node.init, context);
   if (loaded?.source !== "vitest" || loaded.exportName !== "*") return false;
-  return exportKey(def.node.id, root.name) === null;
+  return patternExport(def.node.id, root.name) === null;
 }
 
 function forwardedCallee(node) {
@@ -199,12 +184,11 @@ function renamedNonRunner(root, context) {
   if (def?.type !== "Variable" || def.node?.id?.type !== "ObjectPattern") return false;
   const loaded = moduleLoad(def.node.init, context);
   if (loaded?.source !== "vitest" || loaded.exportName !== "*") return false;
-  const exported = exportKey(def.node.id, root.name);
+  const exported = patternExport(def.node.id, root.name);
   return exported !== null && !TEST_NAMES.has(exported);
 }
 
 module.exports = {
-  constAlias,
   forwardedCallee,
   namespaceVariable,
   reassignedDestructuredRunner,
@@ -212,4 +196,5 @@ module.exports = {
   recordNamespaceAlias,
   rejectedRunner,
   renamedNonRunner,
+  unstableBinding,
 };

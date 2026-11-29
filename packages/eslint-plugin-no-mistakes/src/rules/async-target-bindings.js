@@ -1,7 +1,12 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { propertyName, literalString } = require("./module-mock-helpers");
+const {
+  literalString,
+  propertyName,
+  staticComputedPropertyName,
+  stringMemberPropertyName,
+} = require("./ast-property-name");
 
 const UNSTABLE_BINDING_DEF_TYPES = new Set(["Parameter", "CatchClause", "FunctionName"]);
 
@@ -80,15 +85,6 @@ function bindingIdentifier(node) {
   return node?.type === "AssignmentPattern" && node.left.type === "Identifier" ? node.left : null;
 }
 
-function staticComputedPropertyName(node) {
-  return literalString(unwrapExpression(node));
-}
-
-function memberPropertyName(node) {
-  if (!node.computed) return propertyName(node.property);
-  return staticComputedPropertyName(node.property);
-}
-
 function recordObjectPatternBindings(pattern, source, recordDirect) {
   for (const property of pattern.properties) {
     if (property.type !== "Property") continue;
@@ -131,7 +127,7 @@ function namespaceSourceFromInit(init, context, namespaceBindings) {
 module.exports = {
   isLocalRequire,
   isReassigned,
-  memberPropertyName,
+  memberPropertyName: stringMemberPropertyName,
   namespaceSourceFromInit,
   recordObjectPatternBindings,
   resolveVariable,

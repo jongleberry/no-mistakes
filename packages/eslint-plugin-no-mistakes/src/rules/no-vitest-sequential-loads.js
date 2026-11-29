@@ -5,10 +5,9 @@ const { requireResolution } = require("./async-target-sources");
 const { literalString, logicalCall } = require("./logical-call");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const {
-  constAlias,
   namespaceVariable,
   reassignedDestructuredRunner,
-  reassignedVitestRequire,
+  unstableBinding,
   recordNamespaceAlias,
 } = require("./no-vitest-sequential-require");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
@@ -151,34 +150,19 @@ function hasLaterWrite(variable) {
 }
 
 function bindingRoot(node) {
-  let current = unwrapExpression(node);
+  let current = unwrapSequence(node);
   while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
-    current = unwrapExpression(current.type === "CallExpression" ? current.callee : current.object);
+    current = unwrapSequence(current.type === "CallExpression" ? current.callee : current.object);
   }
   return current?.type === "Identifier" ? current : null;
 }
 
-function dynamicLetRequire(callee, context) {
-  const root = bindingRoot(callee);
-  if (!root) return false;
-  const variable = resolveVariable(root, context);
-  if (!variable || variable.defs.length !== 1) return false;
-  const def = variable.defs[0];
-  return (
-    def.type === "Variable" &&
-    def.parent?.kind !== "const" &&
-    def.node?.id?.type === "Identifier" &&
-    requireResolution(def.node.init, context)?.source === null
-  );
-}
-
 function unresolvedSequential(callee, context) {
-  const target = constAlias(callee, context);
+  const root = bindingRoot(callee);
   return (
-    isUnresolved(moduleLoad(target, context)) ||
-    reassignedVitestRequire(target, context) ||
-    dynamicLetRequire(target, context) ||
-    reassignedDestructuredRunner(bindingRoot(target), context)
+    isUnresolved(moduleLoad(callee, context)) ||
+    (callee !== root && isUnresolved(moduleLoad(root, context))) ||
+    unstableBinding(root, context)
   );
 }
 

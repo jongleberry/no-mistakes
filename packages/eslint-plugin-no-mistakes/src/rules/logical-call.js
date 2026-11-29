@@ -1,21 +1,6 @@
 "use strict";
 const { unwrapExpression } = require("./async-ast");
-
-function propertyName(node) {
-  const current = unwrapExpression(node);
-  if (!current) return null;
-  if (current.type === "Literal") return String(current.value);
-  if (typeof current.name === "string") return current.name;
-  return literalString(current);
-}
-
-function memberPropertyName(node) {
-  const current = unwrapExpression(node);
-  if (current?.type !== "MemberExpression") return null;
-  const property = unwrapExpression(current.property);
-  if (current.computed && property?.type === "Identifier") return null;
-  return propertyName(property);
-}
+const { literalString, memberPropertyName, propertyName } = require("./ast-property-name");
 
 // null means the argument's position is opaque. undefined means it is absent.
 function argumentAt(args, index) {
@@ -72,16 +57,6 @@ function logicalCall(node, stopAt, preserveOpaqueArguments = false) {
     }
   }
   return { callee: unwrapExpression(callee), arguments: args, forwarded };
-}
-
-function literalString(node) {
-  const current = unwrapExpression(node);
-  if (!current) return null;
-  if (current.type === "Literal" && typeof current.value === "string") return current.value;
-  if (current.type === "TemplateLiteral" && current.expressions.length === 0) {
-    return current.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join("");
-  }
-  return null;
 }
 
 module.exports = { argumentAt, propertyName, memberPropertyName, logicalCall, literalString };

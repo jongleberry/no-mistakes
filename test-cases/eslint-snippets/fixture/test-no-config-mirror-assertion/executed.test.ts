@@ -354,3 +354,18 @@ it("does not treat redirected stdin as a filename after the delimiter", () => {
   spawnSync("node", ["--", "-"], { cwd: "scripts" });
   expect(readFileSync("scripts/-", "utf8")).toContain("value");
 });
+
+it("allows apostrophes in double-quoted script paths", () => {
+  execSync(`node "scripts/o'connor.js"`);
+  expect(readFileSync("scripts/o'connor.js", "utf8")).toContain("value");
+});
+
+it("allows a script run through a supported shell", () => {
+  execSync("node scripts/worker.js", { shell: "/bin/sh" });
+  expect(readFileSync("scripts/worker.js", "utf8")).toContain("value");
+});
+
+it("does not exempt a script passed to an unsupported shell", () => {
+  execSync("node scripts/worker.js", { shell: "/bin/echo" });
+  expect(readFileSync("scripts/worker.js", "utf8")).toContain("value");
+});

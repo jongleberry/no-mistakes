@@ -1,6 +1,5 @@
 "use strict";
 
-const { parse: parseShell } = require("shell-quote");
 const { isFunction, unwrapExpression } = require("./async-ast");
 const {
   memberPropertyName,
@@ -8,6 +7,11 @@ const {
   stableConstInitializer,
 } = require("./async-target-bindings");
 const { propertyName } = require("./logical-call");
+const {
+  scriptArgument,
+  SCRIPT_INTERPRETERS,
+  staticShellScript,
+} = require("./test-no-config-mirror-shell");
 const { hasDirectorySeparator } = require("./test-no-config-mirror-path-identity");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
@@ -19,30 +23,6 @@ const EXEC_ARGV_METHODS = new Set([
   "child_process.fork",
 ]);
 const EXEC_SHELL_METHODS = new Set(["child_process.exec", "child_process.execSync"]);
-
-const SCRIPT_INTERPRETERS = new Set(["node", "bash", "sh"]);
-
-function scriptArgument(interpreter, args, textOf) {
-  const first = textOf(args[0]);
-  const skipFlag = first === "--" || (interpreter !== "node" && first === "-n");
-  const argument = skipFlag ? args[1] : args[0];
-  const path = textOf(argument);
-  if (interpreter === "node" && path === "inspect") return null;
-  if (!path || path === "-" || path.startsWith("~")) return null;
-  return first === "--" || !path.startsWith("-") ? argument : null;
-}
-
-function staticShellScript(command) {
-  if (/[\\$`%!^'\r\n]/.test(command)) return null;
-  if (!/^[^"[\]{}]*(?:"[^"]*"[^"[\]{}]*)*$/.test(command)) return null;
-  const words = parseShell(command);
-  if (!words.every((word) => typeof word === "string")) return null;
-  const [executable, ...args] = words;
-  if (SCRIPT_INTERPRETERS.has(executable)) {
-    return scriptArgument(executable, args, (value) => value);
-  }
-  return executable?.includes("/") && !executable.startsWith("~") ? executable : null;
-}
 
 function hasOtherContainerUses(input, context, array = false) {
   const node = unwrapExpression(input);
@@ -192,8 +172,12 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
       if (script) visit(script, cwd);
     }
   } else if (EXEC_SHELL_METHODS.has(binding)) {
-    const cwd = executionCwd(executionOptions(node.arguments[1], context, true), context);
+    const options = executionOptions(node.arguments[1], context, true);
+    const cwd = executionCwd(options, context);
     if (cwd === null) return;
+    const shell = optionValue(options, "shell");
+    if (!isOmitted(shell, context) && !["/bin/sh", "/bin/bash"].includes(executionText(shell)))
+      return;
     const cmd = unwrapContainer(node.arguments[0], context);
     if (cmd?.type === "TemplateLiteral" && cmd.expressions.length) {
       const script = templateScriptArgument(cmd, executionText);

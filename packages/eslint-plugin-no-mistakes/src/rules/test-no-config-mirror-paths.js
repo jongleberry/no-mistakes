@@ -19,17 +19,10 @@ const {
   pathOperands,
   relativeFileUrl,
 } = require("./test-no-config-mirror-path-identity");
+const { isTempAnchor } = require("./test-no-config-mirror-temp-anchor");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const DEFAULT_FIXTURE_DIRS = ["fixtures", "__fixtures__", "test-cases"];
-const MKDTEMP_METHODS = new Set([
-  "fs.mkdtempSync",
-  "fs.mkdtempDisposableSync",
-  "fs.promises.mkdtemp",
-  "fs.promises.mkdtempDisposable",
-  "fs/promises.mkdtemp",
-  "fs/promises.mkdtempDisposable",
-]);
 const PATH_JOIN_METHODS = new Set(["join", "resolve", "normalize"]);
 
 function normalizeFixtureDirs(configured) {
@@ -48,17 +41,6 @@ function isImportMetaProp(node, prop) {
     node.object?.type === "MetaProperty" &&
     memberPropertyName(node) === prop
   );
-}
-
-function isTempAnchor(node, resolve) {
-  const expr = unwrapExpression(node);
-  if (expr?.type === "AwaitExpression") return isTempAnchor(expr.argument, resolve);
-  if (expr?.type === "MemberExpression" && memberPropertyName(expr) === "path") {
-    return isTempAnchor(expr.object, resolve);
-  }
-  if (expr?.type !== "CallExpression") return false;
-  const binding = resolve(expr.callee);
-  return binding === "os.tmpdir" || MKDTEMP_METHODS.has(binding);
 }
 
 function createPathResolver(context, resolve, fixtureDirs) {
@@ -118,8 +100,15 @@ function createPathResolver(context, resolve, fixtureDirs) {
     ) {
       return { kind: "anchor", anchor: "cwd" };
     }
-    if (binding === "url.fileURLToPath" && node.arguments.length === 1) {
-      const [argument] = node.arguments;
+    if (binding === "url.fileURLToPath") {
+      const [argument, options] = node.arguments;
+      const config = unwrapExpression(options);
+      if (
+        config &&
+        !(config.type === "ObjectExpression" && config.properties.length === 0) &&
+        !isUnshadowedGlobal(config, "undefined", context)
+      )
+        return null;
       const literal = resolveStringArg(argument, env, new Set(seen));
       if (literal === null) return resolvePath(argument, env, seen);
       const path = fileUrlPath(literal, cwd);

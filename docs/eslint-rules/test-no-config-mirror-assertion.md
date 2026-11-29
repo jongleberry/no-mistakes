@@ -135,7 +135,8 @@ parameter has the same name as another binding. A destructuring assignment
 can replace a previously read value. The rule preserves a self-default only
 when a null-prototype object literal proves the property is absent.
 
-A static shell command passed to `exec` or `execSync` can exempt its script.
+A static shell command passed to `exec` or `execSync` can exempt its script
+when it uses the default shell, `/bin/sh`, or `/bin/bash`.
 For example, `execSync('node "scripts/check service.js"')` exempts the quoted
 script path. For argument-vector calls, the rule recognizes an explicit
 executable path, the module passed to a `fork` with default or empty Node flags,

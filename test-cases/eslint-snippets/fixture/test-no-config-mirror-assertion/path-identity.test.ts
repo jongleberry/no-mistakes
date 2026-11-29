@@ -80,3 +80,13 @@ it("reports a different file read through a converted URL string", () => {
 it("ignores a fileURLToPath argument that is not a URL", () => {
   expect(() => readFileSync(fileURLToPath("relative-config.json"), "utf8")).toThrow();
 });
+
+it("recognizes file URL conversion with default options", () => {
+  const path = fileURLToPath(new URL("./data/config.json", import.meta.url), {});
+  expect(readFileSync(path, "utf8")).toBe("pinned");
+});
+
+it("skips URL conversion with platform-specific options", () => {
+  const path = fileURLToPath(new URL("./data/config.json", import.meta.url), { windows: true });
+  expect(readFileSync(path, "utf8")).toBe("pinned");
+});

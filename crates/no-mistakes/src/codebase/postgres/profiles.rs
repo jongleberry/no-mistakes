@@ -28,6 +28,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-object-naming",
     "postgres-column-naming",
     "postgres-finite-text-columns",
+    "postgres-sql-shape-policy",
     "postgres-array-columns",
     "postgres-key-column-types",
     "postgres-no-transformed-uuid-predicates",

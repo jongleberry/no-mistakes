@@ -87,5 +87,6 @@ pub(super) fn collect_exists_facts(
         count_existence_checks: Vec::new(),
         star_projections: Vec::new(),
         column_uses: Vec::new(),
+        catalog_predicates: Vec::new(),
     });
 }

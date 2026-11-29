@@ -26,6 +26,17 @@ pub struct SqlSelectFact {
     pub star_projections: Vec<SqlStarProjectionFact>,
     /// Bare column references in WHERE, JOIN ON, and ORDER BY.
     pub column_uses: Vec<SqlColumnUseFact>,
+    pub catalog_predicates: Vec<SqlCatalogPredicate>,
+}
+
+/// Single-relation WHERE disjunctions that require catalog evidence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlCatalogPredicate {
+    pub table: String,
+    pub line: usize,
+    pub column: usize,
+    pub vacuous_columns: Vec<String>,
+    pub equal_parameter_columns: Vec<String>,
 }
 
 /// Where a bare column reference was used.

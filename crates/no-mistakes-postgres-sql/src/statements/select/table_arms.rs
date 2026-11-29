@@ -107,6 +107,7 @@ fn set_arms(
                     .into_iter()
                     .collect(),
                 column_uses: Vec::new(),
+                catalog_predicates: Vec::new(),
             });
         }
         SetExpr::SetOperation { left, right, .. } => {

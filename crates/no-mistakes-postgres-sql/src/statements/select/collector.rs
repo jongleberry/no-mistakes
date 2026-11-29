@@ -172,6 +172,7 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
             count_existence_checks: shapes.count_existence_checks,
             star_projections,
             column_uses,
+            catalog_predicates: super::catalog_predicates::collect(select, ctes),
         });
     }
 }

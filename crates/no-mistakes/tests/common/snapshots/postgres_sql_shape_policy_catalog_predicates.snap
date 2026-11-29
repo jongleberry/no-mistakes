@@ -1,0 +1,35 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog_predicates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/001.sql",
+          "line": 4,
+          "message": "sql/001.sql:4: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: events.user_id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM public.events WHERE (user_id IS NULL OR item_id = $1) AND id = $2;",
+          "target": "vacuous-not-null-or"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 1,
+          "message": "sql/001.sql:1: The same parameter is compared to foreign keys for different tables. Keep the comparison whose referenced table matches the input.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM public.events AS e WHERE e.user_id = $1 OR $1 = e.item_id;",
+          "target": "disjoint-target-or"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

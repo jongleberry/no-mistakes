@@ -28,6 +28,7 @@ pub enum SqlFactSite {
     WriteColumn(usize, String),
     Insert(usize),
     Select(usize),
+    CatalogPredicate(usize, usize),
     Relation(usize, usize),
     Star(usize, usize),
     Column(usize, usize),

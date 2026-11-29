@@ -7,6 +7,7 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod audit;
+mod catalog_predicates;
 mod functions;
 mod iteration;
 mod query_expressions;
@@ -24,6 +25,7 @@ pub(crate) struct Options {
     pub(crate) include: Vec<String>,
     pub(crate) exclude: Vec<String>,
     pub(crate) sql_include: Vec<String>,
+    pub(crate) schema_catalog_path: String,
     #[serde(default)]
     pub(crate) sql_include_locked: bool,
     pub(crate) import_specifier: String,
@@ -42,6 +44,7 @@ pub(crate) struct CompiledOptions {
     include: GlobMatcher,
     exclude: GlobMatcher,
     schema: PostgresSchemaOptions,
+    schema_catalog_path: String,
     embedded: EmbeddedSqlOptions,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
@@ -100,9 +103,15 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     let shapes = banned_shapes(&opts.banned_shapes)?;
+    anyhow::ensure!(
+        !(shapes.disjoint_target_or || shapes.vacuous_not_null_or)
+            || !opts.schema_catalog_path.is_empty(),
+        "{RULE_ID}: catalog-backed shapes require schemaCatalogPath"
+    );
     Ok(CompiledOptions {
         include,
         exclude,
+        schema_catalog_path: opts.schema_catalog_path.clone(),
         schema: PostgresSchemaOptions {
             sql_include: crate::codebase::postgres::effective_sql_include(
                 &opts.sql_include,

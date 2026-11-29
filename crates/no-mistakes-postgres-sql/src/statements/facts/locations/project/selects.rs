@@ -123,6 +123,9 @@ pub(super) fn collect(
         {
             out.insert(Site::NotIn(i, j), line, column);
         }
+        for (j, predicate) in fact.catalog_predicates.iter().enumerate() {
+            out.insert(Site::CatalogPredicate(i, j), predicate.line, predicate.column);
+        }
         for (j, count) in fact.count_existence_checks.iter().enumerate() {
             out.insert(Site::Count(i, j), count.line, count.column);
         }

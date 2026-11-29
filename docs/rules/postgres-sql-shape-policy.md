@@ -307,3 +307,17 @@ low effort that falls back to the full `max` analysis can establish complete sco
 ## Invalid UTF-8
 
 Source text this rule reads, including standalone SQL, is decoded lossily, so a stray byte does not drop the file or replace it with an encoding failure. Other read errors contribute no source text. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
+
+### Catalog-backed predicates
+
+Set `schemaCatalogPath` to a complete generated PostgreSQL catalog when
+enabling either of these shapes in `bannedShapes`.
+
+- `disjoint-target-or` flags a single-relation `WHERE` disjunction when
+  every arm compares the same parameter with a distinct column and each
+  column has a validated single-column foreign key to a different table.
+  Keep the comparison that matches the input's referenced table.
+- `vacuous-not-null-or` advises removing an `IS NULL` arm from a
+  single-relation `WHERE` disjunction when the catalog proves the column
+  is a non-nullable scalar or array. Row-valued columns have different
+  null-test semantics.

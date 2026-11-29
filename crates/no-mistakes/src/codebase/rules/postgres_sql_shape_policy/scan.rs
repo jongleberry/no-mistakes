@@ -16,6 +16,7 @@ pub(super) fn scan(
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
+    let catalog_checks = super::catalog_predicates::Checks::new(opts, facts)?;
     let prepared = facts.prepared();
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
@@ -32,16 +33,7 @@ pub(super) fn scan(
             verdicts::record(root, opts, file, facts)?;
         }
         let rel = relative_slash_path(root, &file.path);
-        for call in &file.calls {
-            if opts.fail_unanalyzable && call.is_unanalyzable() {
-                findings.push(finding(
-                    &rel,
-                    call.line.max(1) as usize,
-                    "executed SQL is not statically recoverable for shape policy",
-                    opts.shapes.unanalyzable_target(),
-                ));
-            }
-        }
+        diagnostic::report_unrecoverable_calls(&rel, file, opts, &mut findings);
         for (index, fragment) in file.fragments.iter().enumerate() {
             if fragment.sql_text.is_none()
                 && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
@@ -174,8 +166,13 @@ pub(super) fn scan(
                     );
                 }
             }
+            let catalog = catalog_checks
+                .iter()
+                .flat_map(|checks| checks.check(&rel, source.as_deref(), file));
             for (site, finding) in
                 statement_shapes::located_findings(&rel, file, opts, |line| line.max(1))
+                    .into_iter()
+                    .chain(catalog)
             {
                 fragment_findings.push_complete(
                     &mut findings,

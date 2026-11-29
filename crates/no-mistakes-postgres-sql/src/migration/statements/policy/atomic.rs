@@ -1,11 +1,15 @@
-use super::{new_kind, word, SqlStatementKind};
+use super::{new_kind, statement_start, word, SqlStatementKind};
 use crate::fx::FxHashSet;
 use crate::parse::next_policy_chunk;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
-pub(super) fn record(tokens: &[TokenWithSpan], kinds: &mut Vec<SqlStatementKind>) {
+pub(super) fn record(
+    tokens: &[TokenWithSpan],
+    procedural: bool,
+    kinds: &mut Vec<SqlStatementKind>,
+) {
     if !tokens.iter().any(|token| word(token, "ATOMIC")) {
         return;
     }
@@ -19,7 +23,12 @@ pub(super) fn record(tokens: &[TokenWithSpan], kinds: &mut Vec<SqlStatementKind>
         if region.is_empty() {
             continue;
         }
-        let chunk = next_policy_chunk(tokens, &parser, region.start, region.end);
+        let start = if procedural && !inside {
+            region.start + procedural_head(&tokens[region.clone()]).unwrap_or_default()
+        } else {
+            region.start
+        };
+        let chunk = next_policy_chunk(tokens, &parser, start, region.end);
         if let Some((kind, line)) = inside.then(|| classify(&tokens[chunk.head])).flatten() {
             let kind = kind.to_string();
             if seen.insert((line, kind.clone())) {
@@ -51,6 +60,7 @@ fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
         "START",
         "COMMIT",
         "ROLLBACK",
+        "ABORT",
         "SAVEPOINT",
         "RELEASE",
     ]
@@ -66,4 +76,14 @@ fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
     }
     let (kind, _) = super::super::kind_and_parts(&statement, true)?;
     Some((kind, line))
+}
+
+fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
+    let code: Vec<_> = tokens
+        .iter()
+        .take_while(|token| token.token != Token::SemiColon)
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
+        .collect();
+    let start = *code.get(statement_start(&code, true)?)?;
+    tokens.iter().position(|token| std::ptr::eq(token, start))
 }

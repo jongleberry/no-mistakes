@@ -124,6 +124,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ROLLBACK"
         },
         {
+          "file": "migrations/004_procedural_atomic.sql",
+          "line": 5,
+          "message": "migrations/004_procedural_atomic.sql:5: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN leased boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/004_procedural_atomic.sql",
+          "line": 6,
+          "message": "migrations/004_procedural_atomic.sql:6: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ABORT;",
+          "target": "ROLLBACK"
+        },
+        {
           "file": "src/runner.ts",
           "line": 10,
           "message": "src/runner.ts:10: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",

@@ -1,7 +1,6 @@
 use super::{
     super::lex::{identifier, Word},
     assign::{has_expansion, single_word},
-    case_unset::extract_single_var,
     frames::Frame,
 };
 use crate::fx::{FxHashMap, FxHashSet};
@@ -141,11 +140,10 @@ pub(super) fn leaves(
     let name = match words {
         [name] => name.raw,
         [name, arg]
-            if matches!(arg.raw, "$?" | "${?}")
+            if matches!(strip_static_quotes(arg.raw), "$?" | "${?}")
                 || (!arg.dynamic
                     && (!has_expansion(arg.raw)
-                        || (arg.raw.starts_with('"')
-                            && extract_single_var(arg.raw).is_some()))) =>
+                        && single_word(arg.raw).as_deref() != Some("--help"))) =>
         {
             name.raw
         }

@@ -20,6 +20,7 @@ pub(super) struct PendingCall {
     pub conditional: bool,
     pub call_index: usize,
     pub end_index: usize,
+    pub nounset_effect: Option<bool>,
     pub shadowed_locals: FxHashSet<String>,
 }
 

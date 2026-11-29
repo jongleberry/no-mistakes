@@ -736,12 +736,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "call_time_nounset": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "deferred-advisory.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "converging-calls.sh",
+          "line": 5,
+          "message": "Array `reached` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${reached[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "leaf() { printf '%s\\n' \"${reached[@]}\"; }",
+          "target": "reached"
+        },
+        {
+          "file": "definition-redirection.sh",
+          "line": 5,
+          "message": "Array `called_input` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${called_input[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "read_called() { :; } <<< \"${called_input[@]}\"",
+          "target": "called_input"
+        },
         {
           "file": "expansions.sh",
           "line": 8,
@@ -757,6 +782,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "use_after_helper() { printf '%s\\n' \"${through_helper[@]}\"; }",
           "target": "through_helper"
+        },
+        {
+          "file": "forward-calls.sh",
+          "line": 6,
+          "message": "Array `enabled` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${enabled[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "target_enabled() { local -a enabled=(); printf '%s\\n' \"${enabled[@]}\"; }",
+          "target": "enabled"
         },
         {
           "file": "transitive.sh",
@@ -888,6 +921,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "dynamic-operator.sh",
+          "line": 10,
+          "message": "Cannot prove bash array safety: array `negated` safety could not be proved under guarding condition; guard with ${negated[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [ ! \"$op\" marker ]; then : \"${negated[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamic-operator.sh",
           "line": 7,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
@@ -909,6 +950,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if [[ \"${modes[idx]}\" == yes ]]; then : \"${items[@]}\"; fi",
           "target": "unanalyzable"
+        },
+        {
+          "file": "return-help.sh",
+          "line": 6,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "return-paths.sh",
+          "line": 14,
+          "message": "Array `never` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${never[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${never[@]}\"",
+          "target": "never"
         },
         {
           "file": "return-paths.sh",

@@ -44,6 +44,7 @@ impl Flow<'_> {
             conditional: conditional || is_cb,
             call_index: index,
             end_index: index,
+            nounset_effect: self.state.nounset_effect,
             shadowed_locals: self.state.may_locals.clone(),
         });
     }

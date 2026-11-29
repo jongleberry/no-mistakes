@@ -91,16 +91,20 @@ impl<'a> Flow<'a> {
                 self.reset_list();
             }
             Boundary::Close { completes_list } => {
-                if let Some(Frame::Group(mut group)) = self.frames.pop() {
-                    if !empty {
+                if !empty {
+                    if let Some(Frame::Group(group)) = self.frames.last() {
                         if group.enters_function {
                             let mut redir = group.before.clone();
+                            redir.nounset_effect = None;
                             redir.clear_current_locals();
                             redir.forget_nonempty_for_function(group.open_index, write_sets);
                             analyze(&mut redir, &mut self.frames);
-                        } else {
-                            analyze(&mut group.before, &mut self.frames);
                         }
+                    }
+                }
+                if let Some(Frame::Group(mut group)) = self.frames.pop() {
+                    if !empty && !group.enters_function {
+                        analyze(&mut group.before, &mut self.frames);
                     }
                     if let Some(saved) = group.saved_fns.take() {
                         self.restore_fns(saved);

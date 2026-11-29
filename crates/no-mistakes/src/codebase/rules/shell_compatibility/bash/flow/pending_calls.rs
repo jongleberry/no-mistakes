@@ -51,7 +51,9 @@ impl<'a> Flow<'a> {
             return;
         }
         let own_nonempty = self.fn_nonempty.get(called).cloned();
-        let own_enabled = self.fn_nounset.get(called) == Some(&true);
+        let entry_active = self.state.active;
+        let entry_effect = self.state.nounset_effect;
+        let own_effect = self.fn_nounset.get(called).copied();
         let own_idx = self.active_functions.get(called).copied();
         self.record_call_time_expansions(called);
         for name in own_nonempty.iter().flatten() {
@@ -67,9 +69,6 @@ impl<'a> Flow<'a> {
         if self.fn_loop_jumps.contains(called) {
             self.record_loop_jump(None, true);
             self.record_loop_jump(None, false);
-        }
-        if let Some(&active) = self.fn_nounset.get(called) {
-            self.state.set_nounset(active);
         }
         if self.fn_dynamic_unsets.contains(called) {
             self.unset_dynamic_functions();
@@ -90,14 +89,14 @@ impl<'a> Flow<'a> {
             self.apply_pending_call(
                 &call,
                 conditional,
-                (own_idx, own_nonempty.as_ref()),
+                (own_idx, own_nonempty.as_ref(), entry_active, entry_effect),
                 write_sets,
                 blocked_nonempty,
                 (visited, budget),
             );
         }
-        if own_enabled {
-            self.state.set_nounset(true);
+        if let Some(active) = own_effect {
+            self.state.set_nounset(active);
         }
         visited.remove(called);
     }
@@ -106,7 +105,12 @@ impl<'a> Flow<'a> {
         &mut self,
         call: &PendingCall,
         conditional: bool,
-        (own_idx, own_nonempty): (Option<usize>, Option<&FxHashSet<String>>),
+        (own_idx, own_nonempty, entry_active, entry_effect): (
+            Option<usize>,
+            Option<&FxHashSet<String>>,
+            bool,
+            Option<bool>,
+        ),
         write_sets: &WriteSets,
         blocked_nonempty: &FxHashSet<String>,
         (visited, budget): (&mut FxHashSet<String>, &mut usize),
@@ -136,6 +140,8 @@ impl<'a> Flow<'a> {
         if write_sets.has_dynamic_unset(callee_idx) {
             self.state.record_dynamic_unset();
         }
+        self.state.active = call.nounset_effect.unwrap_or(entry_active);
+        self.state.nounset_effect = call.nounset_effect.or(entry_effect);
         self.apply_function_call_inner(
             &call.callee,
             eff_cond,

@@ -1,6 +1,36 @@
 use super::Document;
 
 #[test]
+fn plain_radix_scalars_respect_sign_and_range() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/scalar-radix.yml"
+    ));
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+
+    for (field, expected) in [
+        ("binary", "0b10"),
+        ("signed_binary", "-0b10"),
+        ("signed_hex", "+0x1a"),
+        ("signed_oct", "-0o7"),
+        ("negative_limit", "-0x80000000000000000000000000000000"),
+    ] {
+        let value = doc.field(root, field).expect(field);
+        assert_eq!(doc.scalar(value), None, "{field}");
+        assert_eq!(doc.scalar_or_primitive(value), Some(expected), "{field}");
+    }
+    for (field, expected) in [
+        ("negative_overflow", "-0x80000000000000000000000000000001"),
+        ("quoted", "+0x1a"),
+        ("misplaced_sign", "0b+10"),
+    ] {
+        let value = doc.field(root, field).expect(field);
+        assert_eq!(doc.scalar(value), Some(expected), "{field}");
+    }
+}
+
+#[test]
 fn plain_scalars_outside_the_numeric_range_remain_strings() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

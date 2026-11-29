@@ -1,6 +1,7 @@
 use granit_parser::ScalarStyle;
 use std::collections::BTreeMap;
 
+mod number;
 mod parse;
 
 pub(crate) enum Kind {

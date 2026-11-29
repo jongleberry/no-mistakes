@@ -1,3 +1,4 @@
+use super::number::is_yaml_number;
 use super::{Document, Kind, Node};
 use granit_parser::{Event, Parser, ScalarStyle, StructureStyle, Tag};
 
@@ -156,42 +157,4 @@ fn classify_plain_scalar(text: &str) -> (Kind, Option<String>) {
         _ if is_yaml_number(text) => (Kind::Other, Some(text.to_owned())),
         _ => (Kind::String(text.to_owned()), None),
     }
-}
-
-fn is_yaml_number(text: &str) -> bool {
-    if matches!(
-        text,
-        ".inf"
-            | ".Inf"
-            | ".INF"
-            | "+.inf"
-            | "+.Inf"
-            | "+.INF"
-            | "-.inf"
-            | "-.Inf"
-            | "-.INF"
-            | ".nan"
-            | ".NaN"
-            | ".NAN"
-    ) {
-        return true;
-    }
-    if let Some(rest) = text.strip_prefix("0x") {
-        return !rest.starts_with('+') && u128::from_str_radix(rest, 16).is_ok();
-    }
-    if let Some(rest) = text.strip_prefix("0o") {
-        return !rest.starts_with('+') && u128::from_str_radix(rest, 8).is_ok();
-    }
-    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
-    if unsigned.len() > 1
-        && unsigned.starts_with('0')
-        && unsigned.bytes().all(|byte| byte.is_ascii_digit())
-    {
-        return false;
-    }
-    let has_digit = unsigned.bytes().any(|byte| byte.is_ascii_digit());
-    let valid_chars = unsigned
-        .bytes()
-        .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'));
-    has_digit && valid_chars && text.parse::<f64>().is_ok_and(f64::is_finite)
 }

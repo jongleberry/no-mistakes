@@ -68,7 +68,24 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
     }
 
     fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
-        self.scope_stack.push(impl_type_name(&item.self_ty));
+        let ty = impl_type_name(&item.self_ty);
+        let scope = if let Some((_, path, _)) = &item.trait_ {
+            let trait_name = path
+                .segments
+                .iter()
+                .map(|segment| segment.ident.to_string())
+                .collect::<Vec<_>>()
+                .join("::");
+            let prefix = if path.leading_colon.is_some() {
+                "::"
+            } else {
+                ""
+            };
+            format!("<{ty} as {prefix}{trait_name}>")
+        } else {
+            ty
+        };
+        self.scope_stack.push(scope);
         self.with_isolated_frame(|this| visit::visit_item_impl(this, item));
         self.scope_stack.pop();
     }

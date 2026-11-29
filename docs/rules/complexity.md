@@ -80,7 +80,10 @@ The configuration loader rejects unknown option names before scanning any files.
   such as `arrow#1`, `anon#1`, `class#1`, or `closure#1` for anonymous
   callables). Same-named callables use a fingerprint of their source text
   after the qualified name, so inserting another same-named callable preserves
-  existing keys. Editing a fingerprinted callable can change its key. Use the
+  existing keys. Byte-identical callables with the same qualified name share
+  a baseline key. Rust trait implementations include the trait in the
+  qualified name, such as `<Value as Display>::fmt`. Editing a fingerprinted
+  callable can change its key. Use the
   reported symbol when updating older ordinal entries. Exceeding `max` fails. For files analyzed
   in the current run, once a recorded function drops to or below its folder
   threshold or is removed from that file, the rule flags the stale baseline entry

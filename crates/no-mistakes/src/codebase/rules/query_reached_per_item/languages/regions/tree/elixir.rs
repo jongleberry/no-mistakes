@@ -88,17 +88,19 @@ impl Walker<'_> {
                 if let Some(callee) = &callee {
                     self.record(node, callee, context);
                 }
-                let callback = callee
-                    .as_deref()
-                    .filter(|callee| super::super::iterators::elixir(callee))
-                    .and_then(|_| {
-                        arguments
-                            .into_iter()
-                            .flat_map(children)
-                            .filter(|argument| !argument.is_extra())
-                            .last()
-                    });
-                for argument in arguments.into_iter().flat_map(children) {
+                let explicit_arguments = || {
+                    arguments
+                        .into_iter()
+                        .flat_map(children)
+                        .filter(|argument| !argument.is_extra())
+                };
+                let piped = usize::from(is_pipe_target(node));
+                let callback = callee.as_deref().and_then(|callee| {
+                    let arity = explicit_arguments().count() + piped;
+                    let slot = super::super::iterators::elixir_callback(callee, arity)?;
+                    explicit_arguments().nth(slot.checked_sub(piped)?)
+                });
+                for argument in explicit_arguments() {
                     if callback.is_none()
                         && (argument.kind() == "anonymous_function"
                             || capture_operand(argument).is_some())
@@ -141,6 +143,16 @@ impl Walker<'_> {
         }
         true
     }
+}
+
+fn is_pipe_target(node: Node<'_>) -> bool {
+    node.parent().is_some_and(|parent| {
+        parent.kind() == "binary_operator"
+            && parent.child_by_field_name("right") == Some(node)
+            && parent
+                .child_by_field_name("operator")
+                .is_some_and(|operator| operator.kind() == "|>")
+    })
 }
 
 fn capture_operand(node: Node<'_>) -> Option<Node<'_>> {

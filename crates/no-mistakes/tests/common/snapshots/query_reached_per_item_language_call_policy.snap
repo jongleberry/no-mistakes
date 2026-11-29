@@ -47,6 +47,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             {
               "callee": "<callback>",
               "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "elixir/enum_predicate_arity.ex",
+              "kind": "unresolved-dispatch",
+              "line": 15,
+              "sourceLine": "items |> Enum.any?(handler)"
+            }
+          ],
+          "file": "elixir/enum_predicate_arity.ex",
+          "import": "<callback>",
+          "line": 15,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items |> Enum.any?(handler)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
               "file": "elixir/opaque_callbacks.ex",
               "kind": "unresolved-dispatch",
               "line": 3,
@@ -419,6 +437,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for `<macro>.vec` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "let _ = vec![example::store::read_row(&item)];"
+        },
+        {
+          "causes": [
+            {
+              "callee": "Enum.all?",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "elixir/enum_predicate_arity.ex",
+              "kind": "unresolved-dispatch",
+              "line": 10,
+              "sourceLine": "group |> Enum.all?()"
+            }
+          ],
+          "file": "elixir/enum_predicate_arity.ex",
+          "import": "Enum.all?",
+          "line": 10,
+          "message": "per-item call is unanalyzable: for `Enum.all?` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "group |> Enum.all?()"
+        },
+        {
+          "causes": [
+            {
+              "callee": "Enum.any?",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "elixir/enum_predicate_arity.ex",
+              "kind": "unresolved-dispatch",
+              "line": 9,
+              "sourceLine": "Enum.any?(group)"
+            }
+          ],
+          "file": "elixir/enum_predicate_arity.ex",
+          "import": "Enum.any?",
+          "line": 9,
+          "message": "per-item call is unanalyzable: for `Enum.any?` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.any?(group)"
         },
         {
           "causes": [
@@ -910,6 +964,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
           "rule": "query-reached-per-item",
           "sourceLine": "example.store.read_row(item)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "elixir/enum_predicate_arity.ex",
+          "import": "example.store.read_row",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.any?(items, fn item -> example.store.read_row(item) end)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "elixir/enum_predicate_arity.ex",
+          "import": "example.store.read_row",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items |> Enum.all?(&example.store.read_row/1)",
           "target": "store: load → read_row"
         },
         {

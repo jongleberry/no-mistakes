@@ -9,26 +9,16 @@ pub(super) fn rust_callback(method: &str) -> Option<usize> {
     }
 }
 
-pub(super) fn elixir(callee: &str) -> bool {
+pub(super) fn elixir_callback(callee: &str, arity: usize) -> Option<usize> {
     let Some(("Enum", method)) = split_separator(callee) else {
-        return false;
+        return None;
     };
-    matches!(
-        method,
-        "each"
-            | "map"
-            | "flat_map"
-            | "filter"
-            | "reject"
-            | "reduce"
-            | "reduce_while"
-            | "map_reduce"
-            | "flat_map_reduce"
-            | "find"
-            | "find_value"
-            | "any?"
-            | "all?"
-    )
+    match (method, arity) {
+        ("each" | "map" | "flat_map" | "filter" | "reject" | "any?" | "all?", 2) => Some(1),
+        ("reduce" | "find" | "find_value", 2 | 3) => Some(arity - 1),
+        ("reduce_while" | "map_reduce" | "flat_map_reduce", 3) => Some(2),
+        _ => None,
+    }
 }
 
 pub(super) fn tree(extension: &str, callee: &str) -> bool {

@@ -66,6 +66,7 @@ fn query_reached_per_item_language_call_policy() {
         ("go/callbacks.go", &[5][..]),
         ("ruby/callbacks.rb", &[2]),
         ("elixir/enum_callbacks.ex", &[3, 4, 5, 6, 7, 9]),
+        ("elixir/enum_predicate_arity.ex", &[13, 14]),
         ("php/callbacks.php", &[3]),
         ("java/Callbacks.java", &[3]),
         ("kotlin/Callbacks.kt", &[2]),
@@ -152,6 +153,7 @@ fn query_reached_per_item_language_call_policy() {
     for (file, expected) in [
         ("python/callbacks.py", &[5, 7, 8][..]),
         ("elixir/enum_callbacks.ex", &[12]),
+        ("elixir/enum_predicate_arity.ex", &[9, 10, 15]),
         ("python/helper_bindings.py", &[7, 19, 20, 31]),
         ("ruby/unknown_iterator.rb", &[2, 3]),
         ("rust/unknown_iterator.rs", &[4, 5]),

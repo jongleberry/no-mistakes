@@ -322,6 +322,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/local-helpers.ts",
+          "import": "queueBatch",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueBatch([label])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueChoice",
+          "line": 20,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueChoice(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
           "import": "queueReceipt",
           "line": 19,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
@@ -686,6 +704,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "const tx = await beginTransaction();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueBatch",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueBatch([label])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueChoice",
+          "line": 20,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueChoice(label)",
           "target": "unanalyzable"
         },
         {

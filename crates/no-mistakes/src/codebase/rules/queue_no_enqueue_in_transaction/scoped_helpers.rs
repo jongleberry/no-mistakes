@@ -1,6 +1,8 @@
-use super::{exact_target, reexports, site_key, FileEnv, ResolvedApi};
-use crate::codebase::dependencies::extract::{CallableId, ValueCall};
-use crate::codebase::dependencies::graph::{NodeId, ResolvedCallSite, ResolvedCallTarget};
+use super::{builtins, classify_builtin_site, reexports, site_key, FileEnv, ResolvedApi};
+use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
+use crate::codebase::dependencies::graph::{
+    KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
+};
 use crate::fx::{FxHashMap, FxHashSet};
 
 pub(super) fn local_target(env: &FileEnv<'_>, site: &ResolvedCallSite) -> Option<CallableId> {
@@ -9,7 +11,11 @@ pub(super) fn local_target(env: &FileEnv<'_>, site: &ResolvedCallSite) -> Option
     {
         return None;
     }
-    match &site.target_node {
+    local_node(env, site.target_node.as_ref())
+}
+
+fn local_node(env: &FileEnv<'_>, node: Option<&NodeId>) -> Option<CallableId> {
+    match node {
         Some(NodeId::Symbol {
             file, callable_id, ..
         }) if file.as_ref() == env.file => *callable_id,
@@ -26,29 +32,84 @@ pub(super) fn reaches_publisher(
     let mut pending = vec![root];
     let mut visited = FxHashSet::default();
     while let Some(owner) = pending.pop() {
-        if !visited.insert(owner) {
+        if !visited.insert(owner)
+            || env
+                .file_facts
+                .value_flow
+                .generator_callables
+                .contains(&owner)
+        {
             continue;
         }
         for site in sites_by_caller.get(&owner).into_iter().flatten() {
-            if calls_by_key.get(&site_key(site)).is_some_and(|calls| {
+            let call = calls_by_key.get(&site_key(site)).and_then(|calls| {
                 calls
                     .iter()
-                    .any(|call| call.context == Some(owner) && call.bound)
-            }) {
+                    .copied()
+                    .find(|call| call.context == Some(owner))
+            });
+            if call.is_some_and(|call| call.bound) {
                 continue;
             }
-            if exact_target(site).is_some_and(|(module, export)| {
-                matches!(
-                    reexports::follow_export(env.ctx, env.file, module, export, &|m, e| {
-                        env.ctx.targets.publishers.contains(&(m, e))
-                    }),
-                    ResolvedApi::Target(..)
-                )
-            }) {
+            if inspect_site(env, site, call, owner, &mut pending) {
                 return true;
             }
-            pending.extend(local_target(env, site));
         }
     }
     false
+}
+
+fn inspect_site(
+    env: &FileEnv<'_>,
+    site: &ResolvedCallSite,
+    call: Option<&ValueCall>,
+    owner: CallableId,
+    pending: &mut Vec<CallableId>,
+) -> bool {
+    for candidate in site.targets() {
+        if let KnownCallTargetRef::ModuleExport {
+            specifier,
+            export_path,
+            ..
+        } = candidate.target
+        {
+            if matches!(
+                reexports::follow_export(env.ctx, env.file, specifier, export_path, &|m, e| {
+                    env.ctx.targets.publishers.contains(&(m, e))
+                }),
+                ResolvedApi::Target(..)
+            ) {
+                return true;
+            }
+        }
+        pending.extend(local_node(env, candidate.node));
+    }
+    if let Some(call) = call {
+        let builtin = match &site.target {
+            ResolvedCallTarget::Global { name } => builtins::global_target_callbacks(name),
+            ResolvedCallTarget::Unknown => classify_builtin_site(env, site, call, owner, 0),
+            _ => None,
+        };
+        if let Some(builtin) = builtin {
+            for &slot in builtin.callbacks {
+                if call.spread_at.is_some_and(|spread| spread <= slot) {
+                    break;
+                }
+                match call.arguments.get(slot) {
+                    Some(ValueExpression::Callable(callback)) => pending.push(*callback),
+                    Some(ValueExpression::Named {
+                        name,
+                        scope: Some(scope),
+                        ..
+                    }) => {
+                        pending.extend(env.local_callable(*scope, name));
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    site.alternatives
+        .iter()
+        .any(|alt| inspect_site(env, alt, call, owner, pending))
 }

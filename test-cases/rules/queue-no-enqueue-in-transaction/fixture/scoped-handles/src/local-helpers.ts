@@ -17,6 +17,16 @@ export async function saveReceipt(id: string) {
   const tx = await beginTransaction()
   const label = receiptLabel(id)
   await queueReceipt(label)
+  await queueChoice(label)
+  queueBatch([label])
   await tx.commit()
   await queueReceipt(label)
+}
+
+async function queueChoice(id: string, custom?: typeof enqueue) {
+  await (custom ?? enqueue)({ id })
+}
+
+function queueBatch(ids: string[]) {
+  ids.forEach(id => { void enqueue({ id }) })
 }

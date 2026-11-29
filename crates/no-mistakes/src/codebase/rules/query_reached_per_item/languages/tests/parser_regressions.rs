@@ -97,19 +97,46 @@ fn python_ast_parser_handles_fstrings_comprehensions_annotations_and_unparseable
     assert_eq!(decorated.len(), 1, "{decorated:#?}");
 
     let lambda_boundary = project_ext(
-        "def load(items):\n    for item in items:\n        cb = lambda x=1: example.store.read_row(x)\n",
+        "def fetch(item):\n    return lambda: example.store.read_row(item)\ndef load(items):\n    for item in items:\n        fetch(item)\n        cb = lambda x=1: example.store.read_row(x)\n",
         "py",
     );
     assert!(lambda_boundary.is_empty(), "{lambda_boundary:#?}");
 
+    let module_and_nested = project_ext(
+        "def fetch(item):\n    example.store.read_row(item)\nfor item in items:\n    example.store.read_row(item)\ndef outer(fetch):\n    def inner(items):\n        for item in items:\n            fetch(item)\n",
+        "py",
+    );
+    assert!(
+        module_and_nested
+            .iter()
+            .any(|finding| finding.message.contains("<module> → read_row")),
+        "{module_and_nested:#?}"
+    );
+    assert!(
+        module_and_nested.iter().any(|finding| {
+            finding
+                .causes
+                .first()
+                .is_some_and(|c| c.kind == "unresolved-dispatch")
+                && finding.message.contains("`fetch`")
+        }),
+        "{module_and_nested:#?}"
+    );
+
     let dynamic_attr = project_ext(
-        "def load(items):\n    for item in items:\n        get_client().read_row(item)\n        get_fn()(item)\n",
+        "def load(items):\n    for item in items:\n        get_client().read_row(item)\n        handlers[0](item)\n",
         "py",
     );
     assert!(
         dynamic_attr
             .iter()
             .any(|finding| finding.import.as_deref() == Some("<expr>.read_row")),
+        "{dynamic_attr:#?}"
+    );
+    assert!(
+        dynamic_attr
+            .iter()
+            .any(|finding| finding.import.as_deref() == Some("<expr>")),
         "{dynamic_attr:#?}"
     );
 
@@ -121,7 +148,7 @@ fn python_ast_parser_handles_fstrings_comprehensions_annotations_and_unparseable
 #[test]
 fn rust_syn_parser_handles_visibility_raw_idents_loops_methods_and_unparseable_files() {
     let rust = project_ext(
-        "pub(crate) fn fetch(r#type: &str) {\n    example::store::read_row(r#type);\n}\nstruct Worker;\nimpl Worker {\n    pub(crate) fn run(&self, items: &[&str]) {\n        for item in items {\n            fetch(item);\n        }\n        items.iter().for_each(|item| {\n            example::store::read_row(item);\n        });\n        loop {\n            get_client().read_row(1);\n            break;\n        }\n        for item in items {\n            let _deferred = || example::store::read_row(item);\n        }\n    }\n}\n",
+        "pub(crate) fn fetch(r#type: &str) {\n    example::store::read_row(r#type);\n}\nfn deferred_helper(item: &str) {\n    let _cb = || example::store::read_row(item);\n}\nstruct Worker;\nimpl Worker {\n    pub(crate) fn run(&self, items: &[&str]) {\n        for item in items {\n            fetch(item);\n            deferred_helper(item);\n        }\n        items.iter().for_each(|item| {\n            example::store::read_row(item);\n        });\n        loop {\n            get_client().read_row(1);\n            handlers[0](1);\n            tuple.0.read_row(1);\n            break;\n        }\n        for item in items {\n            let _deferred = || example::store::read_row(item);\n            items.iter().for_each(fetch);\n        }\n    }\n}\n",
         "rs",
     );
     assert!(
@@ -139,6 +166,11 @@ fn rust_syn_parser_handles_visibility_raw_idents_loops_methods_and_unparseable_f
             .any(|finding| finding.import.as_deref() == Some("<expr>.read_row")),
         "{rust:#?}"
     );
+    assert!(
+        rust.iter()
+            .any(|finding| finding.import.as_deref() == Some("<expr>")),
+        "{rust:#?}"
+    );
     assert_eq!(
         rust.iter()
             .filter(|finding| finding.causes.is_empty())
@@ -148,7 +180,7 @@ fn rust_syn_parser_handles_visibility_raw_idents_loops_methods_and_unparseable_f
     );
 
     let pat_shadow = project_ext(
-        "fn fetch(item: &str) {\n    example::store::read_row(item);\n}\ntrait Runner {\n    fn run_trait(&self, items: &[&str]) {\n        for item in items {\n            (get_fn())(item);\n            fetch(item);\n        }\n    }\n}\nfn load((items, fetch): (&[&str], fn(&str))) {\n    for item in items {\n        fetch(item);\n    }\n}\n",
+        "fn fetch(item: &str) {\n    example::store::read_row(item);\n}\ntrait Runner {\n    fn decl(&self);\n    fn run_trait(&self, items: &[&str]) {\n        for item in items {\n            (get_fn())(item);\n            fetch(item);\n        }\n    }\n}\nfn outer(fetch: fn(&str)) {\n    fn inner(items: &[&str]) {\n        for item in items {\n            fetch(item);\n        }\n    }\n}\nfn load((items, fetch): (&[&str], fn(&str))) {\n    for item in items {\n        fetch(item);\n    }\n}\n",
         "rs",
     );
     assert!(
@@ -158,16 +190,55 @@ fn rust_syn_parser_handles_visibility_raw_idents_loops_methods_and_unparseable_f
         "{pat_shadow:#?}"
     );
     assert!(
-        pat_shadow.iter().any(|finding| {
-            finding.causes.first().is_some_and(|c| c.kind == "unresolved-dispatch")
-                && finding.message.contains("`fetch`")
-        }),
+        pat_shadow
+            .iter()
+            .any(|finding| finding.import.as_deref() == Some("<expr>")),
+        "{pat_shadow:#?}"
+    );
+    assert_eq!(
+        pat_shadow
+            .iter()
+            .filter(|finding| {
+                finding
+                    .causes
+                    .first()
+                    .is_some_and(|c| c.kind == "unresolved-dispatch")
+                    && finding.message.contains("`fetch`")
+            })
+            .count(),
+        2,
         "{pat_shadow:#?}"
     );
 
     let unparseable = project_ext("fn broken( { let eof = '", "rs");
     assert_eq!(unparseable.len(), 1, "{unparseable:#?}");
     assert_eq!(unparseable[0].causes[0].kind, "unresolved-dispatch");
+}
+
+#[test]
+fn scanner_edge_cases_cover_multiline_brace_headers_nested_shadows_and_ruby_if_assignment() {
+    let java = project_ext(
+        "class Worker {\n    void decl(\n        Row item\n    );\n    void fetch(\n        Row item\n    ) { example.store.read_row(item); }\n    void load(\n        Row[] items\n    )\n    {\n        for (Row item : items) {\n            fetch(item);\n        }\n    }\n}\n",
+        "java",
+    );
+    assert_eq!(java.len(), 1, "{java:#?}");
+    assert!(java[0].message.contains("load → fetch → read_row"));
+
+    let go = project_ext(
+        "// line comment\n/* block comment */\nfunc fetch(item string) {\n    _ = \"escaped \\\"quote\\\"\"\n    _ = `raw\nfor x`\n    example.store.read_row(item)\n}\nfunc outer(fetch func(string)) {\n    func inner(items []string) {\n        for _, item := range items {\n            fetch(item)\n        }\n    }\n}\n",
+        "go",
+    );
+    assert_eq!(go.len(), 1, "{go:#?}");
+    assert_eq!(go[0].causes[0].kind, "unresolved-dispatch");
+
+    let ruby = project_ext(
+        "def load(items, expected)\n  items.each do |item|\n    value = if item == expected\n      1\n    else\n      2\n    end\n    example.store.read_row(item)\n  end\nend\n",
+        "rb",
+    );
+    assert_eq!(ruby.len(), 1, "{ruby:#?}");
+    assert!(ruby[0].message.contains("load → read_row"));
+
+    assert!(project_ext("for x in items {}", "txt").is_empty());
 }
 
 #[test]

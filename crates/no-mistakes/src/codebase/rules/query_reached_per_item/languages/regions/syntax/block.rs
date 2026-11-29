@@ -58,8 +58,12 @@ fn conditional_openers(line: &str) -> usize {
     if head(line) {
         1
     } else {
-        line.rfind('=')
-            .is_some_and(|eq| !line[..eq].ends_with(['=', '!', '<', '>']) && head(&line[eq + 1..]))
+        line.match_indices('=')
+            .any(|(eq, _)| {
+                !line[..eq].ends_with(['=', '!', '<', '>'])
+                    && !line[eq + 1..].starts_with('=')
+                    && head(&line[eq + 1..])
+            })
             .into()
     }
 }

@@ -144,6 +144,7 @@ impl<'a> Visitor<'a> for PythonVisitor {
                     self.record_call(&format!("<expr>.{}", attr.attr), line);
                 } else {
                     self.visit_expr(&call.func);
+                    self.record_call("<expr>", line);
                 }
                 self.visit_arguments(&call.arguments);
             }
@@ -151,9 +152,11 @@ impl<'a> Visitor<'a> for PythonVisitor {
                 if let Some(params) = &lambda.parameters {
                     self.visit_param_defaults(params);
                 }
-                let saved = std::mem::take(&mut self.loop_stack);
+                let saved_loops = std::mem::take(&mut self.loop_stack);
+                let saved_fns = std::mem::take(&mut self.fn_stack);
                 self.visit_expr(&lambda.body);
-                self.loop_stack = saved;
+                self.fn_stack = saved_fns;
+                self.loop_stack = saved_loops;
             }
             Expr::ListComp(c) => self.visit_comp(&c.generators, |v| v.visit_expr(&c.elt)),
             Expr::SetComp(c) => self.visit_comp(&c.generators, |v| v.visit_expr(&c.elt)),

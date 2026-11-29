@@ -112,16 +112,20 @@ impl<'ast> Visit<'ast> for RustVisitor {
     }
 
     fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
-        let saved = std::mem::take(&mut self.loop_stack);
+        let saved_loops = std::mem::take(&mut self.loop_stack);
+        let saved_fns = std::mem::take(&mut self.fn_stack);
         self.visit_expr(&node.body);
-        self.loop_stack = saved;
+        self.fn_stack = saved_fns;
+        self.loop_stack = saved_loops;
     }
 
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        let line = node.func.span().start().line as u32;
         if let Some(callee) = expr_callee(&node.func) {
-            self.record_call(&callee, node.func.span().start().line as u32);
+            self.record_call(&callee, line);
         } else {
             self.visit_expr(&node.func);
+            self.record_call("<expr>", line);
         }
         for arg in &node.args {
             self.visit_expr(arg);

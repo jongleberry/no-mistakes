@@ -415,10 +415,13 @@ source extensions, after the rule's include and exclude filters.
 
 Python (`ruff_python_parser`) and Rust (`syn`) parse with AST libraries. The
 remaining nine languages currently use a temporary line-oriented source scan
-until a follow-up PR migrates them to tree-sitter. All eleven languages match
-`effects.<family>.targets` only; `returnedExecutors`, `typedExecutors`,
-`returnedMembers`, transaction markers, and batch exemptions stay on the
-TypeScript path.
+until a follow-up PR migrates them to tree-sitter; on that temporary scanner,
+paren-free Ruby and Elixir bare helper calls inside a loop (such as `fetch item`)
+are not extracted and currently pass silently (tracked in `#4865` and locked in
+`test-cases/rules/query-reached-per-item/language-call-policy-paren-free-gap/`).
+All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
+`typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
+stay on the TypeScript path.
 
 - **Proven**: an explicit qualified call whose normalized path (converting `::`,
   `\`, and `/` to `.`) matches a configured target `module` followed by `.` and

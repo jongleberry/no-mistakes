@@ -55,10 +55,20 @@ impl<'a> Resolver<'a, '_> {
                 _ => {}
             }
         }
-        let [target] = self.crate_names.get(head.as_str())?.as_slice() else {
-            return None;
+        let targets = self.crate_names.get(head.as_str())?;
+        let target = match targets.as_slice() {
+            [target] => *target,
+            candidates => {
+                let owner = self.modules.owner(current.file)?;
+                let own_library = candidates
+                    .iter()
+                    .copied()
+                    .find(|path| self.modules.owner(path) == Some(owner))?;
+                let root = self.modules.crate_root(current.file, owner)?;
+                (root.file != own_library).then_some(own_library)?
+            }
         };
-        let entry = self.modules.files.get(*target)?;
+        let entry = self.modules.files.get(target)?;
         self.resolve_in(Module::root(entry), rest, aliases_left)
     }
 

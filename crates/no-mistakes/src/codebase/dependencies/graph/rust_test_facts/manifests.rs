@@ -82,16 +82,13 @@ pub(super) fn root_source(file: &Path, owner: &Path, explicit: &PathSet) -> bool
     explicit.contains(file)
         || file == owner.join("src/lib.rs")
         || file == owner.join("src/main.rs")
-        || file
-            .parent()
-            .is_some_and(|directory| directory == owner.join("tests"))
-        || (file.file_name().is_some_and(|name| name == "main.rs")
-            && file.starts_with(owner.join("tests")))
-        || file
-            .parent()
-            .is_some_and(|directory| directory == owner.join("src/bin"))
-        || (file.ends_with("main.rs")
-            && file
-                .strip_prefix(owner.join("src/bin"))
-                .is_ok_and(|path| path.components().count() == 2))
+        || ["src/bin", "tests", "examples", "benches"]
+            .iter()
+            .any(|directory| {
+                file.strip_prefix(owner.join(directory))
+                    .is_ok_and(|relative| {
+                        let depth = relative.components().count();
+                        depth == 1 || (depth == 2 && relative.ends_with("main.rs"))
+                    })
+            })
 }

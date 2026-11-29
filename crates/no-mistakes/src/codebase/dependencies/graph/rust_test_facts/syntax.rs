@@ -3,6 +3,7 @@ use syn::parse::{Parse, Parser};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 mod imports;
+mod macros;
 use imports::{collect_use, Binding};
 
 #[derive(Default)]
@@ -118,26 +119,7 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
-        const ASSERTIONS: &[&str] = &[
-            "assert",
-            "assert_eq",
-            "assert_ne",
-            "debug_assert",
-            "debug_assert_eq",
-            "debug_assert_ne",
-        ];
-        if !ASSERTIONS
-            .iter()
-            .any(|&name| invocation.path.is_ident(name))
-        {
-            return;
-        }
-        let arguments = syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
-        if let Ok(expressions) = arguments.parse2(invocation.tokens.clone()) {
-            for expression in &expressions {
-                visit::visit_expr(self, expression);
-            }
-        }
+        macros::visit(self, invocation);
     }
 
     fn visit_expr_path(&mut self, expression: &'ast syn::ExprPath) {

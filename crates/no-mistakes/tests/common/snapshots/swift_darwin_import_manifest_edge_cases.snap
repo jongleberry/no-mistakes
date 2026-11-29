@@ -136,6 +136,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "late-package-assignment/Tests/ClockTests/Imports.swift",
+          "line": 1,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically parse Package.swift). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        },
+        {
           "file": "leading-comment/Tests/Imports.swift",
           "line": 1,
           "message": "Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
@@ -169,6 +177,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "mutated/Tests/OldTests/Imports.swift",
           "line": 1,
           "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets used outside the Package initializer). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "nested-package-constructor/Tests/ClockTests/Imports.swift",
+          "line": 1,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically parse Package.swift). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
           "rule": "swift-no-unguarded-darwin-import",
           "sourceLine": "import Darwin",
           "target": "unanalyzable"

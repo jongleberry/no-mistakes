@@ -36,3 +36,16 @@ func logOptional(_ value: String?) {
 func logError(_ operation: () throws -> Void) {
     do { try operation() } catch let package { print(package) }
 }
+
+struct Wrapper {
+    let package: String
+}
+print(Wrapper(package: "other").package)
+if package.targets.isEmpty, let package = detail {
+    print(package)
+}
+func logAfterStatement() {
+    let package = "local"
+    print("before")
+    print(package)
+}

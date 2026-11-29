@@ -3,7 +3,9 @@
 use crate::model::CoverageReport;
 use std::fmt::Write;
 
-/// Serializes a coverage report to deterministic full-fidelity LCOV with recomputed summaries.
+/// Serializes full-fidelity LCOV suitable for subsequent merges.
+/// Legacy and indexed function records retain their provenance. Only the
+/// summary counts use the resolved view of those records.
 pub fn to_lcov(report: &CoverageReport) -> String {
     if report.files.is_empty() {
         return String::new();
@@ -14,8 +16,8 @@ pub fn to_lcov(report: &CoverageReport) -> String {
         let _ = writeln!(out, "TN:");
         let _ = writeln!(out, "SF:{file}");
 
-        let (legacy, indexed) = cov.resolved_functions();
-        let mut fn_defs: Vec<(u32, Option<u32>, &str)> = legacy
+        let mut fn_defs: Vec<(u32, Option<u32>, &str)> = cov
+            .functions
             .iter()
             .filter_map(|(name, data)| data.line.map(|line| (line, data.end_line, name.as_str())))
             .collect();
@@ -31,11 +33,11 @@ pub fn to_lcov(report: &CoverageReport) -> String {
             }
         }
 
-        for (name, data) in legacy.iter() {
+        for (name, data) in &cov.functions {
             let _ = writeln!(out, "FNDA:{},{name}", data.hits);
         }
 
-        for (index, (line, group)) in indexed.iter().enumerate() {
+        for (index, (line, group)) in cov.function_groups.iter().enumerate() {
             match group.end_line {
                 Some(end) => {
                     let _ = writeln!(out, "FNL:{index},{line},{end}");
@@ -49,9 +51,7 @@ pub fn to_lcov(report: &CoverageReport) -> String {
             }
         }
 
-        let found = legacy.len() + indexed.len();
-        let hit = legacy.values().filter(|function| function.hits > 0).count()
-            + indexed.values().filter(|group| group.is_hit()).count();
+        let (found, hit) = cov.function_totals();
         let _ = writeln!(out, "FNF:{found}");
         let _ = writeln!(out, "FNH:{hit}");
 

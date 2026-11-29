@@ -7,17 +7,23 @@ type Indexed = BTreeMap<u32, FunctionGroupCoverage>;
 
 impl FileCoverage {
     pub fn functions_found(&self) -> usize {
-        let (legacy, indexed) = self.resolved_functions();
-        legacy.len() + indexed.len()
+        self.function_totals().0
     }
 
     pub fn functions_hit(&self) -> usize {
-        let (legacy, indexed) = self.resolved_functions();
-        legacy.values().filter(|function| function.hits > 0).count()
-            + indexed.values().filter(|group| group.is_hit()).count()
+        self.function_totals().1
     }
 
-    pub(crate) fn resolved_functions(&self) -> (Cow<'_, Legacy>, Cow<'_, Indexed>) {
+    pub(crate) fn function_totals(&self) -> (usize, usize) {
+        let (legacy, indexed) = self.resolved_functions();
+        (
+            legacy.len() + indexed.len(),
+            legacy.values().filter(|function| function.hits > 0).count()
+                + indexed.values().filter(|group| group.is_hit()).count(),
+        )
+    }
+
+    fn resolved_functions(&self) -> (Cow<'_, Legacy>, Cow<'_, Indexed>) {
         let mut legacy = Cow::Borrowed(&self.functions);
         let mut indexed = Cow::Borrowed(&self.function_groups);
         if self.function_groups.is_empty() {

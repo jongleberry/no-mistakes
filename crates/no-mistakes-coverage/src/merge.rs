@@ -8,8 +8,8 @@ use crate::model::{CoverageReport, FileCoverage};
 /// missing metadata when an earlier record only saw `FNDA:` hits.
 /// Indexed records merge by start line and alias. The largest known end line
 /// survives so the range is independent of shard order. Legacy definitions
-/// and indexed records retain their original identity until totals or LCOV
-/// output are produced, when the set of groups is known.
+/// and indexed records retain their separate identity through serialization.
+/// The resolved summary is derived from the records present at reporting time.
 pub fn merge_file_coverage(target: &mut FileCoverage, incoming: &FileCoverage) {
     for (name, incoming_fn) in &incoming.functions {
         match target.functions.get_mut(name) {

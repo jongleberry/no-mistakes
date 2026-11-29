@@ -80,7 +80,7 @@ impl FunctionGroupCoverage {
         *count = count.saturating_add(hits);
     }
 
-    pub(crate) fn is_hit(&self) -> bool {
+    fn is_hit(&self) -> bool {
         self.aliases.values().any(|&hits| hits > 0)
     }
 }

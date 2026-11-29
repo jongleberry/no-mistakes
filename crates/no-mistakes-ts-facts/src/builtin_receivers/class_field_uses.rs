@@ -1,24 +1,55 @@
-use super::{tables::PRESERVING, values::ARRAY_CALLBACKS};
-use crate::fx::FxHashSet;
+use super::class_field_values::FieldKind;
+use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::*;
 use oxc_ast_visit::{walk, Visit};
 
-#[derive(Default)]
-pub(super) struct Unproven {
+pub(super) struct Unproven<'fields> {
+    fields: &'fields FxHashMap<String, FieldKind>,
     names: FxHashSet<String>,
     escaped: bool,
 }
 
-impl Unproven {
-    pub(super) fn collect(class: &Class<'_>) -> Option<Self> {
-        let mut uses = Self::default();
+impl<'fields> Unproven<'fields> {
+    pub(super) fn collect(
+        class: &Class<'_>,
+        fields: &'fields FxHashMap<String, FieldKind>,
+    ) -> Option<FxHashSet<String>> {
+        let mut uses = Self {
+            fields,
+            names: FxHashSet::default(),
+            escaped: false,
+        };
         uses.visit_class_body(&class.body);
-        (!uses.escaped).then_some(uses)
+        (!uses.escaped).then_some(uses.names)
     }
 
-    pub(super) fn contains(&self, name: &str) -> bool {
-        self.names.contains(name)
+    fn visit_proven_call<'a>(&mut self, call: &CallExpression<'a>, discarded: bool) -> bool {
+        let Some((name, method)) = field_method(&call.callee) else {
+            return false;
+        };
+        let Some(&kind) = self.fields.get(name) else {
+            return false;
+        };
+        if !(non_receiver_result(kind, method, call)
+            || (discarded && statement_method(kind, method)))
+        {
+            return false;
+        }
+        for argument in &call.arguments {
+            self.visit_argument(argument);
+        }
+        true
     }
+}
+
+fn field_method<'n>(callee: &'n Expression<'_>) -> Option<(&'n str, &'n str)> {
+    let Expression::StaticMemberExpression(method) = callee.get_inner_expression() else {
+        return None;
+    };
+    let Expression::StaticMemberExpression(field) = method.object.get_inner_expression() else {
+        return None;
+    };
+    Some((direct_field(field)?, method.property.name.as_str()))
 }
 
 fn direct_field<'n>(name: &'n StaticMemberExpression<'_>) -> Option<&'n str> {
@@ -29,7 +60,7 @@ fn direct_field<'n>(name: &'n StaticMemberExpression<'_>) -> Option<&'n str> {
     .then(|| name.property.name.as_str())
 }
 
-impl<'a> Visit<'a> for Unproven {
+impl<'a> Visit<'a> for Unproven<'_> {
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
         if let Some(name) = direct_field(member) {
             self.names.insert(name.to_owned());
@@ -42,19 +73,19 @@ impl<'a> Visit<'a> for Unproven {
         self.escaped = true;
     }
 
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if let Expression::StaticMemberExpression(method) = call.callee.get_inner_expression() {
-            if let Expression::StaticMemberExpression(field) = method.object.get_inner_expression()
-            {
-                if direct_field(field).is_some() && builtin_method(method.property.name.as_str()) {
-                    for argument in &call.arguments {
-                        self.visit_argument(argument);
-                    }
-                    return;
-                }
+    fn visit_expression_statement(&mut self, statement: &ExpressionStatement<'a>) {
+        if let Expression::CallExpression(call) = statement.expression.get_inner_expression() {
+            if self.visit_proven_call(call, true) {
+                return;
             }
         }
-        walk::walk_call_expression(self, call);
+        walk::walk_expression_statement(self, statement);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if !self.visit_proven_call(call, false) {
+            walk::walk_call_expression(self, call);
+        }
     }
 
     fn visit_method_definition(&mut self, method: &MethodDefinition<'a>) {
@@ -72,23 +103,50 @@ impl<'a> Visit<'a> for Unproven {
     fn visit_static_block(&mut self, _: &StaticBlock<'a>) {}
 }
 
-fn builtin_method(method: &str) -> bool {
-    PRESERVING.contains(&method)
-        || ARRAY_CALLBACKS.contains(&method)
-        || matches!(
+fn non_receiver_result(kind: FieldKind, method: &str, call: &CallExpression<'_>) -> bool {
+    if method == "toString" {
+        return true;
+    }
+    if method == "valueOf" {
+        return matches!(
+            kind,
+            FieldKind::String | FieldKind::Number | FieldKind::Boolean | FieldKind::BigInt
+        );
+    }
+    match kind {
+        FieldKind::Number => matches!(method, "toFixed" | "toExponential" | "toPrecision"),
+        FieldKind::String => matches!(
             method,
-            "push"
-                | "pop"
-                | "shift"
-                | "unshift"
-                | "toFixed"
-                | "add"
-                | "get"
-                | "has"
-                | "delete"
-                | "clear"
-                | "test"
-                | "exec"
-                | "valueOf"
-        )
+            "split" | "replace" | "replaceAll" | "toUpperCase" | "toLowerCase" | "trim"
+        ),
+        FieldKind::Array => match method {
+            "map" | "filter" | "flatMap" => array_callback_without_receiver(call),
+            "flat" | "slice" | "join" => true,
+            _ => false,
+        },
+        FieldKind::Map => matches!(method, "get" | "has"),
+        FieldKind::Set => method == "has",
+        FieldKind::RegExp => matches!(method, "test" | "exec"),
+        _ => false,
+    }
+}
+
+fn statement_method(kind: FieldKind, method: &str) -> bool {
+    match kind {
+        FieldKind::Array => matches!(
+            method,
+            "push" | "pop" | "shift" | "unshift" | "reverse" | "sort" | "splice"
+        ),
+        FieldKind::Map => matches!(method, "set" | "delete" | "clear"),
+        FieldKind::Set => matches!(method, "add" | "delete" | "clear"),
+        _ => false,
+    }
+}
+
+fn array_callback_without_receiver(call: &CallExpression<'_>) -> bool {
+    matches!(
+        call.arguments.first().and_then(Argument::as_expression).map(Expression::get_inner_expression),
+        Some(Expression::ArrowFunctionExpression(arrow))
+            if arrow.params.items.len() <= 2 && arrow.params.rest.is_none()
+    )
 }

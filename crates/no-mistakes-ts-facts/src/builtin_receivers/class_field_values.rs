@@ -7,20 +7,36 @@ const ARRAY: ValueKind = ValueKind::Array {
     length: None,
 };
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum FieldKind {
+    String,
+    Number,
+    Boolean,
+    BigInt,
+    Array,
+    Promise,
+    Map,
+    Set,
+    RegExp,
+}
+
 pub(super) fn matching_kind(
     names: &Names,
     expression: &Expression<'_>,
     annotation: &TSType<'_>,
-) -> Option<ValueKind> {
+) -> Option<FieldKind> {
     let annotation = inner_type(annotation);
     let annotated = names.type_kind(annotation)?;
     let runtime = kind(names, expression, 0)?;
-    match annotated {
-        ValueKind::Array { .. } if runtime == ARRAY => Some(annotated),
-        ValueKind::Builtin if runtime == ValueKind::Builtin => {
-            matches_constructor(expression, annotation).then_some(annotated)
-        }
-        _ => (annotated == runtime).then_some(annotated),
+    match (annotated, runtime) {
+        (ValueKind::String, ValueKind::String) => Some(FieldKind::String),
+        (ValueKind::Number, ValueKind::Number) => Some(FieldKind::Number),
+        (ValueKind::Boolean, ValueKind::Boolean) => Some(FieldKind::Boolean),
+        (ValueKind::BigInt, ValueKind::BigInt) => Some(FieldKind::BigInt),
+        (ValueKind::Array { .. }, ValueKind::Array { .. }) => Some(FieldKind::Array),
+        (ValueKind::Promise, ValueKind::Promise) => Some(FieldKind::Promise),
+        (ValueKind::Builtin, ValueKind::Builtin) => matching_constructor(expression, annotation),
+        _ => None,
     }
 }
 
@@ -31,24 +47,25 @@ fn inner_type<'n, 'a>(mut annotation: &'n TSType<'a>) -> &'n TSType<'a> {
     annotation
 }
 
-fn matches_constructor(expression: &Expression<'_>, annotation: &TSType<'_>) -> bool {
+fn matching_constructor(expression: &Expression<'_>, annotation: &TSType<'_>) -> Option<FieldKind> {
     let TSType::TSTypeReference(reference) = annotation else {
-        return false;
+        return None;
     };
     let TSTypeName::IdentifierReference(name) = &reference.type_name else {
-        return false;
+        return None;
     };
-    let expected = match name.name.as_str() {
-        "ReadonlyMap" => "Map",
-        "ReadonlySet" => "Set",
-        name => name,
+    let (expected, kind) = match name.name.as_str() {
+        "Map" | "ReadonlyMap" => ("Map", FieldKind::Map),
+        "Set" | "ReadonlySet" => ("Set", FieldKind::Set),
+        "RegExp" => ("RegExp", FieldKind::RegExp),
+        _ => return None,
     };
     match expression.get_inner_expression() {
         Expression::NewExpression(new) => {
-            matches!(&new.callee, Expression::Identifier(id) if id.name == expected)
+            matches!(&new.callee, Expression::Identifier(id) if id.name == expected).then_some(kind)
         }
-        Expression::RegExpLiteral(_) => expected == "RegExp",
-        _ => false,
+        Expression::RegExpLiteral(_) if kind == FieldKind::RegExp => Some(kind),
+        _ => None,
     }
 }
 

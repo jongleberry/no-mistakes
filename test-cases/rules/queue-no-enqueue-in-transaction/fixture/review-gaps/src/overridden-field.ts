@@ -225,3 +225,32 @@ export class UnionDispatcher {
     })
   }
 }
+
+export class ResultDispatcher {
+  discarded: Map<string, string> = new Map()
+  lookup: ReadonlyMap<string, string> = new Map()
+  chained: Map<string, string> = new Map()
+  passed: Map<string, string> = new Map()
+  reversed: string[] = []
+  callback: string[] = []
+
+  prepare(consume: (map: Map<string, string>) => void) {
+    this.discarded.set('key', 'value')
+    const alias = this.chained.set('key', 'value')
+    alias.has = () => { enqueue({ id: 'alias' }); return true }
+    consume(this.passed.set('key', 'value'))
+    return [this.reversed.reverse(), this.callback.map((...args) => args[2])]
+  }
+
+  run() {
+    return withTx(async () => {
+      const present = this.lookup.has('key')
+      this.discarded.has('key')
+      this.chained.has('key')
+      this.passed.has('key')
+      this.reversed.push('value')
+      this.callback.push('value')
+      return present
+    })
+  }
+}

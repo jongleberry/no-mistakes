@@ -279,4 +279,5 @@ fn coverage_producer_assertion_owner_builtins_require_runtime_class_fields() {
     };
     assert_eq!(callback_proof("this.stable.map"), Some(Some(&[0][..])));
     assert_eq!(callback_proof("this.opaque.map"), None);
+    assert_eq!(callback_proof("this.rows.map"), None);
 }

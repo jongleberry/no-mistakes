@@ -80,13 +80,27 @@ built-in annotation and an initializer from this list.
   kind. Parentheses and TypeScript expression wrappers preserve the inner
   evidence. An assertion alone supplies no evidence.
 
-A field is unproven if its initializer falls outside this list, or if the
-field is assigned or passed around inside the class. A union annotation does
-not identify a concrete built-in constructor. The rule checks the constructor, instance
-methods, and initializers for field use outside direct standard method calls.
-An escaping `this`, a computed `this` lookup, inheritance, or a class decorator
-leaves the class's fields unproven. This is a check of the class body. Code
-outside the class can still mutate a public field at runtime.
+A union annotation leaves the concrete built-in constructor unproven. The
+rule checks uses of the field in the constructor, instance methods, and
+initializers. A field keeps its proof only for these direct method calls on `this.field`.
+
+- An expression statement can discard the result of array `push`, `pop`,
+  `shift`, `unshift`, `reverse`, `sort`, or `splice`, collection `set`,
+  `add`, `delete`, or `clear`.
+- The result can be used for `toString`, primitive `valueOf`, number
+  `toFixed`, `toExponential`, and `toPrecision`, string `split`, `replace`,
+  `replaceAll`, `toUpperCase`, `toLowerCase`, and `trim`, array `flat`,
+  `slice`, and `join`, collection `get` and `has`, and regular-expression
+  `test` and `exec`. These results do not expose the original receiver.
+- Array `map`, `filter`, and `flatMap` also keep proof when the callback is an
+  inline arrow with at most two parameters and no rest parameter. The method
+  can pass the array itself as a third callback argument.
+
+Every other field use leaves it unproven. For example, storing or passing
+the result of `Map.set` exposes the original map. An escaping `this`, a
+computed `this` lookup, inheritance, or a class decorator leaves the class's
+fields unproven. This check covers the class body. Code outside the class
+can still mutate a public field at runtime.
 
 ### Scoped transaction handles
 

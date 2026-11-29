@@ -7,6 +7,7 @@ mod go;
 mod http_clients;
 pub(super) mod http_routes;
 mod java;
+mod jvm;
 mod kafka;
 mod kafka_go_record;
 mod kafka_literals;

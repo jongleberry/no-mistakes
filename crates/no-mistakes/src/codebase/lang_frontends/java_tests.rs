@@ -1,4 +1,4 @@
-use super::{collect_java_facts, extract_java_imports, extract_package, primary_type};
+use super::{collect_java_facts, extract_java_imports, java_package_re, jvm};
 use std::path::PathBuf;
 
 #[test]
@@ -9,14 +9,17 @@ import com.example.User;
 import com.example.util.*;
 import static java.util.List.of;
 "#;
-    assert_eq!(extract_package(source).as_deref(), Some("com.example"));
+    assert_eq!(
+        jvm::extract_package(source, java_package_re()).as_deref(),
+        Some("com.example")
+    );
     assert_eq!(extract_java_imports(source), vec!["com.example.User"]);
 }
 
 #[test]
 fn primary_type_prefers_filename_over_nested_builder() {
     assert_eq!(
-        primary_type(&["Builder".into(), "Widget".into()], Some("Widget")).as_deref(),
+        jvm::primary_type(&["Builder".into(), "Widget".into()], Some("Widget")).as_deref(),
         Some("Widget")
     );
 }

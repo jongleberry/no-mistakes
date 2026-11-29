@@ -31,3 +31,7 @@ version = "1.2a..post1"
 [[package]]
 name = "sample-post-dev"
 version = "1.2post..dev1"
+
+[[package]]
+name = "sample-local"
+version = "v1.2+linux-x86_64"

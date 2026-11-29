@@ -100,5 +100,12 @@ fn uv_accepts_implicit_pep440_spellings() {
         "",
         ResolutionKind::Registry,
     );
+    expect(
+        &packages,
+        "sample-local",
+        "v1.2+linux-x86_64",
+        "",
+        ResolutionKind::Registry,
+    );
     assert!(packages_for_diff(PackageManager::Uv, &fixture("uv", "spelling-post.lock")).is_err());
 }

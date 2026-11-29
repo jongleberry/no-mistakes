@@ -958,6 +958,11 @@ name and a required `reason`.
 ### Rust SQLx executors
 <!-- cspell:ignore sqlx -->
 
+Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,
+`postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
+`postgres-sql-statement-policy` only scans embedded SQL in TypeScript and
+JavaScript.
+
 For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names
 to check, and an `include` matching the Rust sources. For example, use
 `executorNames: [query, query_as]` and `include: ['src/**/*.rs']` with

@@ -1,12 +1,12 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { stableConstInitializer } = require("./async-target-bindings");
 const { requireResolution, requireSource } = require("./async-target-sources");
 const { literalString, patternExport } = require("./ast-property-name");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const {
   bindingRoot,
+  constInit,
   hasLaterWrite,
   isUnshadowedNamespace,
   patternTests,
@@ -85,7 +85,7 @@ function unstableBinding(root, context, namespaces, seen = new Set()) {
   ) {
     return true;
   }
-  const init = unwrapExpression(stableConstInitializer(root, context, seen));
+  const init = unwrapExpression(constInit(root, context, seen));
   if (!init) return false;
   const value = unwrapSequence(init);
   if (value !== init && isUnresolved(moduleLoad(value, context))) return true;

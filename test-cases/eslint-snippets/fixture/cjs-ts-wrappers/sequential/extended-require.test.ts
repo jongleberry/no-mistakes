@@ -9,3 +9,8 @@ knownRun.sequential("known", () => {});
 
 const commaRun = (0, ns.test.extend)({});
 commaRun.sequential("comma wrapped", () => {});
+
+{
+  const blockRun = ns.test.extend({});
+  blockRun.sequential("top-level block", () => {});
+}

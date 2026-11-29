@@ -730,6 +730,17 @@
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/no-vitest-sequential",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 22,
+          "endLine": 15,
+          "file": "extended-require.test.ts",
+          "line": 15,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
         }
       ],
       "kind": "invalid",

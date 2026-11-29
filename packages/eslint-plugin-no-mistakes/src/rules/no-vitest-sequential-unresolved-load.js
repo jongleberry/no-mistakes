@@ -2,7 +2,7 @@
 
 const { unwrapSequence } = require("./async-ast");
 const { isUnresolved, moduleLoad } = require("./module-load");
-const { resolveVariable } = require("./test-no-shared-state-aliases");
+const { constInit } = require("./no-vitest-sequential-ast");
 
 function unresolvedSequentialLoad(node, context, seen = new Set()) {
   let current = unwrapSequence(node);
@@ -16,20 +16,8 @@ function unresolvedSequentialLoad(node, context, seen = new Set()) {
     }
   }
   if (isUnresolved(moduleLoad(current, context))) return true;
-  if (current?.type !== "Identifier") return false;
-  const variable = resolveVariable(current, context);
-  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (
-    !def ||
-    seen.has(variable) ||
-    def.type !== "Variable" ||
-    def.parent?.kind !== "const" ||
-    !def.node?.init
-  ) {
-    return false;
-  }
-  seen.add(variable);
-  return unresolvedSequentialLoad(def.node.init, context, seen);
+  const init = constInit(current, context, seen);
+  return init ? unresolvedSequentialLoad(init, context, seen) : false;
 }
 
 module.exports = { unresolvedSequentialLoad };

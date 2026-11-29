@@ -6,6 +6,7 @@ pub(super) fn configure(
 ) {
     plan.postgres_lock_inventory |= config.rule_configured("postgres-lock-inventory")
         || config.rule_configured("postgres-lock-reason");
+    plan.postgres_query_complexity |= query_complexity_requested(config);
     plan.postgres_grouping |= grouping_requested(config);
     plan.postgres_bounds |= !config
         .rule_applications("postgres-bounded-statements")
@@ -24,6 +25,17 @@ pub(super) fn configure(
     plan.postgres_fragments |= !config
         .rule_applications("postgres-sql-shape-policy")
         .is_empty();
+}
+
+pub(crate) fn query_complexity_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-sql-statement-policy")
+        .iter()
+        .any(|rule| {
+            rule.options
+                .get("planEvidence")
+                .is_some_and(serde_yaml::Value::is_mapping)
+        })
 }
 
 pub(crate) fn grouping_requested(config: &NoMistakesConfig) -> bool {

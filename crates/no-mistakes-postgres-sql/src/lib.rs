@@ -77,4 +77,4 @@ pub use types::{
     SqlStatementKind, SqlTableSchemaEvent, SqlUnanalyzableStatement, SqlUnnamedConstraint,
 };
 #[doc(hidden)]
-pub use types::{SqlPolicyClause, SqlPolicyClauseUse};
+pub use types::{SqlComplexQuery, SqlPolicyClause, SqlPolicyClauseUse, SqlQueryComplexity};

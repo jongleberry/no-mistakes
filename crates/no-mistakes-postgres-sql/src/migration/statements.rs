@@ -3,8 +3,10 @@ use sqlparser::ast::{ObjectType, Statement};
 use sqlparser::tokenizer::Location;
 
 mod clauses;
+mod query_complexity;
 mod transactions;
 pub(super) use transactions::record_migration_policy;
+pub use query_complexity::collect as collect_query_complexity;
 
 pub(super) fn record(
     line: usize,

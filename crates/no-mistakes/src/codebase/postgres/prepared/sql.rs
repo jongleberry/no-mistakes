@@ -107,6 +107,11 @@ pub(super) fn collect(
                             &tokens,
                             locs,
                         );
+                        if plan.postgres_query_complexity {
+                            value.complex_queries = no_mistakes_postgres_sql::migration::collect_query_complexity(
+                                statements, &tokens, locs,
+                            );
+                        }
                         value.set_path(path.clone());
                         Arc::new(value)
                     })

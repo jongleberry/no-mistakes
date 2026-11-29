@@ -196,4 +196,4 @@ mod write_patterns;
 pub(super) use write_patterns::write_patterns;
 
 mod projections;
-pub(super) use projections::grouping_requested;
+pub(super) use projections::{grouping_requested, query_complexity_requested};

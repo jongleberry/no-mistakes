@@ -11,9 +11,31 @@ pub(crate) struct PreparedSqlFragment {
     pub append_site: Option<u32>,
     pub statements: Arc<SqlStatementFileFacts>,
     pub enumerated: bool,
-    pub call_fallback: bool,
+    executor_lines: Vec<u32>,
     pub synthetic_context: bool,
     pub physical_sites: FxHashMap<crate::codebase::postgres::statements::SqlFactSite, usize>,
+}
+
+impl PreparedSqlFragment {
+    pub(crate) fn is_call_fallback(&self) -> bool {
+        !self.executor_lines.is_empty()
+    }
+
+    pub(crate) fn suppressed_executor_line(
+        &self,
+        source: Option<&str>,
+        rule: &str,
+    ) -> Option<usize> {
+        let source = source?;
+        let first = *self.executor_lines.first()?;
+        self.executor_lines
+            .iter()
+            .all(|line| {
+                crate::codebase::ts_source::matching_disable_directive(source, Some(*line), rule)
+                    .is_some()
+            })
+            .then_some(first as usize)
+    }
 }
 
 /// Parse each unexecuted recovered builder text once within its projection.
@@ -22,7 +44,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
     inputs::collect(file)
         .into_iter()
         .map(|fragment| {
-            let located = fragment.call_fallback || !fragment.origins.is_empty();
+            let located = !fragment.executor_lines.is_empty() || !fragment.origins.is_empty();
             let key = (fragment.sql.to_string(), fragment.binds.to_vec(), located);
             let (statements, sql) = parsed.entry(key).or_insert_with(|| {
                 let (facts, sql) = statement_facts(fragment.sql, fragment.binds, located);
@@ -34,7 +56,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
                 append_site: fragment.append_site,
                 statements: Arc::clone(statements),
                 enumerated: fragment.enumerated,
-                call_fallback: fragment.call_fallback,
+                executor_lines: fragment.executor_lines,
                 synthetic_context: sql.len() != fragment.sql.len(),
                 physical_sites: locations::collect(statements, sql, fragment.sql, fragment.origins),
             }

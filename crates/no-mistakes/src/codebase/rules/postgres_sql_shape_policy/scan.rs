@@ -39,8 +39,13 @@ pub(super) fn scan(
         let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
         super::audit::observe_source(opts, source.as_deref());
         for fragment in prepared.postgres_fragments(path, &opts.embedded)? {
-            if fragment.call_fallback {
-                fallback_findings.extend(call_fallback::findings(&rel, fragment, opts));
+            if fragment.is_call_fallback() {
+                fallback_findings.extend(call_fallback::findings(
+                    &rel,
+                    fragment,
+                    opts,
+                    source.as_deref(),
+                ));
                 continue;
             }
             let statements = &fragment.statements;

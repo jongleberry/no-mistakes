@@ -7,6 +7,7 @@ pub(super) fn findings(
     rel: &str,
     fragment: &PreparedSqlFragment,
     opts: &CompiledOptions,
+    source: Option<&str>,
 ) -> Vec<RuleFinding> {
     let statements = &fragment.statements;
     if statements.parse_failed {
@@ -18,7 +19,9 @@ pub(super) fn findings(
         banned_function_call: opts.shapes.banned_function_call,
         ..Default::default()
     };
-    let line_at = |line: usize| fragment.line.saturating_sub(1) as usize + line;
+    let suppressed = fragment.suppressed_executor_line(source, super::RULE_ID);
+    let line_at =
+        |line: usize| suppressed.unwrap_or(fragment.line.saturating_sub(1) as usize + line);
     let mut output = Vec::new();
     for (index, select) in statements.selects.iter().enumerate() {
         output.extend(

@@ -262,3 +262,23 @@ fn postgres_assembled_fragments_check_json_snapshot() {
         3
     );
 }
+
+#[test]
+fn postgres_assembled_fragment_executor_directives_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "assembled-fragment-suppression",
+    );
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_fragment_executor_directives",
+        &[("suppressed", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-suppressed"],
+    );
+    assert_eq!(report["suppressed"]["exitCode"], 0);
+    let report = &report["suppressed"]["report"];
+    assert_eq!(report["rules"], serde_json::json!([]));
+    assert_eq!(report["advisories"], serde_json::json!([]));
+    assert_eq!(report["suppressed"].as_array().unwrap().len(), 2);
+}

@@ -23,6 +23,7 @@ struct Index<'a> {
 #[derive(PartialEq, Eq)]
 struct Key {
     name: String,
+    operator_class: Option<sqlparser::ast::ObjectName>,
     ascending: bool,
     nulls_first: bool,
 }
@@ -36,51 +37,82 @@ pub(super) fn scan(catalog: &SchemaCatalog) -> anyhow::Result<Vec<Diagnostic>> {
     for table in catalog.tables() {
         let line = catalog.table_line(&table.name);
         diagnostics.extend(partial::vacuous_predicates(table, line));
-        let indexes: Vec<_> = table.indexes.iter().filter_map(project).collect();
-        for index in &indexes {
-            if index.catalog.unique || index.catalog.primary || index.catalog.constraint_backed {
-                continue;
-            }
-            if let Some(covering) = indexes.iter().find(|covering| covers(index, covering)) {
-                let target = format!("{}.{}", table.name, index.catalog.name);
-                let relation = if index.keys.len() < covering.keys.len() {
-                    "its keys are a strict prefix of"
-                } else {
-                    "its key is covered by"
-                };
-                diagnostics.push(Diagnostic {
-                    line,
-                    message: format!(
-                        "{target}: redundant index — {relation} {} with the same predicate; drop it",
-                        covering.catalog.name,
-                    ),
-                    target,
-                });
-            }
+        scan_indexes(&table.name, line, &table.indexes, &mut diagnostics);
+    }
+    for view in catalog.views().filter(|view| view.materialized) {
+        if let Some(indexes) = &view.indexes {
+            scan_indexes(
+                &view.name,
+                catalog.view_line(&view.name),
+                indexes,
+                &mut diagnostics,
+            );
         }
     }
     Ok(diagnostics)
+}
+
+fn scan_indexes(
+    name: &str,
+    line: usize,
+    indexes: &[CatalogIndexInfo],
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let indexes: Vec<_> = indexes.iter().filter_map(|index| {
+        match project(index) {
+            Ok(value) => value,
+            Err(()) => {
+                diagnostics.push(Diagnostic {
+                    target: "unanalyzable".into(),
+                    line,
+                    message: format!("{name}.{}: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.", index.name),
+                });
+                None
+            }
+        }
+    }).collect();
+    for index in &indexes {
+        if index.catalog.unique || index.catalog.primary || index.catalog.constraint_backed {
+            continue;
+        }
+        if let Some(covering) = indexes.iter().find(|covering| covers(index, covering)) {
+            let target = format!("{name}.{}", index.catalog.name);
+            let relation = if index.keys.len() < covering.keys.len() {
+                "its keys are a strict prefix of"
+            } else {
+                "its key is covered by"
+            };
+            diagnostics.push(Diagnostic {
+                line,
+                message: format!(
+                    "{target}: redundant index — {relation} {} with the same predicate; drop it",
+                    covering.catalog.name,
+                ),
+                target,
+            });
+        }
+    }
 }
 
 fn usable(catalog: &CatalogIndexInfo) -> bool {
     catalog.valid && catalog.ready && catalog.live
 }
 
-fn project(catalog: &CatalogIndexInfo) -> Option<Index<'_>> {
-    if !usable(catalog) || catalog.access_method != "btree"
-        || catalog.keys.is_empty()
-        || !catalog.keys.iter().all(|key| key.ordering_supported)
-    {
-        return None;
+fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, ()> {
+    if !usable(catalog) || catalog.access_method != "btree" {
+        return Ok(None);
     }
-    let mut statements = parse_postgres_sql(&catalog.definition).ok()?;
-    let Statement::CreateIndex(index) = statements.pop()? else {
-        return None;
+    let mut statements = parse_postgres_sql(&catalog.definition).map_err(|_| ())?;
+    let Some(Statement::CreateIndex(index)) = statements.pop() else {
+        return Err(());
     };
     if !statements.is_empty() || index.columns.len() != catalog.keys.len() {
-        return None;
+        return Err(());
     }
-    let keys = index
+    if catalog.keys.is_empty() || !catalog.keys.iter().all(|key| key.ordering_supported) {
+        return Ok(None);
+    }
+    let Some(keys) = index
         .columns
         .iter()
         .zip(&catalog.keys)
@@ -88,12 +120,16 @@ fn project(catalog: &CatalogIndexInfo) -> Option<Index<'_>> {
             let ascending = order_by_ascending(&parsed.column.options).unwrap_or(true);
             Some(Key {
                 name: key.column.clone()?,
+                operator_class: parsed.operator_class.clone(),
                 ascending,
                 nulls_first: parsed.column.options.nulls_first.unwrap_or(!ascending),
             })
         })
-        .collect::<Option<Vec<_>>>()?;
-    Some(Index {
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Ok(None);
+    };
+    Ok(Some(Index {
         catalog,
         keys,
         includes: index
@@ -101,7 +137,7 @@ fn project(catalog: &CatalogIndexInfo) -> Option<Index<'_>> {
             .iter()
             .map(|column| column.value.clone())
             .collect(),
-    })
+    }))
 }
 
 fn covers(index: &Index<'_>, covering: &Index<'_>) -> bool {
@@ -115,6 +151,7 @@ fn covers(index: &Index<'_>, covering: &Index<'_>) -> bool {
             left == right
                 || (index.keys.len() == 1
                     && left.name == right.name
+                    && left.operator_class == right.operator_class
                     && left.ascending != right.ascending
                     && left.nulls_first != right.nulls_first)
         })

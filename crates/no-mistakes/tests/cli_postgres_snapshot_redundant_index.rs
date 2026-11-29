@@ -80,7 +80,7 @@ fn postgres_redundant_index_catalog_check_json_snapshot() {
     assert_saved_fixture(
         "postgres_redundant_index_catalog",
         &[
-            ("complete", root, config.clone()),
+            ("complete", root, config),
             (
                 "scalar_modifier",
                 rules_path(
@@ -88,7 +88,11 @@ fn postgres_redundant_index_catalog_check_json_snapshot() {
                     "fixture",
                     "catalog-scalar-modifier",
                 ),
-                config,
+                rules_path(
+                    "postgres-redundant-index",
+                    "configs",
+                    "catalog-with-unparseable-migration.yml",
+                ),
             ),
         ],
     );

@@ -85,6 +85,11 @@ fn parameterized_scalar_type(name: &str) -> bool {
         Ok(DataType::Numeric(_)
             | DataType::Time(_, _)
             | DataType::Timestamp(_, _)
-            | DataType::Interval { .. })
+            | DataType::Interval { .. }
+            | DataType::Char(_)
+            | DataType::Character(_)
+            | DataType::CharVarying(_)
+            | DataType::CharacterVarying(_)
+            | DataType::Varchar(_))
     ) && parser.peek_token().token == Token::EOF
 }

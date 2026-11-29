@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: [001.sql]
+      unanalyzable: report

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct CatalogLocations {
+    pub(super) views: BTreeMap<String, usize>,
     pub(super) tables: BTreeMap<String, usize>,
     pub(super) columns: BTreeMap<(String, String), usize>,
 }
@@ -40,6 +41,16 @@ pub(super) fn catalog_locations(
             locations
                 .columns
                 .insert((table_name.clone(), column.name.as_str().to_string()), line);
+        }
+    }
+    if let Some(views) = value
+        .as_object()
+        .and_then(|snapshot| snapshot.get("views"))
+        .and_then(|views| views.value.as_object())
+    {
+        for view in &views.properties {
+            let line = line_starts.partition_point(|start| *start <= view.range.start) + 1;
+            locations.views.insert(view.name.as_str().to_string(), line);
         }
     }
     locations

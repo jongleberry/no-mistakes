@@ -27,6 +27,16 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 2
+        },
+        "tag": {
+          "comment": null,
+          "dataType": "character varying",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
         }
       },
       "comment": null,
@@ -55,37 +65,20 @@
           "ready": true,
           "unique": false,
           "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": [
-          "id"
-        ]
-      },
-      "relationKind": "table",
-      "triggers": {},
-      "uniqueConstraints": {}
-    }
-  },
-  "views": {
-    "bounded_orders": {
-      "comment": null,
-      "definition": " WITH w AS (\n         VALUES ('018f0000-0000-7000-8000-000000000000'::uuid)\n        )\n SELECT o.id,\n    o.total_cents\n   FROM orders o\n     JOIN w ON o.id >= w.column1\n     JOIN accounts a ON a.id = o.account_id\n  WHERE o.id < '01900000-0000-7000-8000-000000000000'::uuid;",
-      "indexes": {
-        "bounded_orders_ranking": {
+        },
+        "tag_idx": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX bounded_orders_ranking ON catalog_demo.bounded_orders USING btree (total_cents DESC)",
+          "definition": "CREATE INDEX tag_idx ON catalog_demo.orders USING btree (tag)",
           "immediate": true,
           "keys": [
             {
-              "collation": null,
-              "column": "total_cents",
-              "descending": true,
-              "expression": "total_cents",
-              "nullsFirst": true,
-              "opclass": "pg_catalog.int4_ops",
+              "collation": "pg_catalog.\"default\"",
+              "column": "tag",
+              "descending": false,
+              "expression": "tag",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
               "orderingSupported": true
             }
           ],
@@ -96,10 +89,65 @@
           "unique": false,
           "valid": true
         },
-        "bounded_orders_refresh": {
+        "tag_bpchar_amount_idx": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX bounded_orders_refresh ON catalog_demo.bounded_orders USING btree (id)",
+          "definition": "CREATE INDEX tag_bpchar_amount_idx ON catalog_demo.orders USING btree (tag bpchar_ops, amount)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "tag",
+              "descending": false,
+              "expression": "tag",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.bpchar_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "amount",
+              "descending": false,
+              "expression": "amount",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.numeric_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "tag_present_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX tag_present_idx ON catalog_demo.orders USING btree (tag) WHERE (tag IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "tag",
+              "descending": false,
+              "expression": "tag",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(tag IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "unparseable_index": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX unparseable_index ON",
           "immediate": true,
           "keys": [
             {
@@ -116,23 +164,83 @@
           "predicate": null,
           "primary": false,
           "ready": true,
-          "unique": true,
+          "unique": false,
           "valid": true
         }
       },
-      "materialized": true
-    },
-    "open_orders": {
-      "comment": "Orders that are not yet paid.",
-      "definition": " SELECT id,\n    account_id\n   FROM orders\n  WHERE state <> 'paid'::invoice_state;",
-      "indexes": {},
-      "materialized": false
-    },
-    "unbounded_orders": {
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      },
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {
+    "order_totals": {
+      "materialized": true,
+      "definition": "SELECT id, amount FROM orders",
       "comment": null,
-      "definition": " SELECT id,\n    total_cents\n   FROM orders;",
-      "indexes": {},
-      "materialized": true
+      "indexes": {
+        "order_totals_id_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX order_totals_id_idx ON catalog_demo.order_totals USING btree (id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "order_totals_id_amount_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX order_totals_id_amount_idx ON catalog_demo.order_totals USING btree (id, amount)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "amount",
+              "descending": false,
+              "expression": "amount",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.numeric_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        }
+      }
     }
   }
 }

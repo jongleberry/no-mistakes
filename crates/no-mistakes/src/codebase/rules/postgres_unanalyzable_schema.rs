@@ -1,12 +1,12 @@
 //! Diagnostics for migration chunks dropped by lenient PostgreSQL parsing.
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use super::{selected_rule_files};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use super::selected_rule_files;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::postgres_sql_paths;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -29,6 +29,7 @@ pub const RULE_IDS: &[&str] = &[
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct ScopeOptions {
+    schema_catalog_path: String,
     sql_include: Vec<String>,
     sql_include_locked: bool,
     include: Vec<String>,
@@ -82,6 +83,11 @@ fn diagnostics_for_ids(
                 continue;
             }
             let options: ScopeOptions = rule.try_rule_options()?;
+            if *rule_id == super::postgres_redundant_index::RULE_ID
+                && !options.schema_catalog_path.is_empty()
+            {
+                continue;
+            }
             let mut selected = selected_rule_files(root, config, rule, files)?;
             if matches!(
                 *rule_id,

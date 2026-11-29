@@ -14,39 +14,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0002.sql",
           "line": 1,
-          "message": "index \"same_creator_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "message": "index \"public\".\"same_creator_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS same_creator_idx ON events (creator_id);",
           "target": "repeated-migration-definition"
         },
         {
           "file": "migrations/0002.sql",
-          "line": 13,
-          "message": "function \"array_repeat\"(INTEGER[]) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "line": 10,
+          "message": "function \"public\".\"array_repeat\"(pg_catalog.int4[]) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE FUNCTION array_repeat(int[3][]) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
         },
         {
           "file": "migrations/0002.sql",
-          "line": 14,
-          "message": "function \"array_repeat\"(INTEGER[]) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "line": 11,
+          "message": "function \"public\".\"array_repeat\"(pg_catalog.int4[]) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE FUNCTION array_repeat(_int4) RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;",
           "target": "repeated-migration-definition"
         },
         {
           "file": "migrations/0002.sql",
-          "line": 18,
-          "message": "function \"time_repeat\"(TIMESTAMPTZ, BPCHAR) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "line": 15,
+          "message": "function \"public\".\"time_repeat\"(pg_catalog.timestamptz, pg_catalog.bpchar) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE FUNCTION time_repeat(timestamp with time zone, character) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
         },
         {
           "file": "migrations/0002.sql",
-          "line": 19,
-          "message": "function \"catalog_types\"(INTEGER, TEXT, DOUBLE PRECISION, REAL) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "line": 16,
+          "message": "function \"public\".\"catalog_types\"(pg_catalog.int4, pg_catalog.text, pg_catalog.float8, pg_catalog.float4) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE FUNCTION catalog_types(pg_catalog.int4, pg_catalog.text, float, float(24)) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0002.sql",
           "line": 5,
-          "message": "function \"lookup_event\"(INTEGER) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "message": "function \"public\".\"lookup_event\"(pg_catalog.int4) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION lookup_event(integer) RETURNS integer LANGUAGE sql AS $$ SELECT $1 + 1 $$;",
           "target": "repeated-migration-definition"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0005.sql",
           "line": 1,
-          "message": "function \"pending_control\"() was already created in migrations/0004.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "message": "function \"public\".\"pending_control\"() was already created in migrations/0004.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION pending_control() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
@@ -70,7 +70,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0006.sql",
           "line": 1,
-          "message": "function \"post_barrier_control\"() was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "message": "function \"public\".\"post_barrier_control\"() was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION post_barrier_control() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0008.sql",
           "line": 1,
-          "message": "function \"lookup_status\"(\"public\".\"status\") was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "message": "function \"public\".\"lookup_status\"(\"public\".\"status\") was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION lookup_status(STATUS) RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;",
           "target": "repeated-migration-definition"
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0008.sql",
           "line": 2,
-          "message": "function \"lookup_status\"(\"public\".\"status\") was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "message": "function \"public\".\"lookup_status\"(\"public\".\"status\") was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION lookup_status(public.\"status\") RETURNS integer LANGUAGE sql AS $$ SELECT 4 $$;",
           "target": "repeated-migration-definition"
@@ -94,9 +94,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0008.sql",
           "line": 3,
-          "message": "function \"lookup_status\"(\"events_schema\".\"status\") was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "message": "function \"public\".\"lookup_status\"(\"events_schema\".\"status\") was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION lookup_status(EVENTS_SCHEMA.STATUS) RETURNS integer LANGUAGE sql AS $$ SELECT 5 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0010-qualified-names.sql",
+          "line": 1,
+          "message": "function \"public\".\"name_match\"() was already created in migrations/0009-review-setup.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION NAME_MATCH() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0010-qualified-names.sql",
+          "line": 2,
+          "message": "index \"public\".\"name_match_idx\" was already created in migrations/0009-review-setup.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS NAME_MATCH_IDX ON name_match_table (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0012-type-modifiers.sql",
+          "line": 1,
+          "message": "function \"public\".\"bit_signature\"(pg_catalog.bit) was already created in migrations/0009-review-setup.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION bit_signature(bit(8)) RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0013-catalog-aliases.sql",
+          "line": 1,
+          "message": "function \"public\".\"catalog_uuid\"(pg_catalog.uuid, pg_catalog.uuid[], pg_catalog.uuid[]) was already created in migrations/0009-review-setup.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION catalog_uuid(pg_catalog.uuid, pg_catalog._uuid, _uuid) RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0022-search-path-control.sql",
+          "line": 1,
+          "message": "function \"public\".\"after_path_reset\"(\"public\".\"status\") was already created in migrations/0021-search-path-reset.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION after_path_reset(public.status) RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
         }
       ],

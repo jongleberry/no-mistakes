@@ -46,9 +46,22 @@ impl<'a> Locations<'a> {
             _ => (statement.span().start, false),
         };
         let keyword = match statement {
-            sqlparser::ast::Statement::Drop { .. } => "DROP",
             sqlparser::ast::Statement::Explain { .. } => "EXPLAIN",
-            sqlparser::ast::Statement::AlterTable(_) => "ALTER",
+            sqlparser::ast::Statement::Drop { .. }
+            | sqlparser::ast::Statement::DropDomain(_)
+            | sqlparser::ast::Statement::DropExtension(_)
+            | sqlparser::ast::Statement::DropFunction(_)
+            | sqlparser::ast::Statement::DropOperatorClass(_)
+            | sqlparser::ast::Statement::DropOperatorFamily(_) => "DROP",
+            sqlparser::ast::Statement::AlterTable(_)
+            | sqlparser::ast::Statement::AlterFunction(_)
+            | sqlparser::ast::Statement::AlterType(_)
+            | sqlparser::ast::Statement::AlterView(_)
+            | sqlparser::ast::Statement::AlterSchema(_)
+            | sqlparser::ast::Statement::AlterIndex { .. } => "ALTER",
+            sqlparser::ast::Statement::Set(_) => "SET",
+            sqlparser::ast::Statement::Reset(_) => "RESET",
+            sqlparser::ast::Statement::Execute { .. } => "EXECUTE",
             sqlparser::ast::Statement::Truncate(_) => "TRUNCATE",
             sqlparser::ast::Statement::StartTransaction { begin: true, .. } => "BEGIN",
             sqlparser::ast::Statement::StartTransaction { begin: false, .. } => "START",

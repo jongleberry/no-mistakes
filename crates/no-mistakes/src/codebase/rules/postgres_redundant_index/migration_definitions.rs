@@ -20,54 +20,79 @@ pub(super) fn scan(
         .map(|file| (sql_rel(root, &file.path), *file))
         .collect();
     files.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
-    let mut live = BTreeMap::<&SqlMigrationDefinition, (&str, Option<&[String]>)>::new();
+    let mut live = BTreeMap::<&SqlMigrationDefinition, &str>::new();
     let mut findings = Vec::new();
+    let mut search_path_known = true;
+    let mut transaction_open = false;
+    let mut pending_default_path = false;
     for (rel, file) in &files {
-        if !file.unanalyzable_statements.is_empty()
-            || file
-                .setting_uses
-                .iter()
-                .any(|setting| setting.name.eq_ignore_ascii_case("search_path"))
-        {
+        let search_path_settings = file
+            .setting_uses
+            .iter()
+            .filter(|setting| setting.name.eq_ignore_ascii_case("search_path"))
+            .count();
+        let modeled_settings = file
+            .definition_events
+            .iter()
+            .filter(|event| {
+                matches!(
+                    event,
+                    Event::SearchPath {
+                        assignment: true,
+                        ..
+                    }
+                )
+            })
+            .count();
+        let unmodeled_setting = search_path_settings > modeled_settings;
+        let skip_definitions = unmodeled_setting || !file.unanalyzable_statements.is_empty();
+        if skip_definitions {
             live.clear();
-            continue;
+            search_path_known &= !unmodeled_setting && modeled_settings == 0;
+            pending_default_path = false;
         }
         for event in &file.definition_events {
             match event {
-                Event::Create {
-                    definition,
-                    index_table,
-                    line,
-                } => {
-                    let (original, _) = live
-                        .entry(definition)
-                        .or_insert((rel, index_table.as_deref()));
+                Event::SearchPath { default, .. } => {
+                    live.clear();
+                    search_path_known = !skip_definitions && *default && !transaction_open;
+                    pending_default_path = !skip_definitions && *default && transaction_open;
+                }
+                Event::TransactionStart => transaction_open = true,
+                Event::TransactionEnd { chain, rolled_back } => {
+                    if transaction_open && pending_default_path && !*rolled_back {
+                        search_path_known = true;
+                    }
+                    transaction_open = *chain;
+                    pending_default_path = false;
+                    if *rolled_back {
+                        live.clear();
+                    }
+                }
+                Event::Reset => {
+                    live.clear();
+                    pending_default_path = false;
+                }
+                _ if skip_definitions || !search_path_known => {}
+                Event::Create { definition, line } => {
+                    let original = live.entry(definition).or_insert(rel);
                     if *original != rel.as_str() {
                         findings.push(repeated(rel, *line, definition, original));
                     }
                 }
-                Event::Drop(definition) => live.retain(|key, _| {
-                    key.argument_types != definition.argument_types
-                        || !overlaps(&key.name, &definition.name)
-                }),
+                Event::Drop(definition) => {
+                    live.remove(definition);
+                }
                 Event::DropIndex(name) => {
-                    live.retain(|key, _| key.argument_types.is_some() || !overlaps(&key.name, name))
+                    live.retain(|key, _| key.argument_types.is_some() || key.name != *name);
                 }
                 Event::DropFunction(name) => {
-                    live.retain(|key, _| key.argument_types.is_none() || !overlaps(&key.name, name))
+                    live.retain(|key, _| key.argument_types.is_none() || key.name != *name);
                 }
-                Event::DropTable(name) => {
-                    live.retain(|_, (_, table)| !table.is_some_and(|table| overlaps(table, name)))
-                }
-                Event::Reset => live.clear(),
             }
         }
     }
     findings
-}
-
-fn overlaps(left: &[String], right: &[String]) -> bool {
-    left == right || (left.len() == 1 || right.len() == 1) && left.last() == right.last()
 }
 
 fn repeated(
@@ -89,7 +114,9 @@ fn repeated(
     finding(
         rel,
         line,
-        format!("{description} was already created in {original}. Remove the repeated definition or document why the replacement is intentional."),
+        format!(
+            "{description} was already created in {original}. Remove the repeated definition or document why the replacement is intentional."
+        ),
         "repeated-migration-definition",
     )
 }

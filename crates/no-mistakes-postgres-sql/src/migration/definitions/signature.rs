@@ -1,86 +1,61 @@
+mod catalog;
+
 use sqlparser::ast::{ArrayElemTypeDef, DataType, ExactNumberInfo, Ident, TimezoneInfo};
 
-pub(super) fn canonical_type(data_type: &DataType) -> String {
+pub(super) fn canonical_type(data_type: &DataType) -> Option<String> {
     use DataType::*;
-    match data_type {
-        Int(_) | Int4(_) | Integer(_) => "INTEGER",
-        Int2(_) | SmallInt(_) => "SMALLINT",
-        Int8(_) | BigInt(_) => "BIGINT",
-        Bool | Boolean => "BOOLEAN",
-        Float4 | Real | Float(ExactNumberInfo::Precision(1..=24)) => "REAL",
+    let builtin = match data_type {
+        Int(_) | Int4(_) | Integer(_) => "int4",
+        Int2(_) | SmallInt(_) => "int2",
+        Int8(_) | BigInt(_) => "int8",
+        Bool | Boolean => "bool",
+        Float4 | Real | Float(ExactNumberInfo::Precision(1..=24)) => "float4",
         Float8
         | DoublePrecision
-        | Float(ExactNumberInfo::None | ExactNumberInfo::Precision(25..=53)) => "DOUBLE PRECISION",
-        Dec(_) | Decimal(_) | Numeric(_) => "NUMERIC",
-        CharVarying(_) | CharacterVarying(_) | Varchar(_) => "VARCHAR",
-        Char(_) | Character(_) => "BPCHAR",
-        Timestamp(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "TIMESTAMPTZ",
-        Timestamp(_, _) => "TIMESTAMP",
-        Time(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "TIMETZ",
-        Time(_, _) => "TIME",
+        | Float(ExactNumberInfo::None | ExactNumberInfo::Precision(25..=53)) => "float8",
+        Dec(_) | Decimal(_) | Numeric(_) => "numeric",
+        CharVarying(_) | CharacterVarying(_) | Varchar(_) => "varchar",
+        Char(_) | Character(_) => "bpchar",
+        Timestamp(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "timestamptz",
+        Timestamp(_, _) => "timestamp",
+        Time(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "timetz",
+        Time(_, _) => "time",
+        Bit(_) => "bit",
+        BitVarying(_) | VarBit(_) => "varbit",
+        Interval { .. } => "interval",
+        Uuid => "uuid",
+        Text => "text",
+        Bytea => "bytea",
+        Date => "date",
+        JSON => "json",
+        JSONB => "jsonb",
+        Regclass => "regclass",
         Array(
             ArrayElemTypeDef::SquareBracket(inner, _) | ArrayElemTypeDef::Qualified(inner, _),
         ) => {
-            let element = canonical_type(inner);
-            return if element.ends_with("[]") {
+            let element = canonical_type(inner)?;
+            return Some(if element.ends_with("[]") {
                 element
             } else {
                 format!("{element}[]")
-            };
+            });
         }
         Custom(name, _) => {
-            return super::parts(name)
-                .map(|parts| catalog_alias(&parts).unwrap_or_else(|| custom_name(parts)))
-                .unwrap_or_else(|| data_type.to_string());
+            let unqualified = name.0.len() == 1;
+            let [schema, name] = super::qualified_name(name)?;
+            if let Some(catalog) = (schema == "pg_catalog" || unqualified)
+                .then(|| catalog::alias(&name))
+                .flatten()
+            {
+                return Some(catalog);
+            }
+            return Some(format!(
+                "{}.{}",
+                Ident::with_quote('"', schema),
+                Ident::with_quote('"', name)
+            ));
         }
-        _ => return data_type.to_string(),
-    }
-    .into()
-}
-
-fn catalog_alias(names: &[String]) -> Option<String> {
-    let (name, qualified) = match names {
-        [name] => (name.as_str(), false),
-        [schema, name] if schema == "pg_catalog" => (name.as_str(), true),
         _ => return None,
     };
-    let (scalar, array) = name
-        .strip_prefix('_')
-        .map_or((name, false), |name| (name, true));
-    if !qualified && !array && scalar != "bpchar" {
-        return None;
-    }
-    let canonical = match scalar {
-        "int2" => "SMALLINT",
-        "int4" => "INTEGER",
-        "int8" => "BIGINT",
-        "bool" => "BOOLEAN",
-        "float4" => "REAL",
-        "float8" => "DOUBLE PRECISION",
-        "numeric" => "NUMERIC",
-        "varchar" => "VARCHAR",
-        "bpchar" => "BPCHAR",
-        "text" => "TEXT",
-        "timestamp" => "TIMESTAMP",
-        "timestamptz" => "TIMESTAMPTZ",
-        "time" => "TIME",
-        "timetz" => "TIMETZ",
-        _ => return None,
-    };
-    Some(if array {
-        format!("{canonical}[]")
-    } else {
-        canonical.into()
-    })
-}
-
-fn custom_name(mut parts: Vec<String>) -> String {
-    if parts.len() == 1 {
-        parts.insert(0, "public".into());
-    }
-    parts
-        .into_iter()
-        .map(|part| Ident::with_quote('"', part).to_string())
-        .collect::<Vec<_>>()
-        .join(".")
+    Some(format!("pg_catalog.{builtin}"))
 }

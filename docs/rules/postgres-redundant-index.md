@@ -123,18 +123,20 @@ Unique shorter indexes remain meaningful and are not flagged.
 
 Set `detectRepeatedDefinitions: true` to review repeated top-level index
 or function definitions across selected migration files. The check compares
-index names and function signatures in migration order. Equivalent PostgreSQL
-argument spellings such as `int[]`, `integer[]`, and `_int4` share a signature.
-For user-defined argument types, unquoted names fold to lowercase, quoted
-names retain their case, and unqualified names use the default `public` schema.
-An explicit drop allows a later definition. Cascading drops of views, extensions,
-domains, operator classes, and operator families interrupt the comparison because
-dependent definitions may have been removed.
-Executable `DO` blocks and `EXECUTE` statements also interrupt the comparison
-because their effects may depend on runtime state. Review an intentional `CREATE OR REPLACE` and
-record the reason next to its disable directive. Files that change
-`search_path` or contain unrecognized schema statements interrupt the
-comparison because object identity may have changed.
+fully qualified index names and function signatures in migration order.
+Unqualified names use the default `public` schema. Unquoted identifiers
+fold to lowercase and quoted identifiers retain their case. Argument type
+modifiers do not affect a signature, and equivalent built-in spellings such
+as `int[]`, `integer[]`, and `pg_catalog._int4` share a key. A definition
+with an unresolved key is skipped.
+
+An explicit drop allows a later definition. Operations whose effects on tracked
+identities are uncertain clear the comparison. These include table drops,
+schema moves, type renames, cascading drops, executable `DO` blocks, and
+`EXECUTE` statements. Unrecognized schema statements clear tracking as well.
+A change to `search_path` suspends tracking across files until the default
+path is restored. Review intentional `CREATE OR REPLACE` statements and
+record the reason next to their disable directives.
 
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to
 `redundant-index-allow`; `allowedIndexes` defaults to an empty list, and

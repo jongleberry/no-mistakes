@@ -44,13 +44,20 @@ pub struct SqlMigrationDefinition {
 pub enum SqlMigrationDefinitionEvent {
     Create {
         definition: SqlMigrationDefinition,
-        index_table: Option<Vec<String>>,
         line: usize,
     },
     Drop(SqlMigrationDefinition),
     DropIndex(Vec<String>),
     DropFunction(Vec<String>),
-    DropTable(Vec<String>),
+    SearchPath {
+        default: bool,
+        assignment: bool,
+    },
+    TransactionStart,
+    TransactionEnd {
+        chain: bool,
+        rolled_back: bool,
+    },
     Reset,
 }
 

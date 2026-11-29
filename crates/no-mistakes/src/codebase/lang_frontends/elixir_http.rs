@@ -1,6 +1,3 @@
-use regex::Regex;
-use std::sync::OnceLock;
-
 #[path = "elixir_http_resources.rs"]
 mod resources;
 
@@ -18,98 +15,131 @@ pub(super) fn routes_and_clients(
 
 pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
     let source = super::super::strip::mask_triple_quoted_strings(source);
-    let mut prefixes: Vec<(usize, Option<String>)> = Vec::new();
-    let mut routes = Vec::new();
-    let mut opaque_rest = false;
-    let mut pending_resources: Option<resources::PendingResources> = None;
+    let mut state = ExtractState::default();
     for line in source.lines() {
+        state.process_line(line);
+    }
+    state.routes.sort();
+    state.routes.dedup();
+    state.routes
+}
+
+enum Statement {
+    Scope(Option<String>, bool),
+    Resources(Vec<(String, String)>),
+    ResourcesBlock,
+    MultilineResources(resources::PendingResources),
+    Verb(String, String),
+}
+
+#[derive(Default)]
+struct ExtractState {
+    prefixes: Vec<(usize, Option<String>)>,
+    routes: Vec<(String, String)>,
+    opaque_rest: bool,
+    pending_resources: Option<resources::PendingResources>,
+}
+
+impl ExtractState {
+    fn process_line(&mut self, line: &str) {
         let indent = line.len() - line.trim_start().len();
         let trimmed = line.trim();
-        if opaque_rest || trimmed.is_empty() || trimmed.starts_with('#') {
-            continue;
+        if self.opaque_rest || trimmed.is_empty() || trimmed.starts_with('#') {
+            return;
         }
-        if let Some(pending) = pending_resources {
-            let code = resources::code_without_comment(trimmed);
-            match resources::advance_multiline(pending, code) {
-                resources::PendingStep::Continue(next) => pending_resources = Some(next),
-                resources::PendingStep::OpenedBlock(open_indent) => {
-                    pending_resources = None;
-                    prefixes.push((open_indent, None));
-                }
-                resources::PendingStep::ClosedWithoutBlock => pending_resources = None,
-            }
-            continue;
+        if let Some(pending) = self.pending_resources {
+            self.advance_pending(pending, trimmed);
+            return;
         }
         if is_end_line(trimmed) {
-            while prefixes.last().is_some_and(|(open, _)| *open >= indent) {
-                prefixes.pop();
+            while self
+                .prefixes
+                .last()
+                .is_some_and(|(open, _)| *open >= indent)
+            {
+                self.prefixes.pop();
             }
-            continue;
+            return;
         }
+        self.dispatch_statement(trimmed, indent);
+    }
+
+    fn advance_pending(&mut self, pending: resources::PendingResources, trimmed: &str) {
         let code = resources::code_without_comment(trimmed);
-        let scope = parse_scope(trimmed);
-        let verb = scope.is_none().then(|| parse_verb(trimmed)).flatten();
-        let resource_actions =
-            (scope.is_none() && verb.is_none() && trimmed.starts_with("resources"))
-                .then(|| resources::parse_resources(code_without_comment(trimmed)))
-                .flatten();
-        let resources_block = scope.is_none()
-            && verb.is_none()
-            && resource_actions.is_none()
-            && resources::is_block_open(trimmed, code);
-        let multiline_resources =
-            (scope.is_none() && verb.is_none() && resource_actions.is_none() && !resources_block)
-                .then(|| resources::start_multiline(trimmed, code, indent))
-                .flatten();
-        if (scope.is_some()
-            || verb.is_some()
-            || resource_actions.is_some()
-            || resources_block
-            || multiline_resources.is_some())
-            && prefixes.last().is_some_and(|(open, _)| indent <= *open)
-        {
-            opaque_rest = true;
-            continue;
-        }
-        if let Some(pending) = multiline_resources {
-            pending_resources = Some(pending);
-            continue;
-        }
-        if resources_block {
-            prefixes.push((indent, None));
-            continue;
-        }
-        if let Some((prefix, inline)) = scope {
-            if inline {
-                if !prefixes.iter().any(|(_, open)| open.is_none()) {
-                    if let (Some(prefix), Some((path, handler))) = (
-                        prefix.as_deref(),
-                        inline_scope_verb(trimmed).and_then(parse_verb),
-                    ) {
-                        routes.push((join_all(&prefixes, Some(prefix), &path), handler));
-                    }
-                }
-                continue;
+        match resources::advance_multiline(pending, code) {
+            resources::PendingStep::Continue(next) => self.pending_resources = Some(next),
+            resources::PendingStep::OpenedBlock(open_indent) => {
+                self.pending_resources = None;
+                self.prefixes.push((open_indent, None));
             }
-            prefixes.push((indent, prefix));
-            continue;
-        }
-        if prefixes.iter().any(|(_, prefix)| prefix.is_none()) {
-            continue;
-        }
-        if let Some(actions) = resource_actions {
-            for (path, handler) in actions {
-                routes.push((join_all(&prefixes, None, &path), handler));
-            }
-            continue;
-        }
-        if let Some((path, handler)) = verb {
-            routes.push((join_all(&prefixes, None, &path), handler));
+            resources::PendingStep::ClosedWithoutBlock => self.pending_resources = None,
         }
     }
-    routes.sort();
-    routes.dedup();
-    routes
+
+    fn dispatch_statement(&mut self, trimmed: &str, indent: usize) {
+        let Some(stmt) = classify_statement(trimmed, indent) else {
+            return;
+        };
+        if self
+            .prefixes
+            .last()
+            .is_some_and(|(open, _)| indent <= *open)
+        {
+            self.opaque_rest = true;
+            return;
+        }
+        match stmt {
+            Statement::MultilineResources(pending) => self.pending_resources = Some(pending),
+            Statement::ResourcesBlock => self.prefixes.push((indent, None)),
+            Statement::Scope(prefix, inline) => self.apply_scope(trimmed, indent, prefix, inline),
+            Statement::Resources(actions) => self.push_routes(actions),
+            Statement::Verb(path, handler) => self.push_routes(vec![(path, handler)]),
+        }
+    }
+
+    fn apply_scope(&mut self, trimmed: &str, indent: usize, prefix: Option<String>, inline: bool) {
+        if !inline {
+            self.prefixes.push((indent, prefix));
+            return;
+        }
+        if self.prefixes.iter().any(|(_, open)| open.is_none()) {
+            return;
+        }
+        if let (Some(prefix), Some((path, handler))) = (
+            prefix.as_deref(),
+            resources::inline_scope_verb(trimmed).and_then(resources::parse_verb),
+        ) {
+            self.routes
+                .push((join_all(&self.prefixes, Some(prefix), &path), handler));
+        }
+    }
+
+    fn push_routes(&mut self, items: Vec<(String, String)>) {
+        if self.prefixes.iter().any(|(_, prefix)| prefix.is_none()) {
+            return;
+        }
+        for (path, handler) in items {
+            self.routes
+                .push((join_all(&self.prefixes, None, &path), handler));
+        }
+    }
+}
+
+fn classify_statement(trimmed: &str, indent: usize) -> Option<Statement> {
+    if let Some((prefix, inline)) = resources::parse_scope(trimmed) {
+        return Some(Statement::Scope(prefix, inline));
+    }
+    if let Some((path, handler)) = resources::parse_verb(trimmed) {
+        return Some(Statement::Verb(path, handler));
+    }
+    let code = resources::code_without_comment(trimmed);
+    if let Some(actions) = resources::parse_resources(code) {
+        return Some(Statement::Resources(actions));
+    }
+    if resources::is_block_open(trimmed, code) {
+        return Some(Statement::ResourcesBlock);
+    }
+    resources::start_multiline(trimmed, code, indent).map(Statement::MultilineResources)
 }
 
 fn join_all(prefixes: &[(usize, Option<String>)], extra: Option<&str>, path: &str) -> String {
@@ -132,55 +162,6 @@ fn is_end_line(trimmed: &str) -> bool {
             .chars()
             .next()
             .is_some_and(|ch| !ch.is_ascii_alphanumeric() && ch != '_')
-}
-
-fn parse_scope(trimmed: &str) -> Option<(Option<String>, bool)> {
-    if !(trimmed.starts_with("scope ") || trimmed.starts_with("scope(")) {
-        return None;
-    }
-    let prefix = phoenix_scope_re().captures(trimmed).and_then(|cap| {
-        let path = cap.get(1)?.as_str();
-        (!path.contains("#{")).then(|| path.to_string())
-    });
-    Some((prefix, is_inline_scope(trimmed)))
-}
-
-fn is_inline_scope(trimmed: &str) -> bool {
-    let code = resources::code_without_comment(trimmed);
-    code.contains(", do:")
-        || (code.split_whitespace().last() == Some("end")
-            && code.split_whitespace().any(|word| word == "do"))
-}
-
-fn inline_scope_verb(trimmed: &str) -> Option<&str> {
-    let code = resources::code_without_comment(trimmed);
-    let after = code.split_once(" do ")?.1.trim();
-    Some(after.strip_suffix("end")?.trim())
-}
-
-fn parse_verb(trimmed: &str) -> Option<(String, String)> {
-    let cap = phoenix_route_re().captures(trimmed)?;
-    Some((
-        cap.get(1)?.as_str().to_string(),
-        format!("{}.{}", cap.get(2)?.as_str(), cap.get(3)?.as_str()),
-    ))
-}
-
-fn phoenix_scope_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"^scope\s+["']([^"']+)["']\s*(?:,|\s+do\b|$)"#).expect("phoenix scope")
-    })
-}
-
-fn phoenix_route_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"^(?:get|post|put|patch|delete)\s+["']([^"']+)["']\s*,\s*([A-Z][A-Za-z0-9_.]*)\s*,\s*:([a-z_][A-Za-z0-9_]*)"#,
-        )
-        .expect("phoenix route")
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

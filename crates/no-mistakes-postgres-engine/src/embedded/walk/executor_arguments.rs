@@ -151,6 +151,7 @@ impl ScopeVisitor<'_> {
             replacement.stable_prelock_parameters = original.stable_prelock_parameters;
             replacement.execution_scope = original.execution_scope;
             replacement.execution_range = original.execution_range;
+            replacement.execution_try = original.execution_try;
             replacement
         } else {
             original

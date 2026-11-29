@@ -31,7 +31,11 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
     }
     let mut before = visitor.scopes.clone();
     if statement.handler.is_some() {
+        let outer_try = visitor
+            .caught_try
+            .replace((statement.block.span.start, visitor.control_depth));
         visitor.with_caught_effects(|visitor| visitor.visit_block_statement(&statement.block));
+        visitor.caught_try = outer_try;
     } else {
         visitor.visit_block_statement(&statement.block);
     }

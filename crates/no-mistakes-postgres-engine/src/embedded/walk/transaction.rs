@@ -28,7 +28,7 @@ pub(super) fn annotate(
     if visitor.executor_options.track_transaction_helpers
         || visitor.executor_options.track_lookup_key_bindings
     {
-        annotate_execution_location(call, fact, owner);
+        annotate_execution_location(visitor, call, fact, owner);
     }
     fact.execution_loop = visitor.execution_loop;
     fact.execution_unconditional = execution_unconditional(visitor, owner);
@@ -108,12 +108,21 @@ pub(super) fn execution_scope(visitor: &ScopeVisitor<'_>) -> u32 {
 }
 
 pub(super) fn annotate_execution_location(
+    visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     fact: &mut EmbeddedSqlCall,
     owner: u32,
 ) {
     fact.execution_scope = owner;
     fact.execution_range = (call.span.start, call.span.end);
+    fact.execution_try = visitor.caught_try.map(|(start, depth)| {
+        (
+            start,
+            depth == visitor.control_depth
+                && visitor.loop_depth == 0
+                && !visitor.exited_functions.contains(&owner),
+        )
+    });
 }
 
 pub(super) fn stable_parameter_identity(visitor: &ScopeVisitor<'_>, identity: &str) -> bool {

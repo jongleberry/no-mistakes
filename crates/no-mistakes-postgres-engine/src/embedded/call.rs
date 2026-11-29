@@ -36,6 +36,9 @@ pub struct EmbeddedSqlCall {
     pub execution_scope: u32,
     #[doc(hidden)]
     pub execution_range: (u32, u32),
+    /// Caught try-block offset and whether the call runs on its straight-line path.
+    #[doc(hidden)]
+    pub execution_try: Option<(u32, bool)>,
     #[doc(hidden)]
     pub bound_value_origins: Vec<(u32, u32, u32)>,
     #[doc(hidden)]

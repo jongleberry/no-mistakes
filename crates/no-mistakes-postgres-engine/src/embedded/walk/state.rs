@@ -110,6 +110,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) variant_guard_owner: Option<usize>,
     pub(crate) control_depth: usize,
     pub(super) caught_effect_depth: usize,
+    pub(super) caught_try: Option<(u32, usize)>,
     pub(crate) loop_depth: usize,
     pub(super) execution_loop: Option<u32>,
     pub(crate) function_scopes: Vec<usize>,

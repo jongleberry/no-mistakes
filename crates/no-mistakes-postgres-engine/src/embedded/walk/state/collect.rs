@@ -103,6 +103,7 @@ pub(crate) fn collect_calls<'a>(
         variant_guard_owner: None,
         control_depth: 0,
         caught_effect_depth: 0,
+        caught_try: None,
         loop_depth: 0,
         execution_loop: None,
         function_scopes: Vec::new(),

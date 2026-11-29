@@ -119,8 +119,11 @@ change isolation in multiple functions, calls with uncertain ordering follow
 it sets its own isolation level. A session-default change inside a batch takes
 effect for future transactions. A bare `BEGIN` inside that batch can promote
 its implicit transaction and retain the current isolation.
-In an active transaction, the current isolation level carries forward. A loop
-that can change the handle's isolation makes inherited isolation uncertain even
+In an active transaction, the current isolation level carries forward. On a
+straight-line `try` path, an awaited isolation change applies to later calls in
+that body. The handler and following code can see an uncertain level when the
+change might have failed. A loop that can change the handle's isolation makes
+inherited isolation uncertain even
 for locks before the change, since those locks can run again. When the lock's
 isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
 

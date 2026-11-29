@@ -117,3 +117,29 @@ export async function settingOrOption(flag: boolean) {
   await tx.query("SELECT pg_advisory_xact_lock(13)");
   await tx.commit();
 }
+
+export async function setWithinCaughtTry() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  try {
+    await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+    // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    await tx.query("SELECT pg_advisory_xact_lock(14)");
+  } catch {
+    // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    await tx.query("SELECT pg_advisory_xact_lock(15)");
+  }
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(16)");
+  await tx.commit();
+}
+
+export async function conditionalSetWithinCaughtTry(flag: boolean) {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  try {
+    if (flag) {
+      await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+    }
+    // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    await tx.query("SELECT pg_advisory_xact_lock(17)");
+  } catch {}
+}

@@ -24,8 +24,9 @@ impl<'a> ScopeVisitor<'a> {
             }
             fact.lock_scope_analysis = true;
             fact.track_share_lock_writes = self.executor_options.track_share_lock_writes;
-            if fact.track_share_lock_writes {
+            if fact.track_share_lock_writes || self.caught_try.is_some() {
                 super::super::transaction::annotate_execution_location(
+                    self,
                     call,
                     &mut fact,
                     super::super::transaction::execution_scope(self),

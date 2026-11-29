@@ -4,21 +4,27 @@ use no_mistakes_postgres_sql::statement_facts::{SqlIsolation, SqlIsolationEffect
 
 #[derive(Default)]
 pub(super) struct Isolation {
-    current: FxHashMap<(u32, u32), Transaction>,
+    current: FxHashMap<(u32, u32), TransactionPaths>,
     effects: FxHashMap<u32, Scopes>,
     loop_effects: FxHashSet<(u32, u32, u32)>,
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Phase {
     Open,
     Closed,
     Unknown,
 }
 
+#[derive(Clone, Copy)]
 struct Transaction {
     isolation: SqlIsolation,
     phase: Phase,
+}
+
+struct TransactionPaths {
+    current: Transaction,
+    try_body: Option<(u32, Transaction)>,
 }
 
 impl Transaction {
@@ -43,6 +49,20 @@ impl Transaction {
                 self.isolation = SqlIsolation::Unknown;
             }
         }
+    }
+
+    fn record(&mut self, effect: Option<SqlIsolationEffect>, definite: bool) -> SqlIsolation {
+        let inherited = self.isolation;
+        if let Some(effect) = effect {
+            self.apply(match effect {
+                effect if definite => effect,
+                SqlIsolationEffect::Existing(_) => {
+                    SqlIsolationEffect::Existing(SqlIsolation::Unknown)
+                }
+                _ => SqlIsolationEffect::Unknown,
+            });
+        }
+        inherited
     }
 }
 
@@ -83,32 +103,40 @@ impl Isolation {
             .effects
             .get(&id)
             .is_some_and(|scopes| scopes.multiple || scopes.first != call.execution_scope);
-        let current = self
-            .current
-            .entry((id, call.execution_scope))
-            .or_insert(Transaction {
+        let key = (id, call.execution_scope);
+        let paths = self.current.entry(key).or_insert(TransactionPaths {
+            current: Transaction {
                 isolation: call.transaction_isolation,
                 phase: Phase::Open,
-            });
-        let inherited = if unknown
-            || call.execution_loop.is_some_and(|start| {
-                self.loop_effects
-                    .contains(&(id, call.execution_scope, start))
-            }) {
-            SqlIsolation::Unknown
+            },
+            try_body: None,
+        });
+        let inside_try = if let Some((start, definite)) = call.execution_try {
+            let body = paths.try_body.get_or_insert((start, paths.current));
+            if body.0 != start {
+                *body = (start, paths.current);
+            }
+            Some(body.1.record(effect, definite && call.execution_awaited))
         } else {
-            current.isolation
+            paths.try_body = None;
+            None
         };
-        if let Some(effect) = effect {
-            current.apply(match effect {
-                effect if call.execution_unconditional && call.execution_awaited => effect,
-                SqlIsolationEffect::Existing(_) => {
-                    SqlIsolationEffect::Existing(SqlIsolation::Unknown)
-                }
-                _ => SqlIsolationEffect::Unknown,
-            });
-        }
-        Some(inherited)
+        let inherited = paths.current.record(
+            effect,
+            call.execution_unconditional && call.execution_awaited,
+        );
+        Some(
+            if unknown
+                || call.execution_loop.is_some_and(|start| {
+                    self.loop_effects
+                        .contains(&(id, call.execution_scope, start))
+                })
+            {
+                SqlIsolation::Unknown
+            } else {
+                inside_try.unwrap_or(inherited)
+            },
+        )
     }
 }
 

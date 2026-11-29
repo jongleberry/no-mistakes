@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "4395-2": {
     "exitCode": 2,
-    "stderr": "error: 4395-2.json:17: invalid options for rule `postgres-table-shape` at options.shapes[0].unexpectedField: unknown field `unexpectedField`, expected one of `name`, `tablePattern`, `matchColumns`, `commentReasonTokens`, `requiredColumns`, `primaryKeyTypes`, `forbiddenColumns`, `requiredTriggers`\n"
+    "stderr": "error: 4395-2.json:17: invalid options for rule `postgres-table-shape` at options.shapes[0].unexpectedField: unknown field `unexpectedField`, expected one of `name`, `tablePattern`, `matchColumns`, `commentReasonTokens`, `matchDefaultOnlyRangePartition`, `requiredColumns`, `primaryKeyTypes`, `forbiddenColumns`, `requiredTriggers`\n"
   },
   "4396": {
     "exitCode": 2,

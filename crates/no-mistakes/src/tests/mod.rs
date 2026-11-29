@@ -19,6 +19,8 @@ pub mod git_diff;
 pub mod graph;
 pub mod impact;
 mod impact_graph;
+// Belongs to the testing family; files stay in src/impacted_checks/ so
+// .ast-grep/rules/no-aggregate-standalone-analysis.yml (ignores **/tests/**) keeps covering them.
 #[path = "../impacted_checks/mod.rs"]
 pub mod impacted_checks;
 pub mod lockfile_changes;

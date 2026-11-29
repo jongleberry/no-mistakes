@@ -166,7 +166,11 @@ Four narrow rules protect the shared analysis boundary:
 - `no-aggregate-standalone-analysis` covers aggregate `check`,
   `analyzeProject`, and impacted-check aggregation paths. It rejects standalone
   discovery, resolver, graph, fact, or extractor calls that bypass prepared
-  invocation state.
+  invocation state. `impacted_checks` is declared under `tests` via `#[path]`
+  while keeping its source files in `crates/no-mistakes/src/impacted_checks/`
+  so this rule's `**/tests/**` test-directory ignore does not exclude it; update
+  the rule's `files`/`ignores` if those files move under a `tests/` directory or
+  a dedicated testing crate.
 
 
 The analysis clock policy is enforced by Clippy `disallowed_methods` in

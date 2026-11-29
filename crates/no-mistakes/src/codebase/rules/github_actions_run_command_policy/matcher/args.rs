@@ -19,12 +19,7 @@ pub(super) fn match_invocation(
         .first()
         .is_some_and(|token| is_option_token(token));
     if !is_flag {
-        return super::positional::match_positionals(
-            &inv.positionals,
-            &inv.positional_uncertainty,
-            &matcher.tokens,
-            inv.command_dynamic,
-        );
+        return super::positional::match_positionals(inv, &matcher.tokens, value_flags);
     }
     let global = match_flag_slice(
         &inv.global_args,

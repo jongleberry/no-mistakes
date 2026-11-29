@@ -24,3 +24,10 @@ jobs:
       - run: example-tool positional first harmless second
       - run: gh api "--${name}=X-Trace=value?x=1" repos/example/project
       - run: gh api --${name}'=X-Trace=value?x=1' repos/example/project
+      - run: example-tool write --option "$@" --dry-run
+      - run: example-tool write --option "$SCALAR" --dry-run
+      - run: example-tool short "-${kind}GET"
+      - run: example-tool short "-Y${kind}GET"
+      - run: example-tool short -XGET
+      - run: example-tool correlated first "$MODE" --marker --option middle last
+      - run: example-tool correlated first -- --marker last

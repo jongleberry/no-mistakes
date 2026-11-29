@@ -1,7 +1,7 @@
 use super::args::{takes_value, ArgMatch};
 use super::dynamic_match::{
     dynamic_str_could_match_literal, dynamic_word_could_match_literal,
-    value_is_dynamically_emptiable,
+    dynamic_word_could_start_with, value_is_dynamically_emptiable,
 };
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
 use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
@@ -65,7 +65,11 @@ pub(super) fn match_single_flag(
             }
         }
     }
-    if dynamic_word_could_match_literal(word, command_dynamic, target)
+    if (is_short_flag(target)
+        && takes_value(target, value_flags)
+        && word.text.starts_with('-')
+        && dynamic_word_could_start_with(word, command_dynamic, target))
+        || dynamic_word_could_match_literal(word, command_dynamic, target)
         || word.text.split_once('=').is_some_and(|(name, value)| {
             (!needs_val || !value.is_empty())
                 && dynamic_str_could_match_literal(name, word, command_dynamic, target)
@@ -78,7 +82,6 @@ pub(super) fn match_single_flag(
     }
     ArgMatch::NotMatched
 }
-
 fn judge_inline_value(val: &str, word: &Word, needs_val: bool, command_dynamic: bool) -> ArgMatch {
     if !needs_val {
         return ArgMatch::Matched;
@@ -164,11 +167,9 @@ fn dynamic_pair(
     (name_matches && next_matches)
         || dynamic_inline_pair(word, command_dynamic, flag, value, value_flags)
 }
-
 fn is_short_flag(text: &str) -> bool {
     text.len() == 2 && text.starts_with('-') && !text.starts_with("--")
 }
-
 pub(super) fn match_at(
     word: &Word,
     next: Option<&Word>,

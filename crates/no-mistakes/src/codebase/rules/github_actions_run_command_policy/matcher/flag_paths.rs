@@ -27,7 +27,7 @@ pub(super) fn match_flags(
                 command_dynamic,
             );
             let consumed = next
-                .filter(|word| word.expansion_may_split)
+                .filter(|word| super::is_word_splitting_expansion(word))
                 .map_or(after_value, Outcome::Uncertain);
             let mut outcome = if takes_value(&word.text, value_flags) {
                 consumed

@@ -18,6 +18,13 @@ rules:
           valueFlags: [--option]
           whenAnyArgs: [[first, second]]
           requireArgs: [--dry-run]
+        - command: [example-tool, short]
+          valueFlags: [-X]
+          requireArgs: [-X]
+        - command: [example-tool, correlated]
+          valueFlags: [--option]
+          whenAnyArgs: [[first, --marker, last]]
+          requireArgs: [--dry-run]
         - command: [gh, api]
           valueFlags: [--header]
           forbidArgPatterns:

@@ -5,20 +5,24 @@ use super::dynamic_match::{
 use super::sequence::match_token_sequence_masked;
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
 
+mod paths;
+
 pub(super) fn match_positionals(
-    words: &[&Word],
-    indefinite: &[bool],
+    inv: &super::ParsedInvocation<'_>,
     tokens: &[String],
-    command_dynamic: bool,
+    value_flags: &[String],
 ) -> ArgMatch {
+    let words = &inv.positionals;
+    let indefinite = &inv.positional_uncertainty;
+    let command_dynamic = inv.command_dynamic;
     if tokens.len() == 1 {
         return match_one(words, indefinite, &tokens[0], command_dynamic);
     }
     let checked = match_token_sequence_masked(words, tokens, command_dynamic, &[], indefinite);
-    if !matches!(checked, ArgMatch::NotMatched) {
+    if matches!(checked, ArgMatch::Matched) {
         return checked;
     }
-    match_through_optional_options(words, indefinite, tokens, command_dynamic)
+    paths::match_possible_sequence(&inv.subcommand_args, tokens, command_dynamic, value_flags)
 }
 
 fn match_one(
@@ -121,43 +125,4 @@ fn fixed_scalar_option(word: &Word) -> bool {
                 .text
                 .split_once('=')
                 .is_some_and(|(name, _)| !name.contains(['$', '`'])))
-}
-
-fn match_through_optional_options(
-    words: &[&Word],
-    indefinite: &[bool],
-    tokens: &[String],
-    command_dynamic: bool,
-) -> ArgMatch {
-    let mut reachable = vec![None; tokens.len()];
-    let mut lengths = vec![false; tokens.len()];
-    lengths[0] = true;
-    for (index, &word) in words.iter().enumerate() {
-        let optional = indefinite[index];
-        for matched in (1..=tokens.len()).rev() {
-            let target = &tokens[matched - 1];
-            let can_match = (word.text == *target && !is_expanded_word(word))
-                || dynamic_word_could_match_literal(word, command_dynamic, target);
-            let next = lengths[matched - 1] && can_match;
-            let cause = reachable[matched - 1].or(indefinite[index].then_some(word));
-            if matched == tokens.len() {
-                if next {
-                    let cause = cause.unwrap_or(word);
-                    return ArgMatch::DynamicValue {
-                        token: cause.text.clone(),
-                        line: cause.line,
-                    };
-                }
-            } else if next {
-                lengths[matched] = true;
-                reachable[matched] = cause;
-            } else if optional && lengths[matched] {
-                reachable[matched] = reachable[matched].or(Some(word));
-            } else {
-                lengths[matched] = false;
-                reachable[matched] = None;
-            }
-        }
-    }
-    ArgMatch::NotMatched
 }

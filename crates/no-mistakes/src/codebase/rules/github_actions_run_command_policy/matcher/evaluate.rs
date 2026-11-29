@@ -1,3 +1,4 @@
+mod diagnostics;
 use super::args::{is_option_token, match_invocation, ArgMatch};
 use super::ParsedInvocation;
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
@@ -5,6 +6,7 @@ use crate::codebase::rules::github_actions_run_command_policy::judge::{Hit, HitK
 use crate::codebase::rules::github_actions_run_command_policy::options::{
     ArgScope, CompiledPolicy,
 };
+use diagnostics::{dynamic_abstention, positional_abstention};
 
 pub(in super::super) fn evaluate_policy(
     inv: &ParsedInvocation<'_>,
@@ -166,7 +168,7 @@ fn collect_forbidden_hits(
                 if matches!(forbidden.scope, ArgScope::Positional)
                     && inv.positional_uncertainty[index]
                 {
-                    hits.push(dynamic_abstention(word.line, &word.text, &policy.label));
+                    hits.push(positional_abstention(word, &policy.label));
                     continue;
                 }
                 hits.push(Hit {
@@ -183,17 +185,5 @@ fn collect_forbidden_hits(
                 });
             }
         }
-    }
-}
-
-fn dynamic_abstention(line: usize, token: &str, command: &str) -> Hit {
-    Hit {
-        line,
-        kind: HitKind::Unanalyzable {
-            token: token.to_string(),
-            detail: format!(
-                "passes dynamic expansion `{token}` to `{command}`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values."
-            ),
-        },
     }
 }

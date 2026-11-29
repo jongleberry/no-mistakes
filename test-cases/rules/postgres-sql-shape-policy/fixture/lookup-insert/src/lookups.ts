@@ -1,0 +1,37 @@
+import { query } from '@example/db'
+import sql from 'sql-template-strings'
+
+export async function insertFirst(name: string) {
+  const inserted = await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  if (inserted.rows.length > 0) return inserted
+  return await query('SELECT id FROM public.event_types WHERE name = $1', [name])
+}
+
+export async function insertFirstWithTag(name: string) {
+  await query(sql`INSERT INTO public.event_types (name) VALUES (${name}) ON CONFLICT (name) DO NOTHING RETURNING id`)
+  return await query(sql`SELECT id FROM public.event_types WHERE name = ${name}`)
+}
+
+export async function differentKey(name: string, other: string) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT id FROM public.event_types WHERE name = $1', [other])
+}
+
+export async function readFirst(name: string) {
+  const found = await query('SELECT id FROM public.event_types WHERE name = $1', [name])
+  if (found.rows.length > 0) return found
+  return await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+}
+
+export async function unrelatedTable(name: string) {
+  await query('INSERT INTO public.accounts (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT id FROM public.accounts WHERE name = $1', [name])
+}
+
+export async function insertOnly(name: string) {
+  return await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+}
+
+export async function readOnly(name: string) {
+  return await query('SELECT id FROM public.event_types WHERE name = $1', [name])
+}

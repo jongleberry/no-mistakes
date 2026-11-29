@@ -406,3 +406,13 @@ The check follows the builder the loop appends to, so it does not cover
 an alias of the builder or of the iterable declared inside the loop, or a
 builder returned by an imported factory. Append to the original builder
 variable instead.
+
+### Lookup inserts before reads
+
+Enable `lookup-insert-before-read` in `bannedShapes` and list the lookup
+relations in `lookupTables`, using the table names as written in the SQL
+such as `public.event_types`. The check looks for an awaited singleton
+`INSERT … ON CONFLICT (key) DO NOTHING RETURNING id` followed by an awaited
+`SELECT id` with an equality on the same stable key in the same TypeScript
+function. Read first and insert on a miss to avoid attempting a write for
+existing keys. Keep the concurrent-insert fallback around the miss path.

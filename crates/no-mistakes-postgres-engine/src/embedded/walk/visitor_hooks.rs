@@ -72,7 +72,9 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     pub(super) fn walk_closed_await(&mut self, awaited: &ast::AwaitExpression<'a>) {
-        if self.executor_options.track_transaction_helpers {
+        if self.executor_options.track_transaction_helpers
+            || self.executor_options.track_lookup_key_bindings
+        {
             if let ast::Expression::CallExpression(call) =
                 no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&awaited.argument)
             {

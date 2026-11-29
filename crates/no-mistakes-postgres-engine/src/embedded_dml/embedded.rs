@@ -87,6 +87,7 @@ pub(super) fn embedded_call_facts_with_policy(
                 || policy.collect_index_probes
                 || policy.collect_body_bounds
                 || policy.collect_grouping
+                || policy.collect_lookup_steps
                 || policy.collect_lock_inventory
             {
                 extract_sql_statement_facts_with_policy(

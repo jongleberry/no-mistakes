@@ -107,7 +107,7 @@ pub(super) fn column(
         _ => None,
     }
 }
-fn bound(expr: &Expr, positions: PlaceholderPositions<'_>) -> Option<BoundValue> {
+pub(super) fn bound(expr: &Expr, positions: PlaceholderPositions<'_>) -> Option<BoundValue> {
     match unwrap_expr(expr) {
         Expr::Value(value) => {
             let at = (value.span.start.line as u32, value.span.start.column as u32);

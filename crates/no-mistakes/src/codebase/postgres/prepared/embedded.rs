@@ -40,6 +40,11 @@ pub(super) fn collect(
             {
                 continue;
             }
+            let demand = if profile.track_lookup_key_bindings {
+                SqlLocationDemand::Full
+            } else {
+                demand
+            };
             let file = if !typescript {
                 if !super::supports_non_ts_sql(path, profile) {
                     continue;
@@ -132,6 +137,7 @@ pub(super) fn collect(
                             collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
                             collect_index_probes: plan.postgres_index_probes,
                             collect_body_bounds: plan.postgres_body_bounds,
+                            collect_lookup_steps: profile.track_lookup_key_bindings,
                             collect_grouping: plan.postgres_grouping,
                             ..Default::default()
                         },

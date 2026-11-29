@@ -156,6 +156,7 @@ pub(super) fn extract_from_parsed_and_sources(
             prepared_sql,
             lock_inventory.as_ref(),
         ),
+        lookup_step: sources.lookup(statements, placeholder_positions, parse_failed),
         writes,
         json_writes,
         duplicate_keyed_lookups,

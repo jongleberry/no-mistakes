@@ -11,6 +11,7 @@ mod catalog_predicates;
 mod functions;
 mod iteration;
 mod query_expressions;
+mod lookup_inserts;
 mod scan;
 mod statement_shapes;
 mod union_per_item;
@@ -37,6 +38,7 @@ pub(crate) struct Options {
     pub(crate) executor_type_names: Vec<String>,
     pub(crate) trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
     pub(crate) upsert_overwrite_reasons: std::collections::BTreeMap<String, String>,
+    pub(crate) lookup_tables: Vec<String>,
     pub(crate) banned_shapes: Vec<String>,
     pub(crate) unanalyzable_sql: String,
     pub(crate) shape_options: iteration::ShapeOptions,
@@ -54,6 +56,7 @@ pub(crate) struct CompiledOptions {
     iteration: iteration::IterationOptions,
     banned_functions: Vec<functions::CompiledFunction>,
     upsert_overwrite_reasons: std::collections::BTreeMap<String, String>,
+    lookup_tables: std::collections::BTreeSet<String>,
 }
 
 impl CompiledOptions {
@@ -109,6 +112,9 @@ pub(crate) fn configure_embedded_profile(
     profile.track_runtime_loop_appends = banned_shapes
         .iter()
         .any(|shape| shape.eq_ignore_ascii_case(UNION_ARM_PER_ITEM));
+    profile.track_lookup_key_bindings = banned_shapes
+        .iter()
+        .any(|shape| shape.eq_ignore_ascii_case(LOOKUP_INSERT_BEFORE_READ));
 }
 
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
@@ -120,6 +126,8 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             || !opts.schema_catalog_path.is_empty(),
         "{RULE_ID}: catalog-backed shapes require schemaCatalogPath"
     );
+    let lookup_tables =
+        lookup_inserts::compile(&opts.lookup_tables, shapes.lookup_insert_before_read)?;
     let mut embedded = EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
         .with_extra_executor_names(opts.extra_executor_names.as_deref())
         .with_exclude_executor_names(&opts.exclude_executor_names)
@@ -137,6 +145,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             ),
         },
         embedded,
+        lookup_tables,
         fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
             RULE_ID,
             &opts.unanalyzable_sql,

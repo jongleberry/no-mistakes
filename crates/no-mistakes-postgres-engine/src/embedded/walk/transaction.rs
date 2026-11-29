@@ -22,7 +22,9 @@ pub(super) fn annotate(
             .copied();
     }
     let owner = execution_scope(visitor);
-    if visitor.executor_options.track_transaction_helpers {
+    if visitor.executor_options.track_transaction_helpers
+        || visitor.executor_options.track_lookup_key_bindings
+    {
         annotate_execution_location(call, fact, owner);
     }
     fact.execution_unconditional = visitor.control_depth == 0
@@ -70,7 +72,7 @@ pub(super) fn annotate(
                 _ => None,
             })
             .unwrap_or_default();
-    if fact.track_redundant_prelocks {
+    if fact.track_redundant_prelocks || visitor.executor_options.track_lookup_key_bindings {
         fact.stable_prelock_parameters = fact
             .bound_parameters
             .iter()

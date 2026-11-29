@@ -118,6 +118,7 @@ pub fn collect_postgres_facts(
                 collect_lock_inventory: plan.postgres_lock_inventory,
                 collect_json_writes: plan.postgres_json_writes,
                 collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
+                collect_lookup_steps: embedded_options.track_lookup_key_bindings,
                 collect_grouping: plan.postgres_grouping,
                 ..Default::default()
             },

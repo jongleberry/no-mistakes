@@ -521,3 +521,16 @@ fn postgres_sql_shape_policy_union_per_item_check_json_snapshot() {
         }),
     );
 }
+
+#[test]
+fn postgres_sql_shape_policy_lookup_insert_before_read_check_json_snapshot() {
+    let rule = "postgres-sql-shape-policy";
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_lookup_insert_before_read",
+        &[(
+            "lookup_insert_before_read",
+            rules_path(rule, "fixture", "lookup-insert"),
+            rules_path(rule, "configs", "lookup_insert_before_read.yml"),
+        )],
+    );
+}

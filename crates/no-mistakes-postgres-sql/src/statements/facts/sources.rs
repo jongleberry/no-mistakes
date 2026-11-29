@@ -8,6 +8,7 @@ pub struct StatementPolicySources<'a> {
     pub collect_lock_inventory: bool,
     pub collect_json_writes: bool,
     pub collect_duplicate_keyed_lookups: bool,
+    pub collect_lookup_steps: bool,
     pub collect_grouping: bool,
     pub synthetic_fragment_where: bool,
     pub complete_recovered_selects_only: bool,
@@ -44,6 +45,19 @@ pub(super) struct StatementSources<'a> {
 }
 
 impl StatementSources<'_> {
+    pub(super) fn lookup(
+        &self,
+        statements: &[sqlparser::ast::Statement],
+        positions: super::super::value::PlaceholderPositions<'_>,
+        parse_failed: bool,
+    ) -> Option<super::super::lock_writes::lookup::LookupStep> {
+        super::super::lock_writes::lookup::project(
+            statements,
+            positions,
+            self.policy.collect_lookup_steps && !parse_failed,
+        )
+    }
+
     pub(super) fn locks(
         &self,
         statements: &[sqlparser::ast::Statement],

@@ -51,6 +51,8 @@ pub struct SqlStatementFileFacts {
     pub lock_inventory_unanalyzed: Vec<usize>,
     #[doc(hidden)]
     pub lock_writes: super::statements::lock_writes::LockWriteFacts,
+    #[doc(hidden)]
+    pub lookup_step: Option<super::statements::lock_writes::lookup::LookupStep>,
     /// Request-local provenance for complete embedded alternatives; absent for legacy sources.
     #[doc(hidden)]
     pub variant_locations: Option<SqlVariantLocations>,

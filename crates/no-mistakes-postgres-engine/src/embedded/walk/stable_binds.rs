@@ -62,7 +62,7 @@ fn origins(
             _ => return Vec::new(),
         }
     }
-    if caller_owned {
+    if caller_owned || visitor.executor_options.track_lookup_key_bindings {
         return origins;
     }
     let counts = origins

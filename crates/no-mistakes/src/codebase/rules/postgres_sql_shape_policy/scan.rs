@@ -36,6 +36,7 @@ pub(super) fn scan(
         let rel = relative_slash_path(root, &file.path);
         unknown::record(&rel, &mut findings, file, opts);
         let source = read_language_source(sources, path);
+        super::lookup_inserts::record(opts, prepared, file, &rel, &mut findings)?;
         super::audit::observe_source(opts, source.as_deref());
         if opts.shapes.union_arm_per_item {
             super::union_per_item::record(&rel, file, opts, facts, source.as_deref(), &mut findings);

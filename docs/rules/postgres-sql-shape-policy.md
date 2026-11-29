@@ -325,6 +325,8 @@ enabling either of these shapes in `bannedShapes`.
   type, produces a non-failing advisory.
 - `upsert-overwrites-all` advises reviewing an upsert that copies each
   explicitly inserted non-key column from its matching `EXCLUDED` column.
+  The check uses the INSERT target column list, including for sources that
+  use `SELECT *` or `UNION`.
   Update the fields the writer owns, or record whole-row ownership by
   adding a nonempty reason under `upsertOverwriteReasons` keyed by the
   catalog's schema-qualified table name. For example,

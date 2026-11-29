@@ -70,6 +70,7 @@ fn arbiter_self_assignments_are_safe() {
         executed: true,
         on_conflict: None,
         guarded_select: false,
+        target_columns: Vec::new(),
         assignments: Vec::new(),
     };
     let self_form = SqlValueForm::SelfRef {

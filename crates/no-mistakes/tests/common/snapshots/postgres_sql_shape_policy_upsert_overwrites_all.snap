@@ -21,6 +21,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO public.events (id, user_id) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
+        },
+        {
+          "file": "upserts/writes.sql",
+          "line": 17,
+          "message": "upserts/writes.sql:17: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO public.events (id, user_id)",
+          "target": "upsert-overwrites-all"
+        },
+        {
+          "file": "upserts/writes.sql",
+          "line": 21,
+          "message": "upserts/writes.sql:21: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO public.events (id, user_id)",
+          "target": "upsert-overwrites-all"
         }
       ],
       "codebase": [],

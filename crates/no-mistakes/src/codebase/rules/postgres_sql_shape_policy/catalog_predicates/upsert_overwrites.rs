@@ -46,9 +46,8 @@ fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
     }
 
     let mut payload = insert
-        .assignments
+        .target_columns
         .iter()
-        .map(|assignment| &assignment.column)
         .filter(|column| !key.contains(&column.as_str()))
         .peekable();
     payload.peek().is_some()

@@ -13,3 +13,15 @@ INSERT INTO public.users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET id = EX
 
 INSERT INTO public.events (id, user_id) VALUES ($1, $2)
 ON CONFLICT ON CONSTRAINT events_pkey DO UPDATE SET user_id = EXCLUDED.user_id;
+
+INSERT INTO public.events (id, user_id)
+SELECT * FROM (VALUES ($1::uuid, $2::uuid)) AS staging (id, user_id)
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;
+
+INSERT INTO public.events (id, user_id)
+SELECT $1::uuid, $2::uuid UNION ALL SELECT $3::uuid, $4::uuid
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;
+
+INSERT INTO public.events (id, user_id, item_id)
+SELECT * FROM (VALUES ($1::uuid, $2::uuid, $3::uuid)) AS staging (id, user_id, item_id)
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;

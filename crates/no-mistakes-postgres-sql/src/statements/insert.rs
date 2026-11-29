@@ -41,6 +41,8 @@ pub(super) fn from_insert_prepared(
         TableObject::TableName(name) => relation_name(name),
         _ => String::new(),
     };
+    let target_columns: Vec<_> = insert.columns.iter().map(relation_name).collect();
+    let assignments = insert_assignments(sources, insert, n, positions, &target_columns);
     SqlInsertFact {
         table,
         line: sources.line(insert, n),
@@ -54,7 +56,8 @@ pub(super) fn from_insert_prepared(
             Some(OnInsert::OnConflict(conflict)) => Some(from_conflict(conflict, positions)),
             _ => None,
         },
-        assignments: insert_assignments(sources, insert, n, positions),
+        target_columns,
+        assignments,
     }
 }
 
@@ -93,6 +96,7 @@ fn insert_assignments(
     insert: &Insert,
     n: usize,
     positions: super::value::PlaceholderPositions<'_>,
+    target_columns: &[String],
 ) -> Vec<super::SqlAssignmentFact> {
     if has_overriding_user_value(sources, insert, n) {
         return Vec::new();
@@ -103,7 +107,7 @@ fn insert_assignments(
         .map(|assignment| super::value::from_assignment_at(assignment, positions))
         .collect();
     if set.is_empty() {
-        super::insert_source::from_insert_at(insert, positions)
+        super::insert_source::from_insert_at(insert, target_columns, positions)
     } else {
         set
     }

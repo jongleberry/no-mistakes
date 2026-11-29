@@ -65,18 +65,18 @@ helpers), dynamic imports, `require()` calls, `vi.importActual()`,
 `vi.importMock()`, and the same methods on the `vitest` export, plus existing
 non-code asset files (`.wav`, `.png`, `.svg`, `.css`, and similar files,
 including files in skipped asset directories such as `fixtures/`).
-Calls through a local re-export, a helper return, or another unproved receiver
-follow the shared `unanalyzable` policy (`advise` by default) when the specifier
-could cross the package boundary; computed `vi.importActual()` and
-`vi.importMock()` specifiers follow the same policy unless the receiver is
-imported from an external package. Import `vi` directly from `vitest` so the
-rule can resolve the crossing. Same-package relative paths are accepted directly
-from their normalized path unless a prepared target proves a crossing. Computed
-specifiers and cross-package relative specifiers without a unique file target
-are routed through the `unanalyzable` policy (`advise` by default) with the
-import's line and specifier. Use a literal specifier or run `resolve-check` to
-diagnose a resolution failure. Literal package-name imports and resolution-only
-`require.resolve()` calls are outside this check. The importer filters determine
+Ordinary imports with a literal package name and resolution-only
+`require.resolve()` calls are outside this check. For other ordinary imports,
+use a literal specifier and run `resolve-check` to diagnose an unresolved target.
+Same-package relative paths are accepted when their normalized path stays
+within the owning package and no prepared target proves a crossing.
+
+Vitest calls with a computed specifier or a relative specifier without a unique
+cross-package target follow the shared `unanalyzable` policy. Calls on an
+unproved receiver can also produce a diagnostic when the specifier could cross
+the package boundary. Receivers imported from a resolved external package are
+excluded. Import `vi` directly from `vitest` so the rule can resolve the crossing.
+The importer filters determine
 where findings appear. A target outside the filters can still prove a crossing.
 Unreadable or malformed selected workspace sources appear in `incomplete`, and
 analysis continues for other files.

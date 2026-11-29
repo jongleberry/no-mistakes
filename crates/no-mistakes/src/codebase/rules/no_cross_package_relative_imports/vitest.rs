@@ -2,8 +2,8 @@ use super::boundary::{is_relative, stays_in_owner_package, unanalyzable, Specifi
 use super::Inputs;
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::{vitest_import_calls, ImportTarget, VitestReceiver};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::ts_source::facts::TsFileFacts;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 
 impl Inputs<'_> {
     pub(super) fn record_vitest_calls(
@@ -16,21 +16,24 @@ impl Inputs<'_> {
             if !(call.computed || is_relative(call.specifier)) {
                 continue;
             }
-            if facts.imports.iter().any(|import| {
-                import.kind != ImportKind::RequireResolve
-                    && import.line == call.line
-                    && import.specifier == call.specifier
-            }) {
-                continue;
-            }
             match call.receiver {
-                VitestReceiver::Direct => self.check_specifier(
-                    ctx,
-                    call.line,
-                    call.specifier,
-                    call.computed,
-                    diagnostics,
-                ),
+                VitestReceiver::Direct => {
+                    if facts.imports.iter().any(|import| {
+                        import.kind != ImportKind::RequireResolve
+                            && import.line == call.line
+                            && import.specifier == call.specifier
+                            && import.computed == call.computed
+                    }) {
+                        continue;
+                    }
+                    self.check_specifier(
+                        ctx,
+                        call.line,
+                        call.specifier,
+                        call.computed,
+                        diagnostics,
+                    );
+                }
                 VitestReceiver::Unproven { imported_from } => {
                     if imported_from.is_some_and(|source| {
                         self.graph.import_target(ctx.file, source) == Some(&ImportTarget::External)

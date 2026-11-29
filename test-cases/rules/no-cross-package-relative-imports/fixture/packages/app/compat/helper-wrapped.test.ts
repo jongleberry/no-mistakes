@@ -20,3 +20,5 @@ export async function loadFixtures(specifier: string) {
     fromReexport, fromFactory, fromLocal, fromComputed, samePackage, packageName, externalClient, localClient,
   };
 }
+
+import "../../shared/src/missing.mts"; void mocks.importActual("../../shared/src/missing.mts");

@@ -88,14 +88,10 @@ impl WriteSets {
                 &command.words,
                 command.scope > 0,
                 callback_known,
+                &summary.arithmetic_dependencies,
                 &mut state,
                 &mut cases,
             );
-            summary
-                .arithmetic_dependencies
-                .written_by(&command.words, |name| {
-                    state.apply_arithmetic_write(name, |name| cases.invalidate(name));
-                });
             if let Some(var) = loop_var {
                 state.touch(var);
                 cases.invalidate(var);

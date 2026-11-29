@@ -123,7 +123,9 @@ fn collect_names(expr: &str, vars: &mut FxHashSet<String>, reads_only: bool) {
     let ends = reads_only.then(|| bracket_ends(bytes));
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'_' || bytes[i].is_ascii_alphabetic() {
+        if reads_only && bytes[i].is_ascii_digit() {
+            i = super::arith::numeric_literal_end(bytes, i);
+        } else if bytes[i] == b'_' || bytes[i].is_ascii_alphabetic() {
             let start = i;
             while i < bytes.len() && (bytes[i] == b'_' || bytes[i].is_ascii_alphanumeric()) {
                 i += 1;

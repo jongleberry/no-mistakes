@@ -161,3 +161,11 @@ fn matching_arith_end(body: &str) -> Option<usize> {
     }
     None
 }
+
+pub(super) fn numeric_literal_end(bytes: &[u8], start: usize) -> usize {
+    start
+        + bytes[start..]
+            .iter()
+            .take_while(|&&byte| byte.is_ascii_alphanumeric() || matches!(byte, b'#' | b'@' | b'_'))
+            .count()
+}

@@ -11,6 +11,7 @@ pub(super) fn remember_command<'a>(
     words: &[Word<'a>],
     in_function: bool,
     callback_known: bool,
+    arithmetic: &condition::ArithmeticValues,
     state: &mut State,
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
@@ -18,11 +19,31 @@ pub(super) fn remember_command<'a>(
         state.mark_arith_write(name);
         case_ctx.invalidate(name);
     });
+    let mut command = command_words(words).peekable();
+    let assignments: Option<Vec<_>> = command_words(words)
+        .map(|word| array_assignment(word.raw).map(|assignment| (word, assignment)))
+        .collect();
+    if let Some(assignments) = assignments {
+        for word in words.iter().filter(|word| word.redirect) {
+            arithmetic.inline_written_by(word, |name| {
+                state.apply_arithmetic_write(name, |name| case_ctx.invalidate(name));
+            });
+        }
+        for (word, assignment) in assignments {
+            arithmetic.written_by(std::slice::from_ref(word), |name| {
+                state.apply_arithmetic_write(name, |name| case_ctx.invalidate(name));
+            });
+            remember_array(state, word, assignment, false, false, case_ctx);
+        }
+        return;
+    }
+    arithmetic.written_by(words, |name| {
+        state.apply_arithmetic_write(name, |name| case_ctx.invalidate(name));
+    });
     if let Some(read) = targets(words) {
         remember_read_targets(read, callback_known, state, case_ctx);
         return;
     }
-    let mut command = command_words(words).peekable();
     let Some(first) = command.peek() else {
         return;
     };
@@ -42,14 +63,7 @@ pub(super) fn remember_command<'a>(
         "declare" | "typeset" | "local" => {
             remember_declare(first.raw == "local", in_function, command, state, case_ctx);
         }
-        _ => {
-            let assignments: Option<Vec<_>> = command
-                .map(|word| array_assignment(word.raw).map(|assignment| (word, assignment)))
-                .collect();
-            for (word, assignment) in assignments.into_iter().flatten() {
-                remember_array(state, word, assignment, false, false, case_ctx);
-            }
-        }
+        _ => {}
     }
 }
 

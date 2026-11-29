@@ -1,5 +1,4 @@
-use super::lex::{Boundary, Lexer, Shell};
-use case_unset::CaseUnsetCtx;
+use super::lex::{command_words, Boundary, Lexer, Shell};
 use command::remember_command;
 use flow::Flow;
 use state::{ArrayState, UnanalyzableReason};
@@ -64,7 +63,11 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                     None => (None, &mut ref_unanalyzable),
                 };
                 let mut expansion_state = None;
-                for word in &command.words {
+                let head = command_words(&command.words)
+                    .find(|word| assign::array_assignment(word.raw).is_none());
+                let split = head.and_then(|head| command.words.iter().position(|word| std::ptr::eq(word, head)))
+                    .unwrap_or(0);
+                for word in command.words[split..].iter().chain(&command.words[..split]) {
                     let reference_state = expansion_state.as_ref().unwrap_or(state);
                     for (name, line) in word.refs.iter().copied() {
                     match reference_state.arrays.get(name).copied() {
@@ -134,12 +137,10 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                     &command.words,
                     command.scope > 0,
                     write_sets.call_is_callback(analyzed_index),
+                    &write_sets.arithmetic_dependencies,
                     state,
                     frames,
                 );
-                write_sets.arithmetic_dependencies.written_by(&command.words, |name| {
-                    state.apply_arithmetic_write(name, |name| frames.invalidate(name));
-                });
             }
         });
         flow.unanalyzable.extend(ref_unanalyzable);

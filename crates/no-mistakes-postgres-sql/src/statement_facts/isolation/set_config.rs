@@ -1,8 +1,8 @@
 use super::{settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use sqlparser::ast::{
-    visit_expressions, Expr, Function, FunctionArg, FunctionArguments, ObjectNamePart, Query,
-    SelectItem, Value,
+    visit_expressions, Expr, Function, FunctionArg, FunctionArguments, GroupByExpr, ObjectNamePart,
+    Query, SelectItem, Value,
 };
 use std::ops::ControlFlow;
 
@@ -23,7 +23,10 @@ pub(super) fn default_isolation(query: &Query) -> Option<SqlIsolation> {
 
 fn unconditional_call(query: &Query) -> Option<&Function> {
     let select = query.body.as_select()?;
-    if !select.from.is_empty()
+    let ungrouped = matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
+        if keys.is_empty() && modifiers.is_empty());
+    if !ungrouped
+        || !select.from.is_empty()
         || select.selection.is_some()
         || select.prewhere.is_some()
         || select.having.is_some()

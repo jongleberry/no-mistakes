@@ -48,14 +48,14 @@ pub(super) fn from_argument(argument: Option<&Argument<'_>>) -> SqlIsolation {
         if key != "isolationLevel" {
             continue;
         }
-        let Expression::StringLiteral(value) = unwrap_ts_wrappers(&property.value) else {
-            level = SqlIsolation::Unknown;
-            continue;
-        };
         if property.kind != PropertyKind::Init {
             level = SqlIsolation::Unknown;
             continue;
         }
+        let Expression::StringLiteral(value) = unwrap_ts_wrappers(&property.value) else {
+            level = SqlIsolation::Unknown;
+            continue;
+        };
         level = match no_mistakes_ts_facts::ast::js_literal(value)
             .to_ascii_lowercase()
             .as_str()

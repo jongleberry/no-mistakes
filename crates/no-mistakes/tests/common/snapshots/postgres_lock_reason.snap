@@ -348,6 +348,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "sql/settings-mutations.sql",
+          "line": 12,
+          "message": "sql/settings-mutations.sql:12: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
+          "line": 27,
+          "message": "sql/settings-mutations.sql:27: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(4);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
+          "line": 42,
+          "message": "sql/settings-mutations.sql:42: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(6);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
+          "line": 57,
+          "message": "sql/settings-mutations.sql:57: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(8);",
+          "target": "unanalyzable"
+        },
+        {
           "file": "sql/standalone-rollback.sql",
           "line": 17,
           "message": "sql/standalone-rollback.sql:17: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -433,6 +465,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/option-order-and-catch.ts:53: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(7)\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/option-order-and-catch.ts",
+          "line": 71,
+          "message": "src/option-order-and-catch.ts:71: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(9)\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/option-order-and-catch.ts",
+          "line": 78,
+          "message": "src/option-order-and-catch.ts:78: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(10)\");",
           "target": "unanalyzable"
         },
         {
@@ -559,6 +607,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/set-config.sql:5: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
           "rule": "postgres-lock-reason",
           "sourceLine": "SELECT pg_advisory_xact_lock(1);",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
+          "line": 20,
+          "message": "sql/settings-mutations.sql:20: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(3);",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
+          "line": 36,
+          "message": "sql/settings-mutations.sql:36: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(5);",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
+          "line": 49,
+          "message": "sql/settings-mutations.sql:49: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(7);",
           "target": "advisory-lock"
         },
         {
@@ -695,6 +767,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/option-order-and-catch.ts:6: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
           "rule": "postgres-lock-reason",
           "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(1)\");",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/option-order-and-catch.ts",
+          "line": 64,
+          "message": "src/option-order-and-catch.ts:64: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(8)\");",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/relative-factory.ts",
+          "line": 21,
+          "message": "src/relative-factory.ts:21: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx(\"SELECT pg_advisory_xact_lock(3)\");",
           "target": "advisory-lock"
         },
         {

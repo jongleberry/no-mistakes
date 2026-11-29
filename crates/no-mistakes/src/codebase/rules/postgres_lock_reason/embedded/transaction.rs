@@ -100,10 +100,12 @@ impl Isolation {
             current.isolation
         };
         if let Some(effect) = effect {
-            current.apply(if call.execution_unconditional && call.execution_awaited {
-                effect
-            } else {
-                SqlIsolationEffect::Unknown
+            current.apply(match effect {
+                effect if call.execution_unconditional && call.execution_awaited => effect,
+                SqlIsolationEffect::Existing(_) => {
+                    SqlIsolationEffect::Existing(SqlIsolation::Unknown)
+                }
+                _ => SqlIsolationEffect::Unknown,
             });
         }
         Some(inherited)

@@ -14,3 +14,9 @@ export async function shadowed(beginTransaction: (options: Options) => Transacti
   // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
   await tx.query("SELECT pg_advisory_xact_lock(2)");
 }
+
+export async function callableFromBarrel() {
+  const tx = await beginTransaction({ isolationLevel: "serializable" });
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx("SELECT pg_advisory_xact_lock(3)");
+}

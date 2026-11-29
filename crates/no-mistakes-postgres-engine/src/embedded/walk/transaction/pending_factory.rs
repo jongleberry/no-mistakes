@@ -10,9 +10,7 @@ pub(in crate::embedded::walk) fn annotate_pending_factory(
     if !visitor.executor_options.track_transaction_helpers || call.transaction_id.is_some() {
         return;
     }
-    let Some(receiver) = member_query_receiver(parsed_call) else {
-        return;
-    };
+    let receiver = member_query_receiver(parsed_call).unwrap_or(&parsed_call.callee);
     let Expression::Identifier(identifier) = unwrap_ts_wrappers(receiver) else {
         return;
     };

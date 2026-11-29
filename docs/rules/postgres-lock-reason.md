@@ -103,8 +103,8 @@ such as repeated HTTP 409 responses. The rule reports these locks under
 
 The isolation check recognizes `BEGIN ISOLATION LEVEL` and `SET TRANSACTION
 ISOLATION LEVEL` within one SQL file or recovered executor call. It also tracks
-session defaults, including literal calls to `pg_catalog.set_config`, and
-restores the isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT`
+session defaults, including literal calls to `pg_catalog.set_config`. An update
+to `pg_catalog.pg_settings` can make the default uncertain. The check restores the isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT`
 resolves within the same SQL text. For configured
 TypeScript executor factories it recognizes a literal `isolationLevel` property
 in the first options argument or after a transaction callback. A literal

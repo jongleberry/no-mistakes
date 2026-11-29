@@ -116,14 +116,14 @@ fn postgres_lock_reason_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        31
+        36
     );
     assert_eq!(
         reports["isolation"]["report"]["advisories"]
             .as_array()
             .unwrap()
             .len(),
-        22
+        28
     );
     assert_eq!(reports["option-routing"]["report"]["rules"][0]["line"], 6);
     assert_eq!(

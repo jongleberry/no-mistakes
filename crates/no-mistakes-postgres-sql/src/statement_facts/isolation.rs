@@ -1,6 +1,7 @@
 mod effect;
 mod set_config;
 mod settings;
+mod settings_table;
 mod state;
 pub use effect::SqlIsolationEffect;
 use settings::{mode, resets_default, setting, Setting};
@@ -95,6 +96,9 @@ impl SqlIsolationChanges {
                     };
                     state.change_session(level, batch);
                 }
+                Statement::Update(update) if settings_table::may_change_default(update) => {
+                    state.change_session(SqlIsolation::Unknown, batch);
+                }
                 Statement::Reset(reset) if resets_default(&reset.reset) => {
                     state.change_session(SqlIsolation::Unknown, batch);
                 }
@@ -185,6 +189,7 @@ fn changes_isolation(statement: &Statement) -> bool {
         Statement::Set(set) => setting(set).is_some(),
         Statement::Query(query) => set_config::default_isolation(query).is_some(),
         Statement::Reset(reset) => resets_default(&reset.reset),
+        Statement::Update(update) => settings_table::may_change_default(update),
         _ => false,
     }
 }

@@ -103,17 +103,21 @@ function qualifierShadowsImport(typeNode, facts) {
   return Boolean(variable?.defs.some((def) => TYPE_SHADOW.has(def.type)));
 }
 
+function unionTypeStatus(types, classify) {
+  let unresolved = false;
+  for (const part of types) {
+    const status = classify(part);
+    if (status === "yes") return "yes";
+    if (status === "unresolved") unresolved = true;
+  }
+  return unresolved ? "unresolved" : "no";
+}
+
 function reactTypeStatus(type, facts, seen = new Set()) {
   const current = unwrapType(type);
   if (!current || !facts) return "no";
   if (current.type === "TSUnionType") {
-    let unresolved = false;
-    for (const part of current.types) {
-      const status = reactTypeStatus(part, facts, seen);
-      if (status === "yes") return "yes";
-      if (status === "unresolved") unresolved = true;
-    }
-    return unresolved ? "unresolved" : "no";
+    return unionTypeStatus(current.types, (part) => reactTypeStatus(part, facts, seen));
   }
   if (current.type === "TSImportType") {
     const specifier = importTypeSpecifier(current);
@@ -200,6 +204,7 @@ module.exports = {
   keyName,
   qualifierText,
   reactTypeStatus,
+  unionTypeStatus,
   typeAnnotation,
   typeName,
 };

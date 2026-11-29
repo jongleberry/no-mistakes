@@ -53,3 +53,8 @@ namespace MergedQualifier {
   }
   export const render = (value: R.ReactNode) => value ?? null;
 }
+
+interface UnionDerived<U> extends Box<U | null> {}
+export const inheritedUnion = (props: UnionDerived<Slot>) => props.child ?? null;
+export const inheritedScalarUnion = (props: UnionDerived<string>) => props.child ?? null;
+export const computedRead = (props: Computed) => props[key] ?? null;

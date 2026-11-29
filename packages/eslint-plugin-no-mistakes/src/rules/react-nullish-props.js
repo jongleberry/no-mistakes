@@ -166,7 +166,9 @@ function assertedObjectFacts(node, facts) {
 }
 
 function memberExpressionStatus(member, facts, lookup) {
-  const key = member.computed ? computedKey(member.property) : keyName(member.property);
+  const key = member.computed
+    ? computedKey(member.property, facts.context)
+    : keyName(member.property);
   const asserted = assertedObjectFacts(member.object, facts);
   if (asserted) {
     if (key != null && asserted.props?.has(key)) return "yes";

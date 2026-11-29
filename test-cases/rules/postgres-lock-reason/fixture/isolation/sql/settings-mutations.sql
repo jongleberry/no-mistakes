@@ -86,3 +86,16 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(12);
 COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+SELECT set_config('work_mem', '4MB', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(13);
+COMMIT;
+
+SELECT set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(14);
+COMMIT;

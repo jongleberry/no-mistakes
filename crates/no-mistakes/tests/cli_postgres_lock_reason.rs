@@ -123,7 +123,7 @@ fn postgres_lock_reason_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        31
+        32
     );
     assert_eq!(reports["option-routing"]["report"]["rules"][0]["line"], 6);
     assert_eq!(

@@ -75,21 +75,27 @@ enum IsolationSetting<'a> {
 }
 
 fn isolation_setting(function: &Function) -> Option<IsolationSetting<'_>> {
-    let [schema, name] = function.name.0.as_slice() else {
-        return None;
+    let qualified = match function.name.0.as_slice() {
+        [schema, name] if identifies(schema, "pg_catalog") && identifies(name, "set_config") => {
+            true
+        }
+        [name] if identifies(name, "set_config") => false,
+        _ => return None,
     };
-    if !identifies(schema, "pg_catalog") || !identifies(name, "set_config") {
-        return None;
-    }
     let FunctionArguments::List(list) = &function.args else {
         return None;
     };
     let (name, arguments) = list.args.split_first()?;
     if let Some(Expr::Value(name)) = function_arg_expr(name).map(unwrap_expr) {
         if let Value::SingleQuotedString(name) = &name.value {
-            return name
-                .eq_ignore_ascii_case("default_transaction_isolation")
-                .then_some(IsolationSetting::Default(arguments));
+            if !name.eq_ignore_ascii_case("default_transaction_isolation") {
+                return None;
+            }
+            return Some(if qualified {
+                IsolationSetting::Default(arguments)
+            } else {
+                IsolationSetting::Unknown
+            });
         }
     }
     Some(IsolationSetting::Unknown)

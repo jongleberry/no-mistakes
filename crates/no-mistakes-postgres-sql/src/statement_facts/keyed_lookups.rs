@@ -28,6 +28,8 @@ pub struct SqlViewUseFact {
     pub column_aliases: Vec<String>,
     /// Unqualified columns whose binding needs catalog evidence.
     pub unqualified_columns: Vec<String>,
+    /// A join output aliases a read column at an unknown source position.
+    pub unresolved_column_ownership: bool,
     /// An explicit qualified row argument proves an embedding.
     pub qualified_embedding: bool,
     /// Bare JSON arguments whose column ownership must be resolved.
@@ -45,8 +47,19 @@ pub struct SqlViewUseFact {
 pub struct SqlBareViewRowRead {
     /// The ambiguous bare name.
     pub name: String,
-    /// Relations whose catalog columns can claim this name.
+    /// Name-resolution scopes, from the innermost query outward.
+    pub scopes: Vec<SqlBareViewRowScope>,
+}
+
+/// Inputs whose columns can bind a bare name at a single lexical scope.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlBareViewRowScope {
+    /// This scope contains the view whose row alias was referenced.
+    pub view_input: bool,
+    /// A peer has a matching column proven directly from its SQL projection.
+    pub known_peer_column: bool,
+    /// Physical peers whose catalog columns can claim this name.
     pub peers: Vec<String>,
-    /// At least one input has unknown output names.
+    /// At least one peer has unknown output names.
     pub opaque_peer: bool,
 }

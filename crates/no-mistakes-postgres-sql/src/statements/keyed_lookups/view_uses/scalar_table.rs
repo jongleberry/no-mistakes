@@ -57,6 +57,7 @@ impl Candidate {
             embedded: false,
             other_use: false,
             unqualified_columns: Vec::new(),
+            unresolved_column_ownership: false,
             row_arguments: Vec::new(),
             bare_row_reads: Vec::new(),
             line: at.line.max(1) as usize,

@@ -20,6 +20,7 @@ pub use grouping::SqlGroupingQuery;
 pub use insert::SqlInsertFact;
 pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlSweepFact};
 pub use json_writes::SqlJsonWriteFact;
+pub use keyed_lookups::SqlBareViewRowScope;
 pub use keyed_lookups::{SqlBareViewRowRead, SqlDuplicateKeyedLookupFact, SqlViewUseFact};
 #[doc(hidden)]
 pub use locations::SqlLocationDemand;

@@ -349,3 +349,40 @@ SELECT to_jsonb(v.*), (WITH named AS (SELECT 1) VALUES (1))
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id
 ORDER BY column1;
+
+SELECT to_jsonb(v.*), NOT EXISTS (SELECT 1), EXISTS (SELECT 1)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY "?column?", "exists";
+
+SELECT (SELECT to_jsonb(v.*) FROM view_people v WHERE v.id = BIGINT '1');
+
+SELECT j.payload, j.display_name
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+SELECT j.payload, j.owner_id
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+SELECT j.renamed_id
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j(owner_id, renamed_id);
+
+SELECT (SELECT to_jsonb(v) FROM view_people v(id, display_name) WHERE v.id = 1);
+
+SELECT to_jsonb(display_name.*),
+       (SELECT to_jsonb(display_name) FROM notes a LIMIT 1)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people display_name ON display_name.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM ordinary_people a(owner_id, v)
+JOIN view_people v ON v.id = a.owner_id;

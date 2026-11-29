@@ -374,7 +374,7 @@ fn respects_scalar_grouping_nested_sort_defaults_and_eager_window_inputs() {
         .iter()
         .map(|fact| (fact.first_line, fact.line))
         .collect();
-    assert_eq!(sites, [(8, 9), (23, 24), (45, 46)]);
+    assert_eq!(sites, [(8, 9), (23, 24), (45, 46), (72, 74), (81, 83)]);
 }
 
 #[test]

@@ -30,6 +30,7 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
                 correlated_bare_id: candidate.correlated_bare_id,
                 column_aliases: candidate.column_aliases,
                 unqualified_columns: candidate.unqualified_columns,
+                unresolved_column_ownership: candidate.unresolved_column_ownership,
                 row_arguments: candidate.row_arguments,
                 bare_row_reads: candidate.bare_row_reads,
                 line: candidate.line,
@@ -72,6 +73,7 @@ struct Candidate {
     embedded: bool,
     other_use: bool,
     unqualified_columns: Vec<String>,
+    unresolved_column_ownership: bool,
     row_arguments: Vec<SqlBareViewRowRead>,
     bare_row_reads: Vec<SqlBareViewRowRead>,
     line: usize,
@@ -179,12 +181,7 @@ impl Visitor for Audit {
             }
             Expr::Function(function) => self.inspect_function(ptr, function),
             Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
-                let qualifier = parts[..parts.len() - 1]
-                    .iter()
-                    .map(|part| relation_part_key(&ident_key(part)))
-                    .collect::<Vec<_>>()
-                    .join(".");
-                self.disallow(&qualifier);
+                self.inspect_qualified_identifier(parts);
             }
             Expr::QualifiedWildcard(name, _) => self.disallow_wildcard(&object_name_identity(name)),
             Expr::Identifier(name) => self.inspect_bare_identifier(&ident_key(name), ptr),

@@ -1,6 +1,9 @@
+mod bare;
+mod qualified;
+
 use super::{embedding, Audit, Scope};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use crate::statement_facts::SqlBareViewRowRead;
+use bare::{bare_read, record_bare_row_read};
 use sqlparser::ast::{Expr, Function, SelectItem};
 
 impl Audit {
@@ -11,23 +14,6 @@ impl Audit {
             .find_map(|scope| scope.bindings.get(qualifier))
             .copied()
             .flatten()
-    }
-
-    fn whole_row_candidate(&self, name: &str) -> Option<usize> {
-        if self
-            .selects
-            .iter()
-            .any(|scope| scope.known_columns.contains(name))
-        {
-            return None;
-        }
-        self.candidate(&relation_part_key(name))
-    }
-
-    pub(super) fn disallow(&mut self, qualifier: &str) {
-        if let Some(index) = self.candidate(qualifier) {
-            self.candidates[index].other_use = true;
-        }
     }
 
     pub(super) fn disallow_wildcard(&mut self, qualifier: &str) {
@@ -45,8 +31,8 @@ impl Audit {
         if let Some(index) = scope.bindings.get(qualifier).copied().flatten() {
             candidates[index].other_use = true;
         }
-        if let Some(indexes) = scope.join_outputs.get(qualifier) {
-            for &index in indexes {
+        if let Some(output) = scope.join_outputs.get(qualifier) {
+            for &index in &output.candidates {
                 candidates[index].other_use = true;
             }
         }
@@ -59,7 +45,7 @@ impl Audit {
             match embedding::whole_row(function) {
                 Some(RowArgument::Bare(row, alias)) => {
                     let name = ident_key(alias);
-                    if let Some(index) = self.whole_row_candidate(&name) {
+                    if let Some(index) = self.candidate(&relation_part_key(&name)) {
                         let read = bare_read(&self.selects, index, name);
                         self.candidates[index].row_arguments.push(read);
                         self.row_refs.insert(std::ptr::from_ref(row));
@@ -141,11 +127,12 @@ impl Audit {
         use sqlparser::ast::SelectItemQualifiedWildcardKind as Qualified;
         match item {
             SelectItem::Wildcard(_) => {
-                for index in scope
-                    .candidates
-                    .iter()
-                    .chain(scope.join_outputs.values().flatten())
-                {
+                for index in scope.candidates.iter().chain(
+                    scope
+                        .join_outputs
+                        .values()
+                        .flat_map(|output| &output.candidates),
+                ) {
                     self.candidates[*index].other_use = true;
                 }
             }
@@ -162,35 +149,5 @@ impl Audit {
             }
             _ => {}
         }
-    }
-}
-
-fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
-    let mut peers = Vec::new();
-    let mut opaque_peer = false;
-    for scope in scopes {
-        for (other, relation) in &scope.physical_inputs {
-            if *other != Some(index) {
-                peers.push(relation.clone());
-            }
-        }
-        opaque_peer |= scope.inputs > scope.known_inputs + scope.physical_inputs.len();
-    }
-    peers.sort_unstable();
-    peers.dedup();
-    SqlBareViewRowRead {
-        name,
-        peers,
-        opaque_peer,
-    }
-}
-
-fn record_bare_row_read(candidate: &mut super::Candidate, read: SqlBareViewRowRead) {
-    if read.opaque_peer || !read.peers.is_empty() {
-        if !candidate.bare_row_reads.contains(&read) {
-            candidate.bare_row_reads.push(read);
-        }
-    } else {
-        candidate.other_use = true;
     }
 }

@@ -10,14 +10,26 @@ use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor, TableWi
 pub(super) struct Scope {
     pub(super) unqualified_columns: std::collections::BTreeSet<String>,
     pub(super) candidates: Vec<usize>,
-    pub(super) join_outputs: FxHashMap<String, Vec<usize>>,
+    pub(super) join_outputs: FxHashMap<String, JoinOutput>,
     pub(super) nested_joins: FxHashMap<*const TableFactor, Scope>,
-    pub(super) physical_inputs: Vec<(Option<usize>, String)>,
+    pub(super) physical_inputs: Vec<PhysicalInput>,
     pub(super) bindings: FxHashMap<String, Option<usize>>,
     pub(super) output_aliases: FxHashSet<String>,
     pub(super) inputs: usize,
     pub(super) known_inputs: usize,
     pub(super) known_columns: FxHashSet<String>,
+}
+
+pub(super) struct PhysicalInput {
+    pub(super) candidate: Option<usize>,
+    pub(super) relation: String,
+    pub(super) renamed: bool,
+}
+
+pub(super) struct JoinOutput {
+    pub(super) candidates: Vec<usize>,
+    pub(super) known_columns: FxHashSet<String>,
+    pub(super) renamed: bool,
 }
 
 impl Scope {
@@ -161,11 +173,12 @@ impl<'a> Bindings<'a> {
             self.scope.candidates.push(index);
             index
         });
-        if let Some(name) = physical.filter(|_| alias.is_none_or(|alias| alias.columns.is_empty()))
-        {
-            self.scope
-                .physical_inputs
-                .push((index, object_name_identity(name)));
+        if let Some(name) = physical {
+            self.scope.physical_inputs.push(PhysicalInput {
+                candidate: index,
+                relation: object_name_identity(name),
+                renamed: alias.is_some_and(|alias| !alias.columns.is_empty()),
+            });
         }
         self.scope
             .bindings

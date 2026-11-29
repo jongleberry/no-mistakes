@@ -177,8 +177,7 @@ pub(crate) fn function_arg_expr(arg: &sqlparser::ast::FunctionArg) -> Option<&Ex
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-/// The output name PostgreSQL gives an unaliased select item: a column keeps its name and a
-/// function call takes the function's (`random()` is `random`, through a cast too).
+/// The output name PostgreSQL gives an unaliased select item.
 pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
     output_label(expr).map(|(name, _)| name)
 }
@@ -206,9 +205,10 @@ pub(super) fn output_label(expr: &Expr) -> Option<(String, bool)> {
                 ("case".into(), false)
             })
         }
-        Expr::Value(_) | Expr::BinaryOp { .. } | Expr::UnaryOp { .. } => {
-            Some(("?column?".into(), false))
-        }
+        Expr::Value(_)
+        | Expr::BinaryOp { .. }
+        | Expr::UnaryOp { .. }
+        | Expr::Exists { negated: true, .. } => Some(("?column?".into(), false)),
         Expr::Array(_) => Some(("array".into(), true)),
         Expr::Tuple(_) => Some(("row".into(), true)),
         Expr::Exists { .. } => Some(("exists".into(), true)),

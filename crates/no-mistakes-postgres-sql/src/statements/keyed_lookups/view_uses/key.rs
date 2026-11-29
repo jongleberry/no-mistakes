@@ -96,6 +96,7 @@ fn independent_key(key: &Expr, qualifiers: &[String]) -> bool {
                 | BinaryOperator::PGExp,
             right,
         } => independent_key(left, qualifiers) && independent_key(right, qualifiers),
+        Expr::TypedString(typed) => !matches!(typed.value.value, sqlparser::ast::Value::Null),
         Expr::Value(key) => !matches!(key.value, sqlparser::ast::Value::Null),
         _ => false,
     }

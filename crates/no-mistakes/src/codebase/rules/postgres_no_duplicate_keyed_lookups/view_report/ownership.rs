@@ -35,7 +35,7 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
     if !usage.whole_row_on_id {
         return Verdict::Invalid;
     }
-    let mut uncertain = false;
+    let mut uncertain = usage.unresolved_column_ownership;
     let owns_column = |name: &str| {
         if usage.column_aliases.is_empty() {
             catalog?
@@ -93,7 +93,7 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
             Some(RowOwner::PeerColumn) => {}
             None => {
                 maybe_embedded = true;
-                uncertain |= own_column.is_none();
+                uncertain |= own_column != Some(false);
             }
         }
     }
@@ -117,19 +117,27 @@ fn bare_owner(
     own_column: Option<bool>,
     catalog: Option<&SchemaCatalog>,
 ) -> Option<RowOwner> {
-    if own_column == Some(true) {
-        return Some(RowOwner::ViewColumn);
-    }
-    let mut unknown = read.opaque_peer;
-    for peer in &read.peers {
-        let owns = catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name));
-        match owns {
-            Some(true) => return Some(RowOwner::PeerColumn),
-            Some(false) => {}
-            None => unknown = true,
+    let mut unknown = false;
+    for scope in &read.scopes {
+        if scope.view_input && own_column == Some(true) {
+            return (!unknown).then_some(RowOwner::ViewColumn);
         }
+        let unknown_view = scope.view_input && own_column.is_none();
+        let mut peer_owns_column = scope.known_peer_column;
+        let mut opaque_peer = scope.opaque_peer;
+        for peer in &scope.peers {
+            match catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name)) {
+                Some(true) => peer_owns_column = true,
+                Some(false) => {}
+                None => opaque_peer = true,
+            }
+        }
+        if peer_owns_column {
+            return (!unknown).then_some(RowOwner::PeerColumn);
+        }
+        unknown |= unknown_view || opaque_peer;
     }
-    (!unknown && own_column == Some(false)).then_some(RowOwner::ViewRow)
+    (!unknown).then_some(RowOwner::ViewRow)
 }
 
 fn relation_owns_column(catalog: &SchemaCatalog, relation: &str, name: &str) -> Option<bool> {

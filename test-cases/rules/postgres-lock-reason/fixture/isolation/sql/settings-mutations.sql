@@ -56,3 +56,33 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(8);
 COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+SELECT pg_catalog.set_config('default_transaction_isolation'::text, 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(9);
+COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+SELECT CASE WHEN false THEN pg_catalog.set_config(
+    'default_' || 'transaction_isolation', 'serializable', false
+) END;
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(10);
+COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+SELECT pg_catalog.set_config('work_mem', '4MB', false);
+UPDATE pg_settings SET setting = '4MB' WHERE name = 'work_mem';
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(11);
+COMMIT;
+
+UPDATE pg_settings SET setting = 'serializable' WHERE name = 'default_transaction_isolation';
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(12);
+COMMIT;

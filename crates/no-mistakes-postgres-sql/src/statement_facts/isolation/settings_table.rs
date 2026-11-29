@@ -5,7 +5,10 @@ pub(super) fn may_change_default(update: &Update) -> bool {
     let TableFactor::Table { name, .. } = &update.table.relation else {
         return false;
     };
-    if object_name_identity(name) != "pg_catalog.pg_settings" {
+    if !matches!(
+        object_name_identity(name).as_str(),
+        "pg_settings" | "pg_catalog.pg_settings"
+    ) {
         return false;
     }
     let assigns_setting = update.assignments.iter().any(|assignment| {

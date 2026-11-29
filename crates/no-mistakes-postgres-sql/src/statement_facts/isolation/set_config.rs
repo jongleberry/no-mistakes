@@ -8,12 +8,17 @@ use std::ops::ControlFlow;
 
 pub(super) fn default_isolation(query: &Query) -> Option<SqlIsolation> {
     if let Some(function) = unconditional_call(query) {
-        if let Some(arguments) = isolation_arguments(function) {
-            return Some(literal_level(arguments).unwrap_or_default());
+        if let Some(setting) = isolation_setting(function) {
+            return Some(match setting {
+                IsolationSetting::Default(arguments) => {
+                    literal_level(arguments).unwrap_or_default()
+                }
+                IsolationSetting::Unknown => SqlIsolation::Unknown,
+            });
         }
     }
     visit_expressions(query, |expr| match expr {
-        Expr::Function(function) if isolation_arguments(function).is_some() => {
+        Expr::Function(function) if isolation_setting(function).is_some() => {
             ControlFlow::Break(SqlIsolation::Unknown)
         }
         _ => ControlFlow::Continue(()),
@@ -64,7 +69,12 @@ fn literal_level(arguments: &[FunctionArg]) -> Option<SqlIsolation> {
     }
 }
 
-fn isolation_arguments(function: &Function) -> Option<&[FunctionArg]> {
+enum IsolationSetting<'a> {
+    Default(&'a [FunctionArg]),
+    Unknown,
+}
+
+fn isolation_setting(function: &Function) -> Option<IsolationSetting<'_>> {
     let [schema, name] = function.name.0.as_slice() else {
         return None;
     };
@@ -75,14 +85,14 @@ fn isolation_arguments(function: &Function) -> Option<&[FunctionArg]> {
         return None;
     };
     let (name, arguments) = list.args.split_first()?;
-    let Expr::Value(name) = unwrap_expr(function_arg_expr(name)?) else {
-        return None;
-    };
-    let Value::SingleQuotedString(name) = &name.value else {
-        return None;
-    };
-    name.eq_ignore_ascii_case("default_transaction_isolation")
-        .then_some(arguments)
+    if let Some(Expr::Value(name)) = function_arg_expr(name).map(unwrap_expr) {
+        if let Value::SingleQuotedString(name) = &name.value {
+            return name
+                .eq_ignore_ascii_case("default_transaction_isolation")
+                .then_some(IsolationSetting::Default(arguments));
+        }
+    }
+    Some(IsolationSetting::Unknown)
 }
 
 fn identifies(part: &ObjectNamePart, expected: &str) -> bool {

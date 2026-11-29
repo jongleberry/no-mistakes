@@ -59,6 +59,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`SELECT j.* FROM ((narrow_tags a CROSS JOIN narrow_tags b) j CROSS JOIN narrow_tags c) k CROSS JOIN entries j`;",
           "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 80,
+          "message": "src/cases.ts:80: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* sibling table */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 89,
+          "message": "src/cases.ts:89: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHERE (t.id, t.status) IN (SELECT t.*)",
+          "target": "entries"
         }
       ],
       "warnings": []

@@ -39,6 +39,7 @@ pub(super) fn emit_bare(
     if rels.is_empty() {
         out.push(FragmentStar {
             returning,
+            physical_target: false,
             qualifier: None,
             relation: None,
             within_function: func,
@@ -50,6 +51,7 @@ pub(super) fn emit_bare(
         if !rel.is_local_derived {
             out.push(FragmentStar {
                 returning,
+                physical_target: rel.physical_target,
                 qualifier: None,
                 relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                 within_function: func.clone(),
@@ -86,6 +88,7 @@ pub(super) fn emit_qualified(
     }
     out.push(FragmentStar {
         returning,
+        physical_target: false,
         qualifier: Some(object_name_identity(name)),
         relation: None,
         within_function: func,
@@ -122,6 +125,7 @@ fn resolve_in(
         if !rel.is_local_derived {
             out.push(FragmentStar {
                 returning,
+                physical_target: rel.physical_target,
                 qualifier: Some(ident.to_string()),
                 relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                 within_function: func.clone(),
@@ -142,6 +146,7 @@ fn resolve_in(
             if !rel.is_local_derived {
                 out.push(FragmentStar {
                     returning,
+                    physical_target: rel.physical_target,
                     qualifier: Some(ident.to_string()),
                     relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                     within_function: func.clone(),

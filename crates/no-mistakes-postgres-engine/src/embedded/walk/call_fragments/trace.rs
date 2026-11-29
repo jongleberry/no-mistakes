@@ -119,5 +119,6 @@ pub(super) fn extend_prefix(
             next.push(p.clone());
         }
     }
+    trace.prefix = None;
     trace.alt_prefixes = next;
 }

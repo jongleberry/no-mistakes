@@ -127,6 +127,9 @@ pub(in super::super) fn try_relation_append(
         .builders
         .entry(key.clone())
         .or_default();
+    if straight_line && !trace.alt_prefixes.is_empty() {
+        return false;
+    }
     apply_relation_append(trace, context, &rels, straight_line, append_start, line);
     true
 }
@@ -161,7 +164,17 @@ fn apply_relation_append(
             }
         }
     }
-    if !straight_line || rels.len() > 1 {
+    if !straight_line {
+        for relation in rels {
+            let prefix = format!("{context}{relation}");
+            if prefix.len() <= super::super::MAX_PREFIX_BYTES
+                && trace.alt_prefixes.len() < crate::embedded::MAX_EMBEDDED_SQL_VARIANTS
+                && !trace.alt_prefixes.contains(&prefix)
+            {
+                trace.alt_prefixes.push(prefix);
+            }
+        }
+    } else if rels.len() > 1 {
         trace.prefix = None;
         trace.alt_prefixes = rels.iter().map(|rel| format!("{context}{rel}")).collect();
     }

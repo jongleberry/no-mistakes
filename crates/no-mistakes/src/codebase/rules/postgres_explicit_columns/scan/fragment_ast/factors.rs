@@ -67,6 +67,7 @@ pub(super) fn push_factor(
                     alias: binding.map(ident_key),
                     join_aliases: Vec::new(),
                     is_local_derived: true,
+                    physical_target: false,
                     hidden_by_join_alias: false,
                     depth: 0,
                 });
@@ -79,6 +80,7 @@ pub(super) fn push_factor(
                 alias: alias.as_ref().map(|a| ident_key(&a.name)),
                 join_aliases: Vec::new(),
                 is_local_derived: is_cte,
+                physical_target: false,
                 hidden_by_join_alias: false,
                 depth: 0,
             });
@@ -104,6 +106,7 @@ pub(super) fn push_factor(
                 alias: alias.as_ref().map(|a| ident_key(&a.name)),
                 join_aliases: Vec::new(),
                 is_local_derived: true,
+                physical_target: false,
                 hidden_by_join_alias: false,
                 depth: 0,
             });

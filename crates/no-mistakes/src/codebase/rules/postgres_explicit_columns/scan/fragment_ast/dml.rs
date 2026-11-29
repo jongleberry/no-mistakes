@@ -16,6 +16,7 @@ pub(super) fn collect_insert(insert: &Insert, scope: Scope<'_>, out: &mut Vec<Fr
             alias: insert.table_alias.as_ref().map(|a| ident_key(&a.alias)),
             join_aliases: Vec::new(),
             is_local_derived: false,
+            physical_target: true,
             hidden_by_join_alias: false,
             depth: 0,
         };
@@ -104,6 +105,7 @@ pub(super) fn collect_table_expr(table: &Table, ctes: &[String], out: &mut Vec<F
         let line = (name.span.start.line as usize).max(1);
         out.push(FragmentStar {
             returning: false,
+            physical_target: false,
             qualifier: None,
             relation: Some(table_name),
             within_function: None,
@@ -127,6 +129,7 @@ pub(super) fn target_rel(factor: &TableFactor) -> Option<Rel> {
         alias: alias.as_ref().map(|a| ident_key(&a.name)),
         join_aliases: Vec::new(),
         is_local_derived: false,
+        physical_target: true,
         hidden_by_join_alias: false,
         depth: 0,
     })

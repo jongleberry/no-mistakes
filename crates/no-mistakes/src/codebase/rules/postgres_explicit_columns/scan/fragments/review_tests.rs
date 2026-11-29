@@ -38,3 +38,20 @@ fn incomplete_fragments_preserve_join_members_and_quoted_helper_names() {
     assert_eq!(stars.len(), 1, "{stars:?}");
     assert_eq!(stars[0].within_function.as_deref(), Some("Serialize"));
 }
+
+#[test]
+fn correlated_fragment_star_keeps_physical_target_with_same_named_cte() {
+    use super::super::fragment_parse::{extract_fragment_stars, parse_context};
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/physical-target.sql",
+    );
+    let sql = std::fs::read_to_string(path).unwrap();
+    let stars = extract_fragment_stars(&sql, None);
+    assert_eq!(stars.len(), 1, "{stars:?}");
+    assert!(!stars[0].returning);
+    let ctx = parse_context(&sql);
+    assert_eq!(
+        super::advisory::resolved_relations(&stars[0], &ctx),
+        [("entries".to_owned(), true)]
+    );
+}

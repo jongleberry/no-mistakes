@@ -15,6 +15,7 @@ pub(super) const SYNTHETIC_TARGET: &str = "__nm_frag_target";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct FragmentStar {
     pub(super) returning: bool,
+    pub(super) physical_target: bool,
     pub(super) qualifier: Option<String>,
     pub(super) relation: Option<String>,
     pub(super) within_function: Option<String>,
@@ -27,6 +28,7 @@ pub(super) struct Rel {
     pub(super) alias: Option<String>,
     pub(super) join_aliases: Vec<String>,
     pub(super) is_local_derived: bool,
+    pub(super) physical_target: bool,
     pub(super) hidden_by_join_alias: bool,
     pub(super) depth: usize,
 }

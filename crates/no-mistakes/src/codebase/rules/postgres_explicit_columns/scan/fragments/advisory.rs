@@ -87,7 +87,7 @@ pub(super) fn resolved_relations(
     ctx: &FragmentContext,
 ) -> Vec<(String, bool)> {
     if let Some(rel) = &star.relation {
-        return vec![(rel.clone(), star.returning)];
+        return vec![(rel.clone(), star.physical_target || star.returning)];
     }
     if star.returning {
         if let Some(q) = &star.qualifier {

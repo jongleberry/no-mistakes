@@ -62,3 +62,33 @@ export function exhaustedPrefix(extra: SQLStatement, fluent: boolean) {
   q.append(extra);
   return query(q);
 }
+
+const TARGETS_NARROW = ["narrow_tags"] as const;
+
+export function siblingTargets(
+  narrow: ((typeof TARGETS_NARROW))[number],
+  wide: Target,
+  enabled: boolean,
+  extra: SQLStatement,
+) {
+  const q = sql`DELETE FROM `;
+  if (enabled) {
+    q.append(narrow);
+  } else {
+    q.append(wide);
+  }
+  q.append(" RETURNING * /* sibling table */");
+  q.append(extra);
+  return query(q);
+}
+
+export function correlatedPhysicalTarget(extra: SQLStatement) {
+  const q = sql`WITH entries AS (SELECT 1 AS id, '' AS status),
+    change AS (
+      UPDATE entries t SET status = 'x'
+      WHERE (t.id, t.status) IN (SELECT t.*)
+    )
+    SELECT 1`;
+  q.append(extra);
+  return query(q);
+}

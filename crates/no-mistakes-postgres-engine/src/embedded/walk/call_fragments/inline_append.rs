@@ -60,7 +60,7 @@ pub(super) fn inline_append_fragments(
         if let Some(ctx) = state
             .prefix
             .as_deref()
-            .filter(|c| sentinel::in_relation_slot(c, c.len()))
+            .filter(|c| state.alt_prefixes.is_empty() && sentinel::in_relation_slot(c, c.len()))
         {
             if matches!(unwrap_ts_wrappers(arg), Expression::Identifier(_)) {
                 if let Some(rels) = closed_relation_names(visitor, arg) {

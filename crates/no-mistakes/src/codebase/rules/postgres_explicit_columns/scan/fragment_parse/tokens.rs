@@ -115,6 +115,7 @@ fn push_qualified(
             if physical || !is_cte_relation(ctx, &relation) {
                 out.push(FragmentStar {
                     returning,
+                    physical_target: physical,
                     qualifier: qualifier.clone(),
                     relation: Some(relation),
                     within_function: func.clone(),
@@ -128,6 +129,7 @@ fn push_qualified(
     {
         out.push(FragmentStar {
             returning,
+            physical_target: false,
             qualifier,
             relation: None,
             within_function: func,
@@ -153,6 +155,7 @@ fn push_bare(
     if returning {
         out.push(FragmentStar {
             returning: true,
+            physical_target: true,
             qualifier: None,
             relation: ctx.mutation_target.as_ref().map(|(t, _)| t.clone()),
             within_function: func,
@@ -166,6 +169,7 @@ fn push_bare(
         }
         out.push(FragmentStar {
             returning: false,
+            physical_target: false,
             qualifier: None,
             relation: None,
             within_function: func,
@@ -179,6 +183,7 @@ fn push_bare(
         }
         out.push(FragmentStar {
             returning: false,
+            physical_target: false,
             qualifier: None,
             relation: Some(t.clone()),
             within_function: func.clone(),

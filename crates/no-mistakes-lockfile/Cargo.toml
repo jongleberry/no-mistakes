@@ -17,6 +17,7 @@ crate-type = ["rlib"]
 [dependencies]
 anyhow = "1"
 no-mistakes-invocation.workspace = true
+pep440_rs = "0.7.3"
 regex = "1"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }

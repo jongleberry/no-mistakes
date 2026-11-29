@@ -1,0 +1,3 @@
+[[package]]
+name = "invalid"
+version = "1.0.not-a-version"

@@ -7,6 +7,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::crap::{
     evaluate_with_diagnostic_filter, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
     LineCoverage,

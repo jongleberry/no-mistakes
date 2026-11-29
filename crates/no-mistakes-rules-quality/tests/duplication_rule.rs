@@ -24,3 +24,28 @@ fn default_and_folder_similarity_respect_detector_floor() {
         assert_eq!(compiled.threshold_for(path).min_similarity, 0.5);
     }
 }
+
+#[test]
+fn rejects_invalid_limits_and_baseline_configuration() {
+    let cases: Value = serde_json::from_str(include_str!(
+        "../../../fixtures/metrics/duplication/invalid-options.json"
+    ))
+    .unwrap();
+    for (name, diagnostic) in [
+        ("zeroLines", "minLines"),
+        ("zeroTokens", "minTokens"),
+        ("emptyFolderPaths", "threshold paths"),
+        ("outsideBaseline", "baselineFile"),
+        ("invalidException", "baseline entry"),
+        (
+            "repeatedException",
+            "duplicate duplication baseline exception",
+        ),
+    ] {
+        let options = serde_json::from_value(cases[name].clone()).unwrap();
+        let Err(error) = CompiledDuplicationOptions::compile(options) else {
+            panic!("accepted invalid configuration {name}");
+        };
+        assert!(error.to_string().contains(diagnostic), "{name}: {error:#}");
+    }
+}

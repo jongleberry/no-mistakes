@@ -1,0 +1,13 @@
+{
+  "zeroLines": {"minLines": 0},
+  "zeroTokens": {"minTokens": 0},
+  "emptyFolderPaths": {"thresholds": [{"paths": []}]},
+  "outsideBaseline": {"baselineFile": "../outside.json"},
+  "invalidException": {"exceptions": [{"file": "../outside.ts", "symbol": "clone", "max": 5}]},
+  "repeatedException": {
+    "exceptions": [
+      {"file": "src/send.ts", "symbol": "clone", "max": 5},
+      {"file": "src/send.ts", "symbol": "clone", "max": 5}
+    ]
+  }
+}

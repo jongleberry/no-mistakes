@@ -99,6 +99,11 @@ impl Nested<'_> {
             Expr::Function(function) => {
                 if let Some(arguments) = coalesce_arguments(function) {
                     self.blocked_expression_depth = 1;
+                    let previous = (
+                        self.earlier_aggregates_visited,
+                        self.earlier_windows_visited,
+                    );
+                    self.walk_case_inputs(expr);
                     let (evaluated, _) = split_coalesce_arguments(arguments);
                     let outer = self.scopes.snapshot();
                     let mut guards = self.guards.guard_only();
@@ -106,10 +111,12 @@ impl Nested<'_> {
                         if guards.is_reachable() {
                             self.walk_child_with_guards(argument, guards.guard_only());
                             guards.restrict_to_null(argument, &outer);
-                        } else {
-                            self.walk_eager_children(argument);
                         }
                     }
+                    (
+                        self.earlier_aggregates_visited,
+                        self.earlier_windows_visited,
+                    ) = previous;
                 }
             }
             Expr::Case {

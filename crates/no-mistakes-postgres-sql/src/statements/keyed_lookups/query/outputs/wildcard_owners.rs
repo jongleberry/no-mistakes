@@ -4,6 +4,7 @@ use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint, ObjectName,
     Query, Select, TableFactor, TableWithJoins,
 };
+mod filter;
 
 #[derive(Default)]
 pub(in crate::statements::keyed_lookups) struct WildcardOwners {
@@ -109,6 +110,14 @@ impl WildcardOwners {
                 return Some(false);
             }
             outside = Some(true);
+        }
+        if outside.is_some()
+            && function
+                .filter
+                .as_deref()
+                .is_some_and(|condition| filter::uses_local_row(condition, self))
+        {
+            return Some(false);
         }
         outside
     }

@@ -157,7 +157,9 @@ pub(super) fn walk_select(
             .filter(|_| !inspection.before_grouping())
             .unwrap_or(&before_grouping);
         let post_having_projection = inspection.after_having() && select.having.is_some();
-        let includes_aggregate = post_having_projection && has_possible_ordinary_aggregate(&expr);
+        let includes_aggregate = post_having_projection
+            && (has_possible_ordinary_aggregate(&expr)
+                || !super::query::outputs::per_row_output(&expr));
         let guards = if !inspection.has_row_filter() {
             &before_filter
         } else if inspection.before_grouping() {

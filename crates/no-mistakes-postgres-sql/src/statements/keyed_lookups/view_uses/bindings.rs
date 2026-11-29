@@ -60,6 +60,18 @@ impl<'a> Bindings<'a> {
         }
     }
 
+    fn register_using_alias(&mut self, constraint: Option<&JoinConstraint>) {
+        let Some(JoinConstraint::UsingAlias(columns, alias)) = constraint else {
+            return;
+        };
+        self.scope
+            .bindings
+            .insert(relation_part_key(&ident_key(alias)), None);
+        self.scope
+            .known_columns
+            .extend(columns.iter().map(object_name_identity));
+    }
+
     pub(super) fn finish(self) -> Scope {
         self.scope
     }

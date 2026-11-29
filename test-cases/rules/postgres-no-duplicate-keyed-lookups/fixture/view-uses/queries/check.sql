@@ -728,3 +728,22 @@ FROM (
     JOIN (VALUES (1)) n(owner_id) ON v.id = n.owner_id
 ) j(id, public_name, enabled, owner_id)
 NATURAL JOIN (VALUES (1)) x(other);
+
+SELECT to_jsonb(j.*),
+       (SELECT j.id
+        FROM (VALUES (1)) a(id)
+        JOIN (VALUES (1)) b(id) USING (id) AS j)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people j ON j.id = n.owner_id;
+
+SELECT to_jsonb(v.*), (SELECT DATE '2000-01-01' ORDER BY "date")
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v(id, date, enabled) ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), (TABLE public.v ORDER BY v.id + 0 LIMIT 1)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(no_alias_columns.*), (SELECT no_alias_columns.display_name)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people no_alias_columns ON no_alias_columns.id = n.owner_id;

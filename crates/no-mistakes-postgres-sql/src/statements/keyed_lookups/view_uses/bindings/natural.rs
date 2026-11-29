@@ -42,6 +42,7 @@ impl<'a> Bindings<'a> {
                 constraint,
                 selection.map(|expr| (expr, false)),
             );
+            self.register_using_alias(constraint);
             if let Some(left) = left.as_mut() {
                 let right = self.join_columns(&join.relation);
                 let renamed_right = renamed_join_output(&join.relation);

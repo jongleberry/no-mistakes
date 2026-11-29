@@ -177,42 +177,4 @@ pub(crate) fn function_arg_expr(arg: &sqlparser::ast::FunctionArg) -> Option<&Ex
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-/// The output name PostgreSQL gives an unaliased select item.
-pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
-    output_label(expr).map(|(name, _)| name)
-}
-
-pub(super) fn output_label(expr: &Expr) -> Option<(String, bool)> {
-    match unwrap_expr(expr) {
-        Expr::Cast {
-            expr, data_type, ..
-        } => output_label(expr)
-            .filter(|(_, strong)| *strong)
-            .or_else(|| super::output_label::type_label(data_type).map(|name| (name, false))),
-        Expr::Function(function) => {
-            super::output_label::function_label(function).map(|name| (name, true))
-        }
-        Expr::Identifier(ident) => Some((ident_key(ident), true)),
-        Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),
-        Expr::Case { else_result, .. } => {
-            let Some(fallback) = else_result.as_deref() else {
-                return Some(("case".into(), false));
-            };
-            let (name, strong) = output_label(fallback)?;
-            Some(if strong {
-                (name, true)
-            } else {
-                ("case".into(), false)
-            })
-        }
-        Expr::Value(_)
-        | Expr::BinaryOp { .. }
-        | Expr::UnaryOp { .. }
-        | Expr::Exists { negated: true, .. } => Some(("?column?".into(), false)),
-        Expr::Array(_) => Some(("array".into(), true)),
-        Expr::Tuple(_) => Some(("row".into(), true)),
-        Expr::Exists { .. } => Some(("exists".into(), true)),
-        Expr::Subquery(query) => super::output_label::scalar_subquery(query),
-        _ => None,
-    }
-}
+pub(crate) use super::output_label::implicit_output_label;

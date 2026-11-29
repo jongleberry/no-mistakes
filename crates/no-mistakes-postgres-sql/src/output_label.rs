@@ -1,5 +1,6 @@
+use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    ArrayElemTypeDef, DataType, ExactNumberInfo, Function, FunctionArguments, Query, Select,
+    ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments, Query, Select,
     SelectItem, SetExpr, TableFactor, TableWithJoins, TimezoneInfo,
 };
 
@@ -22,9 +23,7 @@ pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
     let select = body.as_select()?;
     match select.projection.as_slice() {
         [SelectItem::ExprWithAlias { alias, .. }] => Some((super::idents::ident_key(alias), true)),
-        [SelectItem::UnnamedExpr(expr)] => {
-            super::idents::output_label(expr).map(|(name, _)| (name, true))
-        }
+        [SelectItem::UnnamedExpr(expr)] => output_label(expr).map(|(name, _)| (name, true)),
         [SelectItem::Wildcard(options)] if *options == Default::default() => {
             single_values_label(select).map(|name| (name, true))
         }
@@ -106,4 +105,43 @@ pub(super) fn type_label(data_type: &DataType) -> Option<String> {
         _ => return None,
     };
     Some(name.to_owned())
+}
+
+/// The output name PostgreSQL gives an unaliased select item.
+pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
+    output_label(expr).map(|(name, _)| name)
+}
+
+fn output_label(expr: &Expr) -> Option<(String, bool)> {
+    match unwrap_expr(expr) {
+        Expr::Cast {
+            expr, data_type, ..
+        } => output_label(expr)
+            .filter(|(_, strong)| *strong)
+            .or_else(|| type_label(data_type).map(|name| (name, false))),
+        Expr::TypedString(typed) => type_label(&typed.data_type).map(|name| (name, false)),
+        Expr::Function(function) => function_label(function).map(|name| (name, true)),
+        Expr::Identifier(ident) => Some((ident_key(ident), true)),
+        Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),
+        Expr::Case { else_result, .. } => {
+            let Some(fallback) = else_result.as_deref() else {
+                return Some(("case".into(), false));
+            };
+            let (name, strong) = output_label(fallback)?;
+            Some(if strong {
+                (name, true)
+            } else {
+                ("case".into(), false)
+            })
+        }
+        Expr::Value(_)
+        | Expr::BinaryOp { .. }
+        | Expr::UnaryOp { .. }
+        | Expr::Exists { negated: true, .. } => Some(("?column?".into(), false)),
+        Expr::Array(_) => Some(("array".into(), true)),
+        Expr::Tuple(_) => Some(("row".into(), true)),
+        Expr::Exists { .. } => Some(("exists".into(), true)),
+        Expr::Subquery(query) => scalar_subquery(query),
+        _ => None,
+    }
 }

@@ -983,5 +983,112 @@
         ]
       }
     ]
+  },
+  {
+    "file": "test-cases/eslint-snippets/fixture/forbidden-member-chains/coerced-literal-keys.mjs",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 21,
+        "endLine": 1,
+        "file": "test-cases/eslint-snippets/fixture/forbidden-member-chains/coerced-literal-keys.mjs",
+        "line": 1,
+        "message": "Use the flags accessor for true.",
+        "messageId": "forbiddenChain",
+        "ruleId": "no-mistakes/forbidden-member-chains",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 22,
+        "endLine": 2,
+        "file": "test-cases/eslint-snippets/fixture/forbidden-member-chains/coerced-literal-keys.mjs",
+        "line": 2,
+        "message": "Use the flags accessor for false.",
+        "messageId": "forbiddenChain",
+        "ruleId": "no-mistakes/forbidden-member-chains",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 21,
+        "endLine": 3,
+        "file": "test-cases/eslint-snippets/fixture/forbidden-member-chains/coerced-literal-keys.mjs",
+        "line": 3,
+        "message": "Use the flags accessor for null.",
+        "messageId": "forbiddenChain",
+        "ruleId": "no-mistakes/forbidden-member-chains",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 19,
+        "endLine": 4,
+        "file": "test-cases/eslint-snippets/fixture/forbidden-member-chains/coerced-literal-keys.mjs",
+        "line": 4,
+        "message": "Use the flags accessor for -1.",
+        "messageId": "forbiddenChain",
+        "ruleId": "no-mistakes/forbidden-member-chains",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 19,
+        "endLine": 5,
+        "file": "test-cases/eslint-snippets/fixture/forbidden-member-chains/coerced-literal-keys.mjs",
+        "line": 5,
+        "message": "Use the flags accessor for 1.",
+        "messageId": "forbiddenChain",
+        "ruleId": "no-mistakes/forbidden-member-chains",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "chains": [
+          {
+            "message": "Use the flags accessor for true.",
+            "path": [
+              "settings",
+              "flags",
+              "true"
+            ]
+          },
+          {
+            "message": "Use the flags accessor for false.",
+            "path": [
+              "settings",
+              "flags",
+              "false"
+            ]
+          },
+          {
+            "message": "Use the flags accessor for null.",
+            "path": [
+              "settings",
+              "flags",
+              "null"
+            ]
+          },
+          {
+            "message": "Use the flags accessor for -1.",
+            "path": [
+              "settings",
+              "flags",
+              "-1"
+            ]
+          },
+          {
+            "message": "Use the flags accessor for 1.",
+            "path": [
+              "settings",
+              "flags",
+              "1"
+            ]
+          }
+        ]
+      }
+    ]
   }
 ]

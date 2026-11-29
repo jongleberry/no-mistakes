@@ -333,6 +333,12 @@ that executor's SQL argument, suggests a switch with one `return` per entry
 and a throwing `default`. See
 [the rule reference](eslint-rules/postgres-no-nonliteral-sql-registry-key.md).
 
+### `no-unbounded-drain-loop`
+
+Require a maximum batch count or deadline when a database loop only stops
+on an empty result. Enable it with the executor import options in the
+[rule documentation](eslint-rules/no-unbounded-drain-loop.md).
+
 ### `postgres-no-unbounded-query-fanout`
 
 `importSpecifier?: string`, `executorNames?: string[]`,

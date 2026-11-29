@@ -48,6 +48,7 @@ const rules = {
   "postgres-no-async-sql-builder": require("./rules/postgres-no-async-sql-builder"),
   "postgres-no-correlated-sql-builder": require("./rules/postgres-no-correlated-sql-builder"),
   "postgres-no-executor-adapter": require("./rules/postgres-no-executor-adapter"),
+  "no-unbounded-drain-loop": require("./rules/no-unbounded-drain-loop"),
   "postgres-no-manual-transaction": require("./rules/postgres-no-manual-transaction"),
   "postgres-no-nonliteral-sql-registry-key": require("./rules/postgres-no-nonliteral-sql-registry-key"),
   "postgres-no-unbounded-query-fanout": require("./rules/postgres-no-unbounded-query-fanout"),

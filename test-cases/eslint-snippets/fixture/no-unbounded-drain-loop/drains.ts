@@ -1,0 +1,80 @@
+import { write as execute, read } from "@example/db";
+import { write as unrelated } from "@example/other";
+
+async function drain() {
+  for (;;) {
+    const { rowCount: changed } = await execute(jobBatch);
+    if (!changed) break;
+  }
+  while (true) {
+    const result = await execute(jobBatch);
+    if (result.rowCount === 0) {
+      break;
+    }
+  }
+  do {
+    const { rows } = await read(jobBatch);
+    if (0 === rows.length) break;
+  } while (true);
+  while (true) {
+    const result = await read(jobBatch);
+    if (!result.rows.length) break;
+  }
+}
+
+async function bounded(deadline: number) {
+  for (let batch = 0; batch < 10; batch += 1) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+  }
+  while (true) {
+    if (Date.now() >= deadline) break;
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+  }
+  while (true) {
+    const { rowCount } = await unrelated(jobBatch);
+    if (!rowCount) break;
+  }
+  // no-mistakes-disable-next-line no-unbounded-drain-loop
+  while (true) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+  }
+}
+
+declare const moduleName: string;
+const dynamic = require(moduleName);
+
+while (true) {
+  const { rowCount } = await dynamic.write(jobBatch);
+  if (!rowCount) break;
+}
+
+async function unrelatedExit() {
+  for (;;) {
+    const { rowCount, rows } = await execute(jobBatch);
+    if (rowCount > 10) break;
+    if (!rows.size) break;
+  }
+  while (true) {
+    const { rowCount } = await execute(jobBatch);
+    function finish() {
+      return rowCount;
+    }
+    if (0 === rowCount) break;
+  }
+  while (true) {
+    const { rowCount } = execute(jobBatch);
+    if (rowCount === 0) break;
+  }
+  while (true) {
+    const result = await execute(jobBatch);
+    if (!result.items.length) break;
+  }
+  while (true) {
+    let { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+  }
+  while (true) break;
+}

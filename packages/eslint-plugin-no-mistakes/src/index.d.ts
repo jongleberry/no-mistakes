@@ -170,6 +170,14 @@ declare namespace plugin {
 
   export type PostgresUnanalyzable = "advise" | "report" | "ignore";
 
+  export interface NoUnboundedDrainLoopOptions {
+    importSpecifier?: string;
+    executorNames?: string[];
+    executorFactoryNames?: string[];
+    executorTypeNames?: string[];
+    unanalyzable?: PostgresUnanalyzable;
+  }
+
   export interface PostgresNonWritingCallee {
     module: string;
     export: string;

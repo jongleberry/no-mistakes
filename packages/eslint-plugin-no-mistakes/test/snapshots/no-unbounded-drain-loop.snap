@@ -1,0 +1,158 @@
+[
+  {
+    "file": "<input>",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "executorNames": [],
+        "importSpecifier": "@example/db",
+        "unanalyzable": "ignore"
+      }
+    ]
+  },
+  {
+    "file": "<input>",
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 8,
+        "file": "",
+        "line": 5,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 14,
+        "file": "",
+        "line": 9,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 18,
+        "endLine": 18,
+        "file": "",
+        "line": 15,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 22,
+        "file": "",
+        "line": 19,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 2,
+        "endLine": 52,
+        "file": "",
+        "line": 49,
+        "message": "Use a static module specifier for this drain loop's executor so its bound can be checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 66,
+        "file": "",
+        "line": 60,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "importSpecifier": "@example/db"
+      }
+    ]
+  },
+  {
+    "file": "<input>",
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 8,
+        "file": "",
+        "line": 5,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 14,
+        "file": "",
+        "line": 9,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 18,
+        "endLine": 18,
+        "file": "",
+        "line": 15,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 22,
+        "file": "",
+        "line": 19,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 66,
+        "file": "",
+        "line": 60,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "importSpecifier": "@example/db",
+        "unanalyzable": "ignore"
+      }
+    ]
+  }
+]

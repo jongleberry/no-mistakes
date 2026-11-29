@@ -24,6 +24,18 @@ pub(super) fn is_shadowed(mut child: Node<'_>, binding: &str, source: &str) -> b
             {
                 fields_bind(scope, "bound_identifier", binding, source)
             }
+            "switch_entry" if child.kind() != "switch_pattern" => {
+                let mut cursor = scope.walk();
+                let matches = scope
+                    .named_children(&mut cursor)
+                    .filter(|pattern| pattern.kind() == "switch_pattern")
+                    .filter_map(|pattern| child_of_kind(pattern, "pattern"))
+                    .any(|pattern| pattern_binds(pattern, binding, source));
+                matches
+            }
+            "catch_block" if child.kind() != "pattern" => scope
+                .child_by_field_name("error")
+                .is_some_and(|pattern| pattern_binds(pattern, binding, source)),
             _ => false,
         };
         if shadowed {
@@ -56,14 +68,28 @@ fn earlier_declaration(mut child: Node<'_>, binding: &str, source: &str) -> bool
 }
 
 fn pattern_binds(pattern: Node<'_>, binding: &str, source: &str) -> bool {
+    pattern_binds_with_modifier(pattern, binding, source, false)
+}
+
+fn pattern_binds_with_modifier(
+    pattern: Node<'_>,
+    binding: &str,
+    source: &str,
+    binds_values: bool,
+) -> bool {
     if fields_bind(pattern, "bound_identifier", binding, source) {
         return true;
     }
+    let binds_values = binds_values || child_of_kind(pattern, "value_binding_pattern").is_some();
     let mut cursor = pattern.walk();
-    let matches = pattern
-        .named_children(&mut cursor)
-        .filter(|child| child.kind() == "pattern")
-        .any(|child| pattern_binds(child, binding, source));
+    let matches = pattern.named_children(&mut cursor).any(|child| {
+        (child.kind() == "pattern"
+            && pattern_binds_with_modifier(child, binding, source, binds_values))
+            || (binds_values
+                && child.kind() == "simple_identifier"
+                && pattern.child_count() == 1
+                && identifier(child, source) == Some(binding))
+    });
     matches
 }
 

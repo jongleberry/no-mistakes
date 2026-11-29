@@ -3,6 +3,9 @@ import PackageDescription
 
 let package = Package(name: "Example", targets: [.testTarget(name: "ClockTests", path: "OldTests")])
 func relocate() {
-    package.targets = [.testTarget(name: "ClockTests", path: "MovedTests")]
+    switch true {
+    case true: package.targets = [.testTarget(name: "ClockTests", path: "MovedTests")]
+    default: break
+    }
 }
 relocate()

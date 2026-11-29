@@ -2,8 +2,12 @@ use regex::Regex;
 use std::sync::LazyLock;
 
 static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^[ \t]*//[ \t]*(?i:swift-tools-version):([^;\r\n]+)")
-        .expect("valid Swift tools-version directive regex")
+    Regex::new(concat!(
+        r"(?:\A|[\n\r\x0B\x0C\x{85}\x{2028}\x{2029}])",
+        r"[\p{Zs}\t]*//[\p{Zs}\t]*(?i:swift-tools-version):",
+        r"([^;\n\r\x0B\x0C\x{85}\x{2028}\x{2029}]+)",
+    ))
+    .expect("valid Swift tools-version directive regex")
 });
 
 static VERSION: LazyLock<Regex> = LazyLock::new(|| {

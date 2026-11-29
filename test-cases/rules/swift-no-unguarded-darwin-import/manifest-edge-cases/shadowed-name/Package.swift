@@ -17,3 +17,22 @@ func logGuard() {
     guard let package = detail else { return }
     print(package)
 }
+func logSwitch(_ value: String) {
+    switch value {
+    case let package: print(package)
+    }
+}
+func logTuple(_ value: (String, Int)) {
+    switch value {
+    case let (package, _): print(package)
+    }
+}
+func logOptional(_ value: String?) {
+    switch value {
+    case .some(let package) where !package.isEmpty: print(package)
+    default: break
+    }
+}
+func logError(_ operation: () throws -> Void) {
+    do { try operation() } catch let package { print(package) }
+}

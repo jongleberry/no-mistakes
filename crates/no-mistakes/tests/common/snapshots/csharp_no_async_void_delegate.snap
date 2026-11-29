@@ -13,7 +13,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "Pages/LoadablePageBinding.cs",
-          "line": 10,
+          "line": 12,
           "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
           "rule": "csharp-no-async-void-delegate",
           "sourceLine": "RefreshCommand = new Command(async () => await RefreshAsync());"
@@ -74,7 +74,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "Pages/LoadablePageBinding.cs",
-          "line": 10,
+          "line": 12,
           "message": "do not pass an async lambda to a void Action API; wrap as () => _ = FooAsync()",
           "rule": "csharp-no-async-void-delegate",
           "sourceLine": "RefreshCommand = new Command(async () => await RefreshAsync());"

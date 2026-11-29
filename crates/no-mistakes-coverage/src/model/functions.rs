@@ -30,6 +30,10 @@ impl FileCoverage {
             return (legacy, indexed);
         }
         for (name, function) in &self.functions {
+            // Legacy hits are keyed by name, so conflicting definitions cannot locate them.
+            if !function.alternate_definitions.is_empty() {
+                continue;
+            }
             let Some(line) = self.indexed_location(name, function.line) else {
                 continue;
             };
@@ -54,5 +58,26 @@ impl FileCoverage {
             .filter(|(_, group)| group.aliases.contains_key(alias));
         let (&line, _) = groups.next()?;
         groups.next().is_none().then_some(line)
+    }
+}
+
+impl FunctionCoverage {
+    pub(crate) fn record_definition(&mut self, start: u32, end: Option<u32>) {
+        match self.line {
+            None => {
+                self.line = Some(start);
+                self.end_line = end;
+            }
+            Some(line) if start < line => {
+                self.alternate_definitions.insert(line, self.end_line);
+                self.line = Some(start);
+                self.end_line = end;
+            }
+            Some(line) if start == line => self.end_line = self.end_line.max(end),
+            Some(_) => {
+                let previous = self.alternate_definitions.entry(start).or_default();
+                *previous = (*previous).max(end);
+            }
+        }
     }
 }

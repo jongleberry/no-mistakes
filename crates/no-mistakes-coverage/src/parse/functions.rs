@@ -1,7 +1,6 @@
 //! Parsing for `FN:`, `FNDA:`, `FNL:`, and `FNA:` LCOV function records.
 
 use super::records::ActiveRecord;
-use crate::model::FunctionCoverage;
 
 const EMPTY_REPORT_MARKER: &str = "(empty-report)";
 
@@ -10,21 +9,12 @@ fn record_fn_def(active: &mut ActiveRecord, start: u32, end: Option<u32>, name: 
         active.empty_placeholder = true;
         return;
     }
-    let entry = active
+    active
         .coverage
         .functions
         .entry(name.to_string())
-        .or_insert_with(|| FunctionCoverage {
-            line: Some(start),
-            end_line: end,
-            hits: 0,
-        });
-    if entry.line.is_none() {
-        entry.line = Some(start);
-        entry.end_line = end;
-    } else if entry.end_line.is_none() && entry.line == Some(start) {
-        entry.end_line = end;
-    }
+        .or_default()
+        .record_definition(start, end);
 }
 
 fn record_fn_hits(active: &mut ActiveRecord, hits: u64, name: &str) {

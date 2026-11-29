@@ -14,7 +14,10 @@ expression: pretty_json(&parsed)
           "fnAfterFnda": {
             "line": 20,
             "end_line": 25,
-            "hits": 5
+            "hits": 5,
+            "alternate_definitions": {
+              "99": 120
+            }
           },
           "orphanFnda": {
             "hits": 3

@@ -59,11 +59,15 @@ impl FileCoverage {
 /// Function definition metadata and accumulated execution count.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FunctionCoverage {
+    /// Lowest known start line for this name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end_line: Option<u32>,
     pub hits: u64,
+    /// Additional legacy definitions for this name, keyed by start line.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub alternate_definitions: BTreeMap<u32, Option<u32>>,
 }
 
 /// One indexed function and the execution counts of its aliases.

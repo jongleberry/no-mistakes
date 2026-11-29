@@ -19,7 +19,16 @@ pub fn to_lcov(report: &CoverageReport) -> String {
         let mut fn_defs: Vec<(u32, Option<u32>, &str)> = cov
             .functions
             .iter()
-            .filter_map(|(name, data)| data.line.map(|line| (line, data.end_line, name.as_str())))
+            .flat_map(|(name, data)| {
+                data.line
+                    .map(|line| (line, data.end_line, name.as_str()))
+                    .into_iter()
+                    .chain(
+                        data.alternate_definitions
+                            .iter()
+                            .map(|(&line, &end)| (line, end, name.as_str())),
+                    )
+            })
             .collect();
         fn_defs.sort_unstable();
         for (line, end_line, name) in fn_defs {

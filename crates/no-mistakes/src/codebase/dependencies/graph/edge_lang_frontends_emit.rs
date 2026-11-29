@@ -6,6 +6,9 @@ fn emit_lang_edges(
     interner: &PathInterner,
     correspondence: bool,
 ) {
+    if correspondence && ref_kind == EdgeKind::KotlinReference {
+        emit_kotlin_function_edges(facts, edges, interner);
+    }
     for file in facts.files.values() {
         for import in &file.imports {
             if let Some(targets) = facts.files_by_module.get(import) {
@@ -59,13 +62,19 @@ fn same_jvm_namespace(
     reference: &str,
     kind: EdgeKind,
 ) -> bool {
-    if !matches!(kind, EdgeKind::JavaReference | EdgeKind::KotlinReference)
-        || !same_lang_package(file, target)
-        || file.imports.iter().any(|import| import.rsplit('.').next() == Some(reference))
-    {
+    if !same_lang_package(file, target) {
         return false;
     }
-    jvm_namespace(file).is_some_and(|namespace| jvm_namespace(target) == Some(namespace))
+    if kind == EdgeKind::KotlinReference {
+        return file.kotlin.as_ref().zip(target.kotlin.as_ref()).is_some_and(|(file, target)| {
+            file.namespace == target.namespace
+                && !file.imported_names.contains(reference)
+                && (file.calls.contains(reference) || file.type_references.contains(reference))
+        });
+    }
+    kind == EdgeKind::JavaReference
+        && !file.imports.iter().any(|import| import.rsplit('.').next() == Some(reference))
+        && jvm_namespace(file).is_some_and(|namespace| jvm_namespace(target) == Some(namespace))
 }
 
 fn jvm_namespace(file: &LangFileFacts) -> Option<&str> {

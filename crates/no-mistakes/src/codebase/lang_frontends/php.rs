@@ -88,6 +88,7 @@ fn parse_php_file(
         },
         queue_workers,
         mods: Vec::new(),
+        kotlin: None,
     })
 }
 

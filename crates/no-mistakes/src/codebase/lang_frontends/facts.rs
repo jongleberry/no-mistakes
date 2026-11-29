@@ -15,6 +15,16 @@ pub(crate) struct LangFileFacts {
     pub queue_enqueues: Vec<String>,
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
+    pub kotlin: Option<Box<KotlinSymbols>>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct KotlinSymbols {
+    pub namespace: String,
+    pub imported_names: BTreeSet<String>,
+    pub functions: BTreeSet<String>,
+    pub calls: BTreeSet<String>,
+    pub type_references: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

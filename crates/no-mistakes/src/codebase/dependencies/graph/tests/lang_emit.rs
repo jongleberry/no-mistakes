@@ -12,6 +12,7 @@ fn lang_file(path: &str, package: Option<&str>, module: Option<&str>) -> LangFil
         declarations: vec!["Decl".into()],
         references: vec!["Decl".into()],
         mods: vec!["child".into()],
+        kotlin: None,
         ..LangFileFacts::default()
     }
 }

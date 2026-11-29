@@ -1,6 +1,6 @@
 use super::declaration_lines::named_declarations;
 use super::facts::{collect_files_parallel, configured_roots, files_under, owning_package};
-use super::facts::{LangFactMap, LangFileFacts};
+use super::facts::{KotlinSymbols, LangFactMap, LangFileFacts};
 use super::strip::{mask_strings, strip_comments_keep_strings};
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
@@ -13,6 +13,7 @@ pub(super) struct Syntax {
     pub(super) declaration_pattern: &'static Regex,
     pub(super) imports: fn(&str) -> Vec<String>,
     pub(super) routes: fn(&str) -> Vec<(String, String)>,
+    pub(super) symbols: fn(&str) -> Option<Box<KotlinSymbols>>,
 }
 
 pub(super) fn collect(
@@ -62,6 +63,7 @@ fn file_facts(
         references: references(&symbols),
         route_handlers: (syntax.routes)(&text),
         http_calls: super::http_clients::extract_jvm(&text),
+        kotlin: (syntax.symbols)(source),
         ..LangFileFacts::default()
     }
 }

@@ -76,6 +76,7 @@ fn parse_rust_file(
         queue_enqueues: Vec::new(),
         queue_workers: Vec::new(),
         mods: rust_mod_names(&text, path, src_root.as_deref()),
+        kotlin: None,
     })
 }
 

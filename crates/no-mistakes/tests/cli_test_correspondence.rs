@@ -202,6 +202,8 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "python/tests/test_orphan.py",
             "go/other_test.go",
             "go/orphan_test.go",
+            "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
         ]),
         "{results}"
     );

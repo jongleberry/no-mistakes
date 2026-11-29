@@ -24,6 +24,7 @@ pub(crate) fn collect_java_facts(
             declaration_pattern: java_decl_re(),
             imports: extract_java_imports,
             routes: http::extract_http_routes,
+            symbols: |_| None,
         },
     )
 }

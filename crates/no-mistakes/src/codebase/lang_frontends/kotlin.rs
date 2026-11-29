@@ -2,6 +2,8 @@ use super::facts::LangFactMap;
 use super::jvm::{self, Syntax};
 #[path = "kotlin_http.rs"]
 mod http;
+#[path = "kotlin_symbols.rs"]
+mod symbols;
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::path::{Path, PathBuf};
@@ -24,6 +26,7 @@ pub(crate) fn collect_kotlin_facts(
             declaration_pattern: kotlin_decl_re(),
             imports: extract_kotlin_imports,
             routes: http::extract_http_routes,
+            symbols: |source| symbols::collect(source).map(Box::new),
         },
     )
 }

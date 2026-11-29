@@ -343,8 +343,8 @@ impl Marker for (i32, i32) {
 "#;
     let rust_shape_fns = collect_rust_complexity(rust_shapes, "shapes.rs").unwrap();
     assert_eq!(by_name(&rust_shape_fns, "inline_mod::inner"), 2);
-    assert_eq!(by_name(&rust_shape_fns, "Boxed::mark"), 1);
-    assert_eq!(by_name(&rust_shape_fns, "impl::mark"), 1);
+    assert_eq!(by_name(&rust_shape_fns, "<Boxed as Marker>::mark"), 1);
+    assert_eq!(by_name(&rust_shape_fns, "<impl as Marker>::mark"), 1);
 }
 
 #[test]

@@ -69,7 +69,7 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
 
     fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
         let ty = impl_type_name(&item.self_ty);
-        let scope = if let Some((_, path, _)) = &item.trait_ {
+        let scope = if let Some((path, _)) = &item.trait_ {
             let trait_name = path
                 .segments
                 .iter()

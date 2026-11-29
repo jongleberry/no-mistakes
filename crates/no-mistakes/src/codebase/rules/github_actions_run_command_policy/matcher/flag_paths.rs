@@ -11,6 +11,39 @@ pub(super) fn match_flags(
     require_value: bool,
     command_dynamic: bool,
 ) -> ArgMatch {
+    match_flag_paths(args, value_flags, command_dynamic, |_, word, next| {
+        match_at(
+            word,
+            next,
+            matcher,
+            value_flags,
+            require_value,
+            command_dynamic,
+        )
+    })
+}
+
+pub(super) fn match_flag_sequence(
+    args: &[&Word],
+    tokens: &[String],
+    value_flags: &[String],
+    command_dynamic: bool,
+) -> ArgMatch {
+    match_flag_paths(args, value_flags, command_dynamic, |index, _, _| {
+        args.get(index..index + tokens.len())
+            .filter(|window| super::option_end(window, value_flags) == window.len())
+            .map_or(ArgMatch::NotMatched, |window| {
+                super::sequence::match_token_window(window, tokens, command_dynamic)
+            })
+    })
+}
+
+fn match_flag_paths<'a>(
+    args: &[&'a Word],
+    value_flags: &[String],
+    command_dynamic: bool,
+    match_start: impl Fn(usize, &'a Word, Option<&'a Word>) -> ArgMatch,
+) -> ArgMatch {
     let mut following = Outcome::Missing;
     let mut after_value = Outcome::Missing;
     for (index, &word) in args.iter().enumerate().rev() {
@@ -18,14 +51,7 @@ pub(super) fn match_flags(
             Outcome::Missing
         } else {
             let next = args.get(index + 1).copied();
-            let argument = match_at(
-                word,
-                next,
-                matcher,
-                value_flags,
-                require_value,
-                command_dynamic,
-            );
+            let argument = match_start(index, word, next);
             let consumed = next
                 .filter(|word| word.expansion_may_split)
                 .map_or(after_value, Outcome::Uncertain);

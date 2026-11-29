@@ -25,6 +25,13 @@ rules:
           valueFlags: [--option]
           whenAnyArgs: [[first, --marker, last]]
           requireArgs: [--dry-run]
+        - command: [example-tool, long-gate]
+          valueFlags: [--option]
+          whenAnyArgs: [[--marker, first, second]]
+          requireArgs: [--dry-run]
+        - command: [example-tool, expression]
+          whenAnyArgs: [marker]
+          requireArgs: [--dry-run]
         - command: [gh, api]
           valueFlags: [--header]
           forbidArgPatterns:

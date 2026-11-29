@@ -124,5 +124,5 @@ fn fixed_scalar_option(word: &Word) -> bool {
             || word
                 .text
                 .split_once('=')
-                .is_some_and(|(name, _)| !name.contains(['$', '`'])))
+                .is_some_and(|(name, _)| is_option_token(name) && !name.contains(['$', '`'])))
 }

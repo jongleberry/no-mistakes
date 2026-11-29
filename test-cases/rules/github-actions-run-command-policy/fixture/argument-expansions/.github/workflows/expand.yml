@@ -36,3 +36,13 @@ jobs:
       - run: example-tool positional first --option "$@" second
       - run: example-tool positional first "fixed${suffix}" second
       - run: example-tool short "${kind}GET"
+      - run: example-tool write --option "${#items[@]}" --dry-run
+      - run: example-tool write --option "${items[@]:1}" --dry-run
+      - run: example-tool write --option "${@:1}" --dry-run
+      - run: example-tool write --option "${name:1}" --dry-run
+      - run: example-tool long-gate "--o${tail}" --marker first second
+      - run: example-tool long-gate --option --marker first second
+      - run: example-tool long-gate --marker first second
+      - run: >-
+          example-tool expression "${{ '}}' && 'marker' }}"
+      - run: example-tool positional first "endpoint?tag=$VALUE" second

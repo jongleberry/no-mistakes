@@ -54,38 +54,14 @@ fn match_flag_slice(
     command_dynamic: bool,
 ) -> ArgMatch {
     if matcher.tokens.len() > 2 {
-        let (stop, consumed) = option_terminator(args, value_flags);
-        return super::sequence::match_token_sequence_skipping(
-            &args[..stop],
+        return super::flag_paths::match_flag_sequence(
+            args,
             &matcher.tokens,
+            value_flags,
             command_dynamic,
-            &consumed[..stop],
         );
     }
     super::flag_paths::match_flags(args, matcher, value_flags, require_value, command_dynamic)
-}
-
-fn option_terminator(args: &[&Word], value_flags: &[String]) -> (usize, Vec<bool>) {
-    let mut consumed = vec![false; args.len()];
-    let mut index = 0;
-    while index < args.len() {
-        let word = args[index];
-        if word.text == "--" {
-            return (index, consumed);
-        }
-        if is_option_token(&word.text)
-            && !word.text.contains('=')
-            && takes_value(&word.text, value_flags)
-        {
-            if index + 1 < args.len() {
-                consumed[index + 1] = true;
-            }
-            index += 2;
-            continue;
-        }
-        index += 1;
-    }
-    (args.len(), consumed)
 }
 
 pub(super) fn is_option_token(text: &str) -> bool {

@@ -103,9 +103,10 @@ fn dynamic_span_end(text: &str, start: usize) -> Option<usize> {
     let next = *bytes.get(start + 1)?;
     if next == b'{' && bytes.get(start + 2) == Some(&b'{') {
         return Some(
-            text[start + 3..]
-                .find("}}")
-                .map_or(bytes.len(), |offset| start + 5 + offset),
+            crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end(
+                &text[start + 3..],
+            )
+            .map_or(bytes.len(), |offset| start + 5 + offset),
         );
     }
     if next == b'{' || next == b'(' {

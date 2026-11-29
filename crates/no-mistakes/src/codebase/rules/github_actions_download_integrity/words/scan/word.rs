@@ -91,7 +91,7 @@ impl Scan<'_> {
         if self.quoting.is_some() {
             let text = &self.word[word_at..];
             if self.quoting == Some('"') && open == '{' {
-                self.word_expansion_may_split |= text == "${@}" || text.ends_with("[@]}");
+                self.word_expansion_may_split |= is_braced_variadic(text);
             }
             let len = text.len();
             self.word_quoted_expansion = self.word_quoted_expansion.or(Some((word_at, len)));
@@ -156,4 +156,25 @@ fn quoted_reference_len(after_dollar: &[char]) -> Option<usize> {
         return None;
     }
     Some(len + if braced { 3 } else { 1 })
+}
+
+fn is_braced_variadic(expansion: &str) -> bool {
+    let Some(body) = expansion
+        .strip_prefix("${")
+        .and_then(|body| body.strip_suffix('}'))
+    else {
+        return false;
+    };
+    if body == "@" || body.starts_with("@:") {
+        return true;
+    }
+    let Some((name, operator)) = body.split_once("[@]") else {
+        return false;
+    };
+    let name = name.strip_prefix('!').unwrap_or(name);
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == b'_')
+        && (operator.is_empty() || operator.starts_with(':'))
 }

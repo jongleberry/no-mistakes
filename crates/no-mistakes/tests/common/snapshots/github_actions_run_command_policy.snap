@@ -157,6 +157,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/expand.yml",
+          "line": 40,
+          "message": ".github/workflows/expand.yml:40: job `check` step 35 passes dynamic expansion `${items[@]:1}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${items[@]:1}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 41,
+          "message": ".github/workflows/expand.yml:41: job `check` step 36 passes dynamic expansion `${@:1}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${@:1}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 43,
+          "message": ".github/workflows/expand.yml:43: job `check` step 38 passes dynamic expansion `--o${tail}` to `example-tool long-gate`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool long-gate \"--o${tail}\" --marker first second",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 45,
+          "message": ".github/workflows/expand.yml:45: job `check` step 40 runs `example-tool long-gate` without required argument `--dry-run`. Add `--dry-run` to the `example-tool long-gate` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool long-gate --marker first second",
+          "target": "example-tool long-gate"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 47,
+          "message": ".github/workflows/expand.yml:47: job `check` step 41 passes dynamic expansion `${{ '}}' && 'marker' }}` to `example-tool expression`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool expression \"${{ '}}' && 'marker' }}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
           "line": 6,
           "message": ".github/workflows/expand.yml:6: job `check` step 1 passes dynamic expansion `${flag}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",

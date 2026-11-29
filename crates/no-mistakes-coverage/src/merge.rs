@@ -37,10 +37,15 @@ pub fn merge_file_coverage(target: &mut FileCoverage, incoming: &FileCoverage) {
 
     if !target.function_groups.is_empty() {
         target.functions.retain(|name, function| {
-            let Some(group) = function
-                .line
-                .and_then(|line| target.function_groups.get_mut(&line))
-            else {
+            let line = function.line.or_else(|| {
+                let mut matches = target
+                    .function_groups
+                    .iter()
+                    .filter_map(|(&line, group)| group.aliases.contains_key(name).then_some(line));
+                let line = matches.next()?;
+                matches.next().is_none().then_some(line)
+            });
+            let Some(group) = line.and_then(|line| target.function_groups.get_mut(&line)) else {
                 return true;
             };
             group.end_line = group.end_line.max(function.end_line);

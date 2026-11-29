@@ -314,3 +314,17 @@ fn indexed_groups_without_aliases_round_trip() {
     assert_eq!(reparsed.report, report);
     insta::assert_snapshot!("serialize_indexed_groups_without_aliases", lcov);
 }
+
+#[test]
+fn hit_only_shard_merges_before_or_after_an_indexed_alias() {
+    let legacy = parse_fixture_report("function-groups-legacy.lcov");
+    let indexed = parse_fixture_report("function-groups-indexed.lcov");
+    let defined = merge_reports([&legacy, &indexed]);
+    let hits = parse_fixture_report("function-groups-hit-only.lcov");
+
+    let merged = merge_reports([&defined, &hits]);
+    assert_eq!(merged, merge_reports([&hits, &defined]));
+    let file = &merged.files["src/mixed.cpp"];
+    assert_eq!(file.functions_found(), 4);
+    assert_eq!(file.function_groups[&10].aliases["render<int>"], 10);
+}

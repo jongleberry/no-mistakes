@@ -134,3 +134,26 @@ export function containingJoinOutput(extra: SQLStatement) {
   q.append(extra);
   return query(q);
 }
+
+export function openingJoinParenthesis(extra: SQLStatement) {
+  const q = sql`SELECT 1 FROM
+    ((entries e JOIN narrow_tags t ON (1, '') IN (SELECT e.*)) j
+     JOIN narrow_tags t2 ON true) k
+    WHERE true AND`;
+  q.append(extra);
+  return query(q);
+}
+
+export function separateQuotedCte(extra: SQLStatement) {
+  const q = sql`WITH "Wide" AS (SELECT 1 AS id) `;
+  q.append('SELECT * FROM "Wide"');
+  q.append(extra);
+  return query(q);
+}
+
+export function separateQuotedDottedCte(extra: SQLStatement) {
+  const q = sql`WITH "fixture.entries" AS (SELECT 1 AS id) `;
+  q.append('SELECT * FROM "fixture.entries"');
+  q.append(extra);
+  return query(q);
+}

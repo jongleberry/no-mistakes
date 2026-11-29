@@ -11,6 +11,7 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         ("on-join-subquery", Some("entries")),
         ("comma-join-subquery", Some("entries")),
         ("containing-join-output", Some("entries")),
+        ("opening-join-parenthesis", Some("entries")),
         ("function-own-argument", Some("entries")),
         ("function-preceding-argument", Some("entries")),
     ] {
@@ -60,4 +61,21 @@ fn correlated_fragment_star_keeps_physical_target_with_same_named_cte() {
         super::advisory::resolved_relations(&stars[0], &ctx),
         [("entries".to_owned(), true)]
     );
+}
+
+#[test]
+fn incomplete_fragments_share_cte_keys_with_successful_ast_parses() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments");
+    let prefix = std::fs::read_to_string(root.join("quoted-cte-prefix.sql")).unwrap();
+    let body = std::fs::read_to_string(root.join("quoted-cte-body.sql")).unwrap();
+    let context = super::super::fragment_parse::parse_context(&prefix);
+    let statements = no_mistakes_postgres_sql::parse::parse_postgres_sql(&body).unwrap();
+    let mut stars = Vec::new();
+    super::super::fragment_ast::collect_statements(&statements, false, &mut stars);
+    assert_eq!(stars.len(), 3);
+    assert!(stars[..2]
+        .iter()
+        .all(|star| context.ctes.contains(star.relation.as_ref().unwrap())));
+    assert!(!context.ctes.contains(stars[2].relation.as_ref().unwrap()));
 }

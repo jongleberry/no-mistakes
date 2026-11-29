@@ -105,7 +105,8 @@ fn is_join_parenthesis(tokens: &[TokenWithSpan], open: usize, inner: &[TokenWith
         [Keyword::FROM, Keyword::JOIN, Keyword::USING]
             .into_iter()
             .any(|keyword| is_kw(&tokens[index], keyword))
-            || matches!(tokens[index].token, Token::Comma) && has_top_level_join(inner)
+            || matches!(tokens[index].token, Token::Comma | Token::LParen)
+                && has_top_level_join(inner)
     })
 }
 

@@ -49,7 +49,8 @@ pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Option<(usize,
             "{" => starts.push(index),
             "}" => {
                 if let Some(start) = starts.pop() {
-                    if command.pipes_to_next || commands[start].pipeline {
+                    let receives_pipe = start > 0 && commands[start - 1].pipes_to_next;
+                    if command.pipes_to_next || receives_pipe {
                         groups[start] = Some((index, !command.pipes_to_next));
                     }
                 }

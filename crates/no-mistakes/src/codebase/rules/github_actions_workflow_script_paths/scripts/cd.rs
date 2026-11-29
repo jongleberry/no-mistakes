@@ -66,9 +66,11 @@ impl DirectoryHistory {
             }
             "pushd" => {
                 let next = if command.words.get(at + 1).is_none() {
-                    self.stack
-                        .pop()
-                        .unwrap_or_else(|| WorkingDir::Dynamic(name.to_string()))
+                    let Some(next) = self.stack.pop() else {
+                        self.previous = None;
+                        return WorkingDir::Dynamic(name.to_string());
+                    };
+                    next
                 } else {
                     apply_cd(dir, self.previous.as_ref(), command, at)
                 };

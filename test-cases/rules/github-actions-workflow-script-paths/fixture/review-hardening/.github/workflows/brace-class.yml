@@ -1,0 +1,8 @@
+on:
+  push:
+    paths: ['scripts/[!\]{uild,test}.sh']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash scripts/build.sh

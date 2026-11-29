@@ -78,7 +78,7 @@ fn has_unescaped_brace(pattern: &str) -> bool {
                 _ => {}
             }
         }
-        escaped = !escaped && ch == '\\';
+        escaped = !class && !escaped && ch == '\\';
     }
     false
 }

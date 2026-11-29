@@ -138,7 +138,12 @@ fn scan_nested(
         };
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + state.line_offset;
-        if state.bash && name == "shopt" && depth == 0 && !command.pipeline {
+        if state.bash
+            && name == "shopt"
+            && depth == 0
+            && !command.pipes_to_next
+            && (!command.pipeline || groups[index].is_some() || last_pipe_in_parent)
+        {
             if let Some(enabled) = last_pipe_setting(&command.words[at + 1..]) {
                 last_pipe_in_parent = enabled;
                 if let Some(next) = parsed.commands.get(index + 1) {

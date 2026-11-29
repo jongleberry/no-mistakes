@@ -154,11 +154,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": ".github/workflows/brace-class.yml",
+          "line": 3,
+          "message": ".github/workflows/brace-class.yml:3: `on.push.paths` uses unsupported brace syntax `scripts/[!/]{uild,test}.sh`.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "paths: ['scripts/[!\\]{uild,test}.sh']",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/brace.yml",
           "line": 3,
           "message": ".github/workflows/brace.yml:3: `on.push.paths` uses unsupported brace syntax `{scripts,src}/**`.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "paths: ['{scripts,src}/**']",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 103,
+          "message": ".github/workflows/pipeline.yml:103: job `bash` step 26 runs `scripts/empty-pushd.sh` under dynamic working directory `-`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/empty-pushd.sh",
           "target": "unanalyzable"
         },
         {
@@ -254,6 +270,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash scripts/after-continuation.sh",
           "target": "scripts/after-continuation.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 110,
+          "message": ".github/workflows/pipeline.yml:110: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash zsh-last.sh",
+          "target": "scripts/zsh-last.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",
@@ -457,11 +481,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 97,
-          "message": ".github/workflows/pipeline.yml:97: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 92,
+          "message": ".github/workflows/pipeline.yml:92: job `bash` step 24 runs repository script `scripts/inside-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/inside-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
-          "sourceLine": "bash zsh-last.sh",
-          "target": "scripts/zsh-last.sh"
+          "sourceLine": "true | { shopt -s lastpipe; true | cd scripts; bash inside-lastpipe.sh; }",
+          "target": "scripts/inside-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 94,
+          "message": ".github/workflows/pipeline.yml:94: job `bash` step 24 runs repository script `scripts/outside-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/outside-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/outside-lastpipe.sh",
+          "target": "scripts/outside-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 97,
+          "message": ".github/workflows/pipeline.yml:97: job `bash` step 25 runs repository script `scripts/after-child-pipe.sh`, which is not covered by on.push.paths. Add `scripts/after-child-pipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash after-child-pipe.sh",
+          "target": "scripts/after-child-pipe.sh"
         },
         {
           "file": ".github/workflows/shell.yml",

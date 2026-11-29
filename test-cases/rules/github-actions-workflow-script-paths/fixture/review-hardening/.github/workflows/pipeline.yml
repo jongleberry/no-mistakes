@@ -88,6 +88,19 @@ jobs:
           true | >output
           cd scripts
           bash after-redirection.sh
+      - run: |
+          true | { shopt -s lastpipe; true | cd scripts; bash inside-lastpipe.sh; }
+          true | cd scripts
+          bash scripts/outside-lastpipe.sh
+      - run: |
+          { true | cat; cd scripts; }
+          bash after-child-pipe.sh
+      - run: |
+          cd scripts
+          cd ../other
+          pushd || true
+          cd -
+          bash scripts/empty-pushd.sh
   zsh:
     runs-on: ubuntu-latest
     steps:

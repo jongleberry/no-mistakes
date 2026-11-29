@@ -135,6 +135,10 @@ accepted. When an array is explicitly initialized empty before a `case` without
 a catch-all `*` arm, or a surviving arm leaves the array possibly empty, the
 expansion after `esac` still reports.
 
+A function defined with nounset disabled can still report an unsafe expansion
+when a reachable call enters the body with nounset enabled. An explicit
+`set +u` inside the body disables the check for subsequent expansions.
+
 Global arrays known to be nonempty before a function definition stay nonempty
 inside that function body unless the array is potentially emptied or unset
 before the last call to that function (or inside a loop or function). Writes
@@ -153,7 +157,8 @@ populates a non-local array on every returning path establish that nonempty
 fact at the call site, and calls to an earlier function whose body
 unconditionally exits are treated as leaving paths. A same-file function that
 reuses a builtin name such as `exit` is that function, not the builtin, unless
-its body unconditionally exits. `unset -f name` drops that exit proof. Plain
+its body unconditionally exits. The builtin `unset -f name` drops that exit
+proof, including when `f` appears in a cluster such as `-nf`. Plain
 `unset name` drops it too unless `name` is a tracked array variable, because
 with no variable Bash removes the function. `unset -v` removes only a variable
 and keeps the proof. `set -u` and `set +u`
@@ -181,7 +186,10 @@ case pattern). Conditions correlate only for `[[`, `[`, `test`, and
 arithmetic tests whose parameter expansions name their inputs directly. A
 command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
-tracked write. When an array is
+tracked write. A dynamic test operator, a computed `-v` or `-R` target, and
+variables maintained by the shell such as `PWD` also prevent correlation.
+Arithmetic subscript names, such as `idx` in `${modes[idx]}`, are dependencies
+of the condition. When an array is
 nonempty on some paths and empty on others, and the expansion is inside a
 guarding condition that the rule does not model (such as a correlated flag
 `if [[ $m == x ]]`, a different or weakened function test such as setting under

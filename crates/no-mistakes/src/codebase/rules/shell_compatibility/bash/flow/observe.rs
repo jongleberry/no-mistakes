@@ -11,6 +11,26 @@ use super::{
 };
 
 impl<'a> Flow<'a> {
+    pub(super) fn compute_leave(
+        &self,
+        words: &[&super::super::super::lex::Word<'a>],
+        scope: usize,
+        outgoing: Boundary<'a>,
+        redirected: bool,
+    ) -> Leave {
+        if !redirected && matches!(outgoing, Boundary::End | Boundary::CaseArm(_)) {
+            super::super::guard::leaves(
+                words,
+                scope,
+                &self.frames,
+                &self.fn_exits,
+                &self.live_functions,
+            )
+        } else {
+            Leave::None
+        }
+    }
+
     pub(super) fn observe_statement(&mut self, leave: Leave) {
         match self.frames.last_mut() {
             Some(Frame::If(branch)) => branch.command(leave),
@@ -26,7 +46,7 @@ impl<'a> Flow<'a> {
         index: usize,
         outgoing: Boundary<'a>,
         redirected: bool,
-        leave: Leave,
+        (leave, returning): (Leave, bool),
         write_sets: &WriteSets,
         mut analyze: impl FnMut(&mut State, &mut Vec<Frame<'a>>),
     ) {
@@ -52,11 +72,15 @@ impl<'a> Flow<'a> {
             self.state.mark_guarded_maybe();
         }
         analyze(&mut self.state, &mut self.frames);
+        if returning && !super::dead_arm(&self.frames) {
+            self.record_function_return();
+        }
         let call_touches = write_sets.call_touches(index);
         for name in call_touches {
             self.frames.invalidate(name);
         }
-        self.state.invalidate(write_sets.call_empties(index), call_touches);
+        self.state
+            .invalidate(write_sets.call_empties(index), call_touches);
         self.state.invalidate_ci(write_sets.call_ci_empties(index));
         if write_sets.call_dynamic_unset(index) {
             self.state.record_dynamic_unset();

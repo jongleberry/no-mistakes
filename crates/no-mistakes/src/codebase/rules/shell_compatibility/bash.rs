@@ -48,24 +48,36 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
         let command = &commands[index];
         let mut ref_unanalyzable = Vec::new();
         let restart = flow.command(index, command, &write_sets, hits.len(), |state, frames| {
-            let dead_arm = frames.iter().any(|frame| match frame {
-                frames::Frame::Case(case) => case.arm_is_dead(),
-                frames::Frame::If(branch) => branch.arm_is_dead(),
-                _ => false,
-            });
-            if state.active && !dead_arm {
+            let mut deferred = None;
+            let reachable = !flow::dead_arm(frames);
+            if reachable && !state.active && state.nounset_effect.is_none() {
+                deferred = flow::enclosing_function(frames);
+            }
+            if reachable && (state.active || deferred.is_some()) {
+                let (mut deferred_hits, warnings) = match deferred {
+                    Some(group) => (
+                        Some(&mut group.deferred_expansions.hits),
+                        &mut group.deferred_expansions.unanalyzable,
+                    ),
+                    None => (None, &mut ref_unanalyzable),
+                };
                 for (name, line) in command.words.iter().flat_map(|w| w.refs.iter().copied()) {
                     match state.arrays.get(name).copied() {
-                        Some(ArrayState::Empty) => hits.push((name, line)),
                         Some(ArrayState::MaybeEmpty) if state.guarded_maybe.contains(name) => {
-                            ref_unanalyzable.push((
+                            warnings.push((
                                 line,
                                 format!(
                                     "array `{name}` safety could not be proved under guarding condition; guard with ${{{name}[@]+...}}"
                                 ),
                             ));
                         }
-                        Some(ArrayState::MaybeEmpty) => hits.push((name, line)),
+                        Some(ArrayState::Empty | ArrayState::MaybeEmpty) => {
+                            if let Some(deferred_hits) = deferred_hits.as_deref_mut() {
+                                deferred_hits.push((name, line));
+                            } else {
+                                hits.push((name, line));
+                            }
+                        }
                         _ => {
                             if let Some(&reason) = state.unanalyzable.get(name) {
                                 let cause = match reason {
@@ -78,7 +90,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                                         "after arithmetic array write"
                                     }
                                 };
-                                ref_unanalyzable.push((
+                                warnings.push((
                                     line,
                                     format!(
                                         "array `{name}` safety could not be proved {cause}; guard with ${{{name}[@]+...}}"
@@ -113,6 +125,16 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
         } else {
             index += 1;
         }
+    }
+    if !flow.call_time_hits.is_empty() {
+        let called: crate::fx::FxHashSet<_> = flow.call_time_hits.into_iter().collect();
+        hits.extend(
+            commands
+                .iter()
+                .flat_map(|command| &command.words)
+                .flat_map(|word| word.refs.iter().copied())
+                .filter(|hit| called.contains(hit)),
+        );
     }
     let mut seen_hits = crate::fx::FxHashSet::default();
     hits.retain(|hit| seen_hits.insert(*hit));

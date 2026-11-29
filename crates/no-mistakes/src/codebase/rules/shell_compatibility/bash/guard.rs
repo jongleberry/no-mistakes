@@ -1,6 +1,7 @@
 use super::{
     super::lex::{identifier, Word},
     assign::{has_expansion, single_word},
+    case_unset::extract_single_var,
     frames::Frame,
 };
 use crate::fx::{FxHashMap, FxHashSet};
@@ -106,7 +107,6 @@ fn length_name(word: &str) -> Option<&str> {
         .or_else(|| unquoted.strip_prefix("${#")?.strip_suffix("[*]}"))?;
     identifier(name).then_some(name)
 }
-
 pub(super) fn loop_levels(words: &[&Word<'_>]) -> Option<usize> {
     let Some(arg) = words.get(1) else {
         return Some(1);
@@ -115,7 +115,6 @@ pub(super) fn loop_levels(words: &[&Word<'_>]) -> Option<usize> {
         .then(|| strip_static_quotes(arg.raw).parse::<usize>().ok())
         .flatten()
 }
-
 fn strip_static_quotes(raw: &str) -> &str {
     let b = raw.as_bytes();
     if b.len() >= 2 && matches!(b[0], b'\'' | b'"') && b[0] == b[b.len() - 1] {
@@ -124,7 +123,6 @@ fn strip_static_quotes(raw: &str) -> &str {
         raw
     }
 }
-
 pub(super) fn leaves(
     words: &[&Word<'_>],
     scope: usize,
@@ -140,17 +138,19 @@ pub(super) fn leaves(
             return Leave::None;
         }
     }
-    let (name, argument) = match words {
-        [name] => (name.raw, None),
-        [name, arg] => (name.raw, Some(strip_static_quotes(arg.raw))),
+    let name = match words {
+        [name] => name.raw,
+        [name, arg]
+            if matches!(arg.raw, "$?" | "${?}")
+                || (!arg.dynamic
+                    && (!has_expansion(arg.raw)
+                        || (arg.raw.starts_with('"')
+                            && extract_single_var(arg.raw).is_some()))) =>
+        {
+            name.raw
+        }
         _ => return Leave::None,
     };
-    if words.len() == 2
-        && !matches!(name, "break" | "continue")
-        && argument.is_some_and(|raw| raw.parse::<i64>().is_err())
-    {
-        return Leave::None;
-    }
     match name {
         "exit" => Leave::Exit,
         "return" if scope > 0 => Leave::Flow,

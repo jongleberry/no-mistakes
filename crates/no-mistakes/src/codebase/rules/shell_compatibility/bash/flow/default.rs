@@ -6,6 +6,8 @@ use crate::fx::{FxHashMap, FxHashSet};
 impl Default for Flow<'_> {
     fn default() -> Self {
         Self {
+            call_time_hits: Vec::new(),
+            deferred_expansions: FxHashMap::default(),
             state: State::default(),
             unanalyzable: Vec::new(),
             frames: Vec::new(),
@@ -14,6 +16,7 @@ impl Default for Flow<'_> {
             pending_cond: None,
             seen_functions: FxHashMap::default(),
             live_functions: FxHashMap::default(),
+            readonly_functions: FxHashSet::default(),
             active_functions: FxHashMap::default(),
             redefined_functions: FxHashSet::default(),
             fn_exits: FxHashSet::default(),

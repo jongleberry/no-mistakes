@@ -1,4 +1,4 @@
-use super::{Lexer, Shell, Word};
+use super::{identifier, Lexer, Shell, Word};
 use crate::codebase::command_lex::heredoc::{
     self as shell_heredoc, CarriageReturn, Document, Operator,
 };
@@ -6,10 +6,17 @@ use crate::codebase::command_lex::heredoc::{
 impl<'a> Lexer<'a> {
     pub(super) fn is_fd_prefix(&self, word: &str) -> bool {
         let rest = self.rest().as_bytes();
-        matches!(rest, [b'<' | b'>', ..])
-            && !matches!(rest, [_, b'(', ..])
-            && (matches!(self.shell, Shell::Bash) || word.len() == 1)
-            && word.bytes().all(|byte| byte.is_ascii_digit())
+        if !matches!(rest, [b'<' | b'>', ..]) || matches!(rest, [_, b'(', ..]) {
+            return false;
+        }
+        if matches!(self.shell, Shell::Bash) {
+            return word.bytes().all(|byte| byte.is_ascii_digit())
+                || word
+                    .strip_prefix('{')
+                    .and_then(|word| word.strip_suffix('}'))
+                    .is_some_and(identifier);
+        }
+        word.len() == 1 && word.bytes().all(|byte| byte.is_ascii_digit())
     }
 
     pub(super) fn redirection(&mut self) -> Option<Word<'a>> {
@@ -82,7 +89,7 @@ impl<'a> Lexer<'a> {
                 words.extend(taken);
                 continue;
             }
-            if byte.is_ascii_digit() {
+            if byte.is_ascii_digit() || (byte == b'{' && matches!(self.shell, Shell::Bash)) {
                 let start = self.offset;
                 let line = self.line;
                 let mut word = self.word();

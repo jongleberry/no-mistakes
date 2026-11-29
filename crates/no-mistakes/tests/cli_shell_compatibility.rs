@@ -84,6 +84,16 @@ fn shell_compatibility_regression_cases_match_snapshot() {
             "check.yml",
         ),
         case(
+            "call_time_nounset",
+            "test-cases/rules/shell-compatibility/call-time-nounset",
+            "check.yml",
+        ),
+        case(
+            "condition_dependencies",
+            "test-cases/rules/shell-compatibility/condition-dependencies",
+            "check.yml",
+        ),
+        case(
             "unused_disable_after_guard",
             "test-cases/rules/shell-compatibility/unused-disable-after-guard",
             "check.yml",
@@ -124,6 +134,8 @@ fn shell_compatibility_regression_cases_match_snapshot() {
     assert_eq!(report["redirected_function_calls"]["exitCode"], 1);
     assert_eq!(report["function_scope_arrays"]["exitCode"], 1);
     assert_eq!(report["function_scope_nounset"]["exitCode"], 1);
+    assert_eq!(report["call_time_nounset"]["exitCode"], 1);
+    assert_eq!(report["condition_dependencies"]["exitCode"], 1);
     assert_eq!(report["unused_disable_after_guard"]["exitCode"], 1);
     assert_eq!(report["adversarial_advise"]["exitCode"], 1);
     assert_eq!(report["adversarial_report"]["exitCode"], 1);

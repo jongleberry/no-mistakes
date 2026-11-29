@@ -30,6 +30,7 @@ pub(super) struct Group<'a> {
     pub optional: bool,
     pub function: Option<&'a str>,
     pub enters_function: bool,
+    pub deferred_expansions: super::flow::DeferredExpansions<'a>,
     pub guard: Option<Guard<'a>>,
     pub leave: Leave,
     pub return_true: Option<FxHashSet<String>>,

@@ -1,9 +1,5 @@
 use super::{
     super::{
-        super::{
-            lex::{assignment, Word},
-            read_targets::targets,
-        },
         case_unset::CaseUnsetCtx,
         frames::{Frame, PendingCall},
         state::ArrayState,
@@ -13,56 +9,29 @@ use super::{
 };
 use crate::fx::FxHashSet;
 
+mod collect;
+
 const MAX_PENDING_CALL_STEPS: usize = 256;
 
 impl<'a> Flow<'a> {
-    pub(super) fn record_pending_call(
+    pub(super) fn apply_function_call(
         &mut self,
-        index: usize,
-        raw_words: &[Word<'_>],
-        words: &[&Word<'_>],
+        called: &str,
         conditional: bool,
         write_sets: &WriteSets,
     ) {
-        let Some(Frame::Group(group)) = self
-            .frames
-            .iter_mut()
-            .rev()
-            .find(|f| matches!(f, Frame::Group(g) if g.isolated))
-            .filter(|f| matches!(f, Frame::Group(g) if g.function.is_some()))
-        else {
-            return;
-        };
-        let target = targets(raw_words)
-            .and_then(|t| t.callback.flatten())
-            .map(|cb| (cb, true))
-            .or_else(|| {
-                words
-                    .iter()
-                    .copied()
-                    .find(|w| assignment(w.raw).is_none())
-                    .map(|w| (w.raw.to_owned(), false))
-            });
-        let Some((callee, is_cb)) = target.filter(|(c, _)| {
-            write_sets.is_known_function(c)
-                && (!self.active_functions.contains_key(c.as_str())
-                    || self.fn_pending_calls.contains_key(c.as_str()))
-        }) else {
-            return;
-        };
-        group.pending_calls.push(PendingCall {
-            callee,
-            conditional: conditional || is_cb,
-            call_index: index,
-            end_index: index,
-            shadowed_locals: self.state.may_locals.clone(),
-        });
-    }
-
-    pub(super) fn apply_function_call(&mut self, called: &str, conditional: bool, write_sets: &WriteSets) {
-        let (mut visited, blocked, mut budget) =
-            (FxHashSet::default(), FxHashSet::default(), MAX_PENDING_CALL_STEPS);
-        self.apply_function_call_inner(called, conditional, write_sets, &blocked, (&mut visited, &mut budget));
+        let (mut visited, blocked, mut budget) = (
+            FxHashSet::default(),
+            FxHashSet::default(),
+            MAX_PENDING_CALL_STEPS,
+        );
+        self.apply_function_call_inner(
+            called,
+            conditional,
+            write_sets,
+            &blocked,
+            (&mut visited, &mut budget),
+        );
     }
 
     fn apply_function_call_inner(
@@ -84,6 +53,7 @@ impl<'a> Flow<'a> {
         let own_nonempty = self.fn_nonempty.get(called).cloned();
         let own_enabled = self.fn_nounset.get(called) == Some(&true);
         let own_idx = self.active_functions.get(called).copied();
+        self.record_call_time_expansions(called);
         for name in own_nonempty.iter().flatten() {
             if !blocked_nonempty.contains(name) {
                 self.state.set_known(name, ArrayState::Nonempty);
@@ -110,7 +80,13 @@ impl<'a> Flow<'a> {
                 self.unset_function_name(&name, call_cond || !must_unset);
             }
         }
-        for call in self.fn_pending_calls.get(called).cloned().into_iter().flatten() {
+        for call in self
+            .fn_pending_calls
+            .get(called)
+            .cloned()
+            .into_iter()
+            .flatten()
+        {
             self.apply_pending_call(
                 &call,
                 conditional,

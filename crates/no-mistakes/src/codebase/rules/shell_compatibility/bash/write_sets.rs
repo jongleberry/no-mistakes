@@ -11,7 +11,6 @@ use scope::{extend_scope_writes, finish_scope, record_global_writes, track_loop,
 mod case_stack;
 mod query;
 mod scope;
-
 pub(super) struct Command<'a> {
     pub words: Vec<Word<'a>>,
     pub scope: usize,
@@ -113,7 +112,13 @@ impl WriteSets {
                 scope.locals.extend(cmd.locals.iter().cloned());
                 if uncond_local
                     && scope.cond_depth == 0
-                    && matches!(scope.scope, Scope::Group { function: Some(_), .. })
+                    && matches!(
+                        scope.scope,
+                        Scope::Group {
+                            function: Some(_),
+                            ..
+                        }
+                    )
                 {
                     scope.must_locals.extend(cmd.locals.iter().cloned());
                 }
@@ -160,20 +165,22 @@ impl WriteSets {
                 enters_function,
                 ..
             } => {
-                if enters_function {
-                    cases.open_function();
+                if isolated {
+                    cases.open_isolated(enters_function);
                 }
                 stack.push(Writes::new(index, Scope::Group { isolated, function }));
                 true
             }
             Boundary::Close { .. } => {
                 if let Some(writes) = stack.pop() {
+                    if matches!(writes.scope, Scope::Group { isolated: true, .. }) {
+                        cases.close_isolated();
+                    }
                     if let Scope::Group {
                         function: Some((name, brace_body)),
                         ..
                     } = writes.scope
                     {
-                        cases.close_function();
                         if brace_body {
                             functions.insert(name, writes.index);
                             if self.forward_called.contains(name) {

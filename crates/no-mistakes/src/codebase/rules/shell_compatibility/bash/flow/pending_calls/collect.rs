@@ -1,0 +1,50 @@
+use super::{super::Flow, Frame, PendingCall, WriteSets};
+use crate::codebase::rules::shell_compatibility::{
+    lex::{assignment, Word},
+    read_targets::targets,
+};
+
+impl Flow<'_> {
+    pub(in super::super) fn record_pending_call(
+        &mut self,
+        index: usize,
+        raw_words: &[Word<'_>],
+        words: &[&Word<'_>],
+        conditional: bool,
+        write_sets: &WriteSets,
+    ) {
+        let Some(Frame::Group(group)) = self
+            .frames
+            .iter_mut()
+            .rev()
+            .find(|f| matches!(f, Frame::Group(g) if g.isolated))
+            .filter(|f| matches!(f, Frame::Group(g) if g.function.is_some()))
+        else {
+            return;
+        };
+        let target = targets(raw_words)
+            .and_then(|t| t.callback.flatten())
+            .map(|cb| (cb, true))
+            .or_else(|| {
+                words
+                    .iter()
+                    .copied()
+                    .find(|w| assignment(w.raw).is_none())
+                    .map(|w| (w.raw.to_owned(), false))
+            });
+        let Some((callee, is_cb)) = target.filter(|(c, _)| {
+            write_sets.is_known_function(c)
+                && (!self.active_functions.contains_key(c.as_str())
+                    || self.fn_pending_calls.contains_key(c.as_str()))
+        }) else {
+            return;
+        };
+        group.pending_calls.push(PendingCall {
+            callee,
+            conditional: conditional || is_cb,
+            call_index: index,
+            end_index: index,
+            shadowed_locals: self.state.may_locals.clone(),
+        });
+    }
+}

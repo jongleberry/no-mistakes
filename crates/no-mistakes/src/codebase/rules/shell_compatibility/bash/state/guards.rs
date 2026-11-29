@@ -1,8 +1,32 @@
-use super::super::condition::Condition;
+use super::super::{condition::Condition, write_sets::WriteSets};
 use super::{ArrayState, State};
 use crate::fx::FxHashSet;
 
 impl State {
+    pub fn forget_nonempty_for_function(&mut self, index: usize, write_sets: &WriteSets) {
+        self.guarded_maybe.clear();
+        for (name, state) in &mut self.arrays {
+            let may_change = match state {
+                ArrayState::Nonempty => write_sets.emptied_after(name, index),
+                ArrayState::Empty => write_sets.touched_after(name, index),
+                ArrayState::MaybeEmpty => false,
+            };
+            if may_change {
+                *state = ArrayState::MaybeEmpty;
+            }
+        }
+        self.conditional.retain(|name, conditions| {
+            if write_sets.emptied_after(name, index) {
+                return false;
+            }
+            conditions.retain(|cond| !cond.vars().any(|var| write_sets.touched_after(var, index)));
+            !conditions.is_empty()
+        });
+        if write_sets.dynamic_unset_after(index) {
+            self.record_dynamic_unset();
+        }
+    }
+
     pub fn true_arrays(&self) -> FxHashSet<String> {
         self.arrays
             .iter()

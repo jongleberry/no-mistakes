@@ -21,48 +21,78 @@ fn static_word(word: &Word<'_>) -> Option<String> {
 }
 
 impl<'a> Flow<'a> {
-    pub(super) fn forget_function_unset(&mut self, words: &[&Word<'_>], conditional: bool) {
-        let mut iter = words.iter().copied().filter(|word| !word.redirect).peekable();
+    pub(super) fn track_function_builtins(&mut self, words: &[&Word<'_>], conditional: bool) {
+        if let [head, option, operands @ ..] = words {
+            if head.raw == "readonly" && option.raw == "-f" {
+                if !conditional
+                    && self.frames.is_empty()
+                    && !self.live_functions.contains_key("readonly")
+                    && operands.iter().all(|word| is_fn_name(word.raw))
+                {
+                    self.readonly_functions.extend(
+                        operands
+                            .iter()
+                            .filter_map(|word| self.live_functions.get_key_value(word.raw))
+                            .map(|(&name, _)| name),
+                    );
+                }
+                return;
+            }
+        }
+        self.forget_function_unset(words, conditional);
+    }
+
+    fn forget_function_unset(&mut self, words: &[&Word<'_>], conditional: bool) {
+        let mut iter = words
+            .iter()
+            .copied()
+            .filter(|word| !word.redirect)
+            .peekable();
+        let mut explicit_builtin = false;
         while iter.next_if(|word| word.raw == "builtin").is_some() {
+            explicit_builtin = true;
             iter.next_if(|word| word.raw == "--");
         }
-        if iter.next().is_none_or(|word| word.raw != "unset") {
+        if iter.next().is_none_or(|word| word.raw != "unset")
+            || (!explicit_builtin && self.live_functions.contains_key("unset"))
+        {
             return;
         }
-        let Some(second) = iter.next() else {
-            return;
-        };
-        let Some(second_val) = static_word(second) else {
-            return;
-        };
-        if second_val == "-f" {
-            for word in iter {
-                if let Some(name) = static_word(word) {
-                    if name != "--" && is_fn_name(&name) {
-                        self.unset_function_name(&name, conditional);
-                    }
-                } else {
-                    self.unset_dynamic_functions();
+        let mut functions = false;
+        let mut variables = false;
+        let mut namerefs = false;
+        while let Some(flags) = iter.peek().and_then(|word| static_word(word)) {
+            if flags == "--" {
+                iter.next();
+                break;
+            }
+            let Some(flags) = flags.strip_prefix('-').filter(|flags| !flags.is_empty()) else {
+                break;
+            };
+            for flag in flags.bytes() {
+                match flag {
+                    b'f' => functions = true,
+                    b'v' => variables = true,
+                    b'n' => namerefs = true,
+                    _ => return,
                 }
             }
-            return;
+            iter.next();
         }
-        if second_val.starts_with('-') && second_val != "--" {
+        if variables || (namerefs && !functions) {
             return;
         }
         let mut consumed = Vec::new();
-        let mut end_opts = second_val == "--";
-        if !end_opts {
-            self.clear_plain_unset(&second_val, conditional, &mut consumed);
-        }
         for word in iter {
-            if let Some(name) = static_word(word) {
-                if !end_opts && name == "--" {
-                    end_opts = true;
-                    continue;
+            match static_word(word) {
+                Some(name) if functions && is_fn_name(&name) => {
+                    self.unset_function_name(&name, conditional);
                 }
-                end_opts = true;
-                self.clear_plain_unset(&name, conditional, &mut consumed);
+                Some(name) if !functions => {
+                    self.clear_plain_unset(&name, conditional, &mut consumed)
+                }
+                None if functions => self.unset_dynamic_functions(),
+                _ => {}
             }
         }
     }
@@ -78,7 +108,9 @@ impl<'a> Flow<'a> {
         self.unset_function_name(name, true);
     }
 
-    pub(super) fn ensure_isolated_snapshot(&mut self) -> Option<&mut super::super::frames::Group<'a>> {
+    pub(super) fn ensure_isolated_snapshot(
+        &mut self,
+    ) -> Option<&mut super::super::frames::Group<'a>> {
         let needs = self.frames.iter().rev().find_map(|frame| match frame {
             Frame::Group(group) if group.isolated => Some(group.saved_fns.is_none()),
             _ => None,
@@ -95,6 +127,9 @@ impl<'a> Flow<'a> {
     }
 
     pub(super) fn unset_function_name(&mut self, name: &str, conditional: bool) {
+        if self.readonly_functions.contains(name) {
+            return;
+        }
         if let Some(group) = self.ensure_isolated_snapshot() {
             if group.function.is_some() {
                 let entry = group
@@ -112,7 +147,11 @@ impl<'a> Flow<'a> {
         self.clear_function_inner(name, keep_enable);
     }
 
-    fn fn_may_enable_nounset(&self, name: &str, visited: &mut crate::fx::FxHashSet<String>) -> bool {
+    fn fn_may_enable_nounset(
+        &self,
+        name: &str,
+        visited: &mut crate::fx::FxHashSet<String>,
+    ) -> bool {
         if !visited.insert(name.to_owned()) {
             return false;
         }

@@ -2,6 +2,8 @@ use super::super::super::lex::{
     assignment, command_words, identifier, skip_ansi_quote_bytes, Word,
 };
 use super::super::assign::single_word;
+use super::vars::collect_identifiers;
+use crate::fx::FxHashSet;
 
 pub(super) fn scan_subscript_writes(
     words: &[Word<'_>],
@@ -20,7 +22,10 @@ pub(super) fn scan_subscript_writes(
         }
     }
     let Some(first) = cmd.next() else { return };
-    if matches!(first.raw, "declare" | "typeset" | "local" | "readonly" | "export") {
+    if matches!(
+        first.raw,
+        "declare" | "typeset" | "local" | "readonly" | "export"
+    ) {
         for word in cmd {
             let unquoted = single_word(word.raw);
             let raw = unquoted.as_deref().unwrap_or(word.raw);
@@ -156,8 +161,15 @@ fn matching_arith_end(body: &str) -> Option<usize> {
     None
 }
 
-pub(super) fn collect_substring_vars(raw: &str, mut i: usize, on_ident: &mut dyn FnMut(&str)) {
+pub(super) fn collect_braced_dependencies(raw: &str, mut i: usize, vars: &mut FxHashSet<String>) {
     let bytes = raw.as_bytes();
+    if bytes.get(i) == Some(&b'[') {
+        let Some(close) = closing_bracket(bytes, i) else {
+            return;
+        };
+        collect_identifiers(&raw[i + 1..close], vars);
+        i = close + 1;
+    }
     if bytes.get(i) != Some(&b':')
         || matches!(bytes.get(i + 1), None | Some(b'-' | b'=' | b'+' | b'?'))
     {
@@ -179,18 +191,5 @@ pub(super) fn collect_substring_vars(raw: &str, mut i: usize, on_ident: &mut dyn
     if depth != 0 {
         return;
     }
-    let expr = &raw[start..i];
-    let ebytes = expr.as_bytes();
-    let mut j = 0;
-    while j < ebytes.len() {
-        if ebytes[j] == b'_' || ebytes[j].is_ascii_alphabetic() {
-            let s = j;
-            while j < ebytes.len() && (ebytes[j] == b'_' || ebytes[j].is_ascii_alphanumeric()) {
-                j += 1;
-            }
-            on_ident(&expr[s..j]);
-        } else {
-            j += 1;
-        }
-    }
+    collect_identifiers(&raw[start..i], vars);
 }

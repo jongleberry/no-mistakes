@@ -21,12 +21,17 @@ pub(super) struct WriteCaseStack {
 }
 
 impl WriteCaseStack {
-    pub fn open_function(&mut self) {
-        let saved = std::mem::take(&mut self.derived);
-        self.slots.push(CaseSlot::FnBarrier(saved, self.nocasematch));
+    pub fn open_isolated(&mut self, function: bool) {
+        let saved = if function {
+            std::mem::take(&mut self.derived)
+        } else {
+            self.derived.clone()
+        };
+        self.slots
+            .push(CaseSlot::FnBarrier(saved, self.nocasematch));
     }
 
-    pub fn close_function(&mut self) {
+    pub fn close_isolated(&mut self) {
         while let Some(slot) = self.slots.pop() {
             if let CaseSlot::FnBarrier(saved, nocasematch) = slot {
                 self.derived = saved;

@@ -4,6 +4,12 @@ const { posix } = require("node:path");
 const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./logical-call");
+const {
+  absolutePath,
+  isAbsolute,
+  normalizePathResult,
+  relativeFileUrl,
+} = require("./test-no-config-mirror-path-identity");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const DEFAULT_FIXTURE_DIRS = ["fixtures", "__fixtures__", "test-cases"];
@@ -16,7 +22,6 @@ const MKDTEMP_METHODS = new Set([
   "fs/promises.mkdtempDisposable",
 ]);
 const PATH_JOIN_METHODS = new Set(["join", "resolve", "normalize"]);
-const TEMP_PREFIXES = /^\/(?:var\/)?tmp(?:\/|$)/;
 
 function normalizeFixtureDirs(configured) {
   const raw = configured ?? DEFAULT_FIXTURE_DIRS;
@@ -34,24 +39,6 @@ function isImportMetaProp(node, prop) {
     node.object?.type === "MetaProperty" &&
     memberPropertyName(node) === prop
   );
-}
-
-function isAbsolute(path) {
-  return posix.isAbsolute(path) || /^[A-Za-z]:[/\\]/.test(path);
-}
-
-function absolutePath(base, path) {
-  const value = path.replace(/\\/g, "/");
-  return isAbsolute(value) ? posix.normalize(value) : posix.join(base, value);
-}
-
-function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
-  const joined = rawSegments.join("/").replace(/\\/g, "/");
-  if (anchor === "cwd" && TEMP_PREFIXES.test(joined)) return { kind: "temp" };
-  const normalized = posix.normalize(joined);
-  const segments = normalized.split("/").filter((s) => s && s !== ".");
-  if (segments.some((segment) => fixtureDirs.has(segment))) return { kind: "fixture" };
-  return { kind: "repo", anchor, key: absolutePath(anchors[anchor], normalized), normalized };
 }
 
 function markAbsolute(resolved, absolute) {
@@ -82,8 +69,8 @@ function constInitOf(node, context, seen) {
 
 function createPathResolver(context, resolve, fixtureDirs) {
   const cwd = context.cwd.replace(/\\/g, "/");
-  const filename = context.filename.replace(/\\/g, "/");
-  const anchors = { cwd, fileDir: posix.dirname(absolutePath(cwd, filename)) };
+  const filename = absolutePath(cwd, context.filename);
+  const anchors = { cwd, fileDir: posix.dirname(filename) };
   const normalize = (anchor, segments) =>
     normalizePathResult(anchor, segments, fixtureDirs, anchors);
   function resolveStringArg(input, env, seen) {
@@ -120,7 +107,8 @@ function createPathResolver(context, resolve, fixtureDirs) {
     ) {
       const rel = literalString(node.arguments[0]);
       if (rel !== null && isImportMetaProp(unwrapExpression(node.arguments[1]), "url")) {
-        return normalize("fileDir", [rel]);
+        const path = relativeFileUrl(rel, filename);
+        return path === null ? null : markAbsolute(normalize("fileDir", [path]), true);
       }
     }
     return node.type === "CallExpression" ? resolveCallPath(node, env, seen) : null;
@@ -195,7 +183,11 @@ function createPathResolver(context, resolve, fixtureDirs) {
     return markAbsolute(normalize(anchor, parts), absoluteResult);
   }
 
-  function resolveExecutedPath(arg, childCwd) {
+  function resolveExecutedPath(arg, childCwd, executable) {
+    if (executable) {
+      const name = resolveStringArg(arg, null, new Set());
+      if (name !== null && !/[/\\]/.test(name)) return null;
+    }
     const resolved = resolvePath(arg);
     if (
       childCwd === undefined ||

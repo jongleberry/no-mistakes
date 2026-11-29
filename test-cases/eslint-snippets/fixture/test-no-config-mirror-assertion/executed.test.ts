@@ -152,3 +152,28 @@ it("does not exempt a path interpolated into an echo command", () => {
   execSync(command);
   expect(readFileSync(script, "utf8")).toContain("exit 0");
 });
+
+it("does not assume a PATH executable is under the child directory", () => {
+  const executable = "node";
+  const command = executable;
+  execFileSync(command, ["script.js"], { cwd: "scripts" });
+  expect(readFileSync("scripts/node", "utf8")).toContain("exit 0");
+});
+
+it("does not exempt the same variable when the child directory is unknown", () => {
+  const script = "script.js";
+  spawnSync("node", [script], { ...childOptions });
+  expect(readFileSync(script, "utf8")).toContain("exit 0");
+});
+
+it("uses the default directory for an unshadowed undefined cwd", () => {
+  execSync("node script.js", { cwd: undefined });
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});
+
+it("uses the value of a shadowed undefined cwd", () => {
+  const undefined = "scripts";
+  execSync("node script.js", { cwd: undefined });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});

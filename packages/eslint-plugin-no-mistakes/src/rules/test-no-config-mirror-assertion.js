@@ -125,10 +125,10 @@ module.exports = rule(
             pathVariable(writeArg, context),
           );
         }
-        collectExecutedArguments(node, binding, context, (arg, cwd) => {
-          const resolved = resolveExecutedPath(arg, cwd);
-          if (cwd && !resolved) return;
-          recordScopePath(exemptPaths, scope, resolved, cwd ? null : pathVariable(arg, context));
+        collectExecutedArguments(node, binding, context, (arg, cwd, executable) => {
+          const resolved = resolveExecutedPath(arg, cwd, executable);
+          const variable = cwd === undefined && !executable ? pathVariable(arg, context) : null;
+          if (resolved || variable) recordScopePath(exemptPaths, scope, resolved, variable);
         });
       },
       "Program:exit"() {

@@ -129,6 +129,7 @@ Choose one of:
 
 A test can read a file it wrote through an equivalent path. The rule resolves
 working-directory paths and test-file-relative paths to the same identity.
+For file URLs, it compares the decoded filesystem path.
 A read helper follows the binding used by the path expression, including when a
 parameter has the same name as another binding.
 
@@ -136,8 +137,8 @@ A static shell command passed to `exec` or `execSync` can exempt its script.
 For example, `execSync('node "scripts/check service.js"')` exempts the quoted
 script path. A named command on the shell search path does not establish that
 a file with the same name was executed. A known child `cwd` anchors relative
-script paths in both shell and argument-vector calls. A missing or null `cwd`
-uses the lint working directory. An unproved child directory leaves the mirror
+script paths in both shell and argument-vector calls. An omitted `cwd`, literal `null`, or the
+global `undefined` value uses the lint working directory. An unproved child directory leaves the mirror
 finding in place. Commands with backslashes, shell substitutions, or operators
 require an argument-vector call such as `execFileSync` to prove the exemption.
 

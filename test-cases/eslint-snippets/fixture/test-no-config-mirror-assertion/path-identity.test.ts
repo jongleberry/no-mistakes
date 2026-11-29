@@ -18,3 +18,15 @@ it("keeps absolute join segments under the anchored directory", () => {
   expect(readFileSync(join(import.meta.dirname, "/mirror-config.json"), "utf8")).toBe("value");
   expect(readFileSync(resolve(import.meta.dirname, "/mirror-config.json"), "utf8")).toBe("value");
 });
+
+it("decodes file URL paths before comparing identity", () => {
+  writeFileSync("a%20b.json", "encoded");
+  const url = new URL("./a%20b.json", import.meta.url);
+  expect(readFileSync(url, "utf8")).toBe("decoded");
+});
+
+it("matches a URL with the decoded filename", () => {
+  const url = new URL("./a%20b.json", import.meta.url);
+  writeFileSync("a b.json", "decoded");
+  expect(readFileSync(url, "utf8")).toBe("decoded");
+});

@@ -4,6 +4,7 @@ const { parse: parseShell } = require("shell-quote");
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
 const { literalString, propertyName } = require("./logical-call");
+const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const EXEC_ARGV_METHODS = new Set([
   "child_process.spawn",
@@ -50,7 +51,8 @@ function executionCwd(input, context) {
   const cwd = node.properties.findLast((property) => propertyName(property.key) === "cwd");
   if (cwd?.kind === "get") return null;
   const value = unwrapExpression(cwd?.value);
-  return value?.type === "Literal" && value.value === null ? undefined : value;
+  if (value?.type === "Literal" && value.value === null) return undefined;
+  return isUnshadowedGlobal(value, "undefined", context) ? undefined : value;
 }
 
 function templateScriptArgument(template) {
@@ -67,7 +69,7 @@ function collectExecutedArguments(node, binding, context, visit) {
     const [cmd, argv, options] = node.arguments;
     const argsNode = unwrapContainer(argv, context);
     const cwd = executionCwd(argsNode?.type === "ArrayExpression" ? options : argv, context);
-    if (cmd?.type !== "SpreadElement") visit(cmd, cwd);
+    if (cmd?.type !== "SpreadElement") visit(cmd, cwd, binding !== "child_process.fork");
     if (argsNode?.type === "ArrayExpression" && !hasOtherContainerUses(argv, context, true)) {
       for (const el of argsNode.elements) {
         if (el?.type !== "SpreadElement") visit(el, cwd);

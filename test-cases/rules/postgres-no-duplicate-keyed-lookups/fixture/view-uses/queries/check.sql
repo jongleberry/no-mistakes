@@ -125,3 +125,40 @@ SELECT to_jsonb(v)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id
 ORDER BY to_jsonb;
+
+SELECT to_jsonb(display_name)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people AS display_name ON display_name.id = n.owner_id;
+
+SELECT to_jsonb(display_name.*)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people AS display_name ON display_name.id = n.owner_id;
+
+SELECT to_jsonb(v.*), v.enabled
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT v.*
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT j.display_name
+FROM (view_people v JOIN (VALUES (1)) n(owner_id) ON v.id = n.owner_id) AS j;
+
+SELECT to_jsonb(v)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON true
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+WHERE v.id = CAST($1 AS bigint) AND v.enabled;
+
+SELECT (SELECT to_jsonb(v) FROM view_people v WHERE v.id = CAST($1 AS bigint));
+
+SELECT (SELECT to_jsonb(v) FROM view_people v WHERE v.id = CAST(v.display_name AS bigint));
+
+SELECT pg_catalog.row_to_json((v.*), true)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;

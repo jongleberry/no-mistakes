@@ -133,19 +133,7 @@ impl Visitor for Audit {
                 self.scalar_queries
                     .insert(std::ptr::from_ref(query.as_ref()));
             }
-            Expr::Function(function) => {
-                if self.projection_calls.remove(&ptr) {
-                    if let Some((row, alias)) = embedding::whole_row(function) {
-                        if let Some(index) = self.whole_row_candidate(&ident_key(alias)) {
-                            self.candidates[index].embedded = true;
-                            self.row_refs.insert(std::ptr::from_ref(row));
-                        }
-                    }
-                }
-                for qualifier in embedding::qualified_wildcard_args(function) {
-                    self.disallow(&qualifier);
-                }
-            }
+            Expr::Function(function) => self.inspect_function(ptr, function),
             Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
                 let qualifier = parts[..parts.len() - 1]
                     .iter()

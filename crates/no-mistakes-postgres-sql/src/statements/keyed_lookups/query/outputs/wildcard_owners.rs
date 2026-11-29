@@ -1,7 +1,8 @@
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
-    Function, FunctionArg, FunctionArgExpr, FunctionArguments, Select, TableFactor, TableWithJoins,
+    Function, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint, Select, TableFactor,
+    TableWithJoins,
 };
 
 #[derive(Default)]
@@ -49,6 +50,11 @@ fn register_chain(chain: &TableWithJoins, local: &mut FxHashSet<String>) {
     register_factor(&chain.relation, local);
     for join in &chain.joins {
         register_factor(&join.relation, local);
+        if let Some(JoinConstraint::UsingAlias(_, alias)) =
+            super::super::super::join::join_constraint(&join.join_operator)
+        {
+            local.insert(relation_part_key(&ident_key(alias)));
+        }
     }
 }
 

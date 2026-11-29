@@ -264,3 +264,10 @@ SELECT
     (SELECT a.n::text FROM accounts a WHERE a.id = o.account_id ORDER BY a.n LIMIT 1),
     (SELECT b.n::text FROM accounts b WHERE b.id = o.account_id ORDER BY n LIMIT 1)
 FROM orders o;
+
+SELECT
+    (SELECT pg_catalog.count(j.*)
+     FROM accounts a JOIN accounts b USING (id) AS j),
+    (SELECT x.id FROM accounts x WHERE x.id = 1),
+    (SELECT y.id FROM accounts y WHERE y.id = 1)
+WHERE false;

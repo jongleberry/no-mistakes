@@ -1,6 +1,8 @@
 use crate::fx::FxHashSet;
 use crate::idents::{object_name_identity, unwrap_expr, visit_child_exprs};
-use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident};
+use sqlparser::ast::{
+    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectName,
+};
 
 pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>) {
     let expr = unwrap_expr(expr);
@@ -12,7 +14,12 @@ pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>
     visit_child_exprs(expr, &mut |child| projection_functions(child, out));
 }
 
-pub(super) fn whole_row(function: &Function) -> Option<(&Expr, &Ident)> {
+pub(super) enum RowArgument<'a> {
+    Bare(&'a Expr, &'a Ident),
+    Qualified(Option<&'a Expr>, &'a ObjectName),
+}
+
+pub(super) fn whole_row(function: &Function) -> Option<RowArgument<'_>> {
     let name = object_name_identity(&function.name);
     if !matches!(
         name.as_str(),
@@ -31,8 +38,8 @@ pub(super) fn whole_row(function: &Function) -> Option<(&Expr, &Ident)> {
         return None;
     };
     let row = match list.args.as_slice() {
-        [FunctionArg::Unnamed(FunctionArgExpr::Expr(row))] => row,
-        [FunctionArg::Unnamed(FunctionArgExpr::Expr(row)), FunctionArg::Unnamed(FunctionArgExpr::Expr(_))]
+        [FunctionArg::Unnamed(row)] => row,
+        [FunctionArg::Unnamed(row), FunctionArg::Unnamed(FunctionArgExpr::Expr(_))]
             if matches!(name.as_str(), "row_to_json" | "pg_catalog.row_to_json") =>
         {
             row
@@ -42,14 +49,21 @@ pub(super) fn whole_row(function: &Function) -> Option<(&Expr, &Ident)> {
     if !list.clauses.is_empty() || list.duplicate_treatment.is_some() {
         return None;
     }
-    let row = unwrap_expr(row);
-    let Expr::Identifier(alias) = row else {
-        return None;
-    };
-    Some((row, alias))
+    match row {
+        FunctionArgExpr::QualifiedWildcard(name) => Some(RowArgument::Qualified(None, name)),
+        FunctionArgExpr::Expr(row) => {
+            let row = unwrap_expr(row);
+            match row {
+                Expr::Identifier(alias) => Some(RowArgument::Bare(row, alias)),
+                Expr::QualifiedWildcard(name, _) => Some(RowArgument::Qualified(Some(row), name)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
 }
 
-pub(super) fn qualified_wildcard_args(function: &Function) -> impl Iterator<Item = String> + '_ {
+pub(super) fn qualified_wildcard_args(function: &Function) -> impl Iterator<Item = &ObjectName> {
     let args = match &function.args {
         FunctionArguments::List(list) => list.args.as_slice(),
         _ => &[],
@@ -61,7 +75,7 @@ pub(super) fn qualified_wildcard_args(function: &Function) -> impl Iterator<Item
             | FunctionArg::ExprNamed { arg: expr, .. } => expr,
         };
         match expr {
-            FunctionArgExpr::QualifiedWildcard(name) => Some(object_name_identity(name)),
+            FunctionArgExpr::QualifiedWildcard(name) => Some(name),
             _ => None,
         }
     })

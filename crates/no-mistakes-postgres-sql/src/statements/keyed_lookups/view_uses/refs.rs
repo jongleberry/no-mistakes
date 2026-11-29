@@ -1,6 +1,6 @@
 use super::{embedding, Audit, Scope};
-use crate::idents::{object_name_identity, relation_part_key};
-use sqlparser::ast::{Expr, SelectItem};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use sqlparser::ast::{Expr, Function, SelectItem};
 
 impl Audit {
     pub(super) fn candidate(&self, qualifier: &str) -> Option<usize> {
@@ -28,6 +28,39 @@ impl Audit {
     pub(super) fn disallow(&mut self, qualifier: &str) {
         if let Some(index) = self.candidate(qualifier) {
             self.candidates[index].other_use = true;
+        }
+    }
+
+    pub(super) fn inspect_function(&mut self, expr: *const Expr, function: &Function) {
+        use embedding::RowArgument;
+        let mut embedded_wildcard = None;
+        if self.projection_calls.remove(&expr) {
+            match embedding::whole_row(function) {
+                Some(RowArgument::Bare(row, alias)) => {
+                    let name = ident_key(alias);
+                    if let Some(index) = self.whole_row_candidate(&name) {
+                        let candidate = &mut self.candidates[index];
+                        candidate.embedded = true;
+                        candidate.unqualified_columns.push(name);
+                        self.row_refs.insert(std::ptr::from_ref(row));
+                    }
+                }
+                Some(RowArgument::Qualified(row, name)) => {
+                    if let Some(index) = self.candidate(&object_name_identity(name)) {
+                        self.candidates[index].embedded = true;
+                        embedded_wildcard = Some(std::ptr::from_ref(name));
+                        if let Some(row) = row {
+                            self.row_refs.insert(std::ptr::from_ref(row));
+                        }
+                    }
+                }
+                None => {}
+            }
+        }
+        for name in embedding::qualified_wildcard_args(function) {
+            if embedded_wildcard != Some(std::ptr::from_ref(name)) {
+                self.disallow(&object_name_identity(name));
+            }
         }
     }
 
@@ -71,9 +104,10 @@ impl Audit {
         };
         let columns: Vec<_> = scope.unqualified_columns.into_iter().collect();
         for index in scope.candidates {
-            self.candidates[index]
-                .unqualified_columns
-                .clone_from(&columns);
+            let candidate_columns = &mut self.candidates[index].unqualified_columns;
+            candidate_columns.extend(columns.iter().cloned());
+            candidate_columns.sort_unstable();
+            candidate_columns.dedup();
         }
     }
 

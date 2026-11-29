@@ -1,3 +1,5 @@
+mod nested;
+
 use super::{key, Candidate};
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, implicit_output_label, object_name_identity, relation_part_key};
@@ -95,7 +97,12 @@ impl<'a> Bindings<'a> {
         );
         for join in &table.joins {
             let constraint = super::super::join::join_constraint(&join.join_operator);
-            self.register(&join.relation, true, constraint, None);
+            self.register(
+                &join.relation,
+                true,
+                constraint,
+                selection.map(|(expr, _)| (expr, false)),
+            );
         }
     }
 
@@ -112,10 +119,9 @@ impl<'a> Bindings<'a> {
             } => Some(name),
             TableFactor::NestedJoin {
                 table_with_joins,
-                alias: None,
-                ..
+                alias,
             } => {
-                self.join_chain(table_with_joins, candidate, false, None);
+                self.register_nested(table_with_joins, alias.as_ref(), candidate);
                 return;
             }
             _ => None,
@@ -154,13 +160,10 @@ impl<'a> Bindings<'a> {
                     Some(JoinConstraint::On(expr)) => Some((expr, false)),
                     _ => None,
                 };
-                let id_ref = on
-                    .or(selection)
-                    .and_then(|(expr, sole)| key::id_key(expr, &qualifier, sole));
-                if let Some(expr) = id_ref {
-                    self.id_refs.insert(std::ptr::from_ref(expr));
+                let mut keyed = key::using_id(constraint);
+                for (expr, sole) in on.into_iter().chain(selection) {
+                    keyed |= key::record_id_keys(expr, &qualifier, sole, self.id_refs);
                 }
-                let keyed = id_ref.is_some() || key::using_id(constraint);
                 let index = self.candidates.len();
                 self.candidates.push(Candidate {
                     relation,

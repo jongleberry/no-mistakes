@@ -45,6 +45,17 @@
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
         "severity": 2
+      },
+      {
+        "column": 7,
+        "endColumn": 29,
+        "endLine": 40,
+        "file": "fixture.ts",
+        "line": 40,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
       }
     ],
     "kind": "invalid",

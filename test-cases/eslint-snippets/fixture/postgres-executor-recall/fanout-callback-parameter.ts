@@ -31,3 +31,10 @@ declare const moduleName: string;
 const { write: dynamicWrite } = require(moduleName);
 await runBatch(ids, dynamicWrite);
 await Promise.all(ids.map((id) => dynamicWrite(id)));
+
+function runDefault(items: string[] = [], update: (id: string) => unknown) {
+  return Promise.all(items.map(update));
+}
+
+await runDefault(["bounded"], write);
+await runDefault(ids, write);

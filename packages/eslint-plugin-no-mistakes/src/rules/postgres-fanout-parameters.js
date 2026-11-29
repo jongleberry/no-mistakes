@@ -26,13 +26,21 @@ function ownerBinding(owner, context) {
   return resolveVariable(parent.id, context);
 }
 
+function parameterIndex(definition) {
+  return definition.node.params.findIndex(
+    (param) =>
+      param === definition.name ||
+      (param.type === "AssignmentPattern" && param.left === definition.name),
+  );
+}
+
 function parameterCalls(identifier, source, context) {
   const parameter = resolveVariable(identifier, context);
   const definition = parameter?.defs.length === 1 ? parameter.defs[0] : null;
   if (definition?.type !== "Parameter" || isReassigned(parameter)) return [];
 
   const owner = definition.node;
-  const index = owner.params.indexOf(definition.name);
+  const index = parameterIndex(definition);
   if (index < 0) return [];
   const sourceBinding = resolveVariable(unwrapTs(source), context);
   const sourceDefinition = sourceBinding?.defs[0];
@@ -41,7 +49,7 @@ function parameterCalls(identifier, source, context) {
     sourceDefinition.node === owner &&
     sourceBinding.defs.length === 1 &&
     !isReassigned(sourceBinding)
-      ? owner.params.indexOf(sourceDefinition.name)
+      ? parameterIndex(sourceDefinition)
       : -1;
   const binding = ownerBinding(owner, context);
   if (!binding || binding.defs.length !== 1 || isReassigned(binding)) return [];

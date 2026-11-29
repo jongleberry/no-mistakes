@@ -55,6 +55,7 @@ it("reports configured queries passed to a local per-item callback parameter", a
     { line: 16, messageId: "unboundedFanout" },
     { line: 32, messageId: "unanalyzable" },
     { line: 33, messageId: "unanalyzable" },
+    { line: 40, messageId: "unboundedFanout" },
   ]);
   await expect(snapshotDocument(actual)).toMatchFileSnapshot(
     "snapshots/postgres-fanout-callback-parameter.snap",

@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
 
 const repoPath = "config";
@@ -19,4 +19,16 @@ function loadDirect(repoPath: string) {
 
 it("uses the parameter when the helper actually reads it", () => {
   expect(loadDirect("fixtures/input.json")).toContain("pin");
+});
+
+it("resets the base when path.resolve sees an absolute segment", () => {
+  writeFileSync("/workspace/config/child.json", "value");
+  const text = readFileSync(resolve("/workspace/config", "/child.json"), "utf8");
+  expect(text).toBe("value");
+});
+
+it("matches a write to the actual resolved absolute path", () => {
+  writeFileSync("/child.json", "value");
+  const text = readFileSync(resolve("/workspace/config", "/child.json"), "utf8");
+  expect(text).toBe("value");
 });

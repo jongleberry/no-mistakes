@@ -16,11 +16,8 @@ const {
   isExemptInScope,
   recordScopePath,
 } = require("./test-no-config-mirror-scopes");
-const {
-  classifyExpectCall,
-  collectExecutedArguments,
-  writePathArgument,
-} = require("./test-no-config-mirror-sinks");
+const { classifyExpectCall, writePathArgument } = require("./test-no-config-mirror-sinks");
+const { collectExecutedArguments } = require("./test-no-config-mirror-execution");
 const { collectSources } = require("./test-no-config-mirror-sources");
 const { analyzeSourceUsage } = require("./test-no-config-mirror-flow");
 
@@ -81,7 +78,7 @@ module.exports = rule(
     const { extraModules, parserBindings } = buildConfiguredParsers(option.parsers);
     const suppressed = ruleSuppression(context, RULE_NAME, { requireReason: true });
     const resolve = bindingResolver(context, extraModules);
-    const resolvePath = createPathResolver(context, resolve, fixtureDirs);
+    const { resolvePath, resolveExecutedPath } = createPathResolver(context, resolve, fixtureDirs);
 
     let mocksFilesystem = false;
     const promisifiedVars = new Set();
@@ -128,8 +125,10 @@ module.exports = rule(
             pathVariable(writeArg, context),
           );
         }
-        collectExecutedArguments(node, binding, context, (arg) => {
-          recordScopePath(exemptPaths, scope, resolvePath(arg), pathVariable(arg, context));
+        collectExecutedArguments(node, binding, context, (arg, cwd) => {
+          const resolved = resolveExecutedPath(arg, cwd);
+          if (cwd && !resolved) return;
+          recordScopePath(exemptPaths, scope, resolved, cwd ? null : pathVariable(arg, context));
         });
       },
       "Program:exit"() {

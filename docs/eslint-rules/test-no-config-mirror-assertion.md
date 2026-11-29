@@ -134,7 +134,9 @@ parameter has the same name as another binding.
 
 A static shell command passed to `exec` or `execSync` can exempt its script.
 For example, `execSync('node "scripts/check service.js"')` exempts the quoted
-script path. Commands with shell substitutions or operators require a direct
+script path. A known child `cwd` anchors relative script paths. An unproved
+child working directory leaves the mirror finding in place. Commands with
+shell substitutions or operators require a direct
 argument-vector call such as `execFileSync` for the rule to prove the exemption.
 
 ## Options

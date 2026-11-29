@@ -58,3 +58,21 @@ it("does not exempt a path printed by another program", () => {
   execSync("echo script.js");
   expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
 });
+
+it("resolves a static script against the child working directory", () => {
+  execSync("node script.js", { cwd: "scripts" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("process.exitCode");
+  expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
+});
+
+declare const childWorkingDirectory: string;
+it("preserves the finding when the child working directory is unknown", () => {
+  execSync("node script.js", { cwd: childWorkingDirectory });
+  expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
+});
+
+declare const childOptions: object;
+it("preserves the finding when options may supply a child working directory", () => {
+  execSync("node script.js", { ...childOptions });
+  expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
+});

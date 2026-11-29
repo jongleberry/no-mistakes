@@ -42,7 +42,9 @@ pub fn record_embedded_calls(
                     row.reason_lines.extend(
                         super::reasons::sql_lines(positions.sql, marker)
                             .into_iter()
-                            .map(|line| positions.source(line, 1).1),
+                            .map(|line| positions.source(line, 1))
+                            .filter(|(path, _, _)| path.is_none())
+                            .map(|(_, line, _)| line),
                     );
                 }
                 for (site, count) in version_sites(helpers, call, variant_index, statement) {

@@ -2190,6 +2190,7 @@ jobs:
 
       - name: Cache coverage workspace artifacts by source
         id: coverage-workspace-cache
+        continue-on-error: true
         if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -2202,6 +2203,13 @@ jobs:
             target/coverage/target/debug
             target/coverage/target/.rustc_info.json
             ${{ runner.temp }}/nm-coverage-cargo-inputs
+      - name: Discard incomplete coverage cache restore
+        if: >-
+          ${{ !cancelled() && steps.coverage-workspace-cache.outcome != 'skipped' &&
+              (steps.coverage-workspace-cache.outcome != 'success' ||
+               !steps.coverage-workspace-cache.outputs.cache-matched-key) }}
+        timeout-minutes: 2
+        run: node .github/scripts/discard-coverage-cache.cjs
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
@@ -2219,7 +2227,7 @@ jobs:
         env:
           RUSTC_WRAPPER: ${{ github.event_name == 'pull_request' && format('{0}/.github/scripts/coverage-rustc.sh', github.workspace) || '' }}
           CACHE_PRIMARY_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
-          CACHE_MATCHED_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-matched-key }}
+          CACHE_MATCHED_KEY: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key || '' }}
           CACHE_HIT: ${{ steps.coverage-workspace-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
@@ -2301,10 +2309,18 @@ jobs:
         with: *coverage-registry
       - name: Cache coverage workspace artifacts by source
         id: coverage-workspace-cache
+        continue-on-error: true
         if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: *coverage-cache
+      - name: Discard incomplete coverage cache restore
+        if: >-
+          ${{ !cancelled() && steps.coverage-workspace-cache.outcome != 'skipped' &&
+              (steps.coverage-workspace-cache.outcome != 'success' ||
+               !steps.coverage-workspace-cache.outputs.cache-matched-key) }}
+        timeout-minutes: 2
+        run: node .github/scripts/discard-coverage-cache.cjs
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
@@ -2318,7 +2334,7 @@ jobs:
         env:
           RUSTC_WRAPPER: ${{ format('{0}/.github/scripts/coverage-rustc.sh', github.workspace) }}
           CACHE_PRIMARY_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
-          CACHE_MATCHED_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-matched-key }}
+          CACHE_MATCHED_KEY: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key || '' }}
           CACHE_HIT: ${{ steps.coverage-workspace-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail

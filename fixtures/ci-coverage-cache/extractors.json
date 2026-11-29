@@ -1,0 +1,58 @@
+{
+  "workspace": "/home/runner/work/no-mistakes/no-mistakes",
+  "runnerTemp": "/home/runner/work/_temp",
+  "cases": [
+    {
+      "args": [
+        "/usr/bin/tar",
+        "-xf",
+        "/home/runner/work/_temp/34a1c6da-4646-4a0b-b444-d42277cf6b94/cache.tzst",
+        "-P",
+        "-C",
+        "/home/runner/work/no-mistakes/no-mistakes",
+        "--use-compress-program",
+        "unzstd"
+      ],
+      "expected": true
+    },
+    {
+      "args": [
+        "/usr/bin/tar",
+        "-xf",
+        "/tmp/34a1c6da-4646-4a0b-b444-d42277cf6b94/cache.tzst",
+        "-P",
+        "-C",
+        "/home/runner/work/no-mistakes/no-mistakes",
+        "--use-compress-program",
+        "unzstd"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "/usr/bin/tar",
+        "-xf",
+        "/home/runner/work/_temp/34a1c6da-4646-4a0b-b444-d42277cf6b94/cache.tzst",
+        "-P",
+        "-C",
+        "/home/runner/work/elsewhere",
+        "--use-compress-program",
+        "unzstd"
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        "/usr/bin/tar",
+        "-cf",
+        "/home/runner/work/_temp/34a1c6da-4646-4a0b-b444-d42277cf6b94/cache.tzst",
+        "-P",
+        "-C",
+        "/home/runner/work/no-mistakes/no-mistakes",
+        "--use-compress-program",
+        "zstdmt"
+      ],
+      "expected": false
+    }
+  ]
+}

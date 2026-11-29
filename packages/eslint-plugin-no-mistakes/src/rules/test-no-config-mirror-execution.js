@@ -24,7 +24,7 @@ function staticShellArguments(command) {
   return executable.includes("/") ? [executable] : [];
 }
 
-function shellCwd(input, context) {
+function executionCwd(input, context) {
   const argument = unwrapExpression(input);
   if (argument?.type === "Identifier") {
     const binding = resolveVariable(argument, context);
@@ -41,16 +41,17 @@ function shellCwd(input, context) {
 
 function collectExecutedArguments(node, binding, context, visit) {
   if (EXEC_ARGV_METHODS.has(binding)) {
-    const [cmd, argv] = node.arguments;
-    if (cmd?.type !== "SpreadElement") visit(cmd);
+    const [cmd, argv, options] = node.arguments;
     const argsNode = unwrapContainer(argv, context);
+    const cwd = executionCwd(argsNode?.type === "ArrayExpression" ? options : argv, context);
+    if (cmd?.type !== "SpreadElement") visit(cmd, cwd);
     if (argsNode?.type === "ArrayExpression") {
       for (const el of argsNode.elements) {
-        if (el?.type !== "SpreadElement") visit(el);
+        if (el?.type !== "SpreadElement") visit(el, cwd);
       }
     }
   } else if (EXEC_SHELL_METHODS.has(binding)) {
-    const cwd = shellCwd(node.arguments[1], context);
+    const cwd = executionCwd(node.arguments[1], context);
     if (cwd === null) return;
     const cmd = unwrapContainer(node.arguments[0], context);
     const command = literalString(cmd);

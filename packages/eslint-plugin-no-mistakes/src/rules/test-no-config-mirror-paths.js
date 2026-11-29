@@ -198,7 +198,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
   function resolveExecutedPath(arg, childCwd) {
     const resolved = resolvePath(arg);
     if (
-      !childCwd ||
+      childCwd === undefined ||
       resolved?.kind !== "repo" ||
       resolved.absolute ||
       resolved.anchor !== "cwd" ||

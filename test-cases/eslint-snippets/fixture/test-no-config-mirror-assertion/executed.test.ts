@@ -106,3 +106,19 @@ it("keeps an absolute composed path independent of the child cwd", () => {
   execSync(`node ${scriptPath}`, { cwd: "other" });
   expect(readFileSync("scripts/script.js", "utf8")).toContain("process.exitCode");
 });
+
+it("resolves argv paths against the child working directory", () => {
+  execFileSync("node", ["script.js"], { cwd: "scripts" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});
+
+it("preserves the finding for relative argv paths when the child cwd is unknown", () => {
+  spawnSync("node", ["script.js"], { cwd: childWorkingDirectory });
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});
+
+it("reads a direct executable using the options-only overload", () => {
+  execFileSync("./script.js", { cwd: "scripts" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
+});

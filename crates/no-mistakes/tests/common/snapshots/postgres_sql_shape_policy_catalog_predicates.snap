@@ -80,6 +80,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/001.sql",
+          "line": 21,
+          "message": "sql/001.sql:21: postgres-sql-shape-policy application #0 has unresolved SQL for disjoint-target-or: Could not verify whether unknown_inheritance_events has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM unknown_inheritance_events WHERE user_id = $1 OR item_id = $1;",
+          "target": "disjoint-target-or"
+        },
+        {
+          "file": "sql/001.sql",
           "line": 4,
           "message": "sql/001.sql:4: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: events.user_id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
@@ -88,26 +96,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/catalog-builder.ts",
-          "line": 13,
-          "message": "directive for `postgres-sql-shape-policy` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "// no-mistakes-disable-next-line postgres-sql-shape-policy",
-          "target": "postgres-sql-shape-policy"
-        },
-        {
-          "file": "src/catalog-builder.ts",
-          "line": 2,
-          "message": "src/catalog-builder.ts:2: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.amount is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "line": 20,
+          "message": "src/catalog-builder.ts:20: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.recorded_at is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
-          "sourceLine": "import { query } from '@data-stores/psql'",
-          "target": "vacuous-not-null-or"
-        },
-        {
-          "file": "src/catalog-builder.ts",
-          "line": 9,
-          "message": "src/catalog-builder.ts:9: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.network is NOT NULL. Remove its IS NULL arm from the OR predicate.",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "query(labelSelect())",
+          "sourceLine": "WHERE recorded_at IS NULL OR recorded_at = $1`)",
           "target": "vacuous-not-null-or"
         },
         {

@@ -2,6 +2,75 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "argument-expansions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 10,
+          "message": ".github/workflows/expand.yml:10: job `check` step 5 passes dynamic expansion `${flag}=true` to `example-tool gate`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool gate \"${flag}=true\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 11,
+          "message": ".github/workflows/expand.yml:11: job `check` step 6 passes dynamic expansion `prefix${fields}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write prefix${fields} --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 12,
+          "message": ".github/workflows/expand.yml:12: job `check` step 7 passes dynamic expansion `repos/example/project?per_page=5` to `gh api`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"${flag}\" 'repos/example/project?per_page=5'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 13,
+          "message": ".github/workflows/expand.yml:13: job `check` step 8 passes dynamic expansion `--prefix${fields}?query` to `gh api`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api --prefix${fields}'?query'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 6,
+          "message": ".github/workflows/expand.yml:6: job `check` step 1 passes dynamic expansion `${flag}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write \"${flag}\" --option --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 8,
+          "message": ".github/workflows/expand.yml:8: job `check` step 3 passes dynamic expansion `--${name}` to `example-tool check`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool check \"--${name}\" safe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 9,
+          "message": ".github/workflows/expand.yml:9: job `check` step 4 passes dynamic expansion `${flag}=safe` to `example-tool check`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool check \"${flag}=safe\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "compliant": {
     "exitCode": 0,
     "report": {

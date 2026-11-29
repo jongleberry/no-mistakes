@@ -1,7 +1,5 @@
-use super::dynamic_match::{
-    could_be_value_flag, dynamic_word_could_match_literal, possible_terminator,
-};
-use super::flag_match::{dynamic_inline_pair, match_flag_pair, match_single_flag};
+use super::dynamic_match::{could_be_value_flag, possible_terminator};
+use super::flag_match::match_at;
 use super::ParsedInvocation;
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
 use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
@@ -24,10 +22,10 @@ pub(super) fn match_invocation(
         .is_some_and(|token| is_option_token(token));
     if !is_flag {
         return super::positional::match_positionals(
-            &inv.subcommand_args,
+            &inv.positionals,
+            &inv.positional_uncertainty,
             &matcher.tokens,
             inv.command_dynamic,
-            value_flags,
         );
     }
     let global = match_flag_slice(
@@ -75,40 +73,51 @@ fn match_flag_slice(
     let mut index = 0;
     let mut dynamic_hit = None;
     let mut opaque_terminator = None;
-    let mut consumed_by = None;
+    let mut consumed_by: Option<(String, usize)> = None;
     while index < region.len() {
         let word = region[index];
         if is_option_token(&word.text) {
             let consumes_next = !word.text.contains('=') && takes_value(&word.text, value_flags);
-            let next = consumes_next
+            let possible_value_flag = could_be_value_flag(word, command_dynamic, value_flags);
+            let next = (consumes_next || possible_value_flag)
                 .then(|| region.get(index + 1).copied())
                 .flatten();
-            let outcome = if matcher.tokens.len() == 1 {
-                match_single_flag(
-                    word,
-                    next,
-                    &matcher.tokens[0],
-                    value_flags,
-                    require_value,
-                    command_dynamic,
-                )
-            } else {
-                match_flag_pair(
-                    word,
-                    next,
-                    &matcher.tokens[0],
-                    &matcher.tokens[1],
-                    value_flags,
-                    command_dynamic,
-                )
-            };
+            let outcome = match_at(
+                word,
+                next,
+                matcher,
+                value_flags,
+                require_value,
+                command_dynamic,
+            );
             let pending_consumption = consumed_by.take();
+            if consumes_next {
+                if let (Some(uncertain), Some(next)) = (&pending_consumption, next) {
+                    let after = region.get(index + 2).copied();
+                    if !matches!(
+                        match_at(
+                            next,
+                            after,
+                            matcher,
+                            value_flags,
+                            require_value,
+                            command_dynamic
+                        ),
+                        ArgMatch::NotMatched
+                    ) {
+                        dynamic_hit.get_or_insert_with(|| uncertain.clone());
+                    }
+                }
+            }
             match outcome {
                 ArgMatch::Matched => {
-                    if let Some((token, line)) = pending_consumption.or(opaque_terminator) {
-                        return ArgMatch::DynamicValue { token, line };
+                    if let Some(uncertain) =
+                        pending_consumption.or_else(|| opaque_terminator.clone())
+                    {
+                        dynamic_hit.get_or_insert(uncertain);
+                    } else {
+                        return ArgMatch::Matched;
                     }
-                    return ArgMatch::Matched;
                 }
                 ArgMatch::DynamicValue { token, line } => {
                     dynamic_hit.get_or_insert((token, line));
@@ -119,28 +128,20 @@ fn match_flag_slice(
                 if opaque_terminator.is_none() {
                     opaque_terminator = possible_terminator(word, command_dynamic);
                 }
-                consumed_by = could_be_value_flag(word, command_dynamic, value_flags)
-                    .then(|| (word.text.clone(), word.line));
+                consumed_by = possible_value_flag.then(|| (word.text.clone(), word.line));
             }
             index += 1 + usize::from(consumes_next);
         } else {
-            let could_be_flag = matcher.tokens.first().is_some_and(|token| {
-                dynamic_word_could_match_literal(word, command_dynamic, token)
-            });
-            let pair_value_ok = matcher.tokens.len() <= 1
-                || matcher.tokens.get(1).is_some_and(|expected| {
-                    region.get(index + 1).is_some_and(|next| {
-                        next.text == *expected
-                            || dynamic_word_could_match_literal(next, command_dynamic, expected)
-                    })
-                });
-            let inline_ok = matcher.tokens.get(1).is_some_and(|value| {
-                matcher.tokens.first().is_some_and(|flag| {
-                    dynamic_inline_pair(word, command_dynamic, flag, value, value_flags)
-                })
-            });
-            if (could_be_flag && pair_value_ok) || (!require_value && inline_ok) {
-                dynamic_hit.get_or_insert_with(|| (word.text.clone(), word.line));
+            let outcome = match_at(
+                word,
+                region.get(index + 1).copied(),
+                matcher,
+                value_flags,
+                require_value,
+                command_dynamic,
+            );
+            if let ArgMatch::DynamicValue { token, line } = outcome {
+                dynamic_hit.get_or_insert((token, line));
             }
             if opaque_terminator.is_none() {
                 opaque_terminator = possible_terminator(word, command_dynamic);

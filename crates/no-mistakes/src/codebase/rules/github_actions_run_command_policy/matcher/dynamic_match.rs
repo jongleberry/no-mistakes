@@ -16,7 +16,7 @@ pub(super) fn is_expanded_word(word: &Word) -> bool {
 }
 
 pub(super) fn possible_terminator(word: &Word, command_dynamic: bool) -> Option<(String, usize)> {
-    dynamic_word_could_match_literal(word, command_dynamic, "--")
+    (word.expansion_may_split || dynamic_word_could_match_literal(word, command_dynamic, "--"))
         .then(|| (word.text.clone(), word.line))
 }
 

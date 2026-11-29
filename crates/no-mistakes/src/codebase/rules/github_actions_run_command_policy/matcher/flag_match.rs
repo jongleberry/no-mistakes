@@ -4,6 +4,7 @@ use super::dynamic_match::{
     value_is_dynamically_emptiable,
 };
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
 
 pub(super) fn dynamic_inline_pair(
     word: &Word,
@@ -64,7 +65,12 @@ pub(super) fn match_single_flag(
             }
         }
     }
-    if dynamic_word_could_match_literal(word, command_dynamic, target) {
+    if dynamic_word_could_match_literal(word, command_dynamic, target)
+        || word.text.split_once('=').is_some_and(|(name, value)| {
+            (!needs_val || !value.is_empty())
+                && dynamic_str_could_match_literal(name, word, command_dynamic, target)
+        })
+    {
         return ArgMatch::DynamicValue {
             token: word.text.clone(),
             line: word.line,
@@ -161,4 +167,33 @@ fn dynamic_pair(
 
 fn is_short_flag(text: &str) -> bool {
     text.len() == 2 && text.starts_with('-') && !text.starts_with("--")
+}
+
+pub(super) fn match_at(
+    word: &Word,
+    next: Option<&Word>,
+    matcher: &ArgMatcher,
+    value_flags: &[String],
+    require_value: bool,
+    command_dynamic: bool,
+) -> ArgMatch {
+    if matcher.tokens.len() == 1 {
+        match_single_flag(
+            word,
+            next,
+            &matcher.tokens[0],
+            value_flags,
+            require_value,
+            command_dynamic,
+        )
+    } else {
+        match_flag_pair(
+            word,
+            next,
+            &matcher.tokens[0],
+            &matcher.tokens[1],
+            value_flags,
+            command_dynamic,
+        )
+    }
 }

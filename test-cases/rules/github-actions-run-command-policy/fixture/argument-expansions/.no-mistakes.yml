@@ -1,0 +1,21 @@
+version: 2
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      unanalyzable: report
+      commands:
+        - command: [example-tool, write]
+          valueFlags: [--option]
+          requireArgs: [--dry-run]
+        - command: [example-tool, check]
+          valueFlags: [--option]
+          requireArgs: [[--option, safe]]
+        - command: [example-tool, gate]
+          whenAnyArgs: [--write]
+          requireArgs: [--dry-run]
+        - command: [gh, api]
+          valueFlags: [--header]
+          forbidArgPatterns:
+            - pattern: '[?]'
+              scope: positional

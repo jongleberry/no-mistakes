@@ -1,0 +1,13 @@
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: example-tool write "${flag}" --option --dry-run
+      - run: example-tool write "--o${tail}" --dry-run --dry-run
+      - run: example-tool check "--${name}" safe
+      - run: example-tool check "${flag}=safe"
+      - run: example-tool gate "${flag}=true"
+      - run: example-tool write prefix${fields} --dry-run
+      - run: gh api "${flag}" 'repos/example/project?per_page=5'
+      - run: gh api --prefix${fields}'?query'

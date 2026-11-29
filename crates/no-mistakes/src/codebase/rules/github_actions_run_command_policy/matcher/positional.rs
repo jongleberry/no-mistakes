@@ -1,48 +1,20 @@
 use super::args::{is_option_token, takes_value, ArgMatch};
 use super::dynamic_match::{
-    could_be_value_flag, dynamic_word_could_match_literal, is_expanded_word,
+    could_be_value_flag, dynamic_word_could_match_literal, is_expanded_word, possible_terminator,
 };
 use super::sequence::match_token_sequence_masked;
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
 
-pub(super) fn extract_positionals<'a>(args: &[&'a Word], value_flags: &[String]) -> Vec<&'a Word> {
-    let mut out = Vec::new();
-    let mut index = 0;
-    let mut after_dd = false;
-    while index < args.len() {
-        let word = args[index];
-        if after_dd {
-            out.push(word);
-            index += 1;
-            continue;
-        }
-        if word.text == "--" {
-            after_dd = true;
-            index += 1;
-            continue;
-        }
-        if is_option_token(&word.text) {
-            let skip_value = !word.text.contains('=') && takes_value(&word.text, value_flags);
-            index += 1 + usize::from(skip_value);
-            continue;
-        }
-        out.push(word);
-        index += 1;
-    }
-    out
-}
-
 pub(super) fn match_positionals(
-    args: &[&Word],
+    words: &[&Word],
+    indefinite: &[bool],
     tokens: &[String],
     command_dynamic: bool,
-    value_flags: &[String],
 ) -> ArgMatch {
-    let (words, indefinite) = positional_words(args, command_dynamic, value_flags);
     if tokens.len() == 1 {
-        return match_one(&words, &indefinite, &tokens[0], command_dynamic);
+        return match_one(words, indefinite, &tokens[0], command_dynamic);
     }
-    match_token_sequence_masked(&words, tokens, command_dynamic, &[], &indefinite)
+    match_token_sequence_masked(words, tokens, command_dynamic, &[], indefinite)
 }
 
 fn match_one(
@@ -71,7 +43,7 @@ fn match_one(
     }
 }
 
-fn positional_words<'a>(
+pub(super) fn positional_words<'a>(
     args: &[&'a Word],
     command_dynamic: bool,
     value_flags: &[String],
@@ -90,7 +62,14 @@ fn positional_words<'a>(
         }
         if !opaque && !after_terminator && is_option_token(&word.text) {
             let skip_value = !word.text.contains('=') && takes_value(&word.text, value_flags);
-            if !skip_value && could_be_value_flag(word, command_dynamic, value_flags) {
+            if is_expanded_word(word) {
+                words.push(word);
+                indefinite.push(true);
+            }
+            if !skip_value
+                && (could_be_value_flag(word, command_dynamic, value_flags)
+                    || possible_terminator(word, command_dynamic).is_some())
+            {
                 opaque = true;
             }
             index += 1 + usize::from(skip_value);
@@ -98,7 +77,10 @@ fn positional_words<'a>(
         }
         words.push(word);
         indefinite.push(opaque);
-        if !after_terminator && could_be_value_flag(word, command_dynamic, value_flags) {
+        if !after_terminator
+            && (could_be_value_flag(word, command_dynamic, value_flags)
+                || possible_terminator(word, command_dynamic).is_some())
+        {
             opaque = true;
         }
         index += 1;

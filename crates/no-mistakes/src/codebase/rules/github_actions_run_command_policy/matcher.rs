@@ -10,7 +10,7 @@ mod sequence;
 
 use args::{is_option_token, takes_value, unwrap_group};
 pub(super) use evaluate::evaluate_policy;
-use positional::extract_positionals;
+use positional::positional_words;
 
 pub(super) enum MatchOutcome<'a> {
     NoMatch,
@@ -24,6 +24,7 @@ pub(super) struct ParsedInvocation<'a> {
     pub(super) global_args: Vec<&'a Word>,
     pub(super) subcommand_args: Vec<&'a Word>,
     pub(super) positionals: Vec<&'a Word>,
+    pub(super) positional_uncertainty: Vec<bool>,
     pub(super) splitting_word: Option<(String, usize)>,
     pub(super) flag_splitting_word: Option<(String, usize)>,
 }
@@ -74,7 +75,8 @@ pub(super) fn match_command<'a>(
         return MatchOutcome::NoMatch;
     }
     let subcommand_args: Vec<&Word> = words[idx..].iter().collect();
-    let positionals = extract_positionals(&subcommand_args, &policy.value_flags);
+    let (positionals, positional_uncertainty) =
+        positional_words(&subcommand_args, command_dynamic, &policy.value_flags);
     let splitting_word = splitting_at(global_args.iter().chain(subcommand_args.iter()).copied());
     let flag_stop = option_end(&subcommand_args, &policy.value_flags);
     let flag_splitting_word = splitting_at(
@@ -89,6 +91,7 @@ pub(super) fn match_command<'a>(
         global_args,
         subcommand_args,
         positionals,
+        positional_uncertainty,
         splitting_word,
         flag_splitting_word,
     })

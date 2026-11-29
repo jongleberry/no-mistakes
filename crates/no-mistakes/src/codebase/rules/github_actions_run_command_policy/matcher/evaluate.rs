@@ -1,12 +1,10 @@
 use super::args::{is_option_token, match_invocation, ArgMatch};
 use super::ParsedInvocation;
-use crate::codebase::rules::github_actions_run_command_policy::judge::{
-    Hit, HitKind,
-};
+use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::codebase::rules::github_actions_run_command_policy::judge::{Hit, HitKind};
 use crate::codebase::rules::github_actions_run_command_policy::options::{
     ArgScope, CompiledPolicy,
 };
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
 
 pub(in super::super) fn evaluate_policy(
     inv: &ParsedInvocation<'_>,
@@ -163,8 +161,14 @@ fn collect_forbidden_hits(
                 .collect(),
             ArgScope::Positional => inv.positionals.clone(),
         };
-        for word in targets {
+        for (index, word) in targets.into_iter().enumerate() {
             if forbidden.regex.is_match(&word.text) {
+                if matches!(forbidden.scope, ArgScope::Positional)
+                    && inv.positional_uncertainty[index]
+                {
+                    hits.push(dynamic_abstention(word.line, &word.text, &policy.label));
+                    continue;
+                }
                 hits.push(Hit {
                     line: word.line,
                     kind: HitKind::ForbiddenArg {

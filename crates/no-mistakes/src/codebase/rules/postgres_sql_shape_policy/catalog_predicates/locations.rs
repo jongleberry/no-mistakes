@@ -41,7 +41,7 @@ impl<'a> CatalogSite<'a> {
                 finding_line: sql_line,
                 advisory_line: sql_line,
                 advisory_path: None,
-                owner_line: None,
+                owner_line: (statements.origin_line > 0).then_some(statements.origin_line as u32),
             };
         };
         let position = locations.position(site.clone());

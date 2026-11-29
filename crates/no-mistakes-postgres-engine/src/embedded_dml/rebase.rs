@@ -101,6 +101,13 @@ pub fn rebase_embedded_lines(
         {
             *line = physical_line(SqlFactSite::NotIn(i, j), *line, *column);
         }
+        for (j, predicate) in select.catalog_predicates.iter_mut().enumerate() {
+            predicate.line = physical_line(
+                SqlFactSite::CatalogPredicate(i, j),
+                predicate.line,
+                predicate.column,
+            );
+        }
         for (j, count) in select.count_existence_checks.iter_mut().enumerate() {
             count.line = physical_line(SqlFactSite::Count(i, j), count.line, count.column);
         }

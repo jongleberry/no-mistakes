@@ -765,6 +765,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "inner() { printf '%s\\n' \"${through_wrapper[@]}\"; }",
           "target": "through_wrapper"
+        },
+        {
+          "file": "wrapper-reachability.sh",
+          "line": 6,
+          "message": "Array `called_items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${called_items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "called_callee() { printf '%s\\n' \"${called_items[@]}\"; }",
+          "target": "called_items"
         }
       ],
       "warnings": []
@@ -870,6 +878,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "conditional-unset-shadow.sh",
+          "line": 10,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
         {
           "file": "dynamic-operator.sh",
           "line": 7,

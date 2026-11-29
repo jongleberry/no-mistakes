@@ -54,7 +54,7 @@ impl<'a> Flow<'a> {
             iter.next_if(|word| word.raw == "--");
         }
         if iter.next().is_none_or(|word| word.raw != "unset")
-            || (!explicit_builtin && self.live_functions.contains_key("unset"))
+            || (!explicit_builtin && self.active_functions.contains_key("unset"))
         {
             return;
         }

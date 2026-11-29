@@ -120,14 +120,14 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
         });
         flow.unanalyzable.extend(ref_unanalyzable);
         if let Some((next_index, _truncate_hits, truncate_unanalyzable)) = restart {
-            flow.unanalyzable.truncate(truncate_unanalyzable);
+            flow.truncate_unanalyzable(truncate_unanalyzable);
             index = next_index;
         } else {
             index += 1;
         }
     }
     if !flow.call_time_hits.is_empty() {
-        let called: crate::fx::FxHashSet<_> = flow.call_time_hits.into_iter().collect();
+        let called = flow.call_time_hits;
         hits.extend(
             commands
                 .iter()

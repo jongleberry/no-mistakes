@@ -23,7 +23,8 @@ pub(super) use fn_summary::FnSummaries;
 
 pub(super) struct Flow<'a> {
     pub state: State,
-    pub call_time_hits: Vec<(&'a str, usize)>,
+    pub call_time_hits: FxHashSet<(&'a str, usize)>,
+    deferred_advisory_offsets: FxHashMap<usize, usize>,
     pub unanalyzable: Vec<(usize, String)>,
     frames: Vec<Frame<'a>>,
     incoming: Boundary<'a>,

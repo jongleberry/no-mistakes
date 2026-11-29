@@ -5,7 +5,7 @@ use crate::fx::FxHashSet;
 pub(in super::super::super) struct DeferredExpansions<'a> {
     pub hits: Vec<(&'a str, usize)>,
     pub unanalyzable: Vec<(usize, String)>,
-    callees: FxHashSet<(&'a str, usize)>,
+    callees: FxHashSet<(&'a str, usize, Option<bool>)>,
 }
 
 pub(in super::super::super) fn dead_arm(frames: &[Frame<'_>]) -> bool {
@@ -33,29 +33,52 @@ impl<'a> Flow<'a> {
         if dead_arm(&self.frames) {
             return;
         }
-        if self.state.active {
-            self.emit_deferred_expansions(index);
-        } else if self.state.nounset_effect.is_none() {
-            if let Some(group) = enclosing_function(&mut self.frames) {
-                group.deferred_expansions.callees.insert((name, index));
-            }
+        if let Some(group) = enclosing_function(&mut self.frames) {
+            group
+                .deferred_expansions
+                .callees
+                .insert((name, index, self.state.nounset_effect));
+        } else {
+            self.emit_deferred_expansions(index, self.state.active);
         }
     }
 
-    fn emit_deferred_expansions(&mut self, index: usize) {
-        let mut pending = vec![index];
+    pub(in super::super::super) fn truncate_unanalyzable(&mut self, len: usize) {
+        self.unanalyzable.truncate(len);
+        self.deferred_advisory_offsets
+            .retain(|_, offset| *offset < len);
+    }
+
+    fn emit_deferred_expansions(&mut self, index: usize, active: bool) {
+        let mut pending = vec![(index, active)];
         let mut seen = FxHashSet::default();
-        while let Some(index) = pending.pop() {
-            if !seen.insert(index) {
+        while let Some((index, active)) = pending.pop() {
+            if !seen.insert((index, active)) {
                 continue;
             }
             if let Some(expansions) = self.deferred_expansions.get(&index) {
-                self.call_time_hits.extend(&expansions.hits);
-                self.unanalyzable
-                    .extend(expansions.unanalyzable.iter().cloned());
-                pending.extend(expansions.callees.iter().filter_map(|(name, index)| {
-                    (self.active_functions.get(name) == Some(index)).then_some(*index)
-                }));
+                if active {
+                    self.call_time_hits.extend(&expansions.hits);
+                    if !expansions.unanalyzable.is_empty() {
+                        self.deferred_advisory_offsets
+                            .entry(index)
+                            .or_insert_with(|| {
+                                let offset = self.unanalyzable.len();
+                                self.unanalyzable
+                                    .extend(expansions.unanalyzable.iter().cloned());
+                                offset
+                            });
+                    }
+                }
+                pending.extend(
+                    expansions
+                        .callees
+                        .iter()
+                        .filter_map(|(name, index, effect)| {
+                            (self.active_functions.get(name) == Some(index))
+                                .then_some((*index, effect.unwrap_or(active)))
+                        }),
+                );
             }
         }
     }

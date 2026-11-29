@@ -12,14 +12,19 @@ pub(crate) fn is_call_derived_construct(semantic: &Semantic<'_>, callee: &Expres
         let Expression::Identifier(id) = expr.get_inner_expression() else {
             return matches!(expr.get_inner_expression(), Expression::CallExpression(_));
         };
-        let Some(symbol) = id
+        let Some(reference) = id
             .reference_id
             .get()
-            .and_then(|r| semantic.scoping().get_reference(r).symbol_id())
+            .map(|r| semantic.scoping().get_reference(r))
         else {
             return false;
         };
-        if !seen.insert(symbol) || semantic.scoping().symbol_is_mutated(symbol) {
+        let Some(symbol) = reference.symbol_id() else {
+            return false;
+        };
+        if !seen.insert(symbol)
+            || overwritten_with_builtin_error(semantic, reference.node_id(), symbol)
+        {
             return false;
         }
         let AstKind::VariableDeclarator(decl) = semantic
@@ -33,6 +38,86 @@ pub(crate) fn is_call_derived_construct(semantic: &Semantic<'_>, callee: &Expres
         };
         expr = init;
     }
+}
+
+fn overwritten_with_builtin_error(
+    semantic: &Semantic<'_>,
+    use_id: NodeId,
+    symbol: oxc_syntax::symbol::SymbolId,
+) -> bool {
+    let scoping = semantic.scoping();
+    if !scoping.symbol_is_mutated(symbol) {
+        return false;
+    }
+    let nodes = semantic.nodes();
+    let mut writes = scoping
+        .get_resolved_references(symbol)
+        .filter(|reference| reference.is_write());
+    let Some(write) = writes.next().filter(|_| writes.next().is_none()) else {
+        return false;
+    };
+    let assignment_id = nodes.parent_id(write.node_id());
+    let AstKind::AssignmentExpression(assignment) = nodes.kind(assignment_id) else {
+        return false;
+    };
+    let statement = nodes.parent_id(assignment_id);
+    let block = nodes.parent_id(statement);
+    if assignment.operator != AssignmentOperator::Assign
+        || !matches!(
+            assignment.left,
+            AssignmentTarget::AssignmentTargetIdentifier(_)
+        )
+        || !matches!(nodes.kind(statement), AstKind::ExpressionStatement(_))
+        || !matches!(
+            nodes.kind(block),
+            AstKind::BlockStatement(_) | AstKind::FunctionBody(_) | AstKind::Program(_)
+        )
+        || enclosing_block(semantic, use_id) != Some(block)
+        || enclosing_block(semantic, scoping.symbol_declaration(symbol)) != Some(block)
+        || assignment.span.end > nodes.kind(use_id).span().start
+    {
+        return false;
+    }
+    let Expression::Identifier(replacement) = assignment.right.get_inner_expression() else {
+        return false;
+    };
+    matches!(
+        replacement.name.as_str(),
+        "Error"
+            | "TypeError"
+            | "RangeError"
+            | "ReferenceError"
+            | "SyntaxError"
+            | "URIError"
+            | "EvalError"
+            | "AggregateError"
+    ) && replacement
+        .reference_id
+        .get()
+        .is_some_and(|id| scoping.get_reference(id).symbol_id().is_none())
+}
+
+fn enclosing_block(semantic: &Semantic<'_>, node: NodeId) -> Option<NodeId> {
+    semantic
+        .nodes()
+        .ancestors(node)
+        .find(|node| {
+            matches!(
+                node.kind(),
+                AstKind::BlockStatement(_)
+                    | AstKind::FunctionBody(_)
+                    | AstKind::Program(_)
+                    | AstKind::Function(_)
+                    | AstKind::ArrowFunctionExpression(_)
+            )
+        })
+        .filter(|node| {
+            matches!(
+                node.kind(),
+                AstKind::BlockStatement(_) | AstKind::FunctionBody(_) | AstKind::Program(_)
+            )
+        })
+        .map(|node| node.id())
 }
 
 pub(super) fn in_finalizer(semantic: &Semantic<'_>, node: NodeId) -> bool {

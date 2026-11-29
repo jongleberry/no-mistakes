@@ -121,3 +121,18 @@ export function triggerAssignedBoundEscape(): never {
   attachDelay(Object.assign(error, { delayMs: 5000 }));
   throw error;
 }
+
+export function throwBeforeConstructorReplacement(): never {
+  let Constructor = getErr();
+  const error = new Constructor();
+  Constructor = TypeError;
+  throw error;
+}
+
+export function throwAfterConditionalConstructorReplacement(flag: boolean): never {
+  let Constructor = getErr();
+  if (flag) {
+    Constructor = TypeError;
+  }
+  throw new Constructor();
+}

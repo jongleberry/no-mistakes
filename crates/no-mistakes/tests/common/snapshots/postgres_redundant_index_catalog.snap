@@ -38,5 +38,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "scalar_modifier": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.orders_amount_idx: vacuous-partial-predicate — amount is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.orders_amount_idx"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

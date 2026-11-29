@@ -15,7 +15,11 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
         .collect();
     let mut diagnostics = Vec::new();
     for index in table.indexes.iter().filter(|index| usable(index)) {
-        let Some(predicate) = index.predicate.as_deref().and_then(parse_postgres_expression) else {
+        let Some(predicate) = index
+            .predicate
+            .as_deref()
+            .and_then(parse_postgres_expression)
+        else {
             continue;
         };
         let mut conjuncts = Vec::new();
@@ -49,9 +53,38 @@ fn known_non_row_type(name: &str) -> bool {
     name.ends_with("[]")
         || matches!(
             name,
-            "bigint" | "boolean" | "bytea" | "date" | "double precision" | "integer"
-                | "interval" | "json" | "jsonb" | "numeric" | "real" | "smallint" | "text"
-                | "time with time zone" | "time without time zone" | "timestamp with time zone"
-                | "timestamp without time zone" | "uuid"
+            "bigint"
+                | "boolean"
+                | "bytea"
+                | "date"
+                | "double precision"
+                | "integer"
+                | "interval"
+                | "json"
+                | "jsonb"
+                | "numeric"
+                | "real"
+                | "smallint"
+                | "text"
+                | "time with time zone"
+                | "time without time zone"
+                | "timestamp with time zone"
+                | "timestamp without time zone"
+                | "uuid"
         )
+        || parameterized_scalar_type(name)
+}
+
+fn parameterized_scalar_type(name: &str) -> bool {
+    use sqlparser::{ast::DataType, dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
+    let Ok(mut parser) = Parser::new(&PostgreSqlDialect {}).try_with_sql(name) else {
+        return false;
+    };
+    matches!(
+        parser.parse_data_type(),
+        Ok(DataType::Numeric(_)
+            | DataType::Time(_, _)
+            | DataType::Timestamp(_, _)
+            | DataType::Interval { .. })
+    ) && parser.peek_token().token == Token::EOF
 }

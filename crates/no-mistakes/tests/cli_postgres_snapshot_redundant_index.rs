@@ -79,6 +79,17 @@ fn postgres_redundant_index_catalog_check_json_snapshot() {
     let config = rules_path("postgres-redundant-index", "configs", "catalog.yml");
     assert_saved_fixture(
         "postgres_redundant_index_catalog",
-        &[("complete", root, config)],
+        &[
+            ("complete", root, config.clone()),
+            (
+                "scalar_modifier",
+                rules_path(
+                    "postgres-redundant-index",
+                    "fixture",
+                    "catalog-scalar-modifier",
+                ),
+                config,
+            ),
+        ],
     );
 }

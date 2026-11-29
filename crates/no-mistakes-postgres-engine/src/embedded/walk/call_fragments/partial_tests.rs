@@ -99,6 +99,19 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
         ["DELETE FROM entries", "DELETE FROM narrow_tagsentries"]
     );
 
+    assert!(fragments
+        .iter()
+        .any(|fragment| fragment.sql.len() > 4096 && fragment.sql.ends_with("narrow_tagsentries")));
+    let long_contexts: Vec<_> = fragments
+        .iter()
+        .filter(|fragment| fragment.sql.trim() == "RETURNING * /* over-budget alternatives */")
+        .filter_map(|fragment| fragment.context_sql.as_deref())
+        .collect();
+    assert!(!long_contexts.is_empty());
+    assert!(long_contexts
+        .iter()
+        .all(|context| context.len() <= 4096 && context.ends_with(" entries")));
+
     assert!(fragments.iter().any(|fragment| fragment.sql == "SELECT $1"));
     assert!(!fragments
         .iter()

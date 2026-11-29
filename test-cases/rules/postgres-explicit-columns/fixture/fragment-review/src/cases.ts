@@ -210,3 +210,30 @@ export function oversizedBuilderInitializer(extra: SQLStatement) {
   q.append(extra);
   return query(q);
 }
+
+export function oversizedConditionalPrefix(
+  enabled: boolean,
+  narrow: ((typeof TARGETS_NARROW))[number],
+  wide: Target,
+  extra: SQLStatement,
+) {
+  const q = sql`DELETE FROM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `;
+  if (enabled) q.append(narrow);
+  q.append(wide);
+  q.append(" RETURNING * /* over-budget alternatives */");
+  q.append(extra);
+  return query(q);
+}
+
+export function functionArgumentInJoin(extra: SQLStatement) {
+  const q = sql`SELECT 1 FROM entries AS generate_series
+WHERE EXISTS (
+  SELECT 1 FROM (
+    narrow_tags r CROSS JOIN generate_series(
+      (SELECT (ROW(generate_series.*) IS NOT NULL)::int), 2
+    )
+  )
+) AND`;
+  q.append(extra);
+  return query(q);
+}

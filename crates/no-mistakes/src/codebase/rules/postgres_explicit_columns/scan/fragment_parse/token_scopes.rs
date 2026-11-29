@@ -41,6 +41,7 @@ fn collect_ancestors(
     outer: &FragmentContext,
     inner: &mut FragmentContext,
 ) {
+    let child = tokens[cursor].span.start;
     let mut hidden_output = None;
     while let Some(open) = enclosing_open_paren(tokens, cursor) {
         let close = matching_close_paren(tokens, open);
@@ -50,7 +51,7 @@ fn collect_ancestors(
         let slice = &tokens[open + 1..close];
         let join = is_join_parenthesis(tokens, open, slice) && !super::starts_with_query(slice);
         let mut parent = local_context(slice, join);
-        if let Some(prefix) = function_scope_prefix(slice, &parent, tokens[cursor].span.start) {
+        if let Some(prefix) = function_scope_prefix(slice, &parent, child) {
             parent = local_context(prefix, join);
         }
         inner.outer_scopes.push(join_output::visible(
@@ -64,7 +65,7 @@ fn collect_ancestors(
         };
         cursor = open;
     }
-    let root = function_scope_prefix(tokens, outer, tokens[cursor].span.start);
+    let root = function_scope_prefix(tokens, outer, child);
     let scope = match root {
         Some(prefix) => local_context(prefix, false).into(),
         None => OuterScope {

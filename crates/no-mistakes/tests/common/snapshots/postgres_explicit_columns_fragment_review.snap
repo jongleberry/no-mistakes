@@ -134,6 +134,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/cases.ts",
+          "line": 223,
+          "message": "src/cases.ts:223: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* over-budget alternatives */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 233,
+          "message": "src/cases.ts:233: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "(SELECT (ROW(generate_series.*) IS NOT NULL)::int), 2",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
           "line": 36,
           "message": "src/cases.ts:36: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
           "rule": "postgres-explicit-columns",

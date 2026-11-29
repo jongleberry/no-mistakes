@@ -13,6 +13,7 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         ("containing-join-output", Some("entries")),
         ("opening-join-parenthesis", Some("entries")),
         ("function-own-argument", Some("entries")),
+        ("function-argument-in-join", Some("entries")),
         ("function-preceding-argument", Some("entries")),
     ] {
         let sql = std::fs::read_to_string(root.join(format!("{name}.sql"))).unwrap();

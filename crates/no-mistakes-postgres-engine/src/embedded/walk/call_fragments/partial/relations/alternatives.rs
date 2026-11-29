@@ -1,4 +1,5 @@
-use super::{relation_prefix, CallSqlFragment};
+use super::super::super::MAX_PREFIX_BYTES;
+use super::CallSqlFragment;
 use crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
 
 pub(super) fn extend(
@@ -10,20 +11,27 @@ pub(super) fn extend(
 ) {
     let alternatives = std::mem::take(&mut trace.alt_prefixes);
     let mut next = Vec::new();
+    let first_fragment = trace.fragments.len();
     for prefix in std::iter::once(context).chain(alternatives.iter().map(String::as_str)) {
         for relation in relations {
-            if let Some(candidate) = relation_prefix(prefix, relation) {
-                if next.len() >= MAX_EMBEDDED_SQL_VARIANTS || next.contains(&candidate) {
-                    continue;
-                }
+            let candidate = format!("{prefix}{relation}");
+            if candidate.len() <= MAX_PREFIX_BYTES
+                && next.len() < MAX_EMBEDDED_SQL_VARIANTS
+                && !next.contains(&candidate)
+            {
+                next.push(candidate.clone());
+            }
+            let emitted = &trace.fragments[first_fragment..];
+            if emitted.len() < MAX_EMBEDDED_SQL_VARIANTS
+                && !emitted.iter().any(|fragment| fragment.sql == candidate)
+            {
                 trace.fragments.push(CallSqlFragment {
-                    sql: candidate.clone(),
+                    sql: candidate,
                     line,
                     span: (append_start, append_start),
                     context_sql: None,
                     append_site: Some(append_start),
                 });
-                next.push(candidate);
             }
         }
     }

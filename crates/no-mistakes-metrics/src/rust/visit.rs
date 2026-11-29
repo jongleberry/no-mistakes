@@ -1,6 +1,8 @@
 //! `syn::visit::Visit` implementation for Rust complexity counting.
 
 use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
+use syn::parse::Parser;
+use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
@@ -10,6 +12,25 @@ use syn::{
 };
 
 impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
+    fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
+        let parse_arguments = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
+        match parse_arguments.parse2(invocation.tokens.clone()) {
+            Ok(arguments) => {
+                for argument in &arguments {
+                    self.visit_expr(argument);
+                }
+            }
+            Err(_) => {
+                self.opaque_macro.get_or_insert_with(|| {
+                    syn::Error::new(
+                        invocation.path.span(),
+                        "could not analyze Rust macro arguments",
+                    )
+                });
+            }
+        }
+    }
+
     fn visit_const_param(&mut self, param: &'ast ConstParam) {
         self.with_isolated_frame(|this| visit::visit_const_param(this, param));
     }

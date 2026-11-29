@@ -1,0 +1,49 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/annotated.rs",
+          "line": 10,
+          "message": "function `reported` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn reported(a: bool, b: bool) {",
+          "target": "reported"
+        },
+        {
+          "file": "src/opaque.rs",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse Rust source: could not analyze Rust macro arguments; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "fn opaque(candidate: Option<bool>) {",
+          "target": "unanalyzable"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 3
+          },
+          "domain": "filesystem",
+          "file": "src/annotated.rs",
+          "line": 4,
+          "reason": "function `suppressed` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceFile": "src/annotated.rs",
+          "sourceLine": "fn suppressed(a: bool, b: bool) {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

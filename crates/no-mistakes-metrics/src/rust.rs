@@ -19,6 +19,7 @@ pub(super) struct RustComplexityCollector<'s> {
     pub(super) anon_namer: AnonymousNamer,
     pub(super) stack: Vec<Frame>,
     pub(super) finished: Vec<FunctionComplexity>,
+    pub(super) opaque_macro: Option<syn::Error>,
 }
 
 impl RustComplexityCollector<'_> {
@@ -60,6 +61,9 @@ impl RustComplexityCollector<'_> {
         self.scope_stack.push(local);
         self.with_isolated_frame(|this| syn_visit::visit_signature(this, sig));
         self.enter_span(name, span);
+        if let Some(frame) = self.stack.last_mut() {
+            frame.start_line = sig.fn_token.span.start().line as u32;
+        }
         syn_visit::visit_block(self, block);
         self.exit();
         self.scope_stack.pop();
@@ -105,22 +109,29 @@ pub(super) fn impl_type_name(ty: &Type) -> String {
 /// Parses Rust source with `syn` and collects per-function cyclomatic complexity.
 pub fn collect_rust_complexity(source: &str, file: &str) -> syn::Result<Vec<FunctionComplexity>> {
     let ast = syn::parse_file(source)?;
-    Ok(collect_rust_complexity_from_file(&ast, file))
+    collect_rust_complexity_from_file(&ast, file)
 }
 
 /// Collects per-function cyclomatic complexity from an already-parsed `syn::File`.
-pub fn collect_rust_complexity_from_file(ast: &File, file: &str) -> Vec<FunctionComplexity> {
+pub fn collect_rust_complexity_from_file(
+    ast: &File,
+    file: &str,
+) -> syn::Result<Vec<FunctionComplexity>> {
     let mut collector = RustComplexityCollector {
         file,
         scope_stack: Vec::new(),
         anon_namer: AnonymousNamer::default(),
         stack: Vec::new(),
         finished: Vec::new(),
+        opaque_macro: None,
     };
     collector.visit_file(ast);
+    if let Some(error) = collector.opaque_macro {
+        return Err(error);
+    }
     collector.finished.sort_by(|a, b| {
         (a.start_line, a.end_line, &a.name).cmp(&(b.start_line, b.end_line, &b.name))
     });
     disambiguate_duplicate_names(&mut collector.finished);
-    collector.finished
+    Ok(collector.finished)
 }

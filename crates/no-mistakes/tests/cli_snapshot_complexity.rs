@@ -97,3 +97,28 @@ fn complexity_check_with_files_matches_mixed_fixture() {
     assert!(findings[0].message.contains("cyclomatic complexity 5"));
     assert!(findings[1].message.contains("cyclomatic complexity 4"));
 }
+
+#[test]
+fn complexity_rust_macro_review_matches_snapshot() {
+    let root = rules_path("complexity", "fixture", "rust-review");
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "complexity_rust_macro_review",
+        &[("report", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-suppressed"],
+    );
+    let report = &result["report"]["report"];
+    assert!(report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| { finding["file"] == "src/annotated.rs" && finding["line"] == 10 }));
+    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
+        finding["file"] == "src/opaque.rs" && finding["target"] == "unanalyzable"
+    }));
+    assert!(report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| { finding["file"] == "src/annotated.rs" && finding["line"] == 4 }));
+}

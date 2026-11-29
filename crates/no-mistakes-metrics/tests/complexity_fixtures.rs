@@ -477,3 +477,28 @@ fn anonymous_symbol_names_survive_inserted_lines_above() {
     };
     assert_eq!(rs_names(&rs_before), rs_names(&rs_shifted));
 }
+
+#[test]
+fn rust_macro_arguments_and_declarations_use_source_spans() {
+    let functions = collect_rust_complexity(
+        &read_fixture("rust_macro_and_spans.rs"),
+        "rust_macro_and_spans.rs",
+    )
+    .unwrap();
+    let actual = functions
+        .iter()
+        .map(|function| (function.start_line, function.end_line, function.complexity))
+        .collect::<Vec<_>>();
+    assert_eq!(actual, [(3, 5, 2), (11, 13, 2), (18, 20, 1)]);
+}
+
+#[test]
+fn rust_opaque_macro_returns_an_analysis_error() {
+    let error = collect_rust_complexity(
+        &read_fixture("rust_opaque_macro.rs"),
+        "rust_opaque_macro.rs",
+    )
+    .unwrap_err();
+    assert_eq!(error.span().start().line, 2);
+    assert_eq!(error.to_string(), "could not analyze Rust macro arguments");
+}

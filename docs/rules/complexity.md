@@ -57,6 +57,10 @@ Files that fail to read or parse emit an `unanalyzable` diagnostic routed
 through `options.unanalyzable` (`report`, `advise`, or `ignore`) without
 aborting analysis of valid files.
 
+Rust macro arguments that parse as comma-separated expressions contribute
+their decision points. Opaque macro syntax follows the rule's unanalyzable
+policy. Macro expansions are outside the analysis.
+
 ## Options
 
 The configuration loader rejects unknown option names before scanning any files.

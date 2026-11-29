@@ -142,7 +142,10 @@ const cases = [
     name: "const alias of a relative expect keeps the cap check",
     rule: "playwright-assertion-timeout-cap",
     file: "e2e/assertion-relative-const-alias.spec.ts",
-    expected: [[5, "timeout"]],
+    expected: [
+      [5, "timeout"],
+      [10, "timeout"],
+    ],
   },
   {
     name: "assertion member and package roots",

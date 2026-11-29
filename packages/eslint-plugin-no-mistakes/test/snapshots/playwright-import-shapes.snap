@@ -376,6 +376,17 @@
           "messageId": "timeout",
           "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 46,
+          "endLine": 10,
+          "file": "e2e/assertion-relative-const-alias.spec.ts",
+          "line": 10,
+          "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+          "severity": 2
         }
       ],
       "name": "const alias of a relative expect keeps the cap check",
@@ -1869,6 +1880,13 @@
           "column": 1,
           "file": "e2e/assertion-relative-const-alias.spec.ts",
           "line": 5,
+          "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead."
+        },
+        {
+          "code": "no-mistakes(playwright-assertion-timeout-cap)",
+          "column": 3,
+          "file": "e2e/assertion-relative-const-alias.spec.ts",
+          "line": 10,
           "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead."
         }
       ],

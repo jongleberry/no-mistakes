@@ -106,7 +106,7 @@ function expectRoot(node, context, expectNames, seen = new Set()) {
   if (fact === false) return false;
   if (!resolved || constIdentifierAlias(node, context)) {
     const followed = followAlias(node, context, expectNames, seen);
-    if (followed !== null) return followed;
+    if (followed !== null && (!resolved || followed !== false)) return followed;
   }
   const variable = variableFor(node, context);
   const named = expectNames.has(node.name) || node.name === "expect";

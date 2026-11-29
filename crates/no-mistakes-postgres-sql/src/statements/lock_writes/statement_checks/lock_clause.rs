@@ -38,15 +38,22 @@ fn has_unskipped_relation(query: &Query, skipped: &[Option<String>]) -> bool {
     select.from.iter().any(|from| {
         std::iter::once(&from.relation)
             .chain(from.joins.iter().map(|join| &join.relation))
-            .any(|table| {
-                let TableFactor::Table { name, alias, .. } = table else {
-                    return false;
-                };
-                let name = alias.as_ref().map_or_else(
-                    || object_name_identity(name),
-                    |alias| relation_part_key(&ident_key(&alias.name)),
-                );
-                !skipped.contains(&Some(name))
+            .any(|table| match table {
+                TableFactor::Table { name, alias, .. } => {
+                    let name = alias.as_ref().map_or_else(
+                        || object_name_identity(name),
+                        |alias| relation_part_key(&ident_key(&alias.name)),
+                    );
+                    !skipped.contains(&Some(name))
+                }
+                TableFactor::Derived {
+                    subquery, alias, ..
+                } => {
+                    alias.as_ref().is_none_or(|alias| {
+                        !skipped.contains(&Some(relation_part_key(&ident_key(&alias.name))))
+                    }) && has_unskipped_relation(subquery, &[])
+                }
+                _ => false,
             })
     })
 }

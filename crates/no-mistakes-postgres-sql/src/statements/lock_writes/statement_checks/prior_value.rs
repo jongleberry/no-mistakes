@@ -3,7 +3,7 @@ use super::{
 };
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    BinaryOperator, Expr, SelectItem, SetExpr, Update, UpdateTableFromKind, Visit, Visitor,
+    BinaryOperator, Expr, Query, SelectItem, SetExpr, Update, UpdateTableFromKind, Visit, Visitor,
 };
 use std::{collections::BTreeMap, ops::ControlFlow};
 
@@ -98,6 +98,7 @@ pub(super) fn classify(
             alias: &alias,
             columns: &prior,
             allow_unqualified: true,
+            query_depth: 0,
         })
         .is_continue()
         && update.returning.as_ref().is_some_and(|returning| {
@@ -106,6 +107,7 @@ pub(super) fn classify(
                     alias: &alias,
                     columns: &prior,
                     allow_unqualified: false,
+                    query_depth: 0,
                 })
                 .is_break()
         }))
@@ -131,12 +133,26 @@ struct Referenced<'a> {
     alias: &'a str,
     columns: &'a [String],
     allow_unqualified: bool,
+    query_depth: usize,
 }
 
 impl Visitor for Referenced<'_> {
     type Break = ();
 
+    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.query_depth += 1;
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.query_depth -= 1;
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if !self.allow_unqualified && self.query_depth != 0 {
+            return ControlFlow::Continue(());
+        }
         let column = match unwrap_expr(expr) {
             Expr::Identifier(column) if self.allow_unqualified => {
                 let name = ident_key(column);

@@ -1,8 +1,11 @@
-use crate::idents::{ident_key, object_name_ident, unwrap_expr};
-use sqlparser::ast::{
-    BinaryOperator, Expr, FunctionArguments, Query, SetExpr, UnaryOperator, Visit, Visitor,
+use crate::idents::{
+    ident_key, object_name_ident, object_name_identity, relation_part_key, unwrap_expr,
 };
-use std::ops::ControlFlow;
+use sqlparser::ast::{
+    BinaryOperator, Expr, FunctionArguments, ObjectName, Query, SetExpr, UnaryOperator, Visit,
+    Visitor,
+};
+use std::{collections::BTreeMap, ops::ControlFlow};
 
 pub(super) fn membership_query(expr: &Expr) -> Option<&Query> {
     match unwrap_expr(expr) {
@@ -49,24 +52,67 @@ pub(super) fn unrestricted_projection(
         })
 }
 
-pub(super) fn check_guard(expr: &Expr, out: &mut Vec<super::StatementLockCheck>) {
-    if contains_lock(expr) {
+pub(super) fn check_guard(
+    expr: &Expr,
+    ctes: &BTreeMap<String, super::LockingCte<'_>>,
+    out: &mut Vec<super::StatementLockCheck>,
+) {
+    if expr
+        .visit(&mut Guard {
+            ctes,
+            scopes: Vec::new(),
+        })
+        .is_break()
+    {
         out.push(super::StatementLockCheck::Guard);
     }
 }
 
 pub(super) fn contains_lock(node: &impl Visit) -> bool {
-    struct Lock;
-    impl Visitor for Lock {
-        type Break = ();
+    node.visit(&mut Guard {
+        ctes: &BTreeMap::new(),
+        scopes: Vec::new(),
+    })
+    .is_break()
+}
 
-        fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-            if super::lock_clause::blocks_guard(query) {
-                ControlFlow::Break(())
-            } else {
-                ControlFlow::Continue(())
+struct Guard<'a> {
+    ctes: &'a BTreeMap<String, super::LockingCte<'a>>,
+    scopes: Vec<Vec<String>>,
+}
+
+impl Visitor for Guard<'_> {
+    type Break = ();
+
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        if super::lock_clause::blocks_guard(query) {
+            return ControlFlow::Break(());
+        }
+        self.scopes.push(
+            query
+                .with
+                .iter()
+                .flat_map(|with| &with.cte_tables)
+                .map(|cte| relation_part_key(&ident_key(&cte.alias.name)))
+                .collect(),
+        );
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.scopes.pop();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_relation(&mut self, relation: &ObjectName) -> ControlFlow<()> {
+        if !self.ctes.is_empty() {
+            let name = object_name_identity(relation);
+            if self.ctes.contains_key(&name)
+                && !self.scopes.iter().any(|scope| scope.contains(&name))
+            {
+                return ControlFlow::Break(());
             }
         }
+        ControlFlow::Continue(())
     }
-    node.visit(&mut Lock).is_break()
 }

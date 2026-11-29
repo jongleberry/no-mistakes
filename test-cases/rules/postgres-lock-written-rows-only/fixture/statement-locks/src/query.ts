@@ -72,3 +72,7 @@ await query("WITH prior AS (SELECT id, score FROM ONLY scores FOR UPDATE) UPDATE
 await query("WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p(score, id) WHERE s.id = p.id RETURNING p.score");
 await query("WITH g AS (SELECT id FROM (SELECT id FROM guards FOR UPDATE) AS locked) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM g)");
 await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR SHARE) DELETE FROM links WHERE id IN (SELECT id FROM picked AS p(id))");
+await query("WITH g AS MATERIALIZED (SELECT id FROM guards FOR UPDATE) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM g JOIN gates t ON t.id = g.id)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs j CROSS JOIN (SELECT id FROM guards) g FOR UPDATE OF j SKIP LOCKED FOR UPDATE)");
+await query("WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING (SELECT p.score FROM defaults p LIMIT 1)");
+await query("WITH g AS (SELECT id FROM guards FOR UPDATE) UPDATE links SET parent_id = NULL WHERE EXISTS (WITH g AS (SELECT id FROM gates) SELECT 1 FROM g)");

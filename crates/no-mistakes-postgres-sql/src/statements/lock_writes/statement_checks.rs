@@ -106,7 +106,7 @@ fn check_write(
                 ..
             } => {
                 let Some(query) = membership::membership_query(right) else {
-                    membership::check_guard(predicate, out);
+                    membership::check_guard(predicate, ctes, out);
                     continue;
                 };
                 (
@@ -115,14 +115,14 @@ fn check_write(
                 )
             }
             _ => {
-                membership::check_guard(predicate, out);
+                membership::check_guard(predicate, ctes, out);
                 continue;
             }
         };
         let cte = cte_projection(query, ctes, positions);
         let locked = cte.map_or(query, |cte| cte.query);
         if !membership::contains_lock(locked) {
-            membership::check_guard(predicate, out);
+            membership::check_guard(predicate, ctes, out);
             continue;
         }
         let same_relation = simple_select_table(locked).is_some_and(|table| {

@@ -55,8 +55,16 @@ pub(super) fn last_pipe_in_parent<'a>(name: &str, options: impl Iterator<Item = 
     let mut options = options.take_while(|word| *word != "--command" && !takes_clustered_c(word));
     let mut lastpipe = false;
     while let Some(option) = options.next() {
-        if matches!(option, "-O" | "+O") && options.next() == Some("lastpipe") {
-            lastpipe = option == "-O";
+        let takes_option = matches!(option, "-O" | "+O")
+            || clustered_value_option(option, "O", Some(CLUSTERED_C_FLAGS))
+            || option.strip_prefix('+').is_some_and(|flags| {
+                flags.ends_with('O')
+                    && flags[..flags.len() - 1]
+                        .chars()
+                        .all(|ch| CLUSTERED_C_FLAGS.contains(ch))
+            });
+        if takes_option && options.next() == Some("lastpipe") {
+            lastpipe = option.starts_with('-');
         }
     }
     lastpipe

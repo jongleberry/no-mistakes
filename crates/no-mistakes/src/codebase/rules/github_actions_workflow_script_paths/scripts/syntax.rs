@@ -49,7 +49,11 @@ pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Option<(usize,
     let mut starts = Vec::new();
     let mut groups = vec![None; commands.len()];
     for (index, command) in commands.iter().enumerate() {
-        for (slot, word) in command.words.iter().enumerate() {
+        let words = command
+            .words
+            .iter()
+            .skip_while(|word| matches!(word.text.as_str(), "time" | "!"));
+        for (slot, word) in words.enumerate() {
             match word.text.as_str() {
                 "{" => {
                     let receives_pipe = slot == 0 && index > 0 && commands[index - 1].pipes_to_next;

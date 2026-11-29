@@ -129,6 +129,16 @@ jobs:
           cd scripts
           popd || true
           bash after-clearing-stack.sh
+      - run: |
+          true | cd scripts
+          bash clustered-lastpipe.sh
+        shell: bash -eO lastpipe {0}
+      - run: |
+          ! { cd scripts; ./negated-stage.sh; } | cat
+          ./scripts/after-negated-stage.sh
+      - run: |
+          time { cd scripts; ./timed-stage.sh; } | cat
+          ./scripts/after-timed-stage.sh
   zsh:
     runs-on: ubuntu-latest
     steps:
@@ -136,4 +146,14 @@ jobs:
           true |
             cd scripts
           bash zsh-last.sh
+        shell: zsh {0}
+      - run: |
+          pushd scripts
+          pushd --
+          bash scripts/after-stack-swap.sh
+        shell: zsh {0}
+      - run: |
+          cd scripts
+          pushd scripts other
+          bash ../scripts/after-directory-replacement.sh
         shell: zsh {0}

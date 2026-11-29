@@ -74,26 +74,25 @@ impl DirectoryHistory {
                 WorkingDir::Dynamic(name.to_string())
             }
             "pushd" => {
-                let next = if command.words.get(at + 1).is_none() {
-                    let Some(next) = self.stack.pop() else {
-                        self.previous = None;
-                        return WorkingDir::Dynamic(name.to_string());
-                    };
-                    next
-                } else {
-                    apply_cd(dir, self.previous.as_ref(), command, at)
+                let args = match &command.words[at + 1..] {
+                    [marker, rest @ ..] if marker.text == "--" => rest,
+                    args => args,
                 };
-                if command
-                    .words
-                    .get(at + 1)
-                    .is_some_and(|word| is_dynamic_word(word, command.dynamic))
-                {
+                let next = match args {
+                    [] => self.stack.pop(),
+                    [word] if !is_dynamic_word(word, command.dynamic) => {
+                        Some(apply_cd(dir, self.previous.as_ref(), command, at))
+                    }
+                    _ => None,
+                };
+                let Some(next) = next else {
                     self.stack.clear();
                     self.previous = None;
-                    return next;
-                } else {
-                    self.stack.push(dir.clone());
-                }
+                    return WorkingDir::Dynamic(
+                        args.first().map_or(name, |arg| &arg.text).to_string(),
+                    );
+                };
+                self.stack.push(dir.clone());
                 next
             }
             _ => apply_cd(dir, self.previous.as_ref(), command, at),

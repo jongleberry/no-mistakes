@@ -195,6 +195,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 158,
+          "message": ".github/workflows/pipeline.yml:158: job `zsh` step 3 runs `../scripts/after-directory-replacement.sh` under dynamic working directory `scripts`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash ../scripts/after-directory-replacement.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 16,
           "message": ".github/workflows/pipeline.yml:16: job `bash` step 3 runs `scripts/rotation.sh` under dynamic working directory `pushd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
@@ -337,11 +345,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 134,
+          "message": ".github/workflows/pipeline.yml:134: job `bash` step 33 runs repository script `scripts/clustered-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/clustered-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash clustered-lastpipe.sh",
+          "target": "scripts/clustered-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 137,
+          "message": ".github/workflows/pipeline.yml:137: job `bash` step 34 runs repository script `scripts/negated-stage.sh`, which is not covered by on.push.paths. Add `scripts/negated-stage.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "! { cd scripts; ./negated-stage.sh; } | cat",
+          "target": "scripts/negated-stage.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 138,
-          "message": ".github/workflows/pipeline.yml:138: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "message": ".github/workflows/pipeline.yml:138: job `bash` step 34 runs repository script `scripts/after-negated-stage.sh`, which is not covered by on.push.paths. Add `scripts/after-negated-stage.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-negated-stage.sh",
+          "target": "scripts/after-negated-stage.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 140,
+          "message": ".github/workflows/pipeline.yml:140: job `bash` step 35 runs repository script `scripts/timed-stage.sh`, which is not covered by on.push.paths. Add `scripts/timed-stage.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "time { cd scripts; ./timed-stage.sh; } | cat",
+          "target": "scripts/timed-stage.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 141,
+          "message": ".github/workflows/pipeline.yml:141: job `bash` step 35 runs repository script `scripts/after-timed-stage.sh`, which is not covered by on.push.paths. Add `scripts/after-timed-stage.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-timed-stage.sh",
+          "target": "scripts/after-timed-stage.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 148,
+          "message": ".github/workflows/pipeline.yml:148: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash zsh-last.sh",
           "target": "scripts/zsh-last.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 153,
+          "message": ".github/workflows/pipeline.yml:153: job `zsh` step 2 runs repository script `scripts/after-stack-swap.sh`, which is not covered by on.push.paths. Add `scripts/after-stack-swap.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-stack-swap.sh",
+          "target": "scripts/after-stack-swap.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",

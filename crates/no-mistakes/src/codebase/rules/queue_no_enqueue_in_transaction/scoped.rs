@@ -14,6 +14,9 @@ use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget}
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::fx::{FxHashMap, FxHashSet};
 
+#[path = "scoped_helpers.rs"]
+mod helpers;
+
 pub(super) struct Lifetime<'a> {
     owner: Option<CallableId>,
     start: u32,
@@ -84,6 +87,7 @@ pub(super) fn check(
         return;
     }
     let mut candidates = FxHashMap::default();
+    let mut helper_publishes = FxHashMap::default();
     let mut walk = CallbackWalk {
         visited: FxHashSet::default(),
         worklist: Vec::new(),
@@ -168,7 +172,14 @@ pub(super) fn check(
                 if !owned_method {
                     candidates.entry(key).or_insert((site, None));
                 }
-            } else if scoped_candidates::ambiguous_publisher(env, site) {
+            } else if (same_execution
+                && helpers::local_target(env, site).is_some_and(|target| {
+                    *helper_publishes.entry(target).or_insert_with(|| {
+                        helpers::reaches_publisher(env, target, sites_by_caller, calls_by_key)
+                    })
+                }))
+                || scoped_candidates::ambiguous_publisher(env, site)
+            {
                 candidates.entry(key).or_insert((site, None));
             }
         }

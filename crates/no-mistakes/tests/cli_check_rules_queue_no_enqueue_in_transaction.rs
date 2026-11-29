@@ -396,6 +396,12 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     assert_eq!(opaque_rules[0]["file"], "src/receipt.ts");
     assert_eq!(opaque_rules[0]["line"], 6);
     assert_eq!(opaque_rules[0]["target"], "unanalyzable");
+    let helper_rows: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding["file"] == "src/local-helpers.ts")
+        .map(|finding| (finding["line"].as_u64(), finding["target"].as_str()))
+        .collect();
+    assert_eq!(helper_rows, [(Some(19), Some("unanalyzable"))]);
     let mut uncertain: Vec<_> = findings
         .iter()
         .filter(|finding| finding["target"] == "unanalyzable")
@@ -411,6 +417,7 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
             "src/conditional.ts",
             "src/edges.ts",
             "src/escape.ts",
+            "src/local-helpers.ts",
             "src/long-chain.ts",
             "src/statements.ts",
             "src/unresolved.ts"

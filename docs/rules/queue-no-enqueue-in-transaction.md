@@ -61,6 +61,10 @@ function, the rule checks that invocation separately.
 
 ### Scoped transaction handles
 
+A local helper called while a handle is live follows the `unanalyzable`
+policy if its call chain reaches a configured publisher. The finding points
+to the helper invocation inside the handle scope.
+
 Bind the result of a direct call to a configured begin API to one local
 `const`, `let`, or `await using` variable. Await the begin call if it returns
 a promise. The rule reports direct configured publisher calls while the handle

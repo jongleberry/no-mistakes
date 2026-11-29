@@ -1,7 +1,7 @@
 use crate::idents::ident_key;
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
-    ArgMode, ObjectName, ObjectType, OperateFunctionArg, ReferentialAction, Statement,
+    ArgMode, DropBehavior, ObjectName, ObjectType, OperateFunctionArg, ReferentialAction, Statement,
 };
 
 mod barriers;
@@ -42,7 +42,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             }
         }
         Statement::DropFunction(drop) => {
-            if drop.drop_behavior == Some(sqlparser::ast::DropBehavior::Cascade) {
+            if drop.drop_behavior == Some(DropBehavior::Cascade) {
                 out.push(Event::Reset);
                 return;
             }
@@ -74,6 +74,17 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         } => out.push(Event::Reset),
         Statement::DropExtension(drop)
             if drop.cascade_or_restrict == Some(ReferentialAction::Cascade) =>
+        {
+            out.push(Event::Reset);
+        }
+        Statement::DropDomain(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
+            out.push(Event::Reset);
+        }
+        Statement::DropOperatorClass(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
+            out.push(Event::Reset);
+        }
+        Statement::DropOperatorFamily(drop)
+            if drop.drop_behavior == Some(DropBehavior::Cascade) =>
         {
             out.push(Event::Reset);
         }
@@ -114,6 +125,23 @@ fn function_identity(name: Vec<String>, args: &[OperateFunctionArg]) -> SqlMigra
 #[cfg(test)]
 mod tests {
     use super::Event;
+
+    #[test]
+    fn only_cascading_domain_operator_class_and_operator_family_drops_reset_tracking() {
+        let sql = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-redundant-index/fixture/cascading-definition-drops.sql"
+        ));
+        let facts = crate::migration::extract_migration_facts(sql);
+        assert_eq!(
+            facts
+                .definition_events
+                .iter()
+                .filter(|event| matches!(event, Event::Reset))
+                .count(),
+            3
+        );
+    }
 
     #[test]
     fn cascading_view_and_extension_drops_reset_definition_tracking() {

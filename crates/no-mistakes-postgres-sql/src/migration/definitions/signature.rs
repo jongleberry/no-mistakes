@@ -1,4 +1,4 @@
-use sqlparser::ast::{ArrayElemTypeDef, DataType, ExactNumberInfo, ObjectName, TimezoneInfo};
+use sqlparser::ast::{ArrayElemTypeDef, DataType, ExactNumberInfo, Ident, TimezoneInfo};
 
 pub(super) fn canonical_type(data_type: &DataType) -> String {
     use DataType::*;
@@ -29,16 +29,17 @@ pub(super) fn canonical_type(data_type: &DataType) -> String {
             };
         }
         Custom(name, _) => {
-            return catalog_alias(name).unwrap_or_else(|| data_type.to_string());
+            return super::parts(name)
+                .map(|parts| catalog_alias(&parts).unwrap_or_else(|| custom_name(parts)))
+                .unwrap_or_else(|| data_type.to_string());
         }
         _ => return data_type.to_string(),
     }
     .into()
 }
 
-fn catalog_alias(name: &ObjectName) -> Option<String> {
-    let names = super::parts(name)?;
-    let (name, qualified) = match names.as_slice() {
+fn catalog_alias(names: &[String]) -> Option<String> {
+    let (name, qualified) = match names {
         [name] => (name.as_str(), false),
         [schema, name] if schema == "pg_catalog" => (name.as_str(), true),
         _ => return None,
@@ -71,4 +72,15 @@ fn catalog_alias(name: &ObjectName) -> Option<String> {
     } else {
         canonical.into()
     })
+}
+
+fn custom_name(mut parts: Vec<String>) -> String {
+    if parts.len() == 1 {
+        parts.insert(0, "public".into());
+    }
+    parts
+        .into_iter()
+        .map(|part| Ident::with_quote('"', part).to_string())
+        .collect::<Vec<_>>()
+        .join(".")
 }

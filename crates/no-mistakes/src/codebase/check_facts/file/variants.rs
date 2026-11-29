@@ -36,8 +36,17 @@ pub(crate) fn collect_file_fact_variants_from_source_with_session(
     source: Arc<str>,
     variants: &[CheckFactVariant<'_>],
 ) -> Vec<Option<CheckFileFacts>> {
+    let tokens = variants.iter().any(|variant| {
+        variant
+            .plan
+            .complexity_paths
+            .get(path)
+            .is_some_and(|demand| demand.duplication)
+    });
     crate::codebase::fact_panic::isolate(session, path, || {
-        collect_variants_unchecked(session, path, Arc::clone(&source), variants)
+        crate::ast::with_token_demand(path, tokens, || {
+            collect_variants_unchecked(session, path, Arc::clone(&source), variants)
+        })
     })
     .unwrap_or_else(|error| {
         variants

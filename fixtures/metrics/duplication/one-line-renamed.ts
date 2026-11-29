@@ -1,0 +1,1 @@
+const record = { pending: result };

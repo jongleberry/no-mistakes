@@ -74,16 +74,7 @@ pub(super) fn collect_standard_variants(
             })
             .collect::<Vec<_>>()
     };
-    let tokens = requested.iter().any(|(_, variant, _)| {
-        variant
-            .plan
-            .complexity_paths
-            .get(path)
-            .is_some_and(|demand| demand.duplication)
-    });
-    match crate::ast::with_token_demand(path, tokens, || {
-        session.with_recovered_program_status(path, source, collect)
-    }) {
+    match session.with_recovered_program_status(path, source, collect) {
         Ok(collected) => set_results(results, collected),
         Err(error) => fill_parse_errors(
             results,

@@ -1,6 +1,6 @@
 use super::{ParseMode, ParsedProgramCache};
+use crate::ast::Token;
 use oxc_ast::ast::Program;
-use oxc_parser::Token;
 use std::path::Path;
 
 impl ParsedProgramCache {

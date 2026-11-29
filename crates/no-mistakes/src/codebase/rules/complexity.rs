@@ -93,7 +93,7 @@ pub(crate) fn collect_for_plan(
         .duplication
         .then(|| {
             crate::ast::with_cached_tokens(path, program, |tokens| {
-                no_mistakes_metrics::duplication::collect_tokens(source, tokens)
+                no_mistakes_metrics::duplication::collect_tokens(program, source, tokens)
             })
         })
         .flatten();

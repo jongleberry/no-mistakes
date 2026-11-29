@@ -1,7 +1,7 @@
 use anyhow::Result;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody, Program, Statement};
-use oxc_parser::{config::TokensParserConfig, Parser, ParserReturn};
+use oxc_parser::{config::TokensParserConfig, Parser, ParserReturn, Token};
 use oxc_span::SourceType;
 use std::{cell::RefCell, path::Path, sync::Arc};
 

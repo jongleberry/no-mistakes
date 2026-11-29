@@ -59,10 +59,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/refund.ts",
           "line": 1,
-          "message": "duplicated code also appears at src/send.ts:1–7 (43 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at src/send.ts:1–7 (44 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "export function refundOrder(refund: Refund) {",
-          "target": "src/send.ts#2711a9bd59b4b638:1ee08c8b47d7bdd1"
+          "target": "src/send.ts#6b1f9855759a9e5b:9cdc0b17d3586cf0"
         }
       ],
       "warnings": []

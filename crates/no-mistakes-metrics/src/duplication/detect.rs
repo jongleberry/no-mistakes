@@ -40,18 +40,7 @@ pub fn detect(
     let mut prepared = Vec::new();
     let mut file_by_id = Vec::new();
     for source in sources {
-        let excluded = |token: &SourceToken| {
-            let (start, end) = token.lines();
-            source
-                .suppressed
-                .iter()
-                .any(|&(first, last)| start <= last && first <= end)
-        };
-        for segment in source
-            .tokens
-            .split(excluded)
-            .filter(|segment| segment.len() >= min_tokens)
-        {
+        for segment in segments(source).filter(|segment| segment.len() >= min_tokens) {
             let tokens = segment
                 .iter()
                 .map(|token| token.0.clone())
@@ -67,7 +56,7 @@ pub fn detect(
     if prepared.is_empty() {
         return Vec::new();
     }
-    let mut clones = detect_prepared(vec![prepared], min_tokens, 1, &PathFilters::default());
+    let mut clones = detect_prepared(vec![prepared], min_tokens, 0, &PathFilters::default());
     if max_gap_lines > 0 {
         // Keep exact fragments available when a folder rejects the joined similarity.
         let joined = merge_gapped_clones(clones.clone(), max_gap_lines);
@@ -102,6 +91,32 @@ pub fn detect(
     });
     matches.dedup();
     matches
+}
+
+fn segments<'a>(source: &DuplicationSource<'a>) -> impl Iterator<Item = &'a [SourceToken]> {
+    let tokens = source.tokens;
+    let mut segments = Vec::new();
+    let mut start = 0;
+    let mut previous_end = 0;
+    for (index, token) in tokens.iter().enumerate() {
+        let (first_line, last_line) = token.lines();
+        let excluded = source
+            .suppressed
+            .iter()
+            .any(|&(first, last)| first <= last_line && first_line <= last);
+        let crosses_suppression = start < index
+            && source
+                .suppressed
+                .iter()
+                .any(|&(first, last)| previous_end < first && last < first_line);
+        if excluded || crosses_suppression {
+            segments.push(&tokens[start..index]);
+            start = index + usize::from(excluded);
+        }
+        previous_end = last_line;
+    }
+    segments.push(&tokens[start..]);
+    segments.into_iter().filter(|segment| !segment.is_empty())
 }
 
 fn clone_span(fragment: &Fragment, files: &[(&str, &[SourceToken])], unmatched: u32) -> CloneSpan {

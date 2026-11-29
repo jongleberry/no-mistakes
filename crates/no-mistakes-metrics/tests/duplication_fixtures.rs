@@ -14,7 +14,7 @@ fn tokens(filename: &str) -> Vec<SourceToken> {
         .with_config(TokensParserConfig)
         .parse();
     assert!(parsed.diagnostics.is_empty());
-    collect_tokens(&source, &parsed.tokens)
+    collect_tokens(&parsed.program, &source, &parsed.tokens)
 }
 
 #[test]
@@ -106,4 +106,49 @@ fn reports_partial_similarity_when_joining_across_a_gap() {
     assert!(result
         .iter()
         .any(|matched| matched.similarity < 1.0 && matched.similarity > 0.8));
+}
+
+fn compare(
+    first: &str,
+    second: &str,
+    suppressed: &[(u32, u32)],
+    min_tokens: usize,
+) -> Vec<no_mistakes_metrics::duplication::CloneMatch> {
+    detect(
+        &[
+            DuplicationSource {
+                file: first,
+                tokens: &tokens(first),
+                suppressed,
+            },
+            DuplicationSource {
+                file: second,
+                tokens: &tokens(second),
+                suppressed: &[],
+            },
+        ],
+        min_tokens,
+        2,
+    )
+}
+
+#[test]
+fn suppressed_blank_line_splits_token_stream() {
+    let (first, second) = ("blank-send.ts", "send.ts");
+    assert!(compare(first, second, &[], 20).iter().any(|matched| {
+        matched.first.file == first && matched.first.start_line < 4 && matched.first.end_line > 4
+    }));
+    assert!(compare(first, second, &[(4, 4)], 20).iter().all(|matched| {
+        matched.first.file != first || matched.first.start_line > 4 || matched.first.end_line < 4
+    }));
+}
+
+#[test]
+fn one_line_clones_preserve_explicit_property_keys() {
+    let first = "one-line.ts";
+    let same = compare(first, "one-line-renamed.ts", &[], 9);
+    assert!(same
+        .iter()
+        .any(|matched| matched.first.matched_lines == 1 && matched.second.matched_lines == 1));
+    assert!(compare(first, "one-line-different-key.ts", &[], 9).is_empty());
 }

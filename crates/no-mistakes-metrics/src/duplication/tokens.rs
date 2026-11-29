@@ -1,7 +1,10 @@
 use crate::model::LineIndex;
 use cpd_core::hash::hash_token;
 use cpd_core::models::{DetectionToken, Location, TokenKind, MEMBER_NAME};
+use oxc_ast::ast::{Program, PropertyKey};
+use oxc_ast_visit::{walk, Visit};
 use oxc_parser::{Kind, Token};
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone)]
 pub struct SourceToken(pub(super) DetectionToken);
@@ -13,7 +16,9 @@ impl SourceToken {
 }
 
 /// Projects tokens from the caller's OXC parse into owned detector input.
-pub fn collect_tokens(source: &str, tokens: &[Token]) -> Vec<SourceToken> {
+pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> Vec<SourceToken> {
+    let mut keys = StaticKeys::default();
+    keys.visit_program(program);
     let lines = LineIndex::new(source);
     tokens
         .iter()
@@ -27,10 +32,11 @@ pub fn collect_tokens(source: &str, tokens: &[Token]) -> Vec<SourceToken> {
             let text = source.get(start as usize..end as usize)?;
             let kind = classify(token.kind());
             let raw_hash = hash_token(kind.discriminant(), text, false);
-            let member = index.checked_sub(1).is_some_and(|previous| {
-                matches!(tokens[previous].kind(), Kind::Dot | Kind::QuestionDot)
-            });
-            let (hash, name) = if kind == TokenKind::Identifier && !member {
+            let fixed_name = keys.0.contains(&start)
+                || index.checked_sub(1).is_some_and(|previous| {
+                    matches!(tokens[previous].kind(), Kind::Dot | Kind::QuestionDot)
+                });
+            let (hash, name) = if kind == TokenKind::Identifier && !fixed_name {
                 (
                     hash_token(kind.discriminant(), "$id", false),
                     (raw_hash & !MEMBER_NAME).max(1),
@@ -61,5 +67,17 @@ fn classify(kind: Kind) -> TokenKind {
         TokenKind::Literal
     } else {
         TokenKind::Other
+    }
+}
+
+#[derive(Default)]
+struct StaticKeys(BTreeSet<u32>);
+
+impl<'a> Visit<'a> for StaticKeys {
+    fn visit_property_key(&mut self, key: &PropertyKey<'a>) {
+        if let PropertyKey::StaticIdentifier(identifier) = key {
+            self.0.insert(identifier.span.start);
+        }
+        walk::walk_property_key(self, key);
     }
 }

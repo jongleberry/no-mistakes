@@ -8,8 +8,9 @@ JavaScript and TypeScript blocks that should share an implementation.
 ## What it catches
 
 The rule compares prepared OXC tokens within and across selected files.
-It ignores formatting and tolerates consistent identifier renaming. Member
-names and literal text still distinguish otherwise similar blocks. The
+It ignores formatting and tolerates consistent identifier renaming. Static
+property keys, member names, and literal text still distinguish otherwise
+similar blocks. The
 similarity of a clone joined across unmatched lines is the ratio of matched
 tokens to tokens in the longer joined span.
 

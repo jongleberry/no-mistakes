@@ -17,7 +17,7 @@ struct ProgramOwner {
 
 struct ParsedProgram<'a> {
     program: Program<'a>,
-    tokens: Option<oxc_allocator::Vec<'a, oxc_parser::Token>>,
+    tokens: Option<oxc_allocator::Vec<'a, super::Token>>,
     strict_error: Option<String>,
     diagnostic_error: Option<String>,
     panic_error: Option<String>,

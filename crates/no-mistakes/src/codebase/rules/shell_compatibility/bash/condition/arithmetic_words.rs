@@ -1,5 +1,4 @@
 use super::super::super::lex::{assignment, command_words, Word};
-use super::super::assign::single_word;
 use super::dependencies::literal_word;
 use super::vars::{arith_body, is_arith_cmp};
 
@@ -53,8 +52,8 @@ pub(super) fn visit_variable_test_subscripts(words: &[&Word<'_>], mut visit: imp
     }
     for pair in words.windows(2) {
         let operator = pair[0].raw;
-        if operator == "-v" || matches!(single_word(operator).as_deref(), Some("-v")) {
-            if let Some(value) = single_word(pair[1].raw) {
+        if operator == "-v" || matches!(literal_word(operator).as_deref(), Some("-v")) {
+            if let Some(value) = literal_word(pair[1].raw) {
                 if let Some(subscript) = super::arith::indexed_subscript(&value) {
                     visit(subscript);
                 }

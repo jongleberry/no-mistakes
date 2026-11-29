@@ -13,3 +13,8 @@ dep=0
 if [[ "${choices[index]}" == yes ]]; then parameter_items=(seed); fi
 dep=1
 if [[ "${choices[index]}" == yes ]]; then printf '%s\n' "${parameter_items[@]}"; fi
+ansi_items=()
+targets=(present present)
+ansi_expr='ansi_items[0]=1'
+[[ -v $'targets[ansi_expr]' ]]
+printf '%s\n' "${ansi_items[@]}"

@@ -1,5 +1,5 @@
 use super::super::super::lex::{assignment, command_words, Word};
-use super::super::assign::single_word;
+use super::super::assign::{has_expansion, single_word};
 use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
 use super::vars::{arith_body, collect_arithmetic_reads, is_arith_cmp, scan_arith_writes};
 use crate::codebase::command_lex::heredoc::unquote;
@@ -11,7 +11,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 pub(in super::super) struct ArithmeticValues {
     references: FxHashMap<String, FxHashSet<String>>,
     writes: FxHashMap<String, FxHashSet<String>>,
-    appended: FxHashSet<String>,
+    opaque: FxHashSet<String>,
 }
 
 impl ArithmeticValues {
@@ -28,7 +28,7 @@ impl ArithmeticValues {
         }) {
             for word in words.filter(|word| word.array_literal.is_none()) {
                 if let Some(value) = literal_word(word.raw) {
-                    self.record_value(&value, true);
+                    self.record_value(&value, Some(has_expansion(word.raw)));
                 }
             }
         }
@@ -38,22 +38,22 @@ impl ArithmeticValues {
         if word.array_literal.is_some() {
             return;
         }
-        self.record_value(word.raw, false);
+        self.record_value(word.raw, None);
     }
 
-    fn record_value(&mut self, raw: &str, decoded: bool) {
+    fn record_value(&mut self, raw: &str, decoded_expansion: Option<bool>) {
         let Some((name, append)) = assignment(raw) else {
             return;
         };
-        if append {
-            self.appended.insert(name.to_owned());
-            return;
-        }
         let Some((_, rhs)) = raw.split_once('=') else {
             return;
         };
+        if append || decoded_expansion.unwrap_or_else(|| has_expansion(rhs)) {
+            self.opaque.insert(name.to_owned());
+            return;
+        }
         let decoded_value;
-        let value = if decoded {
+        let value = if decoded_expansion.is_some() {
             rhs
         } else {
             let Some(value) = literal_word(rhs) else {
@@ -81,11 +81,11 @@ impl ArithmeticValues {
     fn blocks_correlation(&self, referenced: &FxHashSet<String>) -> bool {
         referenced
             .iter()
-            .any(|name| self.writes.contains_key(name) || self.appended.contains(name))
+            .any(|name| self.writes.contains_key(name) || self.opaque.contains(name))
     }
 
     pub fn written_by(&self, words: &[Word<'_>], on_write: impl FnMut(Option<&str>)) {
-        if self.writes.is_empty() && self.appended.is_empty() {
+        if self.writes.is_empty() && self.opaque.is_empty() {
             return;
         }
         let mut refs = FxHashSet::default();
@@ -100,7 +100,7 @@ impl ArithmeticValues {
     }
 
     pub fn inline_written_by(&self, word: &Word<'_>, on_write: impl FnMut(Option<&str>)) {
-        if self.writes.is_empty() && self.appended.is_empty() {
+        if self.writes.is_empty() && self.opaque.is_empty() {
             return;
         }
         let mut refs = FxHashSet::default();
@@ -112,7 +112,7 @@ impl ArithmeticValues {
 
     fn emit_writes(&self, mut refs: FxHashSet<String>, mut on_write: impl FnMut(Option<&str>)) {
         self.expand_names(&mut refs);
-        if refs.iter().any(|name| self.appended.contains(name)) {
+        if refs.iter().any(|name| self.opaque.contains(name)) {
             on_write(None);
         }
         for name in refs {

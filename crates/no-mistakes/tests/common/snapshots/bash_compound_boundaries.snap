@@ -116,6 +116,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "arithmetic-expanded-alias.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "((expr)) && printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-expanded-alias.sh",
+          "line": 13,
+          "message": "Cannot prove bash array safety: array `declaration` safety could not be proved after arithmetic array write; guard with ${declaration[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "((other)) && printf '%s\\n' \"${declaration[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "arithmetic-expansion-order.sh",
           "line": 5,
           "message": "Array `before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${before[@]+...} to guard it and keep the original array selector.",
@@ -241,6 +257,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `parameter_items` safety could not be proved under guarding condition; guard with ${parameter_items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if [[ \"${choices[index]}\" == yes ]]; then printf '%s\\n' \"${parameter_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-variable-test.sh",
+          "line": 20,
+          "message": "Cannot prove bash array safety: array `ansi_items` safety could not be proved after arithmetic array write; guard with ${ansi_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${ansi_items[@]}\"",
           "target": "unanalyzable"
         },
         {

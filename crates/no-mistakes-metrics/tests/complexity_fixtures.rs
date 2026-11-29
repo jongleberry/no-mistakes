@@ -353,6 +353,23 @@ class Secret {
     return o?.#x ?? this.#x;
   }
 }
+namespace OuterNs {
+  export function direct(flag: boolean) {
+    return flag ? 1 : 0;
+  }
+  export namespace InnerNs {
+    export class Worker {
+      run(flag: boolean) {
+        return flag ? 1 : 0;
+      }
+    }
+  }
+}
+namespace Dotted.Deep {
+  export function check(a: boolean, b: boolean) {
+    return a && b;
+  }
+}
 "#;
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
@@ -371,6 +388,9 @@ class Secret {
     assert_eq!(by_name(&off, "makeKeyed"), 2);
     assert_eq!(by_name(&off, "makeStatic"), 2);
     assert_eq!(by_name(&off, "Secret::read"), 2);
+    assert_eq!(by_name(&off, "OuterNs::direct"), 2);
+    assert_eq!(by_name(&off, "OuterNs::InnerNs::Worker::run"), 2);
+    assert_eq!(by_name(&off, "Dotted::Deep::check"), 2);
 
     let on = collect_ts_complexity(
         &parsed.program,

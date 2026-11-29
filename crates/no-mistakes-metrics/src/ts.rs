@@ -36,6 +36,12 @@ impl TsComplexityCollector<'_> {
         }
     }
 
+    pub(super) fn bump_if_optional(&mut self, optional: bool) {
+        if self.options.count_optional_chaining && optional {
+            self.bump();
+        }
+    }
+
     pub(super) fn next_anonymous_name(&mut self, kind: &'static str) -> String {
         self.anon_namer.next(&self.scope_stack, kind)
     }

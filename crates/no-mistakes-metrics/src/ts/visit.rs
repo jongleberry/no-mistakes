@@ -7,11 +7,17 @@ use oxc_ast::ast::{
     CallExpression, CatchClause, Class, ComputedMemberExpression, ConditionalExpression,
     DoWhileStatement, ForInStatement, ForOfStatement, ForStatement, Function, IfStatement,
     LogicalExpression, MethodDefinition, ObjectProperty, PrivateFieldExpression,
-    PropertyDefinition, StaticMemberExpression, SwitchCase, VariableDeclarator, WhileStatement,
+    PropertyDefinition, StaticMemberExpression, SwitchCase, TSNamespaceDeclaration,
+    VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
 impl<'a> Visit<'a> for TsComplexityCollector<'_> {
+    fn visit_ts_namespace_declaration(&mut self, it: &TSNamespaceDeclaration<'a>) {
+        self.scope_stack.push(it.id.name.as_str().to_string());
+        walk::walk_ts_namespace_declaration(self, it);
+        self.scope_stack.pop();
+    }
     fn visit_class(&mut self, it: &Class<'a>) {
         let inherited = self.pending_name.take();
         let name = it
@@ -164,30 +170,22 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
     }
 
     fn visit_call_expression(&mut self, it: &CallExpression<'a>) {
-        if self.options.count_optional_chaining && it.optional {
-            self.bump();
-        }
+        self.bump_if_optional(it.optional);
         walk::walk_call_expression(self, it);
     }
 
     fn visit_static_member_expression(&mut self, it: &StaticMemberExpression<'a>) {
-        if self.options.count_optional_chaining && it.optional {
-            self.bump();
-        }
+        self.bump_if_optional(it.optional);
         walk::walk_static_member_expression(self, it);
     }
 
     fn visit_computed_member_expression(&mut self, it: &ComputedMemberExpression<'a>) {
-        if self.options.count_optional_chaining && it.optional {
-            self.bump();
-        }
+        self.bump_if_optional(it.optional);
         walk::walk_computed_member_expression(self, it);
     }
 
     fn visit_private_field_expression(&mut self, it: &PrivateFieldExpression<'a>) {
-        if self.options.count_optional_chaining && it.optional {
-            self.bump();
-        }
+        self.bump_if_optional(it.optional);
         walk::walk_private_field_expression(self, it);
     }
 }

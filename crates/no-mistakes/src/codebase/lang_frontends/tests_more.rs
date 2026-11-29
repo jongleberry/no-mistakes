@@ -1,6 +1,6 @@
 use super::*;
+use crate::codebase::lang_frontends::kafka::{extract_kafka_topics_for, KafkaFile};
 use crate::codebase::lang_frontends::strip::mask_strings;
-use crate::codebase::lang_frontends::tests_kafka::extract_kafka_topics;
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -97,7 +97,10 @@ fn php_collects_invokable_routes_and_fq_should_queue() {
 
 #[test]
 fn kafka_captures_every_subscription_array_topic() {
-    let (_, consumes) = extract_kafka_topics(r#"consumer.subscribe(["orders", "payments"]);"#);
+    let (_, consumes) = extract_kafka_topics_for(
+        r#"consumer.subscribe(["orders", "payments"]);"#,
+        KafkaFile::Shared,
+    );
     assert!(consumes.iter().any(|topic| topic == "orders"));
     assert!(consumes.iter().any(|topic| topic == "payments"));
 }

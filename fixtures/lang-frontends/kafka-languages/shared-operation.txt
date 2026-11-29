@@ -1,0 +1,7 @@
+client.send("mail.welcome");
+client.subscribe(["mail.welcome"]);
+client.send("ghost.prefix" + name);
+client.send({ topic: "mail.welcome" });
+client.subscribe({ topic: "mail.welcome" });
+client.send({ topic: prefix + name });
+// client.send({ topic: "ghost.comment" });

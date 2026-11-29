@@ -6,11 +6,6 @@ use std::sync::OnceLock;
 
 #[derive(Clone, Copy)]
 pub(crate) enum KafkaFile {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "path-free unit tests construct this variant")
-    )]
-    Historical,
     Go,
     Rust,
     Ruby,
@@ -45,41 +40,10 @@ impl KafkaFile {
         }
     }
 
-    pub(super) fn allows_go(self) -> bool {
-        matches!(self, Self::Historical | Self::Go)
-    }
-
-    pub(super) fn allows_rust_records(self) -> bool {
-        matches!(self, Self::Historical | Self::Rust)
-    }
-
-    pub(super) fn allows_named_produce(self) -> bool {
-        matches!(self, Self::Historical | Self::Ruby | Self::Dart)
-    }
-
-    pub(super) fn allows_php(self) -> bool {
-        matches!(self, Self::Historical | Self::Php)
-    }
-
-    pub(super) fn allows_java(self) -> bool {
-        matches!(self, Self::Historical | Self::Java | Self::Kotlin)
-    }
-
-    pub(super) fn allows_elixir(self) -> bool {
-        matches!(self, Self::Historical | Self::Elixir)
-    }
-
-    pub(super) fn allows_ruby(self) -> bool {
-        matches!(self, Self::Historical | Self::Ruby)
-    }
-
     fn strip(self, source: &str) -> String {
         match self {
-            Self::Historical | Self::Rust => super::strip::strip_comments_keep_strings_rust(source),
+            Self::Rust => super::strip::strip_comments_keep_strings_rust(source),
             Self::Go => super::strip::strip_comments_keep_strings_go(source),
-            Self::Ruby => {
-                super::strip::strip_comments_keep_strings(&blank_ruby_block_comments(source))
-            }
             _ => super::strip::strip_comments_keep_strings(source),
         }
     }
@@ -111,11 +75,24 @@ pub(crate) fn extract_kafka_topics_for(
     source: &str,
     file: KafkaFile,
 ) -> (Vec<String>, Vec<String>) {
+    // The Ruby grammar also ends block comments at longer names starting with "=end".
+    let ruby_source = matches!(file, KafkaFile::Ruby).then(|| blank_ruby_block_comments(source));
+    let source = ruby_source.as_deref().unwrap_or(source);
+    let mut produces = match file {
+        KafkaFile::Ruby | KafkaFile::Dart => {
+            super::kafka_named_produce::produce_topics(source, file)
+        }
+        KafkaFile::Rust => super::kafka_rust_records::produce_topics(source),
+        _ => Vec::new(),
+    };
     let source = file.strip(source);
-    let mut produces = extract_named(&source, kafka_produce_re(), file.dollar_scope());
-    produces.extend(super::kafka_literals::extra_produces(&source, file));
+    produces.extend(extract_named(
+        &source,
+        kafka_produce_re(),
+        file.dollar_scope(),
+    ));
     let mut consumes = extract_kafka_consumes(&source, file.dollar_scope());
-    consumes.extend(super::kafka_literals::extra_consumes(&source, file));
+    super::kafka_literals::extend_topics(&source, file, &mut produces, &mut consumes);
     dedup(&mut produces);
     dedup(&mut consumes);
     (produces, consumes)
@@ -131,8 +108,7 @@ pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
 pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
     let file = KafkaFile::from_path(path);
     let source = sources.read_path(path).ok()?;
-    let text = file.strip(&source);
-    Some(extract_kafka_topics_for(&text, file))
+    Some(extract_kafka_topics_for(&source, file))
 }
 
 fn dedup(values: &mut Vec<String>) {

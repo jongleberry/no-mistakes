@@ -782,17 +782,20 @@ consumer.subscribe(["mail.welcome"])
 ```go
 _ = &Writer{Topic: "mail.welcome"}
 _ = ProducerMessage{Topic: "mail.welcome"}
-consumer.SubscribeTopics([]string{"mail.welcome"}, nil)
+consumer.SubscribeTopics([]string{`mail.welcome`}, nil)
 ```
 
 ```rust
 FutureRecord::to("mail.welcome")
-BaseRecord::to("mail.welcome")
+BaseRecord::to(r#"mail.welcome"#)
 consumer.subscribe(&["mail.welcome"])
 ```
 
 ```ruby
-producer.produce(payload, topic: "mail.welcome")
+producer.produce(
+  JSON.generate(payload),
+  topic: "mail.welcome"
+)
 consumer.subscribe("mail.welcome")
 ```
 

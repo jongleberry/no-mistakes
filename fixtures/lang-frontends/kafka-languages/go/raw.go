@@ -1,0 +1,9 @@
+package mail
+func raw() {
+    _ = Writer{Topic: `raw.go.publish`}
+    consumer.SubscribeTopics([]string{`raw.go.consume`, `^ghost.*`}, nil)
+    _ = Writer{Topic: `ghost.prefix` + suffix}
+    _ = Writer{Topic: `ghost.
+multiline`}
+    _ = `consumer.SubscribeTopics([]string{"ghost"}, nil)`
+}

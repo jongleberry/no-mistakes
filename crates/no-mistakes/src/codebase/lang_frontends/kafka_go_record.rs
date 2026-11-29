@@ -82,7 +82,7 @@ fn topic_literal_span(source: &str, i: usize) -> Option<(usize, usize, usize)> {
     }
     cursor = skip_ws(source, cursor + 1);
     let quote = source.get(cursor..)?.chars().next()?;
-    if quote != '"' && quote != '\'' {
+    if !matches!(quote, '"' | '\'' | '`') {
         return None;
     }
     cursor += quote.len_utf8();

@@ -1,4 +1,4 @@
-use super::tests_kafka::welcome;
+use super::tests_kafka::{source, welcome};
 use crate::codebase::lang_frontends::kafka::{extract_kafka_topics_for, KafkaFile};
 use std::path::Path;
 
@@ -42,9 +42,9 @@ fn shared_send_path_rejects_interpolated_topics() {
 
 #[test]
 fn ruby_block_comment_markers_need_a_trailing_boundary() {
-    let source = "=begin\n=ending\nproducer.produce(payload, topic: \"ghost\")\n=end\n";
+    let source = source("kafka-languages", "ruby/block-marker.rb");
     let file = KafkaFile::from_path(Path::new("send.rb"));
-    assert!(extract_kafka_topics_for(source, file).0.is_empty());
+    assert!(extract_kafka_topics_for(&source, file).0.is_empty());
 }
 
 #[test]

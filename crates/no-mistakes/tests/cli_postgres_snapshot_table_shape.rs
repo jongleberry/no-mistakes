@@ -196,6 +196,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
             "column:jobs.copy_import",
             "column:jobs.legacy_name",
             "column:jobs.routine_audit",
+            "column:locked_jobs.lock_key",
             "enum:retired_state",
             "function:public.retired_name()",
             "table:retired_jobs",

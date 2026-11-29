@@ -1,7 +1,7 @@
 use crate::idents::{ident_key, object_name_identity};
 use sqlparser::ast::{
-    DataType, Expr, FunctionArguments, ObjectName, OutputClause, Query, SelectItem, SetExpr,
-    Statement, TableFactor, Visit, Visitor,
+    DataType, Expr, FunctionArguments, ObjectName, OutputClause, Query, SetExpr, Statement,
+    TableFactor, Visit, Visitor,
 };
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -18,6 +18,7 @@ pub struct SqlCatalogUsage {
     pub writes: BTreeSet<(String, String)>,
     pub has_wildcard: bool,
     relation_names: BTreeSet<String>,
+    bare_columns: BTreeSet<String>,
 }
 
 impl SqlCatalogUsage {
@@ -33,6 +34,7 @@ impl SqlCatalogUsage {
                     | Statement::Merge(_)
                     | Statement::Copy { .. }
                     | Statement::Truncate(_)
+                    | Statement::Lock(_)
             ) {
                 usage.merge(&Self::from_statement(statement));
             }
@@ -73,8 +75,9 @@ impl SqlCatalogUsage {
     }
 
     fn finish(mut self) -> Self {
-        self.has_wildcard |= !self.columns.is_disjoint(&self.relation_names);
+        self.has_wildcard |= !self.bare_columns.is_disjoint(&self.relation_names);
         self.relation_names.clear();
+        self.bare_columns.clear();
         self
     }
 
@@ -90,7 +93,7 @@ impl SqlCatalogUsage {
     fn collect_select(&mut self, expr: &SetExpr) {
         match expr {
             SetExpr::Select(select) => {
-                self.has_wildcard |= wildcards(&select.projection);
+                self.has_wildcard |= details::wildcards(&select.projection);
                 for from in &select.from {
                     details::join_reads(from, &mut self.columns, &mut self.has_wildcard);
                 }
@@ -127,7 +130,7 @@ impl Visitor for SqlCatalogUsage {
             },
             _ => None,
         };
-        self.has_wildcard |= returning.is_some_and(wildcards);
+        self.has_wildcard |= returning.is_some_and(details::wildcards);
         ControlFlow::Continue(())
     }
 
@@ -168,7 +171,9 @@ impl Visitor for SqlCatalogUsage {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         match expr {
             Expr::Identifier(name) => {
-                self.columns.insert(ident_key(name));
+                let name = ident_key(name);
+                self.bare_columns.insert(name.clone());
+                self.columns.insert(name);
             }
             Expr::CompoundIdentifier(names) => {
                 if let Some(name) = names.last() {
@@ -187,13 +192,4 @@ impl Visitor for SqlCatalogUsage {
         }
         ControlFlow::Continue(())
     }
-}
-
-fn wildcards(items: &[SelectItem]) -> bool {
-    items.iter().any(|item| {
-        matches!(
-            item,
-            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _)
-        )
-    })
 }

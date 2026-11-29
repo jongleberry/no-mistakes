@@ -105,6 +105,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: column:locked_jobs.lock_key: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:locked_jobs.lock_key"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: enum:retired_state: enum has no reference in the selected production SQL",
           "rule": "postgres-table-shape",
           "sourceLine": "{",

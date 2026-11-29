@@ -2,8 +2,8 @@ use super::SqlCatalogUsage;
 use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{
     ArrayElemTypeDef, CopySource, CreateFunction, CreateFunctionBody, DataType, Expr, FunctionArg,
-    FunctionArgExpr, Insert, JoinConstraint, JoinOperator, Statement, Table, TableFactor,
-    TableObject, TableWithJoins, Value, Visit,
+    FunctionArgExpr, Insert, JoinConstraint, JoinOperator, SelectItem, Statement, Table,
+    TableFactor, TableObject, TableWithJoins, Value, Visit,
 };
 use std::collections::BTreeSet;
 
@@ -181,4 +181,13 @@ pub(super) fn read_table(usage: &mut SqlCatalogUsage, table: &Table) {
     };
     usage.relations.insert(relation);
     usage.has_wildcard = true;
+}
+
+pub(super) fn wildcards(items: &[SelectItem]) -> bool {
+    items.iter().any(|item| {
+        matches!(
+            item,
+            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _)
+        )
+    })
 }

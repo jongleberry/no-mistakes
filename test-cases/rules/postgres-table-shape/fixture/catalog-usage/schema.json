@@ -21,6 +21,9 @@
     "job_links": {
       "columns": { "audit_join": { "dataType": "integer" } }
     },
+    "locked_jobs": {
+      "columns": { "lock_key": { "dataType": "integer" } }
+    },
     "cached_jobs": {
       "columns": { "stale_value": { "dataType": "integer" } }
     },

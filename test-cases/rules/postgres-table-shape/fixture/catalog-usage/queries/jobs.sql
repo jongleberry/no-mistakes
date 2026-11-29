@@ -15,3 +15,5 @@ COPY jobs (copy_import) FROM '/tmp/catalog-usage.csv';
 UPDATE jobs SET composed.field = 'claimed' WHERE id = 1;
 TRUNCATE public.cached_jobs;
 SELECT 1 FROM job_links AS id;
+LOCK TABLE public.locked_jobs IN SHARE MODE;
+SELECT j.id FROM jobs AS j CROSS JOIN job_links AS id;

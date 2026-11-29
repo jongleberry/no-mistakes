@@ -1,23 +1,22 @@
+use base64::{engine::general_purpose::STANDARD_NO_PAD, Engine as _};
+use std::fmt::Write as _;
+
 pub(super) fn checksum_fingerprint(extra: &str) -> Option<String> {
     let mut parts = Vec::new();
     for token in extra.split(',') {
         let Some((algo, digest)) = token.trim().split_once('=') else {
             continue;
         };
-        if algo.is_empty()
-            || digest.is_empty()
-            || !algo.chars().all(|ch| ch.is_ascii_alphanumeric())
-            || !digest.chars().all(|ch| ch.is_ascii_hexdigit())
-        {
+        let Some(digest) = canonical_digest(algo, digest) else {
             continue;
-        }
+        };
         parts.push((algo, digest));
     }
     if parts.is_empty() {
         return None;
     }
     if parts.len() == 1 && parts[0].0 == "sha256" {
-        return Some(parts[0].1.to_string());
+        return Some(parts.swap_remove(0).1);
     }
     parts.sort_unstable();
     let mut fingerprint = String::new();
@@ -27,9 +26,44 @@ pub(super) fn checksum_fingerprint(extra: &str) -> Option<String> {
         }
         fingerprint.push_str(algo);
         fingerprint.push('=');
-        fingerprint.push_str(digest);
+        fingerprint.push_str(&digest);
     }
     Some(fingerprint)
+}
+
+fn canonical_digest(algo: &str, digest: &str) -> Option<String> {
+    if algo.is_empty() || !algo.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+        return None;
+    }
+    // Bundler accepts a 43-character sha256 token plus up to two padding marks.
+    if algo == "sha256" {
+        if let Some(hex) = sha256_base64_hex(digest) {
+            return Some(hex);
+        }
+    }
+    if !digest.is_empty() && digest.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Some(if algo == "sha256" {
+            digest.to_ascii_lowercase()
+        } else {
+            digest.to_string()
+        });
+    }
+    None
+}
+
+fn sha256_base64_hex(digest: &str) -> Option<String> {
+    let unpadded = digest.trim_end_matches('=');
+    if unpadded.len() != 43 || digest.len() - unpadded.len() > 2 {
+        return None;
+    }
+    let standard = unpadded.replace('-', "+").replace('_', "/");
+    let mut decoded = [0; 32];
+    STANDARD_NO_PAD.decode_slice(standard, &mut decoded).ok()?;
+    let mut hex = String::with_capacity(64);
+    for byte in decoded {
+        write!(hex, "{byte:02x}").ok()?;
+    }
+    Some(hex)
 }
 
 pub(super) fn is_gem_version(version: &str) -> bool {

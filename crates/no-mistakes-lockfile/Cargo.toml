@@ -16,6 +16,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 anyhow = "1"
+base64 = "0.22"
 no-mistakes-invocation.workspace = true
 regex = "1"
 roxmltree = "0.21"
@@ -24,6 +25,7 @@ serde_json = "1"
 serde_yaml = "0.9"
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 url = "2.5"
+uv-pep440 = "0.0.92"
 
 [dev-dependencies]
 insta = "1.49.0"

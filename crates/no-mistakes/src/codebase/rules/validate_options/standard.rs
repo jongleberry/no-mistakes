@@ -49,10 +49,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         decode::<rules::no_empty_or_comments_only_files::Options>,
     ),
     (
-        rules::no_git_identity_mutation::RULE_ID,
-        decode::<rules::no_git_identity_mutation::Options>,
-    ),
-    (
         rules::package_json_export_target_prefix::RULE_ID,
         decode::<rules::package_json_export_target_prefix::Options>,
     ),
@@ -77,18 +73,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         decode::<rules::pnpm_release_age_policy::Options>,
     ),
     (
-        rules::production_dependency_declarations::RULE_ID,
-        decode::<rules::production_dependency_declarations::Options>,
-    ),
-    (
-        rules::required_entrypoint_reachability::RULE_ID,
-        decode::<rules::required_entrypoint_reachability::Options>,
-    ),
-    (
-        rules::required_local_docs::RULE_ID,
-        decode::<rules::required_local_docs::Options>,
-    ),
-    (
         rules::require_files_in_subdirs::RULE_ID,
         decode::<rules::require_files_in_subdirs::Options>,
     ),
@@ -108,18 +92,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::RUST_NO_INLINE_TESTS,
         decode::<rules::rust_max_lines_per_file::Options>,
     ),
-    (
-        rules::server_route_client_boundary::RULE_ID,
-        decode::<rules::server_route_client_boundary::Options>,
-    ),
     (rules::shellcheck_runner::RULE_ID, |rule, context| {
         rule.strict_rule_options::<rules::shellcheck_runner::Options>()?
             .validate_paths(rule, context.root)
     }),
-    (
-        rules::strict_package_layout::RULE_ID,
-        decode::<rules::strict_package_layout::Options>,
-    ),
     (
         rules::structured_config_policy::RULE_ID,
         decode::<rules::structured_config_policy::Options>,

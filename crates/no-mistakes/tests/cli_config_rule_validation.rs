@@ -461,3 +461,34 @@ fn declared_option_values_fail_before_analysis() {
         assert!(stderr.contains(&format!("`{name}`")), "{result}");
     }
 }
+
+#[test]
+fn invalid_rule_path_options_abort_before_analysis() {
+    let root = rules_path("options-audit", "fixture", "issue-4573");
+    let expected = [
+        ("conditional-workflows", "conditionallyAllowedWorkflows[0]"),
+        ("dependency-test-pattern", "testFilePatterns[0]"),
+        ("empty-entrypoints", "entrypoints"),
+        ("empty-source-globs", "sourceGlobs"),
+        ("empty-workspace-roots", "workspaceRoots"),
+        ("exclude-paths", "excludePaths[0]"),
+        ("invalid-source-glob", "sourceGlobs[0]"),
+        ("layout-test-pattern", "testFilePatterns[0]"),
+        ("local-docs-test-exclusion", "testExcludePatterns[0]"),
+        (
+            "nested-layout-test-pattern",
+            "packages[0].testFilePatterns[0]",
+        ),
+        ("server-route-excludes", "excludes[0]"),
+    ];
+    let cases = expected.map(|(name, _)| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let report = assert_saved_fixture_report("invalid_rule_path_options", &cases, &[], &[]);
+    for (name, field) in expected {
+        let result = &report[name];
+        assert_eq!(result["exitCode"], 2, "{name}: {result}");
+        assert!(result["report"].is_null(), "{name}: {result}");
+        let stderr = result["stderr"].as_str().unwrap();
+        assert!(stderr.contains(&format!("{name}.yml:")), "{result}");
+        assert!(stderr.contains(&format!("at options.{field}:")), "{result}");
+    }
+}

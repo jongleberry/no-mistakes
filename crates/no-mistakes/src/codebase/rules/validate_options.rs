@@ -18,6 +18,7 @@ pub(super) mod checks;
 mod compiled;
 mod compiled_misc;
 mod locations;
+mod rule_paths;
 mod no_options;
 mod postgres;
 mod postgres_compiled;
@@ -49,6 +50,7 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     compiled::VALIDATORS,
     compiled_misc::VALIDATORS,
     selectors::VALIDATORS,
+    rule_paths::VALIDATORS,
     workflow::VALIDATORS,
     standard::VALIDATORS,
     no_options::VALIDATORS,

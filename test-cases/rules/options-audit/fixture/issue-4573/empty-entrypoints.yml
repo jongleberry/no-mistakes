@@ -1,0 +1,7 @@
+version: 2
+rules:
+- rule: required-entrypoint-reachability
+  scope: repository
+  options:
+    sourceGlobs: ['src/**/*.ts']
+    entrypoints: []

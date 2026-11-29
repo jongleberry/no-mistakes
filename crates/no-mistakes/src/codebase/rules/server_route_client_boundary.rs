@@ -31,7 +31,7 @@ pub(crate) fn extract_program(
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub(in crate::codebase::rules) struct Options {
-    excludes: Vec<String>,
+    pub(super) excludes: Vec<String>,
 }
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {

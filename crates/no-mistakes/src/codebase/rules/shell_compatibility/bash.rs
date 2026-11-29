@@ -70,7 +70,13 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                 }).flatten();
                 let split = head.and_then(|head| command.words.iter().position(|word| std::ptr::eq(word, head)))
                     .unwrap_or(0);
-                for word in command.words[split..].iter().chain(&command.words[..split]) {
+                let arguments = command.words[split..].iter().filter(|word| !word.redirect);
+                let redirects = command.words.iter().filter(|word| word.redirect);
+                let prefixes = command.words[..split].iter().filter(|word| !word.redirect);
+                for word in arguments.chain(redirects).chain(prefixes) {
+                    if case_pattern && word.raw == "*" {
+                        break;
+                    }
                     let reference_state = expansion_state.as_ref().unwrap_or(state);
                     for (name, line) in word.refs.iter().copied() {
                     match reference_state.arrays.get(name).copied() {
@@ -137,8 +143,8 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                         case.touch_pattern_write(name);
                     }
                 };
-                condition::vars::collect_expansion_writes(&command.words, &mut write);
-                for word in &command.words {
+                condition::vars::collect_pattern_writes(&command.words, &mut write);
+                for word in command.words.iter().take_while(|word| word.raw != "*") {
                     write_sets.arithmetic_dependencies.inline_written_by(word, |name| {
                         state.apply_arithmetic_write(name, |name| {
                             if let Some(frames::Frame::Case(case)) = frames.last_mut() {

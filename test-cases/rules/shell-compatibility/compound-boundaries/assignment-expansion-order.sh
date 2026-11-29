@@ -12,3 +12,5 @@ items=() >"/dev/null/$((expr))"
 printf '%s\n' "${items[@]}"
 items=()
 value=$((expr)) items=() copy=("${items[@]}")
+items=()
+printf >"/dev/null/$((expr))" '%s\n' "${items[@]}"

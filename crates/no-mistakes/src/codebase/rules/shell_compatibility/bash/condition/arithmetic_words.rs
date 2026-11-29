@@ -22,7 +22,8 @@ pub(super) fn visit_arithmetic(
                 let adj_op = (idx > 0 && is_arith_cmp(rest[idx - 1]))
                     || rest.get(idx + 1).is_some_and(|next| is_arith_cmp(next));
                 if adj_op {
-                    scan(raw, on_write);
+                    let operand = literal_word(raw);
+                    scan(operand.as_deref().unwrap_or(raw), on_write);
                 }
             }
         } else if first.raw == "let" {

@@ -141,7 +141,11 @@ impl ArithmeticValues {
                 .into_iter()
                 .flatten()
                 {
-                    collect_arithmetic_reads(operand.raw, &mut arithmetic);
+                    let value = literal_word(operand.raw);
+                    collect_arithmetic_reads(
+                        value.as_deref().unwrap_or(operand.raw),
+                        &mut arithmetic,
+                    );
                 }
             }
         }

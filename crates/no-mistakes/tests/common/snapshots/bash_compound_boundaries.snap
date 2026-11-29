@@ -85,6 +85,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "arithmetic-case-pattern.sh",
+          "line": 11,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-case-pattern.sh",
           "line": 6,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
@@ -125,6 +133,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "arithmetic-let-ansi-c.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-comparison.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `guarded` safety could not be proved under guarding condition; guard with ${guarded[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ al\"ias\" -gt 0 ]]; then printf '%s\\n' \"${guarded[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-comparison.sh",
           "line": 6,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
@@ -265,6 +289,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "value=$((expr)) items=() copy=(\"${items[@]}\")",
+          "target": "items"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 16,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf >\"/dev/null/$((expr))\" '%s\\n' \"${items[@]}\"",
           "target": "items"
         },
         {

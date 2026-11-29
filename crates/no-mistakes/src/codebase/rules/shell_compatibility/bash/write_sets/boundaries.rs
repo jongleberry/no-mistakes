@@ -22,7 +22,7 @@ impl WriteSets {
                     state.touch(name);
                     cases.invalidate_pattern_var(name);
                 };
-                condition::vars::collect_expansion_writes(&command.words, &mut write);
+                condition::vars::collect_pattern_writes(&command.words, &mut write);
                 for word in &command.words {
                     self.arithmetic_dependencies
                         .inline_written_by(word, |name| {

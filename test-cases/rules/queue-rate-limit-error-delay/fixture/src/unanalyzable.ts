@@ -136,3 +136,11 @@ export function throwAfterConditionalConstructorReplacement(flag: boolean): neve
   }
   throw new Constructor();
 }
+
+export function throwWithUntrackedDelayAlias(): never {
+  const error = new Worker.RateLimitError();
+  const alias = error;
+  error.delayMs = 1000;
+  alias.delayMs = 0;
+  throw error;
+}

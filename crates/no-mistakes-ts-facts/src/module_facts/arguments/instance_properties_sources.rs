@@ -49,7 +49,7 @@ impl<'a> Projector<'a, '_> {
                 continue;
             };
             for (key, value) in entries {
-                ev.properties.insert(key, value);
+                ev.record_write(key, value);
             }
         }
     }

@@ -15,6 +15,7 @@ pub enum InstancePropertyValue {
 pub struct InstancePropertyEvidence {
     pub properties: FxHashMap<String, InstancePropertyValue>,
     pub opaque_mutation: bool,
+    pub untracked_alias: bool,
     pub throw_count: u32,
     pub positive_through_throws: FxHashSet<String>,
 }
@@ -32,19 +33,35 @@ impl InstancePropertyEvidence {
     }
 
     pub(super) fn note_throw(&mut self) {
+        self.throw_count += 1;
+        if self.untracked_alias {
+            self.positive_through_throws.clear();
+            return;
+        }
         let positive = self
             .properties
             .iter()
             .filter(|(_, value)| **value == InstancePropertyValue::Positive)
             .map(|(key, _)| key.clone())
             .collect::<FxHashSet<_>>();
-        if self.throw_count == 0 {
+        if self.throw_count == 1 {
             self.positive_through_throws = positive;
         } else {
             self.positive_through_throws
                 .retain(|key| positive.contains(key));
         }
-        self.throw_count += 1;
+    }
+
+    pub(super) fn record_write(&mut self, key: String, value: InstancePropertyValue) {
+        if value != InstancePropertyValue::Positive {
+            self.positive_through_throws.remove(&key);
+        }
+        self.properties.insert(key, value);
+    }
+
+    pub(super) fn alias(&mut self) {
+        self.untracked_alias = true;
+        self.escape();
     }
 
     pub(super) fn invalidate_key(&mut self, key: Option<&str>) {
@@ -150,6 +167,16 @@ pub(super) fn static_string_expr<'a>(expr: &'a Expression<'a>) -> Option<&'a str
             .and_then(|q| q.value.cooked.as_ref().and_then(|s| s.as_str())),
         _ => None,
     }
+}
+
+pub(super) fn nearest_function(semantic: &Semantic<'_>, node: NodeId) -> Option<NodeId> {
+    semantic.nodes().ancestors(node).find_map(|ancestor| {
+        matches!(
+            ancestor.kind(),
+            AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
+        )
+        .then_some(ancestor.id())
+    })
 }
 
 pub(super) fn sorted_symbol_refs(

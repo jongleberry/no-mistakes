@@ -61,3 +61,19 @@ export function triggerCustomObjectViolations(): never {
   if (Math.random() > 0.25) throw new ProviderRateLimitError("429", { retryAfterMs: 0 });
   throw new ProviderRateLimitError("429", { retryAfterMs: undefined });
 }
+
+export function throwAfterInvalidatingAssignedDelay(): never {
+  const error = new Worker.RateLimitError();
+  const alias = Object.assign(error, { delayMs: 1000 });
+  error.delayMs = 0;
+  throw alias;
+}
+
+export function invalidatePreviouslyRecordedThrow(flag: boolean): never {
+  const error = new Worker.RateLimitError();
+  error.delayMs = 1000;
+  if (flag) throw error;
+  error.delayMs = 0;
+  error.delayMs = 1000;
+  throw error;
+}

@@ -5,7 +5,6 @@ use oxc_syntax::operator::AssignmentOperator;
 
 #[path = "instance_properties_ast.rs"]
 mod ast;
-
 #[path = "instance_properties_sources.rs"]
 mod sources;
 
@@ -116,8 +115,8 @@ impl<'a> Projector<'a, '_> {
         let (child_span, use_id) = ast::non_transparent_parent(self.semantic, ref_id);
         match self.semantic.nodes().kind(use_id) {
             AstKind::ThrowStatement(_) => {
-                if nearest_function(self.semantic, ref_id)
-                    == nearest_function(self.semantic, decl_id)
+                if ast::nearest_function(self.semantic, ref_id)
+                    == ast::nearest_function(self.semantic, decl_id)
                 {
                     ev.note_throw();
                 } else {
@@ -152,6 +151,17 @@ impl<'a> Projector<'a, '_> {
                     ev.escape();
                 }
             }
+            AstKind::VariableDeclarator(decl)
+                if decl
+                    .init
+                    .as_ref()
+                    .is_some_and(|init| init.span() == child_span) =>
+            {
+                ev.alias();
+            }
+            AstKind::AssignmentExpression(assign) if assign.right.span() == child_span => {
+                ev.alias();
+            }
             _ => ev.escape(),
         }
     }
@@ -179,7 +189,7 @@ impl<'a> Projector<'a, '_> {
                 match key {
                     Some(key) => {
                         let state = self.classify_delay_value(&assign.right);
-                        ev.properties.insert(key.to_string(), state);
+                        ev.record_write(key.to_string(), state);
                     }
                     None => self.invalidate_member(member_id, None, ev),
                 }
@@ -187,14 +197,4 @@ impl<'a> Projector<'a, '_> {
             _ => {}
         }
     }
-}
-
-fn nearest_function(semantic: &oxc_semantic::Semantic<'_>, node: NodeId) -> Option<NodeId> {
-    semantic.nodes().ancestors(node).find_map(|ancestor| {
-        matches!(
-            ancestor.kind(),
-            AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
-        )
-        .then_some(ancestor.id())
-    })
 }

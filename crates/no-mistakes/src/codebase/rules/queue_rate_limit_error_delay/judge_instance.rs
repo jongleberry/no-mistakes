@@ -12,6 +12,11 @@ pub(super) fn judge_instance_property(args: &CallDelayArgs<'_>, prop: &str) -> D
             "does not attach required `{prop}` delay property on the constructed instance"
         ));
     };
+    if evidence.untracked_alias {
+        return DelayVerdict::Unanalyzable(format!(
+            "constructed instance has an untracked alias, so `{prop}` could not be verified"
+        ));
+    }
     if evidence.throw_count > 0 && !evidence.positive_through_throws.contains(prop) {
         return if evidence.opaque_mutation {
             DelayVerdict::Unanalyzable(format!(

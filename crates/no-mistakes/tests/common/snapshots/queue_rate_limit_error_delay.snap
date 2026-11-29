@@ -117,8 +117,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unanalyzable.ts",
           "import": "Worker.RateLimitError",
+          "line": 141,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
           "line": 17,
-          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
           "target": "unanalyzable"
@@ -451,6 +460,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) threw the constructed instance before `delayMs` was a positive delay; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "const nanErr = new Worker.RateLimitError();",
+          "target": "glide-mq#Worker.RateLimitError"
+        },
+        {
+          "file": "src/violations.ts",
+          "import": "Worker.RateLimitError",
+          "line": 66,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) instance property `delayMs` must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "glide-mq#Worker.RateLimitError"
+        },
+        {
+          "file": "src/violations.ts",
+          "import": "Worker.RateLimitError",
+          "line": 73,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) threw the constructed instance before `delayMs` was a positive delay; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
           "target": "glide-mq#Worker.RateLimitError"
         },
         {
@@ -772,6 +799,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/violations.ts",
+          "import": "Worker.RateLimitError",
+          "line": 66,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) instance property `delayMs` must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "glide-mq#Worker.RateLimitError"
+        },
+        {
+          "file": "src/violations.ts",
+          "import": "Worker.RateLimitError",
+          "line": 73,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) threw the constructed instance before `delayMs` was a positive delay; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "glide-mq#Worker.RateLimitError"
+        },
+        {
+          "file": "src/violations.ts",
           "import": "mq.GroupRateLimitError",
           "line": 41,
           "message": "`mq.GroupRateLimitError` (glide-mq#GroupRateLimitError) omits delay argument at position 0; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
@@ -912,8 +957,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unanalyzable.ts",
           "import": "Worker.RateLimitError",
+          "line": 141,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
           "line": 17,
-          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
           "target": "unanalyzable"
@@ -1240,6 +1294,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) threw the constructed instance before `delayMs` was a positive delay; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "const nanErr = new Worker.RateLimitError();",
+          "target": "glide-mq#Worker.RateLimitError"
+        },
+        {
+          "file": "src/violations.ts",
+          "import": "Worker.RateLimitError",
+          "line": 66,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) instance property `delayMs` must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "glide-mq#Worker.RateLimitError"
+        },
+        {
+          "file": "src/violations.ts",
+          "import": "Worker.RateLimitError",
+          "line": 73,
+          "message": "`Worker.RateLimitError` (glide-mq#Worker.RateLimitError) threw the constructed instance before `delayMs` was a positive delay; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
           "target": "glide-mq#Worker.RateLimitError"
         },
         {

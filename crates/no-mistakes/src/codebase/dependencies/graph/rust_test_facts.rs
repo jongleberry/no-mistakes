@@ -1,14 +1,15 @@
 use super::{Edge, EdgeKind, NodeId, PathInterner};
-use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+mod modules;
 mod resolution;
 mod syntax;
-use resolution::{module_file, resolve_use};
+use modules::Modules;
+use resolution::resolve_use;
 
 #[derive(Default)]
 pub(crate) struct RustTestFacts {
@@ -72,7 +73,7 @@ pub(super) fn collect(
         })
         .collect();
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
-    let owners = module_owners(&parsed, &inventory);
+    let modules = Modules::new(&parsed, &inventory);
     let mut crate_names = fx_map();
     for (path, name) in &facts.crates {
         crate_names
@@ -81,85 +82,48 @@ pub(super) fn collect(
             .push(path.as_path());
     }
     let mut edges = Vec::new();
-    for (file, owner, parsed) in parsed {
+    for (file, owner, parsed) in &parsed {
         let Some(parsed) = parsed else {
-            facts.failed.insert(file.clone());
+            facts.failed.insert((*file).clone());
             continue;
         };
         if !parsed.inline.is_empty() {
             facts.inline.insert(
-                file.clone(),
+                (*file).clone(),
                 parsed
                     .inline
-                    .into_iter()
+                    .iter()
                     .map(|test| InlineTest {
-                        name: test.name,
+                        name: test.name.clone(),
                         line: test.line,
-                        uses_parent: test
-                            .paths
-                            .iter()
-                            .any(|path| path.first().is_some_and(|part| part == "super")),
+                        uses_parent: test.paths.iter().any(|path| {
+                            resolve_use(path, file, owner, &modules, &crate_names)
+                                == Some(file.as_path())
+                        }),
                     })
                     .collect(),
             );
         }
-        for path in parsed.paths {
-            if let Some(target) = resolve_use(&path, file, owner, &owners, &crate_names, &inventory)
-            {
-                if file != &target {
+        for path in &parsed.paths {
+            if let Some(target) = resolve_use(path, file, owner, &modules, &crate_names) {
+                if file.as_path() != target {
                     edges.push((
                         NodeId::file_in(interner, file),
-                        NodeId::file_in(interner, &target),
+                        NodeId::file_in(interner, target),
                         EdgeKind::RustUse,
                     ));
                 }
             }
         }
     }
-    for (child, parents) in owners {
-        for parent in parents {
-            edges.push((
-                NodeId::file_in(interner, parent),
-                NodeId::file_in(interner, &child),
-                EdgeKind::RustMod,
-            ));
-        }
+    for (parent, child) in modules.attachments() {
+        edges.push((
+            NodeId::file_in(interner, parent),
+            NodeId::file_in(interner, child),
+            EdgeKind::RustMod,
+        ));
     }
     (facts, edges)
-}
-
-type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<syntax::Parsed>);
-
-fn module_owners<'a>(
-    parsed: &[ParsedFile<'a>],
-    files: &PathSet,
-) -> FxHashMap<PathBuf, Vec<&'a Path>> {
-    let mut owners = fx_map();
-    for (file, _, source) in parsed {
-        let Some(source) = source else { continue };
-        let Some(parent) = file.parent() else {
-            continue;
-        };
-        for module in &source.modules {
-            let found = if let Some(path) = &module.path {
-                let path = normalize_path(&parent.join(path));
-                files.contains(&path).then_some(path)
-            } else {
-                let base = match file.file_stem().and_then(|stem| stem.to_str()) {
-                    Some("lib" | "main" | "mod") | None => parent.to_path_buf(),
-                    Some(stem) => parent.join(stem),
-                };
-                module_file(&base.join(&module.name), files)
-            };
-            if let Some(child) = found {
-                owners
-                    .entry(child)
-                    .or_insert_with(Vec::new)
-                    .push(file.as_path());
-            }
-        }
-    }
-    owners
 }
 
 fn crate_name(sources: &SourceStore, path: &Path) -> Option<String> {

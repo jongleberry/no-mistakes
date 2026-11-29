@@ -5,6 +5,7 @@ rules:
     include: ["ts/**"]
     options:
       language: typescript
+      stemSuffixesToStrip: [".unit"]
       direction: both
   - rule: test-correspondence
     scope: repository

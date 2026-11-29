@@ -1,52 +1,41 @@
-use super::*;
+use super::modules::{Module, Modules};
+use super::syntax::ScopedPath;
+use crate::fx::FxHashMap;
+use std::path::Path;
 
-pub(super) fn resolve_use(
-    path: &[String],
-    file: &Path,
+pub(super) fn resolve_use<'a>(
+    path: &ScopedPath,
+    file: &'a Path,
     owner: &Path,
-    parents: &FxHashMap<PathBuf, Vec<&Path>>,
+    modules: &Modules<'a>,
     crate_names: &FxHashMap<&str, Vec<&Path>>,
-    files: &PathSet,
-) -> Option<PathBuf> {
-    let (head, rest) = path.split_first()?;
-    let base = match head.as_str() {
+) -> Option<&'a Path> {
+    let (head, rest) = path.segments.split_first()?;
+    let current = Module {
+        file,
+        inline: path.scope.clone(),
+    };
+    match head.as_str() {
         "super" => {
-            let [parent] = parents.get(file)?.as_slice() else {
-                return None;
-            };
-            let base = parent.parent()?;
-            let stem = parent.file_stem()?.to_str()?;
-            let module_directory = if matches!(stem, "lib" | "main" | "mod") {
-                base.to_path_buf()
-            } else {
-                base.join(stem)
-            };
-            return longest_module(&module_directory, rest, files)
-                .or_else(|| Some(parent.to_path_buf()));
+            let mut module = modules.parent(current)?;
+            let mut suffix = rest;
+            while let Some((qualifier, remaining)) = suffix.split_first() {
+                if qualifier != "super" {
+                    break;
+                }
+                module = modules.parent(module)?;
+                suffix = remaining;
+            }
+            modules.resolve(module, suffix)
         }
-        "self" => file.parent()?.join(file.file_stem()?),
-        "crate" if !file.starts_with(owner.join("tests")) => owner.join("src"),
+        "self" => modules.resolve(current, rest),
+        "crate" => modules.resolve(modules.crate_root(file, owner)?, rest),
         external => {
             let [target] = crate_names.get(external)?.as_slice() else {
                 return None;
             };
-            target.join("src")
+            let entry = modules.files.get(&target.join("src/lib.rs"))?;
+            modules.resolve(Module::root(entry), rest)
         }
-    };
-    longest_module(&base, rest, files).or_else(|| module_file(&base.join("lib"), files))
-}
-
-fn longest_module(base: &Path, path: &[String], files: &PathSet) -> Option<PathBuf> {
-    (1..=path.len()).rev().find_map(|count| {
-        let candidate = path[..count]
-            .iter()
-            .fold(base.to_path_buf(), |dir, part| dir.join(part));
-        module_file(&candidate, files)
-    })
-}
-
-pub(super) fn module_file(path: &Path, files: &PathSet) -> Option<PathBuf> {
-    [path.with_extension("rs"), path.join("mod.rs")]
-        .into_iter()
-        .find(|file| files.contains(file))
+    }
 }

@@ -16,6 +16,9 @@ fn test_correspondence_check_json_snapshot() {
     assert_eq!(report["layouts"]["exitCode"], 1, "{report}");
     let findings = report["layouts"]["report"]["rules"].as_array().unwrap();
     for file in [
+        "rust/app/src/broken.rs",
+        "rust/app/src/double_super_tests.rs",
+        "rust/app/src/nested_wrong_tests.rs",
         "rust/app/src/orphan_tests.rs",
         "rust/app/src/wrong_tests.rs",
         "rust/app/tests/foreign.rs",
@@ -31,11 +34,15 @@ fn test_correspondence_check_json_snapshot() {
     for file in [
         "custom/specifications/spec-grid.edge.mjs",
         "rust/app/src/child/tests.rs",
+        "rust/app/src/directory_widget/tests/mod.rs",
+        "rust/app/src/implementation_tests.rs",
         "rust/app/src/inline.rs",
+        "rust/app/src/inline_qualified.rs",
+        "rust/binary/src/tests.rs",
         "rust/app/src/scenario/boundary_tests.rs",
         "rust/app/src/sibling_tests.rs",
         "rust/app/tests/public_api.rs",
-        "ts/app/__tests__/panel.test.ts",
+        "ts/app/__tests__/panel.unit.test.ts",
         "ts/app/src/button.test.ts",
         "ts/app/src/input.spec.ts",
         "ts/app/src/suppressed.test.ts",

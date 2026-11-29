@@ -23,7 +23,7 @@ rules:
 | Language | Default layouts |
 | --- | --- |
 | TypeScript and JavaScript | `foo.test.ts` and `foo.spec.ts` next to `foo.ts`, or under a mirrored `__tests__/` directory. The same suffixes apply to TS and JS module extensions. |
-| Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
+| Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` or `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
 
 A Rust scenario test counts toward its parent module. Cargo package manifests
 identify crate boundaries. The nearest `package.json` identifies TS/JS package
@@ -72,6 +72,7 @@ standard `include`, `exclude`, `projects`, and `scope` selectors to choose files
 | `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |
 | `direction` | `both` (default), `test-to-source`, or `source-to-test` for location. |
 | `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
+| `unanalyzable` | Reports files with unavailable syntax facts by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
 
 The existing [`vitest-test-correspondence`](vitest-test-correspondence.md)
 alias uses its original Vitest options and findings.

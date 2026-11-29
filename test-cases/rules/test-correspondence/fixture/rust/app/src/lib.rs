@@ -1,4 +1,11 @@
 pub mod inline;
+pub mod inline_qualified;
+pub mod directory_widget;
+pub mod double_super;
+pub mod nested_wrong;
+#[path = "implementation.rs"]
+pub mod api;
+pub const ROOT: u8 = 1;
 pub mod sibling;
 pub mod child;
 pub mod scenario;

@@ -67,9 +67,19 @@ impl<'a> Layout<'a> {
             let stem = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
             (!stem.is_empty()).then_some(stem)
         });
-        let rust_child = self.options.language == Language::Rust
-            && self.directories.iter().any(|dir| file.file_stem().is_some_and(|stem| stem == *dir));
-        if !integration && named.is_none() && mirrored.is_none() && !rust_child {
+        let rust_parent = if self.options.language == Language::Rust {
+            let is_test_module = |name: &std::ffi::OsStr| self.directories.iter().any(|dir| name == *dir);
+            if file.file_stem().is_some_and(is_test_module) {
+                Some(directory)
+            } else if name == "mod.rs" && directory.file_name().is_some_and(is_test_module) {
+                directory.parent()
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        if !integration && named.is_none() && mirrored.is_none() && rust_parent.is_none() {
             return None;
         }
         let mut expected = Vec::new();
@@ -82,18 +92,19 @@ impl<'a> Layout<'a> {
             );
             for stem in stems {
                 self.add_sources(source_directory, stem, &mut expected);
-            }
-            if self.options.language == Language::TypeScript && mirrored.is_some() {
-                if let Ok(relative) = source_directory.strip_prefix(package) {
-                    self.add_sources(&package.join("src").join(relative), stem, &mut expected);
+                if self.options.language == Language::TypeScript && mirrored.is_some() {
+                    if let Ok(relative) = source_directory.strip_prefix(package) {
+                        self.add_sources(&package.join("src").join(relative), stem, &mut expected);
+                    }
                 }
             }
         }
         if self.options.language == Language::Rust && !integration {
-            if let Some(parent_stem) = directory.file_name().and_then(|name| name.to_str()) {
-                if named.is_some() || rust_child {
-                    self.add_sources(directory.parent()?, parent_stem, &mut expected);
+            if let Some(owner_dir) = rust_parent.or_else(|| named.map(|_| directory)) {
+                if let Some(parent_stem) = owner_dir.file_name().and_then(|name| name.to_str()) {
+                    self.add_sources(owner_dir.parent()?, parent_stem, &mut expected);
                 }
+                expected.extend([owner_dir.join("lib.rs"), owner_dir.join("main.rs")]);
             }
         }
         expected.retain(|path| path != file);

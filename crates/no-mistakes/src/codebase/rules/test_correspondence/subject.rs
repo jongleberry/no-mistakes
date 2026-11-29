@@ -8,9 +8,10 @@ impl Application<'_> {
         test: &TestLocation,
         expected: &[&PathBuf],
         findings: &mut Vec<RuleFinding>,
-    ) -> Result<()> {
+    ) {
         if let Some(error) = self.graph.parse_error(file) {
-            return Err(CheckInputFailure::source(relative_slash_path(self.root, file), error).into());
+            findings.push(self.unanalyzable(file, &format!("could not analyze test subject: {error}")));
+            return;
         }
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
             .filter(|(_, kind)| subject_edge(self.layout.options.language, *kind))
@@ -28,7 +29,6 @@ impl Application<'_> {
         {
             findings.push(self.finding(file, 1, "test must use its corresponding source module", expected.first().map(|path| path.as_path())));
         }
-        Ok(())
     }
 }
 

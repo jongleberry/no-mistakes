@@ -5,12 +5,20 @@ use syn::visit::{self, Visit};
 
 #[derive(Default)]
 pub(super) struct Parsed {
-    pub(super) paths: Vec<Vec<String>>,
+    pub(super) paths: Vec<ScopedPath>,
     pub(super) modules: Vec<Module>,
     pub(super) inline: Vec<Inline>,
+    pub(super) inline_modules: Vec<(Vec<String>, String)>,
+    scope: Vec<String>,
+}
+
+pub(super) struct ScopedPath {
+    pub(super) scope: Vec<String>,
+    pub(super) segments: Vec<String>,
 }
 
 pub(super) struct Module {
+    pub(super) scope: Vec<String>,
     pub(super) name: String,
     pub(super) path: Option<PathBuf>,
 }
@@ -18,7 +26,7 @@ pub(super) struct Module {
 pub(super) struct Inline {
     pub(super) name: String,
     pub(super) line: usize,
-    pub(super) paths: Vec<Vec<String>>,
+    pub(super) paths: Vec<ScopedPath>,
 }
 
 pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
@@ -46,49 +54,64 @@ impl<'ast> Visit<'ast> for Parsed {
                     .is_ident("path")
                     .then(|| PathBuf::from(literal.value()))
             });
-            self.modules.push(Module { name, path });
-        } else if module.attrs.iter().any(cfg_test) {
-            let mut body = Self::default();
-            visit::visit_item_mod(&mut body, module);
-            self.inline.push(Inline {
+            self.modules.push(Module {
+                scope: self.scope.clone(),
                 name,
-                line: module.span().start().line,
-                paths: body.paths,
+                path,
             });
         } else {
+            self.inline_modules.push((self.scope.clone(), name.clone()));
+            self.scope.push(name.clone());
+            let start = self.paths.len();
             visit::visit_item_mod(self, module);
+            if module.attrs.iter().any(cfg_test) {
+                self.inline.push(Inline {
+                    name,
+                    line: module.span().start().line,
+                    paths: self.paths.split_off(start),
+                });
+            }
+            self.scope.pop();
         }
     }
 
     fn visit_item_use(&mut self, usage: &'ast syn::ItemUse) {
-        collect_use(&usage.tree, &mut Vec::new(), &mut self.paths);
+        let mut paths = Vec::new();
+        collect_use(&usage.tree, &mut Vec::new(), &mut paths);
+        self.paths
+            .extend(paths.into_iter().map(|segments| ScopedPath {
+                scope: self.scope.clone(),
+                segments,
+            }));
     }
 
     fn visit_expr_path(&mut self, expression: &'ast syn::ExprPath) {
-        if expression.qself.is_none() && expression.path.segments.len() > 1 {
-            self.paths.push(
-                expression
-                    .path
-                    .segments
-                    .iter()
-                    .map(|segment| segment.ident.to_string())
-                    .collect(),
-            );
+        if expression.qself.is_none() {
+            self.record_path(&expression.path);
         }
         visit::visit_expr_path(self, expression);
     }
 
     fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
-        if ty.qself.is_none() && ty.path.segments.len() > 1 {
-            self.paths.push(
-                ty.path
+        if ty.qself.is_none() {
+            self.record_path(&ty.path);
+        }
+        visit::visit_type_path(self, ty);
+    }
+}
+
+impl Parsed {
+    fn record_path(&mut self, path: &syn::Path) {
+        if path.segments.len() > 1 {
+            self.paths.push(ScopedPath {
+                scope: self.scope.clone(),
+                segments: path
                     .segments
                     .iter()
                     .map(|segment| segment.ident.to_string())
                     .collect(),
-            );
+            });
         }
-        visit::visit_type_path(self, ty);
     }
 }
 

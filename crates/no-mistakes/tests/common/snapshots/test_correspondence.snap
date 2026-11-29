@@ -12,6 +12,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "rust/app/src/broken.rs",
+          "line": 1,
+          "message": "rust/app/src/broken.rs: could not parse Rust test correspondence source",
+          "rule": "test-correspondence",
+          "sourceLine": "fn intentionally_incomplete(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rust/app/src/double_super_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/double_super_tests.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use super::super::ROOT;",
+          "target": "rust/app/src/double_super.rs"
+        },
+        {
+          "file": "rust/app/src/nested_wrong_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/nested_wrong_tests.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "const LOCAL: u8 = 1;",
+          "target": "rust/app/src/nested_wrong.rs"
+        },
+        {
           "file": "rust/app/src/orphan_tests.rs",
           "line": 1,
           "message": "rust/app/src/orphan_tests.rs: test has no corresponding source in its expected location",

@@ -157,7 +157,8 @@ fn literal_topic(literal: &str, file: KafkaFile) -> Option<String> {
                 .into_iter()
                 .find(|delimiter| raw.starts_with(delimiter))?;
             let body = raw.strip_prefix(delimiter)?.strip_suffix(delimiter)?;
-            return (!body.is_empty() && !body.contains(['\n', '\r'])).then(|| body.to_string());
+            return (!body.is_empty() && !body.contains(delimiter) && !body.contains(['\n', '\r']))
+                .then(|| body.to_string());
         }
     }
     static_topic(literal, file.dollar_scope())

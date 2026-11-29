@@ -444,9 +444,12 @@ See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 Opt-in, type-aware, autofixable for `throwing-query`.
 `severities?: Partial<Record<TestNoUnfailableAssertionCode, "error" | "advisory" | "off">>`
 configures per-code severity for `defined-by-type`, `same-value`,
-`truthy-by-type`, `throwing-query`, `discarded-locator`, and
+`truthy-by-type`, `throwing-query`, `unanalyzable`, `discarded-locator`, and
 `defined-then-deref`. `report?: "all" | "error" | "advisory"` defaults to
-`"all"` and filters reported findings by configured severity. Type-based codes
+`"all"` and filters reported findings by configured severity.
+`jestDomSetup?: boolean` explicitly declares matcher registration for the
+throwing-query autofix, including suites that use composed test config.
+Type-based codes
 skip cleanly when TypeScript parser services are unavailable, while syntax- and
 binding-based codes still run. Disable comments require a non-empty
 `-- <reason>`. See

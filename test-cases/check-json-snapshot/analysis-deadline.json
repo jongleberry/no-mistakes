@@ -1,0 +1,10 @@
+{
+  "exitCode": 124,
+  "report": {
+    "error": {
+      "exitCode": 124,
+      "kind": "deadline",
+      "message": "command timed out after 120 seconds during check.analysis"
+    }
+  }
+}

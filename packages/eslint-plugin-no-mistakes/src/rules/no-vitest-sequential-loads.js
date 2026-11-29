@@ -150,9 +150,9 @@ function hasLaterWrite(variable) {
 }
 
 function bindingRoot(node) {
-  let current = unwrapExpression(node);
+  let current = unwrapSequence(node);
   while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
-    current = unwrapExpression(current.type === "CallExpression" ? current.callee : current.object);
+    current = unwrapSequence(current.type === "CallExpression" ? current.callee : current.object);
   }
   return current?.type === "Identifier" ? current : null;
 }

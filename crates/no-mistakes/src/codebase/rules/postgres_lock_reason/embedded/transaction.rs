@@ -1,25 +1,57 @@
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
+use crate::fx::FxHashMap;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 
 #[derive(Default)]
-pub(super) struct Isolation(crate::fx::FxHashMap<(u32, u32), SqlIsolation>);
+pub(super) struct Isolation {
+    current: FxHashMap<(u32, u32), SqlIsolation>,
+    effects: FxHashMap<u32, Scopes>,
+}
+
+struct Scopes {
+    first: u32,
+    multiple: bool,
+}
 
 impl Isolation {
-    pub(super) fn record(
+    pub(super) fn effect(
         &mut self,
         call: &EmbeddedSqlCall,
         versions: &[SqlStatementFileFacts],
         unresolved: bool,
     ) -> Option<SqlIsolation> {
-        let id = call
-            .transaction_id
-            .filter(|_| call.executor_transaction_known)?;
+        let id = transaction_id(call)?;
+        let effect = effect(call, versions, unresolved)?;
+        self.effects
+            .entry(id)
+            .and_modify(|scopes| scopes.multiple |= scopes.first != call.execution_scope)
+            .or_insert(Scopes {
+                first: call.execution_scope,
+                multiple: false,
+            });
+        Some(effect)
+    }
+
+    pub(super) fn record(
+        &mut self,
+        call: &EmbeddedSqlCall,
+        effect: Option<SqlIsolation>,
+    ) -> Option<SqlIsolation> {
+        let id = transaction_id(call)?;
+        let unknown = self
+            .effects
+            .get(&id)
+            .is_some_and(|scopes| scopes.multiple || scopes.first != call.execution_scope);
         let current = self
-            .0
+            .current
             .entry((id, call.execution_scope))
-            .or_insert(call.transaction_isolation);
+            .or_insert(if unknown {
+                SqlIsolation::Unknown
+            } else {
+                call.transaction_isolation
+            });
         let inherited = *current;
-        if let Some(effect) = effect(call, versions, unresolved) {
+        if let Some(effect) = effect {
             *current = if call.execution_unconditional && call.execution_awaited {
                 effect
             } else {
@@ -28,6 +60,11 @@ impl Isolation {
         }
         Some(inherited)
     }
+}
+
+fn transaction_id(call: &EmbeddedSqlCall) -> Option<u32> {
+    call.transaction_id
+        .filter(|_| call.executor_transaction_known)
 }
 
 fn effect(

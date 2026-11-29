@@ -77,16 +77,14 @@ impl SqlIsolationChanges {
                     state.session = SqlIsolation::Unknown;
                 }
                 Statement::Commit { chain, .. } => {
-                    state.finish(*chain);
-                    result.effect = Some(SqlIsolation::Unknown);
+                    result.effect = state.finish(*chain).or(result.effect);
                 }
                 Statement::Rollback {
                     chain,
                     savepoint: None,
                 } => {
                     state.session = state.start_session.unwrap_or_default();
-                    state.finish(*chain);
-                    result.effect = Some(SqlIsolation::Unknown);
+                    result.effect = state.finish(*chain).or(result.effect);
                 }
                 Statement::Rollback {
                     savepoint: Some(_), ..
@@ -120,15 +118,16 @@ impl SqlIsolationChanges {
 }
 
 impl State {
-    fn finish(&mut self, chain: bool) {
-        self.ended_transaction = true;
-        self.inherited_override = None;
+    fn finish(&mut self, chain: bool) -> Option<SqlIsolation> {
         if chain {
             self.start_session = Some(self.session);
-        } else {
-            self.active = None;
-            self.start_session = None;
+            return self.active.or(self.inherited_override);
         }
+        self.ended_transaction = true;
+        self.inherited_override = None;
+        self.active = None;
+        self.start_session = None;
+        Some(SqlIsolation::Unknown)
     }
 
     fn isolation(self, inherited: Option<SqlIsolation>) -> SqlIsolation {

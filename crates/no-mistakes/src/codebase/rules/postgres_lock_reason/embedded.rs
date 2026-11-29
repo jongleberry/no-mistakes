@@ -37,11 +37,16 @@ pub(super) fn collect(
         out,
     };
     let mut transactions = transaction::Isolation::default();
+    let mut prepared_calls = Vec::with_capacity(embedded.calls.len());
     for call in &embedded.calls {
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
         let unresolved = is_unresolved_call(call, versions.is_empty());
-        let inherited = transactions.record(call, versions, unresolved);
+        let effect = transactions.effect(call, versions, unresolved);
+        prepared_calls.push((call, versions, unresolved, effect));
+    }
+    for (call, versions, unresolved, effect) in prepared_calls {
+        let inherited = transactions.record(call, effect);
         if unresolved {
             ctx.out.unanalyzable.push(unanalyzable_finding(
                 ctx.rel,

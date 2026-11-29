@@ -13,7 +13,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
-          "line": 1307,
+          "line": 1310,
           "message": "order_lines.order_lines_order_idx: redundant index — its keys are a strict prefix of order_lines_pkey with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"order_lines\": {",
@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 1416,
+          "line": 1419,
           "message": "orders.orders_id_vacuous_idx: vacuous-partial-predicate — account_id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"orders\": {",
@@ -50,11 +50,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
+          "line": 183,
+          "message": "order_totals.order_totals_id_idx: redundant index — its keys are a strict prefix of order_totals_id_amount_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"order_totals\": {",
+          "target": "order_totals.order_totals_id_idx"
+        },
+        {
+          "file": "schema.json",
           "line": 8,
           "message": "orders.orders_amount_idx: vacuous-partial-predicate — amount is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"orders\": {",
           "target": "orders.orders_amount_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.tag_present_idx: vacuous-partial-predicate — tag is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.tag_present_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.unparseable_index: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

@@ -4,7 +4,11 @@ defmodule MyAppWeb.Router do
     get "/profile", UserController, :profile
   end
 
-  get "/health", HealthController, :index
+  get(
+    "/health",
+    HealthController,
+    :index
+  )
 
   scope "/api" do
     resources "/orgs", OrgController, only: [:show] do

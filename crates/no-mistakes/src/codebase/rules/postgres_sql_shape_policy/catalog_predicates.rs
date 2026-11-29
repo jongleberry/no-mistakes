@@ -64,11 +64,11 @@ impl<'a> Checks<'a> {
                     } else {
                         continue;
                     };
-                    if let Some(source) = source.filter(|source| !locations.is_disabled(source)) {
+                    if let Some(source) = source {
                         self.advise(
                             file,
                             source,
-                            locations.advisory_line,
+                            locations.advisory_line(source),
                             target,
                             SqlVerdictStatus::Abstain,
                             format!(
@@ -101,10 +101,8 @@ impl<'a> Checks<'a> {
                             &predicate.vacuous_columns,
                         ),
                         None => {
-                            if let Some(source) =
-                                source.filter(|source| !locations.is_disabled(source))
-                            {
-                                self.advise(file, source, locations.advisory_line, VACUOUS_NOT_NULL_OR,
+                            if let Some(source) = source {
+                                self.advise(file, source, locations.advisory_line(source), VACUOUS_NOT_NULL_OR,
                                     SqlVerdictStatus::Abstain,
                                     format!("Could not verify whether {} has descendants in the schema catalog.", predicate.table));
                             }

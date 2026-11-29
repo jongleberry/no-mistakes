@@ -12,7 +12,7 @@ impl Checks<'_> {
         table: &CatalogTable,
         columns: &[String],
     ) {
-        let Some(source) = source.filter(|source| !location.is_disabled(source)) else {
+        let Some(source) = source else {
             return;
         };
         for column in columns {
@@ -40,7 +40,7 @@ impl Checks<'_> {
             self.advise(
                 file,
                 source,
-                location.advisory_line,
+                location.advisory_line(source),
                 VACUOUS_NOT_NULL_OR,
                 status,
                 message,

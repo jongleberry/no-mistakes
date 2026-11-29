@@ -56,10 +56,9 @@ impl CatalogSite {
         }
     }
 
-    pub(super) fn is_disabled(&self, source: &str) -> bool {
-        matching_disable_directive(source, Some(self.advisory_line as u32), RULE_ID).is_some()
-            || self.owner_line.is_some_and(|line| {
-                matching_disable_directive(source, Some(line), RULE_ID).is_some()
-            })
+    pub(super) fn advisory_line(&self, source: &str) -> usize {
+        self.owner_line
+            .filter(|line| matching_disable_directive(source, Some(*line), RULE_ID).is_some())
+            .map_or(self.advisory_line, |line| line as usize)
     }
 }

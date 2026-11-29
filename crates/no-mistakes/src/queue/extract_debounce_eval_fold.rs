@@ -70,6 +70,10 @@ fn fold_spread(
     }
     *budget -= 1;
     match inner {
+        Expression::ObjectExpression(object) if object.properties.iter().any(is_getter) => {
+            *mode = ModeState::Dynamic;
+            *ttl = TtlState::Dynamic;
+        }
         Expression::ObjectExpression(object) => {
             fold_dedup_object(visitor, object, mode, ttl, active, budget);
         }
@@ -115,4 +119,8 @@ fn fold_spread(
 
 fn noop_spread(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
     matches!(expr, Expression::NullLiteral(_)) || super::unbound_undefined(visitor, expr)
+}
+
+fn is_getter(property: &ObjectPropertyKind<'_>) -> bool {
+    matches!(property, ObjectPropertyKind::ObjectProperty(property) if property.kind == PropertyKind::Get)
 }

@@ -286,6 +286,12 @@ export async function cases(): Promise<void> {
   await queue.addBulk(bulkOptionalJobs);
   await queue.addBulk(bulkDeclared);
   await queue.addBulk(lateJobs);
+  await queue.add("spread-getter-mutation", {}, {
+    deduplication: { id: "getter", ...{ get ttl() { this.mode = "throttle"; return 500; }, mode: "debounce" }, ttl: 1000 },
+  });
+  await queue.add("spread-getter-overridden", {}, {
+    deduplication: { id: "overridden", ...{ get ttl() { return 500; } }, mode: "debounce", ttl: 1000 },
+  });
   await queue.add("ttl-late", {}, { deduplication: { id: "u12", mode: "debounce", ttl: lateTtl } });
 }
 

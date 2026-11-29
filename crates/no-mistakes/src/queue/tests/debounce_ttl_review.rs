@@ -44,6 +44,7 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "flow-child",
         "spread-null-const",
         "bulk-elision",
+        "spread-getter-overridden",
     ] {
         assert!(
             findings.iter().any(|line| line.contains(marker)),
@@ -97,6 +98,7 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "ttl-late",
         "dedup-cycle",
         "spread-budget",
+        "spread-getter-mutation",
         "flow-undeclared",
     ] {
         assert!(

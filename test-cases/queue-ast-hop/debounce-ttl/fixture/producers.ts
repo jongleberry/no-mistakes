@@ -55,4 +55,7 @@ export async function enqueueCases(
   await eventsQueue.add("dyn-accessor", {}, {
     deduplication: { id: "p", mode: "debounce", get ttl() { return dynamicDedup.ttl; } },
   });
+  await eventsQueue.add("spread-getter-mutation", {}, {
+    deduplication: { id: "q", ...{ get ttl() { this.mode = "throttle"; return 500; }, mode: "debounce" }, ttl: 1000 },
+  });
 }

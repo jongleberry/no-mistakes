@@ -130,10 +130,13 @@ fn walk(
             leaf(prefix, &rename.ident, &rename.rename, record);
             false
         }
-        UseTree::Group(group) => group
-            .items
-            .iter()
-            .fold(false, |glob, entry| walk(entry, prefix, record) || glob),
+        UseTree::Group(group) => {
+            let mut glob = false;
+            for entry in &group.items {
+                glob |= walk(entry, prefix, record);
+            }
+            glob
+        }
         UseTree::Glob(_) => true,
     }
 }

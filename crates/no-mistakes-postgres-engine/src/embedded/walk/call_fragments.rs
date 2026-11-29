@@ -151,6 +151,7 @@ impl ScopeVisitor<'_> {
             context.as_deref(),
             &alt_prefixes,
             call.span.start,
+            straight_line,
         );
         if added.is_empty() {
             return;

@@ -86,6 +86,7 @@ pub(super) fn inline_append_fragments(
             state.prefix.as_deref(),
             &state.alt_prefixes,
             link.span.start,
+            true,
         );
         super::trace::extend_prefix(&mut state, &added, true);
         out.extend(added);

@@ -84,7 +84,11 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
     sibling_contexts.dedup();
     assert_eq!(
         sibling_contexts,
-        ["DELETE FROM entries", "DELETE FROM narrow_tags"]
+        [
+            "DELETE FROM ",
+            "DELETE FROM entries",
+            "DELETE FROM narrow_tags"
+        ]
     );
 
     let mut mixed_contexts: Vec<_> = fragments
@@ -120,6 +124,21 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
     assert!(unknown_contexts
         .iter()
         .all(|fragment| fragment.context_sql.is_none()));
+
+    let mut general_contexts: Vec<_> = fragments
+        .iter()
+        .filter(|fragment| fragment.sql.trim() == "RETURNING * /* after general fragment */")
+        .filter_map(|fragment| fragment.context_sql.as_deref())
+        .collect();
+    general_contexts.sort_unstable();
+    general_contexts.dedup();
+    assert_eq!(
+        general_contexts,
+        [
+            "DELETE FROM archived_entries WHERE true",
+            "DELETE FROM entries WHERE true"
+        ]
+    );
 
     assert!(fragments.iter().any(|fragment| fragment.sql == "SELECT $1"));
     assert!(!fragments

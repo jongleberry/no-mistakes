@@ -123,7 +123,7 @@ pub(super) fn extend_prefix(
         return;
     }
     let mut next = Vec::new();
-    for p in &trace.alt_prefixes {
+    for p in trace.prefix.iter().chain(&trace.alt_prefixes) {
         let mut matched = false;
         for frag in added
             .iter()

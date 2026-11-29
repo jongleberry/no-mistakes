@@ -283,3 +283,18 @@ WHERE EXISTS (
   q.append(extra);
   return query(q);
 }
+
+const ENTRY_PREFIXES = ["archived_"] as const;
+
+export function generalAppendWithSharedBase(
+  enabled: boolean,
+  prefix: (typeof ENTRY_PREFIXES)[number],
+  extra: SQLStatement,
+) {
+  const q = sql`DELETE FROM `;
+  if (enabled) q.append(prefix);
+  q.append(sql`entries WHERE true`);
+  q.append(" RETURNING * /* after general fragment */");
+  q.append(extra);
+  return query(q);
+}

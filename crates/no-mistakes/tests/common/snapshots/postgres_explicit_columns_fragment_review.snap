@@ -61,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(\" RETURNING *\");",
           "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 80,
+          "message": "src/cases.ts:80: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation `returning` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* sibling table */\");",
+          "target": "returning-star"
         }
       ],
       "codebase": [],
@@ -170,6 +178,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/cases.ts:268: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "ON (SELECT ROW(j.*) IS NOT NULL))) AS j",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 297,
+          "message": "src/cases.ts:297: RETURNING * returns all 14 columns of archived_entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* after general fragment */\");",
+          "target": "archived_entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 297,
+          "message": "src/cases.ts:297: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* after general fragment */\");",
           "target": "entries"
         },
         {

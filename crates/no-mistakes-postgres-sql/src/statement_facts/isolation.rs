@@ -1,7 +1,9 @@
 mod settings;
+mod state;
 use settings::{mode, resets_default, setting, Setting};
 use sqlparser::ast::{DiscardObject, Statement};
 use sqlparser::tokenizer::Location;
+use state::State;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SqlIsolation {
@@ -16,15 +18,6 @@ pub struct SqlIsolationChanges {
     changes: Vec<(Location, State)>,
     effect: Option<SqlIsolation>,
     unlocated: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-struct State {
-    active: Option<SqlIsolation>,
-    inherited_override: Option<SqlIsolation>,
-    session: SqlIsolation,
-    start_session: Option<SqlIsolation>,
-    ended_transaction: bool,
 }
 
 impl SqlIsolationChanges {
@@ -45,11 +38,15 @@ impl SqlIsolationChanges {
                     let level = mode(modes);
                     if state.active.is_none() {
                         state.active = Some(level.unwrap_or(state.session));
-                        state.inherited_override = None;
+                        state.active_from_session = level.is_none() && !state.ended_transaction;
                         state.start_session = Some(state.session);
-                        result.effect = Some(level.unwrap_or_default());
+                        if !state.active_from_session {
+                            state.inherited_override = None;
+                            result.effect = state.active;
+                        }
                     } else if let Some(level) = level {
                         state.active = Some(level);
+                        state.active_from_session = false;
                         result.effect = Some(level);
                     }
                 }
@@ -61,6 +58,7 @@ impl SqlIsolationChanges {
                         Setting::Current(level) => {
                             if state.active.is_some() {
                                 state.active = Some(level);
+                                state.active_from_session = false;
                             } else if !state.ended_transaction {
                                 state.inherited_override = Some(level);
                             }
@@ -119,6 +117,7 @@ impl SqlIsolationChanges {
                     } else {
                         state.session = SqlIsolation::Unknown;
                         state.active = Some(SqlIsolation::Unknown);
+                        state.active_from_session = false;
                         state.inherited_override = Some(SqlIsolation::Unknown);
                         result.effect = Some(SqlIsolation::Unknown);
                     }
@@ -146,28 +145,6 @@ impl SqlIsolationChanges {
             0 => inherited.unwrap_or_default(),
             _ => self.changes[index - 1].1.isolation(inherited),
         }
-    }
-}
-
-impl State {
-    fn finish(&mut self, chain: bool) -> Option<SqlIsolation> {
-        if chain {
-            self.start_session = Some(self.session);
-            return self.active.or(self.inherited_override);
-        }
-        self.ended_transaction = true;
-        self.inherited_override = None;
-        self.active = None;
-        self.start_session = None;
-        Some(SqlIsolation::Unknown)
-    }
-
-    fn isolation(self, inherited: Option<SqlIsolation>) -> SqlIsolation {
-        self.active
-            .or(inherited
-                .filter(|_| !self.ended_transaction)
-                .map(|level| self.inherited_override.unwrap_or(level)))
-            .unwrap_or(self.session)
     }
 }
 

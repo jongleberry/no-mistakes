@@ -1,0 +1,42 @@
+use super::SqlIsolation;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) struct State {
+    pub(super) active: Option<SqlIsolation>,
+    pub(super) active_from_session: bool,
+    pub(super) inherited_override: Option<SqlIsolation>,
+    pub(super) session: SqlIsolation,
+    pub(super) start_session: Option<SqlIsolation>,
+    pub(super) ended_transaction: bool,
+}
+
+impl State {
+    pub(super) fn finish(&mut self, chain: bool) -> Option<SqlIsolation> {
+        if chain {
+            self.start_session = Some(self.session);
+            return if self.active_from_session {
+                self.inherited_override
+            } else {
+                self.active.or(self.inherited_override)
+            };
+        }
+        self.ended_transaction = true;
+        self.inherited_override = None;
+        self.active = None;
+        self.active_from_session = false;
+        self.start_session = None;
+        Some(SqlIsolation::Unknown)
+    }
+
+    pub(super) fn isolation(self, inherited: Option<SqlIsolation>) -> SqlIsolation {
+        let before_begin = inherited
+            .filter(|_| !self.ended_transaction)
+            .map(|level| self.inherited_override.unwrap_or(level));
+        let effective = if self.active_from_session {
+            before_begin.or(self.active)
+        } else {
+            self.active.or(before_begin)
+        };
+        effective.unwrap_or(self.session)
+    }
+}

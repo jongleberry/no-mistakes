@@ -504,6 +504,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = $1 FOR UPDATE\", [1]);",
           "target": "for-update"
+        },
+        {
+          "file": "src/session-default.ts",
+          "line": 13,
+          "message": "src/session-default.ts:13: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(2)\");",
+          "target": "advisory-lock"
         }
       ],
       "warnings": []

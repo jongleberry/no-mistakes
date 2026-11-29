@@ -2,7 +2,7 @@
 
 mod options;
 
-use no_mistakes_metrics::duplication::{detect, CloneMatch, CloneSpan, DuplicationSource};
+use no_mistakes_metrics::duplication::{detect_selected, CloneMatch, CloneSpan, DuplicationSource};
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use options::{CompiledDuplicationOptions, DuplicationRuleOptions};
@@ -10,51 +10,71 @@ use std::collections::BTreeMap;
 
 pub const RULE_ID: &str = "duplication";
 
+pub struct DuplicationFindings {
+    pub active: Vec<(RuleFinding, [CloneSpan; 2])>,
+    pub before_suppression: Vec<(RuleFinding, [CloneSpan; 2])>,
+}
+
 pub fn evaluate(
     sources: &[DuplicationSource<'_>],
     options: &CompiledDuplicationOptions,
     baseline: &BaselineIndex,
     message: Option<&str>,
-) -> Vec<(RuleFinding, [CloneSpan; 2])> {
-    findings_for_matches(eligible_matches(sources, options), baseline, message)
+) -> DuplicationFindings {
+    let matches = eligible_matches(sources, options);
+    let unfiltered = if sources.iter().any(|source| !source.suppressed.is_empty()) {
+        let sources: Vec<_> = sources
+            .iter()
+            .map(|source| DuplicationSource {
+                file: source.file,
+                tokens: source.tokens,
+                suppressed: &[],
+            })
+            .collect();
+        eligible_matches(&sources, options)
+    } else {
+        Vec::new()
+    };
+    DuplicationFindings {
+        active: findings_for_matches(&matches, &unfiltered, baseline, message),
+        before_suppression: findings_for_matches(&unfiltered, &[], baseline, message),
+    }
 }
 
 fn findings_for_matches(
-    mut matches: Vec<CloneMatch>,
+    matches: &[CloneMatch],
+    unfiltered: &[CloneMatch],
     baseline: &BaselineIndex,
     message: Option<&str>,
 ) -> Vec<(RuleFinding, [CloneSpan; 2])> {
-    matches.sort_by(|left, right| {
-        (
-            &left.first.file,
-            &left.second.file,
-            left.first.start_offset,
-            left.second.start_offset,
-        )
-            .cmp(&(
-                &right.first.file,
-                &right.second.file,
-                right.first.start_offset,
-                right.second.start_offset,
-            ))
-    });
+    let mut matches: Vec<_> = matches.iter().collect();
+    let mut unfiltered: Vec<_> = unfiltered.iter().collect();
+    matches.sort_by(|left, right| location(left).cmp(&location(right)));
+    unfiltered.sort_by(|left, right| location(left).cmp(&location(right)));
     let mut occurrences = BTreeMap::new();
+    let mut symbols = BTreeMap::new();
+    for matched in unfiltered.iter().chain(&matches) {
+        symbols.entry(location(matched)).or_insert_with(|| {
+            let fingerprint = key(&matched.first, &matched.second);
+            let ordinal = occurrences
+                .entry((matched.first.file.as_str(), fingerprint.clone()))
+                .or_insert(0usize);
+            *ordinal += 1;
+            if *ordinal == 1 {
+                fingerprint
+            } else {
+                format!("{fingerprint}#{}", *ordinal)
+            }
+        });
+    }
+
     let mut findings = Vec::new();
-    for matched in matches {
-        let first = matched.first;
-        let second = matched.second;
-        let fingerprint = key(&first, &second);
-        let ordinal = occurrences
-            .entry((first.file.clone(), fingerprint.clone()))
-            .or_insert(0usize);
-        *ordinal += 1;
-        let symbol = if *ordinal == 1 {
-            fingerprint
-        } else {
-            format!("{fingerprint}#{}", *ordinal)
-        };
+    for matched in &matches {
+        let symbol = &symbols[&location(matched)];
+        let first = &matched.first;
+        let second = &matched.second;
         if baseline
-            .get(&first.file, &symbol)
+            .get(&first.file, symbol)
             .is_some_and(|saved| first.matched_lines.max(second.matched_lines) <= saved.entry.max)
         {
             continue;
@@ -68,12 +88,23 @@ fn findings_for_matches(
                 second.file, second.start_line, second.end_line, matched.token_count, matched.similarity * 100.0
             )),
             import: None,
-            target: Some(symbol),
+            target: Some(symbol.clone()),
             causes: Vec::new(),
         };
-        findings.push((finding, [first, second]));
+        findings.push((finding, [first.clone(), second.clone()]));
     }
     findings
+}
+
+fn location(matched: &CloneMatch) -> (&str, &str, u32, u32, u32, u32) {
+    (
+        &matched.first.file,
+        &matched.second.file,
+        matched.first.start_offset,
+        matched.second.start_offset,
+        matched.first.end_offset,
+        matched.second.end_offset,
+    )
 }
 
 fn key(first: &CloneSpan, second: &CloneSpan) -> String {
@@ -87,8 +118,20 @@ fn eligible_matches(
     sources: &[DuplicationSource<'_>],
     options: &CompiledDuplicationOptions,
 ) -> Vec<CloneMatch> {
+    detect_selected(
+        sources,
+        options.min_tokens,
+        options.max_gap_lines,
+        |matches| select_eligible(matches, options),
+    )
+}
+
+fn select_eligible(
+    matches: Vec<CloneMatch>,
+    options: &CompiledDuplicationOptions,
+) -> Vec<CloneMatch> {
     let mut groups: BTreeMap<_, Vec<CloneMatch>> = BTreeMap::new();
-    for matched in detect(sources, options.min_tokens, options.max_gap_lines) {
+    for matched in matches {
         if [&matched.first, &matched.second].into_iter().all(|span| {
             let threshold = options.threshold_for(&span.file);
             span.matched_lines >= threshold.min_lines

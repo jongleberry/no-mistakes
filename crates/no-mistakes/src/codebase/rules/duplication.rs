@@ -102,13 +102,15 @@ fn evaluate_application(
         })
         .collect::<Vec<_>>();
     let message = rule.message.as_deref();
-    let mut findings = evaluate(&views, &options, &baseline, message)
+    let evaluated = evaluate(&views, &options, &baseline, message);
+    let mut findings = evaluated
+        .active
         .into_iter()
         .map(|(finding, _)| finding)
         .collect();
     sort_findings(&mut findings);
     output.findings.extend(findings);
-    output.suppressed = suppression::collect(&inputs, &views, &options, &baseline, message);
+    output.suppressed = suppression::collect(&inputs, evaluated.before_suppression);
     Ok(output)
 }
 

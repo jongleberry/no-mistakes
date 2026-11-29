@@ -1,11 +1,10 @@
 use super::{Input, RULE_ID};
 use crate::codebase::ts_source::{disable_directives, DisableDirective};
-use no_mistakes_metrics::duplication::{CloneSpan, DuplicationSource};
-use no_mistakes_rule_kernel::baseline::BaselineIndex;
+use no_mistakes_metrics::duplication::CloneSpan;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::{
     SuppressedFinding, SuppressionDirective, SuppressionDirectiveKind,
 };
-use no_mistakes_rules_quality::duplication::{evaluate, CompiledDuplicationOptions};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -67,10 +66,7 @@ impl DirectiveRanges {
 
 pub(super) fn collect(
     inputs: &[Input<'_>],
-    views: &[DuplicationSource<'_>],
-    options: &CompiledDuplicationOptions,
-    baseline: &BaselineIndex,
-    message: Option<&str>,
+    unfiltered: Vec<(RuleFinding, [CloneSpan; 2])>,
 ) -> Vec<SuppressedFinding> {
     let by_file = inputs
         .iter()
@@ -81,16 +77,8 @@ pub(super) fn collect(
         return Vec::new();
     }
 
-    let unfiltered = views
-        .iter()
-        .map(|view| DuplicationSource {
-            file: view.file,
-            tokens: view.tokens,
-            suppressed: &[],
-        })
-        .collect::<Vec<_>>();
     let mut suppressed = Vec::new();
-    for (finding, spans) in evaluate(&unfiltered, options, baseline, message) {
+    for (finding, spans) in unfiltered {
         for span in &spans {
             for directive in by_file
                 .get(span.file.as_str())

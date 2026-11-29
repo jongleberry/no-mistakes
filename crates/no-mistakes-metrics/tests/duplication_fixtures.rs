@@ -1,4 +1,6 @@
-use no_mistakes_metrics::duplication::{collect_tokens, detect, DuplicationSource, SourceToken};
+use no_mistakes_metrics::duplication::{
+    collect_tokens, detect, detect_selected, DuplicationSource, SourceToken,
+};
 use oxc_allocator::Allocator;
 use oxc_parser::{config::TokensParserConfig, Parser};
 use oxc_span::SourceType;
@@ -37,7 +39,31 @@ fn detects_consistent_renames_and_honors_suppression_boundaries() {
         20,
         0,
     );
+    let selected = detect_selected(
+        &[
+            DuplicationSource {
+                file: "send.ts",
+                tokens: &send,
+                suppressed: &[],
+            },
+            DuplicationSource {
+                file: "refund.ts",
+                tokens: &refund,
+                suppressed: &[],
+            },
+        ],
+        20,
+        0,
+        |mut candidates| {
+            assert!(candidates.iter().all(|matched| {
+                matched.first.fingerprint.is_empty() && matched.second.fingerprint.is_empty()
+            }));
+            candidates.truncate(1);
+            candidates
+        },
+    );
     assert!(!result.is_empty());
+    assert_eq!(selected, result[..1]);
     insta::assert_snapshot!(
         "renamed_clone",
         serde_json::to_string_pretty(&result).unwrap()

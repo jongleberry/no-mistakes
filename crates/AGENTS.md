@@ -11,7 +11,7 @@
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
 - `no-mistakes-postgres-rules` — Rules over prepared SQL facts.
 - `no-mistakes-coverage` — LCOV.
-- `no-mistakes-metrics` — per-function complexity. `no-mistakes-rules-quality` applies metrics in quality rules.
+- `no-mistakes-metrics` — function complexity. `no-mistakes-rules-quality` implements quality rules.
 ## Performance Guidelines
 Follow the [core optimization rules](no-mistakes/AGENTS.md). Keep Rust Markdown inputs in [CI input folders](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants

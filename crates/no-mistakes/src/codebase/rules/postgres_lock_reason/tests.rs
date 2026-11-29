@@ -446,6 +446,7 @@ fn findings_and_options_cover_undeclared_executors_legacy_policy_and_unreadable_
     assert!(!findings::matches_sql_helper(
         &compiled,
         &SqlFunctionCallFact {
+            in_cte: false,
             name_parts: Vec::new(),
             line: 1,
             column: 1,

@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cte_and_select_list": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 2,
+          "message": "sql/001.sql:2: clock_timestamp() is banned in a CTE; Compute the bound in the caller or use a STABLE helper",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT uuidv7(clock_timestamp() - interval '1 day') AS lower_id",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 4,
+          "message": "sql/001.sql:4: clock_timestamp() is banned in a CTE; Compute the bound in the caller or use a STABLE helper",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT (SELECT clock_timestamp()) AS measured_at",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 8,
+          "message": "sql/001.sql:8: random() is banned in SELECT list",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT random() AS sample FROM events WHERE random() > 0.5;",
+          "target": "banned-function-call"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

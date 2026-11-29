@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "expression_fragments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/expressions.ts",
+          "line": 10,
+          "message": "src/expressions.ts:10: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\", (SELECT * FROM entries) SIMILAR TO 'x'\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/expressions.ts",
+          "line": 11,
+          "message": "src/expressions.ts:11: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\", (SELECT * FROM entries)->'id'\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/expressions.ts",
+          "line": 12,
+          "message": "src/expressions.ts:12: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\", ((SELECT * FROM entries)).id\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/expressions.ts",
+          "line": 5,
+          "message": "src/expressions.ts:5: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT SUBSTRING((SELECT * FROM entries) FROM 1)`;",
+          "target": "entries"
+        },
+        {
+          "file": "src/expressions.ts",
+          "line": 6,
+          "message": "src/expressions.ts:6: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\", TRIM((SELECT * FROM entries))\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/expressions.ts",
+          "line": 7,
+          "message": "src/expressions.ts:7: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\", POSITION('x' IN (SELECT * FROM entries))\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/expressions.ts",
+          "line": 8,
+          "message": "src/expressions.ts:8: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\", (SELECT * FROM entries) AT TIME ZONE 'UTC'\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/expressions.ts",
+          "line": 9,
+          "message": "src/expressions.ts:9: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(', (SELECT * FROM entries) COLLATE \"C\"');",
+          "target": "entries"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

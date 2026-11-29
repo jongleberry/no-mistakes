@@ -114,7 +114,7 @@ fn postgres_lock_reason_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        14
+        15
     );
     assert_eq!(reports["pass"]["exitCode"], 0);
     assert_eq!(reports["pass"]["report"]["rules"], serde_json::json!([]));

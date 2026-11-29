@@ -98,6 +98,7 @@ impl SqlIsolationChanges {
                     object_type: DiscardObject::ALL,
                 } if state.active.is_none() => {
                     state.session = SqlIsolation::Unknown;
+                    state.committed_session = SqlIsolation::Unknown;
                 }
                 Statement::Commit { chain, .. } => {
                     savepoints.clear();

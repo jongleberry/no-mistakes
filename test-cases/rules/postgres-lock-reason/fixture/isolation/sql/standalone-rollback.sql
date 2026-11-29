@@ -6,3 +6,13 @@ BEGIN;
 -- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
 SELECT pg_advisory_xact_lock(1);
 END;
+
+SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN;
+COMMIT;
+DISCARD ALL;
+ROLLBACK;
+BEGIN;
+-- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
+SELECT pg_advisory_xact_lock(2);
+ROLLBACK;

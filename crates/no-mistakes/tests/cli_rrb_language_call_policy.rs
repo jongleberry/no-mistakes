@@ -113,7 +113,10 @@ fn query_reached_per_item_language_call_policy() {
             "ruby/opaque_callbacks.rb",
             &[(2, "<callback>"), (4, "<expr>")],
         ),
-        ("elixir/opaque_callbacks.ex", &[(3, "<callback>")]),
+        (
+            "elixir/opaque_callbacks.ex",
+            &[(3, "<callback>"), (4, "<callback>")],
+        ),
         (
             "php/opaque_callbacks.php",
             &[(3, "<callback>"), (5, "<expr>"), (5, "selector")],

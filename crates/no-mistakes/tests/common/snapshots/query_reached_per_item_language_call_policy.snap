@@ -47,6 +47,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             {
               "callee": "<callback>",
               "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "elixir/opaque_callbacks.ex",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "Enum.each(items, build_callback(fn item -> example.store.read_row(item) end))"
+            }
+          ],
+          "file": "elixir/opaque_callbacks.ex",
+          "import": "<callback>",
+          "line": 4,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.each(items, build_callback(fn item -> example.store.read_row(item) end))"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
               "file": "php/opaque_callbacks.php",
               "kind": "unresolved-dispatch",
               "line": 3,

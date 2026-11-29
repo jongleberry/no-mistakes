@@ -97,29 +97,26 @@ impl Walker<'_> {
                             .last()
                     });
                 for argument in arguments.into_iter().flat_map(children) {
-                    if callback == Some(argument) {
-                        if argument.kind() != "anonymous_function"
-                            && capture_operand(argument).is_none()
-                        {
-                            self.record(
-                                argument,
-                                "<callback>",
-                                Context {
-                                    repeated: Some("each"),
-                                    ..context
-                                },
-                            );
-                        }
-                        self.walk(
+                    let selected = callback == Some(argument);
+                    let readable = argument.kind() == "anonymous_function"
+                        || capture_operand(argument).is_some();
+                    if selected && !readable {
+                        self.record(
                             argument,
+                            "<callback>",
                             Context {
-                                iterator_argument: true,
+                                repeated: Some("each"),
                                 ..context
                             },
                         );
-                    } else {
-                        self.walk(argument, context);
                     }
+                    self.walk(
+                        argument,
+                        Context {
+                            iterator_argument: selected && readable,
+                            ..context
+                        },
+                    );
                 }
                 self.walk(target, context);
                 if let Some(body) = body {

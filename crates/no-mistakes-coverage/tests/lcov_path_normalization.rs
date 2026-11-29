@@ -64,6 +64,11 @@ fn auto_strips_ci_work_prefixes_and_preserves_other_absolute_paths() {
     assert_eq!(parsed.report.files["src/index.mts"].lines[&1], 2);
     assert_eq!(parsed.report.files["src/win_api.mts"].lines[&1], 3);
     assert_eq!(parsed.report.files["src/gh_win.mts"].lines[&1], 5);
+    assert_eq!(parsed.report.files["src/container.mts"].lines[&1], 8);
+    assert_eq!(
+        parsed.report.files["/work/repo-name/other/src/container.mts"].lines[&1],
+        3
+    );
     assert_eq!(
         parsed.report.files["/usr/local/lib/external.mts"].lines[&1],
         4

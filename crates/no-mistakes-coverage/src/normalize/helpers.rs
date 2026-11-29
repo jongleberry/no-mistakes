@@ -95,7 +95,7 @@ pub(super) fn strip_ci_work_segments(rest: &str) -> Option<String> {
             return Some(tail);
         }
     }
-    if matches!(segments.as_slice(), ["_work", ..] | ["a", ..]) {
+    if matches!(segments.as_slice(), ["work" | "_work" | "a", ..]) {
         if let Some(tail) = repeated_repo_tail(&segments, 0) {
             return Some(tail);
         }

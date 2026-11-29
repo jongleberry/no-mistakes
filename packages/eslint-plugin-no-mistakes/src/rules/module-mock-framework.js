@@ -3,38 +3,11 @@
 const { unwrapExpression } = require("./async-ast");
 const { opaqueIdentifierAlias, opaqueImportEquals } = require("./module-mock-framework-opaque");
 
-function staticImportSource(definition) {
-  return require("./async-target-bindings").staticImportSource(definition);
-}
-
-function requireSource(node, context) {
-  return require("./async-target-sources").requireSource(node, context);
-}
-
-function requireResolution(node, context) {
-  return require("./async-target-sources").requireResolution(node, context);
-}
+const { staticImportSource } = require("./async-target-bindings");
+const { requireResolution, requireSource } = require("./async-target-sources");
+const { memberPropertyName, propertyName } = require("./ast-property-name");
 
 const FRAMEWORK_MODULES = new Set(["vitest", "@jest/globals"]);
-
-function propertyName(node) {
-  node = unwrapExpression(node);
-  if (!node) return null;
-  if (node.type === "Literal") return String(node.value);
-  if (typeof node.name === "string") return node.name;
-  if (node.type === "TemplateLiteral" && node.expressions.length === 0) {
-    return node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join("");
-  }
-  return null;
-}
-
-function memberPropertyName(node) {
-  const current = unwrapExpression(node);
-  if (current?.type !== "MemberExpression") return null;
-  const property = unwrapExpression(current.property);
-  if (current.computed && property?.type === "Identifier") return null;
-  return propertyName(property);
-}
 
 function frameworkRequireSource(init, context) {
   let call = unwrapExpression(init);

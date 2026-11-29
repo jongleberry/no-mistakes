@@ -2,9 +2,7 @@
 
 const { unwrapExpression } = require("./async-ast");
 
-function staticImportSource(definition) {
-  return require("./async-target-bindings").staticImportSource(definition);
-}
+const { staticImportSource } = require("./async-target-bindings");
 
 function opaqueImportEquals(def) {
   if (def.type !== "ImportBinding" || def.node?.type !== "TSImportEqualsDeclaration") return false;

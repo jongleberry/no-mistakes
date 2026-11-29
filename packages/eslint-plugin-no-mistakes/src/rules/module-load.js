@@ -1,30 +1,9 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const {
-  memberPropertyName,
-  resolveVariable,
-  staticImportSource,
-} = require("./async-target-bindings");
+const { resolveVariable, staticImportSource } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
-const { literalString } = require("./logical-call");
-
-function patternExport(pattern, name) {
-  for (const property of pattern.properties) {
-    if (property.type !== "Property") continue;
-    let value = property.value;
-    while (value?.type === "AssignmentPattern") value = value.left;
-    if (value?.type === "ObjectPattern") {
-      // A nested pattern is a silent limit, not the inner export name.
-      if (patternExport(value, name) !== undefined) return undefined;
-      continue;
-    }
-    if (value?.type !== "Identifier" || value.name !== name) continue;
-    if (!property.computed && property.key?.type === "Identifier") return property.key.name;
-    return literalString(property.key);
-  }
-  return undefined;
-}
+const { literalString, patternExport, stringMemberPropertyName } = require("./ast-property-name");
 
 function importLoad(definition) {
   if (definition?.type !== "ImportBinding") return null;
@@ -69,7 +48,7 @@ function moduleLoad(node, context, seen = new Set()) {
     if (!object) return null;
     if (object.source === null) return object;
     if (object.exportName !== "*" && object.exportName !== "default") return null;
-    const exportName = memberPropertyName(node);
+    const exportName = stringMemberPropertyName(node);
     return exportName ? { source: object.source, exportName } : null;
   }
   if (node.type !== "Identifier") return null;

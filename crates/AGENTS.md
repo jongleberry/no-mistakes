@@ -9,6 +9,7 @@
 - `no-mistakes-rule-kernel` — findings, contexts, suppression, source access, diagnostics, path matching, validators.
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
+- `no-mistakes-postgres-rules` — Rules over prepared SQL facts.
 ## Performance Guidelines
 Core check/evaluator optimizations must also follow [the crate rules](no-mistakes/AGENTS.md).
 ### Core architecture invariants

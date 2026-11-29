@@ -113,3 +113,17 @@ fn reports_non_table_merge_targets() {
         assert_eq!(writes.err(), Some("MERGE target is not a named table"));
     }
 }
+
+#[test]
+fn catalog_projections_report_the_function_with_an_unsupported_merge_target() {
+    let catalog = super::load_fixture("trigger-invalid-merge-target.json").unwrap();
+    let expected = "trigger function touch_job(): MERGE target is not a named table";
+    assert_eq!(
+        catalog.trigger_write_effects().unwrap_err().to_string(),
+        expected
+    );
+    assert_eq!(
+        catalog.trigger_body_kinds().unwrap_err().to_string(),
+        expected
+    );
+}

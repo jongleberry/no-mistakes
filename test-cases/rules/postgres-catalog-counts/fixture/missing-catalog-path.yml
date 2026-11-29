@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      baselineFile: baseline.json
+      shapes:
+        - {name: tables, select: {kind: tables}}

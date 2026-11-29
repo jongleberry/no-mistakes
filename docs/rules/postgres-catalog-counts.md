@@ -80,7 +80,7 @@ Additional selectors use parsed query and trigger-body facts.
 
 | Selector | Keys counted |
 | --- | --- |
-| `trigger-cross-table-write` | Attached trigger functions with a direct insert, update, or delete of a relation other than the triggering table |
+| `trigger-cross-table-write` | Attached trigger functions with a direct insert, update, or delete of a relation other than the triggering table, including writes to a `MERGE` target |
 | `trigger-row-lock` | Attached trigger functions with a parsed row-locking query |
 | `sql-shape` with `shape` | Statements with `AS MATERIALIZED` CTEs (`materialized`), lateral derived tables or function table factors (`lateral`), `UNION` set operations (`union`), `SELECT DISTINCT` or `DISTINCT ON` (`distinct`), or `WITH RECURSIVE` clauses (`recursive-cte`). |
 | `sql-unanalyzable` | Unanalyzable statement occurrences from standalone SQL, including quoted SQL and PL/pgSQL routine bodies |

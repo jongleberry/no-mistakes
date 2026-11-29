@@ -18,6 +18,6 @@ fn reads_only_valid_scenario_ids_on_the_preceding_line() {
     for line in [1, 5, 7, 9] {
         assert_eq!(plan_scenario(line, &tokens), None);
     }
-    let facts = collect(&statements, &[tokens.as_slice(); 5], None);
+    let facts = collect(&statements, &[tokens.as_slice(); 6], None);
     assert_eq!(facts.len(), 5);
 }

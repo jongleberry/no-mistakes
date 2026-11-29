@@ -98,6 +98,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "missing-catalog-path": {
+    "exitCode": 2,
+    "stderr": "error: missing-catalog-path.yml:4: postgres-catalog-counts option schemaCatalogPath: required\n"
+  },
   "missing-sql-include": {
     "exitCode": 2,
     "stderr": "error: missing-sql-include.yml:4: postgres-catalog-counts option sqlInclude: select SQL files for SQL count shapes\n"

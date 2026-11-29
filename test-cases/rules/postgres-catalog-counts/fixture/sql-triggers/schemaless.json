@@ -5,6 +5,9 @@
     "jobs": {
       "columns": { "id": { "dataType": "uuid" } },
       "triggers": {
+        "missing_qualified": {
+          "definition": "CREATE TRIGGER missing_qualified AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION audit.missing_qualified()"
+        },
         "own_update": {
           "definition": "CREATE TRIGGER own_update AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION own_update()"
         },

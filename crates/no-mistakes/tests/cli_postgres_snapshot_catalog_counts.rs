@@ -53,6 +53,7 @@ fn postgres_catalog_counts_invalid_inputs_match_snapshot() {
         "invalid-pattern",
         "invalid-exclude",
         "missing-sql-include",
+        "missing-catalog-path",
         "invalid-sql-include",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
@@ -103,4 +104,27 @@ fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
             "unknown"
         ]
     );
+}
+
+#[test]
+fn postgres_catalog_counts_reports_incomplete_trigger_analysis() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/catalog")
+        .canonicalize()
+        .unwrap();
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_counts_incomplete_trigger",
+        &[(
+            "invalid-target",
+            root.clone(),
+            root.join("trigger-invalid-merge-config.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let incomplete = report["invalid-target"]["report"]["incomplete"]
+        .as_array()
+        .unwrap();
+    assert_eq!(incomplete.len(), 1);
+    assert_eq!(incomplete[0]["consumer"], "postgres-catalog-counts");
 }

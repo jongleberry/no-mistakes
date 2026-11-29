@@ -856,6 +856,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "early_return"
         },
         {
+          "file": "forward-return-nounset.sh",
+          "line": 12,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
           "file": "isolated-functions.sh",
           "line": 13,
           "message": "Array `caller_items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${caller_items[@]+...} to guard it and keep the original array selector.",

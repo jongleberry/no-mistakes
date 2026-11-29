@@ -5,6 +5,8 @@ use sqlparser::ast::{
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
+mod details;
+
 /// Conservative catalog references projected from a prepared SQL program.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SqlCatalogUsage {
@@ -47,6 +49,16 @@ impl SqlCatalogUsage {
         usage.finish()
     }
 
+    pub fn collect_with_routines(statements: &[Statement]) -> Option<Self> {
+        let mut usage = Self::collect(statements);
+        for statement in statements {
+            if let Statement::CreateFunction(function) = statement {
+                usage.merge(&details::routine(function)?);
+            }
+        }
+        Some(usage)
+    }
+
     pub fn body_reads(body: &str, procedural: bool) -> Option<Self> {
         let located = if procedural {
             crate::parse::parse_postgres_body_with_function_sources(body)
@@ -78,10 +90,24 @@ impl SqlCatalogUsage {
         self.has_wildcard |= other.has_wildcard;
     }
 
-    fn data_type(&mut self, kind: &DataType) {
-        if let DataType::Custom(name, _) = kind {
-            self.enums.insert(object_name_identity(name));
+    fn collect_select(&mut self, expr: &SetExpr) {
+        match expr {
+            SetExpr::Select(select) => {
+                self.has_wildcard |= wildcards(&select.projection);
+                for from in &select.from {
+                    details::join_reads(from, &mut self.columns);
+                }
+            }
+            SetExpr::SetOperation { left, right, .. } => {
+                self.collect_select(left);
+                self.collect_select(right);
+            }
+            _ => {}
         }
+    }
+
+    fn data_type(&mut self, kind: &DataType) {
+        self.enums.extend(details::type_reference(kind));
     }
 }
 
@@ -118,7 +144,7 @@ impl Visitor for SqlCatalogUsage {
     }
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        self.has_wildcard |= queries_have_wildcards(&query.body);
+        self.collect_select(&query.body);
         ControlFlow::Continue(())
     }
 
@@ -140,16 +166,6 @@ impl Visitor for SqlCatalogUsage {
             _ => {}
         }
         ControlFlow::Continue(())
-    }
-}
-
-fn queries_have_wildcards(expr: &SetExpr) -> bool {
-    match expr {
-        SetExpr::Select(select) => wildcards(&select.projection),
-        SetExpr::SetOperation { left, right, .. } => {
-            queries_have_wildcards(left) || queries_have_wildcards(right)
-        }
-        _ => false,
     }
 }
 

@@ -457,7 +457,9 @@ uncertain or partial selector coverage cannot prove staleness. See
 ## Catalog usage
 
 Use `sqlInclude` to select production SQL files, excluding schema and tests,
-then set `reportUnreferencedObjects` or `reportWriteOnlyColumns`. Use
+then set `reportUnreferencedObjects` or `reportWriteOnlyColumns`. Application
+`include` and `exclude` select the catalog path. `sqlInclude` selects SQL from
+the application’s repository or project file inventory. Use
 `severity: advisory` to review findings without failing the check.
 
 - `reportUnreferencedObjects` reports tables, columns, enum types, and SQL

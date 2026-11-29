@@ -2,6 +2,7 @@ version: 2
 rules:
   - rule: postgres-table-shape
     scope: repository
+    include: [schema.json]
     severity: advisory
     options:
       schemaCatalogPath: schema.json

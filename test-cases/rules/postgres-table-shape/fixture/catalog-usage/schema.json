@@ -7,10 +7,14 @@
       "columns": {
         "id": { "dataType": "integer" },
         "audit_note": { "dataType": "text" },
+        "audit_join": { "dataType": "integer" },
         "view_read": { "dataType": "text" },
         "function_read": { "dataType": "text" },
         "legacy_name": { "dataType": "text" }
       }
+    },
+    "job_links": {
+      "columns": { "audit_join": { "dataType": "integer" } }
     },
     "retired_jobs": {
       "columns": { "legacy_id": { "dataType": "integer" } }

@@ -119,7 +119,7 @@ pub(super) fn collect(
                             );
                         }
                         if plan.postgres_catalog_usage && failures.is_empty() {
-                            value.catalog_usage = Some(no_mistakes_postgres_sql::usage::SqlCatalogUsage::collect(statements));
+                            value.catalog_usage = no_mistakes_postgres_sql::usage::SqlCatalogUsage::collect_with_routines(statements);
                         }
                         value.set_path(path.clone());
                         Arc::new(value)

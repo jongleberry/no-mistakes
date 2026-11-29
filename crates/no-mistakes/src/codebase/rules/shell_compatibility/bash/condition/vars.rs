@@ -10,17 +10,7 @@ pub(super) fn is_arith_cmp(raw: &str) -> bool {
     matches!(raw, "-eq" | "-ne" | "-lt" | "-le" | "-gt" | "-ge")
 }
 
-pub(in super::super) fn collect_arithmetic_writes(
-    words: &[Word<'_>],
-    mut on_write: impl FnMut(&str),
-) {
-    super::arithmetic_words::visit_arithmetic(words, &mut on_write, scan_arith_writes);
-}
-
-pub(in super::super) fn collect_pattern_writes(
-    words: &[Word<'_>],
-    mut on_write: impl FnMut(&str),
-) {
+pub(in super::super) fn collect_pattern_writes(words: &[Word<'_>], mut on_write: impl FnMut(&str)) {
     for word in words.iter().take_while(|word| word.raw != "*") {
         super::arith::scan_inline_arith_writes(word.raw, &mut on_write, scan_arith_writes);
     }

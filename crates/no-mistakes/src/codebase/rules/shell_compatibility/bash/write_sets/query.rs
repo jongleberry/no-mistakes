@@ -2,19 +2,19 @@ use super::super::super::{
     lex::{assignment, command_words, Word},
     read_targets::targets,
 };
-use super::WriteSets;
-use crate::fx::{FxHashMap, FxHashSet};
+use super::{FunctionIndex, WriteSets};
+use crate::fx::FxHashSet;
 
 impl WriteSets {
     pub(super) fn resolve_call(
         &mut self,
         words: &[Word<'_>],
-        functions: &FxHashMap<&str, usize>,
+        functions: &FunctionIndex<'_>,
     ) -> Option<(usize, String, bool)> {
         if let Some(Some(cb)) = targets(words).and_then(|t| t.callback) {
             return functions
                 .get(cb.as_str())
-                .map(|&fn_idx| (fn_idx, cb.clone(), true))
+                .map(|fn_idx| (fn_idx, cb.clone(), true))
                 .or_else(|| {
                     if self.all_functions.contains(cb.as_str()) {
                         self.forward_called.insert(cb);
@@ -27,7 +27,7 @@ impl WriteSets {
             .and_then(|word| {
                 functions
                     .get(word.raw)
-                    .map(|&fn_idx| (fn_idx, word.raw.to_owned(), false))
+                    .map(|fn_idx| (fn_idx, word.raw.to_owned(), false))
                     .or_else(|| {
                         if self.all_functions.contains(word.raw) {
                             self.forward_called.insert(word.raw.to_owned());

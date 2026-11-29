@@ -166,6 +166,8 @@ called; a direct call to an earlier brace-body function that turns `nounset`
 off on every returning path (or turns it on along any returning path) updates
 the caller's `nounset` state at the call site, while a subshell function body
 `f() ( set +u )` never changes the caller's `nounset` state.
+A direct call to a brace-body function defined inside a subshell can invalidate
+array facts within that subshell. The enclosing scope keeps its own definitions.
 
 A redirection can fail before a function runs. For a redirected call, the
 rule accounts for both the function's effects and the path where the body
@@ -185,7 +187,10 @@ condition is written in between (including arithmetic writes such as
 case pattern). Conditions correlate only for `[[`, `[`, `test`, and
 arithmetic tests whose parameter expansions name their inputs directly.
 When a scalar is assigned a literal arithmetic expression, the rule also
-tracks the variables that expression may read or write. A command predicate, an indirect expansion such as `${!name}`, or a file test
+tracks the variables that expression may read or write, including in positional
+substring offsets such as `${1:offset}`. An arithmetic operand assembled by
+unresolved shell expansion can make facts about empty arrays uncertain.
+A command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
 tracked write. A dynamic test operator, a computed `-v` or `-R` target, and
 variables maintained by the shell such as `PWD` also prevent correlation.

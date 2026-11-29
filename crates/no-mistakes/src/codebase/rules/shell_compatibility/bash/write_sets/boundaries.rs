@@ -4,7 +4,7 @@ use super::super::state::CollectedWrites;
 use super::scope::{
     finish_scope, is_local_in_enclosing_function, record_global_writes, Scope, Writes,
 };
-use super::{Boundary, Command, FxHashMap, State, WriteCaseStack, WriteSets};
+use super::{Boundary, Command, FunctionIndex, State, WriteCaseStack, WriteSets};
 
 impl WriteSets {
     pub(super) fn handle_scope_boundary<'a>(
@@ -12,7 +12,7 @@ impl WriteSets {
         index: usize,
         command: &Command<'a>,
         stack: &mut Vec<Writes<'a>>,
-        functions: &mut FxHashMap<&'a str, usize>,
+        functions: &mut FunctionIndex<'a>,
         cases: &mut WriteCaseStack,
     ) -> bool {
         match command.boundary {
@@ -54,6 +54,9 @@ impl WriteSets {
                 if isolated {
                     cases.open_isolated(enters_function);
                 }
+                if isolated || enters_function {
+                    functions.open();
+                }
                 stack.push(Writes::new(
                     index,
                     Scope::Group {
@@ -70,11 +73,14 @@ impl WriteSets {
                 }
                 if let Some(writes) = stack.pop() {
                     if let Scope::Group {
+                        isolated,
                         enters_function,
                         function,
-                        isolated,
                     } = writes.scope
                     {
+                        if isolated || enters_function {
+                            functions.close();
+                        }
                         if isolated {
                             cases.close_isolated();
                         }
@@ -82,13 +88,13 @@ impl WriteSets {
                             self.redirections_by_open.insert(writes.index, index);
                         }
                         if let Some((name, brace_body)) = function {
-                            self.record_global_function(
-                                name,
-                                brace_body,
-                                writes.index,
-                                stack,
-                                functions,
-                            );
+                            functions.define(name, brace_body.then_some(writes.index));
+                            if brace_body
+                                && functions.is_global()
+                                && self.forward_called.contains(name)
+                            {
+                                self.last_call_by_fn.insert(writes.index, usize::MAX);
+                            }
                         }
                     }
                     finish_scope(self, writes, stack.last_mut());
@@ -107,9 +113,8 @@ impl WriteSets {
         cases: &mut WriteCaseStack,
     ) {
         let mut state = State::collect_writes();
-        condition::vars::collect_arithmetic_writes(&command.words, |name| {
-            state.touch(name);
-            cases.invalidate(name);
+        condition::collect_arithmetic_writes(&command.words, |name| {
+            state.apply_arithmetic_write(name, |name| cases.invalidate(name));
         });
         self.arithmetic_dependencies
             .written_by(&command.words, |name| {
@@ -138,30 +143,6 @@ impl WriteSets {
         extend_scope_writes(stack, cmd);
         if let (Some(scope), Some(locals)) = (stack.last_mut(), body_locals) {
             scope.must_locals = locals;
-        }
-    }
-
-    fn record_global_function<'a>(
-        &mut self,
-        name: &'a str,
-        brace_body: bool,
-        index: usize,
-        stack: &[Writes<'a>],
-        functions: &mut FxHashMap<&'a str, usize>,
-    ) {
-        if stack
-            .iter()
-            .any(|frame| matches!(frame.scope, Scope::Group { isolated: true, .. }))
-        {
-            return;
-        }
-        if brace_body {
-            functions.insert(name, index);
-            if self.forward_called.contains(name) {
-                self.last_call_by_fn.insert(index, usize::MAX);
-            }
-        } else {
-            functions.remove(name);
         }
     }
 }

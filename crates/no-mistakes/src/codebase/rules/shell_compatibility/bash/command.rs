@@ -15,9 +15,8 @@ pub(super) fn remember_command<'a>(
     state: &mut State,
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
-    condition::vars::collect_arithmetic_writes(words, |name| {
-        state.mark_arith_write(name);
-        case_ctx.invalidate(name);
+    condition::collect_arithmetic_writes(words, |name| {
+        state.apply_arithmetic_write(name, |name| case_ctx.invalidate(name));
     });
     let mut command = command_words(words).peekable();
     let assignments: Option<Vec<_>> = command_words(words)

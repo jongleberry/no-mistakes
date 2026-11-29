@@ -7,11 +7,13 @@ use super::{
 use crate::fx::{FxHashMap, FxHashSet};
 use boundaries::extend_scope_writes;
 use case_stack::{is_function_header, WriteCaseStack};
+use functions::FunctionIndex;
 use scope::{record_global_writes, track_loop, Scope};
 
 mod boundaries;
 mod case_stack;
 mod command_facts;
+mod functions;
 mod query;
 mod scope;
 pub(super) struct Command<'a> {
@@ -55,7 +57,7 @@ impl WriteSets {
             ..Self::default()
         };
         let mut stack = Vec::new();
-        let mut functions = FxHashMap::default();
+        let mut functions = FunctionIndex::default();
         let mut cases = WriteCaseStack::default();
         let mut incoming = Boundary::End;
         for (index, command) in commands.iter().enumerate() {

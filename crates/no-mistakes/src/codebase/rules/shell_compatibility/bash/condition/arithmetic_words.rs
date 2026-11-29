@@ -1,12 +1,24 @@
-use super::super::super::lex::{assignment, command_words, Word};
+use super::super::super::lex::{assignment, command_words, identifier, Word};
+use super::super::{assign::has_expansion, case_unset::extract_single_var};
 use super::dependencies::literal_word;
-use super::vars::{arith_body, is_arith_cmp};
+use super::vars::{arith_body, is_arith_cmp, scan_arith_writes};
+
+pub(in super::super) fn collect_arithmetic_writes(
+    words: &[Word<'_>],
+    mut on_write: impl FnMut(Option<&str>),
+) {
+    let opaque = visit_arithmetic(words, &mut |name| on_write(Some(name)), scan_arith_writes);
+    if opaque {
+        on_write(None);
+    }
+}
 
 pub(super) fn visit_arithmetic(
     words: &[Word<'_>],
     on_write: &mut dyn FnMut(&str),
     mut scan: impl FnMut(&str, &mut dyn FnMut(&str)),
-) {
+) -> bool {
+    let mut opaque_operand = false;
     let mut cmd = command_words(words).skip_while(|word| assignment(word.raw).is_some());
     if let Some(first) = cmd.next() {
         if let Some(expr) = arith_body(first.raw) {
@@ -21,20 +33,64 @@ pub(super) fn visit_arithmetic(
                 let adj_op = (idx > 0 && is_arith_cmp(rest[idx - 1]))
                     || rest.get(idx + 1).is_some_and(|next| is_arith_cmp(next));
                 if adj_op {
-                    let operand = literal_word(raw);
-                    scan(operand.as_deref().unwrap_or(raw), on_write);
+                    opaque_operand |= scan_operand(raw, on_write, &mut scan);
                 }
             }
         } else if first.raw == "let" {
             for arg in cmd {
-                let raw = literal_word(arg.raw);
-                scan(raw.as_deref().unwrap_or(arg.raw), on_write);
+                opaque_operand |= scan_operand(arg.raw, on_write, &mut scan);
             }
         }
     }
     super::arith::scan_subscript_writes(words, on_write, &mut scan);
     for word in words {
         super::arith::scan_inline_arith_writes(word.raw, on_write, &mut scan);
+    }
+    opaque_operand
+}
+
+fn scan_operand(
+    raw: &str,
+    on_write: &mut dyn FnMut(&str),
+    scan: &mut impl FnMut(&str, &mut dyn FnMut(&str)),
+) -> bool {
+    if numeric_expansion(raw) {
+        return false;
+    }
+    if has_expansion(raw) && extract_single_var(raw).is_none() {
+        return true;
+    }
+    let operand = literal_word(raw);
+    scan(operand.as_deref().unwrap_or(raw), on_write);
+    false
+}
+
+fn numeric_expansion(raw: &str) -> bool {
+    let raw = raw
+        .strip_prefix('"')
+        .and_then(|body| body.strip_suffix('"'))
+        .unwrap_or(raw);
+    if let Some(body) = raw.strip_prefix("$((") {
+        return super::arith::matching_arith_end(body).is_some_and(|end| end + 2 == body.len());
+    }
+    if matches!(
+        raw,
+        "$?" | "$#" | "$$" | "$!" | "${?}" | "${#}" | "${$}" | "${!}"
+    ) {
+        return true;
+    }
+    let Some(parameter) = raw
+        .strip_prefix("${#")
+        .and_then(|rest| rest.strip_suffix('}'))
+    else {
+        return false;
+    };
+    if let Some(open) = parameter.find('[') {
+        identifier(&parameter[..open])
+            && super::arith::closing_bracket(parameter.as_bytes(), open)
+                .is_some_and(|end| end + 1 == parameter.len())
+    } else {
+        identifier(parameter) || matches!(parameter, "@" | "*")
     }
 }
 

@@ -51,7 +51,7 @@ pub(super) fn scan_subscript_writes(
     }
 }
 
-fn closing_bracket(bytes: &[u8], open: usize) -> Option<usize> {
+pub(super) fn closing_bracket(bytes: &[u8], open: usize) -> Option<usize> {
     let mut depth = 0usize;
     for (i, &b) in bytes.iter().enumerate().skip(open) {
         if b == b'[' {
@@ -129,17 +129,18 @@ pub(super) fn scan_inline_arith_writes(
                     i += 1;
                 }
                 let name = &raw[start..i];
-                if identifier(name) {
-                    if bytes.get(i) == Some(&b'[') {
-                        if let Some(close) = closing_bracket(bytes, i) {
-                            scan(&raw[i + 1..close], on_write);
-                            i = close + 1;
-                        }
+                let named = identifier(name);
+                if named && bytes.get(i) == Some(&b'[') {
+                    if let Some(close) = closing_bracket(bytes, i) {
+                        scan(&raw[i + 1..close], on_write);
+                        i = close + 1;
                     }
+                }
+                if !has_prefix && !name.is_empty() {
                     if let Some(expr) = super::substring::expression(raw, i) {
                         scan(expr, on_write);
                     }
-                    if !has_prefix
+                    if named
                         && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
                             || bytes.get(i..i + 2) == Some(b":="))
                     {
@@ -152,7 +153,7 @@ pub(super) fn scan_inline_arith_writes(
     }
 }
 
-fn matching_arith_end(body: &str) -> Option<usize> {
+pub(super) fn matching_arith_end(body: &str) -> Option<usize> {
     let bytes = body.as_bytes();
     let mut depth = 0usize;
     let mut index = 0;

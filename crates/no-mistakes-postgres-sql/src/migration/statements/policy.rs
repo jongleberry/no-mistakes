@@ -52,8 +52,8 @@ pub const TRANSACTION_CONTROL_KINDS: &[&str] = &[
     "ROLLBACK TO SAVEPOINT",
 ];
 
-pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) {
-    direct(sql, false, facts);
+pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) -> Vec<usize> {
+    let do_lines = direct(sql, false, facts);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
     for body in super::super::dynamic::peeled_schema_bodies(sql) {
@@ -73,13 +73,18 @@ pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) {
             facts.setting_uses.push(setting);
         }
     }
+    do_lines
 }
 
-fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) {
+fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> Vec<usize> {
+    let mut do_lines = Vec::new();
     let normalized = normalize_copy_data_for_tokens(sql);
     for code in significant_chunks(&tokenize_raw_unicode(sql)) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
+        if !procedural && statement.first().is_some_and(|token| word(token, "DO")) {
+            do_lines.push(statement[0].span.start.line.max(1) as usize);
+        }
         if let Some(kind) = new_kind(statement) {
             facts.statement_kinds.push(SqlStatementKind {
                 kind: kind.into(),
@@ -101,6 +106,7 @@ fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) {
                 extension_version(&code[start..])
             }));
     }
+    do_lines
 }
 
 fn significant_chunks(tokens: &[TokenWithSpan]) -> impl Iterator<Item = Vec<&TokenWithSpan>> {

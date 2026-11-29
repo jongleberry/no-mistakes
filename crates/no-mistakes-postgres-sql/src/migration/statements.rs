@@ -4,7 +4,7 @@ use sqlparser::tokenizer::Location;
 
 mod clauses;
 mod transactions;
-pub(super) use transactions::record_transactions;
+pub(super) use transactions::record_migration_policy;
 
 pub(super) fn record(
     line: usize,

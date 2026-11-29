@@ -35,3 +35,8 @@ COMMIT;
 BEGIN;
 SELECT id FROM jobs;
 COMMIT;
+
+BEGIN;
+UPDATE jobs SET claimed = true WHERE id = 42;
+DO $body$ BEGIN PERFORM pg_notify('jobs', 'claimed'); END $body$;
+COMMIT;

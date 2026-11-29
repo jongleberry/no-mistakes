@@ -238,6 +238,21 @@ Following recall over precision ([how analysis works](../../README.md#how-analys
 
   Definite violations remain findings under every policy. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names.
 
+Enable `noop-upsert` to flag an `ON CONFLICT (...) DO UPDATE` that copies
+only the named conflict-key columns from the corresponding `EXCLUDED`
+columns. For example, `ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name`
+can write another row version even when the value already matches. When
+you only need the existing row, read it first and insert on a miss, with
+a conflict fallback for a concurrent insert. An upsert that updates a
+non-key column such as `label = EXCLUDED.label` does not match this shape.
+
+Enable `self-assignment-update` to flag a single-table `UPDATE` when every
+assignment sets a column to itself, such as
+`UPDATE batches SET total_rows = total_rows WHERE id = $1`. This still
+writes a row version and can fire update triggers. Set the column you
+intend to change. An assignment such as `total_rows = total_rows + 1`
+changes the value and passes this check.
+
 The finding target is taken from the enabled `bannedShapes`.
 
 

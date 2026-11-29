@@ -1,6 +1,27 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn postgres_sql_shape_policy_noop_upsert_check_json_snapshot() {
+    let rule = "postgres-sql-shape-policy";
+    let fixture = rules_path(rule, "fixture", "noop-upsert");
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_noop_upsert",
+        &[
+            (
+                "enabled",
+                fixture.clone(),
+                rules_path(rule, "configs", "noop-upsert.yml"),
+            ),
+            (
+                "default",
+                fixture,
+                rules_path(rule, "configs", "schema-001.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
 fn postgres_sql_shape_policy_check_json_snapshot() {
     let rule = "postgres-sql-shape-policy";
     // Output cases formerly asserted by the rule's unit tests.

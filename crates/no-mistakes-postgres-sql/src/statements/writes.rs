@@ -1,8 +1,10 @@
 use crate::dml::writes::{names, width};
+use crate::idents::{ident_key, unwrap_expr};
 use crate::{SqlWriteColumns, SqlWriteFact};
 use sqlparser::ast::Spanned;
 use sqlparser::ast::{
-    MergeAction, MergeInsertKind, MergeUpdateKind, OnConflictAction, OnInsert, Statement,
+    Assignment, AssignmentTarget, Expr, MergeAction, MergeInsertKind, MergeUpdateKind,
+    OnConflictAction, OnInsert, Statement,
 };
 
 mod query;
@@ -41,16 +43,22 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                 line,
                 column,
                 column_keys,
+                self_assignment_only: false,
             });
             if let Some(OnInsert::OnConflict(conflict)) = &insert.on {
                 if let OnConflictAction::DoUpdate(update) = &conflict.action {
-                    assignments(&table, &update.assignments, line, column, out);
+                    out.push(assignments(&table, &update.assignments, line, column));
                 }
             }
         }
         Statement::Update(update) => {
             if let Some(table) = names::table_with_joins_name(&update.table) {
-                assignments(&table, &update.assignments, line, column, out);
+                let mut write = assignments(&table, &update.assignments, line, column);
+                write.self_assignment_only = update.from.is_none()
+                    && update.table.joins.is_empty()
+                    && !update.assignments.is_empty()
+                    && update.assignments.iter().all(is_self_assignment);
+                out.push(write);
             }
         }
         Statement::Merge(merge) => {
@@ -61,7 +69,7 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                 match &clause.action {
                     MergeAction::Update(update) => match &update.kind {
                         MergeUpdateKind::Set(values) => {
-                            assignments(&table, values, line, column, out)
+                            out.push(assignments(&table, values, line, column))
                         }
                         MergeUpdateKind::Wildcard => out.push(SqlWriteFact {
                             table: table.clone(),
@@ -69,6 +77,7 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                             line,
                             column,
                             column_keys: None,
+                            self_assignment_only: false,
                         }),
                     },
                     MergeAction::Insert(insert) => {
@@ -99,6 +108,7 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                             line,
                             column,
                             column_keys,
+                            self_assignment_only: false,
                         });
                     }
                     MergeAction::Delete { .. } | MergeAction::DoNothing { .. } => {}
@@ -109,14 +119,8 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
     }
 }
 
-fn assignments(
-    table: &str,
-    values: &[sqlparser::ast::Assignment],
-    line: usize,
-    column: usize,
-    out: &mut Vec<SqlWriteFact>,
-) {
-    out.push(SqlWriteFact {
+fn assignments(table: &str, values: &[Assignment], line: usize, column: usize) -> SqlWriteFact {
+    SqlWriteFact {
         table: table.into(),
         columns: SqlWriteColumns::Named(
             values
@@ -132,7 +136,21 @@ fn assignments(
                 .flat_map(|value| names::assignment_column_keys(&value.target))
                 .collect(),
         ),
-    });
+        self_assignment_only: false,
+    }
+}
+
+fn is_self_assignment(assignment: &Assignment) -> bool {
+    let AssignmentTarget::ColumnName(target) = &assignment.target else {
+        return false;
+    };
+    let [part] = target.0.as_slice() else {
+        return false;
+    };
+    matches!(
+        (part.as_ident(), unwrap_expr(&assignment.value)),
+        (Some(left), Expr::Identifier(right)) if ident_key(left) == ident_key(right)
+    )
 }
 
 fn column_key(name: &sqlparser::ast::ObjectName) -> String {

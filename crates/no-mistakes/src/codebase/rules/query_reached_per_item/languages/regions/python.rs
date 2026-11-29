@@ -65,11 +65,18 @@ impl PythonVisitor {
         }
     }
 
-    fn visit_comp(&mut self, generators: &[Comprehension], body: impl FnOnce(&mut Self)) {
+    fn visit_comp(
+        &mut self,
+        generators: &[Comprehension],
+        deferred: bool,
+        body: impl FnOnce(&mut Self),
+    ) {
         let [first, rest @ ..] = generators else {
             return;
         };
         self.visit_expr(&first.iter);
+        let saved_fns = deferred.then(|| std::mem::take(&mut self.fn_stack));
+        let saved_loops = deferred.then(|| std::mem::take(&mut self.loop_stack));
         self.loop_stack.push("for");
         for cond in &first.ifs {
             self.visit_expr(cond);
@@ -82,6 +89,12 @@ impl PythonVisitor {
         }
         body(self);
         self.loop_stack.pop();
+        if let Some(loops) = saved_loops {
+            self.loop_stack = loops;
+        }
+        if let Some(fns) = saved_fns {
+            self.fn_stack = fns;
+        }
     }
 }
 
@@ -158,10 +171,10 @@ impl<'a> Visitor<'a> for PythonVisitor {
                 self.fn_stack = saved_fns;
                 self.loop_stack = saved_loops;
             }
-            Expr::ListComp(c) => self.visit_comp(&c.generators, |v| v.visit_expr(&c.elt)),
-            Expr::SetComp(c) => self.visit_comp(&c.generators, |v| v.visit_expr(&c.elt)),
-            Expr::Generator(c) => self.visit_comp(&c.generators, |v| v.visit_expr(&c.elt)),
-            Expr::DictComp(c) => self.visit_comp(&c.generators, |v| {
+            Expr::ListComp(c) => self.visit_comp(&c.generators, false, |v| v.visit_expr(&c.elt)),
+            Expr::SetComp(c) => self.visit_comp(&c.generators, false, |v| v.visit_expr(&c.elt)),
+            Expr::Generator(c) => self.visit_comp(&c.generators, true, |v| v.visit_expr(&c.elt)),
+            Expr::DictComp(c) => self.visit_comp(&c.generators, false, |v| {
                 if let Some(key) = &c.key {
                     v.visit_expr(key);
                 }

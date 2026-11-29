@@ -1,7 +1,10 @@
+mod helpers;
+
 use super::{LoopCall, Scan};
+use helpers::{expr_callee, pat_names, unwrap_parens};
 use syn::spanned::Spanned;
-use syn::visit::{self, Visit};
-use syn::{Block, Expr, FnArg, ImplItemFn, ItemFn, PatIdent, TraitItemFn};
+use syn::visit::Visit;
+use syn::{Block, Expr, FnArg, ImplItemFn, ItemFn, Pat, TraitItemFn};
 
 pub(super) fn scan(source: &str) -> Scan {
     let mut visitor = RustVisitor::default();
@@ -48,19 +51,47 @@ impl RustVisitor {
         }
     }
 
+    fn visit_deferred(&mut self, body: impl FnOnce(&mut Self)) {
+        let saved_loops = std::mem::take(&mut self.loop_stack);
+        let saved_fns = std::mem::take(&mut self.fn_stack);
+        body(self);
+        self.fn_stack = saved_fns;
+        self.loop_stack = saved_loops;
+    }
+
+    fn record_closure_shadows(
+        &mut self,
+        inputs: &syn::punctuated::Punctuated<Pat, syn::token::Comma>,
+    ) {
+        let Some(function) = self.fn_stack.last() else {
+            return;
+        };
+        let names: Vec<String> = inputs.iter().flat_map(pat_names).collect();
+        if let Some((_, row)) = self
+            .scan
+            .shadows
+            .iter_mut()
+            .rev()
+            .find(|(name, _)| name == function)
+        {
+            row.extend(names);
+        }
+    }
+
     fn visit_fn<'ast>(
         &mut self,
         name: String,
         inputs: &'ast syn::punctuated::Punctuated<FnArg, syn::token::Comma>,
         block: &'ast Block,
     ) {
-        let mut pat_names = PatNames::default();
-        for arg in inputs {
-            if let FnArg::Typed(pat_type) = arg {
-                pat_names.visit_pat(&pat_type.pat);
-            }
-        }
-        let mut shadows = pat_names.names;
+        let mut shadows: Vec<String> = inputs
+            .iter()
+            .filter_map(|arg| match arg {
+                FnArg::Typed(pat_type) => Some(pat_names(&pat_type.pat)),
+                FnArg::Receiver(_) => None,
+            })
+            .flatten()
+            .collect();
         if let Some(outer) = self.shadow_stack.last() {
             shadows.extend(outer.iter().cloned());
         }
@@ -112,11 +143,19 @@ impl<'ast> Visit<'ast> for RustVisitor {
     }
 
     fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
-        let saved_loops = std::mem::take(&mut self.loop_stack);
-        let saved_fns = std::mem::take(&mut self.fn_stack);
-        self.visit_expr(&node.body);
-        self.fn_stack = saved_fns;
-        self.loop_stack = saved_loops;
+        self.visit_deferred(|this| this.visit_expr(&node.body));
+    }
+
+    fn visit_expr_async(&mut self, node: &'ast syn::ExprAsync) {
+        self.visit_deferred(|this| this.visit_block(&node.block));
+    }
+
+    fn visit_expr_await(&mut self, node: &'ast syn::ExprAwait) {
+        if let Expr::Async(async_block) = unwrap_parens(&node.base) {
+            self.visit_block(&async_block.block);
+        } else {
+            self.visit_expr(&node.base);
+        }
     }
 
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
@@ -134,15 +173,6 @@ impl<'ast> Visit<'ast> for RustVisitor {
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
         let method = node.method.to_string();
-        if matches!(method.as_str(), "for_each" | "try_for_each") && node.args.len() == 1 {
-            if let Expr::Closure(closure) = unwrap_parens(&node.args[0]) {
-                self.visit_expr(&node.receiver);
-                self.loop_stack.push("each");
-                self.visit_expr(&closure.body);
-                self.loop_stack.pop();
-                return;
-            }
-        }
         let line = node.method.span().start().line as u32;
         if let Some(base) = expr_callee(&node.receiver) {
             self.record_call(&format!("{base}.{method}"), line);
@@ -150,45 +180,17 @@ impl<'ast> Visit<'ast> for RustVisitor {
             self.visit_expr(&node.receiver);
             self.record_call(&format!("<expr>.{method}"), line);
         }
+        if matches!(method.as_str(), "for_each" | "try_for_each") && node.args.len() == 1 {
+            if let Expr::Closure(closure) = unwrap_parens(&node.args[0]) {
+                self.record_closure_shadows(&closure.inputs);
+                self.loop_stack.push("each");
+                self.visit_expr(&closure.body);
+                self.loop_stack.pop();
+                return;
+            }
+        }
         for arg in &node.args {
             self.visit_expr(arg);
         }
-    }
-}
-
-#[derive(Default)]
-struct PatNames {
-    names: Vec<String>,
-}
-
-impl<'ast> Visit<'ast> for PatNames {
-    fn visit_pat_ident(&mut self, node: &'ast PatIdent) {
-        self.names.push(node.ident.to_string());
-        visit::visit_pat_ident(self, node);
-    }
-}
-
-fn unwrap_parens(mut expr: &Expr) -> &Expr {
-    while let Expr::Paren(inner) = expr {
-        expr = &inner.expr;
-    }
-    expr
-}
-
-fn expr_callee(expr: &Expr) -> Option<String> {
-    match unwrap_parens(expr) {
-        Expr::Path(path) => Some(
-            path.path
-                .segments
-                .iter()
-                .map(|seg| seg.ident.to_string())
-                .collect::<Vec<_>>()
-                .join("::"),
-        ),
-        Expr::Field(field) => match &field.member {
-            syn::Member::Named(ident) => Some(format!("{}.{ident}", expr_callee(&field.base)?)),
-            syn::Member::Unnamed(_) => None,
-        },
-        _ => None,
     }
 }

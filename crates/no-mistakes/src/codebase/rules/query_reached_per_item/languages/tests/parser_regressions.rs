@@ -102,6 +102,29 @@ fn python_ast_parser_handles_fstrings_comprehensions_annotations_and_unparseable
     );
     assert!(lambda_boundary.is_empty(), "{lambda_boundary:#?}");
 
+    let generator_boundary = project_ext(
+        "def deferred_gen(item):\n    return (example.store.read_row(item) for _ in (0,))\ndef eager_iter(item):\n    return (x for x in example.store.read_row(item))\ndef load(items):\n    for item in items:\n        deferred_gen(item)\n        eager_iter(item)\n",
+        "py",
+    );
+    assert!(
+        generator_boundary
+            .iter()
+            .any(|finding| finding.message.contains("load → eager_iter → read_row")),
+        "{generator_boundary:#?}"
+    );
+    assert!(
+        !generator_boundary
+            .iter()
+            .any(|finding| finding.message.contains("deferred_gen")),
+        "{generator_boundary:#?}"
+    );
+    assert!(
+        generator_boundary
+            .iter()
+            .any(|finding| finding.message.contains("<module> → read_row")),
+        "{generator_boundary:#?}"
+    );
+
     let module_and_nested = project_ext(
         "def fetch(item):\n    example.store.read_row(item)\nfor item in items:\n    example.store.read_row(item)\ndef outer(fetch):\n    def inner(items):\n        for item in items:\n            fetch(item)\n",
         "py",
@@ -213,6 +236,52 @@ fn rust_syn_parser_handles_visibility_raw_idents_loops_methods_and_unparseable_f
     let unparseable = project_ext("fn broken( { let eof = '", "rs");
     assert_eq!(unparseable.len(), 1, "{unparseable:#?}");
     assert_eq!(unparseable[0].causes[0].kind, "unresolved-dispatch");
+
+    let async_and_closure = project_ext(
+        "fn fetch(item: &str) {\n    example::store::read_row(item);\n}\nfn unpolled(item: &str) {\n    let _f = async { example::store::read_row(item); };\n}\nasync fn run_async(items: &[&str]) {\n    for item in items {\n        let _f = async { example::store::read_row(item); };\n        unpolled(item);\n        async { example::store::read_row(item); }.await;\n        fetch(item).await;\n    }\n}\nfn run_callbacks(callbacks: &[fn(&str)], item: &str) {\n    callbacks.iter().for_each(|fetch| {\n        fetch(item);\n    });\n}\n",
+        "rs",
+    );
+    assert_eq!(
+        async_and_closure
+            .iter()
+            .filter(|finding| finding.causes.is_empty())
+            .count(),
+        2,
+        "{async_and_closure:#?}"
+    );
+    assert!(
+        async_and_closure.iter().any(|finding| {
+            finding
+                .causes
+                .first()
+                .is_some_and(|c| c.kind == "unresolved-dispatch")
+                && finding.message.contains("`fetch`")
+        }),
+        "{async_and_closure:#?}"
+    );
+
+    let top_level_each = project_ext(
+        "items.iter().for_each(|item| { example::store::read_row(item); });\n",
+        "rs",
+    );
+    assert_eq!(top_level_each.len(), 1, "{top_level_each:#?}");
+    assert!(top_level_each[0].message.contains("<module> → read_row"));
+
+    let for_each_sinks = vec![Sink {
+        kind: "store".to_string(),
+        module: "example.store".to_string(),
+        export: "for_each".to_string(),
+    }];
+    let for_each_ctx = ctx(&for_each_sinks, Unanalyzable::Advise);
+    let for_each_sink = project(
+        "worker.rs",
+        Some("fn load(items: &[&str]) {\n    for _ in items {\n        example.store.for_each(|_| ());\n    }\n}\n"),
+        "rs",
+        &for_each_ctx,
+    );
+    assert_eq!(for_each_sink.len(), 1, "{for_each_sink:#?}");
+    assert!(for_each_sink[0].causes.is_empty(), "{for_each_sink:#?}");
+    assert!(for_each_sink[0].message.contains("load → for_each"));
 }
 
 #[test]

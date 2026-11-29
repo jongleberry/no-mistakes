@@ -5,6 +5,15 @@ use crate::idents::unwrap_expr;
 use sqlparser::ast::{BinaryOperator, Expr, Value};
 
 impl LookupHistory {
+    pub(in crate::statements::keyed_lookups) fn correlated_guards(&self) -> Self {
+        let mut guards = self.guard_only();
+        guards
+            .active
+            .columns
+            .retain(|column, _| matches!(column, Column::Bound(..)));
+        guards
+    }
+
     pub(in crate::statements::keyed_lookups) fn restrict(
         &mut self,
         condition: &Expr,

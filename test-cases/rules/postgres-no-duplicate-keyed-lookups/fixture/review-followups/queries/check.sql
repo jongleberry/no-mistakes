@@ -239,3 +239,28 @@ RETURNING CASE WHEN new.id IS NOT NULL THEN
     (SELECT a.n FROM accounts a WHERE a.id = new.account_id)
     + (SELECT b.n FROM accounts b WHERE b.id = new.account_id)
 END;
+
+SELECT o.*,
+       (SELECT a.n FROM accounts a WHERE a.id = o.account_id),
+       (SELECT b.n FROM accounts b WHERE b.id = o.account_id)
+FROM orders o
+GROUP BY 1;
+
+SELECT (SELECT pg_catalog.count(unnest.*) FROM unnest(ARRAY[1])) +
+       (SELECT a.n FROM accounts a WHERE a.id = $1) +
+       (SELECT b.n FROM accounts b WHERE b.id = $1)
+FROM orders o WHERE false;
+
+SELECT (
+    SELECT (SELECT a.n FROM accounts a WHERE a.id = i.account_id)
+           + (SELECT b.n FROM accounts b WHERE b.id = i.account_id)
+    FROM orders i
+    GROUP BY i.enabled, i.account_id HAVING NOT i.enabled
+    LIMIT 1
+)
+FROM orders o GROUP BY o.enabled HAVING o.enabled;
+
+SELECT
+    (SELECT a.n::text FROM accounts a WHERE a.id = o.account_id ORDER BY a.n LIMIT 1),
+    (SELECT b.n::text FROM accounts b WHERE b.id = o.account_id ORDER BY n LIMIT 1)
+FROM orders o;

@@ -1,8 +1,6 @@
 use crate::fx::FxHashSet;
-use crate::idents::{
-    ident_key, object_name_identity, relation_part_key, unwrap_expr, visit_child_exprs,
-};
-use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments};
+use crate::idents::{object_name_identity, unwrap_expr, visit_child_exprs};
+use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident};
 
 pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>) {
     let expr = unwrap_expr(expr);
@@ -14,7 +12,7 @@ pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>
     visit_child_exprs(expr, &mut |child| projection_functions(child, out));
 }
 
-pub(super) fn whole_row(function: &Function) -> Option<(&Expr, String)> {
+pub(super) fn whole_row(function: &Function) -> Option<(&Expr, &Ident)> {
     let name = object_name_identity(&function.name);
     if !matches!(
         name.as_str(),
@@ -32,8 +30,14 @@ pub(super) fn whole_row(function: &Function) -> Option<(&Expr, String)> {
     let FunctionArguments::List(list) = &function.args else {
         return None;
     };
-    let [FunctionArg::Unnamed(FunctionArgExpr::Expr(row))] = list.args.as_slice() else {
-        return None;
+    let row = match list.args.as_slice() {
+        [FunctionArg::Unnamed(FunctionArgExpr::Expr(row))] => row,
+        [FunctionArg::Unnamed(FunctionArgExpr::Expr(row)), FunctionArg::Unnamed(FunctionArgExpr::Expr(_))]
+            if matches!(name.as_str(), "row_to_json" | "pg_catalog.row_to_json") =>
+        {
+            row
+        }
+        _ => return None,
     };
     if !list.clauses.is_empty() || list.duplicate_treatment.is_some() {
         return None;
@@ -42,7 +46,7 @@ pub(super) fn whole_row(function: &Function) -> Option<(&Expr, String)> {
     let Expr::Identifier(alias) = row else {
         return None;
     };
-    Some((row, relation_part_key(&ident_key(alias))))
+    Some((row, alias))
 }
 
 pub(super) fn qualified_wildcard_args(function: &Function) -> impl Iterator<Item = String> + '_ {

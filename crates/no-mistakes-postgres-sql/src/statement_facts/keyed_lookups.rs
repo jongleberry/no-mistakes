@@ -22,6 +22,8 @@ pub struct SqlViewUseFact {
     pub relation: String,
     /// Whole-row embedding is the only use of the view and the lookup uses its ID.
     pub whole_row_on_id: bool,
+    /// Positional aliases applied to the relation columns at this reference.
+    pub column_aliases: Vec<String>,
     /// Unqualified columns whose binding needs catalog evidence.
     pub unqualified_columns: Vec<String>,
     /// One-based source line.

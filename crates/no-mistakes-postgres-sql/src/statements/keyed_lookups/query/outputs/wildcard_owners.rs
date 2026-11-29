@@ -74,6 +74,10 @@ fn register_factor(factor: &TableFactor, local: &mut FxHashSet<String>) {
             }
             return;
         }
+        TableFactor::UNNEST { alias: None, .. } => {
+            local.insert("unnest".into());
+            return;
+        }
         _ => {}
     }
     let alias = super::super::super::table::factor_alias(factor);

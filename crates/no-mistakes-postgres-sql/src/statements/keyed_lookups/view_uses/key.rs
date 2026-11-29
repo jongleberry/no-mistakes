@@ -1,5 +1,5 @@
-use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{BinaryOperator, Expr};
+use crate::idents::{ident_key, object_name_identity, unwrap_expr};
+use sqlparser::ast::{BinaryOperator, Expr, JoinConstraint};
 
 pub(super) fn id_key<'a>(
     predicate: &'a Expr,
@@ -46,5 +46,14 @@ fn id_side<'a>(
         }
         Expr::Value(key) if !matches!(key.value, sqlparser::ast::Value::Null) => Some(value),
         _ => None,
+    }
+}
+
+pub(super) fn using_id(constraint: Option<&JoinConstraint>) -> bool {
+    match constraint {
+        Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => {
+            matches!(columns.as_slice(), [name] if object_name_identity(name) == "id")
+        }
+        _ => false,
     }
 }

@@ -1,6 +1,6 @@
 use super::{embedding, Audit, Scope};
 use crate::idents::{object_name_identity, relation_part_key};
-use sqlparser::ast::SelectItem;
+use sqlparser::ast::{Expr, SelectItem};
 
 impl Audit {
     pub(super) fn candidate(&self, qualifier: &str) -> Option<usize> {
@@ -12,17 +12,30 @@ impl Audit {
             .flatten()
     }
 
+    pub(super) fn whole_row_candidate(&self, name: &str) -> Option<usize> {
+        let qualifier = relation_part_key(name);
+        for scope in self.selects.iter().rev() {
+            if scope.known_columns.contains(name) {
+                return None;
+            }
+            if let Some(index) = scope.bindings.get(&qualifier) {
+                return *index;
+            }
+        }
+        None
+    }
+
     pub(super) fn disallow(&mut self, qualifier: &str) {
         if let Some(index) = self.candidate(qualifier) {
             self.candidates[index].other_use = true;
         }
     }
 
-    pub(super) fn inspect_bare_identifier(&mut self, name: &str) {
+    pub(super) fn inspect_bare_identifier(&mut self, name: &str, expr: *const Expr) {
         let is_output_alias = self
             .queries
             .last()
-            .is_some_and(|query| query.retained_scope)
+            .is_some_and(|query| query.retained_scope && query.sort_names.contains(&expr))
             && self
                 .selects
                 .last()
@@ -30,13 +43,24 @@ impl Audit {
         if is_output_alias {
             return;
         }
-        if let Some(index) = self.candidate(&relation_part_key(name)) {
-            self.candidates[index].other_use = true;
-        } else if let Some(scope) = self.selects.iter_mut().rev().find(|scope| scope.inputs > 0) {
-            if let Some(index) = scope.sole_candidate() {
-                self.candidates[index].other_use = true;
-            } else if !scope.candidates.is_empty() {
-                scope.unqualified_columns.insert(name.to_owned());
+        let qualifier = relation_part_key(name);
+        for scope in self.selects.iter_mut().rev() {
+            if scope.known_columns.contains(name) {
+                return;
+            }
+            if let Some(index) = scope.bindings.get(&qualifier) {
+                if let Some(index) = *index {
+                    self.candidates[index].other_use = true;
+                }
+                return;
+            }
+            if scope.inputs > scope.known_inputs {
+                if let Some(index) = scope.sole_candidate() {
+                    self.candidates[index].other_use = true;
+                } else if !scope.candidates.is_empty() {
+                    scope.unqualified_columns.insert(name.to_owned());
+                }
+                return;
             }
         }
     }

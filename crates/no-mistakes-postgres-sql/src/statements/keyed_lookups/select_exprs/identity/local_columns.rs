@@ -1,5 +1,7 @@
 use super::super::super::table::lookup_table;
-use crate::idents::{ident_key, object_name_identity, relation_suffix_name};
+use crate::idents::{
+    ident_key, implicit_output_label, object_name_identity, relation_suffix_name, unwrap_expr,
+};
 use sqlparser::ast::{
     Expr, GroupByExpr, OrderByExpr, Query, Select, SelectItem, VisitMut, VisitorMut,
 };
@@ -52,12 +54,21 @@ pub(super) fn normalize_local_columns(select: &mut Select, order: &mut [OrderByE
         }
     }
 
-    let explicit_output_aliases: crate::fx::FxHashSet<_> = select
+    let mut unknown_output_name = false;
+    let different_output_names: crate::fx::FxHashSet<_> = select
         .projection
         .iter()
-        .filter_map(|item| match item {
-            SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
-            _ => None,
+        .filter_map(|item| {
+            let name = match item {
+                SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
+                SelectItem::UnnamedExpr(expr) => match unwrap_expr(expr) {
+                    Expr::Identifier(_) | Expr::CompoundIdentifier(_) => return None,
+                    other => implicit_output_label(other),
+                },
+                _ => None,
+            };
+            unknown_output_name |= name.is_none();
+            name
         })
         .collect();
     let mut visitor = LocalColumns {
@@ -79,8 +90,8 @@ pub(super) fn normalize_local_columns(select: &mut Select, order: &mut [OrderByE
         let _ = keys.visit(&mut visitor);
     }
     for OrderByExpr { expr, .. } in order {
-        if matches!(crate::idents::unwrap_expr(expr), Expr::CompoundIdentifier(parts)
-            if parts.last().is_some_and(|name| explicit_output_aliases.contains(&ident_key(name))))
+        if matches!(unwrap_expr(expr), Expr::CompoundIdentifier(parts)
+            if unknown_output_name || parts.last().is_some_and(|name| different_output_names.contains(&ident_key(name))))
         {
             continue;
         }

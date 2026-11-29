@@ -1,4 +1,4 @@
-use sqlparser::ast::{ObjectName, TableAlias, TableFactor, TableInheritance};
+use sqlparser::ast::{ObjectName, SetExpr, TableAlias, TableFactor, TableInheritance};
 
 pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<&TableAlias>)> {
     match factor {
@@ -28,4 +28,17 @@ pub(super) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
         | TableFactor::JsonTable { alias, .. } => alias.as_ref(),
         _ => None,
     }
+}
+
+pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Option<&TableAlias>)> {
+    let TableFactor::Derived {
+        subquery, alias, ..
+    } = factor
+    else {
+        return None;
+    };
+    let SetExpr::Values(values) = subquery.body.as_ref() else {
+        return None;
+    };
+    Some((values.rows.first()?.len(), alias.as_ref()))
 }

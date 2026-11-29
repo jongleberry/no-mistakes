@@ -66,3 +66,62 @@ RETURNING to_jsonb(v);
 
 DELETE FROM notes n USING view_people v WHERE v.id = n.owner_id
 RETURNING v.display_name;
+
+WITH view_people AS (
+    SELECT v.display_name
+    FROM (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+)
+SELECT v.display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.display_name = n.owner_id::text;
+
+WITH RECURSIVE view_people AS (
+    SELECT 1 AS id, 'local' AS display_name
+    UNION ALL
+    SELECT id + 1, display_name FROM view_people WHERE id < 3
+)
+SELECT n.owner_id, v.display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT pg_catalog.row_to_json(v, true)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v(id, display_name) ON v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v(actual_id, id) ON v.id = n.owner_id;
+
+SELECT to_jsonb(v) AS display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY display_name;
+
+SELECT to_jsonb(v) AS display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY length(display_name);
+
+SELECT to_jsonb(v),
+       (SELECT display_name FROM (VALUES (1)) local(dummy))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v),
+       (SELECT display_name FROM (VALUES ('local')) local(display_name))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM (VALUES (1, 'a scalar')) n(owner_id, v)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY to_jsonb;

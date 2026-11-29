@@ -112,17 +112,33 @@ impl<'a> ViewReport<'a> {
     }
 
     fn invalid_use(&self, usage: &SqlViewUseFact) -> bool {
-        !usage.whole_row_on_id
-            || !usage.unqualified_columns.is_empty()
-                && self
-                    .catalog
-                    .and_then(|catalog| catalog.view_column_names(&usage.relation))
-                    .is_some_and(|columns| {
-                        usage
-                            .unqualified_columns
-                            .iter()
-                            .any(|column| columns.contains(column))
-                    })
+        if !usage.whole_row_on_id {
+            return true;
+        }
+        if !usage.column_aliases.is_empty() {
+            return self
+                .catalog
+                .and_then(|catalog| catalog.view_column_layout(&usage.relation))
+                .is_none_or(|layout| {
+                    let mut columns = layout.iter().enumerate().map(|(index, name)| {
+                        (name, usage.column_aliases.get(index).unwrap_or(name))
+                    });
+                    !columns
+                        .clone()
+                        .any(|(name, alias)| name == "id" && alias == "id")
+                        || columns.any(|(_, alias)| usage.unqualified_columns.contains(alias))
+                });
+        }
+        !usage.unqualified_columns.is_empty()
+            && self
+                .catalog
+                .and_then(|catalog| catalog.view_column_names(&usage.relation))
+                .is_some_and(|columns| {
+                    usage
+                        .unqualified_columns
+                        .iter()
+                        .any(|column| columns.contains(column))
+                })
     }
 
     fn kind(&self, usage: &SqlViewUseFact) -> Kind {

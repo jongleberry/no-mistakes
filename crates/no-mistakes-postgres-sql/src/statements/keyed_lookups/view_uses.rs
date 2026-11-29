@@ -2,9 +2,10 @@ mod bindings;
 mod embedding;
 mod key;
 mod mutation;
+mod query_frame;
 mod refs;
 
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statement_facts::SqlViewUseFact;
 use bindings::{collect_bindings, Scope};
@@ -21,6 +22,7 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
             .map(|candidate| SqlViewUseFact {
                 relation: candidate.relation,
                 whole_row_on_id: candidate.keyed && candidate.embedded && !candidate.other_use,
+                column_aliases: candidate.column_aliases,
                 unqualified_columns: candidate.unqualified_columns,
                 line: candidate.line,
                 column: candidate.column,
@@ -42,6 +44,8 @@ struct Audit {
 
 struct QueryFrame {
     cte_names: FxHashSet<String>,
+    pending_ctes: FxHashMap<*const Query, String>,
+    sort_names: FxHashSet<*const Expr>,
     direct_select: Option<*const Select>,
     scalar: bool,
     scope_depth: usize,
@@ -51,6 +55,7 @@ struct QueryFrame {
 struct Candidate {
     relation: String,
     keyed: bool,
+    column_aliases: Vec<String>,
     embedded: bool,
     other_use: bool,
     unqualified_columns: Vec<String>,
@@ -72,24 +77,20 @@ impl Visitor for Audit {
     }
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        self.queries.push(QueryFrame {
-            cte_names: query
-                .with
-                .iter()
-                .flat_map(|with| &with.cte_tables)
-                .map(|cte| ident_key(&cte.alias.name))
-                .collect(),
-            direct_select: query.body.as_select().map(std::ptr::from_ref),
-            scalar: self.scalar_queries.remove(&std::ptr::from_ref(query)),
-            scope_depth: self.selects.len(),
-            retained_scope: false,
-        });
+        let scalar = self.scalar_queries.remove(&std::ptr::from_ref(query));
+        self.queries
+            .push(QueryFrame::new(query, scalar, self.selects.len()));
         ControlFlow::Continue(())
     }
 
-    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+    fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         if self.queries.pop().is_some_and(|frame| frame.retained_scope) {
             self.finish_select();
+        }
+        if let Some(parent) = self.queries.last_mut() {
+            if let Some(name) = parent.pending_ctes.remove(&std::ptr::from_ref(query)) {
+                parent.cte_names.insert(name);
+            }
         }
         ControlFlow::Continue(())
     }
@@ -134,8 +135,8 @@ impl Visitor for Audit {
             }
             Expr::Function(function) => {
                 if self.projection_calls.remove(&ptr) {
-                    if let Some((row, qualifier)) = embedding::whole_row(function) {
-                        if let Some(index) = self.candidate(&qualifier) {
+                    if let Some((row, alias)) = embedding::whole_row(function) {
+                        if let Some(index) = self.whole_row_candidate(&ident_key(alias)) {
                             self.candidates[index].embedded = true;
                             self.row_refs.insert(std::ptr::from_ref(row));
                         }
@@ -154,7 +155,7 @@ impl Visitor for Audit {
                 self.disallow(&qualifier);
             }
             Expr::QualifiedWildcard(name, _) => self.disallow(&object_name_identity(name)),
-            Expr::Identifier(name) => self.inspect_bare_identifier(&ident_key(name)),
+            Expr::Identifier(name) => self.inspect_bare_identifier(&ident_key(name), ptr),
             _ => {}
         }
         ControlFlow::Continue(())

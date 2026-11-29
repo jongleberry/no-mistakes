@@ -1,6 +1,6 @@
 use super::{key, Candidate};
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use crate::idents::{ident_key, implicit_output_label, object_name_identity, relation_part_key};
 use sqlparser::ast::{
     Expr, JoinConstraint, Select, SelectItem, Spanned, TableFactor, TableWithJoins,
 };
@@ -12,11 +12,13 @@ pub(super) struct Scope {
     pub(super) bindings: FxHashMap<String, Option<usize>>,
     pub(super) output_aliases: FxHashSet<String>,
     pub(super) inputs: usize,
+    pub(super) known_inputs: usize,
+    pub(super) known_columns: FxHashSet<String>,
 }
 
 impl Scope {
     pub(super) fn sole_candidate(&self) -> Option<usize> {
-        (self.inputs == 1)
+        (self.inputs == self.known_inputs + 1)
             .then(|| self.bindings.values().flatten().next().copied())
             .flatten()
     }
@@ -39,6 +41,7 @@ pub(super) fn collect_bindings(
         .output_aliases
         .extend(select.projection.iter().filter_map(|item| match item {
             SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
+            SelectItem::UnnamedExpr(expr) => implicit_output_label(expr),
             _ => None,
         }));
     scope
@@ -118,9 +121,20 @@ impl<'a> Bindings<'a> {
             _ => None,
         };
         self.scope.inputs += 1;
-        let alias = super::super::table::factor_alias(factor).map(|alias| ident_key(&alias.name));
+        if let Some((width, alias)) = super::super::table::derived_values_shape(factor) {
+            self.scope.known_inputs += 1;
+            self.scope.known_columns.extend((0..width).map(|index| {
+                alias
+                    .and_then(|alias| alias.columns.get(index))
+                    .map_or_else(
+                        || format!("column{}", index + 1),
+                        |column| ident_key(&column.name),
+                    )
+            }));
+        }
+        let alias = super::super::table::factor_alias(factor);
         let qualifier = alias
-            .clone()
+            .map(|alias| ident_key(&alias.name))
             .or_else(|| name.and_then(|name| name.0.last()?.as_ident().map(ident_key)));
         let Some(qualifier) = qualifier else {
             return;
@@ -146,11 +160,16 @@ impl<'a> Bindings<'a> {
                 if let Some(expr) = id_ref {
                     self.id_refs.insert(std::ptr::from_ref(expr));
                 }
-                let keyed = id_ref.is_some() || using_id(constraint);
+                let keyed = id_ref.is_some() || key::using_id(constraint);
                 let index = self.candidates.len();
                 self.candidates.push(Candidate {
                     relation,
                     keyed,
+                    column_aliases: alias
+                        .into_iter()
+                        .flat_map(|alias| &alias.columns)
+                        .map(|column| ident_key(&column.name))
+                        .collect(),
                     embedded: false,
                     other_use: false,
                     unqualified_columns: Vec::new(),
@@ -169,14 +188,5 @@ impl<'a> Bindings<'a> {
                     .insert(object_name_identity(name), index);
             }
         }
-    }
-}
-
-fn using_id(constraint: Option<&JoinConstraint>) -> bool {
-    match constraint {
-        Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => {
-            matches!(columns.as_slice(), [name] if object_name_identity(name) == "id")
-        }
-        _ => false,
     }
 }

@@ -25,6 +25,8 @@ pub use lenient::parse_postgres_body_with_function_sources;
 pub use lenient::parse_postgres_sql_with_function_sources;
 pub(crate) use lenient::rewrite::rewrite_referential_set_column_lists_located;
 #[doc(hidden)]
+pub use lenient::routine_failures::statement_lines as statement_failure_lines;
+#[doc(hidden)]
 pub use lenient::LocatedStatement;
 pub(crate) use lenient::ProceduralBodyState;
 #[doc(hidden)]

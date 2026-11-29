@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "unknown: count increased from 0 to 2; added objects: queries/routine.sql:4#1, queries/uncertain.sql:1#1",
+          "message": "unknown: count increased from 0 to 5; added objects: queries/named-functions.sql:3#1, queries/named-functions.sql:8#2, queries/named-procedure.sql:4#1, queries/routine.sql:4#1, queries/uncertain.sql:1#1",
           "rule": "postgres-catalog-counts",
           "sourceLine": "{",
           "target": "unknown"

@@ -12,6 +12,7 @@ pub(super) fn configure(
             .extend(sql_patterns(config, &["postgres-catalog-counts"])?);
     }
     plan.postgres_query_complexity |= query_complexity_requested(config);
+    plan.postgres_sql_failure_lines |= sql_failure_lines_requested(config);
     plan.postgres_grouping |= grouping_requested(config);
     plan.postgres_bounds |= !config
         .rule_applications("postgres-bounded-statements")
@@ -38,6 +39,15 @@ fn catalog_sql_requested(config: &NoMistakesConfig) -> bool {
         .rule_applications("postgres-catalog-counts")
         .iter()
         .any(|rule| crate::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule))
+}
+
+pub(crate) fn sql_failure_lines_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-catalog-counts")
+        .iter()
+        .any(|rule| {
+            crate::codebase::rules::postgres_catalog_counts::sql_failure_lines_requested(rule)
+        })
 }
 
 pub(crate) fn query_complexity_requested(config: &NoMistakesConfig) -> bool {

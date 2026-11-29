@@ -107,12 +107,13 @@ pub(super) fn collect(
                             &tokens,
                             locs,
                         );
+                        if plan.postgres_sql_failure_lines {
+                            value.unanalyzable_sql_lines =
+                                crate::codebase::postgres::parse::statement_failure_lines(
+                                    prepared.tokens(), failures,
+                                );
+                        }
                         if plan.postgres_query_complexity {
-                            value.unanalyzable_sql_lines = failures
-                                .iter()
-                                .filter(|failure| failure.statement_unanalyzable)
-                                .map(|failure| failure.line)
-                                .collect();
                             value.complex_queries = no_mistakes_postgres_sql::migration::collect_query_complexity(
                                 statements, &tokens, locs,
                             );

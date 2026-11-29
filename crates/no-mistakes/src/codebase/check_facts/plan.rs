@@ -83,6 +83,7 @@ pub struct CheckFactPlan {
     pub raw_source_paths: super::FamilyPathScope,
     pub postgres_schema: bool,
     pub postgres_query_complexity: bool,
+    pub postgres_sql_failure_lines: bool,
     #[doc(hidden)]
     pub postgres_explain_write_rollback_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub embedded_sql: bool,

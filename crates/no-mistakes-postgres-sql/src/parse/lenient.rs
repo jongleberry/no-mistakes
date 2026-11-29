@@ -15,6 +15,7 @@ mod query_compat;
 mod recover;
 pub(crate) use recover::failure::extension_has_version;
 pub(super) mod rewrite;
+pub(super) mod routine_failures;
 mod source;
 pub(super) use chr::{expand_chr_encoded_sql, rewrite_chr_tokens};
 pub(crate) use recover::BodyState as ProceduralBodyState;

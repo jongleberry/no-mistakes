@@ -194,6 +194,7 @@ pub fn configure_prepared_postgres_plan(
 }
 mod write_patterns;
 pub(super) use write_patterns::write_patterns;
-
 mod projections;
-pub(super) use projections::{grouping_requested, query_complexity_requested};
+pub(super) use projections::{
+    grouping_requested, query_complexity_requested, sql_failure_lines_requested,
+};

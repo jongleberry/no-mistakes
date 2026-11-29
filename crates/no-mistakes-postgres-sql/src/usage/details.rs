@@ -1,9 +1,9 @@
 use super::SqlCatalogUsage;
-use crate::idents::{ident_key, object_name_identity, unwrap_expr};
+use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{
-    ArrayElemTypeDef, CreateFunction, CreateFunctionBody, DataType, Expr, FunctionArg,
-    FunctionArgExpr, Insert, JoinConstraint, JoinOperator, Statement, TableFactor, TableObject,
-    TableWithJoins, Value, Visit,
+    ArrayElemTypeDef, CopySource, CreateFunction, CreateFunctionBody, DataType, Expr, FunctionArg,
+    FunctionArgExpr, Insert, JoinConstraint, JoinOperator, Statement, Table, TableFactor,
+    TableObject, TableWithJoins, Value, Visit,
 };
 use std::collections::BTreeSet;
 
@@ -113,6 +113,29 @@ pub(super) fn routine(function: &CreateFunction) -> Option<SqlCatalogUsage> {
 }
 
 pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement) {
+    if let Statement::Copy {
+        source: CopySource::Table {
+            table_name,
+            columns,
+        },
+        to,
+        ..
+    } = statement
+    {
+        let table = object_name_identity(table_name);
+        usage.relations.insert(table.clone());
+        if *to {
+            usage.columns.extend(columns.iter().map(ident_key));
+            usage.has_wildcard |= columns.is_empty();
+        } else {
+            usage.writes.extend(
+                columns
+                    .iter()
+                    .map(|column| (table.clone(), ident_key(column))),
+            );
+        }
+        return;
+    }
     if !matches!(
         statement,
         Statement::Insert(_) | Statement::Update(_) | Statement::Merge(_)
@@ -120,7 +143,11 @@ pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement)
         return;
     }
     let mut writes = Vec::new();
-    crate::statements::writes::collect_statement(statement, &mut writes);
+    crate::statements::writes::collect_statement(
+        statement,
+        &mut writes,
+        crate::dml::writes::names::assignment_base_column_keys,
+    );
     for write in writes {
         usage.relations.insert(write.table.clone());
         if let Some(columns) = write.column_keys {
@@ -141,4 +168,17 @@ pub(super) fn insert_qualifier(insert: &Insert) -> Option<String> {
         return None;
     };
     table.0.last()?.as_ident().map(ident_key)
+}
+
+pub(super) fn read_table(usage: &mut SqlCatalogUsage, table: &Table) {
+    let Some(name) = &table.table_name else {
+        return;
+    };
+    let name = relation_part_key(&ident_key(name));
+    let relation = match &table.schema_name {
+        Some(schema) => format!("{}.{name}", relation_part_key(&ident_key(schema))),
+        None => name,
+    };
+    usage.relations.insert(relation);
+    usage.has_wildcard = true;
 }

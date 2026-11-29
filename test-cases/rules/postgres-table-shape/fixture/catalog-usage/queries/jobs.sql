@@ -10,3 +10,6 @@ COPY (SELECT copy_read FROM jobs) TO STDOUT;
 SELECT external.retired_name();
 CREATE FUNCTION set_audit() RETURNS void LANGUAGE sql
 AS $$ UPDATE jobs SET routine_audit = 'claimed' WHERE id = 1 $$;
+COPY jobs (copy_export) TO STDOUT;
+COPY jobs (copy_import) FROM '/tmp/catalog-usage.csv';
+UPDATE jobs SET composed.field = 'claimed' WHERE id = 1;

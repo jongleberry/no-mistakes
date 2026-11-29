@@ -1,7 +1,7 @@
 use crate::idents::{ident_key, object_name_identity};
 use sqlparser::ast::{
-    CopySource, DataType, Expr, FunctionArguments, ObjectName, Query, SelectItem, SetExpr,
-    Statement, TableFactor, Visit, Visitor,
+    DataType, Expr, FunctionArguments, ObjectName, Query, SelectItem, SetExpr, Statement,
+    TableFactor, Visit, Visitor,
 };
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -31,10 +31,7 @@ impl SqlCatalogUsage {
                     | Statement::Update(_)
                     | Statement::Delete(_)
                     | Statement::Merge(_)
-                    | Statement::Copy {
-                        source: CopySource::Query(_),
-                        ..
-                    }
+                    | Statement::Copy { .. }
             ) {
                 let _ = statement.visit(&mut usage);
             }
@@ -91,6 +88,7 @@ impl SqlCatalogUsage {
                     details::join_reads(from, &mut self.columns, &mut self.has_wildcard);
                 }
             }
+            SetExpr::Table(table) => details::read_table(self, table),
             SetExpr::SetOperation { left, right, .. } => {
                 self.collect_select(left);
                 self.collect_select(right);

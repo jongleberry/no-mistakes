@@ -140,7 +140,10 @@ pub(super) fn dotnet_project_subjects(
 
 
 fn dotnet_source_stem(project: &Path) -> Option<&str> {
-    let name = project.file_stem()?.to_str()?;
+    test_target_stem(project.file_stem()?.to_str()?)
+}
+
+pub(super) fn test_target_stem(name: &str) -> Option<&str> {
     [".Tests", "Tests", ".Test", "Test"].iter().find_map(|&suffix| {
         name.strip_suffix(suffix).filter(|stem| !stem.is_empty())
     })

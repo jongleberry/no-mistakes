@@ -3,5 +3,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Library", "src/Library/Libr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Library.Tests", "tests/Library.Tests/Library.Tests.csproj", "{00000000-0000-0000-0000-000000000002}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Library.Test", "tests/Library.Test/Library.Test.csproj", "{00000000-0000-0000-0000-000000000003}"
+EndProject
 Global
 EndGlobal

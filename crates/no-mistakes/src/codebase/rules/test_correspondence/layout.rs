@@ -217,7 +217,6 @@ fn remove_directory(package: &Path, directory: &Path, marker: &Path) -> Option<P
 
 fn source_target(relative: &Path) -> Option<PathBuf> {
     let target = relative.iter().next()?.to_str()?;
-    let stem = target.strip_suffix(".Tests").or_else(|| target.strip_suffix("Tests"))
-        .filter(|stem| !stem.is_empty())?;
+    let stem = super::profiles::test_target_stem(target)?;
     Some(Path::new(stem).join(relative.strip_prefix(target).ok()?))
 }

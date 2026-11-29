@@ -76,8 +76,9 @@ The other profiles use the configured package and project roots from
 `tests.python.packages` and `tests.go.modules` before applying the Python and Go
 profiles. Configure SwiftPM packages through `tests.swift.packages` and .NET
 solutions or projects through `tests.dotnet`. Go checks the package directory
-inside the module. For .NET, a configured solution can contain both production
-and test projects.
+inside the module. For .NET, a configured solution can contain production
+and test projects. Test-project names such as `Library.Test` and
+`Library.Tests` map to the `Library` production directory.
 
 For .NET configurations that list projects directly, a test project maps to
 its configured production project through a resolved `ProjectReference`. When

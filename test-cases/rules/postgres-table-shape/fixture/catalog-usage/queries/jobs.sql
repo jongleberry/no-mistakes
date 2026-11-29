@@ -6,3 +6,7 @@ CREATE FUNCTION call_format() RETURNS text LANGUAGE sql
 AS $$ SELECT public.format_job(id) FROM jobs $$;
 SELECT count(*) FROM jobs;
 SELECT 1 FROM public.live_rows();
+COPY (SELECT copy_read FROM jobs) TO STDOUT;
+SELECT external.retired_name();
+CREATE FUNCTION set_audit() RETURNS void LANGUAGE sql
+AS $$ UPDATE jobs SET routine_audit = 'claimed' WHERE id = 1 $$;

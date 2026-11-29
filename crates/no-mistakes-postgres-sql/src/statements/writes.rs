@@ -14,7 +14,7 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
     query::walk(statement, out);
 }
 
-fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
+pub(crate) fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
     let line = statement.span().start.line.max(1) as usize;
     let column = statement.span().start.column.max(1) as usize;
     match statement {

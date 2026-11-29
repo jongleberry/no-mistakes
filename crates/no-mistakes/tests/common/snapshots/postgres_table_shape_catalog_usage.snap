@@ -2,6 +2,18 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "insert_row": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "natural": {
     "exitCode": 0,
     "report": {
@@ -37,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: column:jobs.routine_audit: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.routine_audit"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: enum:retired_state: enum has no reference in the selected production SQL",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
@@ -45,10 +65,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: function:retired_name(): function has no reference in the selected production SQL",
+          "message": "schema.json: function:public.retired_name(): function has no reference in the selected production SQL",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
-          "target": "function:retired_name()"
+          "target": "function:public.retired_name()"
         },
         {
           "file": "schema.json",

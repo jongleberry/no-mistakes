@@ -8,6 +8,8 @@
         "id": { "dataType": "integer" },
         "audit_note": { "dataType": "text" },
         "audit_join": { "dataType": "integer" },
+        "copy_read": { "dataType": "text" },
+        "routine_audit": { "dataType": "text" },
         "view_read": { "dataType": "text" },
         "function_read": { "dataType": "text" },
         "legacy_name": { "dataType": "text" }
@@ -31,7 +33,7 @@
     "live_rows()": {
       "definition": "CREATE FUNCTION public.live_rows() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$"
     },
-    "retired_name()": {
+    "public.retired_name()": {
       "definition": "CREATE FUNCTION public.retired_name() RETURNS text LANGUAGE sql AS $$ SELECT 'retired' $$"
     }
   },

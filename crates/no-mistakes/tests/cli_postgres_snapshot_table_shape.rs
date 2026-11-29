@@ -169,6 +169,11 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
         "postgres_table_shape_catalog_usage",
         &[
             ("usage", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "insert_row",
+                root.clone(),
+                root.join("insert-row-queries.yml"),
+            ),
             ("natural", root.clone(), root.join("natural-queries.yml")),
             ("whole_row", root.clone(), root.join("row-queries.yml")),
         ],
@@ -185,13 +190,14 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
         std::collections::BTreeSet::from([
             "column:jobs.audit_note",
             "column:jobs.legacy_name",
+            "column:jobs.routine_audit",
             "enum:retired_state",
-            "function:retired_name()",
+            "function:public.retired_name()",
             "table:retired_jobs",
         ])
     );
     assert_eq!(report["usage"]["exitCode"], 0);
-    for case in ["natural", "whole_row"] {
+    for case in ["insert_row", "natural", "whole_row"] {
         assert_eq!(report[case]["report"]["advisories"], serde_json::json!([]));
     }
 }

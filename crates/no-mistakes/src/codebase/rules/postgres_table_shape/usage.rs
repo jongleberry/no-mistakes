@@ -162,7 +162,10 @@ pub(super) fn collect(
 }
 
 fn has_name(names: &BTreeSet<String>, target: &str) -> bool {
-    names
-        .iter()
-        .any(|name| relation_suffix_key(name) == relation_suffix_key(target))
+    names.iter().any(|name| {
+        let name_suffix = relation_suffix_key(name);
+        let target_suffix = relation_suffix_key(target);
+        name == target
+            || (name_suffix == target_suffix && (name_suffix == name || target_suffix == target))
+    })
 }

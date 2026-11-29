@@ -2,7 +2,8 @@ use super::SqlCatalogUsage;
 use crate::idents::{ident_key, object_name_identity, unwrap_expr};
 use sqlparser::ast::{
     ArrayElemTypeDef, CreateFunction, CreateFunctionBody, DataType, Expr, FunctionArg,
-    FunctionArgExpr, JoinConstraint, JoinOperator, TableFactor, TableWithJoins, Value, Visit,
+    FunctionArgExpr, Insert, JoinConstraint, JoinOperator, Statement, TableFactor, TableObject,
+    TableWithJoins, Value, Visit,
 };
 use std::collections::BTreeSet;
 
@@ -109,4 +110,35 @@ pub(super) fn routine(function: &CreateFunction) -> Option<SqlCatalogUsage> {
     }
     let _ = body.visit(&mut usage);
     Some(usage.finish())
+}
+
+pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement) {
+    if !matches!(
+        statement,
+        Statement::Insert(_) | Statement::Update(_) | Statement::Merge(_)
+    ) {
+        return;
+    }
+    let mut writes = Vec::new();
+    crate::statements::writes::collect_statement(statement, &mut writes);
+    for write in writes {
+        usage.relations.insert(write.table.clone());
+        if let Some(columns) = write.column_keys {
+            usage.writes.extend(
+                columns
+                    .into_iter()
+                    .map(|column| (write.table.clone(), column)),
+            );
+        }
+    }
+}
+
+pub(super) fn insert_qualifier(insert: &Insert) -> Option<String> {
+    if let Some(alias) = &insert.table_alias {
+        return Some(ident_key(&alias.alias));
+    }
+    let TableObject::TableName(table) = &insert.table else {
+        return None;
+    };
+    table.0.last()?.as_ident().map(ident_key)
 }

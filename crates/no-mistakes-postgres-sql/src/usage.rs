@@ -1,7 +1,7 @@
 use crate::idents::{ident_key, object_name_identity};
 use sqlparser::ast::{
-    DataType, Expr, FunctionArguments, ObjectName, Query, SelectItem, SetExpr, Statement,
-    TableFactor, Visit, Visitor,
+    CopySource, DataType, Expr, FunctionArguments, ObjectName, Query, SelectItem, SetExpr,
+    Statement, TableFactor, Visit, Visitor,
 };
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -31,20 +31,12 @@ impl SqlCatalogUsage {
                     | Statement::Update(_)
                     | Statement::Delete(_)
                     | Statement::Merge(_)
+                    | Statement::Copy {
+                        source: CopySource::Query(_),
+                        ..
+                    }
             ) {
                 let _ = statement.visit(&mut usage);
-                let mut writes = Vec::new();
-                crate::statements::writes::collect(statement, &mut writes);
-                for write in writes {
-                    usage.relations.insert(write.table.clone());
-                    if let Some(columns) = write.column_keys {
-                        usage.writes.extend(
-                            columns
-                                .into_iter()
-                                .map(|column| (write.table.clone(), column)),
-                        );
-                    }
-                }
             }
         }
         usage.finish()
@@ -116,8 +108,12 @@ impl Visitor for SqlCatalogUsage {
     type Break = ();
 
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
+        details::collect_writes(self, statement);
         let returning = match statement {
-            Statement::Insert(value) => &value.returning,
+            Statement::Insert(value) => {
+                self.relation_names.extend(details::insert_qualifier(value));
+                &value.returning
+            }
             Statement::Update(value) => &value.returning,
             Statement::Delete(value) => &value.returning,
             _ => return ControlFlow::Continue(()),

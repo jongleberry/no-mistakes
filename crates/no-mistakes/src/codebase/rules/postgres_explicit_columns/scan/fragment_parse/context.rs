@@ -11,6 +11,7 @@ struct ClauseState {
     in_with: bool,
     in_from: bool,
     in_join: bool,
+    delete: bool,
 }
 
 pub(super) fn extract_context_from_tokens(tokens: &[TokenWithSpan], ctx: &mut FragmentContext) {
@@ -48,7 +49,7 @@ fn step_top_level(
     }
     if state.in_from && matches!(token.token, Token::Comma) {
         state.in_join = false;
-        if let Some(next_i) = consume_from_factor(tokens, index, false, i, ctx) {
+        if let Some(next_i) = consume_from_factor(tokens, index, false, false, ctx) {
             return next_i;
         }
     }
@@ -59,7 +60,7 @@ fn consume_from_factor(
     tokens: &[TokenWithSpan],
     mut index: usize,
     is_into: bool,
-    kw_i: usize,
+    delete_from: bool,
     ctx: &mut FragmentContext,
 ) -> Option<usize> {
     if !is_into {
@@ -96,7 +97,14 @@ fn consume_from_factor(
         }
     }
     let (next_i, rel) = read_table_and_alias(tokens, index)?;
-    record_from_or_into(tokens, kw_i, is_into, rel, ctx);
+    if is_into {
+        ctx.mutation_target = Some(rel);
+    } else {
+        if delete_from && ctx.mutation_target.is_none() {
+            ctx.mutation_target = Some(rel.clone());
+        }
+        ctx.from_relations.push(rel);
+    }
     Some(next_i)
 }
 
@@ -124,7 +132,7 @@ fn extract_parenthesized_join(
 
 pub(super) fn parse_parenthesized_join(inner: &[TokenWithSpan]) -> FragmentContext {
     let mut sub = FragmentContext::default();
-    if let Some(next_i) = consume_from_factor(inner, 0, false, 0, &mut sub) {
+    if let Some(next_i) = consume_from_factor(inner, 0, false, false, &mut sub) {
         extract_context_from_tokens(&inner[next_i..], &mut sub);
     }
     sub
@@ -154,46 +162,29 @@ fn consume_clause_relation(
         }
     } else if is_kw(token, Keyword::INTO)
         || is_kw(token, Keyword::FROM)
-        || (is_kw(token, Keyword::USING)
-            && !state.in_join
-            && tokens[..i].iter().any(|t| is_kw(t, Keyword::DELETE)))
+        || (is_kw(token, Keyword::USING) && !state.in_join && state.delete)
     {
         let is_into = is_kw(token, Keyword::INTO);
         state.in_with = false;
         state.in_from = !is_into;
         state.in_join = false;
-        if let Some(next_i) = consume_from_factor(tokens, index, is_into, i, ctx) {
+        let delete_from = state.delete && is_kw(token, Keyword::FROM);
+        if let Some(next_i) = consume_from_factor(tokens, index, is_into, delete_from, ctx) {
             return next_i;
         }
     } else if is_kw(token, Keyword::JOIN) {
         state.in_from = true;
         state.in_join = true;
-        if let Some(next_i) = consume_from_factor(tokens, index, false, i, ctx) {
+        if let Some(next_i) = consume_from_factor(tokens, index, false, false, ctx) {
             return next_i;
         }
     } else if super::clauses::ends_from_list(token) {
         if is_kw(token, Keyword::SELECT) || is_kw(token, Keyword::DELETE) {
             state.in_with = false;
+            state.delete = is_kw(token, Keyword::DELETE);
         }
         state.in_from = false;
         state.in_join = false;
     }
     index
-}
-
-fn record_from_or_into(
-    tokens: &[TokenWithSpan],
-    i: usize,
-    is_into: bool,
-    rel: (String, Option<String>),
-    ctx: &mut FragmentContext,
-) {
-    if is_into {
-        ctx.mutation_target = Some(rel);
-    } else {
-        if ctx.mutation_target.is_none() && tokens[..i].iter().any(|t| is_kw(t, Keyword::DELETE)) {
-            ctx.mutation_target = Some(rel.clone());
-        }
-        ctx.from_relations.push(rel);
-    }
 }

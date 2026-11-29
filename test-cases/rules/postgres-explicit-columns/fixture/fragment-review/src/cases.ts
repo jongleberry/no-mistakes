@@ -298,3 +298,22 @@ export function generalAppendWithSharedBase(
   q.append(extra);
   return query(q);
 }
+
+export function prefixAliasDoesNotHideFragmentRelation(extra: SQLStatement) {
+  const q = sql`SELECT 1 FROM (SELECT 1) AS entries WHERE `;
+  q.append(sql`EXISTS (
+    SELECT 1 FROM (narrow_tags n JOIN entries w ON true) j
+    WHERE (SELECT ROW(j.*) IS NOT NULL)
+  ) AND`);
+  q.append(extra);
+  return query(q);
+}
+
+export function cteDeleteDoesNotOwnMainSelect(extra: SQLStatement) {
+  const q = sql`WITH gone AS (DELETE FROM narrow_tags RETURNING id),
+    entries AS (SELECT 1 AS id)
+    SELECT 1 FROM entries e
+    WHERE (SELECT ROW(e.*) IS NOT NULL) AND`;
+  q.append(extra);
+  return query(q);
+}

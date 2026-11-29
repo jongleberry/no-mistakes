@@ -26,6 +26,7 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
     for name in [
         "shadowed-table-function.sql",
         "derived-join.sql",
+        "cte-delete-select.sql",
         "visible-join-redundant-wrapper.sql",
     ] {
         let sql = std::fs::read_to_string(root.join(name)).unwrap();

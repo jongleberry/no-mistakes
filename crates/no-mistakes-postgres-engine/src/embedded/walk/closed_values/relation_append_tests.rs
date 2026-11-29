@@ -139,6 +139,7 @@ export function multiInitAndTemplateLeaf(table: Pair, suffix: string) {
     assert_eq!(
         returning_ctxs(7),
         vec![
+            Some("UPDATE ".to_string()),
             Some("UPDATE entries".to_string()),
             Some("UPDATE records".to_string()),
         ]

@@ -11,3 +11,6 @@ consumer.subscribe('mail.#{tenant}')
 consumer.subscribe("mail.#{tenant}")
 producer.produce(payload, topic: "ghost.#$tenant")
 producer.produce(payload, topic: "ghost.#@tenant")
+example = 'producer.send("ghost.shared.send")'
+example = 'consumer.subscribe({ topic: "ghost.shared.named" })'
+example = 'consumer.subscribe(["ghost.shared.array"])'

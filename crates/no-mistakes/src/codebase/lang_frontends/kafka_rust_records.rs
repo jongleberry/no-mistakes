@@ -1,5 +1,8 @@
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use syn::parse::Parser;
+use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
-use syn::{Expr, ExprCall, ExprLit, Lit};
+use syn::{Expr, ExprCall, ExprLit, Lit, Macro, Token};
 
 pub(super) fn produce_topics(source: &str) -> Vec<String> {
     let Ok(file) = syn::parse_file(source) else {
@@ -22,6 +25,10 @@ impl<'ast> Visit<'ast> for Records {
         }
         visit::visit_expr_call(self, call);
     }
+
+    fn visit_macro(&mut self, invocation: &'ast Macro) {
+        macro_topics(invocation.tokens.clone(), &mut self.topics);
+    }
 }
 
 fn record_topic(call: &ExprCall) -> Option<String> {
@@ -29,22 +36,85 @@ fn record_topic(call: &ExprCall) -> Option<String> {
         return None;
     };
     let mut segments = callee.path.segments.iter().rev();
-    if segments.next()?.ident != "to"
-        || !matches!(
-            segments.next()?.ident.to_string().as_str(),
-            "FutureRecord" | "BaseRecord"
-        )
-    {
+    if segments.next()?.ident != "to" || !record_name(&segments.next()?.ident) {
         return None;
     }
+    literal_topic(call.args.first()?)
+}
+
+fn record_name(name: &proc_macro2::Ident) -> bool {
+    name == "FutureRecord" || name == "BaseRecord"
+}
+
+fn literal_topic(value: &Expr) -> Option<String> {
     let Expr::Lit(ExprLit {
         lit: Lit::Str(literal),
         ..
-    }) = call.args.first()?
+    }) = value
     else {
         return None;
     };
     let token = literal.token().to_string();
     let body = token.split_once('"')?.1.rsplit_once('"')?.0;
     (!body.is_empty() && !body.contains(['\n', '\r'])).then(|| body.to_string())
+}
+
+fn macro_topics(tokens: TokenStream, topics: &mut Vec<String>) {
+    let tokens: Vec<_> = tokens.into_iter().collect();
+    for window in tokens.windows(5) {
+        if let Some(topic) = macro_record_topic(window) {
+            topics.push(topic);
+        }
+    }
+    for token in tokens {
+        if let TokenTree::Group(group) = token {
+            macro_topics(group.stream(), topics);
+        }
+    }
+}
+
+fn macro_record_topic(tokens: &[TokenTree]) -> Option<String> {
+    let [TokenTree::Ident(record), TokenTree::Punct(left), TokenTree::Punct(right), TokenTree::Ident(method), TokenTree::Group(arguments)] =
+        tokens
+    else {
+        return None;
+    };
+    if !record_name(record)
+        || left.as_char() != ':'
+        || left.spacing() != proc_macro2::Spacing::Joint
+        || right.as_char() != ':'
+        || method != "to"
+        || arguments.delimiter() != Delimiter::Parenthesis
+    {
+        return None;
+    }
+    let args = Punctuated::<Expr, Token![,]>::parse_terminated
+        .parse2(arguments.stream())
+        .ok()?;
+    literal_topic(args.first()?)
+}
+
+pub(super) fn mask_literals(source: &str) -> String {
+    let Ok(tokens) = source.parse::<TokenStream>() else {
+        return super::strip::mask_strings(source);
+    };
+    let mut code = source.as_bytes().to_vec();
+    mask_tokens(tokens, &mut code);
+    String::from_utf8(code).expect("mask preserves UTF-8")
+}
+
+fn mask_tokens(tokens: TokenStream, code: &mut [u8]) {
+    for token in tokens {
+        match token {
+            TokenTree::Literal(literal) => {
+                for byte in &mut code[literal.span().byte_range()] {
+                    if !matches!(*byte, b'\n' | b'\r') {
+                        *byte = b' ';
+                    }
+                }
+            }
+            TokenTree::Group(group) => mask_tokens(group.stream(), code),
+            _ => {}
+        }
+    }
 }

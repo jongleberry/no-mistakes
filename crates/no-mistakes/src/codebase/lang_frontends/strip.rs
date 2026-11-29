@@ -130,4 +130,5 @@ fn copy_quoted(
 #[path = "strip_strings.rs"]
 mod strings;
 
+pub(super) use strings::mask_strings_with_backticks;
 pub(crate) use strings::{mask_strings, mask_triple_quoted_strings};

@@ -1,50 +1,47 @@
 use super::kafka::KafkaFile;
 use super::kafka_go_record::go_outer_topic_spans;
 use super::kafka_topic_text::{bare_subscribe_literal, closed_literal, go_raw_topic, DollarScope};
-use regex::Regex;
+use regex::{Captures, Regex};
 use std::sync::OnceLock;
 
 // Static shapes from docs/feature-parity.md. Runtime topics and regex subscriptions stay unmatched.
 pub(super) fn extend_topics(
     source: &str,
+    code: &str,
     file: KafkaFile,
     produces: &mut Vec<String>,
     consumes: &mut Vec<String>,
 ) {
-    if matches!(file, KafkaFile::Shared | KafkaFile::Rust | KafkaFile::Dart) {
-        return;
-    }
-    let code = super::strip::mask_strings(source);
     match file {
         KafkaFile::Go => {
             push_go_records(produces, source);
-            push_quoted_block(consumes, source, &code, go_subscribe_re(), file);
+            push_quoted_block(consumes, source, code, go_subscribe_re(), file);
         }
         KafkaFile::Php => {
-            push_group(produces, source, &code, php_topic_re(), file.dollar_scope());
+            push_group(produces, source, code, php_topic_re(), file.dollar_scope());
         }
         KafkaFile::Java | KafkaFile::Kotlin => {
             push_group(
                 produces,
                 source,
-                &code,
+                code,
                 java_record_re(),
                 file.dollar_scope(),
             );
-            push_quoted_block(consumes, source, &code, java_subscribe_re(), file);
+            push_quoted_block(consumes, source, code, java_subscribe_re(), file);
         }
         KafkaFile::Elixir => {
             push_group(
                 produces,
                 source,
-                &code,
+                code,
                 elixir_produce_re(),
                 file.dollar_scope(),
             );
             push_group(
                 consumes,
                 source,
-                &code,
+                code,
                 elixir_subscribe_re(),
                 file.dollar_scope(),
             );
@@ -53,13 +50,24 @@ pub(super) fn extend_topics(
             push_group(
                 consumes,
                 source,
-                &code,
+                code,
                 ruby_subscribe_re(),
                 file.dollar_scope(),
             );
         }
         KafkaFile::Shared | KafkaFile::Rust | KafkaFile::Dart => {}
     }
+}
+
+pub(super) fn code_captures<'a>(
+    pattern: &'a Regex,
+    source: &'a str,
+    code: &'a str,
+) -> impl Iterator<Item = Captures<'a>> {
+    pattern.captures_iter(source).filter(move |captures| {
+        let start = captures.get(0).expect("whole match").start();
+        code.as_bytes()[start] == source.as_bytes()[start]
+    })
 }
 
 fn push_go_records(values: &mut Vec<String>, source: &str) {
@@ -82,11 +90,7 @@ fn push_group(
     re: &Regex,
     dollar_scope: DollarScope,
 ) {
-    for cap in re.captures_iter(source) {
-        let start = cap.get(0).expect("entire match").start();
-        if code.as_bytes()[start] != source.as_bytes()[start] {
-            continue;
-        }
+    for cap in code_captures(re, source, code) {
         let Some(topic) = cap.get(1) else {
             continue;
         };
@@ -109,11 +113,7 @@ fn push_quoted_block(
     re: &Regex,
     file: KafkaFile,
 ) {
-    for cap in re.captures_iter(source) {
-        let start = cap.get(0).expect("entire match").start();
-        if code.as_bytes()[start] != source.as_bytes()[start] {
-            continue;
-        }
+    for cap in code_captures(re, source, code) {
         let block = cap.get(1).map(|m| m.as_str()).unwrap_or("");
         for element in block.split(',') {
             let element = element.trim();

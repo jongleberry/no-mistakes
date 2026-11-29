@@ -92,13 +92,31 @@ fn kafka_extended_static_topics_from_saved_sources() {
             &["raw.go.publish"][..],
             &["raw.go.consume"][..],
         ),
-        ("rust/raw.rs", &["raw.rust", "raw.rust.hash"], &[]),
+        (
+            "rust/raw.rs",
+            &[
+                "raw.rust",
+                "raw.rust.hash",
+                "raw.rust.macro",
+                "raw.rust.select",
+            ],
+            &[],
+        ),
         (
             "ruby/balanced.rb",
             &["ruby.computed_payload", "ruby.hash", "ruby.multiline"],
             &["mail.#{tenant}"],
         ),
-        ("dart/balanced.dart", &["dart.map", "dart.multiline"], &[]),
+        (
+            "dart/balanced.dart",
+            &[
+                "dart.cascade",
+                "dart.map",
+                "dart.multiline",
+                "dart.quoted_key",
+            ],
+            &[],
+        ),
         ("dart/interpolation.dart", &["mail.\\$1"], &[]),
         ("php/string.php", &["php.real"], &[]),
     ] {

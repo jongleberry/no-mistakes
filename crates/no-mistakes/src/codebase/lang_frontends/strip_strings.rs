@@ -9,7 +9,7 @@ pub(crate) fn mask_triple_quoted_strings(source: &str) -> String {
             && chars.get(i + 1) == Some(&ch)
             && chars.get(i + 2) == Some(&ch)
         {
-            i = mask_quoted(&chars, &mut out, i, ch);
+            i = mask_quoted(&chars, &mut out, i, ch, true);
             continue;
         }
         out.push(ch);
@@ -20,13 +20,17 @@ pub(crate) fn mask_triple_quoted_strings(source: &str) -> String {
 
 /// Replace string contents with spaces so docstring examples are not symbols.
 pub(crate) fn mask_strings(source: &str) -> String {
+    mask_strings_with_backticks(source, true)
+}
+
+pub(crate) fn mask_strings_with_backticks(source: &str, escape_backticks: bool) -> String {
     let chars: Vec<char> = source.chars().collect();
     let mut out = String::with_capacity(source.len());
     let mut i = 0;
     while i < chars.len() {
         let ch = chars[i];
         if ch == '"' || ch == '\'' || ch == '`' {
-            i = mask_quoted(&chars, &mut out, i, ch);
+            i = mask_quoted(&chars, &mut out, i, ch, ch != '`' || escape_backticks);
             continue;
         }
         out.push(ch);
@@ -35,7 +39,13 @@ pub(crate) fn mask_strings(source: &str) -> String {
     out
 }
 
-fn mask_quoted(chars: &[char], out: &mut String, start: usize, quote: char) -> usize {
+fn mask_quoted(
+    chars: &[char],
+    out: &mut String,
+    start: usize,
+    quote: char,
+    escape_backslash: bool,
+) -> usize {
     let triple = chars.get(start + 1) == Some(&quote) && chars.get(start + 2) == Some(&quote);
     let width = if triple { 3 } else { 1 };
     for _ in 0..width {
@@ -50,7 +60,7 @@ fn mask_quoted(chars: &[char], out: &mut String, start: usize, quote: char) -> u
             i += 1;
             continue;
         }
-        if !triple && chars[i] == '\\' {
+        if !triple && escape_backslash && chars[i] == '\\' {
             out.push(' ');
             escaped = true;
             i += 1;

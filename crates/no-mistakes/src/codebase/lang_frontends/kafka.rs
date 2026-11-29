@@ -1,3 +1,4 @@
+use super::kafka_literals::code_captures;
 use super::kafka_topic_text::DollarScope;
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
@@ -86,13 +87,18 @@ pub(crate) fn extract_kafka_topics_for(
         _ => Vec::new(),
     };
     let source = file.strip(source);
+    let code = match file {
+        KafkaFile::Rust => super::kafka_rust_records::mask_literals(&source),
+        _ => super::strip::mask_strings_with_backticks(&source, !matches!(file, KafkaFile::Go)),
+    };
     produces.extend(extract_named(
         &source,
+        &code,
         kafka_produce_re(),
         file.dollar_scope(),
     ));
-    let mut consumes = extract_kafka_consumes(&source, file.dollar_scope());
-    super::kafka_literals::extend_topics(&source, file, &mut produces, &mut consumes);
+    let mut consumes = extract_kafka_consumes(&source, &code, file.dollar_scope());
+    super::kafka_literals::extend_topics(&source, &code, file, &mut produces, &mut consumes);
     dedup(&mut produces);
     dedup(&mut consumes);
     (produces, consumes)
@@ -116,9 +122,8 @@ fn dedup(values: &mut Vec<String>) {
     values.dedup();
 }
 
-fn extract_named(source: &str, re: &Regex, scope: DollarScope) -> Vec<String> {
-    let mut values: Vec<String> = re
-        .captures_iter(source)
+fn extract_named(source: &str, code: &str, re: &Regex, scope: DollarScope) -> Vec<String> {
+    let mut values: Vec<String> = code_captures(re, source, code)
         .filter_map(|cap| {
             let matched = cap.iter().skip(1).flatten().next()?;
             let (start, end) = (matched.start(), matched.end());
@@ -130,9 +135,9 @@ fn extract_named(source: &str, re: &Regex, scope: DollarScope) -> Vec<String> {
     values
 }
 
-fn extract_kafka_consumes(source: &str, dollar_scope: DollarScope) -> Vec<String> {
-    let mut values = extract_named(source, kafka_consume_re(), dollar_scope);
-    for cap in kafka_consume_array_re().captures_iter(source) {
+fn extract_kafka_consumes(source: &str, code: &str, dollar_scope: DollarScope) -> Vec<String> {
+    let mut values = extract_named(source, code, kafka_consume_re(), dollar_scope);
+    for cap in code_captures(kafka_consume_array_re(), source, code) {
         let borrowed = cap.get(1).is_some();
         let block = cap.get(2).map(|m| m.as_str()).unwrap_or("");
         for element in block.split(',') {

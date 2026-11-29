@@ -3,6 +3,10 @@ fn publish() {
     let r#type = FutureRecord::to(r"raw.rust");
     let _ = BaseRecord::to(r#"raw.rust.hash"#);
     let _ = r#"FutureRecord::to("ghost.string")"#;
+    let _ = vec![FutureRecord::to(r"raw.rust.macro")];
+    let _ = select! { ready() => { BaseRecord::to(r#"raw.rust.select"#) } };
+    let _ = vec!["FutureRecord::to(\"ghost.macro\")", "ignored"];
+    let _ = r#"local "note" client.send("ghost.shared.rust")"#;
     let _ = FutureRecord::to(r"ghost.
 multiline");
 }

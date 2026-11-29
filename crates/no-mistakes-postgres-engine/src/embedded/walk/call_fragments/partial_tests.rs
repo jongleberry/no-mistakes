@@ -38,7 +38,11 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
             .count(),
         2
     );
-    for sql in ["RETURNING *", "RETURNING * /* fluent */"] {
+    for sql in [
+        "RETURNING *",
+        "RETURNING * /* fluent */",
+        "RETURNING * /* initializer overflow */",
+    ] {
         let wildcard_fragments: Vec<_> = fragments
             .iter()
             .filter(|fragment| fragment.sql.trim() == sql)

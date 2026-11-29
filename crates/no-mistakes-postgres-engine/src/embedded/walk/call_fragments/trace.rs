@@ -12,14 +12,17 @@ pub(super) struct BuilderTrace {
 impl BuilderTrace {
     pub(super) fn from_fragments(fragments: Vec<CallSqlFragment>) -> Self {
         if fragments.iter().any(|item| item.append_site.is_some()) {
-            let mut composed = String::new();
-            for item in &fragments {
-                if composed.len() + item.sql.len() <= MAX_PREFIX_BYTES {
-                    composed.push_str(&item.sql);
-                }
-            }
+            let prefix = fragments
+                .iter()
+                .try_fold(String::new(), |mut prefix, item| {
+                    if prefix.len() + item.sql.len() > MAX_PREFIX_BYTES {
+                        return None;
+                    }
+                    prefix.push_str(&item.sql);
+                    Some(prefix)
+                });
             return Self {
-                prefix: (!composed.is_empty()).then_some(composed),
+                prefix: prefix.filter(|prefix| !prefix.is_empty()),
                 alt_prefixes: Vec::new(),
                 fragments,
                 decl_depth: (0, 0),

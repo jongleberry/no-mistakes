@@ -126,7 +126,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
         ("dart/raw-mask.dart", &["dart.after_raw_string"], &[]),
         ("php/string.php", &["php.real"], &[]),
     ] {
-        let (producer_topics, consumer_topics) = topics("kafka-languages", file);
+        let (producer_topics, consumer_topics) = topics("kafka-languages/regressions", file);
         assert_eq!(producer_topics, produced, "{file}");
         assert_eq!(consumer_topics, consumed, "{file}");
     }
@@ -134,7 +134,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
 
 #[test]
 fn kafka_rust_comment_removal_preserves_raw_identifiers() {
-    let source = source("kafka-languages", "rust/raw.rs");
+    let source = source("kafka-languages/regressions", "rust/raw.rs");
     let code = super::strip::strip_comments_keep_strings_rust(&source);
     assert!(!code.contains("ghost.comment"));
     assert!(code.contains("let r#type ="));
@@ -142,7 +142,7 @@ fn kafka_rust_comment_removal_preserves_raw_identifiers() {
 
 #[test]
 fn kafka_shared_operations_work_in_each_concrete_file_kind() {
-    let source = source("kafka-languages", "shared-operation.txt");
+    let source = source("kafka-languages/regressions", "shared-operation.txt");
     for file in [
         KafkaFile::Go,
         KafkaFile::Rust,

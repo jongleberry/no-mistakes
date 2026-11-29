@@ -92,7 +92,7 @@ fn go_outer_topic_ignores_nested_strings_and_suffixed_types() {
 
 #[test]
 fn named_produce_stays_language_specific() {
-    let source = super::tests_kafka::source("kafka-languages", "dart/balanced.dart");
+    let source = super::tests_kafka::source("kafka-languages/regressions", "dart/balanced.dart");
     assert!(extract_kafka_topics_for(&source, KafkaFile::Shared)
         .0
         .is_empty());

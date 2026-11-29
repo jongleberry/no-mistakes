@@ -42,7 +42,7 @@ fn shared_send_path_rejects_interpolated_topics() {
 
 #[test]
 fn ruby_block_comment_markers_need_a_trailing_boundary() {
-    let source = source("kafka-languages", "ruby/block-marker.rb");
+    let source = source("kafka-languages/regressions", "ruby/block-marker.rb");
     let file = KafkaFile::from_path(Path::new("send.rb"));
     assert!(extract_kafka_topics_for(&source, file).0.is_empty());
 }

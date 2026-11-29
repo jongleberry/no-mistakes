@@ -108,6 +108,27 @@ jobs:
       - run: |
           true | { { cd scripts; }; ./nested-braces.sh; }
           ./scripts/after-nested-braces.sh
+      - run: |
+          true | >output
+          {
+            cd scripts
+          }
+          ./after-wordless-stage.sh
+      - run: |
+          cd .. <<EOF | cat
+          EOF
+          ./after-heredoc.sh
+        working-directory: scripts
+      - run: |
+          if true; then shopt -s lastpipe; fi
+          true | cd scripts
+          ./conditional-lastpipe.sh
+      - run: |
+          pushd .
+          dirs -c
+          cd scripts
+          popd || true
+          bash after-clearing-stack.sh
   zsh:
     runs-on: ubuntu-latest
     steps:

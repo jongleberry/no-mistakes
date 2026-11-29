@@ -2,6 +2,11 @@ use super::paths::{is_dynamic_word, resolve_rel_path};
 use super::WorkingDir;
 use crate::codebase::rules::github_actions_download_integrity::words::{Command, Word};
 
+pub(super) fn is_directory_command(name: &str, args: &[Word]) -> bool {
+    matches!(name, "cd" | "pushd" | "popd")
+        || name == "dirs" && args.iter().any(|word| word.text == "-c")
+}
+
 #[derive(Clone, Default)]
 pub(super) struct DirectoryHistory {
     previous: Option<WorkingDir>,
@@ -17,6 +22,10 @@ impl DirectoryHistory {
         at: usize,
         conditional: bool,
     ) -> WorkingDir {
+        if name == "dirs" {
+            self.stack.clear();
+            return dir.clone();
+        }
         if conditional {
             let unknown = WorkingDir::Dynamic(format!("conditional {name}"));
             self.previous = Some(unknown.clone());

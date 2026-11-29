@@ -3,7 +3,7 @@ mod paths;
 mod syntax;
 mod visit;
 use crate::codebase::rules::github_actions_download_integrity::words;
-use cd::DirectoryHistory;
+use cd::{is_directory_command, DirectoryHistory};
 pub(super) use paths::resolve_rel_path;
 use paths::{is_dynamic_word, unanalyzable};
 pub(super) use syntax::scan_run;
@@ -140,18 +140,21 @@ fn scan_nested(
         let cmd_line = cmd_word.line + state.line_offset;
         if state.bash
             && name == "shopt"
-            && depth == 0
             && !command.pipes_to_next
             && (!command.pipeline || groups[index].is_some() || last_pipe_in_parent)
         {
             if let Some(enabled) = last_pipe_setting(&command.words[at + 1..]) {
+                if depth > 0 {
+                    hits.push(syntax::conditional_lastpipe(cmd_line));
+                    return;
+                }
                 last_pipe_in_parent = enabled;
                 if let Some(next) = parsed.commands.get(index + 1) {
                     timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
                 }
             }
         }
-        if matches!(name.as_str(), "cd" | "pushd" | "popd") {
+        if is_directory_command(&name, &command.words[at + 1..]) {
             if command.pipes_to_next
                 || command.pipeline && groups[index].is_none() && !last_pipe_in_parent
             {

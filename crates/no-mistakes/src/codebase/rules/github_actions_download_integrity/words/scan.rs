@@ -15,7 +15,7 @@ struct Scan<'a> {
     word_line: usize,
     word_quoted: bool,
     redirect_operand: bool,
-    had_redirection: bool,
+    wordless_stage: bool,
     word_expansion_may_split: bool,
     word_quoted_expansion: Option<(usize, usize)>,
     word_bare_expansion: Option<(usize, usize)>,
@@ -52,7 +52,7 @@ pub(super) fn run(
         word_line: 1,
         word_quoted: false,
         redirect_operand: false,
-        had_redirection: false,
+        wordless_stage: false,
         word_expansion_may_split: false,
         word_quoted_expansion: None,
         word_bare_expansion: None,
@@ -79,7 +79,7 @@ pub(super) fn run(
     };
     while scan.index < scan.chars.len() && !scan.step() {}
     scan.flush_word();
-    flush_command(&mut scan.current, &mut scan.commands);
+    flush_command(&mut scan.current, &mut scan.commands, scan.wordless_stage);
     Parse {
         commands: scan.commands,
         unterminated_heredoc: scan.unterminated || !scan.pending.is_empty(),
@@ -137,7 +137,7 @@ impl<'a> Scan<'a> {
             return false;
         }
         self.index = skip_arithmetic(self.chars, self.index, &mut self.line);
-        self.current.pipeline = false;
+        self.wordless_stage = true;
         true
     }
 
@@ -157,15 +157,15 @@ impl<'a> Scan<'a> {
         self.flush_word();
         self.redirect_operand = false;
         let pipe = ch == '|' && self.chars.get(self.index + 1) != Some(&'|');
-        let had_redirection = std::mem::take(&mut self.had_redirection);
+        let wordless_stage = std::mem::take(&mut self.wordless_stage);
         let continuation = ch == '\n'
             && self.current.pipeline
-            && !had_redirection
+            && !wordless_stage
             && !self.current.dynamic
             && self.current.words.is_empty();
         self.current.pipeline |= pipe;
         self.current.pipes_to_next = pipe;
-        flush_command(&mut self.current, &mut self.commands);
+        flush_command(&mut self.current, &mut self.commands, wordless_stage);
         self.current.pipeline = pipe || continuation;
         self.current.anchor = self.index + 1;
         if ch == '\n' {

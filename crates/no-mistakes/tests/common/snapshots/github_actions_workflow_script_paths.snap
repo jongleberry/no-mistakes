@@ -179,6 +179,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 123,
+          "message": ".github/workflows/pipeline.yml:123: job `bash` step 31 sets Bash lastpipe conditionally, so later pipeline directory changes cannot be checked against workflow path filters. Set lastpipe unconditionally or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "if true; then shopt -s lastpipe; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 131,
+          "message": ".github/workflows/pipeline.yml:131: job `bash` step 32 runs `after-clearing-stack.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash after-clearing-stack.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 16,
           "message": ".github/workflows/pipeline.yml:16: job `bash` step 3 runs `scripts/rotation.sh` under dynamic working directory `pushd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
@@ -297,11 +313,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 117,
-          "message": ".github/workflows/pipeline.yml:117: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 116,
+          "message": ".github/workflows/pipeline.yml:116: job `bash` step 29 runs repository script `scripts/after-wordless-stage.sh`, which is not covered by on.push.paths. Add `scripts/after-wordless-stage.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
-          "sourceLine": "bash zsh-last.sh",
-          "target": "scripts/zsh-last.sh"
+          "sourceLine": "./after-wordless-stage.sh",
+          "target": "scripts/after-wordless-stage.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",
@@ -310,6 +326,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: python3 -BW ignore scripts/cluster.py",
           "target": "scripts/cluster.py"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 120,
+          "message": ".github/workflows/pipeline.yml:120: job `bash` step 30 runs repository script `scripts/after-heredoc.sh`, which is not covered by on.push.paths. Add `scripts/after-heredoc.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./after-heredoc.sh",
+          "target": "scripts/after-heredoc.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 138,
+          "message": ".github/workflows/pipeline.yml:138: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash zsh-last.sh",
+          "target": "scripts/zsh-last.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",

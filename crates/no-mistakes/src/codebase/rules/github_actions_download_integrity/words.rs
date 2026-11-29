@@ -106,8 +106,8 @@ fn flush_word(
     }
 }
 
-fn flush_command(current: &mut Command, commands: &mut Vec<Command>) {
-    if current.dynamic || !current.words.is_empty() {
+fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: bool) {
+    if wordless || current.dynamic || !current.words.is_empty() {
         let anchor = current.anchor;
         commands.push(std::mem::replace(
             current,

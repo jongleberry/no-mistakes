@@ -98,6 +98,14 @@ pub(super) fn last_pipe_setting(words: &[words::Word]) -> Option<bool> {
     }
 }
 
+pub(super) fn conditional_lastpipe(line: usize) -> ScriptHit {
+    unanalyzable(
+        line,
+        "lastpipe".to_string(),
+        "sets Bash lastpipe conditionally, so later pipeline directory changes cannot be checked against workflow path filters. Set lastpipe unconditionally or invoke scripts by their repository-relative paths.".to_string(),
+    )
+}
+
 pub(in super::super) fn scan_run(
     script: &str,
     shell: Option<&str>,

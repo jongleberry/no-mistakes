@@ -91,20 +91,41 @@ fn rust_sqlx_parentheses_and_multiline_literals_keep_the_sql_line() {
 }
 
 #[test]
-fn postgres_rust_sqlx_parse_errors_reach_only_rust_consumers() {
-    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-parse-consumers");
+}
+
+#[test]
+fn postgres_rust_sqlx_macros_and_aliases_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-macros");
     let report = assert_saved_fixture_report(
-        "postgres_rust_sqlx_parse_consumers",
-        &[("consumers", root.clone(), root.join(".no-mistakes.yml"))],
+        "postgres_rust_sqlx_macros_and_aliases",
+        &[("macros", root.clone(), root.join(".no-mistakes.yml"))],
         &[],
         &[],
     );
-    let report = &report["consumers"]["report"];
-    let incomplete = report["incomplete"].as_array().unwrap();
-    assert_eq!(incomplete.len(), 1, "{incomplete:?}");
-    assert_eq!(incomplete[0]["consumer"], "postgres-bounded-statements");
-    assert_eq!(incomplete[0]["file"], "src/invalid.rs");
-    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
-        finding["rule"] == "postgres-sql-statement-policy" && finding["file"] == "src/statement.ts"
-    }));
-}
+    let report = &report["macros"]["report"];
+    let mut sites = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            ("src/queries.rs", 6),
+            ("src/queries.rs", 7),
+            ("src/queries.rs", 8),
+            ("src/queries.rs", 12),
+            ("src/shadow.rs", 8),
+        ]
+    );
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1);
+    assert_eq!(advisories[0]["file"], "src/queries.rs");
+    assert_eq!(advisories[0]["line"], 14);

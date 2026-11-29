@@ -38,3 +38,20 @@ test(
     );
   },
 );
+
+test("async check recognizes SQLx macros and explicit aliases", { skip: !compiled }, async () => {
+  const { check } = require("../index.js");
+  const report = await check({ root: join(root, "../rust-sqlx-macros") });
+  const sites = report.rules.map(({ file, line }) => `${file}:${line}`).sort();
+  assert.deepEqual(sites, [
+    "src/queries.rs:12",
+    "src/queries.rs:6",
+    "src/queries.rs:7",
+    "src/queries.rs:8",
+    "src/shadow.rs:8",
+  ]);
+  assert.deepEqual(
+    report.advisories.map(({ rule, file, line }) => [rule, file, line]),
+    [["postgres-no-offset", "src/queries.rs", 14]],
+  );
+});

@@ -1,8 +1,10 @@
 use super::super::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use std::path::Path;
-use syn::{spanned::Spanned, visit::Visit, Expr, ExprCall, ExprLit, Lit};
+use syn::{spanned::Spanned, visit::Visit, Expr, ExprCall, ExprLit, ItemMod, Lit, Macro};
 
+mod bindings;
 mod callee;
+mod macros;
 
 pub(crate) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
     path.extension().is_some_and(|extension| extension == "rs")
@@ -12,49 +14,74 @@ pub(crate) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
 
 pub(super) fn calls(source: &str) -> syn::Result<Vec<EmbeddedSqlCall>> {
     let file = syn::parse_file(source)?;
-    let mut collector = Collector(Vec::new());
+    let mut collector = Collector {
+        bindings: bindings::Bindings::collect(&file),
+        module_root: true,
+        calls: Vec::new(),
+    };
     collector.visit_file(&file);
-    Ok(collector.0)
+    Ok(collector.calls)
 }
 
-struct Collector(Vec<EmbeddedSqlCall>);
+struct Collector {
+    bindings: bindings::Bindings,
+    module_root: bool,
+    calls: Vec<EmbeddedSqlCall>,
+}
+
+impl Collector {
+    fn record(&mut self, callee: String, site: &impl Spanned, literal: Option<&syn::LitStr>) {
+        let span = site.span();
+        let range = span.byte_range();
+        self.calls.push(EmbeddedSqlCall {
+            execution_range: (range.start as u32, range.end as u32),
+            line: span.start().line as u32,
+            callee,
+            kind: if literal.is_some() {
+                EmbeddedSqlKind::Inline
+            } else {
+                EmbeddedSqlKind::Dynamic
+            },
+            sql_text: literal.map(syn::LitStr::value),
+            sql_source_positions: literal.map_or_else(Vec::new, positions),
+            ..Default::default()
+        });
+    }
+}
 
 impl<'ast> Visit<'ast> for Collector {
+    fn visit_item_mod(&mut self, module: &'ast ItemMod) {
+        let outer = std::mem::replace(&mut self.module_root, false);
+        syn::visit::visit_item_mod(self, module);
+        self.module_root = outer;
+    }
+
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
-        if let Some(executor) = executor(&call.func) {
-            let literal = call.args.first().and_then(sql_literal);
-            let start = call.func.span().start();
-            let span = call.span().byte_range();
-            self.0.push(EmbeddedSqlCall {
-                execution_range: (span.start as u32, span.end as u32),
-                line: start.line as u32,
-                callee: executor,
-                kind: if literal.is_some() {
-                    EmbeddedSqlKind::Inline
-                } else {
-                    EmbeddedSqlKind::Dynamic
-                },
-                sql_text: literal.map(syn::LitStr::value),
-                sql_source_positions: literal.map_or_else(Vec::new, positions),
-                ..Default::default()
-            });
+        if let Some(path) = callee::path(&call.func) {
+            if let Some(executor) = self
+                .bindings
+                .resolve(path, self.module_root)
+                .filter(|name| function_name(name))
+            {
+                self.record(executor, call, call.args.first().and_then(sql_literal));
+            }
         }
         syn::visit::visit_expr_call(self, call);
     }
+
+    fn visit_macro(&mut self, invocation: &'ast Macro) {
+        let Some(executor) = self.bindings.resolve(&invocation.path, self.module_root) else {
+            return;
+        };
+        if let Some(sql) = macros::argument(&executor, invocation) {
+            self.record(executor, invocation, sql.as_ref().and_then(sql_literal));
+        }
+    }
 }
 
-fn executor(expression: &Expr) -> Option<String> {
-    let path = callee::path(expression)?;
-    // A leading :: selects an external crate in Rust 2018 and later.
-    let mut segments = path.segments.iter();
-    let crate_name = segments.next()?;
-    let executor = segments.next()?;
-    if path.leading_colon.is_none() || crate_name.ident != "sqlx" || segments.next().is_some() {
-        return None;
-    }
-    let name = executor.ident.to_string();
+fn function_name(name: &str) -> bool {
     matches!(
-        name.as_str(),
+        name,
         "query"
             | "query_as"
             | "query_scalar"
@@ -63,7 +90,6 @@ fn executor(expression: &Expr) -> Option<String> {
             | "query_scalar_with"
             | "raw_sql"
     )
-    .then_some(name)
 }
 
 fn sql_literal(expression: &Expr) -> Option<&syn::LitStr> {

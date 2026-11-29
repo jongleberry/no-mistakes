@@ -275,6 +275,7 @@ groups, limits, diffs, and deleted-file behavior.
 
 For Rust SQLx, configure `postgres-bounded-statements`, `postgres-explicit-columns`,
 `postgres-no-offset`, or `postgres-no-transformed-uuid-predicates` at max effort.
+Use a qualified SQLx path or explicit import for the configured function or macro.
 `postgres-sql-statement-policy` only scans embedded SQL in TypeScript and
 JavaScript. See the
 [Rust executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#rust-sqlx-executors).

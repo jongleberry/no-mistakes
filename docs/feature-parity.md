@@ -12,8 +12,8 @@ complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) shares the same prepared token analysis in CLI and Node check reports.
 
-The PostgreSQL statement family also checks configured Rust SQLx calls through
-CLI `check` and async Node `check()`. Bounded statements, explicit columns,
+The PostgreSQL statement family also checks configured Rust SQLx functions
+and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,
 no offset, and transformed UUID predicates share the prepared PostgreSQL
 statement facts used for SQL files and TypeScript and JavaScript executors.
 Rust-specific transaction, helper-flow, and annotation proofs are outside

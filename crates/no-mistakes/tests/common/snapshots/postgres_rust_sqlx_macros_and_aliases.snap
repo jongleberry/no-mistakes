@@ -1,0 +1,67 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "macros": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.rs",
+          "line": 14,
+          "message": "src/queries.rs:14: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query!(dynamic);",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.rs",
+          "line": 12,
+          "message": "src/queries.rs:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 4\"#,",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 6,
+          "message": "src/queries.rs:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query!(\"SELECT id FROM accounts OFFSET 1\");",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 7,
+          "message": "src/queries.rs:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "db::query_scalar!(\"SELECT id FROM accounts OFFSET 2\");",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 8,
+          "message": "src/queries.rs:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run(\"SELECT id FROM accounts OFFSET 3\");",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/shadow.rs",
+          "line": 8,
+          "message": "src/shadow.rs:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query!(\"SELECT id FROM accounts OFFSET 10\");",
+          "target": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

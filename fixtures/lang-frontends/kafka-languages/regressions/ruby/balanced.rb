@@ -5,6 +5,9 @@ producer.produce(
 )
 producer.produce({ topic: "ruby.hash" })
 producer.produce({ :topic => "ruby.symbol_hash" })
+producer.produce(payload, **{ topic: "ruby.keyword_splat" })
+options = { topic: "ghost.computed_splat" }
+producer.produce(payload, **options)
 producer.produce(payload, headers: { topic: "ghost.headers" })
 example = 'producer.produce(payload, topic: "ghost.example")'
 example = 'consumer.subscribe("ghost.subscribe")'

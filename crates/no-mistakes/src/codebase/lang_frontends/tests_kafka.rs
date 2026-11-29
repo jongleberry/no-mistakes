@@ -112,6 +112,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
                 "ruby.forwarded",
                 "ruby.hash",
                 "ruby.interpolation",
+                "ruby.keyword_splat",
                 "ruby.multiline",
                 "ruby.nested_interpolation",
                 "ruby.symbol_hash",

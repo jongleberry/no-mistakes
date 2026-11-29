@@ -126,10 +126,21 @@ fn collect_arguments(values: &mut Vec<String>, args: Node<'_>, source: &str, fil
         !matches!(file, KafkaFile::Dart) || argument.kind() != "named_argument"
     });
     for (index, arg) in arguments.into_iter().enumerate() {
-        if matches!(arg.kind(), "hash" | "set_or_map_literal") && Some(index) == last_positional {
-            let mut cursor = arg.walk();
+        let hash = match arg.kind() {
+            "hash" | "set_or_map_literal" if Some(index) == last_positional => Some(arg),
+            "hash_splat_argument" if matches!(file, KafkaFile::Ruby) => {
+                let mut cursor = arg.walk();
+                let literal = arg
+                    .named_children(&mut cursor)
+                    .find(|node| !node.is_extra());
+                literal.filter(|node| node.kind() == "hash")
+            }
+            _ => None,
+        };
+        if let Some(hash) = hash {
+            let mut cursor = hash.walk();
             values.extend(
-                arg.named_children(&mut cursor)
+                hash.named_children(&mut cursor)
                     .filter_map(|pair| topic(pair, source, file)),
             );
         } else if let Some(topic) = topic(arg, source, file) {

@@ -86,7 +86,8 @@ resolved `ProjectReference`. When multiple production projects are referenced,
 the test project's name must identify a unique production project.
 
 Kotlin subject matching recognizes unqualified calls to a uniquely declared
-top-level function in the same package. An aliased import binds its alias,
+top-level function in the same package or identified by an explicit import.
+An aliased import binds its alias,
 leaving the original name available for same-package lookup.
 
 ## Valid example

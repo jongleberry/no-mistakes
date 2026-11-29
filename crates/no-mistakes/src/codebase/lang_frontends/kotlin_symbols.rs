@@ -1,5 +1,5 @@
 use super::super::facts::KotlinSymbols;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
@@ -19,11 +19,18 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
             }
             "import" if !has_token(child, "*") => {
                 let children = named_children(child);
-                if let Some(name) = children
-                    .last()
-                    .and_then(|child| last_identifier(*child, source))
-                {
-                    symbols.imported_names.insert(name.to_owned());
+                if let Some((path, alias)) = children.split_first() {
+                    let qualified = qualified_name(*path, source)?;
+                    let (namespace, symbol) =
+                        qualified.rsplit_once('.').unwrap_or(("", &qualified));
+                    let binding = alias
+                        .first()
+                        .and_then(|node| text(*node, source))
+                        .unwrap_or(symbol);
+                    symbols.imports.insert(
+                        binding.to_owned(),
+                        (namespace.to_owned(), symbol.to_owned()),
+                    );
                 }
             }
             "function_declaration" => {
@@ -34,13 +41,14 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
             _ => {}
         }
     }
-    let mut local_bindings = BTreeSet::new();
+    let mut local_bindings: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
+    let mut calls = Vec::new();
     let mut nodes = vec![root];
     while let Some(node) = nodes.pop() {
         match node.kind() {
             "call_expression" => {
                 if let Some(name) = identifier_child(node, source) {
-                    symbols.calls.insert(name.to_owned());
+                    calls.push((node, name));
                 }
             }
             "user_type" if !has_token(node, ".") => {
@@ -53,12 +61,12 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     .child_by_field_name("name")
                     .and_then(|node| text(node, source))
                 {
-                    local_bindings.insert(name);
+                    record_binding(&mut local_bindings, node, name);
                 }
             }
             "parameter" | "variable_declaration" | "class_parameter" => {
                 if let Some(name) = identifier_child(node, source) {
-                    local_bindings.insert(name);
+                    record_binding(&mut local_bindings, node, name);
                 }
             }
             _ => {}
@@ -69,9 +77,18 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 .filter(|child| !child.is_extra()),
         );
     }
-    symbols
-        .calls
-        .retain(|name| !local_bindings.contains(name.as_str()));
+    symbols.calls.extend(
+        calls
+            .into_iter()
+            .filter(|(node, name)| {
+                !ancestors(*node).any(|ancestor| {
+                    local_bindings
+                        .get(&ancestor.id())
+                        .is_some_and(|names| names.contains(name))
+                })
+            })
+            .map(|(_, name)| name.to_owned()),
+    );
     Some(symbols)
 }
 
@@ -98,16 +115,35 @@ fn identifier_child<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
         .flatten()
 }
 
-fn last_identifier<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
-    let node = if node.kind() == "qualified_identifier" {
-        named_children(node).into_iter().last()?
-    } else {
-        node
-    };
-    text(node, source)
+fn record_binding<'a>(
+    bindings: &mut BTreeMap<usize, BTreeSet<&'a str>>,
+    node: Node<'_>,
+    name: &'a str,
+) {
+    if let Some(scope) = ancestors(node).find(|ancestor| {
+        matches!(
+            ancestor.kind(),
+            "source_file"
+                | "function_declaration"
+                | "block"
+                | "class_body"
+                | "lambda_literal"
+                | "for_statement"
+                | "catch_block"
+        )
+    }) {
+        bindings.entry(scope.id()).or_default().insert(name);
+    }
+}
+
+fn ancestors(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    std::iter::successors(node.parent(), |ancestor| ancestor.parent())
 }
 
 fn qualified_name(node: Node<'_>, source: &str) -> Option<String> {
+    if node.kind() == "identifier" {
+        return text(node, source).map(str::to_owned);
+    }
     let components: Option<Vec<_>> = named_children(node)
         .into_iter()
         .map(|child| text(child, source))

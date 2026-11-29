@@ -21,7 +21,7 @@ pub(crate) struct LangFileFacts {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct KotlinSymbols {
     pub namespace: String,
-    pub imported_names: BTreeSet<String>,
+    pub imports: BTreeMap<String, (String, String)>,
     pub functions: BTreeSet<String>,
     pub calls: BTreeSet<String>,
     pub type_references: BTreeSet<String>,

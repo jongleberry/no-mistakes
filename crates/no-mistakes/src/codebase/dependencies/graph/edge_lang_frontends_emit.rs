@@ -68,7 +68,7 @@ fn same_jvm_namespace(
     if kind == EdgeKind::KotlinReference {
         return file.kotlin.as_ref().zip(target.kotlin.as_ref()).is_some_and(|(file, target)| {
             file.namespace == target.namespace
-                && !file.imported_names.contains(reference)
+                && !file.imports.contains_key(reference)
                 && (file.calls.contains(reference) || file.type_references.contains(reference))
         });
     }

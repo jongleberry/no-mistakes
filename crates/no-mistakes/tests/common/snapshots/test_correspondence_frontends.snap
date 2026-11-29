@@ -87,6 +87,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "kotlin/src/main/kotlin/example/QualifiedOnly.kt"
         },
         {
+          "file": "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example",
+          "target": "kotlin/src/main/kotlin/example/ShadowOnly.kt"
+        },
+        {
           "file": "python/tests/test_foreign.py",
           "line": 1,
           "message": "python/tests/test_foreign.py: test has no corresponding source in its expected location",

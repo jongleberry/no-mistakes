@@ -139,6 +139,9 @@ pub(crate) fn collect_calls<'a>(
     super::super::observability::record(&visitor.calls);
     let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
     let site_groups = visitor.site_groups.borrow().clone();
+    if options.track_transaction_helpers {
+        visitor.finish_transaction_isolation();
+    }
     let pending_imported = helpers::finalize::finalize(
         helpers::finalize::Walked {
             calls: &mut visitor.calls,
@@ -151,9 +154,6 @@ pub(crate) fn collect_calls<'a>(
         &sites,
         &site_groups,
     );
-    if options.track_transaction_helpers {
-        visitor.finish_transaction_isolation();
-    }
     let lock_helper_summaries = if options.track_transaction_helpers {
         visitor.lock_helper_summaries()
     } else {

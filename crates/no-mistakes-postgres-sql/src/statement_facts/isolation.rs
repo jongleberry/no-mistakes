@@ -1,7 +1,6 @@
-use sqlparser::ast::{
-    ContextModifier, Expr, ObjectName, ObjectNamePart, Reset, Set, Statement,
-    TransactionIsolationLevel, TransactionMode, Value,
-};
+mod settings;
+use settings::{mode, resets_default, setting, Setting};
+use sqlparser::ast::{DiscardObject, Statement};
 use sqlparser::tokenizer::Location;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -16,6 +15,7 @@ pub enum SqlIsolation {
 pub struct SqlIsolationChanges {
     changes: Vec<(Location, State)>,
     effect: Option<SqlIsolation>,
+    unlocated: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -31,17 +31,26 @@ impl SqlIsolationChanges {
     pub(crate) fn collect(statements: &[Statement], locations: Option<&[Location]>) -> Self {
         let Some(locations) = locations.filter(|locations| locations.len() == statements.len())
         else {
-            return Self::default();
+            return Self {
+                unlocated: statements.iter().any(changes_isolation),
+                ..Self::default()
+            };
         };
         let mut result = Self::default();
         let mut state = State::default();
         for (statement, &location) in statements.iter().zip(locations) {
             match statement {
-                Statement::StartTransaction { modes, .. } if state.active.is_none() => {
-                    state.active = Some(mode(modes).unwrap_or(state.session));
-                    state.inherited_override = None;
-                    state.start_session = Some(state.session);
-                    result.effect = Some(SqlIsolation::Unknown);
+                Statement::StartTransaction { modes, .. } => {
+                    let level = mode(modes);
+                    if state.active.is_none() {
+                        state.active = Some(level.unwrap_or(state.session));
+                        state.inherited_override = None;
+                        state.start_session = Some(state.session);
+                        result.effect = Some(SqlIsolation::Unknown);
+                    } else if let Some(level) = level {
+                        state.active = Some(level);
+                        result.effect = Some(level);
+                    }
                 }
                 Statement::Set(set) => {
                     let Some(setting) = setting(set) else {
@@ -60,6 +69,11 @@ impl SqlIsolationChanges {
                     }
                 }
                 Statement::Reset(reset) if resets_default(&reset.reset) => {
+                    state.session = SqlIsolation::Unknown;
+                }
+                Statement::Discard {
+                    object_type: DiscardObject::ALL,
+                } if state.active.is_none() => {
                     state.session = SqlIsolation::Unknown;
                 }
                 Statement::Commit { chain, .. } => {
@@ -88,9 +102,13 @@ impl SqlIsolationChanges {
 
     pub fn after_call(&self) -> Option<SqlIsolation> {
         self.effect
+            .or(self.unlocated.then_some(SqlIsolation::Unknown))
     }
 
     pub fn at(&self, line: usize, column: usize, inherited: Option<SqlIsolation>) -> SqlIsolation {
+        if self.unlocated {
+            return SqlIsolation::Unknown;
+        }
         let index = self.changes.partition_point(|(location, _)| {
             (location.line as usize, location.column as usize) < (line, column)
         });
@@ -122,75 +140,19 @@ impl State {
     }
 }
 
-enum Setting {
-    Current(SqlIsolation),
-    Session(SqlIsolation),
-}
-
-fn setting(set: &Set) -> Option<Setting> {
-    match set {
-        Set::SetTransaction { modes, session, .. } => mode(modes).map(|level| {
-            if *session {
-                Setting::Session(level)
-            } else {
-                Setting::Current(level)
-            }
-        }),
-        Set::SingleAssignment {
-            scope,
-            variable,
-            values,
-            ..
-        } => {
-            let level = match values.as_slice() {
-                [Expr::Value(value)] => match &value.value {
-                    Value::SingleQuotedString(value) => named_level(value),
-                    _ => SqlIsolation::Unknown,
-                },
-                _ => SqlIsolation::Unknown,
-            };
-            if has_name(variable, "transaction_isolation") {
-                return Some(Setting::Current(level));
-            }
-            (has_name(variable, "default_transaction_isolation")
-                && !matches!(scope, Some(ContextModifier::Local)))
-            .then_some(Setting::Session(level))
-        }
-        _ => None,
+fn changes_isolation(statement: &Statement) -> bool {
+    match statement {
+        Statement::StartTransaction { .. }
+        | Statement::Commit { .. }
+        | Statement::Rollback { .. }
+        | Statement::Discard {
+            object_type: DiscardObject::ALL,
+        } => true,
+        Statement::Set(set) => setting(set).is_some(),
+        Statement::Reset(reset) => resets_default(&reset.reset),
+        _ => false,
     }
 }
 
-fn has_name(name: &ObjectName, expected: &str) -> bool {
-    matches!(name.0.as_slice(), [ObjectNamePart::Identifier(name)] if name.value.eq_ignore_ascii_case(expected))
-}
-
-fn resets_default(reset: &Reset) -> bool {
-    match reset {
-        Reset::ALL => true,
-        Reset::ConfigurationParameter(name) => has_name(name, "default_transaction_isolation"),
-        Reset::SessionAuthorization => false,
-    }
-}
-
-fn named_level(value: &str) -> SqlIsolation {
-    if value.eq_ignore_ascii_case("serializable") {
-        SqlIsolation::Serializable
-    } else if ["read committed", "read uncommitted", "repeatable read"]
-        .iter()
-        .any(|level| value.eq_ignore_ascii_case(level))
-    {
-        SqlIsolation::Other
-    } else {
-        SqlIsolation::Unknown
-    }
-}
-
-fn mode(modes: &[TransactionMode]) -> Option<SqlIsolation> {
-    modes.iter().rev().find_map(|mode| match mode {
-        TransactionMode::IsolationLevel(TransactionIsolationLevel::Serializable) => {
-            Some(SqlIsolation::Serializable)
-        }
-        TransactionMode::IsolationLevel(_) => Some(SqlIsolation::Other),
-        TransactionMode::AccessMode(_) => None,
-    })
-}
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -12,8 +12,15 @@ impl ScopeCollector {
         let mut delayed = super::delayed::Bindings::default();
         delayed.enabled =
             delayed_demand && (!imports.types.is_empty() || !imports.provisional_types.is_empty());
+        let factory_shadow_names = imports
+            .factories
+            .iter()
+            .chain(imports.provisional_factories.keys())
+            .cloned()
+            .collect();
         Self {
             delayed,
+            factory_shadow_names,
             factories: imports.factories,
             types: imports.types,
             transaction_types: imports.transaction_types,

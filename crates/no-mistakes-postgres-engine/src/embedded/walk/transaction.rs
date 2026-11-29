@@ -4,7 +4,9 @@ use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappe
 use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression};
 mod boundary;
 pub(super) mod options;
+mod pending_factory;
 pub(super) use boundary::end_boundary;
+pub(super) use pending_factory::annotate_pending_factory;
 
 pub(super) fn annotate(
     visitor: &ScopeVisitor<'_>,

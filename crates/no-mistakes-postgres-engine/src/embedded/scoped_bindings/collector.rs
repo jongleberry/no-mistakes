@@ -21,6 +21,7 @@ pub(super) struct ScopeCollector {
     delayed: delayed::Bindings,
     pub(super) track_resource_transactions: bool,
     factories: HashSet<String>,
+    factory_shadow_names: HashSet<String>,
     types: HashSet<String>,
     transaction_types: HashSet<String>,
     transaction_parameters: Vec<(String, String, Span)>,
@@ -54,12 +55,20 @@ impl ScopeCollector {
         self.scopes.pop();
     }
 
-    fn record_transaction(&mut self, name: &str, span: Span, init: &oxc_ast::ast::Expression<'_>) {
-        self.found
-            .transactions
-            .entry(name.into())
-            .or_default()
-            .push(span);
+    fn record_factory(
+        &mut self,
+        name: &str,
+        span: Span,
+        init: &oxc_ast::ast::Expression<'_>,
+        confirmed: bool,
+    ) {
+        if confirmed {
+            self.found
+                .transactions
+                .entry(name.into())
+                .or_default()
+                .push(span);
+        }
         if self.track_resource_transactions {
             if let Some(initializer) = isolation::from_initializer(init) {
                 self.resource_isolation.push((span.start, initializer));
@@ -94,7 +103,7 @@ impl ScopeCollector {
         callback_transactions::record_function_shadow(
             function,
             *self.scopes.last().expect("scope"),
-            &self.factories,
+            &self.factory_shadow_names,
             &mut self.factory_shadows,
         );
     }

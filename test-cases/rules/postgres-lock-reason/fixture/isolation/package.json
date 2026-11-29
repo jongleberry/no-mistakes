@@ -1,0 +1,5 @@
+{
+  "name": "isolation-fixture",
+  "private": true,
+  "workspaces": ["src/db"]
+}

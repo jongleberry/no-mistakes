@@ -115,6 +115,7 @@ fn push_pending(
         .insert(seq, (call.span.start, call.span.end));
     let mut recovered = executor_call(visitor, call, callee.to_string());
     super::super::transaction::annotate(visitor, call, &mut recovered);
+    super::super::transaction::annotate_pending_factory(visitor, call, &mut recovered);
     let fragments = visitor.collect_call_fragments(call, &recovered);
     if !fragments.is_empty() {
         visitor

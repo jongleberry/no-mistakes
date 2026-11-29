@@ -58,7 +58,7 @@ impl<'a> Visit<'a> for ScopeCollector {
             callback_transactions::record_parameter_shadows(
                 &function.params,
                 function.span,
-                &self.factories,
+                &self.factory_shadow_names,
                 &mut self.factory_shadows,
             );
         }
@@ -74,7 +74,7 @@ impl<'a> Visit<'a> for ScopeCollector {
             callback_transactions::record_parameter_shadows(
                 &arrow.params,
                 arrow.span,
-                &self.factories,
+                &self.factory_shadow_names,
                 &mut self.factory_shadows,
             );
         }
@@ -163,7 +163,7 @@ impl<'a> Visit<'a> for ScopeCollector {
                     .copied()
                     .or_else(|| self.scopes.first().copied()),
                 *self.scopes.last().expect("scope"),
-                &self.factories,
+                &self.factory_shadow_names,
                 &mut self.factory_shadows,
             );
         }
@@ -176,7 +176,7 @@ impl<'a> Visit<'a> for ScopeCollector {
                     let hit =
                         owners::factory_hit(&self.factories, &self.provisional_factories, init);
                     let span = Span::new(declarator.id.span().start, end);
-                    if hit.confirmed
+                    if (hit.confirmed || !hit.owners.is_empty())
                         && (declaration.kind == VariableDeclarationKind::Const
                             || (self.track_resource_transactions
                                 && matches!(
@@ -185,7 +185,7 @@ impl<'a> Visit<'a> for ScopeCollector {
                                         | VariableDeclarationKind::AwaitUsing
                                 )))
                     {
-                        self.record_transaction(ident.name.as_str(), span, init);
+                        self.record_factory(ident.name.as_str(), span, init, hit.confirmed);
                     }
                     self.record(ident.name.as_str(), span, hit);
                 }

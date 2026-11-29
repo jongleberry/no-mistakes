@@ -79,6 +79,11 @@ solutions or projects through `tests.dotnet`. Go checks the package directory
 inside the module. For .NET, a configured solution can contain both production
 and test projects.
 
+For .NET configurations that list projects directly, a test project maps to
+its configured production project through a resolved `ProjectReference`. When
+multiple production projects are referenced, the test project's name must
+identify a unique production project.
+
 ## Valid example
 
 `src/button.test.ts` sits next to `src/button.ts` and imports it.

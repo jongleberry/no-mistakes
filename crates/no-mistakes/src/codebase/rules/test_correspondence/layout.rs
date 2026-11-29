@@ -62,9 +62,12 @@ impl<'a> Layout<'a> {
                 }))
     }
 
-    pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool) -> Option<TestLocation> {
+    pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool, project_source: Option<&Path>) -> Option<TestLocation> {
         let name = file.file_name()?.to_str()?;
         let directory = file.parent()?;
+        let project_directory = project_source.and_then(|source| {
+            Some(source.join(directory.strip_prefix(package).ok()?))
+        });
         let integration = explicit_test || self.integration_relative(file, package).is_some();
         let mirrored = self.mirrored_source_dirs(package, directory);
         let mut named = self.test_stems(name).peekable();
@@ -89,7 +92,7 @@ impl<'a> Layout<'a> {
             None
         };
         if !integration && !has_named && rust_parent.is_none()
-            && (self.options.language == Language::TypeScript || mirrored.is_empty()) {
+            && (self.options.language == Language::TypeScript || (mirrored.is_empty() && project_directory.is_none())) {
             return None;
         }
         let mut expected = Vec::new();
@@ -108,6 +111,9 @@ impl<'a> Layout<'a> {
             for stem in stems {
                 for source_directory in &source_dirs {
                     self.add_sources(source_directory, stem, &mut expected);
+                }
+                if let Some(source) = &project_directory {
+                    self.add_sources(source, stem, &mut expected);
                 }
             }
         }

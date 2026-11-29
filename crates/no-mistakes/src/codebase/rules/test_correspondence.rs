@@ -31,9 +31,9 @@ pub(super) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             Language::TypeScript if options.checks(Check::Subject) => {
                 plan.include(GraphBuildPlan::imports_and_workspace());
             }
+            Language::Csharp => plan.dotnet = true,
             _ if !options.checks(Check::Subject) => {}
             Language::Swift => plan.swift = true,
-            Language::Csharp => plan.dotnet = true,
             _ => {
                 plan.language_frontends = true;
                 plan.correspondence_frontends = true;
@@ -55,6 +55,7 @@ pub(super) fn check(
         .collect();
     let visible = all_files.iter().map(PathBuf::as_path).collect();
     let mut diagnostics = AnalysisDiagnostics::default();
+    let dotnet_subjects = profiles::dotnet_project_subjects(root, config, graph);
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.strict_rule_options()?;
         let layout = Layout::new(&options);
@@ -70,7 +71,7 @@ pub(super) fn check(
                 })
             ))
         }).collect();
-        let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots, language_roots: &language_roots };
+        let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots, language_roots: &language_roots, dotnet_subjects: &dotnet_subjects };
         let findings = analysis.run();
         diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
     }
@@ -85,6 +86,7 @@ struct Application<'a> {
     visible: &'a std::collections::BTreeSet<&'a Path>,
     package_roots: &'a PathSet,
     language_roots: &'a PathSet,
+    dotnet_subjects: &'a FxHashMap<PathBuf, PathBuf>,
 }
 
 fn ts_package<'a>(root: &'a Path, package_roots: &PathSet, file: &'a Path) -> Option<&'a Path> {

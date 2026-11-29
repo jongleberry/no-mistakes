@@ -1,0 +1,15 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      library:
+        project: csharp/src/Library/Library.csproj
+      library-tests:
+        project: csharp/tests/Library.Tests/Library.Tests.csproj
+        test: true
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["csharp/**"]
+    options:
+      language: csharp

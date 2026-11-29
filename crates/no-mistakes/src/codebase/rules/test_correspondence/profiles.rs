@@ -1,5 +1,7 @@
 use super::options::Language;
-use crate::codebase::dependencies::graph::EdgeKind;
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use crate::codebase::ts_resolver::normalize_path;
+use crate::fx::{fx_map, FxHashMap};
 use crate::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
@@ -93,4 +95,53 @@ impl Language {
         }
         roots
     }
+}
+
+pub(super) fn dotnet_project_subjects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    graph: &DepGraph,
+) -> FxHashMap<PathBuf, PathBuf> {
+    let dotnet = &config.tests.dotnet;
+    if !dotnet.solutions.is_empty() {
+        return fx_map();
+    }
+    let projects: FxHashMap<_, _> = dotnet.projects.values()
+        .map(|project| {
+            let path = normalize_path(&root.join(&project.project));
+            let is_test = project.test || dotnet_source_stem(&path).is_some();
+            (path, is_test)
+        })
+        .collect();
+    projects.iter().filter_map(|(test, &is_test)| {
+        if !is_test {
+            return None;
+        }
+        let mut references = graph.dependencies_of_node(&NodeId::file(test)).into_iter().flatten()
+            .filter(|(_, kind)| *kind == EdgeKind::DotnetProjectDependency)
+            .filter_map(|(target, _)| target.as_file())
+            .filter(|target| projects.get(*target) == Some(&false));
+        let first = references.next()?;
+        let target = if references.clone().next().is_none() {
+            first
+        } else {
+            let stem = dotnet_source_stem(test)?;
+            let mut named = std::iter::once(first).chain(references)
+                .filter(|target| target.file_stem().is_some_and(|name| name == stem));
+            let target = named.next()?;
+            if named.next().is_some() {
+                return None;
+            }
+            target
+        };
+        Some((test.parent()?.to_path_buf(), target.parent()?.to_path_buf()))
+    }).collect()
+}
+
+
+fn dotnet_source_stem(project: &Path) -> Option<&str> {
+    let name = project.file_stem()?.to_str()?;
+    [".Tests", "Tests", ".Test", "Test"].iter().find_map(|&suffix| {
+        name.strip_suffix(suffix).filter(|stem| !stem.is_empty())
+    })
 }

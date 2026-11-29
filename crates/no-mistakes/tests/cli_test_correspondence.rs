@@ -149,14 +149,22 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
 fn test_correspondence_frontend_profiles_match_snapshot() {
     let report = assert_saved_fixture_report(
         "test_correspondence_frontends",
-        &[case(
-            "frontends",
-            "test-cases/rules/test-correspondence/frontends",
-            ".no-mistakes.yml",
-        )],
+        &[
+            case(
+                "frontends",
+                "test-cases/rules/test-correspondence/frontends",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "dotnet-projects",
+                "test-cases/rules/test-correspondence/frontends",
+                "dotnet-projects.yml",
+            ),
+        ],
         &[],
         &[],
     );
+    assert_eq!(report["dotnet-projects"]["exitCode"], 0, "{report}");
     let results = &report["frontends"];
     assert_eq!(results["exitCode"], 1, "{results}");
     let findings = results["report"]["rules"].as_array().unwrap();

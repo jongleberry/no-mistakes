@@ -2,7 +2,12 @@ use super::*;
 
 impl Application<'_> {
     pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
-        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file))
+        let source = if self.layout.options.language == Language::Csharp {
+            self.dotnet_subjects.get(package).map(PathBuf::as_path)
+        } else {
+            None
+        };
+        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file), source)
     }
 
     pub(super) fn subject_candidate(&self, file: &Path) -> bool {
@@ -28,7 +33,11 @@ impl Application<'_> {
         let rust_sidecar = self.layout.options.language == Language::Rust && !test.integration;
         let eligible = |source: &Path| {
             self.visible.contains(source)
-                && self.package(file) == self.package(source)
+                && (if self.layout.options.language == Language::Csharp {
+                    self.same_subject_package(file, source)
+                } else {
+                    self.package(file) == self.package(source)
+                })
                 && if self.inventory.contains(source) {
                     !tests.contains_key(source)
                 } else {
@@ -91,9 +100,11 @@ impl Application<'_> {
         }
     }
 
-    fn same_subject_package(&self, file: &Path, target: &Path) -> bool {
+    pub(super) fn same_subject_package(&self, file: &Path, target: &Path) -> bool {
         self.package(file).zip(self.package(target)).is_some_and(|(left, right)| {
             self.subject_package(left, file) == self.subject_package(right, target)
+                || (self.layout.options.language == Language::Csharp
+                    && self.dotnet_subjects.get(left).is_some_and(|source| source == right))
         })
     }
 

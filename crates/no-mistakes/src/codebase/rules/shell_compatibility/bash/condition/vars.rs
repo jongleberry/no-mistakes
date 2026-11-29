@@ -1,12 +1,12 @@
-use super::super::super::lex::{command_words, skip_ansi_quote_bytes, Word};
+use super::super::super::lex::{skip_ansi_quote_bytes, Word};
 use super::super::assign::single_word;
 use crate::fx::{FxHashMap, FxHashSet};
 
-fn arith_body(raw: &str) -> Option<&str> {
+pub(super) fn arith_body(raw: &str) -> Option<&str> {
     raw.strip_prefix("((")?.strip_suffix("))")
 }
 
-fn is_arith_cmp(raw: &str) -> bool {
+pub(super) fn is_arith_cmp(raw: &str) -> bool {
     matches!(raw, "-eq" | "-ne" | "-lt" | "-le" | "-gt" | "-ge")
 }
 
@@ -14,37 +14,10 @@ pub(in super::super) fn collect_arithmetic_writes(
     words: &[Word<'_>],
     mut on_write: impl FnMut(&str),
 ) {
-    let mut cmd = command_words(words);
-    if let Some(first) = cmd.next() {
-        if let Some(expr) = arith_body(first.raw) {
-            scan_arith_writes(expr, &mut on_write);
-        } else if first.raw == "for" {
-            if let Some(expr) = cmd.next().and_then(|w| arith_body(w.raw)) {
-                scan_arith_writes(expr, &mut on_write);
-            }
-        } else if first.raw == "[[" {
-            let rest: Vec<&str> = cmd.map(|w| w.raw).collect();
-            for (idx, raw) in rest.iter().enumerate() {
-                let adj_op = (idx > 0 && is_arith_cmp(rest[idx - 1]))
-                    || rest.get(idx + 1).is_some_and(|next| is_arith_cmp(next));
-                if adj_op {
-                    scan_arith_writes(raw, &mut on_write);
-                }
-            }
-        } else if first.raw == "let" {
-            for arg in cmd {
-                let raw = single_word(arg.raw);
-                scan_arith_writes(raw.as_deref().unwrap_or(arg.raw), &mut on_write);
-            }
-        }
-    }
-    super::arith::scan_subscript_writes(words, &mut on_write, scan_arith_writes);
-    for word in words {
-        super::arith::scan_inline_arith_writes(word.raw, &mut on_write, scan_arith_writes);
-    }
+    super::arithmetic_words::visit_arithmetic(words, &mut on_write, scan_arith_writes);
 }
 
-fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(&str)) {
+pub(in super::super) fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(&str)) {
     let bytes = expr.as_bytes();
     let ends = bracket_ends(bytes);
     let mut i = 0;
@@ -128,7 +101,7 @@ pub(super) fn collect_vars(words: &[&Word<'_>], vars: &mut FxHashSet<String>) {
     }
 }
 
-fn collect_identifiers(expr: &str, vars: &mut FxHashSet<String>) {
+pub(in super::super) fn collect_identifiers(expr: &str, vars: &mut FxHashSet<String>) {
     let bytes = expr.as_bytes();
     let mut i = 0;
     while i < bytes.len() {

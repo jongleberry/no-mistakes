@@ -172,8 +172,9 @@ rule accounts for both the function's effects and the path where the body
 never runs. A redirection attached to the function definition is part of
 every call, so that call keeps the same failure path. An unconditional
 direct call can establish that an array is nonempty before a later expansion.
-A redirection on `if`, `case`, or a loop keeps the path where that compound
-does not run.
+A redirection on `if`, `case`, a brace group, or a loop keeps the path
+where that compound does not run. The rule accounts for arithmetic side
+effects in a brace group's redirection before analyzing its body.
 
 When an array starts empty and is populated inside an `if` / `elif` / `else`
 branch or an `&&` list, the rule correlates that fact with later branches
@@ -182,8 +183,9 @@ includes it), provided neither the array nor any variable referenced in the
 condition is written in between (including arithmetic writes such as
 `(( MODE++ ))`, `let "MODE=0"`, `$(( ++MODE ))`, and an assignment inside a
 case pattern). Conditions correlate only for `[[`, `[`, `test`, and
-arithmetic tests whose parameter expansions name their inputs directly. A
-command predicate, an indirect expansion such as `${!name}`, or a file test
+arithmetic tests whose parameter expansions name their inputs directly.
+When a scalar is assigned a literal arithmetic expression, the rule also
+tracks the variables that expression may read or write. A command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
 tracked write. A dynamic test operator, a computed `-v` or `-R` target, and
 variables maintained by the shell such as `PWD` also prevent correlation.

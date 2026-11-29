@@ -1,4 +1,5 @@
 use super::lex::{Boundary, Lexer, Shell};
+use case_unset::CaseUnsetCtx;
 use command::remember_command;
 use flow::Flow;
 use state::{ArrayState, UnanalyzableReason};
@@ -47,7 +48,8 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
     while index < commands.len() {
         let command = &commands[index];
         let mut ref_unanalyzable = Vec::new();
-        let restart = flow.command(index, command, &write_sets, hits.len(), |state, frames| {
+        let restart = flow.command(index, command, &write_sets, hits.len(), |analyzed_index, state, frames| {
+            let command = &commands[analyzed_index];
             let mut deferred = None;
             let reachable = !flow::dead_arm(frames);
             if reachable && !state.active && state.nounset_effect.is_none() {
@@ -112,10 +114,14 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                 remember_command(
                     &command.words,
                     command.scope > 0,
-                    write_sets.call_is_callback(index),
+                    write_sets.call_is_callback(analyzed_index),
                     state,
                     frames,
                 );
+                write_sets.arithmetic_dependencies.written_by(&command.words, |name| {
+                    state.mark_arith_write(name);
+                    frames.invalidate(name);
+                });
             }
         });
         flow.unanalyzable.extend(ref_unanalyzable);

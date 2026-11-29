@@ -2,6 +2,9 @@ use super::super::lex::{Boundary, Word};
 use crate::fx::{FxHashMap, FxHashSet};
 
 mod arith;
+mod arithmetic_words;
+mod dependencies;
+pub(super) use dependencies::ArithmeticValues;
 mod predicates;
 pub(super) mod vars;
 
@@ -15,6 +18,7 @@ impl Condition {
     pub fn from_words(
         words: &[&Word<'_>],
         seen_functions: &FxHashMap<&str, usize>,
+        arithmetic_dependencies: &ArithmeticValues,
     ) -> Option<Self> {
         if words.is_empty()
             || words
@@ -27,7 +31,10 @@ impl Condition {
         let tokens = words.iter().map(|word| word.raw.to_owned()).collect();
         let mut referenced = FxHashSet::default();
         vars::collect_vars(words, &mut referenced);
-        if predicates::has_volatile_var(&referenced) {
+        let arithmetic = arithmetic_dependencies.expand_dependencies(words, &mut referenced);
+        if (arithmetic && arithmetic_dependencies.may_write(&referenced))
+            || predicates::has_volatile_var(&referenced)
+        {
             return None;
         }
         Some(Self {
@@ -118,12 +125,14 @@ impl ConditionBuilder {
         outgoing: Boundary<'_>,
         redirected: bool,
         seen_functions: &FxHashMap<&str, usize>,
+        arithmetic_dependencies: &ArithmeticValues,
     ) {
         if redirected {
             self.invalidate();
             return;
         }
-        let Some(part) = Condition::from_words(words, seen_functions) else {
+        let Some(part) = Condition::from_words(words, seen_functions, arithmetic_dependencies)
+        else {
             self.invalidate();
             return;
         };

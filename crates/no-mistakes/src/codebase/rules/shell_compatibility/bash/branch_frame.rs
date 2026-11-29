@@ -63,11 +63,16 @@ impl<'a> Branch<'a> {
         outgoing: Boundary<'_>,
         redirected: bool,
         seen_functions: &crate::fx::FxHashMap<&str, usize>,
+        arithmetic_dependencies: &super::condition::ArithmeticValues,
     ) {
         if self.in_condition {
-            self.conds
-                .builder
-                .push(words, outgoing, redirected, seen_functions);
+            self.conds.builder.push(
+                words,
+                outgoing,
+                redirected,
+                seen_functions,
+                arithmetic_dependencies,
+            );
         }
     }
 
@@ -107,7 +112,7 @@ impl<'a> Branch<'a> {
         self.in_condition = false;
     }
 
-    pub fn next_branch(&mut self, state: &mut State, otherwise: bool) {
+    pub fn next_branch(&mut self, state: &mut State, otherwise: bool, guard: Option<Guard<'a>>) {
         self.save(state);
         if !self.leave.is_leaving() {
             if let Some(raw) = self.conds.current_raw.take() {
@@ -125,7 +130,7 @@ impl<'a> Branch<'a> {
         } else {
             self.fallthrough()
         };
-        self.guard = None;
+        self.guard = guard;
         self.leave = Leave::None;
         self.dead_arm = else_dead;
         self.in_condition = !otherwise;

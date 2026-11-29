@@ -164,6 +164,17 @@ fn shell_compatibility_loop_budget_matches_snapshot() {
 }
 
 #[test]
+fn shell_compatibility_compound_boundaries_match_snapshot() {
+    let cases = [case(
+        "compound_boundaries",
+        "test-cases/rules/shell-compatibility/compound-boundaries",
+        "check.yml",
+    )];
+    let report = assert_saved_fixture_report("bash_compound_boundaries", &cases, &[], &[]);
+    assert_eq!(report["compound_boundaries"]["exitCode"], 1);
+}
+
+#[test]
 fn shell_compatibility_rejects_invalid_file_globs() {
     let (_, root, config) = case("invalid_glob", FIXTURE, "invalid-glob.yml");
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

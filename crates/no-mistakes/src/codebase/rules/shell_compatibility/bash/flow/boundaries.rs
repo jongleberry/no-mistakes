@@ -12,7 +12,7 @@ impl<'a> Flow<'a> {
         empty: bool,
         redirected: bool,
         write_sets: &WriteSets,
-        analyze: &mut impl FnMut(&mut super::State, &mut Vec<Frame<'a>>),
+        analyze: &mut impl FnMut(usize, &mut super::State, &mut Vec<Frame<'a>>),
     ) -> bool {
         use Boundary::{And, End, Or, Other};
         match outgoing {
@@ -70,6 +70,11 @@ impl<'a> Flow<'a> {
                     }
                     self.state.mark_guarded_maybe();
                 }
+                if !enters_function {
+                    if let Some(close) = write_sets.group_redirections(index) {
+                        analyze(close, &mut self.state, &mut self.frames);
+                    }
+                }
                 self.frames.push(Frame::Group(Box::new(Group {
                     open_index: index,
                     before,
@@ -101,14 +106,11 @@ impl<'a> Flow<'a> {
                             redir.nounset_effect = None;
                             redir.clear_current_locals();
                             redir.forget_nonempty_for_function(group.open_index, write_sets);
-                            analyze(&mut redir, &mut self.frames);
+                            analyze(index, &mut redir, &mut self.frames);
                         }
                     }
                 }
                 if let Some(Frame::Group(mut group)) = self.frames.pop() {
-                    if !empty && !group.enters_function {
-                        analyze(&mut group.before, &mut self.frames);
-                    }
                     if let Some(saved) = group.saved_fns.take() {
                         self.restore_fns(saved);
                     }

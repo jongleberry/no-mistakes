@@ -14,6 +14,7 @@ mod deferred_expansions;
 mod fn_summary;
 mod loops;
 mod observe;
+mod pending;
 mod pending_calls;
 mod prefix;
 mod unset_fn;
@@ -57,7 +58,7 @@ impl<'a> Flow<'a> {
         command: &Command<'a>,
         write_sets: &'a WriteSets,
         hits_len: usize,
-        mut analyze: impl FnMut(&mut State, &mut Vec<Frame<'a>>),
+        mut analyze: impl FnMut(usize, &mut State, &mut Vec<Frame<'a>>),
     ) -> Option<(usize, usize, usize)> {
         let words = &command.words;
         let outgoing = command.boundary;
@@ -73,7 +74,7 @@ impl<'a> Flow<'a> {
             return None;
         }
         if outgoing == Boundary::CasePattern {
-            self.handle_case_pattern(words, &mut analyze);
+            self.handle_case_pattern(words, &mut |state, frames| analyze(index, state, frames));
             return None;
         }
         let words: Vec<_> = words.iter().filter(|word| !word.redirect).collect();
@@ -84,7 +85,13 @@ impl<'a> Flow<'a> {
         }
         let incoming = self.incoming;
         if let Some(Frame::If(branch)) = self.frames.last_mut() {
-            branch.condition_command(words, outgoing, redirected, &self.live_functions);
+            branch.condition_command(
+                words,
+                outgoing,
+                redirected,
+                &self.live_functions,
+                &write_sets.arithmetic_dependencies,
+            );
         }
         let leave = self.compute_leave(words, command.scope, outgoing, redirected);
         if !compound {
@@ -111,12 +118,19 @@ impl<'a> Flow<'a> {
             redirected,
             (leave, returning),
             write_sets,
-            analyze,
+            |state, frames| analyze(index, state, frames),
         );
         if write_sets.called_function(index).is_none() {
             self.record_isolated_call(&command.words, write_sets);
         }
-        self.update_pending(words, incoming, outgoing, compound, redirected, leave);
+        self.update_pending(
+            words,
+            incoming,
+            outgoing,
+            (compound, redirected),
+            leave,
+            write_sets,
+        );
         None
     }
 
@@ -160,33 +174,5 @@ impl<'a> Flow<'a> {
                 self.record_loop_jump(levels, head == Some("break"));
             }
         }
-    }
-
-    fn update_pending(
-        &mut self,
-        words: &[&super::super::lex::Word<'a>],
-        incoming: Boundary<'a>,
-        outgoing: Boundary<'a>,
-        compound: bool,
-        redirected: bool,
-        leave: Leave,
-    ) {
-        if leave.is_leaving() {
-            if let Some(guard) = self.pending {
-                self.state.set_known(guard.name, ArrayState::Nonempty);
-            }
-        }
-        let eligible = incoming == Boundary::End && !compound && !redirected;
-        self.pending = eligible
-            .then(|| Guard::parse(words, &self.live_functions))
-            .flatten()
-            .filter(|guard| {
-                matches!(outgoing, Boundary::And | Boundary::Or)
-                    && guard.when_empty == (outgoing == Boundary::And)
-            });
-        self.pending_cond = (eligible && outgoing == Boundary::And)
-            .then(|| Condition::from_words(words, &self.live_functions))
-            .flatten();
-        self.incoming = outgoing;
     }
 }

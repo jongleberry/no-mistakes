@@ -7,6 +7,7 @@ pub(super) enum Scope<'a> {
     Repeat,
     Group {
         isolated: bool,
+        enters_function: bool,
         function: Option<(&'a str, bool)>,
     },
 }
@@ -36,11 +37,19 @@ pub(super) fn record_global_writes(
     }
     for name in &cmd.empties {
         if !is_local_in_enclosing_function(stack, name) {
-            summary.empty_positions.entry(name.clone()).or_default().push(pos);
+            summary
+                .empty_positions
+                .entry(name.clone())
+                .or_default()
+                .push(pos);
         }
     }
     for lower in &cmd.ci_empties {
-        summary.ci_empty_positions.entry(lower.clone()).or_default().push(pos);
+        summary
+            .ci_empty_positions
+            .entry(lower.clone())
+            .or_default()
+            .push(pos);
     }
     for name in &cmd.touches {
         if !is_local_in_enclosing_function(stack, name) {
@@ -49,25 +58,6 @@ pub(super) fn record_global_writes(
             }
             summary.touches.entry(name.clone()).or_default().push(index);
         }
-    }
-}
-
-pub(super) fn extend_scope_writes(stack: &mut [Writes<'_>], cmd: CollectedWrites) {
-    let touches: Vec<String> = cmd
-        .touches
-        .into_iter()
-        .filter(|name| !is_local_in_enclosing_function(stack, name))
-        .collect();
-    let empties: Vec<String> = cmd
-        .empties
-        .into_iter()
-        .filter(|name| !is_local_in_enclosing_function(stack, name))
-        .collect();
-    if let Some(scope) = stack.last_mut() {
-        scope.touches.extend(touches);
-        scope.empties.extend(empties);
-        scope.ci_empties.extend(cmd.ci_empties);
-        scope.dynamic_unset |= cmd.dynamic_unset;
     }
 }
 
@@ -115,17 +105,24 @@ fn in_subshell(stack: &[Writes<'_>]) -> bool {
             Scope::Group {
                 isolated: true,
                 function: None | Some((_, false)),
+                ..
             }
         )
     })
 }
 
-fn is_local_in_enclosing_function(stack: &[Writes<'_>], name: &str) -> bool {
+pub(super) fn is_local_in_enclosing_function(stack: &[Writes<'_>], name: &str) -> bool {
     for frame in stack.iter().rev() {
         if frame.must_locals.contains(name) {
             return true;
         }
-        if matches!(frame.scope, Scope::Group { function: Some(_), .. }) {
+        if matches!(
+            frame.scope,
+            Scope::Group {
+                enters_function: true,
+                ..
+            }
+        ) {
             break;
         }
     }

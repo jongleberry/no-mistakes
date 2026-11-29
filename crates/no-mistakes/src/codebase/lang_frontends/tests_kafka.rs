@@ -112,7 +112,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
                 "ruby.interpolation",
                 "ruby.multiline",
             ],
-            &["mail.#{tenant}"],
+            &["mail.#{tenant}", "ruby.after_example"],
         ),
         (
             "dart/balanced.dart",

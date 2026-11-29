@@ -64,9 +64,23 @@ pub(super) fn code_captures<'a>(
     source: &'a str,
     code: &'a str,
 ) -> impl Iterator<Item = Captures<'a>> {
-    pattern.captures_iter(source).filter(move |captures| {
-        let start = captures.get(0).expect("whole match").start();
-        code.as_bytes()[start] == source.as_bytes()[start]
+    let mut offset = 0;
+    std::iter::from_fn(move || {
+        while let Some(captures) = pattern.captures_at(source, offset) {
+            let matched = captures.get(0).expect("whole match");
+            let start = matched.start();
+            if code.as_bytes()[start] == source.as_bytes()[start] {
+                offset = matched.end();
+                return Some(captures);
+            }
+            offset = start
+                + source[start..]
+                    .chars()
+                    .next()
+                    .expect("match start")
+                    .len_utf8();
+        }
+        None
     })
 }
 

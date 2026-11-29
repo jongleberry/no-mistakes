@@ -24,3 +24,4 @@ EXAMPLE
 # producer.send("ghost.comment")
 result = "#{producer.send('ruby.interpolation')}"
 result = "#{'producer.send("ghost.interpolated_example")'}"
+example = 'consumer.subscribe({'; consumer.subscribe({ topic: "ruby.after_example" })

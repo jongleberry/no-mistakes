@@ -125,8 +125,8 @@ fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     };
     let key_text = text(key, source);
     let dart_string_key = matches!(file, KafkaFile::Dart) && key.kind() == "string_literal";
-    let bare_topic = key_text == "topic"
-        && (!matches!(file, KafkaFile::Ruby) || key.kind() == "hash_key_symbol");
+    let bare_topic =
+        key_text == "topic" && (key.kind() == "hash_key_symbol" || node.kind() == "named_argument");
     let topic_key = bare_topic
         || (dart_string_key
             && static_topic(key_text, file.dollar_scope()).as_deref() == Some("topic"));

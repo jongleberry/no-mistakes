@@ -1,0 +1,282 @@
+{
+  "cases": [
+    {
+      "file": "wider-async-disposition.ts",
+      "findings": [],
+      "name": "async-disposition-observers",
+      "options": {
+        "targets": [
+          {
+            "calleeNamePatterns": [
+              "run"
+            ],
+            "sourceSpecifierPatterns": [
+              "@example/jobs"
+            ]
+          }
+        ]
+      },
+      "rule": "async-call-disposition"
+    },
+    {
+      "file": "wider-unbatched-reads.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 29,
+          "endLine": 11,
+          "file": "wider-unbatched-reads.ts",
+          "line": 11,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 27,
+          "endLine": 14,
+          "file": "wider-unbatched-reads.ts",
+          "line": 14,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 32,
+          "endLine": 17,
+          "file": "wider-unbatched-reads.ts",
+          "line": 17,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 31,
+          "endLine": 20,
+          "file": "wider-unbatched-reads.ts",
+          "line": 20,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 27,
+          "endLine": 23,
+          "file": "wider-unbatched-reads.ts",
+          "line": 23,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 40,
+          "endLine": 26,
+          "file": "wider-unbatched-reads.ts",
+          "line": 26,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 46,
+          "endLine": 28,
+          "file": "wider-unbatched-reads.ts",
+          "line": 28,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
+        }
+      ],
+      "name": "unbatched-reads",
+      "options": {
+        "imports": [
+          {
+            "imported": "cache",
+            "source": "@app/cache"
+          },
+          {
+            "imported": "default",
+            "source": "@app/cache"
+          },
+          {
+            "imported": "default",
+            "source": "@app/other-cache"
+          }
+        ],
+        "readMethods": [
+          "get"
+        ]
+      },
+      "rule": "no-consecutive-unbatched-reads"
+    },
+    {
+      "file": "wider-imported-call-values.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 47,
+          "endLine": 13,
+          "file": "wider-imported-call-values.ts",
+          "line": 13,
+          "message": "Call 'send' passes option(s) agent with a value that is not an allowed factory call.",
+          "messageId": "invalidOptionValue",
+          "ruleId": "no-mistakes/require-options-on-imported-call",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 63,
+          "endLine": 14,
+          "file": "wider-imported-call-values.ts",
+          "line": 14,
+          "message": "Call 'send' passes option(s) agent with a value that is not an allowed factory call.",
+          "messageId": "invalidOptionValue",
+          "ruleId": "no-mistakes/require-options-on-imported-call",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 45,
+          "endLine": 15,
+          "file": "wider-imported-call-values.ts",
+          "line": 15,
+          "message": "Call 'send' passes option(s) agent with a value that is not an allowed factory call.",
+          "messageId": "invalidOptionValue",
+          "ruleId": "no-mistakes/require-options-on-imported-call",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 60,
+          "endLine": 16,
+          "file": "wider-imported-call-values.ts",
+          "line": 16,
+          "message": "Call 'send' passes option(s) agent with a value that is not an allowed factory call.",
+          "messageId": "invalidOptionValue",
+          "ruleId": "no-mistakes/require-options-on-imported-call",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 52,
+          "endLine": 17,
+          "file": "wider-imported-call-values.ts",
+          "line": 17,
+          "message": "Call 'send' passes option(s) agent with a value that is not an allowed factory call.",
+          "messageId": "invalidOptionValue",
+          "ruleId": "no-mistakes/require-options-on-imported-call",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 45,
+          "endLine": 18,
+          "file": "wider-imported-call-values.ts",
+          "line": 18,
+          "message": "Call 'send' passes option(s) agent with a value that is not an allowed factory call.",
+          "messageId": "invalidOptionValue",
+          "ruleId": "no-mistakes/require-options-on-imported-call",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 45,
+          "endLine": 19,
+          "file": "wider-imported-call-values.ts",
+          "line": 19,
+          "message": "Call 'send' passes option(s) agent with a value that is not an allowed factory call.",
+          "messageId": "invalidOptionValue",
+          "ruleId": "no-mistakes/require-options-on-imported-call",
+          "severity": 2
+        }
+      ],
+      "name": "imported-call-values",
+      "options": {
+        "targets": [
+          {
+            "allowedValueCallees": {
+              "agent": [
+                "approvedAgent"
+              ]
+            },
+            "calleeNamePatterns": [
+              "send"
+            ],
+            "optionsPosition": 2,
+            "requiredProperties": [
+              "agent"
+            ],
+            "sourceSpecifierPatterns": [
+              "@example/transport"
+            ]
+          }
+        ]
+      },
+      "rule": "require-options-on-imported-call"
+    },
+    {
+      "file": "wider-registration-alias.ts",
+      "findings": [],
+      "name": "registration-alias",
+      "options": {
+        "callback": "onStop",
+        "registrar": {
+          "imported": "register",
+          "source": "@app/lifecycle"
+        }
+      },
+      "rule": "require-top-level-registration"
+    },
+    {
+      "file": "wider-registration-direct-require.ts",
+      "findings": [],
+      "name": "registration-direct-require",
+      "options": {
+        "callback": "onStop",
+        "registrar": {
+          "imported": "default",
+          "source": "@app/lifecycle"
+        }
+      },
+      "rule": "require-top-level-registration"
+    },
+    {
+      "file": "wider-registration-let.ts",
+      "findings": [],
+      "name": "registration-let",
+      "options": {
+        "callback": "onStop",
+        "registrar": {
+          "imported": "register",
+          "source": "@app/lifecycle"
+        }
+      },
+      "rule": "require-top-level-registration"
+    },
+    {
+      "file": "wider-registration-seq.ts",
+      "findings": [],
+      "name": "registration-seq",
+      "options": {
+        "callback": "onStop",
+        "registrar": {
+          "imported": "register",
+          "source": "@app/lifecycle"
+        }
+      },
+      "rule": "require-top-level-registration"
+    }
+  ]
+}

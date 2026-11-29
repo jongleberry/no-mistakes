@@ -22,9 +22,9 @@ function reassignedVitestRequire(callee, context, seen = new Set()) {
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return false;
   const init = unwrapExpression(def.node.init);
-  if (def.node.parent?.kind === "const" && init?.type === "Identifier") {
+  if (def.node.parent?.kind === "const" && def.node.init) {
     seen.add(variable);
-    return reassignedVitestRequire(init, context, seen);
+    return reassignedVitestRequire(def.node.init, context, seen);
   }
   if (!hasLaterWrite(variable)) return false;
   const loaded = init?.type === "MemberExpression" ? unwrapExpression(init.object) : init;
@@ -34,12 +34,17 @@ function reassignedVitestRequire(callee, context, seen = new Set()) {
   return requireSource(loaded, context) === "vitest" && (member === null || TEST_NAMES.has(member));
 }
 
-function reassignedDestructuredRunner(root, context) {
-  const { hasLaterWrite, patternTests } = loads();
+function reassignedDestructuredRunner(root, context, seen = new Set()) {
+  const { bindingRoot, hasLaterWrite, patternTests } = loads();
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (def?.type !== "Variable" || def.node?.id?.type !== "ObjectPattern") return false;
+  if (!def || seen.has(variable) || def.type !== "Variable") return false;
+  if (def.node?.id?.type === "Identifier" && def.node.parent?.kind === "const" && def.node.init) {
+    seen.add(variable);
+    return reassignedDestructuredRunner(bindingRoot(def.node.init), context, seen);
+  }
+  if (def.node?.id?.type !== "ObjectPattern") return false;
   const selected = patternTests(def.node.id).some(
     (entry) => !entry.dynamic && entry.local.name === root.name,
   );
@@ -61,7 +66,7 @@ function dynamicLetRequire(root, context) {
     def.type === "Variable" &&
     def.parent?.kind !== "const" &&
     def.node?.id?.type === "Identifier" &&
-    requireResolution(def.node.init, context)?.source === null
+    requireResolution(unwrapSequence(def.node.init), context)?.source === null
   );
 }
 

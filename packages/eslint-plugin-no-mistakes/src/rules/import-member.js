@@ -9,6 +9,7 @@ function namedFact(moduleName, names) {
     module: moduleName,
     kind: "named",
     imported: names.at(-1),
+    ...(names.length > 1 ? { nested: true } : {}),
     typeOnly: false,
   };
 }
@@ -39,10 +40,15 @@ function memberFact(node, context, importFact, requireModule, namespaceMember, s
     if (next?.unresolved) return { unresolved: true };
     if (!next) {
       if (fact.kind !== "named" || !(fact.name || fact.imported)) return null;
-      fact = { ...fact, name: `${fact.name || fact.imported}.${name}`, imported: name };
+      fact = {
+        ...fact,
+        name: `${fact.name || fact.imported}.${name}`,
+        imported: name,
+        nested: true,
+      };
       continue;
     }
-    fact = fact.name && !next.name ? { ...next, name: `${fact.name}.${name}` } : next;
+    fact = fact.name && !next.name ? { ...next, name: `${fact.name}.${name}`, nested: true } : next;
   }
   return { ...fact, name: fact.name || names.join(".") };
 }

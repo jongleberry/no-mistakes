@@ -3,13 +3,13 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { requireResolution } = require("./async-target-sources");
 const { literalString, logicalCall } = require("./logical-call");
-const { isUnresolved, moduleLoad } = require("./module-load");
 const {
   namespaceVariable,
   reassignedDestructuredRunner,
-  unstableBinding,
   recordNamespaceAlias,
+  unstableBinding,
 } = require("./no-vitest-sequential-require");
+const { unresolvedSequentialLoad } = require("./no-vitest-sequential-unresolved-load");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
 const TEST_NAMES = new Set(["test", "it", "describe"]);
@@ -159,11 +159,7 @@ function bindingRoot(node) {
 
 function unresolvedSequential(callee, context) {
   const root = bindingRoot(callee);
-  return (
-    isUnresolved(moduleLoad(callee, context)) ||
-    (callee !== root && isUnresolved(moduleLoad(root, context))) ||
-    unstableBinding(root, context)
-  );
+  return unresolvedSequentialLoad(callee, context) || unstableBinding(root, context);
 }
 
 function isUnshadowedNamespace(identifier, context, namespaces) {

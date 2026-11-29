@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "file": "vitest-sequential-unresolved.test.js",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 26,
+          "endLine": 5,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 5,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 28,
+          "endLine": 8,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 8,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 19,
+          "endLine": 11,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 11,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 32,
+          "endLine": 16,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 16,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 20,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 20,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 30,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 30,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 38,
+          "endLine": 32,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 32,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "name": "finding-mode",
+      "options": {
+        "unanalyzable": "finding"
+      },
+      "rule": "no-vitest-sequential"
+    },
+    {
+      "file": "vitest-sequential-unresolved.test.js",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 30,
+          "file": "vitest-sequential-unresolved.test.js",
+          "line": 30,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "name": "ignore-mode",
+      "options": {
+        "unanalyzable": "ignore"
+      },
+      "rule": "no-vitest-sequential"
+    }
+  ]
+}

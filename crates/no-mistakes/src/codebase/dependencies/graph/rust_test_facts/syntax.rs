@@ -156,6 +156,9 @@ impl<'ast> Visit<'ast> for Parsed {
         }
     }
 
+    fn visit_item_extern_crate(&mut self, item: &'ast syn::ItemExternCrate) {
+        imports::extern_crate(self, item);
+    }
     fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
         self.record_path(&invocation.path, None);
         macros::visit(self, invocation);

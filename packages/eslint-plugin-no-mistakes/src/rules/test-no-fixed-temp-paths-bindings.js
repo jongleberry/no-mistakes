@@ -7,6 +7,7 @@ const { isReassigned, memberPropertyName, resolveVariable } = require("./async-t
 const { importSpecifierName, requireResolution, requireSource } = require("./async-target-sources");
 
 const UNRESOLVED = Symbol("unresolved");
+const UNRESOLVED_REALPATH = Symbol("unresolved realpath");
 const NODE_MODULES = new Set(["path", "os", "fs", "fs/promises", "child_process"]);
 const PATH_METHODS = new Set([
   "appendFile",
@@ -47,6 +48,7 @@ function memberBinding(object, member) {
 
 function unresolvedMember(member) {
   if (member === null || member === "promises") return UNRESOLVED;
+  if (member === "realpath" || member === "realpathSync") return UNRESOLVED_REALPATH;
   const bare = member.replace(/Sync$/, "");
   const candidate =
     PATH_METHODS.has(bare) || PROCESS_METHODS.has(bare) || filesystemPathCount("fs", member) > 0;
@@ -102,13 +104,9 @@ function bindingResolver(context, extraModules) {
     if (node?.type === "MemberExpression") {
       const object = resolve(node.object);
       const member = memberPropertyName(node);
-      if (object === UNRESOLVED && node.computed && member == null) return null;
-      if (object === UNRESOLVED) {
-        if (
-          member === "native" &&
-          ["realpath", "realpathSync"].includes(memberPropertyName(unwrapExpression(node.object)))
-        )
-          return UNRESOLVED;
+      if (object === UNRESOLVED || object === UNRESOLVED_REALPATH) {
+        if (node.computed && member == null) return null;
+        if (member === "native" && object === UNRESOLVED_REALPATH) return UNRESOLVED;
         return unresolvedMember(member);
       }
       return memberBinding(object, member);
@@ -144,14 +142,18 @@ function bindingResolver(context, extraModules) {
             item.value?.name === node.name &&
             literalString(item.key) == null,
         );
-        if (value === UNRESOLVED) binding = unknownKey ? null : unresolvedMember(member);
+        if (value === UNRESOLVED || value === UNRESOLVED_REALPATH)
+          binding = unknownKey ? null : unresolvedMember(member);
         else if (value) binding = member ? memberBinding(value, member) : null;
       } else if (value === UNRESOLVED) binding = UNRESOLVED;
     }
     bindings.set(variable, binding);
     return binding;
   }
-  return resolve;
+  return (node) => {
+    const binding = resolve(node);
+    return binding === UNRESOLVED_REALPATH ? UNRESOLVED : binding;
+  };
 }
 
 function isFilesystemMock(node, binding, extraMockModules) {

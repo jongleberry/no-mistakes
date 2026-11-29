@@ -153,7 +153,15 @@ function relativeFileUrl(input, filename) {
   const path = windows ? win32 : posix;
   try {
     const url = new URL(input, pathToFileURL(filename, { windows }));
-    return path.relative(path.dirname(filename), fileURLToPath(url, { windows }));
+    const destination = fileURLToPath(url, { windows });
+    if (
+      windows &&
+      win32.parse(filename).root.toLowerCase().replaceAll("/", "\\") !==
+        win32.parse(destination).root.toLowerCase()
+    ) {
+      return destination;
+    }
+    return path.relative(path.dirname(filename), destination);
   } catch {
     return null;
   }

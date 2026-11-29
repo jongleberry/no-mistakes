@@ -167,6 +167,16 @@ it("keeps rooted Windows paths distinct from UNC paths and parent drives", () =>
   }
 });
 
+it("preserves file URL destinations on a different Windows share", () => {
+  const cases = JSON.parse(fixture(`${rule}/file-url-shares.json`));
+  for (const { filename, url, directory, key } of cases) {
+    const operand = pathIdentity.relativeFileUrl(url, filename);
+    expect(
+      pathIdentity.normalizePathResult("fileDir", [operand], new Set(), { fileDir: directory }).key,
+    ).toBe(key);
+  }
+});
+
 it("exports the rule for opt-in use", () => {
   expect(plugin.rules[rule]).toBeDefined();
   expect(plugin.configs.recommended.rules[`no-mistakes/${rule}`]).toBeUndefined();

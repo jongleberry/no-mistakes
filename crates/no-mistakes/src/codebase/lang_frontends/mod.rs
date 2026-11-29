@@ -1,5 +1,6 @@
 mod cli;
 mod dart;
+pub(crate) mod declaration_lines;
 mod elixir;
 mod facts;
 mod go;

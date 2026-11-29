@@ -1,5 +1,7 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::strip::strip_comments_keep_strings;
+#[path = "elixir_declarations.rs"]
+mod declarations;
 #[path = "elixir_http.rs"]
 mod http;
 use crate::codebase::ts_source::SourceStore;
@@ -35,26 +37,20 @@ fn parse_elixir_file(
     let source = sources.read_path(path).ok()?;
     let text = strip_comments_keep_strings(&source);
     let symbols = super::strip::mask_strings(&text);
-    let mut declarations = extract_named(&symbols, elixir_defmodule_re());
-    let type_name = primary_module(
-        &declarations,
-        path.file_stem().and_then(|stem| stem.to_str()),
-    );
-    let tails: Vec<String> = declarations
-        .iter()
-        .filter_map(|name| name.rsplit_once('.').map(|(_, last)| last.to_string()))
-        .collect();
-    declarations.extend(tails);
-    declarations.sort();
-    declarations.dedup();
+    let mut declaration_lines = declarations::module_lines(&symbols);
+    let names: Vec<_> = declaration_lines.keys().cloned().collect();
+    let type_name = primary_module(&names, path.file_stem().and_then(|stem| stem.to_str()));
+    declarations::add_short_names(&mut declaration_lines, names);
     let (route_handlers, http_calls) =
         http::routes_and_clients(&text, elixir_test_tree(path, roots));
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         module: type_name,
         imports: extract_elixir_imports(&symbols),
         declarations,
+        declaration_lines,
         references: extract_named(&symbols, elixir_ref_re()),
         route_handlers,
         http_calls,
@@ -161,14 +157,6 @@ fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     values.sort();
     values.dedup();
     values
-}
-
-fn elixir_defmodule_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"\bdefmodule\s+([A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*)")
-            .expect("defmodule")
-    })
 }
 
 fn elixir_import_re() -> &'static Regex {

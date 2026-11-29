@@ -495,7 +495,10 @@ Computed URLs and URLs on other hosts produce no edge. Both entrypoints are the 
 call.
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
-Elixir, or Dart file. Language call sites set `referenceOnly` and leave
+Elixir, or Dart file. Language symbols report the recorded declaration line.
+Language call sites preserve every proven reference file. They can use a
+matching string for the line and fall back to line 1 when no text matches.
+They set `referenceOnly` and leave
 `argCount`, `hasSpread`, and `args` empty: the facts record names, not call
 shapes, so those empty fields are not a proven zero-argument call. `exportsOf`
 and `importers` stay TypeScript.

@@ -94,12 +94,9 @@ pub(crate) fn language_call_rows(
     let mut sites: Vec<CallSiteRow> = view
         .reference_files(export_name)
         .into_iter()
-        .filter_map(|path| {
-            let line = lines::first_name_line(&view.sources, &path, export_name)?;
-            Some(CallSiteRow {
-                file: crate::codebase::queries::shared::rel_str(&path, &view.root),
-                line,
-            })
+        .map(|path| CallSiteRow {
+            file: crate::codebase::queries::shared::rel_str(&path, &view.root),
+            line: lines::reference_line(&view.sources, &path, export_name),
         })
         .collect();
     sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));
@@ -139,6 +136,8 @@ pub(crate) fn ensure_list_mode(args: &SymbolsArgs) -> Result<()> {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod branch_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod fixture_lines_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod lines_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

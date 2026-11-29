@@ -75,6 +75,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   for (const name of ["ImportersResult", "DeadExportsResult", "CallSitesResult"]) {
     assert.match(declarations, new RegExp(`export interface ${name} extends QueryDiagnostics`));
   }
+  assert.match(declarations, /^export interface CallSite \{[^}]*^  referenceOnly\?: boolean;$/m);
   assert.match(declarations, /partial: boolean;/);
   assert.match(declarations, /partial\?: boolean;/);
   assert.match(declarations, /incompleteFiles: QueryIncompleteFile\[\];/);

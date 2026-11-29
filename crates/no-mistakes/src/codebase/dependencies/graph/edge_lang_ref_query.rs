@@ -1,50 +1,56 @@
 use std::collections::BTreeSet;
 
-/// Referencing files for one declared name, using the same allowance and edge
-/// emitter as the canonical language graph. A name the emitter does not link
-/// stays absent.
-pub(crate) fn proven_lang_reference_files(
+pub(crate) enum ReferenceFacts<'a> {
+    Lang(&'a LangFactMap, EdgeKind, EdgeKind),
+    Swift(&'a crate::codebase::swift::SwiftFactMap),
+    Dotnet(&'a crate::codebase::dotnet::DotnetFactMap),
+}
+
+impl ReferenceFacts<'_> {
+    pub(crate) fn linked_sources(&self, declaration: &Path) -> BTreeSet<PathBuf> {
+        let mut edges = Vec::new();
+        let interner = PathInterner::new();
+        let kind = match self {
+            Self::Lang(facts, import_kind, ref_kind) => {
+                emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner);
+                *ref_kind
+            }
+            Self::Swift(facts) => {
+                collect_swift_reference_edges(facts, &mut edges, &interner);
+                EdgeKind::SwiftReference
+            }
+            Self::Dotnet(facts) => {
+                collect_dotnet_reference_edges(facts, &mut edges, &interner);
+                EdgeKind::DotnetReference
+            }
+        };
+        edges
+            .iter()
+            .filter(|edge| edge.2 == kind && edge.1.as_file() == Some(declaration))
+            .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf))
+            .collect()
+    }
+
+    pub(crate) fn reference_files(
+        &self,
+        declaration: &Path,
+        name: &str,
+        linked: &BTreeSet<PathBuf>,
+    ) -> BTreeSet<PathBuf> {
+        match self {
+            Self::Lang(facts, _, _) => lang_name_files(facts, declaration, name, linked),
+            Self::Swift(facts) => swift_name_files(facts, declaration, name, linked),
+            Self::Dotnet(facts) => dotnet_name_files(facts, declaration, name, linked),
+        }
+    }
+}
+
+fn lang_name_files(
     facts: &LangFactMap,
     declaration: &Path,
     name: &str,
-    import_kind: EdgeKind,
-    ref_kind: EdgeKind,
+    linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
-    let named = lang_name_files(facts, declaration, name);
-    let mut edges = Vec::new();
-    emit_lang_edges(
-        facts,
-        import_kind,
-        ref_kind,
-        &mut edges,
-        &PathInterner::new(),
-    );
-    linked_sources(&named, &edges, declaration, ref_kind)
-}
-
-pub(crate) fn proven_swift_reference_files(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    declaration: &Path,
-    name: &str,
-) -> BTreeSet<PathBuf> {
-    let named = swift_name_files(facts, declaration, name);
-    let mut edges = Vec::new();
-    collect_swift_reference_edges(facts, &mut edges, &PathInterner::new());
-    linked_sources(&named, &edges, declaration, EdgeKind::SwiftReference)
-}
-
-pub(crate) fn proven_dotnet_reference_files(
-    facts: &crate::codebase::dotnet::DotnetFactMap,
-    declaration: &Path,
-    name: &str,
-) -> BTreeSet<PathBuf> {
-    let named = dotnet_name_files(facts, declaration, name);
-    let mut edges = Vec::new();
-    collect_dotnet_reference_edges(facts, &mut edges, &PathInterner::new());
-    linked_sources(&named, &edges, declaration, EdgeKind::DotnetReference)
-}
-
-fn lang_name_files(facts: &LangFactMap, declaration: &Path, name: &str) -> BTreeSet<PathBuf> {
     let mut sources = BTreeSet::new();
     let Some(target) = facts.files.get(declaration) else {
         return sources;
@@ -56,7 +62,7 @@ fn lang_name_files(facts: &LangFactMap, declaration: &Path, name: &str) -> BTree
     {
         return sources;
     }
-    for file in facts.files.values() {
+    for file in linked.iter().filter_map(|path| facts.files.get(path)) {
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
@@ -71,6 +77,7 @@ fn swift_name_files(
     facts: &crate::codebase::swift::SwiftFactMap,
     declaration: &Path,
     name: &str,
+    linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
     let mut sources = BTreeSet::new();
     if !facts
@@ -80,7 +87,7 @@ fn swift_name_files(
     {
         return sources;
     }
-    for file in facts.files.values() {
+    for file in linked.iter().filter_map(|path| facts.files.get(path)) {
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
@@ -96,6 +103,7 @@ fn dotnet_name_files(
     facts: &crate::codebase::dotnet::DotnetFactMap,
     declaration: &Path,
     name: &str,
+    linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
     let mut sources = BTreeSet::new();
     if !facts
@@ -105,7 +113,7 @@ fn dotnet_name_files(
     {
         return sources;
     }
-    for file in facts.files.values() {
+    for file in linked.iter().filter_map(|path| facts.files.get(path)) {
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
@@ -120,22 +128,4 @@ fn dotnet_name_files(
         }
     }
     sources
-}
-
-fn linked_sources(
-    named: &BTreeSet<PathBuf>,
-    edges: &[Edge],
-    declaration: &Path,
-    kind: EdgeKind,
-) -> BTreeSet<PathBuf> {
-    let mut linked = BTreeSet::new();
-    for edge in edges {
-        if edge.2 != kind || edge.1.as_file() != Some(declaration) {
-            continue;
-        }
-        if let Some(path) = edge.0.as_file().filter(|path| named.contains(*path)) {
-            linked.insert(path.to_path_buf());
-        }
-    }
-    linked
 }

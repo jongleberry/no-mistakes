@@ -1,3 +1,4 @@
+use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::strip::strip_comments_keep_strings;
 #[path = "kotlin_http.rs"]
@@ -31,7 +32,8 @@ fn parse_kotlin_file(
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
     let namespace = extract_package(&text);
-    let declarations = extract_named(&symbols, kotlin_decl_re());
+    let declaration_lines = named_declarations(&symbols, kotlin_decl_re());
+    let (declarations, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let type_name = primary_type(
         &declarations,
         path.file_stem().and_then(|stem| stem.to_str()),
@@ -47,6 +49,7 @@ fn parse_kotlin_file(
         module,
         imports: extract_kotlin_imports(&symbols),
         declarations,
+        declaration_lines,
         references: extract_named(&symbols, kotlin_ref_re()),
         route_handlers: http::extract_http_routes(&text),
         http_calls: super::http_clients::extract_jvm(&text),

@@ -1,3 +1,4 @@
+use super::declaration_lines::DeclarationLines;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::strip::strip_comments_keep_strings;
 #[path = "ruby_http.rs"]
@@ -34,6 +35,8 @@ fn parse_ruby_file(
 ) -> Option<LangFileFacts> {
     let source = sources.read_path(path).ok()?;
     let text = strip_comments_keep_strings(&source);
+    let declaration_lines = extract_ruby_declarations(&text);
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
@@ -41,7 +44,8 @@ fn parse_ruby_file(
         // module key is always present.
         module: ruby_module_key(path, roots),
         imports: extract_requires(&text, path, roots),
-        declarations: extract_ruby_declarations(&text),
+        declarations,
+        declaration_lines,
         references: extract_static_consts(&text),
         route_handlers: http::extract_routes(&text),
         http_calls: super::http_clients::extract_ruby(&text),
@@ -118,10 +122,10 @@ fn ruby_require_relative_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r#"\brequire_relative\s+["']([^"']+)["']"#).expect("rel"))
 }
 
-fn extract_ruby_declarations(source: &str) -> Vec<String> {
+fn extract_ruby_declarations(source: &str) -> DeclarationLines {
     let mut stack: Vec<(usize, String)> = Vec::new();
-    let mut names = Vec::new();
-    for line in source.lines() {
+    let mut names = DeclarationLines::new();
+    for (index, line) in source.lines().enumerate() {
         let indent = line.chars().take_while(|ch| ch.is_whitespace()).count();
         while stack.last().is_some_and(|(depth, _)| *depth >= indent) {
             stack.pop();
@@ -143,13 +147,11 @@ fn extract_ruby_declarations(source: &str) -> Vec<String> {
                         .join("::")
                 )
             };
-            names.push(qualified);
-            names.push(name.clone());
+            names.entry(qualified).or_insert(index as u32 + 1);
+            names.entry(name.clone()).or_insert(index as u32 + 1);
             stack.push((indent, name));
         }
     }
-    names.sort();
-    names.dedup();
     names
 }
 

@@ -1,5 +1,7 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::strip::strip_comments_keep_strings;
+#[path = "go_declarations.rs"]
+mod declarations;
 #[path = "go_http.rs"]
 mod http;
 use crate::codebase::ts_source::SourceStore;
@@ -37,12 +39,15 @@ fn parse_go_file(
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, modules);
     let module = go_import_path(path, roots, manifests);
+    let declaration_lines = declarations::extract_go_declarations(&symbols);
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
         module,
         imports: extract_go_imports(&text),
-        declarations: extract_go_declarations(&symbols),
+        declarations,
+        declaration_lines,
         references: extract_named(&symbols, go_ref_re()),
         route_handlers: http::extract_http_routes(&text),
         http_calls: super::http_clients::extract_go(&text),
@@ -129,19 +134,6 @@ fn extract_go_imports(source: &str) -> Vec<String> {
     imports
 }
 
-fn extract_go_declarations(source: &str) -> Vec<String> {
-    let mut names = extract_named(source, go_decl_re());
-    for cap in go_group_decl_re().captures_iter(source) {
-        names.extend(extract_named(
-            cap.get(1).map(|m| m.as_str()).unwrap_or(""),
-            go_exported_ident_re(),
-        ));
-    }
-    names.sort();
-    names.dedup();
-    names
-}
-
 fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     let mut values: Vec<String> = re
         .captures_iter(source)
@@ -167,26 +159,6 @@ fn go_import_block_re() -> &'static Regex {
 fn go_quoted_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r#""([^"]+)""#).expect("quoted"))
-}
-
-fn go_decl_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r"(?m)^\s*(?:func\s+(?:\([^)]+\)\s+)?|type\s+|var\s+|const\s+)([A-Z][A-Za-z0-9_]*)",
-        )
-        .expect("func")
-    })
-}
-
-fn go_group_decl_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?m)^\s*(?:const|var|type)\s*\((?s)(.*?)\)").expect("group"))
-}
-
-fn go_exported_ident_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?m)^\s*([A-Z][A-Za-z0-9_]*)").expect("exported"))
 }
 
 fn go_ref_re() -> &'static Regex {

@@ -8,6 +8,7 @@ pub(crate) struct LangFileFacts {
     pub module: Option<String>,
     pub imports: Vec<String>,
     pub declarations: Vec<String>,
+    pub declaration_lines: Vec<u32>,
     pub references: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
     pub http_calls: Vec<String>,

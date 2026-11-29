@@ -1,7 +1,7 @@
 use super::super::shared::{resolve_target, Target};
 use super::kind::Frontend;
 use super::native;
-use super::view::View;
+use super::view::{LangFactProjection, View};
 
 pub(super) use super::kind::frontend;
 use crate::codebase::dependencies::graph::EdgeKind;
@@ -71,41 +71,37 @@ fn open_corpus(target: &Target, config: Option<&Path>) -> Result<Corpus> {
 }
 
 fn lang_view(corpus: &Corpus, abs_file: &Path, kind: Frontend) -> Result<View> {
-    let (facts, import_kind, ref_kind) = match &kind {
+    let (project, import_kind, ref_kind): (LangFactProjection, _, _) = match &kind {
         Frontend::Python => (
-            &corpus.collected.python,
+            |facts| &facts.python,
             EdgeKind::PythonImport,
             EdgeKind::PythonReference,
         ),
-        Frontend::Go => (
-            &corpus.collected.go,
-            EdgeKind::GoImport,
-            EdgeKind::GoReference,
-        ),
-        Frontend::Rust => (&corpus.collected.rust, EdgeKind::RustUse, EdgeKind::RustUse),
+        Frontend::Go => (|facts| &facts.go, EdgeKind::GoImport, EdgeKind::GoReference),
+        Frontend::Rust => (|facts| &facts.rust, EdgeKind::RustUse, EdgeKind::RustUse),
         Frontend::Ruby => (
-            &corpus.collected.ruby,
+            |facts| &facts.ruby,
             EdgeKind::RubyRequire,
             EdgeKind::RubyReference,
         ),
-        Frontend::Php => (&corpus.collected.php, EdgeKind::PhpUse, EdgeKind::PhpUse),
+        Frontend::Php => (|facts| &facts.php, EdgeKind::PhpUse, EdgeKind::PhpUse),
         Frontend::Java => (
-            &corpus.collected.java,
+            |facts| &facts.java,
             EdgeKind::JavaImport,
             EdgeKind::JavaReference,
         ),
         Frontend::Kotlin => (
-            &corpus.collected.kotlin,
+            |facts| &facts.kotlin,
             EdgeKind::KotlinImport,
             EdgeKind::KotlinReference,
         ),
         Frontend::Elixir => (
-            &corpus.collected.elixir,
+            |facts| &facts.elixir,
             EdgeKind::ElixirImport,
             EdgeKind::ElixirReference,
         ),
         Frontend::Dart => (
-            &corpus.collected.dart,
+            |facts| &facts.dart,
             EdgeKind::DartImport,
             EdgeKind::DartReference,
         ),
@@ -113,7 +109,7 @@ fn lang_view(corpus: &Corpus, abs_file: &Path, kind: Frontend) -> Result<View> {
             bail!("native language files use their own fact maps")
         }
     };
-    let Some(file) = facts.files.get(abs_file) else {
+    let Some(file) = project(&corpus.collected).files.get(abs_file) else {
         bail!(
             "{} is outside the configured {} packages",
             rel(abs_file, &corpus.root),
@@ -125,9 +121,9 @@ fn lang_view(corpus: &Corpus, abs_file: &Path, kind: Frontend) -> Result<View> {
         abs_file,
         file.declarations.clone(),
         file.imports.clone(),
-        facts.clone(),
-        import_kind,
-        ref_kind,
+        Arc::clone(&corpus.collected),
+        project,
+        (import_kind, ref_kind),
     ))
 }
 

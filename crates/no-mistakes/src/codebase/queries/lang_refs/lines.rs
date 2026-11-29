@@ -3,20 +3,46 @@ use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
 pub(super) fn first_name_line(sources: &SourceStore, path: &Path, name: &str) -> Option<u32> {
+    let text = name_search_text(sources, path)?;
+    name_line(&mask_strings(&text), name)
+}
+
+pub(super) fn reference_line(sources: &SourceStore, path: &Path, name: &str) -> u32 {
+    name_search_text(sources, path)
+        .and_then(|text| name_line(&mask_strings(&text), name).or_else(|| name_line(&text, name)))
+        .unwrap_or(1)
+}
+
+fn name_search_text(sources: &SourceStore, path: &Path) -> Option<String> {
     let source = sources.read_path(path).ok()?;
     let normalized = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
         std::borrow::Cow::Owned(strip_rust_lifetimes(&source))
     } else {
         std::borrow::Cow::Borrowed(source.as_ref())
     };
-    let masked = mask_strings(&strip_comments_keep_strings(&normalized));
-    let needles = needles(name);
-    for (index, line) in masked.lines().enumerate() {
-        if needles.iter().any(|needle| contains_word(line, needle)) {
-            return Some((index as u32) + 1);
-        }
-    }
-    None
+    Some(strip_comments_keep_strings(&normalized))
+}
+
+fn name_line(source: &str, name: &str) -> Option<u32> {
+    let qualified = qualified_needles(name);
+    find_line(source, |line| {
+        qualified.iter().any(|needle| contains_word(line, needle))
+    })
+    .or_else(|| {
+        let short = name
+            .rsplit(['.', '\\', ':'])
+            .find(|part| !part.is_empty())?;
+        (short != name)
+            .then(|| find_line(source, |line| contains_word(line, short)))
+            .flatten()
+    })
+}
+
+fn find_line(source: &str, matches: impl Fn(&str) -> bool) -> Option<u32> {
+    source
+        .lines()
+        .position(matches)
+        .map(|index| index as u32 + 1)
 }
 
 fn strip_rust_lifetimes(source: &str) -> String {
@@ -85,16 +111,11 @@ fn has_exact_quoted(line: &str, specifier: &str) -> bool {
     })
 }
 
-fn needles(name: &str) -> Vec<String> {
+fn qualified_needles(name: &str) -> Vec<String> {
     let mut values = vec![name.to_string()];
     if name.contains('.') {
         values.push(name.replace('.', "\\"));
         values.push(name.replace('.', "::"));
-    }
-    if let Some(segment) = name.rsplit(['.', '\\', ':']).find(|part| !part.is_empty()) {
-        if segment != name {
-            values.push(segment.to_string());
-        }
     }
     values
 }

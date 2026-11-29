@@ -1,3 +1,4 @@
+use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::strip::strip_comments_keep_strings;
 #[path = "python_imports.rs"]
@@ -45,12 +46,15 @@ fn parse_python_file(
     let imports = extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());
     let queue_enqueues = extract_celery_enqueues(&text, &imports);
     let queue_workers = extract_celery_workers(&text, module.as_deref());
+    let declaration_lines = named_declarations(&symbols, python_decl_re());
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
         module,
         imports,
-        declarations: extract_named(&symbols, python_decl_re()),
+        declarations,
+        declaration_lines,
         references: extract_named(&symbols, python_ref_re()),
         route_handlers: http::extract_http_routes(&text),
         http_calls: super::http_clients::extract_python(&text, &symbols),

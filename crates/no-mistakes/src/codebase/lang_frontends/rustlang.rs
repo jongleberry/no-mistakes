@@ -1,3 +1,4 @@
+use super::declaration_lines::named_declarations;
 use super::facts::{
     configured_roots, files_under, owning_package, rust_module_from_path, LangFactMap,
     LangFileFacts,
@@ -59,12 +60,15 @@ fn parse_rust_file(
     let module = src_root
         .as_ref()
         .and_then(|pkg| rust_module_from_path(pkg, path));
+    let declaration_lines = named_declarations(&text, rust_decl_re());
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
         module: module.clone(),
         imports: rust_imports(&text, module.as_deref()),
-        declarations: extract_named(&text, rust_decl_re()),
+        declarations,
+        declaration_lines,
         references: extract_named(&text, rust_ref_re()),
         route_handlers: http::extract_http_routes(&text),
         http_calls: super::http_clients::extract_rust(&text),

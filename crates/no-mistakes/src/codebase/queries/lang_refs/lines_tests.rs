@@ -1,4 +1,4 @@
-use super::lines::{first_import_line, first_name_line};
+use super::lines::{first_import_line, first_name_line, reference_line};
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,6 +13,7 @@ fn name_lines_cover_misses_segments_and_import_fallbacks() {
         .join("../../fixtures/lang-frontends/language-symbols/python/caller.py");
     let sources = store(&path);
     let missing_path = Path::new("/no/such/language-symbols.py");
+    assert_eq!(reference_line(&sources, missing_path, "Greeter"), 1);
     assert_eq!(
         (
             first_name_line(&sources, &path, "Greeter"),

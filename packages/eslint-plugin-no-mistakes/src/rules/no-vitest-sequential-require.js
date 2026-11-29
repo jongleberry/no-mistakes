@@ -195,8 +195,14 @@ function renamedNonRunner(root, context) {
 
 function unresolvedSequentialLoad(node, context, seen = new Set()) {
   let current = unwrapSequence(node);
-  while (current?.type === "MemberExpression") {
-    current = unwrapSequence(current.object);
+  while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
+    if (current.type === "MemberExpression") {
+      current = unwrapSequence(current.object);
+    } else {
+      const load = moduleLoad(current, context);
+      if (load) return isUnresolved(load);
+      current = unwrapSequence(current.callee);
+    }
   }
   if (isUnresolved(moduleLoad(current, context))) return true;
   if (current?.type !== "Identifier") return false;

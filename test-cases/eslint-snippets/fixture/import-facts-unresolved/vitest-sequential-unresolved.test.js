@@ -28,3 +28,6 @@ cyclicA.test.sequential("cyclic", () => {});
 
 const staticVitest = (0, require("vitest"));
 staticVitest.test.sequential("static-vitest", () => {});
+
+plainRunner.test.each([1]).sequential("unresolved-builder", () => {});
+staticOther.test.each([1]).sequential("unrelated-builder", () => {});

@@ -141,7 +141,11 @@ fn effect(
         })
         .reduce(|left, right| match (left, right) {
             (left, right) if left == right => left,
-            (Some(SqlIsolationEffect::Existing(_)), Some(SqlIsolationEffect::Existing(_))) => {
+            (
+                Some(SqlIsolationEffect::Existing(_)),
+                Some(SqlIsolationEffect::Existing(_)) | None,
+            )
+            | (None, Some(SqlIsolationEffect::Existing(_))) => {
                 Some(SqlIsolationEffect::Existing(SqlIsolation::Unknown))
             }
             _ => Some(SqlIsolationEffect::Unknown),

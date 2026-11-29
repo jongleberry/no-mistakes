@@ -1,8 +1,8 @@
 use super::{CatalogTable, SchemaCatalog, TriggerEvent, TriggerTiming};
 use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::ast::{
-    Expr, RaiseStatementValue, ReturnStatementValue, SelectItem, SetExpr, Statement, TableFactor,
-    Value,
+    Expr, GroupByExpr, RaiseStatementValue, ReturnStatementValue, SelectItem, SetExpr, Statement,
+    TableFactor, Value,
 };
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
@@ -150,8 +150,10 @@ fn discriminant_column(body: &str) -> Option<Guard> {
     if subquery.with.is_some()
         || !subquery.locks.is_empty()
         || subquery.limit_clause.is_some()
+        || subquery.fetch.is_some()
         || !from.joins.is_empty()
         || select.having.is_some()
+        || !matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers) if keys.is_empty() && modifiers.is_empty())
         || select.distinct.is_some()
         || !matches!(&select.projection[..], [SelectItem::UnnamedExpr(Expr::Value(value))] if matches!(value.value, Value::Number(..)))
     {

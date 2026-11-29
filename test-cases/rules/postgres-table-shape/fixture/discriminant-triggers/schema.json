@@ -30,6 +30,12 @@
         },
         "side_effect": {
           "definition": "CREATE TRIGGER side_effect BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.side_effect()"
+        },
+        "group_guard": {
+          "definition": "CREATE TRIGGER group_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.group_guard()"
+        },
+        "fetch_guard": {
+          "definition": "CREATE TRIGGER fetch_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.fetch_guard()"
         }
       }
     },
@@ -65,6 +71,12 @@
     },
     "side_effect()": {
       "definition": "CREATE FUNCTION public.side_effect() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; UPDATE parents SET kind = 'other'; RETURN NEW; END$$"
+    },
+    "group_guard()": {
+      "definition": "CREATE FUNCTION public.group_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) GROUP BY ()) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "fetch_guard()": {
+      "definition": "CREATE FUNCTION public.fetch_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) FETCH FIRST 0 ROWS ONLY) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
     }
   }
 }

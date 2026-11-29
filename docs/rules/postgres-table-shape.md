@@ -460,7 +460,7 @@ Set `reportDiscriminantTriggers: true` in a catalog application to review row-le
 `BEFORE INSERT` and `BEFORE UPDATE` triggers that reject a row with one
 `IF NOT EXISTS` lookup. The lookup must compare the parent `id` to
 `NEW.<column>` and one parent column to a literal. The rule requires a
-single `RAISE EXCEPTION` on failure and `RETURN NEW` on success.
+single `RAISE EXCEPTION` with a literal message on failure and `RETURN NEW` on success.
 
 Where a composite foreign key can preserve the same invariant, reference
 `(parent_id, kind)` and constrain the child's kind with a `CHECK`. Review

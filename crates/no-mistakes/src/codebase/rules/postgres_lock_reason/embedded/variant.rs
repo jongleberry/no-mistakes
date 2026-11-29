@@ -18,7 +18,7 @@ struct VariantContext<'a> {
     sql_comments: &'a CommentIndex,
     ts_index: Option<&'a CommentIndex>,
     call_status: ReasonStatus,
-    isolation: SqlIsolation,
+    isolation: Option<SqlIsolation>,
 }
 
 pub(super) fn check_variant(
@@ -26,6 +26,7 @@ pub(super) fn check_variant(
     call: &EmbeddedSqlCall,
     variant_index: usize,
     statement: &SqlStatementFileFacts,
+    inherited: Option<SqlIsolation>,
 ) {
     if is_truncated_variant(call, variant_index) {
         ctx.out.unanalyzable.push(unanalyzable_finding(
@@ -59,7 +60,7 @@ pub(super) fn check_variant(
         sql_comments: &sql_comments,
         ts_index,
         call_status,
-        isolation: call.transaction_isolation,
+        isolation: inherited,
     };
     check_embedded_locks(&check, statement, positions, ctx.out);
     helper::check_embedded_helpers(ctx.options, &check, statement, positions, ctx.out);

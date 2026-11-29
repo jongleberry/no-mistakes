@@ -30,3 +30,11 @@ export async function lockInCallback() {
     await tx.query("SELECT id FROM jobs WHERE id = $1 FOR UPDATE", [1]);
   }, { isolationLevel: "serializable" });
 }
+
+export async function lockAfterSettingIsolation() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+  // lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
+  await tx.query("SELECT id FROM jobs WHERE id = $1 FOR UPDATE", [1]);
+  await tx.commit();
+}

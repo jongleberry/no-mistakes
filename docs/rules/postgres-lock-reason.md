@@ -102,9 +102,12 @@ such as repeated HTTP 409 responses. The rule reports these locks under
 (`40001`). Use `READ COMMITTED` with a `lock_timeout` for these locks.
 
 The isolation check recognizes `BEGIN ISOLATION LEVEL` and `SET TRANSACTION
-ISOLATION LEVEL` within one SQL file or recovered executor call. For configured
+ISOLATION LEVEL` within one SQL file or recovered executor call. It also tracks
+session defaults changed within the SQL text. For configured
 TypeScript executor factories it recognizes a literal `isolationLevel` property
 in the first options argument, or in the argument after a transaction callback.
+A proven, awaited `SET TRANSACTION` call on the same transaction handle can
+establish isolation for later calls in that function.
 When the lock's isolation cannot be determined locally, `unanalyzable` governs
 the diagnostic.
 

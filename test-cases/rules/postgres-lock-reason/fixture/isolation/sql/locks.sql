@@ -18,3 +18,21 @@ COMMIT;
 
 -- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
 SELECT id FROM jobs WHERE id = $1 FOR UPDATE;
+
+
+SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN;
+SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+ROLLBACK;
+BEGIN;
+-- lock-reason: prevents: repeated conflict responses; writer: request retry; category: ux;
+-- Use the same row lock ordering as the retry path.
+SELECT id FROM jobs WHERE id = $1 FOR UPDATE;
+COMMIT;
+
+SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+SET default_transaction_isolation = 'serializable';
+BEGIN;
+-- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
+SELECT id FROM jobs WHERE id = $1 FOR UPDATE;
+COMMIT;

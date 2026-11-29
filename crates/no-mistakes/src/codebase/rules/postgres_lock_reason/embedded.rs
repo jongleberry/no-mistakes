@@ -1,3 +1,4 @@
+mod transaction;
 mod variant;
 
 use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome, TsComments};
@@ -35,10 +36,13 @@ pub(super) fn collect(
         ts_comments,
         out,
     };
+    let mut transactions = transaction::Isolation::default();
     for call in &embedded.calls {
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
-        if is_unresolved_call(call, versions.is_empty()) {
+        let unresolved = is_unresolved_call(call, versions.is_empty());
+        let inherited = transactions.record(call, versions, unresolved);
+        if unresolved {
             ctx.out.unanalyzable.push(unanalyzable_finding(
                 ctx.rel,
                 call.line as usize,
@@ -47,7 +51,7 @@ pub(super) fn collect(
             continue;
         }
         for (variant_index, statement) in versions.iter().enumerate() {
-            variant::check_variant(&mut ctx, call, variant_index, statement);
+            variant::check_variant(&mut ctx, call, variant_index, statement, inherited);
         }
     }
     debug_assert!(statements.is_empty());

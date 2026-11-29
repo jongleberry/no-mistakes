@@ -77,8 +77,10 @@ fn is_ux(text: &str, lower: &str) -> bool {
     find_label(lower, CATEGORY).is_some_and(|offset| {
         let start = offset + CATEGORY.len();
         text[start..next_label_boundary(lower, start)]
-            .trim_matches(|ch: char| ch.is_whitespace() || matches!(ch, ';' | ','))
-            .eq_ignore_ascii_case("ux")
+            .trim_start()
+            .split([';', ',', '\n'])
+            .next()
+            .is_some_and(|category| category.trim_end().eq_ignore_ascii_case("ux"))
     })
 }
 

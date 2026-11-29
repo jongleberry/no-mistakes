@@ -79,10 +79,7 @@ fn native(
                 lock.statement_start_column,
                 lock.statement_end_line,
             );
-            let isolation =
-                statement
-                    .lock_isolation
-                    .at(lock.line, lock.column, SqlIsolation::Unknown);
+            let isolation = statement.lock_isolation.at(lock.line, lock.column, None);
             push_reason_finding(rel, lock.line, &lock.category, status, isolation, &mut out);
         }
         for call in statement
@@ -91,10 +88,7 @@ fn native(
             .filter(|call| matches_sql_helper(options, call))
         {
             let status = comments.status_for_sql_line(call.line, call.column);
-            let isolation =
-                statement
-                    .lock_isolation
-                    .at(call.line, call.column, SqlIsolation::Unknown);
+            let isolation = statement.lock_isolation.at(call.line, call.column, None);
             push_reason_finding(rel, call.line, "helper", status, isolation, &mut out);
         }
     }

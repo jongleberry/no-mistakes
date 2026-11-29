@@ -49,6 +49,7 @@ pub(crate) struct Options {
     #[serde(default)]
     pub(super) direction: Direction,
     pub(super) checks: Option<Vec<Check>>,
+    pub(super) baseline_file: Option<String>,
 }
 
 impl Options {
@@ -79,6 +80,14 @@ impl Options {
                     "test directories must be nonempty relative paths: {directory}"
                 );
             }
+        }
+        if let Some(path) = &self.baseline_file {
+            ensure!(
+                !path.is_empty()
+                    && !path.contains(['\\', ':'])
+                    && path.split('/').all(|part| !matches!(part, "" | "." | "..")),
+                "baselineFile must be a nonempty path relative to the analysis root"
+            );
         }
         Ok(())
     }

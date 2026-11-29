@@ -131,6 +131,7 @@ fn collect_application(
                 request.config,
                 graph,
                 request.shared.graph_file_universe(),
+                request.sources,
             )
         },
         findings,

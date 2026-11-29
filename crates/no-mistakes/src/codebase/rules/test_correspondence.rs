@@ -8,6 +8,7 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod baseline;
 mod layout;
 mod options;
 mod profiles;
@@ -48,6 +49,7 @@ pub(super) fn check(
     config: &NoMistakesConfig,
     graph: &DepGraph,
     all_files: &[PathBuf],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Result<AnalysisDiagnostics> {
     let package_roots: PathSet = all_files.iter()
         .filter(|file| file.ends_with("package.json"))
@@ -81,7 +83,11 @@ pub(super) fn check(
         for file in support {
             analysis.inventory.remove(file);
         }
-        let findings = analysis.run();
+        let mut findings = analysis.run();
+        if let Some(path) = &options.baseline_file {
+            let sources = sources.ok_or_else(|| anyhow::anyhow!("test correspondence baseline requires the prepared source store"))?;
+            baseline::apply(root, sources, path, &mut findings)?;
+        }
         diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
     }
     Ok(super::file_diagnostics::sorted(diagnostics))

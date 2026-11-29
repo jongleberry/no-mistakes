@@ -27,5 +27,6 @@ export interface TestCorrespondenceOptions {
   inlineTestModules?: string[];
   direction?: TestCorrespondenceDirection;
   checks?: TestCorrespondenceCheck[];
+  baselineFile?: string;
   unanalyzable?: Unanalyzable;
 }

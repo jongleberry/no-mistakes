@@ -207,10 +207,24 @@ requires the test and source to be selected by the same application.
 | `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |
 | `direction` | `both` (default), `test-to-source`, or `source-to-test` for location. |
 | `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
+| `baselineFile` | Analysis-root-relative JSON file of existing findings to suppress by file, message, and target. |
 | `unanalyzable` | Reports files with unavailable syntax facts, and a Rust `Cargo.toml` that cannot be parsed so its crate is not checked, by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
 
 [`vitest-test-correspondence`](vitest-test-correspondence.md) runs separately
 with its own options and findings.
+
+## Baseline
+
+Use `baselineFile` when adopting the rule in an existing repository. The file
+contains a JSON array of triples with the finding file, message, and target
+(`null` when the finding has no target). A matching row suppresses one finding.
+This keeps line edits from invalidating an existing entry and leaves added
+findings visible. Remove rows as the corresponding tests are fixed.
+
+This repository enables both checks for Rust and TS/JS tests in the configured
+scopes. The `test-to-source` direction checks existing and new tests. AST
+analysis compares the repository baseline with the change's base commit and
+rejects any added entries.
 
 ## Suppression
 

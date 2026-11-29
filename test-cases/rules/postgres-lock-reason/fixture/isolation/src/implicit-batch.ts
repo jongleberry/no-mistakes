@@ -24,3 +24,15 @@ export async function sessionDefaultAppliesToLaterTransactions() {
     COMMIT;
   `);
 }
+
+export async function initialBatchRollbackRestoresSessionDefault() {
+  await query(`
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN;
+    ROLLBACK;
+    BEGIN;
+    -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    SELECT pg_advisory_xact_lock(4);
+    ROLLBACK;
+  `);
+}

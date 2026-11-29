@@ -54,7 +54,7 @@ impl SqlIsolationChanges {
                     } else if state.active.is_none() {
                         state.active = Some(level.unwrap_or_else(|| state.current_default(batch)));
                         state.active_from_session = level.is_none() && !state.ended_transaction;
-                        state.start_session = Some(state.session);
+                        state.start_session = Some(state.current_default(batch));
                         if !state.active_from_session {
                             state.inherited_override = None;
                             result.effect = state.active;

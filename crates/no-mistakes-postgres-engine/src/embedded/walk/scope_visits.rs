@@ -27,7 +27,7 @@ impl<'a> ScopeVisitor<'a> {
         if let Some(param) = &clause.param {
             self.bind_param(&param.pattern, false);
         }
-        self.with_control_flow(|visitor| walk::walk_catch_clause(visitor, clause));
+        self.with_caught_effects(|visitor| walk::walk_catch_clause(visitor, clause));
         self.pop_scope();
     }
 
@@ -76,7 +76,7 @@ impl<'a> ScopeVisitor<'a> {
         if let Some(guarded) = guarded {
             self.guarded_cases.push(guarded);
         }
-        walk::walk_function(self, function, flags);
+        self.with_function_control_flow(|visitor| walk::walk_function(visitor, function, flags));
         if inserted {
             self.guarded_cases.pop();
         }
@@ -136,12 +136,32 @@ impl<'a> ScopeVisitor<'a> {
             // A concise return can expose a receiver to later property writes.
             self.revoke_query_receiver(result);
         }
-        walk::walk_arrow_function_expression(self, arrow);
+        self.with_function_control_flow(|visitor| {
+            walk::walk_arrow_function_expression(visitor, arrow)
+        });
         if let Some(result) = arrow.body.as_expression() {
             self.note_returned_builder_fragments(result);
         }
         self.leave_plain_function();
         self.leave_function();
         self.pop_scope();
+    }
+
+    pub(super) fn with_caught_effects(&mut self, walk: impl FnOnce(&mut Self)) {
+        self.caught_effect_depth += 1;
+        walk(self);
+        self.caught_effect_depth -= 1;
+    }
+
+    fn with_function_control_flow(&mut self, walk: impl FnOnce(&mut Self)) {
+        let outer_loop = self.execution_loop.take();
+        let outer_loop_depth = std::mem::take(&mut self.loop_depth);
+        let outer_control_depth = std::mem::take(&mut self.control_depth);
+        let outer_caught_effect_depth = std::mem::take(&mut self.caught_effect_depth);
+        walk(self);
+        self.execution_loop = outer_loop;
+        self.loop_depth = outer_loop_depth;
+        self.control_depth = outer_control_depth;
+        self.caught_effect_depth = outer_caught_effect_depth;
     }
 }

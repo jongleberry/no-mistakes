@@ -1,6 +1,6 @@
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKey, PropertyKind};
 
 pub(super) struct Initializer {
     pub(super) factory: String,
@@ -39,7 +39,9 @@ pub(super) fn from_argument(argument: Option<&Argument<'_>>) -> SqlIsolation {
             level = SqlIsolation::Unknown;
             continue;
         };
-        let Some(key) = property.key.static_name().filter(|_| !property.computed) else {
+        let Some(key) = property.key.static_name().filter(|_| {
+            !property.computed || matches!(property.key, PropertyKey::StringLiteral(_))
+        }) else {
             level = SqlIsolation::Unknown;
             continue;
         };

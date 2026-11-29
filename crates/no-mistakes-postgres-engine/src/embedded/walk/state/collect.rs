@@ -102,6 +102,7 @@ pub(crate) fn collect_calls<'a>(
         append_decision_offs: Default::default(),
         variant_guard_owner: None,
         control_depth: 0,
+        caught_effect_depth: 0,
         loop_depth: 0,
         execution_loop: None,
         function_scopes: Vec::new(),

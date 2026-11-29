@@ -30,3 +30,26 @@ export async function conditionalCatch(preflight: () => Promise<void>) {
   await tx.query("SELECT pg_advisory_xact_lock(4)");
   await tx.commit();
 }
+
+export async function computedOptionKey(key: string) {
+  const known = await beginTransaction({ ["isolationLevel"]: "serializable" });
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await known.query("SELECT pg_advisory_xact_lock(5)");
+  await known.commit();
+
+  const uncertain = await beginTransaction({ isolationLevel: "serializable", [key]: "read committed" });
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await uncertain.query("SELECT pg_advisory_xact_lock(6)");
+  await uncertain.commit();
+}
+
+export async function recoverableTry(preflight: () => Promise<void>) {
+  const tx = await beginTransaction({ isolationLevel: "serializable" });
+  try {
+    await preflight();
+    await tx.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+  } catch {}
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(7)");
+  await tx.commit();
+}

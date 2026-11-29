@@ -70,12 +70,7 @@ impl<'a> ScopeVisitor<'a> {
 
 impl ScopeVisitor<'_> {
     pub(super) fn helper_execution_unconditional(&self) -> bool {
-        let owner = self
-            .member_query_proof
-            .function_ids
-            .last()
-            .copied()
-            .unwrap_or(0);
-        self.control_depth == 0 && self.loop_depth == 0 && !self.exited_functions.contains(&owner)
+        use super::super::transaction::{execution_scope, execution_unconditional};
+        execution_unconditional(self, execution_scope(self))
     }
 }

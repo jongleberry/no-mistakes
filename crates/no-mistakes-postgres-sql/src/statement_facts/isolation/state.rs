@@ -19,6 +19,9 @@ impl State {
             self.start_session = Some(self.committed_session);
             self.implicit = true;
         }
+        if !batch && self.active.is_none() {
+            self.committed_session = level;
+        }
         self.session = level;
     }
 

@@ -6,12 +6,13 @@ mod boundary;
 pub(super) mod options;
 mod pending_factory;
 pub(super) use boundary::end_boundary;
-pub(super) use pending_factory::annotate_pending_factory;
+use pending_factory::annotate_pending_factory;
 
 pub(super) fn annotate(
     visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     fact: &mut EmbeddedSqlCall,
+    pending_relative_receiver: bool,
 ) {
     fact.execution_awaited = visitor.awaited_lock_helper_calls.contains(&call.span.start);
     fact.lock_scope_analysis = visitor.executor_options.track_transaction_helpers;
@@ -30,9 +31,7 @@ pub(super) fn annotate(
         annotate_execution_location(call, fact, owner);
     }
     fact.execution_loop = visitor.execution_loop;
-    fact.execution_unconditional = visitor.control_depth == 0
-        && visitor.loop_depth == 0
-        && !visitor.exited_functions.contains(&owner);
+    fact.execution_unconditional = execution_unconditional(visitor, owner);
     let routed = options::annotate(visitor, call, fact);
     if routed.is_none() {
         let receiver = member_query_receiver(call).unwrap_or(&call.callee);
@@ -86,6 +85,16 @@ pub(super) fn annotate(
             })
             .collect();
     }
+    if routed.is_none() && pending_relative_receiver {
+        annotate_pending_factory(visitor, call, fact);
+    }
+}
+
+pub(super) fn execution_unconditional(visitor: &ScopeVisitor<'_>, owner: u32) -> bool {
+    visitor.control_depth == 0
+        && visitor.loop_depth == 0
+        && visitor.caught_effect_depth == 0
+        && !visitor.exited_functions.contains(&owner)
 }
 
 pub(super) fn execution_scope(visitor: &ScopeVisitor<'_>) -> u32 {

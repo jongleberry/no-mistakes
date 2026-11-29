@@ -114,8 +114,7 @@ fn push_pending(
         .pending_spans
         .insert(seq, (call.span.start, call.span.end));
     let mut recovered = executor_call(visitor, call, callee.to_string());
-    super::super::transaction::annotate(visitor, call, &mut recovered);
-    super::super::transaction::annotate_pending_factory(visitor, call, &mut recovered);
+    super::super::transaction::annotate(visitor, call, &mut recovered, true);
     let fragments = visitor.collect_call_fragments(call, &recovered);
     if !fragments.is_empty() {
         visitor
@@ -153,7 +152,7 @@ fn push_confirmed(
         visitor.confirmed_order.push(seq);
     }
     let mut recovered = executor_call(visitor, call, callee);
-    super::super::transaction::annotate(visitor, call, &mut recovered);
+    super::super::transaction::annotate(visitor, call, &mut recovered, false);
     let fragments = visitor.collect_call_fragments(call, &recovered);
     if !fragments.is_empty() {
         visitor

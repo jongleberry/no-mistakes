@@ -13,3 +13,25 @@ export async function carryIsolation() {
   }
   await tx.commit();
 }
+
+export async function nestedTransactions(jobs: number[]) {
+  for (const job of jobs) {
+    async function withNamedFunction() {
+      const tx = await beginTransaction({ isolationLevel: "read committed" });
+      await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+      // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+      await tx.query("SELECT pg_advisory_xact_lock($1)", [job]);
+      await tx.commit();
+    }
+    await withNamedFunction();
+
+    const withArrow = async () => {
+      const tx = await beginTransaction({ isolationLevel: "read committed" });
+      await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+      // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+      await tx.query("SELECT pg_advisory_xact_lock($1)", [job]);
+      await tx.commit();
+    };
+    await withArrow();
+  }
+}

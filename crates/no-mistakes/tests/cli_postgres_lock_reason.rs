@@ -22,6 +22,15 @@ fn postgres_lock_reason_check_json_snapshot() {
             ),
         ),
         (
+            "option-routing",
+            rules_path("postgres-lock-reason", "fixture", "option-routing"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "option-routing/.no-mistakes.yml",
+            ),
+        ),
+        (
             "pass",
             rules_path("postgres-lock-reason", "fixture", "pass"),
             rules_path("postgres-lock-reason", "fixture", "pass/.no-mistakes.yml"),
@@ -107,14 +116,19 @@ fn postgres_lock_reason_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        27
+        31
     );
     assert_eq!(
         reports["isolation"]["report"]["advisories"]
             .as_array()
             .unwrap()
             .len(),
-        19
+        22
+    );
+    assert_eq!(reports["option-routing"]["report"]["rules"][0]["line"], 6);
+    assert_eq!(
+        reports["option-routing"]["report"]["advisories"][0]["line"],
+        8
     );
     assert_eq!(reports["pass"]["exitCode"], 0);
     assert_eq!(reports["pass"]["report"]["rules"], serde_json::json!([]));

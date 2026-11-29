@@ -30,7 +30,11 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
         visitor.transaction_options.suspended += 1;
     }
     let mut before = visitor.scopes.clone();
-    visitor.visit_block_statement(&statement.block);
+    if statement.handler.is_some() {
+        visitor.with_caught_effects(|visitor| visitor.visit_block_statement(&statement.block));
+    } else {
+        visitor.visit_block_statement(&statement.block);
+    }
     invalidate_exception_state(visitor, &before);
     if let Some(handler) = &statement.handler {
         before = visitor.scopes.clone();

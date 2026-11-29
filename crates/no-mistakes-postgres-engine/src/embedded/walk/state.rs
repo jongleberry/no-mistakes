@@ -109,6 +109,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) append_decision_offs: std::cell::RefCell<crate::fx::FxHashMap<u64, (u32, u32)>>,
     pub(super) variant_guard_owner: Option<usize>,
     pub(crate) control_depth: usize,
+    pub(super) caught_effect_depth: usize,
     pub(crate) loop_depth: usize,
     pub(super) execution_loop: Option<u32>,
     pub(crate) function_scopes: Vec<usize>,

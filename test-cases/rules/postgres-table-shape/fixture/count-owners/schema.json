@@ -33,7 +33,7 @@
           "referencedColumns": [
             "id"
           ],
-          "referencedTable": "projects",
+          "referencedTable": "public.projects",
           "onDelete": "RESTRICT",
           "onUpdate": "RESTRICT",
           "validated": true
@@ -42,6 +42,54 @@
       "triggers": {
         "count_task": {
           "definition": "CREATE TRIGGER count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_task()"
+        }
+      }
+    },
+    "legacy_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "count_task": {
+          "definition": "CREATE TRIGGER count_task AFTER INSERT ON public.legacy_tasks FOR EACH ROW EXECUTE FUNCTION public.increment_task()"
+        }
+      }
+    },
+    "archived_tasks": {
+      "inheritedFrom": [
+        "public.legacy_tasks"
+      ],
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
         }
       }
     }
@@ -72,6 +120,9 @@
     },
     "only_root_totals": {
       "definition": "SELECT project_id, count(*) AS total FROM ONLY tasks GROUP BY project_id;"
+    },
+    "legacy_task_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM legacy_tasks GROUP BY project_id;"
     }
   }
 }

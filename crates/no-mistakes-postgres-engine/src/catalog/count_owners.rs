@@ -1,5 +1,5 @@
 use super::{SchemaCatalog, TriggerEvent, TriggerTiming};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod shape;
 
@@ -53,8 +53,16 @@ impl SchemaCatalog {
                 ))
             })
             .collect();
+        let inheritance_parents: BTreeSet<_> = self
+            .tables()
+            .flat_map(|table| &table.inherited_from)
+            .filter_map(|parent| self.relation(parent).map(|table| &table.name))
+            .collect();
         let mut findings = Vec::new();
         for source in self.logical_tables() {
+            if inheritance_parents.contains(&source.name) {
+                continue;
+            }
             for trigger in &source.triggers {
                 if !trigger.for_each_row
                     || trigger.timing != TriggerTiming::After
@@ -88,7 +96,7 @@ impl SchemaCatalog {
                         && fk.columns == [increment.source_key.as_str()]
                         && fk.referenced_columns == [increment.parent_key.as_str()]
                         && self
-                            .table(&fk.referenced_table)
+                            .relation(&fk.referenced_table)
                             .is_some_and(|table| table.name == parent.name)
                 });
                 if !has_foreign_key

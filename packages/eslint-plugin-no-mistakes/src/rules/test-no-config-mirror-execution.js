@@ -15,7 +15,7 @@ const EXEC_ARGV_METHODS = new Set([
 const EXEC_SHELL_METHODS = new Set(["child_process.exec", "child_process.execSync"]);
 
 function staticShellArguments(command) {
-  if (/[$`\r\n]/.test(command)) return [];
+  if (/[\\$`\r\n]/.test(command)) return [];
   const words = parseShell(command);
   if (!words.every((word) => typeof word === "string")) return [];
   const [executable, script] = words;
@@ -36,7 +36,9 @@ function executionCwd(input, context) {
   if (node.properties.some((property) => property.type !== "Property" || property.computed))
     return null;
   const cwd = node.properties.findLast((property) => propertyName(property.key) === "cwd");
-  return cwd?.kind === "get" ? null : cwd?.value;
+  if (cwd?.kind === "get") return null;
+  const value = unwrapExpression(cwd?.value);
+  return value?.type === "Literal" && value.value === null ? undefined : value;
 }
 
 function collectExecutedArguments(node, binding, context, visit) {

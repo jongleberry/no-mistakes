@@ -122,3 +122,13 @@ it("reads a direct executable using the options-only overload", () => {
   execFileSync("./script.js", { cwd: "scripts" });
   expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
 });
+
+it("does not infer a path from shell-dependent backslashes", () => {
+  execSync("node scripts\\script.js");
+  expect(readFileSync("scriptsscript.js", "utf8")).toContain("exit 0");
+});
+
+it("uses the default working directory when cwd is null", () => {
+  execSync("node script.js", { cwd: null });
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});

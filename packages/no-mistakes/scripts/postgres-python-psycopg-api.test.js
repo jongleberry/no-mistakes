@@ -15,7 +15,10 @@ test(
     const report = await pending;
     assert.deepEqual(
       report.rules.map(({ file, line }) => [file, line]).sort((a, b) => a[1] - b[1]),
-      [7, 8, 9, 13, 22, 30, 32, 33, 42, 43].map((line) => ["src/queries.py", line]),
+      [
+        7, 8, 9, 13, 22, 30, 32, 33, 42, 43, 52, 53, 54, 55, 56, 57, 58, 61, 62, 63, 64, 65, 66, 67,
+        68, 69, 78, 89, 90,
+      ].map((line) => ["src/queries.py", line]),
     );
     assert.ok(
       report.incomplete.some(

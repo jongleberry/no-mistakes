@@ -1,13 +1,14 @@
 use super::super::{EmbeddedSqlCall, EmbeddedSqlOptions};
 use rustpython_parser::{
-    ast::{Expr, Stmt},
+    ast::{Expr, Stmt, WithItem},
     Parse, ParseError,
 };
-use std::{collections::BTreeMap, path::Path};
+use std::path::Path;
 
 mod calls;
+mod expressions;
 mod names;
-use names::Binding;
+use names::{Binding, Scope};
 
 pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
     path.extension().is_some_and(|extension| extension == "py")
@@ -21,7 +22,7 @@ pub(super) fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, ParseError> 
         source,
         calls: Vec::new(),
     };
-    collector.statements(&body, &mut BTreeMap::new());
+    collector.statements(&body, &mut Scope::new());
     Ok(collector.calls)
 }
 
@@ -31,7 +32,7 @@ struct Collector<'a> {
 }
 
 impl Collector<'_> {
-    fn statements(&mut self, statements: &[Stmt], names: &mut BTreeMap<String, Binding>) {
+    fn statements(&mut self, statements: &[Stmt], names: &mut Scope) {
         for statement in statements {
             match statement {
                 Stmt::Import(import) => names::import(names, &import.names, false, false),
@@ -67,33 +68,19 @@ impl Collector<'_> {
                     break;
                 }
                 Stmt::With(statement) => {
-                    for item in &statement.items {
-                        self.expression(&item.context_expr, names);
-                        let binding = names::resolve(&item.context_expr, names);
-                        if !matches!(
-                            binding,
-                            Some(Binding::Connection | Binding::Cursor | Binding::Transaction)
-                        ) {
-                            names.clear();
-                        }
-                        if let Some(target) = &item.optional_vars {
-                            names::assign(names, target, binding);
-                        }
-                    }
-                    self.statements(&statement.body, names);
-                    names.clear();
+                    self.with_block(&statement.items, &statement.body, names);
                 }
                 Stmt::ClassDef(class) => {
                     names.remove(class.name.as_str());
-                    self.statements(&class.body, &mut BTreeMap::new());
+                    self.statements(&class.body, &mut Scope::new());
                 }
                 Stmt::FunctionDef(function) => {
                     names.remove(function.name.as_str());
-                    self.statements(&function.body, &mut BTreeMap::new());
+                    self.statements(&function.body, &mut Scope::new());
                 }
                 Stmt::AsyncFunctionDef(function) => {
                     names.remove(function.name.as_str());
-                    self.statements(&function.body, &mut BTreeMap::new());
+                    self.statements(&function.body, &mut Scope::new());
                 }
                 Stmt::Pass(_) => {}
                 // An unsupported statement might rebind any tracked name.
@@ -102,22 +89,25 @@ impl Collector<'_> {
         }
     }
 
-    fn expression(&mut self, expression: &Expr, names: &BTreeMap<String, Binding>) {
-        match expression {
-            Expr::Call(call) => {
-                self.expression(&call.func, names);
-                for argument in &call.args {
-                    self.expression(argument, names);
-                }
-                for keyword in &call.keywords {
-                    self.expression(&keyword.value, names);
-                }
-                if let Some(call) = calls::executed_call(self.source, call, names) {
-                    self.calls.push(call);
+    fn with_block(&mut self, items: &[WithItem], body: &[Stmt], names: &mut Scope) {
+        let mut incoming = names.clone();
+        for item in items {
+            self.expression(&item.context_expr, names);
+            let binding = names::resolve(&item.context_expr, names);
+            match binding {
+                Some(Binding::Transaction) => {}
+                Some(Binding::Cursor) if matches!(item.context_expr, Expr::Call(_)) => {}
+                Some(Binding::Connection | Binding::Cursor) => incoming.clear(),
+                _ => {
+                    names.clear();
+                    incoming.clear();
                 }
             }
-            Expr::Attribute(attribute) => self.expression(&attribute.value, names),
-            _ => {}
+            if let Some(target) = &item.optional_vars {
+                names::assign(names, target, binding);
+            }
         }
+        self.statements(body, names);
+        names.retain(|name, proof| incoming.get(name) == Some(proof));
     }
 }

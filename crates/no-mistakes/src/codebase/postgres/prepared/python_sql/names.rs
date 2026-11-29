@@ -1,7 +1,9 @@
-use rustpython_parser::ast::{Alias, Expr};
+use rustpython_parser::ast::{Alias, Expr, Ranged};
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy)]
+pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
     Psycopg,
     Connect,
@@ -10,11 +12,7 @@ pub(super) enum Binding {
     Transaction,
 }
 
-pub(super) fn assign(
-    names: &mut BTreeMap<String, Binding>,
-    target: &Expr,
-    binding: Option<Binding>,
-) {
+pub(super) fn assign(names: &mut Scope, target: &Expr, binding: Option<Binding>) {
     let Expr::Name(name) = target else {
         names.clear();
         return;
@@ -22,16 +20,11 @@ pub(super) fn assign(
     let local = name.id.as_str();
     names.remove(local);
     if let Some(binding) = binding {
-        names.insert(local.to_owned(), binding);
+        names.insert(local.to_owned(), (binding, target.range().start().to_u32()));
     }
 }
 
-pub(super) fn import(
-    names: &mut BTreeMap<String, Binding>,
-    aliases: &[Alias],
-    from_import: bool,
-    from_psycopg: bool,
-) {
+pub(super) fn import(names: &mut Scope, aliases: &[Alias], from_import: bool, from_psycopg: bool) {
     for alias in aliases {
         let original = alias.name.as_str();
         if original == "*" {
@@ -48,13 +41,13 @@ pub(super) fn import(
             (true, true, "connect") => Binding::Connect,
             _ => continue,
         };
-        names.insert(local.to_owned(), binding);
+        names.insert(local.to_owned(), (binding, alias.range.start().to_u32()));
     }
 }
 
-pub(super) fn resolve(expression: &Expr, names: &BTreeMap<String, Binding>) -> Option<Binding> {
+pub(super) fn resolve(expression: &Expr, names: &Scope) -> Option<Binding> {
     match expression {
-        Expr::Name(name) => names.get(name.id.as_str()).copied(),
+        Expr::Name(name) => names.get(name.id.as_str()).map(|&(kind, _)| kind),
         Expr::Attribute(attr) if attr.attr.as_str() == "connect" => {
             match resolve(&attr.value, names)? {
                 Binding::Psycopg => Some(Binding::Connect),
@@ -78,5 +71,20 @@ pub(super) fn resolve(expression: &Expr, names: &BTreeMap<String, Binding>) -> O
             }
         }
         _ => None,
+    }
+}
+
+pub(super) fn hide_target(names: &mut Scope, target: &Expr) {
+    match target {
+        Expr::Tuple(tuple) => tuple
+            .elts
+            .iter()
+            .for_each(|target| hide_target(names, target)),
+        Expr::List(list) => list
+            .elts
+            .iter()
+            .for_each(|target| hide_target(names, target)),
+        Expr::Starred(starred) => hide_target(names, &starred.value),
+        _ => assign(names, target, None),
     }
 }

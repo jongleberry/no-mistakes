@@ -1,14 +1,13 @@
-use super::names::{resolve, Binding};
+use super::names::{resolve, Binding, Scope};
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::codebase::ts_source::line_number;
 use no_mistakes_postgres_engine::embedded::EmbeddedSqlSourcePosition;
 use rustpython_parser::ast::{Constant, Expr, ExprCall, Ranged};
-use std::collections::BTreeMap;
 
 pub(super) fn executed_call(
     source: &str,
     call: &ExprCall,
-    names: &BTreeMap<String, Binding>,
+    names: &Scope,
 ) -> Option<EmbeddedSqlCall> {
     let Expr::Attribute(attr) = call.func.as_ref() else {
         return None;

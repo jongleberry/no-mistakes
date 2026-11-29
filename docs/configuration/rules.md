@@ -1007,7 +1007,9 @@ Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
 `include` matching the Python sources. Use `effort: max` for the statement
 checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
 imports, direct `connect` calls, simple and annotated assignments, and connection,
-cursor, or transaction context managers in the same straight-line scope. Import
+cursor, or transaction context managers in the same straight-line scope. A
+transaction block retains unchanged bindings on exit. The analyzer visits calls
+inside expressions, including comprehensions, while accounting for local names. Import
 the driver inside each function or method. Calls on arbitrary parameters,
 module-global imports used from a function, and receivers reassigned to an
 unknown value have no executor proof.

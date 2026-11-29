@@ -23,25 +23,29 @@ fn postgres_python_psycopg_check_json_snapshot() {
         })
         .collect::<Vec<_>>();
     findings.sort_unstable_by_key(|(_, _, line)| *line);
-    assert_eq!(
-        findings,
-        [
-            ("postgres-explicit-columns", "src/queries.py", 7),
-            ("postgres-bounded-statements", "src/queries.py", 8),
-            ("postgres-no-offset", "src/queries.py", 9),
-            (
-                "postgres-no-transformed-uuid-predicates",
-                "src/queries.py",
-                13
-            ),
-            ("postgres-no-offset", "src/queries.py", 22),
-            ("postgres-no-offset", "src/queries.py", 30),
-            ("postgres-no-offset", "src/queries.py", 32),
-            ("postgres-no-offset", "src/queries.py", 33),
-            ("postgres-no-offset", "src/queries.py", 42),
-            ("postgres-no-offset", "src/queries.py", 43),
-        ]
+    let mut expected = vec![
+        ("postgres-explicit-columns", "src/queries.py", 7),
+        ("postgres-bounded-statements", "src/queries.py", 8),
+        ("postgres-no-offset", "src/queries.py", 9),
+        (
+            "postgres-no-transformed-uuid-predicates",
+            "src/queries.py",
+            13,
+        ),
+        ("postgres-no-offset", "src/queries.py", 22),
+        ("postgres-no-offset", "src/queries.py", 30),
+        ("postgres-no-offset", "src/queries.py", 32),
+        ("postgres-no-offset", "src/queries.py", 33),
+        ("postgres-no-offset", "src/queries.py", 42),
+        ("postgres-no-offset", "src/queries.py", 43),
+    ];
+    expected.extend(
+        (52..=58)
+            .chain(61..=69)
+            .chain([78, 89, 90])
+            .map(|line| ("postgres-no-offset", "src/queries.py", line)),
     );
+    assert_eq!(findings, expected);
     let incomplete = report["incomplete"].as_array().unwrap();
     assert!(incomplete.iter().any(|entry| {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/invalid.py"

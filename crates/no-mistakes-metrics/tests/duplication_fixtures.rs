@@ -152,3 +152,18 @@ fn one_line_clones_preserve_explicit_property_keys() {
         .any(|matched| matched.first.matched_lines == 1 && matched.second.matched_lines == 1));
     assert!(compare(first, "one-line-different-key.ts", &[], 9).is_empty());
 }
+
+#[test]
+fn retains_qualifying_intermediate_gap_joins() {
+    let matches = compare("chain-send.ts", "chain-refund.ts", &[], 16);
+    assert!(matches.iter().any(|matched| {
+        matched.first.start_line == 1
+            && (8..=10).contains(&matched.first.end_line)
+            && (0.95..1.0).contains(&matched.similarity)
+    }));
+    assert!(matches.iter().any(|matched| {
+        matched.first.start_line == 1
+            && matched.first.end_line > 10
+            && (0.5..0.95).contains(&matched.similarity)
+    }));
+}

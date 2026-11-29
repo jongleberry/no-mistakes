@@ -1,7 +1,9 @@
 use super::SourceToken;
-use cpd_core::detect::{detect_prepared, merge_gapped_clones, PathFilters, PreparedSource};
+use cpd_core::detect::{detect_prepared, PathFilters, PreparedSource};
 use cpd_core::models::Fragment;
 use serde::Serialize;
+
+mod gaps;
 
 pub struct DuplicationSource<'a> {
     pub file: &'a str,
@@ -58,13 +60,8 @@ pub fn detect(
     }
     let mut clones = detect_prepared(vec![prepared], min_tokens, 0, &PathFilters::default());
     if max_gap_lines > 0 {
-        // Keep exact fragments available when a folder rejects the joined similarity.
-        let joined = merge_gapped_clones(clones.clone(), max_gap_lines);
-        clones.extend(
-            joined
-                .into_iter()
-                .filter(|candidate| candidate.similarity.is_some()),
-        );
+        let joined = gaps::joined_candidates(&clones, max_gap_lines);
+        clones.extend(joined);
     }
     let mut matches = clones
         .into_iter()

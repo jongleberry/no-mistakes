@@ -55,12 +55,26 @@ pub(super) fn located_findings(
     names: &[CompiledFunction],
     line_at: impl Fn(usize) -> usize,
 ) -> Vec<(usize, RuleFinding)> {
+    findings_with_context(file, facts, shapes, names, line_at, true)
+}
+
+pub(super) fn findings_with_context(
+    file: &str,
+    facts: &SqlStatementFileFacts,
+    shapes: &BannedShapes,
+    names: &[CompiledFunction],
+    line_at: impl Fn(usize) -> usize,
+    clause_known: bool,
+) -> Vec<(usize, RuleFinding)> {
     if !shapes.banned_function_call {
         return Vec::new();
     }
     facts.function_calls.iter().enumerate().filter_map(|(index, call)| {
         let (entry, clause) = names.iter().find_map(|entry| {
             if entry.name != call.name_parts && (entry.name.len() != 1 || entry.name.last() != call.name_parts.last()) {
+                return None;
+            }
+            if !clause_known && entry.clauses.is_some() {
                 return None;
             }
             entry.matching_clause(call).map(|clause| (entry, clause))

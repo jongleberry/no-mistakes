@@ -178,7 +178,12 @@ fn coincident_applications_preserve_identity_and_every_other_report_field() {
     assert!(rows
         .iter()
         .any(|row| row["status"] == "abstain" && row["advisory"] == true));
-    detailed.as_object_mut().unwrap().remove("sqlVerdicts");
+    let report = detailed.as_object_mut().unwrap();
+    report.remove("sqlVerdicts");
+    assert_eq!(
+        report.remove("sqlSkippedStatements"),
+        Some(serde_json::json!({"postgres-explicit-columns": 1}))
+    );
     assert_eq!(detailed, plain);
 }
 

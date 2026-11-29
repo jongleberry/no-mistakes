@@ -73,6 +73,7 @@ pub(super) fn inline_append_fragments(
                             span: (link.span.start, link.span.start),
                             context_sql: None,
                             append_site: Some(link.span.start),
+                            deferred_append: false,
                         });
                     }
                     (state.prefix, state.alt_prefixes) = relation_prefixes(ctx, &rels);

@@ -1,4 +1,6 @@
 use super::CheckResults;
+use no_mistakes::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub fn json_value(results: &CheckResults) -> serde_json::Value {
     let CheckResults {
@@ -44,6 +46,10 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
     if *include_sql_verdicts {
         value["sqlVerdicts"] = serde_json::to_value(sql_verdicts)
             .expect("SQL verdicts contain only serializable evidence");
+        let skipped = skipped_statements(sql_verdicts);
+        if !skipped.is_empty() {
+            value["sqlSkippedStatements"] = serde_json::json!(skipped);
+        }
     }
     if *include_suppressed {
         value["suppressed"] = serde_json::to_value(suppressed)
@@ -61,4 +67,25 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
     // either configuration, including keys in nested finding objects.
     value.sort_all_objects();
     value
+}
+
+fn skipped_statements(verdicts: &[SqlObligationVerdict]) -> BTreeMap<&str, usize> {
+    let sites: BTreeSet<_> = verdicts
+        .iter()
+        .filter(|verdict| {
+            verdict.status == SqlVerdictStatus::Abstain
+                && matches!(
+                    verdict.rule.as_str(),
+                    "postgres-explicit-columns"
+                        | "postgres-no-offset"
+                        | "postgres-sql-shape-policy"
+                )
+        })
+        .map(|verdict| (verdict.rule.as_str(), verdict.file.as_str(), verdict.span))
+        .collect();
+    let mut counts = BTreeMap::new();
+    for (rule, _, _) in sites {
+        *counts.entry(rule).or_insert(0) += 1;
+    }
+    counts
 }

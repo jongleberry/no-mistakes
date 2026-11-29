@@ -1,0 +1,102 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "assembled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 10,
+          "message": "query.ts:10: OFFSET 0 used as an optimizer fence; use a MATERIALIZED CTE (WITH x AS MATERIALIZED (...))",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(sql` ORDER BY id OFFSET 0`);",
+          "target": "offset"
+        },
+        {
+          "file": "query.ts",
+          "line": 25,
+          "message": "query.ts:25: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "` AND id NOT IN (SELECT id FROM archived_entries)",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 26,
+          "message": "query.ts:26: COUNT(*) compared with 0/1 counts every matching row to test existence; use EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "AND (SELECT count(*) FROM archived_entries) > 0",
+          "target": "count-for-existence"
+        },
+        {
+          "file": "query.ts",
+          "line": 27,
+          "message": "query.ts:27: function call \"now\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "AND updated_at < now()`",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 7,
+          "message": "query.ts:7: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(sql` AND id NOT IN (SELECT id FROM retired_entries)`);",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 8,
+          "message": "query.ts:8: COUNT(*) compared with 0/1 counts every matching row to test existence; use EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(sql` AND (SELECT count(*) FROM entries) > 0`);",
+          "target": "count-for-existence"
+        },
+        {
+          "file": "query.ts",
+          "line": 9,
+          "message": "query.ts:9: function call \"now\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(sql` AND updated_at < now()`);",
+          "target": "banned-function-call"
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 3,
+        "postgres-sql-shape-policy": 3
+      },
+      "warnings": []
+    }
+  },
+  "offset_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 10,
+          "message": "query.ts:10: OFFSET 0 used as an optimizer fence; use a MATERIALIZED CTE (WITH x AS MATERIALIZED (...))",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(sql` ORDER BY id OFFSET 0`);",
+          "target": "offset"
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 3
+      },
+      "warnings": []
+    }
+  }
+}

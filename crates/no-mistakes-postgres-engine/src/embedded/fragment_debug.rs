@@ -23,6 +23,8 @@ pub struct CallSqlFragment {
     pub span: (u32, u32),
     pub context_sql: Option<String>,
     pub append_site: Option<u32>,
+    /// A nested function appends to a builder owned by an outer scope.
+    pub deferred_append: bool,
 }
 
 /// Embedded-SQL facts for one source file.

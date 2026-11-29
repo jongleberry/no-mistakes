@@ -75,6 +75,7 @@ pub(super) fn scan(
         } else {
             None
         };
+        let first_finding = findings.len();
         let mut ordinal = 0;
         let mut variant_ordinals = FxHashMap::default();
         for statement in statements {
@@ -125,6 +126,25 @@ pub(super) fn scan(
                     source.as_deref(),
                     finding(&rel, &offset, occurrence),
                 );
+            }
+        }
+        if let Some(profile) = profile {
+            let existing: crate::fx::FxHashSet<_> = findings.0[first_finding..]
+                .iter()
+                .map(|item| item.finding.line)
+                .collect();
+            for fragment in prepared.postgres_fragments(path, profile)? {
+                if !fragment.call_fallback || fragment.statements.parse_failed {
+                    continue;
+                }
+                for offset in &fragment.statements.offset_uses {
+                    let mut offset = *offset;
+                    offset.line += fragment.line.saturating_sub(1) as usize;
+                    if !existing.contains(&offset.line) {
+                        ordinal += 1;
+                        findings.push(finding(&rel, &offset, ordinal));
+                    }
+                }
             }
         }
     }

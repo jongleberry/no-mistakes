@@ -9,6 +9,9 @@ pub(super) fn collect(
     origins: &SqlByteOrigins,
 ) -> FxHashMap<SqlFactSite, usize> {
     let mut out = FxHashMap::default();
+    if origins.is_empty() {
+        return out;
+    }
     let Some(locations) = &facts.variant_locations else {
         return out;
     };

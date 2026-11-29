@@ -93,7 +93,7 @@ impl ScopeVisitor<'_> {
         {
             return;
         }
-        let added = expand_with_context(
+        let mut added = expand_with_context(
             self,
             rhs,
             context.as_deref(),
@@ -101,6 +101,11 @@ impl ScopeVisitor<'_> {
             site,
             straight_line,
         );
+        if self.append_crosses_function(&key.1) {
+            for fragment in &mut added {
+                fragment.deferred_append = true;
+            }
+        }
         if added.is_empty() {
             return;
         }

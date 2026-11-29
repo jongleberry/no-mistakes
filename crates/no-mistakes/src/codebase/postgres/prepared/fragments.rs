@@ -11,6 +11,8 @@ pub(crate) struct PreparedSqlFragment {
     pub append_site: Option<u32>,
     pub statements: Arc<SqlStatementFileFacts>,
     pub enumerated: bool,
+    pub call_fallback: bool,
+    pub synthetic_context: bool,
     pub physical_sites: FxHashMap<crate::codebase::postgres::statements::SqlFactSite, usize>,
 }
 
@@ -20,7 +22,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
     inputs::collect(file)
         .into_iter()
         .map(|fragment| {
-            let located = !fragment.origins.is_empty();
+            let located = fragment.call_fallback || !fragment.origins.is_empty();
             let key = (fragment.sql.to_string(), fragment.binds.to_vec(), located);
             let (statements, sql) = parsed.entry(key).or_insert_with(|| {
                 let (facts, sql) = statement_facts(fragment.sql, fragment.binds, located);
@@ -32,6 +34,8 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
                 append_site: fragment.append_site,
                 statements: Arc::clone(statements),
                 enumerated: fragment.enumerated,
+                call_fallback: fragment.call_fallback,
+                synthetic_context: sql.len() != fragment.sql.len(),
                 physical_sites: locations::collect(statements, sql, fragment.sql, fragment.origins),
             }
         })
@@ -58,7 +62,7 @@ fn statement_facts(
     }
     // Predicate-only fragments retain the legacy synthetic SELECT context.
     let prefix = sql.trim_start();
-    let (prefix, wrapper) = if prefix.starts_with("AND ") || prefix.starts_with("OR ") {
+    let (prefix, wrapper) = if starts_with_boolean_connector(prefix) {
         let prefix = "SELECT 1 WHERE true ";
         (prefix, format!("{prefix}{sql}"))
     } else if starts_with_clause(prefix, located) {
@@ -90,6 +94,16 @@ fn prefix_positions(positions: &[(u32, u32)], prefix: &str) -> Vec<(u32, u32)> {
             )
         })
         .collect()
+}
+
+fn starts_with_boolean_connector(text: &str) -> bool {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::keywords::Keyword;
+    use sqlparser::tokenizer::Token;
+    crate::codebase::postgres::parse::operator_boundary::tokenize(&PostgreSqlDialect {}, text)
+        .ok()
+        .and_then(|tokens| tokens.into_iter().find(|token| !matches!(token, Token::Whitespace(_))))
+        .is_some_and(|token| matches!(token, Token::Word(word) if matches!(word.keyword, Keyword::AND | Keyword::OR)))
 }
 
 /// Whether `text` begins with a clause that closes a query, as a word: `LIMIT 5`, not `limit_at`.

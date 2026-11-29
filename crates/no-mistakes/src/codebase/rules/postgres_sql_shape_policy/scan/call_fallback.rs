@@ -1,0 +1,53 @@
+use super::CompiledOptions;
+use crate::codebase::postgres::prepared::PreparedSqlFragment;
+use crate::codebase::rules::PostgresFindings;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
+pub(super) fn findings(
+    rel: &str,
+    fragment: &PreparedSqlFragment,
+    opts: &CompiledOptions,
+) -> Vec<RuleFinding> {
+    let statements = &fragment.statements;
+    if statements.parse_failed {
+        return Vec::new();
+    }
+    let shapes = super::super::BannedShapes {
+        not_in_subquery: opts.shapes.not_in_subquery,
+        count_for_existence: opts.shapes.count_for_existence,
+        banned_function_call: opts.shapes.banned_function_call,
+        ..Default::default()
+    };
+    let line_at = |line: usize| fragment.line.saturating_sub(1) as usize + line;
+    let mut output = Vec::new();
+    for (index, select) in statements.selects.iter().enumerate() {
+        output.extend(
+            super::super::select_findings::located_findings(rel, select, &shapes, index, line_at)
+                .into_iter()
+                .map(|(_, finding)| finding),
+        );
+    }
+    output.extend(
+        super::super::functions::findings_with_context(
+            rel,
+            statements,
+            &shapes,
+            &opts.banned_functions,
+            line_at,
+            !fragment.synthetic_context,
+        )
+        .into_iter()
+        .map(|(_, finding)| finding),
+    );
+    output
+}
+
+pub(super) fn extend(output: &mut PostgresFindings, candidates: Vec<RuleFinding>) {
+    let existing: std::collections::BTreeSet<_> =
+        output.0.iter().map(|item| item.finding.clone()).collect();
+    output.extend(
+        candidates
+            .into_iter()
+            .filter(|item| !existing.contains(item)),
+    );
+}

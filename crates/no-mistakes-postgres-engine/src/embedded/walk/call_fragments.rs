@@ -64,6 +64,7 @@ impl ScopeVisitor<'_> {
                 span: (span.start, span.end),
                 context_sql: None,
                 append_site: None,
+                deferred_append: false,
             }]
         } else {
             from_expr
@@ -145,7 +146,7 @@ impl ScopeVisitor<'_> {
         {
             return;
         }
-        let added = inline::expand_with_context(
+        let mut added = inline::expand_with_context(
             self,
             arg,
             context.as_deref(),
@@ -153,6 +154,11 @@ impl ScopeVisitor<'_> {
             call.span.start,
             straight_line,
         );
+        if self.append_crosses_function(receiver) {
+            for fragment in &mut added {
+                fragment.deferred_append = true;
+            }
+        }
         if added.is_empty() {
             return;
         }

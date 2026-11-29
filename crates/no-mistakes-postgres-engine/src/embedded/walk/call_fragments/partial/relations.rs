@@ -180,6 +180,7 @@ fn apply_relation_append(
             span: (append_start, append_start),
             context_sql: None,
             append_site: Some(append_start),
+            deferred_append: false,
         });
     }
 }

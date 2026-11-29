@@ -19,6 +19,11 @@ The package exports `CrapRuleOptions` and `CrapScope`.
 
 [`duplication`](rules/duplication.md) also runs in async check reports. The package exports its rule options.
 
+With `includeSqlVerdicts: true`, async `check()` and the check reports in
+`analyzeProject()` expose `sqlSkippedStatements` when the SQL verdict ledger
+contains unresolved executor sites. The counts match
+[the CLI report](cli/check.md).
+
 The opt-in [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
 rule uses the same YAML configuration and report fields in CLI `check`,
 Node `check()`, and `analyzeProject()` check reports.

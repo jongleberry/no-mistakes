@@ -88,9 +88,7 @@ pub(super) fn collect_addition<'a>(
             context_sql
         };
         for (piece, leaf_line, leaf_span) in trailing {
-            if piece.contains('*') {
-                push_clean(out, piece, leaf_line, leaf_span, effective_ctx, append_site);
-            }
+            push_clean(out, piece, leaf_line, leaf_span, effective_ctx, append_site);
         }
     }
 }
@@ -186,5 +184,6 @@ pub(super) fn push_clean(
         span,
         context_sql: context_sql.map(str::to_string),
         append_site,
+        deferred_append: false,
     });
 }

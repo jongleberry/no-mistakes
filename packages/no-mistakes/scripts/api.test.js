@@ -435,6 +435,11 @@ test("accepted statement bounds are an exported check report field", () => {
   assert.match(report, /justification: string;/);
 });
 
+test("SQL verdict reports expose per-rule skipped statement counts", () => {
+  const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  assert.match(report, /sqlSkippedStatements\?: Partial<Record<string, number>>;/);
+});
+
 test("check timings have named public types", () => {
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   const options = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");

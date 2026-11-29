@@ -30,7 +30,8 @@ pub(super) fn configure(
         .is_empty();
     plan.postgres_fragments |= !config
         .rule_applications("postgres-sql-shape-policy")
-        .is_empty();
+        .is_empty()
+        || offset_fragments_requested(config);
     Ok(())
 }
 
@@ -60,6 +61,19 @@ pub(crate) fn query_complexity_requested(config: &NoMistakesConfig) -> bool {
                     .get("planEvidence")
                     .is_some_and(serde_yaml::Value::is_mapping)
             })
+}
+
+pub(in crate::codebase::postgres::profiles) fn offset_fragments_requested(
+    config: &NoMistakesConfig,
+) -> bool {
+    config
+        .rule_applications("postgres-no-offset")
+        .iter()
+        .any(|rule| {
+            config
+                .effective_rule_analysis(rule)
+                .is_ok_and(|analysis| analysis.effort != crate::config::v2::Effort::Low)
+        })
 }
 
 pub(crate) fn grouping_requested(config: &NoMistakesConfig) -> bool {

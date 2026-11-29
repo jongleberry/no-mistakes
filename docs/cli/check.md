@@ -202,7 +202,11 @@ JSON/YAML output without changing the default report schema.
 Each entry names the configured executor profile, source file and byte span,
 rule subcheck, proof status (`violation`, `proven-clear`, or `abstain`), and any
 remaining uncertainty reasons. This diagnostic field does not change findings
-or the check exit code.
+or the check exit code. When any executor sites have unresolved checks,
+`sqlSkippedStatements` counts those sites by rule for `postgres-no-offset`,
+`postgres-sql-shape-policy`, and `postgres-explicit-columns`. Each source span
+counts once per rule even if several checks abstain. A fragment finding
+can coexist with an unresolved whole-statement check.
 For a PostgreSQL rule application, `unanalyzableSql: advise` reports residual
 uncertainty in non-failing `advisories`, including its reason, known SQL prefix,
 and helper lines when available. Existing `fail`/`ignore` behavior and defaults

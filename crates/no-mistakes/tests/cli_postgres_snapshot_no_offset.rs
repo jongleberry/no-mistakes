@@ -202,3 +202,63 @@ fn postgres_no_offset_check_json_snapshot() {
     ));
     assert_saved_fixture("postgres_no_offset", &cases);
 }
+
+#[test]
+fn postgres_assembled_fragments_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "assembled-fragments");
+    let report = super::check_json_snapshot::assert_saved_fixture_checked(
+        "postgres_assembled_fragments",
+        &[
+            ("assembled", root.clone(), root.join(".no-mistakes.yml")),
+            ("offset_only", root.clone(), root.join("offset-only.yml")),
+        ],
+        &[],
+        false,
+        &["--include-sql-verdicts"],
+        &mut |document| {
+            for case in ["assembled", "offset_only"] {
+                let report = document[case]["report"].as_object_mut().unwrap();
+                assert!(report.remove("sqlVerdicts").unwrap().is_array());
+            }
+        },
+    );
+    assert_eq!(
+        report["offset_only"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        report["offset_only"]["report"]["rules"][0]["target"],
+        "offset"
+    );
+    let report = &report["assembled"]["report"];
+    let targets: std::collections::BTreeSet<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["target"].as_str().unwrap())
+        .collect();
+    assert!(report["rules"].as_array().unwrap().iter().any(|row| {
+        row["target"] == "not-in-subquery"
+            && row["sourceLine"]
+                .as_str()
+                .is_some_and(|line| line.contains("archived_entries"))
+    }));
+    assert_eq!(
+        targets,
+        [
+            "banned-function-call",
+            "count-for-existence",
+            "not-in-subquery",
+            "offset"
+        ]
+        .into()
+    );
+    assert_eq!(report["sqlSkippedStatements"]["postgres-no-offset"], 3);
+    assert_eq!(
+        report["sqlSkippedStatements"]["postgres-sql-shape-policy"],
+        3
+    );
+}

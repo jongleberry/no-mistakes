@@ -39,7 +39,7 @@ no-mistakes resolve-check <file...> --format json
 no-mistakes check --format json
 ```
 
-`no-mistakes check --include-sql-verdicts --format json` adds the opt-in SQL verdict ledger and does not change findings.
+`no-mistakes check --include-sql-verdicts --format json` adds the opt-in SQL verdict ledger and per-rule `sqlSkippedStatements` counts for unresolved executor sites.
 `no-mistakes check --effort low --format json` requests low effort for rules
 that implement it; adoption is rule-specific and documented in each rule's
 Effort section. Examples include PostgreSQL SQL checks, Next.js checks, and

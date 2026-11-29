@@ -4,8 +4,10 @@ use crate::codebase::postgres::postgres_sql_paths;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Context;
 use std::path::{Path, PathBuf};
+mod call_fallback;
 mod diagnostic;
 mod fragments;
+mod unknown;
 mod verdicts;
 pub(super) use diagnostic::finding;
 pub(super) fn scan(
@@ -20,6 +22,7 @@ pub(super) fn scan(
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     let mut fragment_findings = fragments::Findings::default();
+    let mut fallback_findings = Vec::new();
     for path in files
         .iter()
         .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
@@ -32,23 +35,14 @@ pub(super) fn scan(
             verdicts::record(root, opts, file, facts)?;
         }
         let rel = relative_slash_path(root, &file.path);
-        diagnostic::report_unrecoverable_calls(&rel, file, opts, &mut findings);
-        for (index, fragment) in file.fragments.iter().enumerate() {
-            if fragment.sql_text.is_none()
-                && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
-                && opts.fail_unanalyzable
-            {
-                findings.push(finding(
-                    &rel,
-                    fragment.line.max(1) as usize,
-                    "builder SQL is not statically recoverable for shape policy",
-                    opts.shapes.unanalyzable_target(),
-                ));
-            }
-        }
+        unknown::record(&rel, &mut findings, file, opts);
         let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
         super::audit::observe_source(opts, source.as_deref());
         for fragment in prepared.postgres_fragments(path, &opts.embedded)? {
+            if fragment.call_fallback {
+                fallback_findings.extend(call_fallback::findings(&rel, fragment, opts));
+                continue;
+            }
             let statements = &fragment.statements;
             super::audit::observe_statements(opts, statements);
             let line_at =
@@ -187,6 +181,7 @@ pub(super) fn scan(
         }
     }
     fragment_findings.extend(&mut findings);
+    call_fallback::extend(&mut findings, fallback_findings);
     findings.sort();
     Ok(findings)
 }

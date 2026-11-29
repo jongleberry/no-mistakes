@@ -9,6 +9,7 @@ pub(super) struct Input<'a> {
     pub binds: &'a [(u32, u32)],
     pub origins: &'a SqlByteOrigins,
     pub enumerated: bool,
+    pub call_fallback: bool,
 }
 
 pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
@@ -41,6 +42,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 binds: &fragment.recovered_placeholder_positions,
                 origins,
                 enumerated: false,
+                call_fallback: false,
             });
         } else {
             out.extend(variants.iter().map(|variant| Input {
@@ -51,9 +53,40 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 binds: &variant.recovered_placeholder_positions,
                 origins: &variant.sql_source_offsets,
                 enumerated: true,
+                call_fallback: false,
             }));
         }
     }
     out.retain(|fragment| !executed.contains(fragment));
+    let mut seen = crate::fx::FxHashSet::default();
+    for (span, call) in file.call_spans.iter().zip(&file.calls) {
+        let Some(fragments) = file.call_fragments.get(span) else {
+            continue;
+        };
+        out.extend(fragments.iter().filter_map(|fragment| {
+            let known_context = fragment.context_sql.as_ref()?;
+            let follows_prefix = call
+                .sql_text
+                .as_ref()
+                .is_some_and(|prefix| known_context.starts_with(prefix.as_str()));
+            let inline_suffix = fragment.append_site.is_none()
+                && fragment.span.0 > span.0
+                && fragment.span.1 <= span.1;
+            if fragment.deferred_append || !follows_prefix && !inline_suffix {
+                return None;
+            }
+            seen.insert((fragment.span, fragment.sql.as_str()))
+                .then_some(Input {
+                    line: fragment.line,
+                    original_line: fragment.line,
+                    append_site: fragment.append_site,
+                    sql: &fragment.sql,
+                    binds: &[],
+                    origins: SqlByteOrigins::empty(),
+                    enumerated: false,
+                    call_fallback: true,
+                })
+        }));
+    }
     out
 }

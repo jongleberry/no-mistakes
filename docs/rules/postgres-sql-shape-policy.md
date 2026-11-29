@@ -153,6 +153,10 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 
 `unanalyzableSql: advise` reports residual uncertainty in non-failing advisories.
 `--include-sql-verdicts` adds [per-subcheck SQL verdicts](../postgres-sql-verdicts.md).
+For a dynamic executor argument, a recovered fragment can still establish
+`not-in-subquery`, `count-for-existence`, or `banned-function-call`. For example,
+an intact `AND id NOT IN (SELECT id FROM retired_entries)` suffix is checked
+after an opaque string append. Replace it with a correlated `NOT EXISTS` query.
 
 `include` / `exclude` select source files (empty include means all files).
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to

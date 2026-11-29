@@ -23,7 +23,11 @@ pub(super) fn parse_partition_key(raw: &str) -> Result<PartitionKey, PartitionPa
     };
     let inner = paren_inner(raw[split_at..].trim())?;
     let elements = split_elements(inner)?;
-    Ok(PartitionKey { strategy, elements })
+    Ok(PartitionKey {
+        strategy,
+        elements,
+        default_only: None,
+    })
 }
 
 fn paren_inner(raw: &str) -> Result<&str, PartitionParseError> {

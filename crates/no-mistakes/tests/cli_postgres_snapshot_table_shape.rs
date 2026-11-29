@@ -127,3 +127,20 @@ fn postgres_table_shape_comment_evidence_check_json_snapshot() {
     assert_eq!(report["invalid_match_column"]["exitCode"], 2);
     assert_eq!(report["invalid_reason_token"]["exitCode"], 2);
 }
+
+#[test]
+fn postgres_table_shape_default_only_range_partition_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "default-only-range");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_default_only_range_partition",
+        &[("partition", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["partition"]["report"]["rules"].as_array().unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(targets, ["table:audit_events", "table:legacy_events"]);
+}

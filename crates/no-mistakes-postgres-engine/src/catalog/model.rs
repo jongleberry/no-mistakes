@@ -137,6 +137,7 @@ pub enum PartitionStrategy {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PartitionKey {
     pub strategy: PartitionStrategy,
+    pub default_only: Option<bool>,
     pub elements: Vec<PartitionKeyElement>,
 }
 

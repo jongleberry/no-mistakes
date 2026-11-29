@@ -13,6 +13,7 @@ pub(super) struct Shape {
     pub(super) table_pattern: Regex,
     pub(super) match_columns: Vec<String>,
     pub(super) comment_reason_tokens: Vec<String>,
+    pub(super) match_default_only_range_partition: bool,
     pub(super) columns: Vec<RequiredColumn>,
     pub(super) primary_key_types: Vec<String>,
     pub(super) forbidden: Vec<String>,
@@ -103,6 +104,7 @@ fn compile_shape(shape: &ShapeOptions, name: &str) -> Result<Shape> {
         table_pattern: regex_of("tablePattern", &shape.table_pattern)?,
         match_columns: shape.match_columns.clone(),
         comment_reason_tokens: shape.comment_reason_tokens.clone(),
+        match_default_only_range_partition: shape.match_default_only_range_partition,
         columns: shape
             .required_columns
             .iter()

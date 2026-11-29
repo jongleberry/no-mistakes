@@ -26,6 +26,8 @@ export interface PostgresTableShape {
   matchColumns?: string[];
   /** Require one exact, whitespace-delimited token in the table comment. */
   commentReasonTokens?: string[];
+  /** Select RANGE parents with exactly one child and that child is the default. */
+  matchDefaultOnlyRangePartition?: boolean;
   requiredColumns?: PostgresTableShapeColumn[];
   primaryKeyTypes?: string[];
   forbiddenColumns?: string[];

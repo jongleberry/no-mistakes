@@ -451,3 +451,30 @@ fn a_partition_column_with_a_collation_and_operator_class_is_still_a_column() {
         ["name", "kind", "Code"].map(|name| Column(name.to_string()))
     );
 }
+
+#[test]
+fn default_only_partition_metadata_counts_omitted_leaves() {
+    let Some(database) = Database::create("default_only") else {
+        return;
+    };
+    database.load(&fixtures().join("default-only.sql"));
+    let complete = database.catalog("partition_demo", None);
+    assert_eq!(
+        keys(&complete["tables"]),
+        ["audit_events", "empty_events", "mixed_events"]
+    );
+    for (name, expected) in [
+        ("audit_events", true),
+        ("empty_events", false),
+        ("mixed_events", false),
+    ] {
+        assert_eq!(
+            complete["tables"][name]["physicalPartition"]["defaultOnly"], expected,
+            "{name}",
+        );
+    }
+    let ordering = database.catalog("partition_demo", Some("ordering"));
+    assert!(ordering["tables"]["audit_events"]
+        .get("physicalPartition")
+        .is_none());
+}

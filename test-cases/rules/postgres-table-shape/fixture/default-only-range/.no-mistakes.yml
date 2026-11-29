@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      shapes:
+        - name: retention
+          tablePattern: '_events$'
+          matchDefaultOnlyRangePartition: true
+          commentReasonTokens: ['owner:retention']
+      allow:
+        - object: table:quiet_events
+          reason: This table is waiting for its first bounded partition.

@@ -3,6 +3,8 @@ use super::{Compiled, RULE_ID};
 use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+mod partitions;
+
 pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for table in catalog.logical_tables() {
@@ -13,6 +15,13 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
                     .match_columns
                     .iter()
                     .all(|name| table.columns.iter().any(|column| column.name == *name))
+                && partitions::matches(
+                    &mut findings,
+                    &compiled.schema_catalog_path,
+                    shape,
+                    table,
+                    &object,
+                )
             {
                 super::check::check_shape(
                     &mut findings,

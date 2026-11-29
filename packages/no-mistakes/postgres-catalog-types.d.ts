@@ -104,7 +104,7 @@ export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable,
   /** Whether PostgreSQL records a direct inheritance child or partition in any schema. */
   hasDescendants?: boolean;
   /** `pg_get_partkeydef` text such as `RANGE (created_at)`; `null` unless partitioned. */
-  physicalPartition: { key: string } | null;
+  physicalPartition: { key: string; defaultOnly?: boolean } | null;
   foreignKeys: Record<string, PostgresCatalogForeignKey>;
   /** `definition` is `pg_get_constraintdef` text; NOT NULL constraints are not checks. */
   checkConstraints: Record<string, { definition: string; validated: boolean }>;

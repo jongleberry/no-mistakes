@@ -1,0 +1,7 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Library", "src/Library/Library.csproj", "{00000000-0000-0000-0000-000000000001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Library.Tests", "tests/Library.Tests/Library.Tests.csproj", "{00000000-0000-0000-0000-000000000002}"
+EndProject
+Global
+EndGlobal

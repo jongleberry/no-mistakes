@@ -65,7 +65,7 @@ remains for specific path exceptions. Test-file globs
 (`**/*.{test,spec}.{ts,tsx}`) are excluded from selector *declaration* scans
 by default; they still count as coverage evidence.
 
-Language frontends are explicit. Empty lists disable analysis:
+Language frontends are explicit. Empty lists disable analysis. The [test correspondence profiles](../rules/test-correspondence.md#layouts) use these roots for ownership and resolved subject checks.
 
 ```yaml
 tests:

@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 mod layout;
 mod options;
+mod profiles;
 mod subject;
 use layout::{Layout, TestLocation};
 use options::{Check, Direction, Language, Options};
@@ -30,7 +31,13 @@ pub(super) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             Language::TypeScript if options.checks(Check::Subject) => {
                 plan.include(GraphBuildPlan::imports_and_workspace());
             }
-            Language::TypeScript => {}
+            _ if !options.checks(Check::Subject) => {}
+            Language::Swift => plan.swift = true,
+            Language::Csharp => plan.dotnet = true,
+            _ => {
+                plan.language_frontends = true;
+                plan.correspondence_frontends = true;
+            }
         }
     }
     (!applications.is_empty()).then_some(plan)
@@ -51,6 +58,7 @@ pub(super) fn check(
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.strict_rule_options()?;
         let layout = Layout::new(&options);
+        let language_roots: PathSet = options.language.package_roots(root, config).into_iter().collect();
         let files = super::selected_rule_files(root, config, rule, all_files)?;
         let inventory = files.iter().map(PathBuf::as_path).filter(|file| {
             layout.handles(file) && !(options.language == Language::TypeScript
@@ -62,7 +70,7 @@ pub(super) fn check(
                 })
             ))
         }).collect();
-        let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots };
+        let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots, language_roots: &language_roots };
         let findings = analysis.run();
         diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
     }
@@ -76,6 +84,7 @@ struct Application<'a> {
     inventory: std::collections::BTreeSet<&'a Path>,
     visible: &'a std::collections::BTreeSet<&'a Path>,
     package_roots: &'a PathSet,
+    language_roots: &'a PathSet,
 }
 
 fn ts_package<'a>(root: &'a Path, package_roots: &PathSet, file: &'a Path) -> Option<&'a Path> {
@@ -88,6 +97,7 @@ impl<'a> Application<'a> {
         match self.layout.options.language {
             Language::Rust => self.graph.rust_test_facts.owner(file),
             Language::TypeScript => ts_package(self.root, self.package_roots, file),
+            _ => file.ancestors().find(|ancestor| self.language_roots.contains(*ancestor)),
         }
     }
 

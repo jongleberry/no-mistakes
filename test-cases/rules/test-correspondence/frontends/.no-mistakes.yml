@@ -1,0 +1,73 @@
+tests:
+  python: { packages: [python, external_python] }
+  go: { modules: [go] }
+  rails: { apps: [ruby] }
+  php: { apps: [php] }
+  java: { packages: [java] }
+  kotlin: { packages: [kotlin] }
+  elixir: { apps: [elixir] }
+  dart: { packages: [dart] }
+  swift: { packages: [swift] }
+  dotnet:
+    solutions: [csharp/Library.sln]
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["python/**"]
+    options:
+      language: python
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["go/**"]
+    options:
+      language: go
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["ruby/**"]
+    options:
+      language: ruby
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["php/**"]
+    options:
+      language: php
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["java/**"]
+    options:
+      language: java
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["kotlin/**"]
+    options:
+      language: kotlin
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["elixir/**"]
+    options:
+      language: elixir
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["dart/**"]
+    options:
+      language: dart
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["swift/**"]
+    options:
+      language: swift
+      direction: test-to-source
+  - rule: test-correspondence
+    scope: repository
+    include: ["csharp/**"]
+    options:
+      language: csharp
+      direction: test-to-source

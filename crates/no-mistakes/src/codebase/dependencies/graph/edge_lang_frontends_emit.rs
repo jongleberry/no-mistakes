@@ -4,6 +4,7 @@ fn emit_lang_edges(
     ref_kind: EdgeKind,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
+    correspondence: bool,
 ) {
     for file in facts.files.values() {
         for import in &file.imports {
@@ -11,7 +12,9 @@ fn emit_lang_edges(
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
-                        matches!(
+                        (correspondence && targets.len() == 1 && matches!(
+                            import_kind, EdgeKind::PythonImport | EdgeKind::PhpUse | EdgeKind::RubyRequire
+                        )) || matches!(
                             import_kind,
                             EdgeKind::GoImport
                                 | EdgeKind::JavaImport
@@ -37,7 +40,10 @@ fn emit_lang_edges(
                         facts
                             .files
                             .get(*target)
-                            .is_some_and(|other| reference_target_allowed(file, other, reference))
+                            .is_some_and(|other| {
+                                reference_target_allowed(file, other, reference)
+                                    || (correspondence && same_jvm_namespace(file, other, reference, ref_kind))
+                            })
                     })
                     .cloned()
                     .collect();
@@ -45,6 +51,25 @@ fn emit_lang_edges(
             }
         }
     }
+}
+
+fn same_jvm_namespace(
+    file: &LangFileFacts,
+    target: &LangFileFacts,
+    reference: &str,
+    kind: EdgeKind,
+) -> bool {
+    if !matches!(kind, EdgeKind::JavaReference | EdgeKind::KotlinReference)
+        || !same_lang_package(file, target)
+        || file.imports.iter().any(|import| import.rsplit('.').next() == Some(reference))
+    {
+        return false;
+    }
+    jvm_namespace(file).is_some_and(|namespace| jvm_namespace(target) == Some(namespace))
+}
+
+fn jvm_namespace(file: &LangFileFacts) -> Option<&str> {
+    file.module.as_deref().map(|module| module.rsplit_once('.').map_or("", |(ns, _)| ns))
 }
 
 fn emit_mod_edges(

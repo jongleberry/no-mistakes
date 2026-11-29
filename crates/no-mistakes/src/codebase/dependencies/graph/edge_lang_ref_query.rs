@@ -12,7 +12,7 @@ impl ReferenceFacts<'_> {
         let interner = PathInterner::new();
         let kind = match self {
             Self::Lang(facts, import_kind, ref_kind) => {
-                emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner);
+                emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner, false);
                 *ref_kind
             }
             Self::Swift(facts) => {

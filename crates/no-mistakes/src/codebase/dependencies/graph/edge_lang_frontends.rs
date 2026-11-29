@@ -9,6 +9,7 @@ fn collect_language_frontend_edges(
     sources: &Arc<crate::codebase::ts_source::SourceStore>,
     interner: &PathInterner,
     session: &crate::codebase::analysis_session::AnalysisSession,
+    correspondence: bool,
 ) -> Vec<Edge> {
     let Some(options) = config_options else {
         return Vec::new();
@@ -29,6 +30,7 @@ fn collect_language_frontend_edges(
             EdgeKind::PythonReference,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_lang_edges(
             &facts.go,
@@ -36,6 +38,7 @@ fn collect_language_frontend_edges(
             EdgeKind::GoReference,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_lang_edges(
             &facts.rust,
@@ -43,6 +46,7 @@ fn collect_language_frontend_edges(
             EdgeKind::RustUse,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_mod_edges(&facts.rust, EdgeKind::RustMod, &mut edges, interner);
         emit_package_edges(&facts.rust, EdgeKind::RustPackage, &mut edges, interner);
@@ -53,6 +57,7 @@ fn collect_language_frontend_edges(
             EdgeKind::RubyReference,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_lang_edges(
             &facts.php,
@@ -60,6 +65,7 @@ fn collect_language_frontend_edges(
             EdgeKind::PhpUse,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_package_edges(&facts.php, EdgeKind::PhpPackage, &mut edges, interner);
         emit_lang_edges(
@@ -68,6 +74,7 @@ fn collect_language_frontend_edges(
             EdgeKind::JavaReference,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_lang_edges(
             &facts.kotlin,
@@ -75,6 +82,7 @@ fn collect_language_frontend_edges(
             EdgeKind::KotlinReference,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_lang_edges(
             &facts.elixir,
@@ -82,6 +90,7 @@ fn collect_language_frontend_edges(
             EdgeKind::ElixirReference,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_lang_edges(
             &facts.dart,
@@ -89,6 +98,7 @@ fn collect_language_frontend_edges(
             EdgeKind::DartReference,
             &mut edges,
             interner,
+            correspondence,
         );
         emit_queue_edges(root, &facts.python, options, &mut edges, interner);
         emit_queue_edges(root, &facts.go, options, &mut edges, interner);

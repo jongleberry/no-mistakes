@@ -12,6 +12,8 @@ pub(super) struct Layout<'a> {
     pub(super) options: &'a Options,
     patterns: Vec<&'a str>,
     directories: Vec<&'a str>,
+    source_directories: Vec<&'a str>,
+    extensions: &'static [&'static str],
     integration_directories: Vec<&'a str>,
 }
 
@@ -24,15 +26,22 @@ pub(super) struct TestLocation {
 
 impl<'a> Layout<'a> {
     pub(super) fn new(options: &'a Options) -> Self {
-        let (patterns, directories, integration_directories): (&[_], &[_], &[_]) =
+        let profile = options.language.frontend();
+        let (extensions, patterns, directories, source_directories, integration_directories): (&[_], &[_], &[_], &[_], &[_]) =
             match options.language {
-                Language::TypeScript => (JS_TEST_NAMES, &["__tests__"], &[]),
-                Language::Rust => (&["*_tests.rs"], &["tests"], &["tests"]),
+                Language::TypeScript => (JS_EXTENSIONS, JS_TEST_NAMES, &["__tests__"], &["src"], &[]),
+                Language::Rust => (&["rs"], &["*_tests.rs"], &["tests"], &["src"], &["tests"]),
+                _ => {
+                    let profile = profile.expect("each language defines a correspondence profile");
+                    (profile.extensions, profile.patterns, profile.directories, profile.sources, &[])
+                }
             };
         Self {
             options,
             patterns: configured(&options.test_name_patterns, patterns),
             directories: configured(&options.test_directories, directories),
+            source_directories: configured(&options.source_directories, source_directories),
+            extensions,
             integration_directories: configured(&options.integration_directories, integration_directories),
         }
     }
@@ -46,20 +55,18 @@ impl<'a> Layout<'a> {
 
     pub(super) fn handles(&self, path: &Path) -> bool {
         let extension = path.extension().and_then(|extension| extension.to_str());
-        match self.options.language {
-            Language::TypeScript => extension.is_some_and(|ext| JS_EXTENSIONS.contains(&ext))
-                && !path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
+        extension.is_some_and(|extension| self.extensions.contains(&extension))
+            && !(self.options.language == Language::TypeScript
+                && path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
                     [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| name.ends_with(suffix))
-                }),
-            Language::Rust => extension == Some("rs"),
-        }
+                }))
     }
 
     pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool) -> Option<TestLocation> {
         let name = file.file_name()?.to_str()?;
         let directory = file.parent()?;
         let integration = explicit_test || self.integration_relative(file, package).is_some();
-        let mirrored = self.mirrored_source_dirs(package, directory, integration);
+        let mirrored = self.mirrored_source_dirs(package, directory);
         let mut named = self.test_stems(name).peekable();
         let has_named = named.peek().is_some();
         let rust_parent = if self.options.language == Language::Rust {
@@ -138,20 +145,27 @@ impl<'a> Layout<'a> {
         &self,
         package: &Path,
         directory: &Path,
-        integration: bool,
     ) -> Vec<PathBuf> {
         let mut dirs: Vec<_> = self
             .directories
             .iter()
             .filter_map(|dir| remove_directory(package, directory, Path::new(dir)))
             .collect();
-        if self.options.language == Language::TypeScript || integration {
-            let src_dirs: Vec<_> = dirs
-                .iter()
-                .filter_map(|dir| dir.strip_prefix(package).ok())
-                .map(|dir| package.join("src").join(dir))
-                .collect();
-            dirs.extend(src_dirs);
+        let relatives: Vec<_> = dirs
+            .iter()
+            .filter_map(|dir| dir.strip_prefix(package).ok())
+            .map(Path::to_path_buf)
+            .collect();
+        for relative in &relatives {
+            for source in &self.source_directories {
+                let source_root = package.join(source);
+                dirs.push(source_root.join(relative));
+                if matches!(self.options.language, Language::Swift | Language::Csharp) {
+                    if let Some(adjusted) = source_target(relative) {
+                        dirs.push(source_root.join(adjusted));
+                    }
+                }
+            }
         }
         dirs
     }
@@ -169,17 +183,14 @@ impl<'a> Layout<'a> {
     }
 
     fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {
-        match self.options.language {
-            Language::TypeScript => {
-                for ext in JS_EXTENSIONS {
-                    expected.push(directory.join(format!("{stem}.{ext}")));
-                    expected.push(directory.join(stem).join(format!("index.{ext}")));
-                }
+        for ext in self.extensions {
+            expected.push(directory.join(format!("{stem}.{ext}")));
+            if self.options.language == Language::TypeScript {
+                expected.push(directory.join(stem).join(format!("index.{ext}")));
             }
-            Language::Rust => {
-                expected.push(directory.join(format!("{stem}.rs")));
-                expected.push(directory.join(stem).join("mod.rs"));
-            }
+        }
+        if self.options.language == Language::Rust {
+            expected.push(directory.join(stem).join("mod.rs"));
         }
     }
 }
@@ -196,4 +207,11 @@ fn remove_directory(package: &Path, directory: &Path, marker: &Path) -> Option<P
         }
     }
     None
+}
+
+fn source_target(relative: &Path) -> Option<PathBuf> {
+    let target = relative.iter().next()?.to_str()?;
+    let stem = target.strip_suffix(".Tests").or_else(|| target.strip_suffix("Tests"))
+        .filter(|stem| !stem.is_empty())?;
+    Some(Path::new(stem).join(relative.strip_prefix(target).ok()?))
 }

@@ -144,3 +144,35 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
         "{analysis}",
     );
 }
+
+#[test]
+fn test_correspondence_frontend_profiles_match_snapshot() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_frontends",
+        &[case(
+            "frontends",
+            "test-cases/rules/test-correspondence/frontends",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let results = &report["frontends"];
+    assert_eq!(results["exitCode"], 1, "{results}");
+    let findings = results["report"]["rules"].as_array().unwrap();
+    let paths: std::collections::BTreeSet<_> = findings
+        .iter()
+        .filter_map(|finding| finding["file"].as_str())
+        .collect();
+    assert_eq!(
+        paths,
+        std::collections::BTreeSet::from([
+            "python/tests/test_foreign.py",
+            "python/tests/test_other.py",
+            "python/tests/test_orphan.py",
+            "go/other_test.go",
+            "go/orphan_test.go",
+        ]),
+        "{results}"
+    );
+}

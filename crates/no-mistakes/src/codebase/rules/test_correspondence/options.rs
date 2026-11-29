@@ -14,6 +14,16 @@ pub(super) enum Language {
     #[serde(rename = "typescript", alias = "javascript")]
     TypeScript,
     Rust,
+    Python,
+    Go,
+    Ruby,
+    Php,
+    Java,
+    Kotlin,
+    Elixir,
+    Dart,
+    Swift,
+    Csharp,
 }
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
@@ -38,6 +48,7 @@ pub(crate) struct Options {
     pub(super) language: Language,
     pub(super) test_name_patterns: Option<Vec<String>>,
     pub(super) test_directories: Option<Vec<String>>,
+    pub(super) source_directories: Option<Vec<String>>,
     pub(super) stem_suffixes_to_strip: Option<Vec<String>>,
     pub(super) integration_directories: Option<Vec<String>>,
     pub(super) inline_test_modules: Option<Vec<String>>,
@@ -62,7 +73,7 @@ impl Options {
                 );
             }
         }
-        for directories in [&self.test_directories, &self.integration_directories]
+        for directories in [&self.test_directories, &self.integration_directories, &self.source_directories]
             .into_iter()
             .flatten()
         {

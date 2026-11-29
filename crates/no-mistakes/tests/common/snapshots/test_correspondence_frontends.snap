@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "frontends": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "go/orphan_test.go",
+          "line": 1,
+          "message": "go/orphan_test.go: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "package widget"
+        },
+        {
+          "file": "go/other_test.go",
+          "line": 1,
+          "message": "go/other_test.go: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package widget",
+          "target": "go/other.go"
+        },
+        {
+          "file": "python/tests/test_foreign.py",
+          "line": 1,
+          "message": "python/tests/test_foreign.py: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "from external_python.widget import VALUE"
+        },
+        {
+          "file": "python/tests/test_foreign.py",
+          "line": 1,
+          "message": "python/tests/test_foreign.py: test subject lives in another package; move the test to external_python",
+          "rule": "test-correspondence",
+          "sourceLine": "from external_python.widget import VALUE",
+          "target": "external_python/widget.py"
+        },
+        {
+          "file": "python/tests/test_orphan.py",
+          "line": 1,
+          "message": "python/tests/test_orphan.py: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "def test_orphan():"
+        },
+        {
+          "file": "python/tests/test_other.py",
+          "line": 1,
+          "message": "python/tests/test_other.py: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "from python.widget import VALUE",
+          "target": "python/other.py"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

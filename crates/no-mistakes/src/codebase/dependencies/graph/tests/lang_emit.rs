@@ -74,6 +74,7 @@ fn emit_helpers_cover_go_imports_mod_fallback_and_missing_packages() {
         super::EdgeKind::GoReference,
         &mut edges,
         &interner,
+        false,
     );
     assert!(!edges.is_empty());
 

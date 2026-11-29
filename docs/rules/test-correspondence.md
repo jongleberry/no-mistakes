@@ -35,6 +35,16 @@ different module or only reference sources in another crate or package.
 | --- | --- |
 | TypeScript and JavaScript | `foo.test.ts` and `foo.spec.ts` next to `foo.ts`, or under a mirrored `__tests__/` directory. The same suffixes apply to TS and JS module extensions. |
 | Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` or `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
+| Python | `test_foo.py` or `foo_test.py` beside the source or under `tests/`. |
+| Go | `foo_test.go` beside `foo.go` in the same Go package. |
+| Ruby | `foo_spec.rb` under `spec/`, or `foo_test.rb` or `test_foo.rb` beside the source or under `test/`. |
+| PHP | `FooTest.php` beside the source or under `tests/`. |
+| Java | `FooTest.java` or `FooTests.java` in `src/test/java/`, mirroring `src/main/java/`. |
+| Kotlin | `FooTest.kt` or `FooTests.kt` in JVM or common multiplatform test source sets. |
+| Elixir | `foo_test.exs` under `test/`, mirroring `lib/`. |
+| Dart | `foo_test.dart` under `test/`, mirroring `lib/`. |
+| Swift | `FooTests.swift` or `FooTest.swift` in `Tests/<target>Tests/`, matching `Sources/<target>/`. |
+| C# | `FooTests.cs` or `FooTest.cs` beside the source or under `tests/` or `Tests/`, including a matching `<project>.Tests` directory. |
 
 A Rust scenario test counts toward its parent module. An inline module also
 qualifies when its compound `cfg` predicate requires `test`. Cargo package manifests
@@ -60,6 +70,14 @@ boundaries. For TS/JS files outside a package, the analysis root acts as the
 package boundary.
 In mirrored test directories, only names that match a test pattern count as
 tests. Unmatched helpers are excluded from both directions and subject matching.
+
+The other profiles use the configured package and project roots from
+[language frontend settings](../configuration/tests.md). For example, configure
+`tests.python.packages` and `tests.go.modules` before applying the Python and Go
+profiles. Configure SwiftPM packages through `tests.swift.packages` and .NET
+solutions or projects through `tests.dotnet`. Go checks the package directory
+inside the module. For .NET, a configured solution can contain both production
+and test projects.
 
 ## Valid example
 
@@ -117,9 +135,10 @@ requires the test and source to be selected by the same application.
 
 | Option | Meaning |
 | --- | --- |
-| `language` | `typescript` (default), `javascript` (same profile), or `rust`. |
+| `language` | `typescript` (default), `javascript` (same profile), or `rust`. Other profiles are `python`, `go`, `ruby`, `php`, `java`, `kotlin`, `elixir`, `dart`, `swift`, and `csharp`. |
 | `testNamePatterns` | Replaces the profile's filename patterns. Each pattern has one `*` that captures a candidate source stem. Every matching pattern contributes candidates. |
-| `testDirectories` | Replaces the profile's test-directory markers. Each matching marker contributes mirrored source candidates, including TypeScript candidates under `src/`. |
+| `testDirectories` | Replaces the profile's test-directory markers. Each matching marker contributes mirrored source candidates under the package and each `sourceDirectories` root. |
+| `sourceDirectories` | Replaces the profile's package-relative source roots for mirrored tests. |
 | `stemSuffixesToStrip` | Tries source stems with each listed trailing qualifier removed. |
 | `integrationDirectories` | Replaces the package-relative directories that get subject checking with a location exemption. |
 | `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |

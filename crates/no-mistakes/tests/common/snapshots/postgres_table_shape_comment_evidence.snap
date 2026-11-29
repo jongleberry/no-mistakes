@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "comment_evidence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:pending_cursors: (shape cursor) add a table comment containing one of these reason tokens: owner:scheduler",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:pending_cursors"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:work_missing: (shape lease) add a table comment containing one of these reason tokens: owner:worker, owner:scheduler",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:work_missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid_match_column": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/comment-empty-column.yml:4: postgres-table-shape option matchColumns: blank column name\n"
+  },
+  "invalid_reason_token": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/comment-invalid-token.yml:4: postgres-table-shape option commentReasonTokens: expected a nonempty token without whitespace\n"
+  }
+}

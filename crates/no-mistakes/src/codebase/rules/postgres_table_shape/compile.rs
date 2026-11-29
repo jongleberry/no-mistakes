@@ -11,6 +11,8 @@ use regex::Regex;
 pub(super) struct Shape {
     pub(super) name: String,
     pub(super) table_pattern: Regex,
+    pub(super) match_columns: Vec<String>,
+    pub(super) comment_reason_tokens: Vec<String>,
     pub(super) columns: Vec<RequiredColumn>,
     pub(super) primary_key_types: Vec<String>,
     pub(super) forbidden: Vec<String>,
@@ -41,7 +43,10 @@ pub(super) struct Banned {
     pub(super) message: String,
 }
 
-pub(in crate::codebase::rules) fn compile(opts: &Options, message: Option<String>) -> Result<super::Compiled> {
+pub(in crate::codebase::rules) fn compile(
+    opts: &Options,
+    message: Option<String>,
+) -> Result<super::Compiled> {
     crate::codebase::postgres::require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
     let mut names = Vec::new();
     let mut shapes = Vec::new();
@@ -79,9 +84,25 @@ fn compile_shape(shape: &ShapeOptions, name: &str) -> Result<Shape> {
             bail!("{RULE_ID} option primaryKeyTypes: empty string");
         }
     }
+    if shape
+        .match_columns
+        .iter()
+        .any(|column| column.trim().is_empty())
+    {
+        bail!("{RULE_ID} option matchColumns: blank column name");
+    }
+    if shape
+        .comment_reason_tokens
+        .iter()
+        .any(|token| token.is_empty() || token.chars().any(char::is_whitespace))
+    {
+        bail!("{RULE_ID} option commentReasonTokens: expected a nonempty token without whitespace");
+    }
     Ok(Shape {
         name: name.to_string(),
         table_pattern: regex_of("tablePattern", &shape.table_pattern)?,
+        match_columns: shape.match_columns.clone(),
+        comment_reason_tokens: shape.comment_reason_tokens.clone(),
         columns: shape
             .required_columns
             .iter()

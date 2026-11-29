@@ -16,6 +16,7 @@ pub(super) fn check_shape(
     catalog: &SchemaCatalog,
 ) {
     let object = CatalogObjectRef::Table(table.name.clone());
+    super::scan::check_comment(findings, path, table, shape, &object);
     for column in &shape.columns {
         if column.name.is_some() {
             check_named(findings, path, table, shape, &object, column);

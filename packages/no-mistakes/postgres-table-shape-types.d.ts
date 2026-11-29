@@ -1,0 +1,41 @@
+/** Column requirement on a matching catalog table. */
+export type PostgresTableShapeColumn = (
+  | { name: string; namePattern?: never }
+  | { name?: never; namePattern: string }
+) & {
+  type?: string;
+  nullable?: boolean;
+  foreignKey?: boolean;
+  onDelete?: "cascade" | "restrict" | "set null" | "set default" | "no action";
+  references?: string[];
+};
+
+/** Trigger requirement on a matching catalog table. */
+export interface PostgresTableShapeTrigger {
+  function: string;
+  timing?: "before" | "after" | "instead-of";
+  events?: ("insert" | "update" | "delete" | "truncate")[];
+  forEachRow?: boolean;
+}
+
+/** Selection and requirements for one configured table shape. */
+export interface PostgresTableShape {
+  name: string;
+  tablePattern: string;
+  /** Exact column names the table must contain before this shape applies. */
+  matchColumns?: string[];
+  /** Require one exact, whitespace-delimited token in the table comment. */
+  commentReasonTokens?: string[];
+  requiredColumns?: PostgresTableShapeColumn[];
+  primaryKeyTypes?: string[];
+  forbiddenColumns?: string[];
+  requiredTriggers?: PostgresTableShapeTrigger[];
+}
+
+/** Options for the `postgres-table-shape` catalog rule. */
+export interface PostgresTableShapeOptions {
+  schemaCatalogPath: string;
+  shapes?: PostgresTableShape[];
+  bannedTablePatterns?: { pattern: string; message: string }[];
+  allow?: { object: string; reason: string }[];
+}

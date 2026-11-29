@@ -1,6 +1,6 @@
 use super::compile::{Banned, Shape};
 use super::{Compiled, RULE_ID};
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
@@ -8,7 +8,12 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
     for table in catalog.logical_tables() {
         let object = CatalogObjectRef::Table(table.name.clone());
         for shape in &compiled.shapes {
-            if shape.table_pattern.is_match(&table.name) {
+            if shape.table_pattern.is_match(&table.name)
+                && shape
+                    .match_columns
+                    .iter()
+                    .all(|name| table.columns.iter().any(|column| column.name == *name))
+            {
                 super::check::check_shape(
                     &mut findings,
                     &compiled.schema_catalog_path,
@@ -55,4 +60,38 @@ fn banned_text(banned: &Banned) -> String {
 
 pub(super) fn shape_text(shape: &Shape, text: &str) -> String {
     format!("(shape {}) {text}", shape.name)
+}
+
+pub(super) fn check_comment(
+    findings: &mut Vec<RuleFinding>,
+    path: &str,
+    table: &CatalogTable,
+    shape: &Shape,
+    object: &CatalogObjectRef,
+) {
+    if !shape.comment_reason_tokens.is_empty()
+        && !table
+            .comment
+            .as_deref()
+            .unwrap_or_default()
+            .split_whitespace()
+            .any(|word| {
+                shape
+                    .comment_reason_tokens
+                    .iter()
+                    .any(|token| token == word)
+            })
+    {
+        findings.push(report(
+            path,
+            object,
+            &shape_text(
+                shape,
+                &format!(
+                    "add a table comment containing one of these reason tokens: {}",
+                    shape.comment_reason_tokens.join(", "),
+                ),
+            ),
+        ));
+    }
 }

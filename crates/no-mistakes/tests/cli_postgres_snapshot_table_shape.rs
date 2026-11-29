@@ -89,3 +89,41 @@ fn postgres_table_shape_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_table_shape_comment_evidence_check_json_snapshot() {
+    let rule = "postgres-table-shape";
+    let root = rules_path(rule, "fixture", "comment-evidence");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_comment_evidence",
+        &[
+            (
+                "comment_evidence",
+                root.clone(),
+                root.join(".no-mistakes.yml"),
+            ),
+            (
+                "invalid_match_column",
+                root.clone(),
+                rules_path(rule, "configs", "comment-empty-column.yml"),
+            ),
+            (
+                "invalid_reason_token",
+                root,
+                rules_path(rule, "configs", "comment-invalid-token.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let findings = report["comment_evidence"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(targets, ["table:pending_cursors", "table:work_missing"]);
+    assert_eq!(report["invalid_match_column"]["exitCode"], 2);
+    assert_eq!(report["invalid_reason_token"]["exitCode"], 2);
+}

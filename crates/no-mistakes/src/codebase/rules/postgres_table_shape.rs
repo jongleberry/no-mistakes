@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{AllowEntry, AllowList};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -26,6 +26,8 @@ pub(in crate::codebase::rules) struct Options {
 struct ShapeOptions {
     name: String,
     table_pattern: String,
+    match_columns: Vec<String>,
+    comment_reason_tokens: Vec<String>,
     required_columns: Vec<ColumnOptions>,
     primary_key_types: Vec<String>,
     forbidden_columns: Vec<String>,

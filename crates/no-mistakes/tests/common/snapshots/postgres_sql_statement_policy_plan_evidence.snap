@@ -114,6 +114,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/search.sql",
+          "line": 29,
+          "message": "plan scenario `search-existing` for distinct has no JSON artifact in missing",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "(",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
           "line": 6,
           "message": "plan scenario `search-missing` for distinct has no JSON artifact in missing",
           "rule": "postgres-sql-statement-policy",
@@ -127,5 +135,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "outside": {
     "exitCode": 2,
     "stderr": "error: ../../configs/plan-evidence-outside.yml:6: postgres-sql-statement-policy option planEvidence.directory: schemaCatalogPath must be a non-empty repository-relative path\n"
+  },
+  "root": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

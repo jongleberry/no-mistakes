@@ -26,8 +26,12 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<Compiled>
             && !options.directory.contains('\\'),
         "{RULE_ID} option planEvidence.directory: expected a repository-relative directory"
     );
-    let directory = normalize_schema_catalog_path(&options.directory)
-        .context("postgres-sql-statement-policy option planEvidence.directory")?;
+    let directory = if matches!(options.directory.as_str(), "." | "./") {
+        PathBuf::from(".")
+    } else {
+        normalize_schema_catalog_path(&options.directory)
+            .context("postgres-sql-statement-policy option planEvidence.directory")?
+    };
     ensure!(
         !options.shapes.is_empty(),
         "{RULE_ID} option planEvidence.shapes: must select at least one query shape"
@@ -67,11 +71,20 @@ pub(super) fn collect(
             let names = names.join(", ");
             let id = query.plan_scenario.as_deref();
             let message = match id {
-                Some(id) if *known.entry(id.to_string()).or_insert_with(|| {
-                    artifact_exists(directory.as_deref(), sources, id)
-                }) => continue,
-                Some(id) => format!("plan scenario `{id}` for {names} has no JSON artifact in {}", options.directory.display()),
-                None => format!("add a `-- plan-scenario: <id>` comment above this {names} query and check in its JSON plan artifact"),
+                Some(id)
+                    if *known
+                        .entry(id.to_string())
+                        .or_insert_with(|| artifact_exists(directory.as_deref(), sources, id)) =>
+                {
+                    continue;
+                }
+                Some(id) => format!(
+                    "plan scenario `{id}` for {names} has no JSON artifact in {}",
+                    options.directory.display()
+                ),
+                None => format!(
+                    "add a `-- plan-scenario: <id>` comment above this {names} query and check in its JSON plan artifact"
+                ),
             };
             findings.push(RuleFinding {
                 rule: RULE_ID.into(),

@@ -22,3 +22,10 @@ SELECT DISTINCT id FROM jobs;
 
 -- plan-scenario: search-broken
 SELECT DISTINCT id FROM jobs;
+
+SELECT ALL id FROM jobs;
+
+-- plan-scenario: search-existing
+(
+  SELECT DISTINCT id FROM jobs
+);

@@ -155,6 +155,7 @@ fn query_plan_evidence_check_json_snapshot() {
             ("empty_shapes", "plan-evidence-empty.yml"),
             ("outside", "plan-evidence-outside.yml"),
             ("absolute", "plan-evidence-absolute.yml"),
+            ("root", "plan-evidence-root.yml"),
         ]
         .map(|(label, config)| (label, root.clone(), rules_path(rule, "configs", config))),
         &[],
@@ -167,6 +168,7 @@ fn query_plan_evidence_check_json_snapshot() {
         .collect();
     lines.sort_unstable();
     assert_eq!(lines, [6, 8, 10, 12, 18, 21, 24]);
+    assert_eq!(reports["root"]["exitCode"], 0);
     for invalid in ["empty_shapes", "outside", "absolute"] {
         assert_eq!(reports[invalid]["exitCode"], 2, "{invalid}");
     }

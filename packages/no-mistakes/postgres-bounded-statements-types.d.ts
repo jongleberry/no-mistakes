@@ -48,6 +48,8 @@ export interface PostgresBoundedStatementsOptions {
   /** Catalog `table.column` names, each with a nonempty reason. */
   columnBounds?: Record<string, PostgresColumnBound>;
   reportUnverifiedColumnBounds?: boolean;
+  /** Catalog table names mapped to the leading indexed parent column. */
+  completeSetWrites?: Record<string, string>;
   /** Independent pool-body bounds, excluding existence/scalar subquery probes. Defaults to ignore; require-bound advises. */
   materializedBodies?: PostgresMaterializedBodyPolicy;
   /**

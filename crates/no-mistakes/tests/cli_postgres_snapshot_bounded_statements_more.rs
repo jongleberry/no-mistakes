@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 use std::path::PathBuf;
 
 fn repo_rel(rel: &str) -> PathBuf {
@@ -439,4 +439,33 @@ fn postgres_bounded_statements_bodies_check_json_snapshot() {
         cases.push((label, probes.clone(), probes.join(format!("{policy}.yml"))));
     }
     assert_saved_fixture("postgres_bounded_statements_bodies", &cases);
+}
+
+#[test]
+fn postgres_index_evidence_check_json_snapshot() {
+    let rule = "postgres-index-evidence";
+    let report = assert_saved_fixture_report(
+        "postgres_index_evidence",
+        &[(
+            "configured",
+            rules_path(rule, "fixture", "."),
+            rules_path(rule, "fixture", "config.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_eq!(report["configured"]["exitCode"], 1);
+    let findings = report["configured"]["report"]["rules"].as_array().unwrap();
+    for (file, expected) in [
+        ("writes.sql", &[3, 4, 5, 6][..]),
+        ("joins.sql", &[1, 2, 7, 8, 9, 11, 12][..]),
+    ] {
+        let mut lines: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, expected, "{file}");
+    }
 }

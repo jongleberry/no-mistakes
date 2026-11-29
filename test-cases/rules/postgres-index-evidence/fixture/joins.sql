@@ -1,0 +1,12 @@
+SELECT a.code FROM entries a JOIN entries b ON COALESCE(a.label, a.code) = COALESCE(b.label, b.code);
+SELECT a.code FROM entries a JOIN labels b ON CAST(a.code AS text) = CAST(b.code AS text);
+SELECT a.code FROM entries a JOIN labels b ON LOWER(a.label) = LOWER(b.label);
+SELECT a.code FROM entries a JOIN labels b ON a.code = LOWER(b.code);
+SELECT a.code FROM entries a JOIN labels b ON a.code = b.code WHERE LOWER(a.label) = LOWER($1);
+SELECT a.code FROM entries a JOIN entries b ON a.parent_id = b.parent_id AND LOWER(a.label) = LOWER(b.label);
+SELECT a.code FROM entries a JOIN entries b ON a.parent_id + 1 = b.parent_id + 1;
+SELECT a.code FROM entries a JOIN labels b ON (CASE WHEN a.code = 'active' THEN a.label ELSE a.code END) = LOWER(b.code);
+SELECT a.code FROM entries a WHERE EXISTS (SELECT 1 FROM labels b WHERE LOWER(b.code) = LOWER(a.code));
+SELECT a.code FROM entries a WHERE EXISTS (SELECT 1 FROM labels b WHERE LOWER(b.label) = LOWER(a.label));
+SELECT a.code FROM entries a JOIN LATERAL (SELECT b.code FROM labels b WHERE LOWER(b.code) = LOWER(a.code)) x ON TRUE;
+SELECT a.code FROM entries a, LATERAL (SELECT b.code FROM labels b WHERE LOWER(a.code) = LOWER(b.code)) x;

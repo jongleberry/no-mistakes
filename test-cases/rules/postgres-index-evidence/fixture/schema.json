@@ -1,0 +1,38 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "columns": {
+        "parent_id": { "dataType": "integer", "nullable": false },
+        "code": { "dataType": "text", "nullable": false },
+        "label": { "dataType": "text", "nullable": false }
+      },
+      "indexes": {
+        "entries_parent": {
+          "accessMethod": "btree",
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [{ "column": "parent_id", "expression": "parent_id" }]
+        }
+      }
+    },
+    "labels": {
+      "columns": {
+        "code": { "dataType": "text", "nullable": false },
+        "label": { "dataType": "text", "nullable": false }
+      },
+      "indexes": {
+        "labels_lower": {
+          "accessMethod": "btree",
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [{ "expression": "lower(label)" }]
+        }
+      }
+    }
+  }
+}

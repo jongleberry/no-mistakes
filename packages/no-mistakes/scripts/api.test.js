@@ -352,6 +352,7 @@ test("bounded statement options export key fan-out contracts", () => {
   assert.match(types, /proof\?: PostgresColumnBoundEvidence;/);
   assert.match(types, /reportUnverifiedColumnBounds\?: boolean;/);
   assert.match(types, /columnBounds\?: Record<string, PostgresColumnBound>;/);
+  assert.match(types, /completeSetWrites\?: Record<string, string>;/);
   assert.match(
     types,
     /export type PostgresMaterializedBodyPolicy = "ignore" \| "advise" \| "report" \| "require-bound";/,

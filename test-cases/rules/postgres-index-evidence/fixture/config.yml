@@ -1,0 +1,20 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [writes.sql]
+      completeSetWrites:
+        public.entries: parent_id
+  - rule: postgres-no-transformed-uuid-predicates
+    severity: error
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [joins.sql]
+      checkTransformedJoins: true
+      unanalyzableSql: ignore

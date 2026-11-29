@@ -1,8 +1,8 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -39,6 +39,7 @@ pub(in crate::codebase::rules) struct Options {
     trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
     unanalyzable_sql: String,
     schema_catalog_path: String,
+    check_transformed_joins: bool,
 }
 pub(in crate::codebase::rules) struct CompiledOptions {
     include: GlobMatcher,
@@ -46,6 +47,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     schema: PostgresSchemaOptions,
     embedded: EmbeddedSqlOptions,
     schema_catalog_path: String,
+    check_transformed_joins: bool,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
 }
@@ -121,6 +123,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
             .with_trusted_sql_tags(&opts.trusted_sql_tags),
         schema_catalog_path: opts.schema_catalog_path.clone(),
+        check_transformed_joins: opts.check_transformed_joins,
         fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
             RULE_ID,
             &opts.unanalyzable_sql,

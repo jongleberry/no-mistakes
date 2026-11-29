@@ -25,6 +25,8 @@ pub struct SqlTransformedColumnUseFact {
     pub expression_site: (usize, usize),
     pub bare_anchors: Vec<SqlTransformedColumnProbeFact>,
     pub driving_probe: Option<SqlTransformedColumnProbeFact>,
+    /// The other wrapped operand when this fact describes a cross-relation comparison.
+    pub comparison_peer: Option<Box<SqlTransformedColumnUseFact>>,
 }
 
 /// Bare probe key whose catalog type must be proven before exempting driving transforms.

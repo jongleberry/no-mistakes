@@ -59,12 +59,9 @@ pub(super) fn owner(
                 .then(|| relations.iter().map(|rel| rel.table.clone()).collect()),
         );
     };
-    let mut matches = relations.iter().filter(|rel| {
-        rel.alias.as_deref().map_or_else(
-            || rel.table == qualifier || relation_suffix_key(&rel.table) == qualifier,
-            |alias| alias == qualifier,
-        )
-    });
+    let mut matches = relations
+        .iter()
+        .filter(|rel| matches_qualifier(rel, qualifier));
     match (matches.next(), matches.next()) {
         (Some(relation), None) if !relation.unknown => {
             (relation.table.clone(), Some(vec![relation.table.clone()]))
@@ -85,4 +82,11 @@ pub(super) fn qualifier(expr: &Expr) -> Option<String> {
         ),
         _ => None,
     }
+}
+
+pub(super) fn matches_qualifier(relation: &BaseRel, qualifier: &str) -> bool {
+    relation.alias.as_deref().map_or_else(
+        || relation.table == qualifier || relation_suffix_key(&relation.table) == qualifier,
+        |alias| alias == qualifier,
+    )
 }

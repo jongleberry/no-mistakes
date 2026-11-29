@@ -33,6 +33,7 @@ impl Inputs<'_, '_, '_> {
             transformation: transformation.into(),
             bare_anchors: super::super::anchors::for_column(self.anchors, self.relations, expr),
             driving_probe,
+            comparison_peer: None,
             expression: provenance.expression.clone(),
             outer_join_residual: false,
             index_operand: false,

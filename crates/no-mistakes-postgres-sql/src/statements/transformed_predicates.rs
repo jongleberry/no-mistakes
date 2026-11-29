@@ -2,12 +2,15 @@
 mod anchors;
 mod boolean;
 mod cast_sites;
+mod comparisons;
+mod correlated;
 mod cte_scope;
 mod expressions;
 mod residual;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+use super::select::uses::scope::BaseRel;
 use super::value::PlaceholderPositions;
 use super::{SqlTransformedColumnClause as Clause, SqlTransformedColumnUseFact};
 use cte_scope::QueryScopes;
@@ -26,6 +29,7 @@ pub(super) fn collect(
 ) {
     let _: ControlFlow<()> = statement.visit(&mut Collector {
         ctes: QueryScopes::default(),
+        correlated: correlated::Scopes::default(),
         positions,
         tokens,
         out,
@@ -34,6 +38,7 @@ pub(super) fn collect(
 
 struct Collector<'a, 'b> {
     ctes: QueryScopes,
+    correlated: correlated::Scopes,
     positions: PlaceholderPositions<'a>,
     tokens: &'a [sqlparser::tokenizer::TokenWithSpan],
     out: &'b mut Vec<SqlTransformedColumnUseFact>,
@@ -67,24 +72,23 @@ impl Collector<'_, '_> {
         let anchors = anchors::collect(tables, selection, ctes, self.positions);
         if let Some(selection) = selection {
             let start = self.out.len();
-            expressions::collect(
-                selection,
-                Clause::Where,
-                (&base_relations(tables, ctes), &anchors),
-                None,
-                self.positions,
-                self.tokens,
-                self.out,
-            );
+            let relations = base_relations(tables, ctes);
+            self.correlated.register_predicate(selection, &relations);
+            self.collect_predicate(selection, Clause::Where, (&relations, &anchors), None);
             residual::mark(tables, selection, ctes, &mut self.out[start..]);
         }
         // ON sees preceding factors in its own join chain, never later joins.
+        let mut preceding = Vec::new();
         for table in tables {
+            self.correlated
+                .register_lateral(&table.relation, &preceding, &[]);
             self.nested_joins(&table.relation, ctes);
             let mut visible = Vec::new();
             scope::push_factor(&table.relation, ctes, &mut visible);
             for join in &table.joins {
                 self.nested_joins(&join.relation, ctes);
+                self.correlated
+                    .register_lateral(&join.relation, &preceding, &visible);
                 let mut probed = Vec::new();
                 scope::push_factor(&join.relation, ctes, &mut probed);
                 scope::push_factor(&join.relation, ctes, &mut visible);
@@ -97,19 +101,39 @@ impl Collector<'_, '_> {
                 )
                 .then_some(probed.as_slice());
                 if let Some(expr) = super::select::join_expr(&join.join_operator) {
-                    expressions::collect(
-                        expr,
-                        Clause::Join,
-                        (&visible, &anchors),
-                        probe_scope,
-                        self.positions,
-                        self.tokens,
-                        self.out,
-                    );
+                    self.correlated.register_predicate(expr, &visible);
+                    self.collect_predicate(expr, Clause::Join, (&visible, &anchors), probe_scope);
                 }
             }
+            preceding.extend(visible);
         }
     }
+    fn collect_predicate(
+        &mut self,
+        predicate: &Expr,
+        clause: Clause,
+        (relations, anchors): (&[BaseRel], &[anchors::Anchor]),
+        probe_scope: Option<&[BaseRel]>,
+    ) {
+        expressions::collect(
+            predicate,
+            clause,
+            (relations, anchors),
+            probe_scope,
+            self.positions,
+            self.tokens,
+            self.out,
+        );
+        comparisons::collect(
+            predicate,
+            clause,
+            (relations, self.correlated.outer()),
+            anchors,
+            self.positions,
+            self.out,
+        );
+    }
+
     fn nested_joins(&mut self, factor: &TableFactor, ctes: &[String]) {
         if let TableFactor::NestedJoin {
             table_with_joins, ..
@@ -123,12 +147,14 @@ impl Visitor for Collector<'_, '_> {
     type Break = ();
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.ctes.enter(query);
+        self.correlated.enter(query);
         let ctes = self.ctes.visible().to_vec();
         self.body(&query.body, &ctes);
         ControlFlow::Continue(())
     }
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
         self.ctes.exit();
+        self.correlated.exit();
         ControlFlow::Continue(())
     }
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {

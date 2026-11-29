@@ -60,10 +60,15 @@ pub(super) fn judgment(
     let query = scalar_reads::project(&temporary, fact.scalar_reads.as_ref(), catalog);
     let query = super::body_reads::project(&query, &fact.lateral_qualified_reads, catalog, views);
     let mut evaluation = evaluate(&query, catalog, views, precise_columns, fact.target);
-    let offenders = match fact.target {
+    let mut offenders = match fact.target {
         Some(target_index) => target::offenders(&query, target_index, &evaluation, catalog, views),
         None => std::mem::take(&mut evaluation.offenders),
     };
+    if let Some((table, line, column)) = views.complete_sets.target(fact, &query, catalog) {
+        offenders.retain(|offender| {
+            (offender.table.as_str(), offender.line, offender.column) != (table, line, column)
+        });
+    }
     Judgment {
         offenders,
         accepts: evaluation.accepts,

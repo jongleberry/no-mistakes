@@ -232,6 +232,22 @@ See the [saved policy example](../../test-cases/rules/postgres-bounded-statement
 
 ### Per-column bounds
 
+#### Complete child sets
+
+Use `completeSetWrites` when an `UPDATE` or `DELETE` has to cover all
+children of one parent. Map the catalog table name to its parent column.
+The column must lead a valid, ready, live, non-partial B-tree index.
+
+```yaml
+completeSetWrites:
+  public.entries: parent_id
+```
+
+`DELETE FROM entries WHERE parent_id = $1 AND code <> $2` satisfies the
+declaration. A missing parent predicate, a range, or `= ANY($1)` still
+requires a separate bound. The rule keeps checking inputs outside the target
+write.
+
 `columnBounds` defaults to `{}`. It declares an application-owned maximum fan-out
 for a catalog column, even when that column is not unique:
 

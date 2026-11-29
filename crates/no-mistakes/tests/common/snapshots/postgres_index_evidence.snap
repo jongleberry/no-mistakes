@@ -1,0 +1,106 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "joins.sql",
+          "line": 1,
+          "message": "joins.sql:1: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN entries b ON COALESCE(a.label, a.code) = COALESCE(b.label, b.code);",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 11,
+          "message": "joins.sql:11: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN LATERAL (SELECT b.code FROM labels b WHERE LOWER(b.code) = LOWER(a.code)) x ON TRUE;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 12,
+          "message": "joins.sql:12: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a, LATERAL (SELECT b.code FROM labels b WHERE LOWER(a.code) = LOWER(b.code)) x;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 2,
+          "message": "joins.sql:2: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN labels b ON CAST(a.code AS text) = CAST(b.code AS text);",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 7,
+          "message": "joins.sql:7: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN entries b ON a.parent_id + 1 = b.parent_id + 1;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 8,
+          "message": "joins.sql:8: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN labels b ON (CASE WHEN a.code = 'active' THEN a.label ELSE a.code END) = LOWER(b.code);",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 9,
+          "message": "joins.sql:9: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a WHERE EXISTS (SELECT 1 FROM labels b WHERE LOWER(b.code) = LOWER(a.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "writes.sql",
+          "line": 3,
+          "message": "writes.sql:3: DELETE can remove every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries WHERE code = $1;",
+          "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 4,
+          "message": "writes.sql:4: UPDATE can change every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE entries SET label = $2 WHERE parent_id > $1;",
+          "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 5,
+          "message": "writes.sql:5: DELETE can remove every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries WHERE parent_id = ANY($1);",
+          "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 6,
+          "message": "writes.sql:6: DELETE can remove every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries WHERE parent_id = $1 OR code = $2;",
+          "target": "table:entries"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

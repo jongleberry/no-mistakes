@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "fixtures/metrics/crap/repeated.rs", "symbol": "Value::fmt", "max": 6 }
+  ]
+}

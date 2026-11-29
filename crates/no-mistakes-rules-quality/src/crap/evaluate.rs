@@ -4,6 +4,7 @@ use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::collections::BTreeMap;
 
 pub struct EvaluateRequest<'a> {
     pub files: &'a [FileComplexityInput],
@@ -17,6 +18,7 @@ pub struct EvaluateRequest<'a> {
 
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
     let mut output = AnalysisDiagnostics::default();
+    let mut stale = BTreeMap::new();
     for input in request.files {
         if let Some(mut failure) = input.unanalyzable.clone() {
             failure.rule = RULE_ID.to_owned();
@@ -31,8 +33,29 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
             .iter()
             .filter(|function| (request.includes)(function))
         {
-            score_function(&request, function, &mut output);
+            let score = score_function(&request, function, &mut output);
+            let key = (function.file.as_str(), function.name.as_str());
+            if request.baseline.get(key.0, key.1).is_some() {
+                let candidate = score.map(|score| (function, score));
+                stale
+                    .entry(key)
+                    .and_modify(|best: &mut Option<(&FunctionComplexity, f64)>| {
+                        *best = best.zip(candidate).map(|(left, right)| {
+                            if left.1 > right.1
+                                || (left.1 == right.1 && left.0.start_line <= right.0.start_line)
+                            {
+                                left
+                            } else {
+                                right
+                            }
+                        });
+                    })
+                    .or_insert(candidate);
+            }
         }
+    }
+    for (function, score) in stale.into_values().flatten() {
+        append_stale(&request, function, score, &mut output);
     }
     sorted(output)
 }
@@ -41,7 +64,7 @@ fn score_function(
     request: &EvaluateRequest<'_>,
     function: &FunctionComplexity,
     output: &mut AnalysisDiagnostics,
-) {
+) -> Option<f64> {
     let Some(hits) =
         request
             .coverage
@@ -55,7 +78,7 @@ fn score_function(
             request.unanalyzable,
             finding(function, request.message.unwrap_or(&message)),
         );
-        return;
+        return None;
     };
     let fraction = hits.fraction();
     let complexity = f64::from(function.complexity);
@@ -71,23 +94,34 @@ fn score_function(
         output
             .findings
             .push(finding(function, request.message.unwrap_or(&message)));
-    } else if let Some(indexed) =
-        saved.filter(|_| !hits.exceeds_score(function.complexity, threshold))
-    {
-        let message = format!(
-            "stale baseline entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
-            function.name, function.file,
-        );
-        let mut result = finding(function, request.message.unwrap_or(&message));
-        result.target = Some("stale-baseline".to_owned());
-        if let (BaselineSource::File, Some(file)) =
-            (indexed.source, &request.options.limits.baseline_file)
-        {
-            result.file.clone_from(file);
-            result.line = 1;
-        }
-        output.findings.push(result);
+        None
+    } else {
+        (!hits.exceeds_score(function.complexity, threshold)).then_some(score)
     }
+}
+
+fn append_stale(
+    request: &EvaluateRequest<'_>,
+    function: &FunctionComplexity,
+    score: f64,
+    output: &mut AnalysisDiagnostics,
+) {
+    let threshold = request.options.limits.threshold_for(&function.file);
+    let message = format!(
+        "stale baseline entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
+        function.name, function.file,
+    );
+    let mut result = finding(function, request.message.unwrap_or(&message));
+    result.target = Some("stale-baseline".to_owned());
+    let saved = request.baseline.get(&function.file, &function.name);
+    if let (Some(BaselineSource::File), Some(file)) = (
+        saved.map(|indexed| indexed.source),
+        &request.options.limits.baseline_file,
+    ) {
+        result.file.clone_from(file);
+        result.line = 1;
+    }
+    output.findings.push(result);
 }
 
 fn finding(function: &FunctionComplexity, message: &str) -> RuleFinding {

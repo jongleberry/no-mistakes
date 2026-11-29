@@ -89,3 +89,44 @@ fn exact_score_ceiling_does_not_report_a_floating_point_overage() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].target.as_deref(), Some("stale-baseline"));
 }
+
+#[test]
+fn stale_baseline_is_decided_once_for_all_occurrences_of_a_symbol() {
+    let file = "fixtures/metrics/crap/repeated.rs";
+    let mut functions = collect_rust_complexity(&fixture("repeated.rs"), file).unwrap();
+    assert_eq!(functions.len(), 2);
+    for function in &mut functions {
+        function.name = function.name.split('#').next().unwrap().to_owned();
+    }
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions,
+        unanalyzable: None,
+    }];
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("repeated.lcov").as_bytes());
+    let doc = parse_baseline_json(RULE_ID, &fixture("repeated-baseline.json")).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let findings_at = |max| {
+        let options = CompiledCrapOptions::compile(CrapRuleOptions {
+            max: Some(max),
+            ..Default::default()
+        })
+        .unwrap();
+        evaluate(EvaluateRequest {
+            files: &files,
+            coverage: &coverage,
+            options: &options,
+            baseline: &baseline,
+            unanalyzable: Unanalyzable::Report,
+            message: None,
+            includes: &|_| true,
+        })
+        .findings
+    };
+    assert!(findings_at(2).is_empty());
+    let stale = findings_at(6);
+    assert_eq!(stale.len(), 1);
+    assert_eq!(stale[0].target.as_deref(), Some("stale-baseline"));
+    assert_eq!(stale[0].line, 4);
+}

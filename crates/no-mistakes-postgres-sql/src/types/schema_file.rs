@@ -76,6 +76,7 @@ pub struct SqlSchemaFileFacts {
     /// Lines of explicit default transactions that contain one complete DML statement.
     pub single_statement_transactions: Vec<usize>,
     pub complex_queries: Vec<super::SqlComplexQuery>,
+    pub unanalyzable_sql_lines: Vec<usize>,
     pub statement_kinds: Vec<SqlStatementKind>,
     pub setting_uses: Vec<SqlSettingUse>,
     #[doc(hidden)]

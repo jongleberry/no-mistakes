@@ -1,5 +1,5 @@
 use super::options::{Kind, Shape};
-use crate::codebase::postgres::{SqlSchemaFileFacts, SqlUnanalyzableStatement};
+use crate::codebase::postgres::SqlSchemaFileFacts;
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_sql::SqlQueryComplexity;
 use std::collections::BTreeSet;
@@ -13,10 +13,10 @@ pub(super) fn objects(
     let names = match shape.kind {
         Kind::SqlShape { shape: kind } => occurrences(root, files, |file| query_lines(file, kind)),
         Kind::SqlUnanalyzable => occurrences(root, files, |file| {
-            file.unanalyzable_statements
+            file.unanalyzable_sql_lines
                 .iter()
+                .copied()
                 .enumerate()
-                .map(|(index, SqlUnanalyzableStatement { line, .. })| (index, *line))
                 .collect()
         }),
         _ => return None,

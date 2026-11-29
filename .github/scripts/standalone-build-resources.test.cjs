@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
@@ -139,14 +140,28 @@ test("unit-test modules are split across three compile shards", () => {
     assert.match(crateBuildRs, /rerun-if-changed=build\.rs/, crateName);
     assert.doesNotMatch(crateBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/, crateName);
   }
-  const mainCargoToml = readFileSync(join(root, "crates/no-mistakes/Cargo.toml"), "utf8");
-  const devDepsMatch = mainCargoToml.match(/\[dev-dependencies\]([\s\S]*?)(?:\n\[|$)/);
-  assert.ok(devDepsMatch, "crates/no-mistakes/Cargo.toml must have [dev-dependencies]");
-  assert.doesNotMatch(
-    devDepsMatch[1],
-    /^\s*no-mistakes-/m,
-    "crates/no-mistakes [dev-dependencies] must not re-declare workspace crates with extra features",
+});
+
+test("library tests do not activate a second dependency configuration", () => {
+  const dependencies = JSON.parse(
+    execFileSync(
+      "python3",
+      [
+        "-c",
+        'import json, sys, tomllib; print(json.dumps(list(tomllib.load(sys.stdin.buffer)["dev-dependencies"])))',
+      ],
+      {
+        input: readFileSync(join(root, "crates/no-mistakes/Cargo.toml")),
+        encoding: "utf8",
+        timeout: 10_000,
+      },
+    ),
   );
+  assert.deepEqual(
+    dependencies.filter((name) => name.startsWith("no-mistakes-")),
+    [],
+  );
+  assert.ok(!dependencies.includes("assert_cmd"), "assert_cmd enables additional regex features");
 });
 
 test("nested test modules inherit the parent shard", () => {

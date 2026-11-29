@@ -35,8 +35,24 @@ fn reference_may_change_targets(reference: Node<'_>, source: &str) -> bool {
         return false;
     };
     if let Some((receiver, name)) = member(parent, source) {
-        return receiver == expression
-            && (name == "self" || (name == "targets" && !reads_array_metadata(parent, source)));
+        if receiver != expression {
+            return false;
+        }
+        return match name {
+            "targets" => !reads_array_metadata(parent, source),
+            "name"
+            | "platforms"
+            | "products"
+            | "dependencies"
+            | "defaultLocalization"
+            | "pkgConfig"
+            | "providers"
+            | "swiftLanguageModes"
+            | "swiftLanguageVersions"
+            | "cLanguageStandard"
+            | "cxxLanguageStandard" => false,
+            _ => true,
+        };
     }
     parent.child_by_field_name("name") != Some(expression)
         && !matches!(

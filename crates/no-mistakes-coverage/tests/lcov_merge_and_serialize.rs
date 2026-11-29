@@ -277,3 +277,40 @@ fn indexed_aliases_merge_as_one_function_per_source_location() {
     assert_eq!(to_lcov(&merge_reports([&b, &a])), lcov);
     insta::assert_snapshot!("merge_lcov2_function_groups", lcov);
 }
+
+#[test]
+fn mixed_function_formats_merge_at_the_indexed_start_line() {
+    let legacy = parse_fixture_report("function-groups-legacy.lcov");
+    let indexed = parse_fixture_report("function-groups-indexed.lcov");
+    let merged = merge_reports([&legacy, &indexed]);
+    assert_eq!(merge_reports([&indexed, &legacy]), merged);
+
+    let file = &merged.files["src/mixed.cpp"];
+    assert_eq!(file.functions.len(), 1);
+    assert!(file.functions.contains_key("onlyLegacy"));
+    let group = &file.function_groups[&10];
+    assert_eq!(group.end_line, Some(18));
+    assert_eq!(group.aliases["render<int>"], 5);
+    assert_eq!(group.aliases["render<double>"], 0);
+    assert_eq!(group.aliases["render<float>"], 0);
+
+    let lcov = to_lcov(&merged);
+    assert!(lcov.contains("FNF:4\nFNH:1\n"));
+    insta::assert_snapshot!("merge_legacy_and_indexed_functions", lcov);
+}
+
+#[test]
+fn indexed_groups_without_aliases_round_trip() {
+    let report = parse_fixture_report("function-groups-indexed.lcov");
+    let file = &report.files["src/mixed.cpp"];
+    assert!(file.function_groups[&20].aliases.is_empty());
+    assert_eq!(file.function_groups[&20].end_line, Some(23));
+    assert!(file.function_groups[&25].aliases.is_empty());
+    assert_eq!(file.function_groups[&25].end_line, None);
+    let lcov = to_lcov(&report);
+    assert!(lcov.contains("FNF:3\nFNH:1\n"));
+    let reparsed = parse_lcov_str(&lcov, &ParseOptions::default());
+    assert!(reparsed.diagnostics.is_empty());
+    assert_eq!(reparsed.report, report);
+    insta::assert_snapshot!("serialize_indexed_groups_without_aliases", lcov);
+}

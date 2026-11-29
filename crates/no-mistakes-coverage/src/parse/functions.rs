@@ -71,6 +71,12 @@ pub(super) fn parse_fnda(rest: &str, active: &mut ActiveRecord) -> Result<(), &'
     Ok(())
 }
 
+fn record_indexed_group(active: &mut ActiveRecord, index: u32, start: u32, end: Option<u32>) {
+    active.fnl_index.insert(index, (start, end));
+    let group = active.coverage.function_groups.entry(start).or_default();
+    group.end_line = group.end_line.max(end);
+}
+
 pub(super) fn parse_fnl(rest: &str, active: &mut ActiveRecord) -> Result<(), &'static str> {
     let (first_raw, after_first) = rest.split_once(',').ok_or("malformed FNL record")?;
     let first = first_raw.parse::<u32>().map_err(|_| "invalid FNL number")?;
@@ -79,7 +85,7 @@ pub(super) fn parse_fnl(rest: &str, active: &mut ActiveRecord) -> Result<(), &'s
             let start = after_first
                 .parse::<u32>()
                 .map_err(|_| "invalid FNL start line")?;
-            active.fnl_index.insert(first, (start, None));
+            record_indexed_group(active, first, start, None);
             Ok(())
         }
         Some((second_raw, third)) => {
@@ -87,7 +93,7 @@ pub(super) fn parse_fnl(rest: &str, active: &mut ActiveRecord) -> Result<(), &'s
                 .parse::<u32>()
                 .map_err(|_| "invalid FNL second field")?;
             if let Ok(end) = third.parse::<u32>() {
-                active.fnl_index.insert(first, (second, Some(end)));
+                record_indexed_group(active, first, second, Some(end));
                 Ok(())
             } else if !third.is_empty() {
                 record_fn_def(active, first, Some(second), third);

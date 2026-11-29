@@ -2,6 +2,12 @@
   "formatVersion": 2,
   "coverage": "complete",
   "tables": {
+    "links": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false },
+        "external_id": { "dataType": "integer", "nullable": true }
+      }
+    },
     "scores": {
       "indexes": {
         "scores_id_key": {

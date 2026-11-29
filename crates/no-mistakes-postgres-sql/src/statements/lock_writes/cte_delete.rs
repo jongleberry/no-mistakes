@@ -96,7 +96,7 @@ pub(super) fn linked(
     }
 }
 
-fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
+pub(super) fn non_null(expr: &Expr, table: &str, column: &str) -> bool {
     let projected = |expr: &Expr| match unwrap_expr(expr) {
         Expr::Identifier(ident) => ident_key(ident) == column,
         Expr::CompoundIdentifier(parts) if parts.len() == 2 => {

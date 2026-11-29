@@ -6,6 +6,7 @@ use sqlparser::ast::{
     TableWithJoins,
 };
 use std::collections::BTreeMap;
+mod key_proof;
 mod lock_clause;
 mod membership;
 mod prior_value;
@@ -13,11 +14,12 @@ mod relation_references;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StatementLockCheck {
-    RedundantSubquery,
+    RedundantSubquery(Option<(String, String)>),
     PriorValue {
         relation: String,
         column: String,
         only: bool,
+        requires_non_null: bool,
     },
     Guard,
 }
@@ -38,7 +40,7 @@ pub(super) fn collect(
             && cte.query.order_by.is_none()
     }) && cte_delete::linked(statement, positions) == Some(cte_delete::CteWriteLink::Complete)
     {
-        out.push(StatementLockCheck::RedundantSubquery);
+        out.push(StatementLockCheck::RedundantSubquery(None));
     }
     for cte in query
         .with
@@ -120,11 +122,13 @@ fn check_write(
         let cte = cte_projection(query, ctes, positions);
         let locked = cte.map_or(query, |cte| cte.query);
         if !membership::contains_lock(locked) {
+            membership::check_guard(predicate, out);
             continue;
         }
         let same_relation = simple_select_table(locked).is_some_and(|table| {
             let locked_access = helpers::access(&table.relation, None, positions);
-            target_access.relation.is_some()
+            key_proof::uncorrelated(locked, &table.relation)
+                && target_access.relation.is_some()
                 && !target_access.key_identity_unproven
                 && !locked_access.key_identity_unproven
                 && locked_access.relation == target_access.relation
@@ -141,13 +145,14 @@ fn check_write(
         if same_keys && locked.order_by.is_some() && lock_clause::replaceable(locked, true) {
             continue;
         }
-        out.push(
-            if same_keys && lock_clause::replaceable(locked, is_delete) {
-                StatementLockCheck::RedundantSubquery
-            } else {
-                StatementLockCheck::Guard
-            },
-        );
+        let check = target_access
+            .relation
+            .as_ref()
+            .zip(key)
+            .filter(|_| same_keys && lock_clause::replaceable(locked, is_delete));
+        out.push(check.map_or(StatementLockCheck::Guard, |(relation, key)| {
+            key_proof::redundancy(locked, relation, key)
+        }));
     }
 }
 

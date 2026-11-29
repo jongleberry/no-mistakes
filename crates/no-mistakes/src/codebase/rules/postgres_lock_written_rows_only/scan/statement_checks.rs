@@ -26,24 +26,32 @@ pub(super) fn emit(
 ) {
     for check in &access.statement_checks {
         let (id, message) = match check {
-            StatementLockCheck::RedundantSubquery => (
+            StatementLockCheck::RedundantSubquery(requirement)
+                if requirement.as_ref().is_none_or(|(relation, column)| {
+                    CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved)
+                        .is_some_and(|catalog| {
+                            catalog.coverage() == CatalogCoverage::Complete
+                                && catalog.column_is_not_null(relation, column)
+                        })
+                }) => (
                 REDUNDANT_SUBQUERY,
                 "the key subquery locks rows that the same write already locks; remove the explicit row lock",
             ),
-            StatementLockCheck::PriorValue { relation, column, only } => {
+            StatementLockCheck::PriorValue { relation, column, only, requires_non_null } => {
                 let Some(catalog) = CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved) else {
                     continue;
                 };
                 if catalog.coverage() != CatalogCoverage::Complete
                     || !rows::upsert_lock_scope(*only, Some(catalog), relation)
                     || !catalog.columns_pin_one_row(relation, std::slice::from_ref(column))
+                    || (*requires_non_null && !catalog.column_is_not_null(relation, column))
                 {
                     continue;
                 }
                 (PRIOR_VALUE, "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock")
             }
 
-            StatementLockCheck::Guard => (
+            StatementLockCheck::Guard | StatementLockCheck::RedundantSubquery(_) => (
                 GUARD_EXISTS,
                 "a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
             ),

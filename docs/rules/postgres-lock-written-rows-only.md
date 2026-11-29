@@ -41,7 +41,7 @@ under `checks` to enable it.
 
 | Check | What it reports |
 | --- | --- |
-| `redundant-subquery-lock` | An `UPDATE` or `DELETE` uses a locking subquery to select only the column used for a same-relation key comparison. |
+| `redundant-subquery-lock` | An `UPDATE` or `DELETE` uses an uncorrelated locking subquery to select only the proven non-null key used for a same-relation comparison. |
 | `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly. |
 | `guard-exists-lock` | A row lock in a write's `EXISTS` or membership guard. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file. Set `sqlInclude` to restrict which SQL files are analyzed. |
@@ -50,7 +50,7 @@ under `checks` to enable it.
 For example, remove the explicit row lock from a same-relation membership write:
 
 ```sql
-DELETE FROM links WHERE id IN (SELECT id FROM links WHERE expired FOR UPDATE);
+DELETE FROM links WHERE id IN (SELECT id FROM links WHERE expired AND id IS NOT NULL FOR UPDATE);
 ```
 
 A `SKIP LOCKED` claim is exempt from the subquery and guard checks. A lock

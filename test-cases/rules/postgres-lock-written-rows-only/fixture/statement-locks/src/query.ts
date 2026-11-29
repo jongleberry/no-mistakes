@@ -56,8 +56,15 @@ if (process.env.UPDATED) {
 await query("UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links WHERE id = $1 FOR UPDATE)");
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs j JOIN guards g ON true FOR UPDATE OF j SKIP LOCKED FOR UPDATE OF g)");
 await query('UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs "J" FOR UPDATE OF "J" SKIP LOCKED FOR UPDATE)');
-await query("WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1");
+await query("WITH prior AS (SELECT id, score, status FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1");
 
 await query("DELETE FROM links WHERE id IN (SELECT id FROM links ORDER BY id LIMIT 20 FOR UPDATE)");
 await query("WITH shared_guard AS (SELECT id FROM parents FOR SHARE) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM shared_guard WHERE id = links.id) AND EXISTS (SELECT 1 FROM shared_guard WHERE id = links.parent_id)");
 await query("WITH prior AS (SELECT tenant_id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.tenant_id = p.tenant_id RETURNING p.score");
+
+await query("UPDATE links SET parent_id = NULL WHERE (SELECT id FROM parents WHERE id = $1 FOR UPDATE) IN (SELECT id FROM guards)");
+await query("UPDATE links SET parent_id = NULL WHERE (SELECT id FROM parents WHERE id = $1 FOR UPDATE) = ANY(ARRAY(SELECT id FROM guards))");
+await query("DELETE FROM links WHERE external_id IN (SELECT external_id FROM links FOR UPDATE)");
+await query("DELETE FROM links WHERE external_id IN (SELECT external_id FROM links WHERE external_id IS NOT NULL FOR UPDATE)");
+await query("DELETE FROM links a WHERE a.id IN (SELECT b.id FROM links b WHERE b.parent_id = a.id FOR UPDATE)");
+await query("WITH prior AS (SELECT id, score FROM ONLY scores FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score");

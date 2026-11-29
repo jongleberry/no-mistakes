@@ -253,7 +253,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 59,
           "message": "src/query.ts:59: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
           "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1\");",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, score, status FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1\");",
           "target": "prelock-to-read-prior-value"
         },
         {
@@ -270,6 +270,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/query.ts:62: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH shared_guard AS (SELECT id FROM parents FOR SHARE) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM shared_guard WHERE id = links.id) AND EXISTS (SELECT 1 FROM shared_guard WHERE id = links.parent_id)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 65,
+          "message": "src/query.ts:65: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE (SELECT id FROM parents WHERE id = $1 FOR UPDATE) IN (SELECT id FROM guards)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 66,
+          "message": "src/query.ts:66: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE (SELECT id FROM parents WHERE id = $1 FOR UPDATE) = ANY(ARRAY(SELECT id FROM guards))\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 67,
+          "message": "src/query.ts:67: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM links WHERE external_id IN (SELECT external_id FROM links FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 68,
+          "message": "src/query.ts:68: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM links WHERE external_id IN (SELECT external_id FROM links WHERE external_id IS NOT NULL FOR UPDATE)\");",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 69,
+          "message": "src/query.ts:69: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM links a WHERE a.id IN (SELECT b.id FROM links b WHERE b.parent_id = a.id FOR UPDATE)\");",
           "target": "guard-exists-lock"
         },
         {

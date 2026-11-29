@@ -31,9 +31,9 @@ pub(super) fn classify(
         .query;
     let locked = simple_select_table(query)?;
     let locked_access = helpers::access(&locked.relation, None, positions);
+    let relation = locked_access.relation.as_ref()?;
     let target_access = helpers::access(&update.table.relation, None, positions);
-    if locked_access.relation.is_none()
-        || locked_access.key_identity_unproven
+    if locked_access.key_identity_unproven
         || target_access.key_identity_unproven
         || locked_access.relation != target_access.relation
         || locked_access.only != target_access.only
@@ -56,6 +56,9 @@ pub(super) fn classify(
         ))
     };
     let (target_key, cte_key) = join(left, right).or_else(|| join(right, left))?;
+    if !super::key_proof::uncorrelated(query, &locked.relation) {
+        return None;
+    }
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
@@ -83,7 +86,7 @@ pub(super) fn classify(
         return (select.projection.len() == 1
             && query.order_by.is_none()
             && lock_clause::replaceable(query, false))
-        .then_some(StatementLockCheck::RedundantSubquery);
+        .then(|| super::key_proof::redundancy(query, relation, target_key));
     }
     (update
         .assignments
@@ -94,18 +97,17 @@ pub(super) fn classify(
         })
         .is_continue()
         && update.returning.as_ref().is_some_and(|returning| {
-            prior.iter().all(|column| {
-                returning
-                    .visit(&mut Referenced {
-                        alias: &alias,
-                        columns: std::slice::from_ref(column),
-                        allow_unqualified: false,
-                    })
-                    .is_break()
-            })
+            returning
+                .visit(&mut Referenced {
+                    alias: &alias,
+                    columns: &prior,
+                    allow_unqualified: false,
+                })
+                .is_break()
         }))
     .then_some(StatementLockCheck::PriorValue {
         relation: locked_access.relation?,
+        requires_non_null: !super::key_proof::explicit_non_null(query, &target_key),
         column: target_key,
         only: locked_access.only,
     })

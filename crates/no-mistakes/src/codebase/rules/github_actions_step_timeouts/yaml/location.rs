@@ -1,4 +1,5 @@
 use crate::codebase::yaml_document::Document;
+use granit_parser::{Scanner, StrInput, TokenType};
 
 #[derive(Clone, Copy)]
 pub(crate) struct StepLocation {
@@ -105,7 +106,7 @@ impl<'a> StepLocations<'a> {
         let end = item_line.min(self.lines.len() + 1);
         for line_no in (floor_line + 1..end).rev() {
             let trimmed = self.lines[line_no - 1].trim();
-            if trimmed.is_empty() || trimmed.starts_with('#') {
+            if trimmed.is_empty() || trimmed.starts_with('#') || is_standalone_anchor(trimmed) {
                 continue;
             }
             if is_sequence_dash(trimmed) {
@@ -142,6 +143,20 @@ impl<'a> StepLocations<'a> {
 
 fn is_sequence_dash(trimmed: &str) -> bool {
     trimmed == "-" || trimmed.starts_with("- ") || trimmed.starts_with("-\t")
+}
+
+fn is_standalone_anchor(line: &str) -> bool {
+    if !line.starts_with('&') {
+        return false;
+    }
+    let options = granit_parser::options! { emit_comments: false };
+    let mut tokens = Scanner::with_options(StrInput::new(line), options);
+    let _ = tokens.next();
+    let Some(Ok(anchor)) = tokens.next() else {
+        return false;
+    };
+    matches!(anchor.token_type(), TokenType::Anchor(_))
+        && matches!(tokens.next(), Some(Ok(end)) if matches!(end.token_type(), TokenType::StreamEnd))
 }
 
 fn fallback(line: usize, count: usize) -> Vec<StepLocation> {

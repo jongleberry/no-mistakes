@@ -1,0 +1,12 @@
+name: CI
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # no-mistakes-disable-next-line github-actions-step-timeouts
+      -
+        &hidden # anchor on its own line
+        run: echo hidden
+      -
+        &visible
+        run: echo visible

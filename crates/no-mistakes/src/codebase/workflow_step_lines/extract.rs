@@ -64,16 +64,19 @@ fn collect_steps(doc: &Document, steps_node: usize) -> Vec<Step> {
 fn build_step(doc: &Document, item_id: usize) -> Step {
     let step_line = doc.nodes[item_id].line;
     let mut fields = Vec::new();
+    let mut inputs = Vec::new();
     if doc.is_alias(item_id) {
         return Step {
             line: step_line,
             fields,
+            inputs,
         };
     }
     let Some(entries) = doc.mapping(item_id) else {
         return Step {
             line: step_line,
             fields,
+            inputs,
         };
     };
     let step_block = !doc.nodes[item_id].flow;
@@ -90,7 +93,7 @@ fn build_step(doc: &Document, item_id: usize) -> Step {
                 value: String::new(),
                 block_key: step_block,
             });
-            collect_with(doc, pair[1], &mut fields);
+            collect_with(doc, pair[1], &mut inputs);
             continue;
         }
         push_field(doc, name, key_line, pair[1], step_block, &mut fields);
@@ -98,6 +101,7 @@ fn build_step(doc: &Document, item_id: usize) -> Step {
     Step {
         line: step_line,
         fields,
+        inputs,
     }
 }
 

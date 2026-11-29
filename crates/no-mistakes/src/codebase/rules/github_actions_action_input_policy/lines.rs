@@ -42,7 +42,10 @@ fn step_with_input_line(source: &str, job_id: &str, index: usize, key: &str) -> 
             .and_then(|runs| doc.field(runs, "steps"))?
     } else {
         let jobs = doc.field(root, "jobs")?;
-        let job = doc.field(jobs, job_id)?;
+        let (job_key, job) = doc.field_pair(jobs, job_id)?;
+        if doc.is_alias(job) {
+            return doc.node_line(job_key);
+        }
         doc.field(job, "steps")?
     };
     if doc.is_alias(steps_node) {

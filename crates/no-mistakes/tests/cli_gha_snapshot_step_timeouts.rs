@@ -79,6 +79,7 @@ const EMPTY: &[&str] = &[
     "anchored-keys-suppressed",
     "anchored-root-flow",
     "anchored-root-flow-suppressed",
+    "anchored-step-dash",
     "bad-yaml",
     "bom-jobs",
     "bom-jobs-suppressed",

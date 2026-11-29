@@ -15,6 +15,7 @@ pub(crate) struct Field {
 pub(crate) struct Step {
     pub line: usize,
     pub fields: Vec<Field>,
+    pub inputs: Vec<Field>,
 }
 
 #[derive(Debug)]
@@ -28,6 +29,26 @@ pub(crate) fn walk_steps(source: &str, action: bool) -> Vec<Job> {
 }
 
 pub(crate) fn first_key_line(source: &str, job_id: &str, index: usize, keys: &[&str]) -> usize {
+    lookup_line(source, job_id, index, None, keys)
+}
+
+pub(crate) fn first_input_key_line(
+    source: &str,
+    job_id: &str,
+    index: usize,
+    input: &str,
+    step_keys: &[&str],
+) -> usize {
+    lookup_line(source, job_id, index, Some(input), step_keys)
+}
+
+fn lookup_line(
+    source: &str,
+    job_id: &str,
+    index: usize,
+    input: Option<&str>,
+    step_keys: &[&str],
+) -> usize {
     let Some(job) = walk_steps(source, job_id == "(composite)")
         .into_iter()
         .find(|job| job.name == job_id)
@@ -37,14 +58,21 @@ pub(crate) fn first_key_line(source: &str, job_id: &str, index: usize, keys: &[&
     let Some(step) = job.steps.get(index) else {
         return 1;
     };
-    keys.iter()
-        .find_map(|key| {
-            step.fields
+    input
+        .and_then(|key| field_line(&step.inputs, key))
+        .or_else(|| {
+            step_keys
                 .iter()
-                .find(|field| field.block_key && field.name == *key)
-                .map(|field| field.line)
+                .find_map(|key| field_line(&step.fields, key))
         })
         .unwrap_or(step.line)
+}
+
+fn field_line(fields: &[Field], key: &str) -> Option<usize> {
+    fields
+        .iter()
+        .find(|field| field.block_key && field.name == key)
+        .map(|field| field.line)
 }
 
 pub(crate) fn job_key_line(source: &str, job_id: &str, keys: &[&str]) -> usize {

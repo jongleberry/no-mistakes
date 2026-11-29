@@ -10,3 +10,5 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: '"a"'
+      - uses: ./wrapper
+        with: { uses: actions/cache@v4, path: 'build #1' }

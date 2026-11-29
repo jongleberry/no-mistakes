@@ -3,6 +3,7 @@ use super::*;
 fn value<'a>(step: &'a Step, name: &str) -> Option<&'a str> {
     step.fields
         .iter()
+        .chain(&step.inputs)
         .rev()
         .find(|field| field.name == name)
         .map(|field| field.value.as_str())
@@ -19,7 +20,7 @@ jobs:
           action-timeout-s: 1
 ";
     assert_eq!(
-        first_key_line(source, "unit", 0, &["action-timeout-s", "uses"]),
+        first_input_key_line(source, "unit", 0, "action-timeout-s", &["uses"]),
         6
     );
     assert_eq!(first_key_line(source, "missing", 0, &["uses"]), 1);
@@ -32,7 +33,7 @@ jobs:
         with: { action-timeout-s: 1 }
 ";
     assert_eq!(
-        first_key_line(flow, "unit", 0, &["action-timeout-s", "uses", "with"]),
+        first_input_key_line(flow, "unit", 0, "action-timeout-s", &["uses", "with"]),
         4
     );
     let composite = "\

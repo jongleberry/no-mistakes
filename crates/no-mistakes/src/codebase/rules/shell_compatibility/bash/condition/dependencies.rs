@@ -137,6 +137,12 @@ impl ArithmeticValues {
                 arithmetic = true;
             }
         }
+        for word in words {
+            super::arith::scan_inline_arith_writes(word.raw, &mut |_| {}, |subscript, _| {
+                collect_identifiers(subscript, referenced);
+                arithmetic = true;
+            });
+        }
         visit_variable_test_subscripts(words, |subscript| {
             collect_identifiers(subscript, referenced);
             arithmetic = true;

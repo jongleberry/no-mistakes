@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "arithmetic-variable-test.sh",
+          "line": 15,
+          "message": "Cannot prove bash array safety: array `parameter_items` safety could not be proved under guarding condition; guard with ${parameter_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ \"${choices[index]}\" == yes ]]; then printf '%s\\n' \"${parameter_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-variable-test.sh",
           "line": 9,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
@@ -105,6 +113,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `another` safety could not be proved after arithmetic array write; guard with ${another[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${another[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-write.sh",
+          "line": 15,
+          "message": "Cannot prove bash array safety: array `prefixed` safety could not be proved after arithmetic array write; guard with ${prefixed[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${prefixed[@]}\"",
           "target": "unanalyzable"
         },
         {

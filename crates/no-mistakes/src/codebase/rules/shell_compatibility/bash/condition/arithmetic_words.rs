@@ -1,4 +1,4 @@
-use super::super::super::lex::{command_words, Word};
+use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::single_word;
 use super::vars::{arith_body, is_arith_cmp};
 
@@ -7,7 +7,7 @@ pub(super) fn visit_arithmetic(
     on_write: &mut dyn FnMut(&str),
     mut scan: impl FnMut(&str, &mut dyn FnMut(&str)),
 ) {
-    let mut cmd = command_words(words);
+    let mut cmd = command_words(words).skip_while(|word| assignment(word.raw).is_some());
     if let Some(first) = cmd.next() {
         if let Some(expr) = arith_body(first.raw) {
             scan(expr, on_write);

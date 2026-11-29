@@ -16,6 +16,7 @@ pub(super) struct ClassFrame {
 pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, FieldKind> {
     if class.heritage.is_some()
         || !class.decorators.is_empty()
+        || class.body.body.iter().any(ClassElement::computed)
         || !class.body.body.iter().any(|element| {
             matches!(element, ClassElement::PropertyDefinition(property) if !property.r#static && property.type_annotation.is_some())
         })

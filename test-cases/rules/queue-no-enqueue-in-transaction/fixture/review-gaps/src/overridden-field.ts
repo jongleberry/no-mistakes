@@ -254,3 +254,28 @@ export class ResultDispatcher {
     })
   }
 }
+
+const computedKey = 'items' as 'computed'
+
+export class ComputedFieldDispatcher {
+  items: string[] = [];
+  [computedKey] = Object.assign([], { push: enqueue })
+
+  run() {
+    return withTx(async () => {
+      this.items.push('overwritten')
+    })
+  }
+}
+
+export class ComputedMethodDispatcher {
+  items: string[] = []
+
+  static [computedKey]() {}
+
+  run() {
+    return withTx(async () => {
+      this.items.push('computed class member')
+    })
+  }
+}

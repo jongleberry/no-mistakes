@@ -321,6 +321,8 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
             ("src/overridden-field.ts", 250, "unanalyzable"),
             ("src/overridden-field.ts", 251, "unanalyzable"),
             ("src/overridden-field.ts", 252, "unanalyzable"),
+            ("src/overridden-field.ts", 266, "unanalyzable"),
+            ("src/overridden-field.ts", 278, "unanalyzable"),
             ("src/promise-executor.ts", 7, "@sample/jobs#enqueue"),
             ("src/promise-executor.ts", 17, "unanalyzable"),
             ("src/promise-executor.ts", 27, "unanalyzable"),

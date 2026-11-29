@@ -4,6 +4,6 @@
   "generations": ["work.\"generation.v2\""],
   "tables": ["events_cursors", "generated_cursors", "work"],
   "indexes": [],
-  "triggers": ["work.previous_touch"],
+  "triggers": ["work.previous_touch", "work.work_touch"],
   "extraIndexes": []
 }

@@ -1,8 +1,8 @@
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::{CatalogCoverage, SchemaCatalog};
+use crate::codebase::postgres::SchemaCatalog;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{ensure, Result};
+use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -34,10 +34,6 @@ pub(crate) fn check_with_files_sources_and_facts(
         let Some(catalog) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
         };
-        ensure!(
-            catalog.coverage() == CatalogCoverage::Complete,
-            "{RULE_ID} cannot use ordering-only coverage at {path}; generate a complete catalog"
-        );
         compare(root, sources, catalog, configured)
     })
 }

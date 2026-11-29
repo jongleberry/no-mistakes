@@ -2,6 +2,18 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "excluded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "ratchet": {
     "exitCode": 1,
     "report": {
@@ -46,7 +58,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "triggers: count decreased from 1 to 0; lower the baseline; removed objects: work.previous_touch",
+          "message": "triggers: count decreased from 2 to 1; lower the baseline; removed objects: work.previous_touch",
           "rule": "postgres-catalog-counts",
           "sourceLine": "{",
           "target": "triggers"

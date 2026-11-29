@@ -5,11 +5,15 @@ fn postgres_catalog_counts_check_json_snapshot() {
     let root = rules_path("postgres-catalog-counts", "fixture", "");
     let report = assert_saved_fixture_report(
         "postgres_catalog_counts",
-        &[("ratchet", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("ratchet", root.clone(), root.join(".no-mistakes.yml")),
+            ("excluded", root.clone(), root.join("catalog-excluded.yml")),
+        ],
         &[],
         &[],
     );
     assert_eq!(report["ratchet"]["exitCode"], 1);
+    assert_eq!(report["excluded"]["exitCode"], 0);
     let rules = report["ratchet"]["report"]["rules"].as_array().unwrap();
     let counts: Vec<_> = rules
         .iter()
@@ -28,6 +32,10 @@ fn postgres_catalog_counts_invalid_inputs_match_snapshot() {
         "duplicate-keys",
         "missing-baseline",
         "outside-baseline",
+        "absolute-baseline",
+        "baseline-directory",
+        "baseline-type",
+        "ordering-catalog",
         "invalid-columns",
         "duplicate-shapes",
         "invalid-pattern",

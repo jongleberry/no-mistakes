@@ -2,6 +2,46 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "absolute-baseline": {
+    "exitCode": 2,
+    "stderr": "error: absolute-baseline.yml:6: postgres-catalog-counts option baselineFile: expected a repository-relative path\n"
+  },
+  "baseline-directory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-catalog-counts",
+          "message": "postgres-catalog-counts baseline must be a file within the repository"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "baseline-type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-catalog-counts",
+          "message": "read postgres-catalog-counts baseline invalid-baseline/shapes.json: invalid type: integer `3`, expected a sequence"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "duplicate-keys": {
     "exitCode": 1,
     "report": {
@@ -45,6 +85,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-catalog-counts",
           "message": "read postgres-catalog-counts baseline missing.json: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ordering-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-catalog-counts",
+          "message": "schemaCatalogPath ordering.json has ordering-only coverage; this rule requires a complete schema catalog"
         }
       ],
       "integration": [],

@@ -888,6 +888,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "isolated_items"
         },
         {
+          "file": "isolated-mapfile-callback.sh",
+          "line": 4,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "show() ( printf '%s\\n' \"${items[@]}\"; )",
+          "target": "items"
+        },
+        {
           "file": "transitive.sh",
           "line": 5,
           "message": "Array `through_wrapper` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${through_wrapper[@]+...} to guard it and keep the original array selector.",
@@ -1029,6 +1037,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if [[ -v \"$target\" ]]; then : \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "parenthesized-dynamic-operator.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "[ \\( \"$left\" \"$op\" \"$right\" \\) ] && printf '%s\\n' \"${items[@]}\"",
           "target": "unanalyzable"
         },
         {

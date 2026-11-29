@@ -1,4 +1,7 @@
-use super::super::super::lex::{assignment, Word};
+use super::super::super::{
+    lex::{assignment, command_words, Word},
+    read_targets::targets,
+};
 use super::{
     super::{frames::Group, state::ArrayState, write_sets::WriteSets},
     Flow, Frame,
@@ -42,11 +45,15 @@ impl<'a> Flow<'a> {
             .or_else(|| self.isolated_function(name))
     }
 
-    pub(super) fn record_isolated_call(&mut self, words: &[&Word<'_>], write_sets: &WriteSets) {
-        if let Some(target) = words.iter().find(|word| assignment(word.raw).is_none()) {
-            if self.isolated_function(target.raw).is_some() {
-                self.record_call_time_expansions(target.raw, write_sets);
-            }
+    pub(super) fn record_isolated_call(&mut self, words: &[Word<'_>], write_sets: &WriteSets) {
+        let callback = targets(words).and_then(|read| read.callback).flatten();
+        let target = callback.as_deref().or_else(|| {
+            command_words(words)
+                .find(|word| assignment(word.raw).is_none())
+                .map(|word| word.raw)
+        });
+        if let Some(name) = target.filter(|name| self.isolated_function(name).is_some()) {
+            self.record_call_time_expansions(name, write_sets);
         }
     }
 

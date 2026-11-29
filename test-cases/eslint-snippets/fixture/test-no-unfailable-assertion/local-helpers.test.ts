@@ -5,6 +5,7 @@ import { expect as localExpect, getByRole, renderWithProviders, screen } from ".
 baseExpect(screen.getByRole("button")).toBeDefined();
 baseExpect(renderWithProviders(null).getByText("Saved")).toBeTruthy();
 localExpect(directScreen.getByRole("button")).not.toBeNull();
+localExpect.soft(directScreen.getByRole("button")).toBeDefined();
 const extended = baseExpect.extend({});
 extended(directScreen.getByRole("button")).toBeDefined();
 baseExpect(getByRole(document.body, "button")).toBeDefined();

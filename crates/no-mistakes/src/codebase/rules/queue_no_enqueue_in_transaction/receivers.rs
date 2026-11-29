@@ -28,7 +28,6 @@ pub(super) struct FileEnv<'a> {
     pub(super) callback_params: FxHashSet<(CallableId, usize, &'a str)>,
     pub(super) publisher_typed_params: FxHashSet<(usize, &'a str)>,
     pub(super) local_bindings: FxHashMap<(usize, &'a str), &'a ValueExpression>,
-    pub(super) iteration_bindings: FxHashMap<(usize, &'a str), &'a ValueExpression>,
     pub(super) local_callables: FxHashMap<(usize, &'a str), CallableId>,
     pub(super) structural_params: FxHashSet<(usize, &'a str)>,
     pub(super) invalidated_locals: FxHashSet<(usize, &'a str)>,
@@ -75,13 +74,14 @@ pub(super) fn is_callback_param_handle(
 }
 
 pub(super) fn is_param_expr(
-    mut receiver: &ValueExpression,
+    receiver: &ValueExpression,
     tx_owner: CallableId,
     params: &FxHashSet<(CallableId, usize, &str)>,
 ) -> bool {
-    while let ValueExpression::Member(inner, _) = receiver {
-        receiver = inner.as_ref();
-    }
+    let receiver = match receiver {
+        ValueExpression::Member(inner, _) => inner.as_ref(),
+        other => other,
+    };
     matches!(
         receiver,
         ValueExpression::Named { name, scope: Some(scope), .. }

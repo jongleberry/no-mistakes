@@ -131,12 +131,6 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
             .filter(|b| b.immutable && b.invalidated_at.is_none())
             .map(|b| ((b.scope, b.name.as_str()), &b.value))
             .collect(),
-        iteration_bindings: flow
-            .iteration_bindings
-            .iter()
-            .filter(|b| b.immutable && b.invalidated_at.is_none())
-            .map(|b| ((b.scope, b.name.as_str()), &b.value))
-            .collect(),
         local_callables: file_facts
             .callable_bindings
             .iter()

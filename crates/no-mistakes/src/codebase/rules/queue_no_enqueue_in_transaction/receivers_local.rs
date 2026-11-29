@@ -28,16 +28,6 @@ pub(super) fn is_clean_scoped_local(
     if env.params.contains(&(scope, name)) {
         return true;
     }
-    if let Some(iter) = env.iteration_bindings.get(&(scope, name)) {
-        return is_local_or_builtin_receiver(
-            env,
-            iter,
-            method,
-            call_offset,
-            tx_owner,
-            depth.saturating_add(1),
-        );
-    }
     if let Some(ctor) = env
         .file_facts
         .value_flow

@@ -1,9 +1,8 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
+const { resolveVariable } = require("./async-target-bindings");
 const { literalString, propertyName } = require("./logical-call");
-const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const PATTERN_WRAPPERS = new Set([
   "ArrayPattern",
@@ -25,20 +24,7 @@ function keyOf(property) {
   return property.computed ? literalString(property.key) : propertyName(property.key);
 }
 
-function recordPrototypeWrite(target, context, writes) {
-  const member = unwrapExpression(target);
-  if (member?.type !== "MemberExpression") return;
-  const prototype = unwrapExpression(member.object);
-  if (
-    memberPropertyName(prototype) !== "prototype" ||
-    !isUnshadowedGlobal(unwrapExpression(prototype.object), "Object", context)
-  )
-    return;
-  const name = memberPropertyName(member);
-  if (!writes.has(name)) writes.set(name, member.range[0]);
-}
-
-function preservesSelfDefault(pattern, context, prototypeWrites) {
+function preservesSelfDefault(pattern, context) {
   if (pattern?.type !== "AssignmentPattern" || pattern.left?.type !== "Identifier") return false;
   const fallback = unwrapExpression(pattern.right);
   if (fallback?.type !== "Identifier") return false;
@@ -53,12 +39,12 @@ function preservesSelfDefault(pattern, context, prototypeWrites) {
   const source = unwrapExpression(assignment.right);
   if (source?.type !== "ObjectExpression") return false;
   const key = keyOf(property);
-  if (key === null || key in Object.prototype) return false;
-  const previousWrite = Math.min(
-    prototypeWrites.get(key) ?? Infinity,
-    prototypeWrites.get(null) ?? Infinity,
+  if (key === null) return false;
+  const prototype = source.properties.find(
+    (entry) => entry.type === "Property" && !entry.computed && keyOf(entry) === "__proto__",
   );
-  if (previousWrite < assignment.range[0]) return false;
+  const prototypeValue = unwrapExpression(prototype?.value);
+  if (prototypeValue?.type !== "Literal" || prototypeValue.value !== null) return false;
   return source.properties.every((entry) => {
     if (
       entry.type !== "Property" ||
@@ -67,8 +53,10 @@ function preservesSelfDefault(pattern, context, prototypeWrites) {
     )
       return false;
     const sourceKey = keyOf(entry);
-    return sourceKey !== null && sourceKey !== key && sourceKey !== "__proto__";
+    return (
+      sourceKey !== null && sourceKey !== key && (sourceKey !== "__proto__" || entry === prototype)
+    );
   });
 }
 
-module.exports = { assignedExpression, preservesSelfDefault, recordPrototypeWrite };
+module.exports = { assignedExpression, preservesSelfDefault };

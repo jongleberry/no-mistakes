@@ -1,0 +1,10 @@
+{
+  "cwd": "C:/repo",
+  "join": ["/", "server", "share", "config.js"],
+  "joinedKey": "C:/server/share/config.js",
+  "cases": [
+    { "script": "/config.js", "childCwd": "D:/work", "key": "D:/config.js" },
+    { "script": "C:/config.js", "childCwd": "D:/work", "key": "C:/config.js" },
+    { "script": "/config.js", "childCwd": null, "key": null }
+  ]
+}

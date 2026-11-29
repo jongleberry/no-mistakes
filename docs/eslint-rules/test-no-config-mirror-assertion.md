@@ -131,7 +131,9 @@ A test can read a file it wrote through an equivalent path. The rule resolves
 working-directory paths and test-file-relative paths to the same identity.
 For file URLs, it compares the decoded filesystem path.
 A read helper follows the binding used by the path expression, including when a
-parameter has the same name as another binding.
+parameter has the same name as another binding. A destructuring assignment
+can replace a previously read value. The rule preserves a self-default only
+when a null-prototype object literal proves the property is absent.
 
 A static shell command passed to `exec` or `execSync` can exempt its script.
 For example, `execSync('node "scripts/check service.js"')` exempts the quoted

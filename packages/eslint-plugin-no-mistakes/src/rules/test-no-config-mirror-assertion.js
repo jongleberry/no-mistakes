@@ -20,7 +20,6 @@ const { classifyExpectCall, writePathArgument } = require("./test-no-config-mirr
 const { collectExecutedArguments } = require("./test-no-config-mirror-execution");
 const { collectSources } = require("./test-no-config-mirror-sources");
 const { analyzeSourceUsage } = require("./test-no-config-mirror-flow");
-const { recordPrototypeWrite } = require("./test-no-config-mirror-writes");
 
 const RULE_NAME = "test-no-config-mirror-assertion";
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -91,15 +90,8 @@ module.exports = rule(
     const calls = [];
     const expectMap = new Map();
     const exemptPaths = new Map();
-    const prototypeWrites = new Map();
 
     return {
-      AssignmentExpression(node) {
-        recordPrototypeWrite(node.left, context, prototypeWrites);
-      },
-      UpdateExpression(node) {
-        recordPrototypeWrite(node.argument, context, prototypeWrites);
-      },
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier" || !node.init) return;
         const init = unwrapExpression(node.init);
@@ -164,7 +156,6 @@ module.exports = rule(
             configuredParsers: parserBindings,
             expectMap,
             exemptTest,
-            prototypeWrites,
           })) {
             if (suppressed(finding.node) || suppressed(source.node) || suppressed(source.stmt)) {
               continue;

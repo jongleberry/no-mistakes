@@ -23,7 +23,7 @@ it("still follows a config read assigned through a destructuring pattern", () =>
 
 it("preserves the read value when a missing property defaults to itself", () => {
   let value = readFileSync("config.json", "utf8");
-  ({ value = value } = { other: "stub" });
+  ({ value = value } = { __proto__: null, other: "stub" });
   expect(value).toBe("pinned");
 });
 
@@ -73,4 +73,23 @@ it("does not prove a self-default after updating the source prototype", () => {
   ({ priorCount = priorCount } = {});
   delete Object.prototype.priorCount;
   expect(priorCount).toBeNaN();
+});
+
+it("does not prove a default when a destructuring assignment can set the inherited key", () => {
+  let text = readFileSync("config.json", "utf8");
+  [Object.prototype.text] = ["stub"];
+  ({ text = text } = {});
+  delete Object.prototype.text;
+  expect(text).toBe("stub");
+});
+
+it("does not assume the source order of a called function is its execution order", () => {
+  let text = readFileSync("config.json", "utf8");
+  install();
+  ({ text = text } = {});
+  delete Object.prototype.text;
+  expect(text).toBe("stub");
+  function install() {
+    Object.prototype.text = "stub";
+  }
 });

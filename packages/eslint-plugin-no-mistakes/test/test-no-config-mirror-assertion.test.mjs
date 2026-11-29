@@ -12,6 +12,7 @@ import {
 
 const require = createRequire(import.meta.url);
 const pathIdentity = require("../src/rules/test-no-config-mirror-path-identity.js");
+const { createPathResolver } = require("../src/rules/test-no-config-mirror-paths.js");
 
 const rule = "test-no-config-mirror-assertion";
 const root = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", rule);
@@ -151,6 +152,18 @@ it("retains the effective drive for a rooted Windows resolve operand", () => {
   const cases = JSON.parse(fixture(`${rule}/resolve-operands.json`));
   for (const { args, cwd, suffix } of cases) {
     expect(pathIdentity.pathOperands(args, true, (value) => value, { cwd })).toEqual(suffix);
+  }
+});
+
+it("keeps rooted Windows paths distinct from UNC paths and parent drives", () => {
+  const { cwd, join, joinedKey, cases } = JSON.parse(
+    fixture(`${rule}/windows-execution-paths.json`),
+  );
+  expect(pathIdentity.normalizePathResult("cwd", join, new Set(), { cwd }).key).toBe(joinedKey);
+  const context = { cwd, filename: "case.test.ts" };
+  const { resolveExecutedPath } = createPathResolver(context, () => null, new Set());
+  for (const { script, childCwd, key } of cases) {
+    expect(resolveExecutedPath(script, childCwd)?.key ?? null).toBe(key);
   }
 });
 

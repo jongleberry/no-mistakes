@@ -6,7 +6,7 @@ const { literalString } = require("./logical-call");
 const {
   absolutePath,
   directoryName,
-  isAbsolute,
+  hasIndependentRoot,
   isAbsoluteOperand,
   markAbsolute,
   normalizePathResult,
@@ -197,7 +197,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
       resolved?.kind !== "repo" ||
       resolved.absolute ||
       resolved.anchor !== "cwd" ||
-      isAbsolute(resolved.normalized)
+      hasIndependentRoot(resolved.normalized, cwd)
     )
       return resolved;
     const directory = resolvePath(childCwd);

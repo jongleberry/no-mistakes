@@ -26,11 +26,7 @@ function pathSeparators(path, base) {
 }
 
 function isAbsoluteOperand(value) {
-  if (typeof value === "string") return isAbsolute(value);
-  return (
-    value?.kind === "anchor" ||
-    (value?.kind === "repo" && (value.absolute || isAbsolute(value.normalized)))
-  );
+  return value.kind === "anchor" || value.absolute || isAbsolute(value.normalized);
 }
 
 function operandPath(operand, anchors) {
@@ -89,33 +85,36 @@ function pathOperands(args, resolving, resolveOperand, anchors) {
   return suffix.reverse();
 }
 
-function hasDirectorySeparator(path, base) {
-  return pathSeparators(path, base).includes("/");
+function hasIndependentRoot(path, base) {
+  return isWindowsBase(base) ? isWindowsBase(path) : isAbsolute(path);
 }
 
-function normalizePath(path, base) {
-  return isWindowsBase(base) || isDrivePath(path)
-    ? win32.normalize(path).replaceAll("\\", "/")
-    : posix.normalize(path);
+function hasDirectorySeparator(path, base) {
+  return pathSeparators(path, base).includes("/");
 }
 
 function absolutePath(base, path) {
   const value = pathSeparators(path, base);
   if (isWindowsBase(base)) return pathSeparators(win32.resolve(base, value), base);
-  return normalizePath(isAbsolute(value) ? value : `${base}/${value}`, base);
+  if (isDrivePath(value)) return pathSeparators(win32.normalize(value), value);
+  return posix.resolve(base, value);
 }
 
 function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
-  const joined = pathSeparators(rawSegments.join("/"), anchors[anchor]);
-  const normalized = normalizePath(joined, anchors[anchor]);
+  const base = anchors[anchor];
+  const first = rawSegments.find((part) => part.length > 0) ?? "";
+  const windows = isWindowsBase(base) || isDrivePath(first);
+  const normalized = windows
+    ? win32.join(...rawSegments).replaceAll("\\", "/")
+    : posix.join(...rawSegments);
+  const temporary = !windows && anchor === "cwd" && TEMP_PREFIXES.test(normalized);
   const segments = normalized.split("/").filter((s) => s && s !== ".");
-  const kind =
-    anchor === "cwd" && TEMP_PREFIXES.test(joined)
-      ? "temp"
-      : segments.some((segment) => fixtureDirs.has(segment))
-        ? "fixture"
-        : "repo";
-  return { kind, anchor, key: absolutePath(anchors[anchor], normalized), normalized };
+  const kind = temporary
+    ? "temp"
+    : segments.some((segment) => fixtureDirs.has(segment))
+      ? "fixture"
+      : "repo";
+  return { kind, anchor, key: absolutePath(base, normalized), normalized };
 }
 
 function markAbsolute(resolved, absolute) {
@@ -150,7 +149,7 @@ module.exports = {
   absolutePath,
   directoryName,
   hasDirectorySeparator,
-  isAbsolute,
+  hasIndependentRoot,
   isAbsoluteOperand,
   markAbsolute,
   normalizePathResult,

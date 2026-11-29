@@ -3,6 +3,7 @@ use super::lex::{assignment, command_words, identifier, Word};
 pub(super) struct Targets {
     pub names: Vec<String>,
     pub scalars: Vec<String>,
+    pub subscripts: Vec<String>,
     pub keep: bool,
     pub dynamic_scalar: bool,
     pub callback: Option<Option<String>>,
@@ -45,6 +46,7 @@ pub(super) fn targets(words: &[Word<'_>]) -> Option<Targets> {
         }
     }
     let mut dynamic_scalar = false;
+    let mut subscripts = Vec::new();
     let scalars = if mapfile || has_array_opt {
         if mapfile {
             names = vec![positional.first().copied().unwrap_or("MAPFILE")];
@@ -55,8 +57,9 @@ pub(super) fn targets(words: &[Word<'_>]) -> Option<Targets> {
     } else {
         let mut out = Vec::new();
         for raw in positional {
-            if let Some(target) = decode_scalar_target(raw) {
+            if let Some((target, subscript)) = decode_scalar_target(raw) {
                 out.push(target);
+                subscripts.extend(subscript);
             } else {
                 dynamic_scalar = true;
             }
@@ -67,6 +70,7 @@ pub(super) fn targets(words: &[Word<'_>]) -> Option<Targets> {
     Some(Targets {
         names,
         scalars,
+        subscripts,
         keep,
         dynamic_scalar,
         callback,
@@ -127,13 +131,15 @@ fn decode_target(raw: &str) -> Option<String> {
     identifier(&out).then_some(out)
 }
 
-fn decode_scalar_target(raw: &str) -> Option<String> {
+fn decode_scalar_target(raw: &str) -> Option<(String, Option<String>)> {
     let (out, _) = decode_unquoted(raw)?;
-    let base = out
+    let (base, subscript) = out
         .strip_suffix(']')
         .and_then(|s| s.split_once('['))
-        .map_or(out.as_str(), |(n, _)| n);
-    identifier(base).then(|| base.to_owned())
+        .map_or((out.as_str(), None), |(name, subscript)| {
+            (name, Some(subscript))
+        });
+    identifier(base).then(|| (base.to_owned(), subscript.map(str::to_owned)))
 }
 
 #[cfg(test)]

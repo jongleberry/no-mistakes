@@ -63,8 +63,11 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                     None => (None, &mut ref_unanalyzable),
                 };
                 let mut expansion_state = None;
-                let head = command_words(&command.words)
-                    .find(|word| assign::array_assignment(word.raw).is_none());
+                let case_pattern = command.boundary == Boundary::CasePattern;
+                let head = (!case_pattern).then(|| {
+                    command_words(&command.words)
+                        .find(|word| assign::array_assignment(word.raw).is_none())
+                }).flatten();
                 let split = head.and_then(|head| command.words.iter().position(|word| std::ptr::eq(word, head)))
                     .unwrap_or(0);
                 for word in command.words[split..].iter().chain(&command.words[..split]) {
@@ -113,6 +116,18 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                             .get_or_insert_with(|| state.clone())
                             .apply_arithmetic_write(name, |_| {});
                     });
+                    if !case_pattern && head.is_none() && !word.redirect {
+                        if let Some(assignment) = assign::array_assignment(word.raw) {
+                            assign::remember_array(
+                                expansion_state.get_or_insert_with(|| state.clone()),
+                                word,
+                                assignment,
+                                false,
+                                false,
+                                &mut Vec::new(),
+                            );
+                        }
+                    }
                 }
             }
             if command.boundary == Boundary::CasePattern {

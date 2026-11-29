@@ -172,7 +172,7 @@ impl ArithmeticValues {
     }
 }
 
-fn literal_word(raw: &str) -> Option<String> {
+pub(super) fn literal_word(raw: &str) -> Option<String> {
     if raw.contains("$'") {
         unquote(raw).map(|mut value| {
             if let Some(nul) = value.find('\0') {

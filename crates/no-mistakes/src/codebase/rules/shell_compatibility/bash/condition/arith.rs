@@ -1,6 +1,7 @@
 use super::super::super::lex::{
     assignment, command_words, identifier, skip_ansi_quote_bytes, Word,
 };
+use super::super::super::read_targets::targets;
 use super::super::assign::single_word;
 
 pub(super) fn scan_subscript_writes(
@@ -31,7 +32,14 @@ pub(super) fn scan_subscript_writes(
                 scan(sub, on_write);
             }
         }
-    } else if matches!(first.raw, "unset" | "read") {
+    } else if first.raw == "read" {
+        if let Some(read) = targets(words) {
+            for subscript in read.subscripts {
+                scan(&subscript, on_write);
+                scan_inline_arith_writes(&subscript, on_write, &mut scan);
+            }
+        }
+    } else if first.raw == "unset" {
         for word in cmd {
             if let Some(unquoted) = single_word(word.raw) {
                 if let Some(sub) = indexed_subscript(&unquoted) {

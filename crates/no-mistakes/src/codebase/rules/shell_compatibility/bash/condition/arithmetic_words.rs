@@ -1,5 +1,6 @@
 use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::single_word;
+use super::dependencies::literal_word;
 use super::vars::{arith_body, is_arith_cmp};
 
 pub(super) fn visit_arithmetic(
@@ -26,7 +27,7 @@ pub(super) fn visit_arithmetic(
             }
         } else if first.raw == "let" {
             for arg in cmd {
-                let raw = single_word(arg.raw);
+                let raw = literal_word(arg.raw);
                 scan(raw.as_deref().unwrap_or(arg.raw), on_write);
             }
         }

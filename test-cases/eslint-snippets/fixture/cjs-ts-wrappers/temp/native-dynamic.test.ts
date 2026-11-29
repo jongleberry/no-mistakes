@@ -10,3 +10,7 @@ const { realpathSync: resolvePathSync } = fs;
 resolvePathSync.native("/tmp/demo");
 const read = fs.readFile;
 read.native("/tmp/demo");
+const { native: nativeRealpath } = fs.realpath;
+nativeRealpath("/tmp/demo");
+const { native: unrelatedNative } = fs.readFile;
+unrelatedNative("/tmp/demo");

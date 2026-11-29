@@ -46,7 +46,8 @@ function memberBinding(object, member) {
   return object && member && !member.includes(".") ? `${object}.${member}` : null;
 }
 
-function unresolvedMember(member) {
+function unresolvedMember(object, member) {
+  if (member === "native" && object === UNRESOLVED_REALPATH) return UNRESOLVED;
   if (member === null || member === "promises") return UNRESOLVED;
   if (member === "realpath" || member === "realpathSync") return UNRESOLVED_REALPATH;
   const bare = member.replace(/Sync$/, "");
@@ -106,8 +107,7 @@ function bindingResolver(context, extraModules) {
       const member = memberPropertyName(node);
       if (object === UNRESOLVED || object === UNRESOLVED_REALPATH) {
         if (node.computed && member == null) return null;
-        if (member === "native" && object === UNRESOLVED_REALPATH) return UNRESOLVED;
-        return unresolvedMember(member);
+        return unresolvedMember(object, member);
       }
       return memberBinding(object, member);
     }
@@ -143,7 +143,7 @@ function bindingResolver(context, extraModules) {
             literalString(item.key) == null,
         );
         if (value === UNRESOLVED || value === UNRESOLVED_REALPATH)
-          binding = unknownKey ? null : unresolvedMember(member);
+          binding = unknownKey ? null : unresolvedMember(value, member);
         else if (value) binding = member ? memberBinding(value, member) : null;
       } else if (value === UNRESOLVED) binding = UNRESOLVED;
     }

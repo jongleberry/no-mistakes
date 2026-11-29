@@ -57,7 +57,11 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn finish_transaction_isolation(&mut self) {
-        for call in &mut self.calls {
+        for call in self.calls.iter_mut().chain(
+            self.pending_calls
+                .iter_mut()
+                .map(|pending| &mut pending.call),
+        ) {
             if let Some(id) = call
                 .transaction_id
                 .filter(|_| call.executor_transaction_known)

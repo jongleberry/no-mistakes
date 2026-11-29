@@ -969,6 +969,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "index.sh",
+          "line": 13,
+          "message": "Cannot prove bash array safety: array `nested_items` safety could not be proved under guarding condition; guard with ${nested_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ \"${modes[${indices[nested_idx]}]}\" == yes ]]; then : \"${nested_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "index.sh",
           "line": 8,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",

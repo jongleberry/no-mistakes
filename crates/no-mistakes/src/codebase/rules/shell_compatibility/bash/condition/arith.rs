@@ -161,11 +161,15 @@ fn matching_arith_end(body: &str) -> Option<usize> {
     None
 }
 
-pub(super) fn collect_braced_dependencies(raw: &str, mut i: usize, vars: &mut FxHashSet<String>) {
+pub(super) fn collect_braced_dependencies(
+    raw: &str,
+    mut i: usize,
+    vars: &mut FxHashSet<String>,
+) -> usize {
     let bytes = raw.as_bytes();
     if bytes.get(i) == Some(&b'[') {
         let Some(close) = closing_bracket(bytes, i) else {
-            return;
+            return i;
         };
         collect_identifiers(&raw[i + 1..close], vars);
         i = close + 1;
@@ -173,7 +177,7 @@ pub(super) fn collect_braced_dependencies(raw: &str, mut i: usize, vars: &mut Fx
     if bytes.get(i) != Some(&b':')
         || matches!(bytes.get(i + 1), None | Some(b'-' | b'=' | b'+' | b'?'))
     {
-        return;
+        return i;
     }
     i += 1;
     let start = i;
@@ -189,7 +193,8 @@ pub(super) fn collect_braced_dependencies(raw: &str, mut i: usize, vars: &mut Fx
         }
     }
     if depth != 0 {
-        return;
+        return start;
     }
     collect_identifiers(&raw[start..i], vars);
+    i
 }

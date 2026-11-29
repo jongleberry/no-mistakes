@@ -183,7 +183,7 @@ fn collect_dollar_vars(raw: &str, vars: &mut FxHashSet<String>) {
                     }
                     vars.insert(raw[start..i].to_owned());
                     if braced {
-                        super::arith::collect_braced_dependencies(raw, i, vars);
+                        i = super::arith::collect_braced_dependencies(raw, i, vars);
                     }
                 }
             }

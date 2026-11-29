@@ -34,7 +34,7 @@ fn scores_prepared_spans_against_merged_lcov_lines() {
         files: &[FileComplexityInput {
             file: file.to_owned(),
             functions,
-            unanalyzable: None,
+            unanalyzable: Vec::new(),
         }],
         coverage: &coverage,
         options: &options,
@@ -59,7 +59,7 @@ fn exact_score_ceiling_does_not_report_a_floating_point_overage() {
     let files = [FileComplexityInput {
         file: file.to_owned(),
         functions,
-        unanalyzable: None,
+        unanalyzable: Vec::new(),
     }];
     let mut coverage = LineCoverage::new("/repository");
     coverage.add_lcov(fixture("ceiling.lcov").as_bytes());
@@ -101,7 +101,7 @@ fn stale_baseline_is_decided_once_for_all_occurrences_of_a_symbol() {
     let files = [FileComplexityInput {
         file: file.to_owned(),
         functions,
-        unanalyzable: None,
+        unanalyzable: Vec::new(),
     }];
     let mut coverage = LineCoverage::new("/repository");
     coverage.add_lcov(fixture("repeated.lcov").as_bytes());
@@ -139,7 +139,7 @@ fn reports_a_missing_symbol_only_in_a_fully_analyzed_file() {
     let files = [FileComplexityInput {
         file: file.to_owned(),
         functions,
-        unanalyzable: None,
+        unanalyzable: Vec::new(),
     }];
     let doc = parse_baseline_json(RULE_ID, &fixture("missing-baseline.json")).unwrap();
     let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();

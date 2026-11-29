@@ -21,13 +21,7 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
     let mut stale = BTreeMap::new();
     let mut analyzed = BTreeMap::new();
     for input in request.files {
-        if let Some(mut failure) = input.unanalyzable.clone() {
-            failure.rule = RULE_ID.to_owned();
-            if let Some(message) = request.message {
-                failure.message = message.to_owned();
-            }
-            output.unanalyzable(request.unanalyzable, failure);
-        } else {
+        if input.unanalyzable.is_empty() {
             analyzed
                 .entry(input.file.as_str())
                 .or_insert_with(BTreeSet::new)
@@ -37,6 +31,13 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
                         .iter()
                         .map(|function| function.name.as_str()),
                 );
+        }
+        for mut failure in input.unanalyzable.iter().cloned() {
+            failure.rule = RULE_ID.to_owned();
+            if let Some(message) = request.message {
+                failure.message = message.to_owned();
+            }
+            output.unanalyzable(request.unanalyzable, failure);
         }
         for function in input
             .functions

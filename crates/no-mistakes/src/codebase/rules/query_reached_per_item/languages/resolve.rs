@@ -1,10 +1,12 @@
-use super::regions::{split_separator, Scan};
+use super::regions::{display_name, split_separator, Scan};
 use super::{Ctx, Sink};
 use crate::codebase::rules::RuleFinding;
 use std::collections::HashMap;
 
 mod emit;
+mod helper_index;
 use emit::{proven, suppressed, suppressed_file, unproven};
+use helper_index::index_functions;
 
 pub(super) fn project(
     file: &str,
@@ -31,11 +33,18 @@ fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
             &call.function,
             &functions,
             &scan.shadows,
+            call.shadowed,
             ctx.sinks,
         ) else {
             continue;
         };
-        if suppressed(ctx, file, &call.callee, call.line, &call.function) {
+        if suppressed(
+            ctx,
+            file,
+            &call.callee,
+            call.line,
+            display_name(&call.function),
+        ) {
             continue;
         }
         match outcome {
@@ -73,21 +82,24 @@ fn classify_loop(
     function: &str,
     functions: &HashMap<String, Result<Vec<String>, ()>>,
     shadows: &[(String, Vec<String>)],
+    local_shadow: bool,
     sinks: &[Sink],
 ) -> Option<Outcome> {
     match kind_of(callee, sinks) {
         Kind::Sink { kind, export } => Some(Outcome::Proven {
             kind: kind.to_string(),
-            path: format!("{function} → {export}"),
+            path: format!("{} → {export}", display_name(function)),
         }),
         Kind::Clean => None,
         Kind::Receiver => Some(Outcome::Unproven),
-        Kind::Bare if shadowed(shadows, function, callee) => Some(Outcome::Unproven),
-        Kind::Bare => match functions.get(callee) {
+        Kind::Bare if local_shadow || shadowed(shadows, function, callee) => {
+            Some(Outcome::Unproven)
+        }
+        Kind::Bare => match visible_function(functions, function, callee) {
             Some(Ok(calls)) => match function_reach(calls, sinks) {
                 Reach::Sink { kind, export } => Some(Outcome::Proven {
                     kind,
-                    path: format!("{function} → {callee} → {export}"),
+                    path: format!("{} → {callee} → {export}", display_name(function)),
                 }),
                 Reach::Clean => None,
                 Reach::Unproven => Some(Outcome::Unproven),
@@ -95,6 +107,17 @@ fn classify_loop(
             Some(Err(())) | None => Some(Outcome::Unproven),
         },
     }
+}
+
+fn visible_function<'a>(
+    functions: &'a HashMap<String, Result<Vec<String>, ()>>,
+    caller: &str,
+    callee: &str,
+) -> Option<&'a Result<Vec<String>, ()>> {
+    if let Some((_, scope)) = caller.split_once("\0scope:") {
+        return functions.get(&format!("{callee}\0scope:{scope}"));
+    }
+    functions.get(callee)
 }
 
 fn shadowed(shadows: &[(String, Vec<String>)], function: &str, callee: &str) -> bool {
@@ -169,28 +192,6 @@ fn function_reach(calls: &[String], sinks: &[Sink]) -> Reach {
     } else {
         Reach::Clean
     }
-}
-
-fn index_functions(scan: &Scan) -> HashMap<String, Result<Vec<String>, ()>> {
-    let mut counts = HashMap::<&str, usize>::new();
-    for name in &scan.functions {
-        *counts.entry(name.as_str()).or_insert(0) += 1;
-    }
-    let mut grouped: HashMap<&str, Vec<String>> = HashMap::new();
-    for (name, callee) in &scan.body_calls {
-        grouped.entry(name.as_str()).or_default().push(callee.clone());
-    }
-    counts
-        .into_iter()
-        .map(|(name, count)| {
-            let calls = if count == 1 {
-                Ok(grouped.remove(name).unwrap_or_default())
-            } else {
-                Err(())
-            };
-            (name.to_string(), calls)
-        })
-        .collect()
 }
 
 fn normalize(head: &str) -> String {

@@ -1,0 +1,108 @@
+use super::{Expr, Parameters, PythonVisitor, Visitor};
+use ruff_python_ast::ExprCall;
+
+impl PythonVisitor {
+    pub(super) fn visit_param_defaults(&mut self, params: &Parameters) {
+        for param in params.iter_non_variadic_params() {
+            if let Some(default) = &param.default {
+                self.visit_expr(default);
+            }
+        }
+    }
+
+    pub(super) fn visit_call(&mut self, call: &ExprCall) {
+        let line = self.line_of(call.range_start.to_usize());
+        let callee = name_chain(&call.func).unwrap_or_else(|| {
+            if let Expr::Attribute(attr) = &*call.func {
+                self.visit_expr(&attr.value);
+                format!("<expr>.{}", attr.attr)
+            } else {
+                self.visit_expr(&call.func);
+                "<expr>".to_owned()
+            }
+        });
+        let shadowed = self.module_functions.contains(&callee)
+            || self
+                .shadow_stack
+                .last()
+                .unwrap_or(&self.module_bindings)
+                .iter()
+                .any(|name| name == &callee || name == "*");
+        let callback = matches!(
+            callee.as_str(),
+            "map" | "filter" | "reduce" | "functools.reduce"
+        )
+        .then_some(0)
+        .filter(|_| !shadowed);
+        let keyword_callback = !shadowed && matches!(callee.as_str(), "sorted" | "min" | "max");
+        if callback.is_none() && !keyword_callback {
+            self.record_call(&callee, line);
+        }
+        for (index, argument) in call.arguments.args.iter().enumerate() {
+            if callback == Some(index) {
+                if !matches!(argument, Expr::NoneLiteral(_)) || callee != "filter" {
+                    self.visit_callback(argument, line);
+                }
+            } else {
+                self.visit_unknown_argument(argument, line);
+            }
+        }
+        for keyword in &call.arguments.keywords {
+            if keyword_callback
+                && keyword
+                    .arg
+                    .as_ref()
+                    .is_some_and(|name| name.as_str() == "key")
+            {
+                if !matches!(keyword.value, Expr::NoneLiteral(_)) {
+                    self.visit_callback(&keyword.value, line);
+                }
+            } else {
+                self.visit_unknown_argument(&keyword.value, line);
+            }
+        }
+    }
+
+    fn visit_callback(&mut self, argument: &Expr, line: u32) {
+        if let Expr::Lambda(lambda) = argument {
+            if let Some(params) = &lambda.parameters {
+                self.visit_param_defaults(params);
+            }
+            let previous = self.temporary_shadows.len();
+            if let Some(params) = &lambda.parameters {
+                self.temporary_shadows
+                    .extend(params.iter().map(|param| param.name().to_string()));
+            }
+            self.loop_stack.push("each");
+            self.visit_expr(&lambda.body);
+            self.loop_stack.pop();
+            self.temporary_shadows.truncate(previous);
+        } else {
+            self.opaque_callback(line);
+            self.visit_expr(argument);
+        }
+    }
+
+    fn visit_unknown_argument(&mut self, argument: &Expr, line: u32) {
+        if matches!(argument, Expr::Lambda(_))
+            || name_chain(argument).is_some_and(|name| self.module_functions.contains(&name))
+        {
+            self.opaque_callback(line);
+        }
+        self.visit_expr(argument);
+    }
+
+    fn opaque_callback(&mut self, line: u32) {
+        self.loop_stack.push("each");
+        self.record_call("<callback>", line);
+        self.loop_stack.pop();
+    }
+}
+
+fn name_chain(expr: &Expr) -> Option<String> {
+    match expr {
+        Expr::Name(name) => Some(name.id.to_string()),
+        Expr::Attribute(attr) => Some(format!("{}.{}", name_chain(&attr.value)?, attr.attr)),
+        _ => None,
+    }
+}

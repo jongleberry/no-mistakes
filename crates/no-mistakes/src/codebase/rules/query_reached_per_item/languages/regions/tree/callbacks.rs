@@ -55,6 +55,38 @@ impl Walker<'_> {
         }
     }
 
+    pub(super) fn report_unknown_callbacks(&mut self, node: Node<'_>, context: Context) {
+        let host = children(node)
+            .find(|child| child.kind() == "call_suffix")
+            .unwrap_or(node);
+        let callback = children(host).find(|child| {
+            syntax::iterator_body(node, *child)
+                || (matches!(child.kind(), "annotated_lambda" | "lambda_literal")
+                    && self.is_function_value(callback_value(*child)))
+                || (matches!(
+                    child.kind(),
+                    "argument_list" | "arguments" | "value_arguments"
+                ) && children(*child).any(|arg| self.is_function_value(callback_value(arg))))
+        });
+        if let Some(callback) = callback {
+            self.record(
+                callback,
+                "<callback>",
+                Context {
+                    repeated: Some("each"),
+                    ..context
+                },
+            );
+        }
+    }
+
+    fn is_function_value(&self, node: Node<'_>) -> bool {
+        syntax::closure(node)
+            || matches!(node.kind(), "method_reference" | "block_argument")
+            || super::calls::chain(node, self.source)
+                .is_some_and(|name| self.function_values.contains(name.as_str()))
+    }
+
     fn walk_callback(&mut self, node: Node<'_>, context: Context) {
         let target = callback_value(node);
         if syntax::closure(target) {

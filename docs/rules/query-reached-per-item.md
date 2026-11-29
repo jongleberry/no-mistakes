@@ -423,7 +423,12 @@ operations, such as Elixir `Enum.each` and `Enum.map`, Ruby `map`, Java
 `map`, C# `Select`, and Rust `map`, are per-item positions. A finding in a
 lazy adapter describes a call that can run per item if consumed. A callback
 value whose body cannot be inspected, or a call whose callee cannot be
-identified, follows `options.unanalyzable`.
+identified, follows `options.unanalyzable`. Calls outside the modeled iterator
+set also follow that policy when their arguments contain an identifiable
+function value. Python models callback positions in `map`, `filter`, and
+`reduce`. Bare helper proof requires a unique definition in the indexed
+scope. Rebinding and scopes with insufficient visibility evidence are
+unanalyzable.
 All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
 `typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
 stay on the TypeScript path.

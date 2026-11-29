@@ -1,6 +1,10 @@
+mod bindings;
+mod calls;
+mod comprehensions;
+
 use super::{LoopCall, Scan};
 use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
-use ruff_python_ast::{Comprehension, Expr, Parameters, PySourceType, Stmt};
+use ruff_python_ast::{Expr, Parameters, PySourceType, Stmt};
 use ruff_python_parser::parse_unchecked_source;
 
 pub(super) fn scan(source: &str) -> Scan {
@@ -17,9 +21,24 @@ pub(super) fn scan(source: &str) -> Scan {
             .collect(),
         scan: Scan::default(),
         fn_stack: Vec::new(),
+        temporary_shadows: Vec::new(),
+        module_bindings: bindings::shadows(parsed.suite(), true),
+        direct_definition: true,
+        module_functions: parsed
+            .suite()
+            .iter()
+            .filter_map(|stmt| match stmt {
+                Stmt::FunctionDef(def) => Some(def.name.to_string()),
+                _ => None,
+            })
+            .collect(),
         shadow_stack: Vec::new(),
         loop_stack: Vec::new(),
     };
+    visitor
+        .scan
+        .shadows
+        .push(("<module>".to_owned(), visitor.module_bindings.clone()));
     visitor.visit_body(parsed.suite());
     visitor.scan
 }
@@ -28,6 +47,10 @@ struct PythonVisitor {
     line_starts: Vec<usize>,
     scan: Scan,
     fn_stack: Vec<String>,
+    temporary_shadows: Vec<String>,
+    module_bindings: Vec<String>,
+    direct_definition: bool,
+    module_functions: Vec<String>,
     shadow_stack: Vec<Vec<String>>,
     loop_stack: Vec<&'static str>,
 }
@@ -48,6 +71,7 @@ impl PythonVisitor {
                 line,
                 callee: callee.to_string(),
                 construct,
+                shadowed: self.temporary_shadows.iter().any(|name| name == callee),
                 function: self
                     .fn_stack
                     .last()
@@ -56,67 +80,37 @@ impl PythonVisitor {
             });
         }
     }
-
-    fn visit_param_defaults(&mut self, params: &Parameters) {
-        for param in params.iter_non_variadic_params() {
-            if let Some(default) = &param.default {
-                self.visit_expr(default);
-            }
-        }
-    }
-
-    fn visit_comp(
-        &mut self,
-        generators: &[Comprehension],
-        deferred: bool,
-        body: impl FnOnce(&mut Self),
-    ) {
-        let [first, rest @ ..] = generators else {
-            return;
-        };
-        self.visit_expr(&first.iter);
-        let saved_fns = deferred.then(|| std::mem::take(&mut self.fn_stack));
-        let saved_loops = deferred.then(|| std::mem::take(&mut self.loop_stack));
-        self.loop_stack.push("for");
-        for cond in &first.ifs {
-            self.visit_expr(cond);
-        }
-        for gen in rest {
-            self.visit_expr(&gen.iter);
-            for cond in &gen.ifs {
-                self.visit_expr(cond);
-            }
-        }
-        body(self);
-        self.loop_stack.pop();
-        if let Some(loops) = saved_loops {
-            self.loop_stack = loops;
-        }
-        if let Some(fns) = saved_fns {
-            self.fn_stack = fns;
-        }
-    }
 }
 
 impl<'a> Visitor<'a> for PythonVisitor {
     fn visit_annotation(&mut self, _expr: &'a Expr) {}
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        let direct = std::mem::replace(&mut self.direct_definition, false);
         match stmt {
             Stmt::FunctionDef(def) => {
                 for decorator in &def.decorator_list {
                     self.visit_decorator(decorator);
                 }
                 self.visit_param_defaults(&def.parameters);
-                let name = def.name.to_string();
+                let name = if direct {
+                    def.name.to_string()
+                } else {
+                    format!("{}\0{}", def.name, def.range.start().to_usize())
+                };
                 let mut shadows: Vec<String> = def
                     .parameters
                     .iter()
                     .map(|param| param.name().to_string())
                     .collect();
-                if let Some(outer) = self.shadow_stack.last() {
-                    shadows.extend(outer.iter().cloned());
-                }
+                shadows.extend(bindings::shadows(&def.body, false));
+                shadows.extend(
+                    self.shadow_stack
+                        .last()
+                        .unwrap_or(&self.module_bindings)
+                        .iter()
+                        .cloned(),
+                );
                 self.scan.functions.push(name.clone());
                 self.scan.shadows.push((name.clone(), shadows.clone()));
                 let saved = std::mem::take(&mut self.loop_stack);
@@ -144,23 +138,12 @@ impl<'a> Visitor<'a> for PythonVisitor {
             }
             _ => walk_stmt(self, stmt),
         }
+        self.direct_definition = direct;
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
         match expr {
-            Expr::Call(call) => {
-                let line = self.line_of(call.range_start.to_usize());
-                if let Some(chain) = name_chain(&call.func) {
-                    self.record_call(&chain, line);
-                } else if let Expr::Attribute(attr) = &*call.func {
-                    self.visit_expr(&attr.value);
-                    self.record_call(&format!("<expr>.{}", attr.attr), line);
-                } else {
-                    self.visit_expr(&call.func);
-                    self.record_call("<expr>", line);
-                }
-                self.visit_arguments(&call.arguments);
-            }
+            Expr::Call(call) => self.visit_call(call),
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_param_defaults(params);
@@ -182,13 +165,5 @@ impl<'a> Visitor<'a> for PythonVisitor {
             }),
             _ => walk_expr(self, expr),
         }
-    }
-}
-
-fn name_chain(expr: &Expr) -> Option<String> {
-    match expr {
-        Expr::Name(name) => Some(name.id.to_string()),
-        Expr::Attribute(attr) => Some(format!("{}.{}", name_chain(&attr.value)?, attr.attr)),
-        _ => None,
     }
 }

@@ -29,6 +29,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             {
               "callee": "<callback>",
               "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "elixir/enum_callbacks.ex",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "unknown(fn item -> example.store.read_row(item) end)"
+            }
+          ],
+          "file": "elixir/enum_callbacks.ex",
+          "import": "<callback>",
+          "line": 12,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "unknown(fn item -> example.store.read_row(item) end)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
               "file": "elixir/opaque_callbacks.ex",
               "kind": "unresolved-dispatch",
               "line": 3,
@@ -83,6 +101,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             {
               "callee": "<callback>",
               "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/callbacks.py",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "filter(callback, items)"
+            }
+          ],
+          "file": "python/callbacks.py",
+          "import": "<callback>",
+          "line": 5,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "filter(callback, items)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/callbacks.py",
+              "kind": "unresolved-dispatch",
+              "line": 7,
+              "sourceLine": "unknown(lambda item: example.store.read_row(item))"
+            }
+          ],
+          "file": "python/callbacks.py",
+          "import": "<callback>",
+          "line": 7,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "unknown(lambda item: example.store.read_row(item))"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/callbacks.py",
+              "kind": "unresolved-dispatch",
+              "line": 8,
+              "sourceLine": "sorted(items, key=callback)"
+            }
+          ],
+          "file": "python/callbacks.py",
+          "import": "<callback>",
+          "line": 8,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "sorted(items, key=callback)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
               "file": "ruby/opaque_callbacks.rb",
               "kind": "unresolved-dispatch",
               "line": 2,
@@ -95,6 +167,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "items.map(&save_row)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "ruby/unknown_iterator.rb",
+              "kind": "unresolved-dispatch",
+              "line": 2,
+              "sourceLine": "items.collect { |item| example.store.read_row(item) }"
+            }
+          ],
+          "file": "ruby/unknown_iterator.rb",
+          "import": "<callback>",
+          "line": 2,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.collect { |item| example.store.read_row(item) }"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "ruby/unknown_iterator.rb",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "items.custom(&callback)"
+            }
+          ],
+          "file": "ruby/unknown_iterator.rb",
+          "import": "<callback>",
+          "line": 3,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.custom(&callback)"
         },
         {
           "causes": [
@@ -131,6 +239,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "items.iter().for_each(select_callback());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/unknown_iterator.rs",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "items.retain(|item| example::store::read_row(item));"
+            }
+          ],
+          "file": "rust/unknown_iterator.rs",
+          "import": "<callback>",
+          "line": 4,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.retain(|item| example::store::read_row(item));"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/unknown_iterator.rs",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "items.custom(save);"
+            }
+          ],
+          "file": "rust/unknown_iterator.rs",
+          "import": "<callback>",
+          "line": 5,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.custom(save);"
         },
         {
           "causes": [
@@ -221,6 +365,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for `<macro>.vec` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "let _ = vec![example::store::read_row(&item)];"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/helper_bindings.py",
+              "kind": "unresolved-dispatch",
+              "line": 7,
+              "sourceLine": "fetch(item)"
+            }
+          ],
+          "file": "python/helper_bindings.py",
+          "import": "fetch",
+          "line": 7,
+          "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fetch",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/helper_bindings.rs",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "fetch(item);"
+            }
+          ],
+          "file": "rust/helper_bindings.rs",
+          "import": "fetch",
+          "line": 6,
+          "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "hidden",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/helper_bindings.py",
+              "kind": "unresolved-dispatch",
+              "line": 19,
+              "sourceLine": "hidden(item)"
+            }
+          ],
+          "file": "python/helper_bindings.py",
+          "import": "hidden",
+          "line": 19,
+          "message": "per-item call is unanalyzable: for `hidden` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "hidden(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "hidden",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/helper_bindings.rs",
+              "kind": "unresolved-dispatch",
+              "line": 20,
+              "sourceLine": "hidden(item);"
+            }
+          ],
+          "file": "rust/helper_bindings.rs",
+          "import": "hidden",
+          "line": 20,
+          "message": "per-item call is unanalyzable: for `hidden` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "hidden(item);"
         },
         {
           "causes": [
@@ -401,6 +617,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for `item.fetch` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "item.fetch()"
+        },
+        {
+          "causes": [
+            {
+              "callee": "method",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/helper_bindings.py",
+              "kind": "unresolved-dispatch",
+              "line": 20,
+              "sourceLine": "method(item)"
+            }
+          ],
+          "file": "python/helper_bindings.py",
+          "import": "method",
+          "line": 20,
+          "message": "per-item call is unanalyzable: for `method` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "method(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "proven",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/helper_bindings.py",
+              "kind": "unresolved-dispatch",
+              "line": 31,
+              "sourceLine": "[proven(item) for proven in callbacks]"
+            }
+          ],
+          "file": "python/helper_bindings.py",
+          "import": "proven",
+          "line": 31,
+          "message": "per-item call is unanalyzable: for `proven` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "[proven(item) for proven in callbacks]"
         },
         {
           "causes": [
@@ -632,6 +884,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "fetch($item);",
           "target": "store: load → fetch → read_row"
+        },
+        {
+          "file": "python/callbacks.py",
+          "import": "example.store.read_row",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "map(lambda item: example.store.read_row(item), items)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "python/callbacks.py",
+          "import": "example.store.read_row",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "functools.reduce(lambda acc, item: example.store.read_row(item), items)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "python/helper_bindings.py",
+          "import": "proven",
+          "line": 27,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `proven` reaches `store` via visible → proven → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "proven(item)",
+          "target": "store: visible → proven → read_row"
+        },
+        {
+          "file": "python/helper_bindings.py",
+          "import": "proven",
+          "line": 33,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `proven` reaches `store` via comprehension → proven → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "proven(item)",
+          "target": "store: comprehension → proven → read_row"
         },
         {
           "file": "python/worker.py",

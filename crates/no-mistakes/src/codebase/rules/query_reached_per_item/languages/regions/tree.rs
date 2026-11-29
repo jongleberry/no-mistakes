@@ -4,6 +4,7 @@ use tree_sitter::{Language, Node, Parser};
 mod callbacks;
 mod calls;
 mod elixir;
+mod scopes;
 mod syntax;
 
 pub(super) fn scan(source: &str, extension: &str) -> Scan {
@@ -35,6 +36,7 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
         source,
         extension,
         scan: Scan::default(),
+        function_values: scopes::function_values(tree.root_node(), source),
     };
     walker.walk(tree.root_node(), Context::default());
     walker.scan
@@ -51,6 +53,7 @@ struct Walker<'source> {
     source: &'source str,
     extension: &'source str,
     scan: Scan,
+    function_values: std::collections::HashSet<&'source str>,
 }
 
 impl Walker<'_> {
@@ -59,9 +62,11 @@ impl Walker<'_> {
             return;
         }
         if let Some((name, body)) = syntax::function_name(node).zip(syntax::function_body(node)) {
+            let mut bindings = syntax::parameters(node);
+            scopes::local_bindings(body, &mut bindings);
             let function = self.enter_function(
-                text(name, self.source).to_owned(),
-                syntax::parameters(node),
+                scopes::definition_name(node, text(name, self.source)),
+                bindings,
                 context,
             );
             for child in children(node) {
@@ -89,8 +94,13 @@ impl Walker<'_> {
             self.walk_iterator(node, callee, context);
             return;
         }
+        if callee.is_some() {
+            self.report_unknown_callbacks(node, context);
+        }
         for child in children(node) {
-            let scope = if syntax::is_repeated_child(self.extension, node, child) {
+            let scope = if callee.is_some() && syntax::iterator_body(node, child) {
+                self.enter_closure(child, context)
+            } else if syntax::is_repeated_child(self.extension, node, child) {
                 Context {
                     repeated: syntax::construct(node),
                     ..context
@@ -158,6 +168,7 @@ impl Walker<'_> {
                 line: node.start_position().row as u32 + 1,
                 callee: callee.to_owned(),
                 construct,
+                shadowed: false,
                 function: function.cloned().unwrap_or_else(|| "<module>".to_owned()),
             });
         }

@@ -73,6 +73,8 @@ fn query_reached_per_item_language_call_policy() {
         ("dart/callbacks.dart", &[2]),
         ("csharp/Callbacks.cs", &[3]),
         ("rust/callbacks.rs", &[2, 6]),
+        ("python/callbacks.py", &[4, 6]),
+        ("python/helper_bindings.py", &[27, 33]),
     ] {
         let mut actual: Vec<_> = rules
             .iter()
@@ -140,6 +142,28 @@ fn query_reached_per_item_language_call_policy() {
             "{file}"
         );
     }
+    for (file, expected) in [
+        ("python/callbacks.py", &[5, 7, 8][..]),
+        ("elixir/enum_callbacks.ex", &[12]),
+        ("python/helper_bindings.py", &[7, 19, 20, 31]),
+        ("ruby/unknown_iterator.rb", &[2, 3]),
+        ("rust/unknown_iterator.rs", &[4, 5]),
+        ("rust/helper_bindings.rs", &[6, 20]),
+    ] {
+        let mut lines: Vec<_> = advisories
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .map(|finding| {
+                assert_eq!(finding["causes"][0]["kind"], "unresolved-dispatch");
+                finding["line"].as_u64().unwrap()
+            })
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, expected, "{file}");
+    }
+    assert!(advisories
+        .iter()
+        .all(|finding| finding["file"] != "rust/callbacks.rs"));
     let recovered: Vec<_> = advisories
         .iter()
         .filter(|finding| finding["file"] == "python/recovered.py")

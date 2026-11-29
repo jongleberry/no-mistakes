@@ -18,6 +18,7 @@ pub(super) struct LoopCall {
     pub(super) callee: String,
     pub(super) construct: &'static str,
     pub(super) function: String,
+    pub(super) shadowed: bool,
 }
 
 pub(super) fn scan(source: &str, extension: &str) -> Scan {
@@ -38,4 +39,8 @@ pub(super) fn split_separator(callee: &str) -> Option<(&str, &str)> {
     .filter_map(|(index, width)| Some((index?, width)))
     .max_by_key(|&(index, _)| index)?;
     Some((&callee[..index], &callee[index + width..]))
+}
+
+pub(super) fn display_name(name: &str) -> &str {
+    name.split_once('\0').map_or(name, |(name, _)| name)
 }

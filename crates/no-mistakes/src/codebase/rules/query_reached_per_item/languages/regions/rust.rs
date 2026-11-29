@@ -1,3 +1,4 @@
+mod functions;
 mod helpers;
 mod methods;
 
@@ -5,11 +6,17 @@ use super::{LoopCall, Scan};
 use helpers::{expr_callee, pat_names, unwrap_parens};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Block, Expr, FnArg, ImplItemFn, ItemFn, Pat, TraitItemFn};
+use syn::{Block, Expr, ImplItemFn, ItemFn, Pat, TraitItemFn};
 
 pub(super) fn scan(source: &str) -> Scan {
     let mut visitor = RustVisitor::default();
     if let Ok(file) = syn::parse_file(source) {
+        for item in &file.items {
+            if let syn::Item::Use(import) = item {
+                helpers::use_bindings(&import.tree, &mut visitor.module_bindings);
+            }
+        }
+        visitor.function_values = helpers::function_values(&file);
         visitor.visit_file(&file);
         return visitor.scan;
     }
@@ -29,6 +36,9 @@ struct RustVisitor {
     fn_stack: Vec<String>,
     shadow_stack: Vec<Vec<String>>,
     loop_stack: Vec<&'static str>,
+    module_bindings: Vec<String>,
+    module_depth: usize,
+    function_values: std::collections::HashSet<String>,
 }
 
 impl RustVisitor {
@@ -43,6 +53,7 @@ impl RustVisitor {
                 line,
                 callee: callee.to_string(),
                 construct,
+                shadowed: false,
                 function: self
                     .fn_stack
                     .last()
@@ -78,49 +89,27 @@ impl RustVisitor {
             row.extend(names);
         }
     }
-
-    fn visit_fn<'ast>(
-        &mut self,
-        name: String,
-        inputs: &'ast syn::punctuated::Punctuated<FnArg, syn::token::Comma>,
-        block: &'ast Block,
-    ) {
-        let mut shadows: Vec<String> = inputs
-            .iter()
-            .filter_map(|arg| match arg {
-                FnArg::Typed(pat_type) => Some(pat_names(&pat_type.pat)),
-                FnArg::Receiver(_) => None,
-            })
-            .flatten()
-            .collect();
-        if let Some(outer) = self.shadow_stack.last() {
-            shadows.extend(outer.iter().cloned());
-        }
-        self.scan.functions.push(name.clone());
-        self.scan.shadows.push((name.clone(), shadows.clone()));
-        let saved = std::mem::take(&mut self.loop_stack);
-        self.fn_stack.push(name);
-        self.shadow_stack.push(shadows);
-        self.visit_block(block);
-        self.shadow_stack.pop();
-        self.fn_stack.pop();
-        self.loop_stack = saved;
-    }
 }
 
 impl<'ast> Visit<'ast> for RustVisitor {
     fn visit_item_fn(&mut self, node: &'ast ItemFn) {
-        self.visit_fn(node.sig.ident.to_string(), &node.sig.inputs, &node.block);
+        self.visit_named_function(node);
     }
 
     fn visit_impl_item_fn(&mut self, node: &'ast ImplItemFn) {
-        self.visit_fn(node.sig.ident.to_string(), &node.sig.inputs, &node.block);
+        self.visit_associated_function(&node.sig, &node.block);
     }
 
     fn visit_trait_item_fn(&mut self, node: &'ast TraitItemFn) {
         if let Some(block) = &node.default {
-            self.visit_fn(node.sig.ident.to_string(), &node.sig.inputs, block);
+            self.visit_associated_function(&node.sig, block);
         }
+    }
+
+    fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
+        self.module_depth += 1;
+        syn::visit::visit_item_mod(self, node);
+        self.module_depth -= 1;
     }
 
     fn visit_item_macro(&mut self, node: &'ast syn::ItemMacro) {
@@ -183,7 +172,7 @@ impl<'ast> Visit<'ast> for RustVisitor {
             self.record_call("<expr>", line);
         }
         for arg in &node.args {
-            self.visit_expr(arg);
+            self.visit_unmodeled_argument(arg);
         }
     }
 

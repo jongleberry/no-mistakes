@@ -97,6 +97,19 @@ impl Walker<'_> {
                             .last()
                     });
                 for argument in arguments.into_iter().flat_map(children) {
+                    if callback.is_none()
+                        && (argument.kind() == "anonymous_function"
+                            || capture_operand(argument).is_some())
+                    {
+                        self.record(
+                            argument,
+                            "<callback>",
+                            Context {
+                                repeated: Some("each"),
+                                ..context
+                            },
+                        );
+                    }
                     let selected = callback == Some(argument);
                     let readable = argument.kind() == "anonymous_function"
                         || capture_operand(argument).is_some();
@@ -145,7 +158,11 @@ impl Walker<'_> {
         {
             collect_bindings(parameter, &mut parameters);
         }
-        let inner = self.enter_function(text(name, self.source).to_owned(), parameters, context);
+        let inner = self.enter_function(
+            super::scopes::definition_name(signature, text(name, self.source)),
+            parameters,
+            context,
+        );
         for body in body.into_iter().chain(
             arguments
                 .into_iter()

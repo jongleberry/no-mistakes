@@ -85,7 +85,12 @@ test("coverage cache restore is bounded and optional in both producers", () => {
     assert.equal(steps[restore]["continue-on-error"], true, name);
     assert.equal(steps[restore]["timeout-minutes"], 3, name);
     assert.match(steps[restore + 1].if, /!cancelled\(\)/);
-    assert.match(steps[restore + 1].if, /outcome == 'failure'/);
+    assert.match(steps[restore + 1].if, /outcome != 'skipped'/);
+    assert.match(steps[restore + 1].if, /outcome != 'success' \|\|/);
+    assert.match(
+      steps[restore + 1].if,
+      /!steps\.coverage-workspace-cache\.outputs\.cache-matched-key/,
+    );
     assert.equal(steps[restore + 1].run, "node .github/scripts/discard-coverage-cache.cjs");
     assert.equal(steps[restore + 2].name, "Install Rust coverage tools");
     const build = steps.find((step) => step.name === "Build and archive instrumented Rust tests");

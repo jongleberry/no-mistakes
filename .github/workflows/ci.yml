@@ -2204,7 +2204,10 @@ jobs:
             target/coverage/target/.rustc_info.json
             ${{ runner.temp }}/nm-coverage-cargo-inputs
       - name: Discard incomplete coverage cache restore
-        if: ${{ !cancelled() && (steps.coverage-workspace-cache.outcome == 'failure' || steps.coverage-workspace-cache.outcome == 'cancelled') }}
+        if: >-
+          ${{ !cancelled() && steps.coverage-workspace-cache.outcome != 'skipped' &&
+              (steps.coverage-workspace-cache.outcome != 'success' ||
+               !steps.coverage-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
         run: node .github/scripts/discard-coverage-cache.cjs
       - name: Install Rust coverage tools
@@ -2312,7 +2315,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: *coverage-cache
       - name: Discard incomplete coverage cache restore
-        if: ${{ !cancelled() && (steps.coverage-workspace-cache.outcome == 'failure' || steps.coverage-workspace-cache.outcome == 'cancelled') }}
+        if: >-
+          ${{ !cancelled() && steps.coverage-workspace-cache.outcome != 'skipped' &&
+              (steps.coverage-workspace-cache.outcome != 'success' ||
+               !steps.coverage-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
         run: node .github/scripts/discard-coverage-cache.cjs
       - name: Install Rust coverage tools

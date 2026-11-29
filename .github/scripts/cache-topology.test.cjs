@@ -45,6 +45,21 @@ test("all large workspace snapshots restore on PRs but save only successful main
   assert.doesNotMatch(workflow, /uses: actions\/cache@[a-f0-9]{40}/);
 });
 
+test("every verified workspace cache save is nonfatal within its 3-minute budget", () => {
+  const jobs = YAML.parse(workflow).jobs;
+  const saveJobs = [];
+  for (const [jobName, jobConfig] of Object.entries(jobs)) {
+    for (const step of jobConfig.steps ?? []) {
+      if (step.name !== "Save verified workspace artifacts") continue;
+      saveJobs.push(jobName);
+      assert.match(step.uses, /^actions\/cache\/save@[a-f0-9]{40}$/, jobName);
+      assert.equal(step["continue-on-error"], true, jobName);
+      assert.equal(step["timeout-minutes"], 3, jobName);
+    }
+  }
+  assert.deepEqual(saveJobs, producers);
+});
+
 test("the macOS runtime snapshot prefers CGU64, then falls back across manifest changes", () => {
   for (const name of ["native-api-tests-macos"]) {
     const restore = steps(job(name)).find((step) => /uses: actions\/cache\/restore@/.test(step));

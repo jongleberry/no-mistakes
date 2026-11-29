@@ -169,7 +169,7 @@ impl ScopeVisitor<'_> {
         if added.is_empty() {
             return;
         }
-        if self
+        let runtime_append = self
             .call_fragment_state
             .runtime_for_of_scopes
             .last()
@@ -177,13 +177,22 @@ impl ScopeVisitor<'_> {
                 scope_index < *loop_scope && decl_depth.1 <= *outer_depth
             })
             && !self.append_crosses_function(receiver)
-            && self.call_fragment_state.builders.contains_key(&key)
-        {
+            && (self.call_fragment_state.builders.contains_key(&key)
+                || (!binding.initialized && binding.sql_builder));
+        if runtime_append {
             self.call_fragment_state
                 .runtime_loop_appends
                 .extend(added.iter().cloned());
         }
         if !binding.initialized {
+            if runtime_append {
+                self.call_fragment_state
+                    .builders
+                    .entry(key)
+                    .or_default()
+                    .fragments
+                    .extend(added.iter().cloned());
+            }
             self.call_fragment_state.param_appends.extend(added);
             return;
         }

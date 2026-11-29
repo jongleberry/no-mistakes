@@ -34,7 +34,7 @@ pub(super) fn record(file: &str, facts: &EmbeddedSqlFileFacts, findings: &mut Po
             findings.push(finding(
                 file,
                 line as usize,
-                "A loop adds one UNION ALL arm per item. Bind the items once with = ANY($1), or use unnest($1) with CROSS JOIN LATERAL.",
+                "A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.",
                 UNION_ARM_PER_ITEM,
             ));
         });

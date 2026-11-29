@@ -377,6 +377,7 @@ SELECT id FROM events WHERE item_id = $1;
 Enable `union-arm-per-item` in `bannedShapes` to flag a TypeScript
 `for…of` over a runtime parameter when the loop appends a SQL
 `UNION ALL` arm to an outer builder that reaches a configured executor.
-Bind the items once with `= ANY($1)` for a shared filter, or use
-`unnest($1) CROSS JOIN LATERAL` when each item needs its own subquery.
+Use `= ANY($1)` for a shared filter when duplicate inputs do not matter.
+Use `unnest($1) CROSS JOIN LATERAL` to preserve duplicate occurrences
+or run a subquery for each item.
 A single query with an array bind needs no append loop.

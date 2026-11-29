@@ -1,5 +1,5 @@
 import { query } from '@example/db'
-import sql from 'sql-template-strings'
+import sql, { type SQLStatement } from 'sql-template-strings'
 
 export function perItem(ids: string[]) {
   const statement = sql`SELECT owner_id FROM tasks WHERE false`
@@ -54,4 +54,18 @@ export function resetEachTime(ids: string[]) {
     statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
     query(statement)
   }
+}
+
+export function appendToParameter(ids: string[], statement: SQLStatement) {
+  for (const id of ids) {
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  return query(statement)
+}
+
+export function unusedParameter(ids: string[], statement: SQLStatement) {
+  for (const id of ids) {
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  return query(sql`SELECT 1`)
 }

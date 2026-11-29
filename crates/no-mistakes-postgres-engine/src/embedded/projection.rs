@@ -51,6 +51,7 @@ pub fn extract_with_scopes(
         walk::call_fragments::publish_call_fragments(fragments);
     }
     walk::call_fragments::publish_call_fragments(&mut collected.param_append_fragments);
+    walk::call_fragments::publish_call_fragments(&mut collected.runtime_loop_appends);
     let (matched_factory_names, matched_type_names) =
         scoped_bindings::matched_names(program, options);
     EmbeddedSqlFileFacts {

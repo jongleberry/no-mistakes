@@ -30,7 +30,7 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
         "debug_assert_eq",
         "debug_assert_ne",
     ];
-    if ASSERTIONS.iter().any(|&assertion| *name == assertion) {
+    if *name == "vec" || ASSERTIONS.iter().any(|&assertion| *name == assertion) {
         let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
         if let Ok(expressions) = arguments.parse2(invocation.tokens.clone()) {
             for expression in &expressions {

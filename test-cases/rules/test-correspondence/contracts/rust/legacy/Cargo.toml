@@ -6,3 +6,9 @@ edition = "2015"
 [[bin]]
 name = "legacy"
 path = "src/main.rs"
+
+[workspace]
+members = ["member"]
+
+[workspace.package]
+edition = "2015"

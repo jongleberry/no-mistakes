@@ -53,19 +53,38 @@ pub(super) fn collect(
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut roots = PathSet::default();
-    for manifest in files.iter().filter(|path| path.ends_with("Cargo.toml")) {
-        let Some(directory) = manifest.parent() else {
-            continue;
-        };
-        let Some(manifest) = sources
-            .read_path(manifest)
-            .ok()
-            .and_then(|source| toml::from_str::<Manifest>(&source).ok())
-        else {
-            continue;
-        };
-        if let Some(package) = manifest.package(directory, &mut roots, &mut facts.explicit_tests) {
-            facts.crates.insert(directory.to_path_buf(), package);
+    let manifests: FxHashMap<PathBuf, Manifest> = files
+        .iter()
+        .filter(|path| path.ends_with("Cargo.toml"))
+        .filter_map(|path| {
+            let source = sources.read_path(path).ok()?;
+            Some((path.parent()?.to_path_buf(), toml::from_str(&source).ok()?))
+        })
+        .collect();
+    let inherited_editions: FxHashMap<_, _> = manifests
+        .iter()
+        .filter_map(|(directory, manifest)| {
+            let explicit = manifest.workspace_path(directory);
+            let workspace = if let Some(path) = explicit {
+                manifests.get(&path)
+            } else {
+                directory
+                    .ancestors()
+                    .filter_map(|path| manifests.get(path))
+                    .find(|manifest| manifest.is_workspace())
+            };
+            Some((
+                directory.clone(),
+                workspace?.workspace_edition()?.to_owned(),
+            ))
+        })
+        .collect();
+    for (directory, manifest) in manifests {
+        let inherited = inherited_editions.get(&directory).map(String::as_str);
+        if let Some(package) =
+            manifest.package(&directory, inherited, &mut roots, &mut facts.explicit_tests)
+        {
+            facts.crates.insert(directory, package);
         }
     }
     let parsed: Vec<_> = files
@@ -99,9 +118,7 @@ pub(super) fn collect(
                 .iter()
                 .filter(|(file, _, _)| {
                     !roots.contains(file.as_path())
-                        && modules
-                            .crate_root(file)
-                            .is_some_and(|target| facts.explicit_tests.contains(target.file))
+                        && modules.only_test_roots(file, &facts.explicit_tests)
                 })
                 .map(|(file, _, _)| (*file).clone()),
         );

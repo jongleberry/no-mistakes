@@ -105,6 +105,7 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
         std::collections::BTreeSet::from([
             "rust/app/integration/missing.rs",
             "rust/app/spec/only_helper.rs",
+            "rust/app/spec/shared_helper.rs",
             "rust/app/src/compound_invalid.rs",
             "rust/app/src/feature_api_tests.rs",
             "ts/ready.test.ts",

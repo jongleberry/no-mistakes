@@ -24,11 +24,11 @@ impl<'a> Resolver<'a, '_> {
         current: Module<'a>,
         segments: &[String],
         absolute: bool,
-        import: bool,
+        import: Option<bool>,
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         let (head, rest) = segments.split_first()?;
-        let legacy_import = import
+        let legacy_import = import.is_some_and(|import| import || absolute)
             && self
                 .modules
                 .owner(current.file)

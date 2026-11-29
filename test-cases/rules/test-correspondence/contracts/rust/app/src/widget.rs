@@ -117,3 +117,15 @@ mod constrained {
         impl super::Marker for Local {}
     }
 }
+
+mod nested_macro {
+    const VALUE: u8 = 1;
+
+    #[cfg(test)]
+    mod checks {
+        #[test]
+        fn uses_its_parent_in_macro_arguments() {
+            assert_eq!(vec![super::VALUE], vec![1]);
+        }
+    }
+}

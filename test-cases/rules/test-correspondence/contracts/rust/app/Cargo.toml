@@ -7,3 +7,7 @@ autobins = false
 [[test]]
 name = "only_helper"
 path = "spec/only_helper.rs"
+
+[[test]]
+name = "shared_helper"
+path = "spec/shared_helper.rs"

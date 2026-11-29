@@ -57,7 +57,7 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
     let path = ScopedPath {
         scope: parsed.scope.clone(),
         absolute: library != "self",
-        import: false,
+        import: None,
         segments: vec![if library == "self" {
             "crate".to_owned()
         } else {

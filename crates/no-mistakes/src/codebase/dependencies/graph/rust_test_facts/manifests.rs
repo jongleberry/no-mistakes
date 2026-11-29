@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 #[derive(Deserialize)]
 pub(super) struct Manifest {
     package: Option<Named>,
+    workspace: Option<Workspace>,
     lib: Option<Target>,
     #[serde(default)]
     bin: Vec<Target>,
@@ -18,9 +19,15 @@ pub(super) struct Manifest {
 }
 
 #[derive(Deserialize)]
+struct Workspace {
+    package: Option<Named>,
+}
+
+#[derive(Deserialize)]
 struct Named {
     name: Option<String>,
     edition: Option<toml::Value>,
+    workspace: Option<PathBuf>,
     autobins: Option<bool>,
     autoexamples: Option<bool>,
     autotests: Option<bool>,
@@ -42,9 +49,32 @@ pub(super) struct Package {
 }
 
 impl Manifest {
+    pub(super) fn workspace_edition(&self) -> Option<&str> {
+        self.workspace
+            .as_ref()?
+            .package
+            .as_ref()?
+            .edition
+            .as_ref()?
+            .as_str()
+    }
+
+    pub(super) fn is_workspace(&self) -> bool {
+        self.workspace.is_some()
+    }
+
+    pub(super) fn workspace_path(&self, directory: &Path) -> Option<PathBuf> {
+        self.package
+            .as_ref()?
+            .workspace
+            .as_ref()
+            .map(|path| normalize_path(&directory.join(path)))
+    }
+
     pub(super) fn package(
         self,
         directory: &Path,
+        inherited_edition: Option<&str>,
         roots: &mut PathSet,
         tests: &mut PathSet,
     ) -> Option<Package> {
@@ -65,10 +95,14 @@ impl Manifest {
                 |path| normalize_path(&directory.join(path)),
             );
         roots.insert(library.clone());
-        let legacy = package
-            .edition
-            .as_ref()
-            .is_none_or(|edition| edition.as_str() == Some("2015"));
+        let edition = match package.edition.as_ref() {
+            Some(value) if value.get("workspace").and_then(toml::Value::as_bool) == Some(true) => {
+                inherited_edition
+            }
+            Some(value) => value.as_str(),
+            None => Some("2015"),
+        };
+        let legacy = edition == Some("2015");
         let discover_bins = package.autobins.unwrap_or(!legacy || self.bin.is_empty());
         let discover_tests = package.autotests.unwrap_or(!legacy || self.test.is_empty());
         let discover_examples = package

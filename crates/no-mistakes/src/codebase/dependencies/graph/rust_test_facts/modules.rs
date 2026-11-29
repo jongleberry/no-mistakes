@@ -188,3 +188,5 @@ fn module_file<'a>(path: &Path, files: &'a PathSet) -> Option<&'a Path> {
         _ => None,
     }
 }
+
+include!("test_roots.rs");

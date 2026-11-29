@@ -4,7 +4,7 @@ use super::types::PendingRelativeCall;
 use std::path::{Path, PathBuf};
 mod diagnostic;
 mod transactions;
-use transactions::clear_unproven_transactions;
+use transactions::{clear_unproven_transactions, transaction_calls};
 
 /// Keep relative candidates whose resolved file is inside `package_root`.
 ///
@@ -26,16 +26,7 @@ pub fn project_relative_scoped_facts(
             .retain(|entry| entry.owner.is_none());
     }
     let Some(root) = package_root else {
-        clear_unproven_transactions(
-            facts.calls.iter_mut().chain(
-                facts
-                    .pending_imported
-                    .iter_mut()
-                    .map(|pending| &mut pending.template),
-            ),
-            &pending.spans,
-            &[],
-        );
+        clear_unproven_transactions(transaction_calls(facts), &pending.spans, &[]);
         add_unproven(facts, source, diagnostic::unproven_queries(&mut pending, &[]));
         return;
     };
@@ -92,16 +83,7 @@ pub fn project_relative_scoped_facts(
     }
     add_unproven(facts, source, diagnostic::unproven_queries(&mut pending, &kept));
     clear_unproven_transactions(
-        facts
-            .calls
-            .iter_mut()
-            .chain(
-                facts
-                    .pending_imported
-                    .iter_mut()
-                    .map(|pending| &mut pending.template),
-            )
-            .chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
+        transaction_calls(facts).chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
         &pending.spans,
         &kept,
     );

@@ -28,6 +28,14 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
             statement_default_isolation(statement)
         }
         Statement::Query(query) => default_isolation(query),
+        Statement::CreateTable(table) if table.with_data.is_none_or(|clause| clause.data) => {
+            let query = table.query.as_deref()?;
+            if table.if_not_exists {
+                possible_default_isolation(query)
+            } else {
+                default_isolation(query)
+            }
+        }
         Statement::Update(update) if super::settings_table::may_change_default(update) => {
             Some(SqlIsolation::Unknown)
         }

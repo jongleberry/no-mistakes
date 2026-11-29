@@ -15,6 +15,7 @@ use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 struct VariantContext<'a> {
     rel: &'a str,
     call_line: usize,
+    helper_application: bool,
     sql_comments: &'a CommentIndex,
     ts_index: Option<&'a CommentIndex>,
     call_status: ReasonStatus,
@@ -57,6 +58,7 @@ pub(super) fn check_variant(
     let check = VariantContext {
         rel: ctx.rel,
         call_line: call.line as usize,
+        helper_application: call.lock_helper.is_some(),
         sql_comments: &sql_comments,
         ts_index,
         call_status,
@@ -107,7 +109,11 @@ fn check_embedded_locks(
         .iter()
         .filter(|lock| is_lock_category(&lock.category))
     {
-        let (_, report_line, _) = positions.source(lock.line, lock.column);
+        let report_line = if check.helper_application {
+            check.call_line
+        } else {
+            positions.source(lock.line, lock.column).1
+        };
         let (stmt_source_file, stmt_source_line, _) =
             positions.source(lock.statement_start_line, lock.statement_start_column);
         let stmt_offset =
@@ -122,7 +128,7 @@ fn check_embedded_locks(
             .merge(check.call_status);
         let status = merge_local_ts_reason(
             base,
-            stmt_source_file.is_none(),
+            !check.helper_application && stmt_source_file.is_none(),
             stmt_source_line,
             stmt_offset,
             check,

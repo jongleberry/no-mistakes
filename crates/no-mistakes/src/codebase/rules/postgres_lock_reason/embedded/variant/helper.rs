@@ -29,7 +29,7 @@ pub(super) fn check_embedded_helpers(
             |site| (site.sql_line, site.sql_column),
         );
         let imported = origin.is_some_and(|site| site.source_path.is_some());
-        let report_line = if imported {
+        let report_line = if imported || check.helper_application {
             check.call_line
         } else {
             function.line
@@ -40,7 +40,7 @@ pub(super) fn check_embedded_helpers(
             .merge(check.call_status);
         let status = merge_local_ts_reason(
             base,
-            !imported,
+            !imported && !check.helper_application,
             report_line,
             positions.mapped_offset(sql_line, sql_col),
             check,

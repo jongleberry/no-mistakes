@@ -1,5 +1,25 @@
-use super::super::super::EmbeddedSqlCall;
+use super::super::super::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
 use super::super::types::PendingRelativeSpan;
+
+pub(super) fn transaction_calls(
+    facts: &mut EmbeddedSqlFileFacts,
+) -> impl Iterator<Item = &mut EmbeddedSqlCall> {
+    facts
+        .calls
+        .iter_mut()
+        .chain(
+            facts
+                .pending_imported
+                .iter_mut()
+                .map(|pending| &mut pending.template),
+        )
+        .chain(
+            facts
+                .imported_lock_helpers
+                .iter_mut()
+                .map(|invocation| &mut invocation.call),
+        )
+}
 
 pub(super) fn clear_unproven_transactions<'a>(
     calls: impl Iterator<Item = &'a mut EmbeddedSqlCall>,

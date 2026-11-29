@@ -22,6 +22,15 @@ fn postgres_lock_reason_check_json_snapshot() {
             ),
         ),
         (
+            "imported-effects",
+            rules_path("postgres-lock-reason", "fixture", "review-imported-effects"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "review-imported-effects/.no-mistakes.yml",
+            ),
+        ),
+        (
             "option-routing",
             rules_path("postgres-lock-reason", "fixture", "option-routing"),
             rules_path(

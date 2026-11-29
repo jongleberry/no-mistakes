@@ -93,22 +93,21 @@ pub(super) fn try_shell_c(
 
 pub(super) fn scan_substitutions(
     substitutions: &[(usize, usize, String)],
-    timeline: &[(usize, WorkingDir)],
+    timeline: &[(usize, WorkingDir, bool)],
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
     for (sub_line, start, body) in substitutions {
-        let active = timeline
+        let (_, active, last_pipe_in_parent) = timeline
             .iter()
             .rev()
-            .find(|(anchor, _)| *anchor <= *start)
-            .map(|(_, dir)| dir.clone())
-            .unwrap_or_else(|| timeline[0].1.clone());
+            .find(|(anchor, _, _)| *anchor <= *start)
+            .unwrap_or(&timeline[0]);
         descend(
             body,
-            active,
+            active.clone(),
             state.line_offset + sub_line,
-            state.last_pipe_in_parent,
+            *last_pipe_in_parent,
             state.bash,
             state,
             hits,

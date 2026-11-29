@@ -98,7 +98,7 @@ fn scan_nested(
     let mut last_pipe_in_parent = state.last_pipe_in_parent;
     let mut group_dirs = Vec::new();
     let mut history = DirectoryHistory::default();
-    let mut dir_timeline = vec![(0usize, dir.clone())];
+    let mut timeline = vec![(0usize, dir.clone(), last_pipe_in_parent)];
     let mut depth = 0i32;
     let mut conditional_cd = false;
     for (index, command) in parsed.commands.iter().enumerate() {
@@ -128,7 +128,7 @@ fn scan_nested(
             depth = parent_depth;
             conditional_cd = parent_conditional;
             last_pipe_in_parent = parent_pipe;
-            dir_timeline.push((command.anchor, dir.clone()));
+            timeline.push((command.anchor, dir.clone(), last_pipe_in_parent));
         }
         let (opens, closes) = control_depth(&command.words);
         depth += opens as i32;
@@ -141,6 +141,9 @@ fn scan_nested(
         if state.bash && name == "shopt" && depth == 0 && !command.pipeline {
             if let Some(enabled) = last_pipe_setting(&command.words[at + 1..]) {
                 last_pipe_in_parent = enabled;
+                if let Some(next) = parsed.commands.get(index + 1) {
+                    timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
+                }
             }
         }
         if matches!(name.as_str(), "cd" | "pushd" | "popd") {
@@ -153,14 +156,14 @@ fn scan_nested(
             conditional_cd = depth > 0;
             dir = history.change(&name, &dir, command, at, conditional_cd);
             if let Some(next) = parsed.commands.get(index + 1) {
-                dir_timeline.push((next.anchor, dir.clone()));
+                timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
             }
             depth = (depth - closes as i32).max(0);
             continue;
         }
         if closes > 0 && conditional_cd {
             dir = WorkingDir::Dynamic("conditional cd".to_string());
-            dir_timeline.push((command.anchor, dir.clone()));
+            timeline.push((command.anchor, dir.clone(), last_pipe_in_parent));
         }
         depth = (depth - closes as i32).max(0);
         if is_dynamic_word(cmd_word, command.dynamic) {
@@ -184,5 +187,5 @@ fn scan_nested(
         }
         visit::inspect_command(&name, command, at, &dir, state, hits);
     }
-    visit::scan_substitutions(&parsed.substitutions, &dir_timeline, state, hits);
+    visit::scan_substitutions(&parsed.substitutions, &timeline, state, hits);
 }

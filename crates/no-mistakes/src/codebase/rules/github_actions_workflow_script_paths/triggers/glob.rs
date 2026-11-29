@@ -68,9 +68,15 @@ pub(super) fn selected_by(globs: &[CompiledGlob], path: &str) -> bool {
 
 fn has_unescaped_brace(pattern: &str) -> bool {
     let mut escaped = false;
+    let mut class = false;
     for ch in pattern.chars() {
-        if !escaped && matches!(ch, '{' | '}') {
-            return true;
+        if !escaped {
+            match ch {
+                '[' => class = true,
+                ']' => class = false,
+                '{' | '}' if !class => return true,
+                _ => {}
+            }
         }
         escaped = !escaped && ch == '\\';
     }

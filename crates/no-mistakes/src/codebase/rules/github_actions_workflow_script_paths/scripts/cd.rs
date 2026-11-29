@@ -78,6 +78,8 @@ impl DirectoryHistory {
                     .is_some_and(|word| is_dynamic_word(word, command.dynamic))
                 {
                     self.stack.clear();
+                    self.previous = None;
+                    return next;
                 } else {
                     self.stack.push(dir.clone());
                 }

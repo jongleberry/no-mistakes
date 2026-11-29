@@ -1,6 +1,6 @@
 on:
   push:
-    paths: ['src/**']
+    paths: ['src/**', 'scripts/[{}].sh']
 jobs:
   bash:
     runs-on: ubuntu-latest
@@ -69,6 +69,21 @@ jobs:
       - run: |
           { cd scripts | cat; bash scripts/piped-cd.sh; }
           true | { cd scripts | cat; bash scripts/piped-group-cd.sh; }
+      - run: ts-node -TP tsconfig.json scripts/cluster.ts
+      - run: perl -fI lib scripts/disable-startup.pl
+      - run: |
+          cd scripts
+          pushd "$flag" ..
+          cd -
+          ./scripts/after-unknown-pushd.sh
+      - run: |
+          echo "$(true | cd scripts; ./scripts/before-lastpipe.sh)"
+          shopt -qs lastpipe
+          echo "$(true | cd scripts; ./after-lastpipe.sh)"
+          shopt -q lastpipe
+          echo "$(true | cd scripts; ./after-query.sh)"
+          shopt -qu lastpipe
+          echo "$(true | cd scripts; ./scripts/after-unset.sh)"
   zsh:
     runs-on: ubuntu-latest
     steps:

@@ -1,32 +1,11 @@
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
-const SHELL_VAL_FLAGS: &[&str] = &["-o", "-O", "--rcfile"];
-const RUBY_VAL_FLAGS: &[&str] = &["-I", "-r", "-E"];
-const PERL_VAL_FLAGS: &[&str] = &["-I", "-M", "-m"];
-const PYTHON_VAL_FLAGS: &[&str] = &["-W", "-X", "--check-hash-based-pycs"];
-const SHELL_INLINE_FLAGS: &[&str] = &["-c", "--command"];
-const NODE_VAL_FLAGS: &[&str] = &[
-    "-r",
-    "--require",
-    "--import",
-    "--loader",
-    "--env-file",
-    "--env-file-if-exists",
-    "--conditions",
-    "-C",
-    "--test-reporter",
-    "--title",
-];
-const NODE_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print", "-c", "--check"];
-const TSX_VAL_FLAGS: &[&str] = &[
-    "--tsconfig",
-    "-P",
-    "--project",
-    "--env-file",
-    "-r",
-    "--require",
-];
-const TSX_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print"];
-const SUBCMD_VAL_FLAGS: &[&str] = &["--cwd", "--config", "-c", "--env-file"];
+mod options;
+use options::{
+    NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
+    SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, SUBCMD_VAL_FLAGS, TSX_INLINE_FLAGS, TSX_VAL_FLAGS,
+    TS_NODE_VAL_FLAGS,
+};
+
 pub(super) enum ScriptArg<'a> {
     Path(&'a Word),
     DirectoryFlag(&'a Word),
@@ -45,7 +24,10 @@ pub(super) fn interpreter_script_arg<'a>(
         "node" => {
             first_script_arg(words, start, NODE_VAL_FLAGS, NODE_INLINE_FLAGS).map(ScriptArg::Path)
         }
-        "tsx" | "ts-node" => {
+        "ts-node" => {
+            first_script_arg(words, start, TS_NODE_VAL_FLAGS, TSX_INLINE_FLAGS).map(ScriptArg::Path)
+        }
+        "tsx" => {
             first_script_arg(words, start, TSX_VAL_FLAGS, TSX_INLINE_FLAGS).map(ScriptArg::Path)
         }
         "python" | "python3" => {
@@ -172,8 +154,10 @@ fn first_script_arg<'a>(
                 && super::shell_cmd::clustered_value_option(text, "WX", Some("bBdEiIOPqRsSuvx")))
             || (value_flags == RUBY_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "IrE", Some("acdlpsvwWy")))
+            || (value_flags == TS_NODE_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "PrCOID", Some("HTshiv")))
             || (value_flags == PERL_VAL_FLAGS
-                && super::shell_cmd::clustered_value_option(text, "IMm", Some("aclnpstuUvwWTX")))
+                && super::shell_cmd::clustered_value_option(text, "IMm", Some("acflnpstuUvwWTX")))
         {
             index += 2;
             continue;

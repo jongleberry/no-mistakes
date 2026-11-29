@@ -61,15 +61,31 @@ pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Option<(usize,
 }
 
 pub(super) fn last_pipe_setting(words: &[words::Word]) -> Option<bool> {
-    let (setting, options) = words.split_first()?;
-    if options.iter().any(|option| option.text == "lastpipe") {
-        match setting.text.as_str() {
-            "-s" => Some(true),
-            "-u" => Some(false),
-            _ => None,
+    let (flags, names) = words.split_at(
+        words
+            .iter()
+            .take_while(|word| word.text.starts_with('-'))
+            .count(),
+    );
+    if !names.iter().any(|word| word.text == "lastpipe") {
+        return None;
+    }
+    let mut set = false;
+    let mut unset = false;
+    for flag in flags {
+        for option in flag.text.strip_prefix('-')?.chars() {
+            match option {
+                's' => set = true,
+                'u' => unset = true,
+                'q' => {}
+                _ => return None,
+            }
         }
-    } else {
-        None
+    }
+    match (set, unset) {
+        (true, false) => Some(true),
+        (false, true) => Some(false),
+        _ => None,
     }
 }
 

@@ -11,6 +11,8 @@ pub(super) fn unwrap_function_expr<'a>(expr: &'a Expression<'a>) -> &'a Expressi
             Expression::TSAsExpression(inner) => &inner.expression,
             Expression::TSSatisfiesExpression(inner) => &inner.expression,
             Expression::TSTypeAssertion(inner) => &inner.expression,
+            Expression::TSNonNullExpression(inner) => &inner.expression,
+            Expression::TSInstantiationExpression(inner) => &inner.expression,
             _ => return current,
         };
     }

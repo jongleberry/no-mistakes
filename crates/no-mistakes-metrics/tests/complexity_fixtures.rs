@@ -280,6 +280,8 @@ class Props {
   nested = { go() { return 1; } };
 }
 const wrappedArrow = ((() => 1) as (() => number)) satisfies (() => number);
+const nonNullFn = ((x: boolean) => (x ? 1 : 0))!;
+const instFn = (<T>(x: T) => x)<number>;
 const angleFn = <(() => number)>(function () { return 1; });
 const namedFn = function explicit() { return 1; };
 const bare = [function () { return 1; }];
@@ -301,6 +303,8 @@ const bare = [function () { return 1; }];
     assert_eq!(by_name(&shape_fns, "makeClass::class#1::run"), 1);
     assert_eq!(by_name(&shape_fns, "Props::nested::go"), 1);
     assert_eq!(by_name(&shape_fns, "wrappedArrow"), 1);
+    assert_eq!(by_name(&shape_fns, "nonNullFn"), 2);
+    assert_eq!(by_name(&shape_fns, "instFn"), 1);
     assert_eq!(by_name(&shape_fns, "angleFn"), 1);
     assert_eq!(by_name(&shape_fns, "namedFn::explicit"), 1);
     assert_eq!(by_name(&shape_fns, "bare::anon#1"), 1);

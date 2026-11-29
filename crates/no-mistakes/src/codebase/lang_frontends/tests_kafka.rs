@@ -100,7 +100,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
                 "raw.rust.macro",
                 "raw.rust.select",
             ],
-            &[],
+            &["rust.after_raw_url"],
         ),
         ("rust/included_record.rs", &["rust.included_record"], &[]),
         (
@@ -127,6 +127,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
         ("dart/interpolation.dart", &["mail.\\$1"], &[]),
         ("dart/raw-mask.dart", &["dart.after_raw_string"], &[]),
         ("php/string.php", &["php.real"], &[]),
+        ("python/interpolation.py", &["python.interpolation"], &[]),
     ] {
         let (producer_topics, consumer_topics) = topics("kafka-languages/regressions", file);
         assert_eq!(producer_topics, produced, "{file}");

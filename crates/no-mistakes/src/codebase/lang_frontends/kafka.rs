@@ -43,7 +43,6 @@ impl KafkaFile {
 
     fn strip(self, source: &str) -> String {
         match self {
-            Self::Rust => super::strip::strip_comments_keep_strings_rust(source),
             Self::Go => super::strip::strip_comments_keep_strings_go(source),
             _ => super::strip::strip_comments_keep_strings(source),
         }
@@ -97,14 +96,17 @@ fn prepare_source(source: &str, file: KafkaFile) -> (String, String, Vec<String>
     if let Some(scan) = super::kafka_named_produce::scan_source(source, file) {
         return (scan.source, scan.code, scan.produces);
     }
-    let stripped = file.strip(source);
     if matches!(file, KafkaFile::Rust) {
-        let code = super::kafka_rust_records::mask_literals(&stripped);
+        let (stripped, code) = super::kafka_rust_records::mask_comments_and_literals(source);
         return (
             stripped,
             code,
             super::kafka_rust_records::produce_topics(source),
         );
+    }
+    let stripped = file.strip(source);
+    if matches!(file, KafkaFile::Shared) {
+        return (stripped.clone(), stripped, Vec::new());
     }
     let code = super::strip::mask_strings_with_backticks(&stripped, !matches!(file, KafkaFile::Go));
     (stripped, code, Vec::new())

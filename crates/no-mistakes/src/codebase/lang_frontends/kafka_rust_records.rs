@@ -1,4 +1,4 @@
-use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use proc_macro2::{Delimiter, Span, TokenStream, TokenTree};
 use syn::parse::Parser;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
@@ -95,27 +95,53 @@ fn macro_record_topic(tokens: &[TokenTree]) -> Option<String> {
     literal_topic(args.first()?)
 }
 
-pub(super) fn mask_literals(source: &str) -> String {
+pub(super) fn mask_comments_and_literals(source: &str) -> (String, String) {
     let Ok(tokens) = source.parse::<TokenStream>() else {
-        return super::strip::mask_strings(source);
+        let stripped = super::strip::strip_comments_keep_strings_rust(source);
+        let code = super::strip::mask_strings(&stripped);
+        return (stripped, code);
     };
-    let mut code = source.as_bytes().to_vec();
-    mask_tokens(tokens, &mut code);
-    String::from_utf8(code).expect("mask preserves UTF-8")
+
+    let mut stripped = source.as_bytes().to_vec();
+    for byte in &mut stripped {
+        if !matches!(*byte, b'\n' | b'\r') {
+            *byte = b' ';
+        }
+    }
+    let mut code = stripped.clone();
+    restore_tokens(tokens, source, &mut stripped, &mut code);
+    (
+        String::from_utf8(stripped).expect("comment mask preserves UTF-8"),
+        String::from_utf8(code).expect("literal mask preserves UTF-8"),
+    )
 }
 
-fn mask_tokens(tokens: TokenStream, code: &mut [u8]) {
+fn restore_tokens(tokens: TokenStream, source: &str, stripped: &mut [u8], code: &mut [u8]) {
     for token in tokens {
-        match token {
-            TokenTree::Literal(literal) => {
-                for byte in &mut code[literal.span().byte_range()] {
-                    if !matches!(*byte, b'\n' | b'\r') {
-                        *byte = b' ';
-                    }
-                }
-            }
-            TokenTree::Group(group) => mask_tokens(group.stream(), code),
-            _ => {}
+        if let TokenTree::Group(group) = token {
+            restore_token(group.span_open(), source, stripped, code, false);
+            restore_tokens(group.stream(), source, stripped, code);
+            restore_token(group.span_close(), source, stripped, code, false);
+        } else {
+            restore_token(
+                token.span(),
+                source,
+                stripped,
+                code,
+                matches!(token, TokenTree::Literal(_)),
+            );
         }
+    }
+}
+
+fn restore_token(span: Span, source: &str, stripped: &mut [u8], code: &mut [u8], literal: bool) {
+    let range = span.byte_range();
+    let text = &source[range.clone()];
+    if text.starts_with("//") || text.starts_with("/*") {
+        return;
+    }
+    stripped[range.clone()].copy_from_slice(text.as_bytes());
+    if !literal {
+        code[range].copy_from_slice(text.as_bytes());
     }
 }

@@ -22,3 +22,5 @@ jobs:
       - run: example-tool write --option "$VALUE" --dry-run
       - run: example-tool positional first "--o${tail}" harmless second
       - run: example-tool positional first harmless second
+      - run: gh api "--${name}=X-Trace=value?x=1" repos/example/project
+      - run: gh api --${name}'=X-Trace=value?x=1' repos/example/project

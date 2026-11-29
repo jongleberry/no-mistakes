@@ -116,10 +116,11 @@ impl OptionState {
 
 fn fixed_scalar_option(word: &Word) -> bool {
     !word.expansion_may_split
-        && word
-            .text
-            .split_once('=')
-            .is_some_and(|(name, _)| !name.contains(['$', '`']))
+        && (word.text.starts_with("--")
+            || word
+                .text
+                .split_once('=')
+                .is_some_and(|(name, _)| !name.contains(['$', '`'])))
 }
 
 fn match_through_optional_options(

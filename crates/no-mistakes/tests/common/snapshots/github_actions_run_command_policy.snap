@@ -94,9 +94,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/expand.yml",
           "line": 23,
-          "message": ".github/workflows/expand.yml:23: job `check` step 18 passes dynamic expansion `--o${tail}` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "message": ".github/workflows/expand.yml:23: job `check` step 18 passes dynamic expansion `harmless` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- run: example-tool positional first \"--o${tail}\" harmless second",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 26,
+          "message": ".github/workflows/expand.yml:26: job `check` step 21 passes dynamic expansion `--${name}=X-Trace=value?x=1` to `gh api`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api --${name}'=X-Trace=value?x=1' repos/example/project",
           "target": "unanalyzable"
         },
         {

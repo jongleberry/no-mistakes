@@ -6,7 +6,7 @@ use crate::codebase::symbols::{ExportKindArg, Include, SymbolsArgs, SymbolsMode}
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-fn fixture_root() -> PathBuf {
+pub(super) fn fixture_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lang-frontends/language-symbols")
 }
 
@@ -159,7 +159,7 @@ fn lowercase_python_calls_are_not_guessed_and_limits_stay_explicit() {
     assert!(error.contains("python"), "{error}");
 }
 
-fn symbols_value(root: &Path, file: &str, kinds: Vec<ExportKindArg>) -> Value {
+pub(super) fn symbols_value(root: &Path, file: &str, kinds: Vec<ExportKindArg>) -> Value {
     let mut args = symbol_args(root, file);
     args.kinds = kinds;
     parse(symbols_json(&args).unwrap().expect("language symbols"))
@@ -181,7 +181,7 @@ fn symbol_args(root: &Path, file: &str) -> SymbolsArgs {
     }
 }
 
-fn dead_value(root: &Path, file: &str, names: &[&str]) -> Value {
+pub(super) fn dead_value(root: &Path, file: &str, names: &[&str]) -> Value {
     parse(dead_json(dead_args(root, file, names)).unwrap())
 }
 
@@ -196,7 +196,7 @@ fn dead_args(root: &Path, file: &str, names: &[&str]) -> DeadExportsArgs {
     }
 }
 
-fn call_value(root: &Path, file: &str, name: &str) -> Value {
+pub(super) fn call_value(root: &Path, file: &str, name: &str) -> Value {
     parse(call_json(call_args(root, file, name)).unwrap())
 }
 

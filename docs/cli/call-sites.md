@@ -50,8 +50,11 @@ PHP rows are `use` sites. The query does not guess a dynamic call, a lowercase
 Python or Rust function call, or any name the extractor did not record. Each
 row has `referenceOnly: true`. `argCount`, `hasSpread`, and `args` stay present
 and empty, and they are not a proven zero-argument call. `caller` is omitted.
-One row is emitted per referencing file, at the first matching line, sorted by
-file then line. A name that is not a declaration errors. `partial` stays false
+The query emits one row per referencing file and sorts by file and line. It
+looks for the qualified name before falling back to the last segment. If the
+name only appears inside a string, it uses that line. If the frontend proves
+the reference but no matching text is available, the row points to line 1.
+A name that is not a declaration errors. `partial` stays false
 when the configured files were scanned; the missing call shape is a documented
 limit, not a collection gap. There is no `--config` flag; the command reads
 the `.no-mistakes.yml` at `--root`.

@@ -1,52 +1,59 @@
-use crate::codebase::lang_frontends::{mask_strings, strip_comments_keep_strings};
+use crate::codebase::lang_frontends::{
+    mask_rust_lifetimes, mask_strings, strip_comments_keep_strings,
+};
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
 pub(super) fn first_name_line(sources: &SourceStore, path: &Path, name: &str) -> Option<u32> {
+    let text = name_search_text(sources, path)?;
+    let code = mask_strings(&text);
+    qualified_line(&code, name).or_else(|| short_line(&code, name))
+}
+
+pub(super) fn reference_line(sources: &SourceStore, path: &Path, name: &str) -> u32 {
+    name_search_text(sources, path)
+        .and_then(|text| {
+            let code = mask_strings(&text);
+            qualified_line(&code, name)
+                .or_else(|| qualified_line(&text, name))
+                .or_else(|| short_line(&code, name))
+                .or_else(|| short_line(&text, name))
+        })
+        .unwrap_or(1)
+}
+
+fn name_search_text(sources: &SourceStore, path: &Path) -> Option<String> {
     let source = sources.read_path(path).ok()?;
     let normalized = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
-        std::borrow::Cow::Owned(strip_rust_lifetimes(&source))
+        std::borrow::Cow::Owned(mask_rust_lifetimes(&source))
     } else {
         std::borrow::Cow::Borrowed(source.as_ref())
     };
-    let masked = mask_strings(&strip_comments_keep_strings(&normalized));
-    let needles = needles(name);
-    for (index, line) in masked.lines().enumerate() {
-        if needles.iter().any(|needle| contains_word(line, needle)) {
-            return Some((index as u32) + 1);
-        }
-    }
-    None
+    Some(strip_comments_keep_strings(&normalized))
 }
 
-fn strip_rust_lifetimes(source: &str) -> String {
-    let chars: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len());
-    for (index, &ch) in chars.iter().enumerate() {
-        if ch == '\'' && is_rust_lifetime(&chars, index) {
-            out.push(' ');
-        } else {
-            out.push(ch);
-        }
-    }
-    out
+fn qualified_line(source: &str, name: &str) -> Option<u32> {
+    let qualified = qualified_needles(name);
+    find_line(source, |line| {
+        qualified.iter().any(|needle| contains_word(line, needle))
+    })
 }
 
-fn is_rust_lifetime(chars: &[char], index: usize) -> bool {
-    if !chars
-        .get(index + 1)
-        .is_some_and(|ch| ch.is_ascii_alphabetic() || *ch == '_')
-    {
-        return false;
+fn short_line(source: &str, name: &str) -> Option<u32> {
+    let short = name
+        .rsplit(['.', '\\', ':'])
+        .find(|part| !part.is_empty())?;
+    if short == name {
+        return None;
     }
-    let mut end = index + 2;
-    while chars
-        .get(end)
-        .is_some_and(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
-    {
-        end += 1;
-    }
-    chars.get(end) != Some(&'\'')
+    find_line(source, |line| contains_word(line, short))
+}
+
+fn find_line(source: &str, matches: impl Fn(&str) -> bool) -> Option<u32> {
+    source
+        .lines()
+        .position(matches)
+        .map(|index| index as u32 + 1)
 }
 
 pub(super) fn first_import_line(
@@ -85,16 +92,11 @@ fn has_exact_quoted(line: &str, specifier: &str) -> bool {
     })
 }
 
-fn needles(name: &str) -> Vec<String> {
+fn qualified_needles(name: &str) -> Vec<String> {
     let mut values = vec![name.to_string()];
     if name.contains('.') {
         values.push(name.replace('.', "\\"));
         values.push(name.replace('.', "::"));
-    }
-    if let Some(segment) = name.rsplit(['.', '\\', ':']).find(|part| !part.is_empty()) {
-        if segment != name {
-            values.push(segment.to_string());
-        }
     }
     values
 }

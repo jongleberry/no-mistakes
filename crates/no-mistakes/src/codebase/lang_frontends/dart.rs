@@ -1,3 +1,4 @@
+use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::strip::strip_comments_keep_strings;
 #[path = "dart_http.rs"]
@@ -52,6 +53,8 @@ fn parse_dart_file(
     let module = package_root
         .as_ref()
         .and_then(|root| dart_module(path, root, package_name.as_deref()));
+    let declaration_lines = named_declarations(&symbols, dart_decl_re());
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
@@ -62,7 +65,8 @@ fn parse_dart_file(
             package_root.as_deref(),
             package_name.as_deref(),
         ),
-        declarations: extract_named(&symbols, dart_decl_re()),
+        declarations,
+        declaration_lines,
         references: extract_named(&symbols, dart_ref_re()),
         route_handlers: Vec::new(),
         http_calls: Vec::new(),

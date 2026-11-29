@@ -1,4 +1,4 @@
-use super::lines::{first_import_line, first_name_line};
+use super::lines::{first_import_line, first_name_line, reference_line};
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,6 +13,7 @@ fn name_lines_cover_misses_segments_and_import_fallbacks() {
         .join("../../fixtures/lang-frontends/language-symbols/python/caller.py");
     let sources = store(&path);
     let missing_path = Path::new("/no/such/language-symbols.py");
+    assert_eq!(reference_line(&sources, missing_path, "Greeter"), 1);
     assert_eq!(
         (
             first_name_line(&sources, &path, "Greeter"),
@@ -72,4 +73,11 @@ fn quoted_import_lines_keep_string_specifiers_and_unicode_bounds_names() {
     let rust = root.join("rust_lifetime.rs");
     let sources = store(&rust);
     assert_eq!(first_name_line(&sources, &rust, "Greeter"), Some(1));
+}
+
+#[test]
+fn qualified_strings_precede_bare_name_locations() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/lang-reference-lines/php_qualified_string.php");
+    assert_eq!(reference_line(&store(&path), &path, "App.Greeter"), 3);
 }

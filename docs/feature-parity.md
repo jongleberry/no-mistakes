@@ -381,7 +381,8 @@ v1 is the Swift/.NET bar plus the named key feature for each stack: a module
 graph, `tests plan`, and either HTTP routes or queues. SwiftPM and NuGet
 dependency artifacts participate in semantic native test planning. `symbols`,
 `call-sites`, and `dead-exports` answer from those language facts for Swift,
-.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart.
+.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Symbols use
+declaration locations, and call sites use one row per proven referencing file.
 Playwright, React, Next.js fetches, and applying every rule family to every language it
 can (for example the PostgreSQL rules over SQL in Rust code, tracked in
 [#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work. There are no

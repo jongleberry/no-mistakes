@@ -7,3 +7,9 @@ func Greet() string {
 func Unused() string {
 	return "unused"
 }
+
+var _ Grouped
+
+type (
+	Grouped struct{}
+)

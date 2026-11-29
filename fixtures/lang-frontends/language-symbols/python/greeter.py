@@ -1,3 +1,6 @@
+def make():
+    return Greeter()
+
 class Greeter:
     pass
 

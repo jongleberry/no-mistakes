@@ -1,0 +1,42 @@
+use regex::Regex;
+use std::collections::BTreeMap;
+
+pub(crate) type DeclarationLines = BTreeMap<String, u32>;
+
+pub(crate) fn named_declarations(source: &str, pattern: &Regex) -> DeclarationLines {
+    declaration_lines(source, declaration_matches(source, pattern))
+}
+
+pub(crate) fn declaration_matches<'a>(
+    source: &'a str,
+    pattern: &'a Regex,
+) -> impl Iterator<Item = (String, usize)> + 'a {
+    pattern.captures_iter(source).filter_map(|capture| {
+        capture
+            .get(1)
+            .map(|name| (name.as_str().to_string(), name.start()))
+    })
+}
+
+pub(crate) fn declaration_lines(
+    source: &str,
+    names: impl IntoIterator<Item = (String, usize)>,
+) -> DeclarationLines {
+    let mut names = names.into_iter().peekable();
+    if names.peek().is_none() {
+        return DeclarationLines::new();
+    }
+    let newlines: Vec<_> = source
+        .match_indices('\n')
+        .map(|(offset, _)| offset)
+        .collect();
+    let mut positions = DeclarationLines::new();
+    for (name, offset) in names {
+        let line = newlines.partition_point(|newline| *newline < offset) as u32 + 1;
+        positions
+            .entry(name)
+            .and_modify(|previous| *previous = (*previous).min(line))
+            .or_insert(line);
+    }
+    positions
+}

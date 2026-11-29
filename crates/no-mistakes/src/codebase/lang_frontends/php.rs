@@ -1,3 +1,4 @@
+use super::declaration_lines::{named_declarations, DeclarationLines};
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::strip::strip_comments_keep_strings;
 #[path = "php_http.rs"]
@@ -52,7 +53,8 @@ fn parse_php_file(
         return symfony.then(|| http::yaml_route_facts(path, roots, apps, &source));
     }
     let text = strip_comments_keep_strings(&source);
-    let classes = php_classes(&text);
+    let declaration_lines = php_classes(&super::syntax_mask::php(&source));
+    let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let queue_workers = if laravel && queue::php_should_queue_re().is_match(&text) {
         queue::laravel_queue_identities(&classes)
     } else if symfony {
@@ -73,6 +75,7 @@ fn parse_php_file(
             imports
         },
         declarations: classes,
+        declaration_lines,
         references: extract_named(&text, php_use_re()),
         route_handlers: http::extract_php_routes(&text, laravel, symfony),
         http_calls: super::http_clients::extract_php(&text),
@@ -88,22 +91,19 @@ fn parse_php_file(
     })
 }
 
-fn php_classes(source: &str) -> Vec<String> {
+fn php_classes(source: &str) -> DeclarationLines {
     let namespace = php_namespace_re()
         .captures(source)
         .and_then(|cap| cap.get(1))
         .map(|m| m.as_str().replace('\\', "."));
-    let mut names = extract_named(source, php_class_re());
+    let mut names = named_declarations(source, php_class_re());
     if let Some(namespace) = namespace {
-        names.extend(
-            names
-                .clone()
-                .into_iter()
-                .map(|name| format!("{namespace}.{name}")),
-        );
+        let qualified: Vec<_> = names
+            .iter()
+            .map(|(name, line)| (format!("{namespace}.{name}"), *line))
+            .collect();
+        names.extend(qualified);
     }
-    names.sort();
-    names.dedup();
     names
 }
 

@@ -5,6 +5,8 @@ namespace App.Pages;
 
 public sealed class LoadablePageBinding
 {
+    private const string Example = @"""new Command(async () => await RefreshAsync())";
+
     public LoadablePageBinding()
     {
         RefreshCommand = new Command(async () => await RefreshAsync());

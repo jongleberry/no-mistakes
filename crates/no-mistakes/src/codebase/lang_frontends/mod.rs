@@ -1,11 +1,13 @@
 mod cli;
 mod dart;
+pub(crate) mod declaration_lines;
 mod elixir;
 mod facts;
 mod go;
 mod http_clients;
 pub(super) mod http_routes;
 mod java;
+mod jvm;
 mod kafka;
 mod kafka_go_record;
 mod kafka_literals;
@@ -15,7 +17,10 @@ mod partition;
 mod php;
 mod python;
 mod ruby;
+mod rust_lifetimes;
 mod rustlang;
+mod syntax_mask;
+pub(crate) use rust_lifetimes::mask_rust_lifetimes;
 mod strip;
 pub(crate) use strip::{mask_strings, strip_comments_keep_strings};
 

@@ -1,3 +1,6 @@
+use crate::codebase::lang_frontends::declaration_lines::{
+    declaration_lines, declaration_matches, DeclarationLines,
+};
 use std::path::Path;
 
 mod patterns;
@@ -12,11 +15,15 @@ pub(super) fn parse_swift_file_with_sources(
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let stripped = strip_comments(&source);
+    let declaration_lines =
+        extract_declarations(&crate::codebase::rules::swift_declaration_mask(&source));
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(SwiftFileFacts {
         path: path.to_path_buf(),
         target,
         imports: extract_imports(&stripped),
-        declarations: extract_declarations(&stripped),
+        declarations,
+        declaration_lines,
         references: extract_references(&stripped),
         endpoint_paths: extract_endpoint_paths(&stripped),
     })
@@ -89,24 +96,18 @@ fn extract_imports(source: &str) -> Vec<String> {
     )
 }
 
-fn extract_declarations(source: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    out.extend(
-        swift_declaration_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
-    );
-    out.extend(
-        swift_function_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
-    );
-    out.extend(
-        swift_property_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
-    );
-    sorted_unique(out)
+fn extract_declarations(source: &str) -> DeclarationLines {
+    let patterns = [
+        swift_declaration_regex(),
+        swift_function_regex(),
+        swift_property_regex(),
+    ];
+    declaration_lines(
+        source,
+        patterns
+            .into_iter()
+            .flat_map(|pattern| declaration_matches(source, pattern)),
+    )
 }
 
 fn extract_references(source: &str) -> Vec<String> {

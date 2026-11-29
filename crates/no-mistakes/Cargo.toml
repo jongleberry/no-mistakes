@@ -65,6 +65,7 @@ proc-macro2 = { version = "1", default-features = false, features = ["span-locat
 percent-encoding = "2.3"
 url = "2.5"
 pulldown-cmark = { version = "0.13", default-features = false }
+ra-ap-rustc_lexer = "=0.186.0"
 rayon = "1.10"
 regex = "1"
 regex-syntax = "0.8"
@@ -78,6 +79,8 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 tree-sitter = "=0.27.2"
+tree-sitter-php = "=0.25.2"
+tree-sitter-ruby = "=0.23.1"
 tree-sitter-swift = "=0.7.4"
 unicode-id-start = "1.4.0"
 wait-timeout = "0.2"

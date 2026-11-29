@@ -1,3 +1,4 @@
+use crate::codebase::lang_frontends::declaration_lines::named_declarations;
 use regex::Regex;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -17,12 +18,16 @@ pub(crate) fn parse_csharp_file_with_sources(
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let stripped = strip_comments_and_strings(&source);
     let kept = strip_comments_keep_strings(&source);
+    let declarations_source = crate::codebase::rules::csharp_code_mask(&source);
+    let declaration_lines = named_declarations(&declarations_source, csharp_declaration_regex());
+    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(DotnetFileFacts {
         path: path.to_path_buf(),
         project,
         namespace: extract_namespace(&stripped),
         usings: extract_usings(&stripped),
-        declarations: extract_declarations(&stripped),
+        declarations,
+        declaration_lines,
         references: extract_references(&stripped),
         has_xunit_tests: has_xunit_tests(&stripped),
         methods: extract_methods(&stripped),
@@ -49,14 +54,6 @@ fn extract_usings(source: &str) -> Vec<String> {
 fn extract_methods(source: &str) -> Vec<String> {
     sorted_unique(
         csharp_method_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
-    )
-}
-
-fn extract_declarations(source: &str) -> Vec<String> {
-    sorted_unique(
-        csharp_declaration_regex()
             .captures_iter(source)
             .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
     )

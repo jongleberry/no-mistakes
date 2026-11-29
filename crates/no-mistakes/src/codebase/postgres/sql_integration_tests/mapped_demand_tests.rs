@@ -1,10 +1,10 @@
-use crate::codebase::postgres::collect::dml::embedded_call_facts_with_demand;
 use crate::codebase::postgres::statements::{
     SqlFactSite, SqlLocationDemand, SqlStatementFileFacts,
 };
 use crate::codebase::postgres::{
     extract_embedded_sql_from_source, EmbeddedSqlKind, EmbeddedSqlOptions,
 };
+use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_demand;
 use no_mistakes_postgres_sql::statements::work;
 
 #[test]

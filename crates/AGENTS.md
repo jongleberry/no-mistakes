@@ -1,23 +1,21 @@
 <!-- cspell:ignore rustc -->
 ## Workspace crates
-- `crates/no-mistakes` — CLI, graph, and rules (`invocation`, `codebase::postgres`, `ts_resolver`, etc. re-export the extracted crates).
-- `crates/no-mistakes-napi` — Node/N-API `cdylib` addon (`publish = false`, depends on `no-mistakes`; CLI-only builds skip it).
-- `crates/no-mistakes-invocation` — invocation locking, deadlines, watchdogs, process trees, and `macos_invocation` (`hooks.rs`).
-- `crates/no-mistakes-postgres-sql` — pure PostgreSQL SQL parsing, statement/DML/lock/bound facts, and identifiers (no `no-mistakes` dep).
-- `crates/no-mistakes-rule-kernel` — shared rule findings, contexts, suppression, source access, diagnostics, path matching, and validator types.
-- `crates/no-mistakes-ts-facts` — pure OXC TS parsing, module facts, and value-flow extraction (no `no-mistakes` dep; `hooks`).
-- `crates/no-mistakes-ts-analysis` — TS/JS resolution, routes/resources/queues/symbols/HTTP/spawn/tRPC/fetch/server-route extraction, comment scanning, and `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
+- `crates/no-mistakes` — CLI, graph, and rules (`invocation`, `codebase::postgres`, `ts_resolver` re-export extracted crates).
+- `crates/no-mistakes-napi` — Node/N-API `cdylib` (`publish = false`, depends on `no-mistakes`; CLI builds skip it).
+- `crates/no-mistakes-invocation` — invocation locking, deadlines, watchdogs, process trees, `macos_invocation` (`hooks.rs`).
+- `crates/no-mistakes-postgres-sql` — pure PostgreSQL SQL parsing, statement/DML/lock/bound facts, identifiers (no `no-mistakes` dep).
+- `crates/no-mistakes-postgres-engine` — embedded SQL extraction, schema catalog, ON CONFLICT, view bounds, options/verdicts (`SourceAccess`, `hooks`).
+- `crates/no-mistakes-rule-kernel` — shared rule findings, contexts, suppression, source access, diagnostics, path matching, validators.
+- `crates/no-mistakes-ts-facts` — pure OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
+- `crates/no-mistakes-ts-analysis` — TS/JS resolution, routes/resources/queues/symbols/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
 ## Performance Guidelines
 Core check/evaluator optimizations must also follow [the crate rules](no-mistakes/AGENTS.md).
 ### Core architecture invariants
 - Keep Rust repository Markdown inputs in the [CI input folders](../docs/development/ci-builds.md#rust-markdown-inputs).
 - Discover files once per invocation, parse TS/JS once for the requested `TsFactPlan`, and share `TsFactMap`.
-- In-memory only: use invocation-scoped fact maps, resolver/traversal caches,
-  and dependency maps. No disk caches, daemons, databases, or cross-run state.
-- Canonical graph: project-level relationships belong in `DepGraph` as typed
-  `EdgeKind` edges unless they are purely file-local lint rules.
-- Fully parallel: per-file extraction and independent checks run through
-  rayon or concurrent maps, with deterministic sorting before output.
+- In-memory only: use invocation-scoped fact maps, resolver/traversal caches, and dependency maps. No disk caches, daemons, databases, or cross-run state.
+- Canonical graph: project-level relationships belong in `DepGraph` as typed `EdgeKind` edges unless they are purely file-local lint rules.
+- Fully parallel: per-file extraction and independent checks run through rayon or concurrent maps, with deterministic sorting before output.
 - No hardcoded domain defaults: route roots, HTTP prefixes, queue factories, and
   worker locations must be configured instead of inferred from repo conventions.
 - Max workers: pools size `jobs` > `RAYON_NUM_THREADS` > all logical CPUs, and

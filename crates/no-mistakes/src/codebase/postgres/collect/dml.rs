@@ -10,6 +10,10 @@ use crate::codebase::ts_source::SourceStore;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+pub(crate) use no_mistakes_postgres_engine::embedded_dml::{
+    embedded_call_facts, embedded_call_facts_with_policy, rebase_embedded_lines,
+};
+
 pub(super) fn collect(
     root: &Path,
     sources: &SourceStore,
@@ -72,89 +76,8 @@ pub(super) fn collect(
     Ok(facts)
 }
 
-pub(crate) fn embedded_call_facts(
-    file: &EmbeddedSqlFileFacts,
-    collect_bounds: bool,
-    variants_only: bool,
-) -> Vec<SqlStatementFileFacts> {
-    embedded_call_facts_with_locations(file, collect_bounds, variants_only, false)
-}
-
-pub(crate) fn embedded_call_facts_with_locations(
-    file: &EmbeddedSqlFileFacts,
-    collect_bounds: bool,
-    variants_only: bool,
-    exact_locations: bool,
-) -> Vec<SqlStatementFileFacts> {
-    embedded_call_facts_with_demand(
-        file,
-        collect_bounds,
-        variants_only,
-        if exact_locations {
-            SqlLocationDemand::Full
-        } else {
-            SqlLocationDemand::None
-        },
-    )
-}
-
-pub(crate) fn embedded_call_facts_with_demand(
-    file: &EmbeddedSqlFileFacts,
-    collect_bounds: bool,
-    variants_only: bool,
-    demand: SqlLocationDemand,
-) -> Vec<SqlStatementFileFacts> {
-    embedded_call_facts_with_json_writes(
-        file,
-        collect_bounds,
-        variants_only,
-        demand,
-        false,
-        false,
-        false,
-    )
-}
-
-pub(crate) fn embedded_call_facts_with_json_writes(
-    file: &EmbeddedSqlFileFacts,
-    collect_bounds: bool,
-    variants_only: bool,
-    demand: SqlLocationDemand,
-    collect_json_writes: bool,
-    collect_index_probes: bool,
-    collect_body_bounds: bool,
-) -> Vec<SqlStatementFileFacts> {
-    embedded_call_facts_with_policy(
-        file,
-        collect_bounds,
-        variants_only,
-        demand,
-        crate::codebase::postgres::statements::StatementPolicySources {
-            collect_json_writes,
-            collect_index_probes,
-            collect_body_bounds,
-            ..Default::default()
-        },
-    )
-}
-
-mod embedded;
-
-mod rebase;
-pub(crate) use rebase::rebase_embedded_lines;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-pub(crate) fn embedded_call_facts_with_policy(
-    file: &EmbeddedSqlFileFacts,
-    collect_bounds: bool,
-    variants_only: bool,
-    demand: SqlLocationDemand,
-    policy: crate::codebase::postgres::statements::StatementPolicySources<'_>,
-) -> Vec<SqlStatementFileFacts> {
-    embedded::embedded_call_facts_with_policy(file, collect_bounds, variants_only, demand, policy)
-}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod grouping_projection_tests;

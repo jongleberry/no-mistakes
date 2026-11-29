@@ -33,6 +33,7 @@ impl InvocationGuard {
     pub fn install(observer: Arc<InvocationObserver>) -> Self {
         super::ts_facts_hooks::ensure_registered();
         crate::ts_analysis_hooks::ensure_registered();
+        crate::postgres_engine_hooks::ensure_registered();
         super::hooks::ensure_invocation_hooks_registered();
         ACTIVE.with(|active| active.borrow_mut().push(Some(observer)));
         Self

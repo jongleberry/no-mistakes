@@ -57,7 +57,7 @@ fn parse_failure_locations_rebase_through_the_existing_embedded_provenance() {
         &source,
         &crate::codebase::postgres::EmbeddedSqlOptions::configured("db", &["query".into()]),
     );
-    let facts = crate::codebase::postgres::collect::dml::embedded_call_facts_with_demand(
+    let facts = no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_demand(
         &embedded,
         true,
         false,
@@ -145,7 +145,7 @@ fn parse_failure_locations_preserve_columns_and_composed_lexical_origins() {
         &source,
         &crate::codebase::postgres::EmbeddedSqlOptions::configured("db", &["query".into()]),
     );
-    let facts = crate::codebase::postgres::collect::dml::embedded_call_facts_with_demand(
+    let facts = no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_demand(
         &embedded,
         true,
         false,

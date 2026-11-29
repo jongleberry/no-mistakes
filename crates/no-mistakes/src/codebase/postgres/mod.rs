@@ -2,16 +2,16 @@
 //!
 //! Check rules consume these facts instead of re-parsing SQL or TypeScript.
 
+pub(crate) use no_mistakes_postgres_engine::catalog;
 pub(crate) use no_mistakes_postgres_sql::annotation;
-mod catalog;
 pub(crate) mod check_analysis;
 mod collect;
-pub(crate) use no_mistakes_postgres_sql::conflict;
-pub(crate) mod executor_detachment;
 pub(crate) use conflict::may_have_insert_conflict;
-pub use no_mistakes_postgres_sql::dml;
-pub(crate) mod embedded;
 pub use function_calls::{SqlFunctionCallFact, SqlFunctionClause};
+pub(crate) use no_mistakes_postgres_engine::embedded;
+pub(crate) use no_mistakes_postgres_engine::executor_detachment;
+pub(crate) use no_mistakes_postgres_sql::conflict;
+pub use no_mistakes_postgres_sql::dml;
 pub(crate) use no_mistakes_postgres_sql::function_calls;
 pub(crate) use no_mistakes_postgres_sql::idents;
 pub(crate) use no_mistakes_postgres_sql::locking;
@@ -19,11 +19,11 @@ pub(crate) use no_mistakes_postgres_sql::migration;
 pub(crate) use no_mistakes_postgres_sql::migration_order;
 pub(crate) mod query_annotation;
 pub(crate) use migration_order::cmp_sql_rel;
+pub(crate) use no_mistakes_postgres_engine::on_conflict;
 pub(crate) use no_mistakes_postgres_sql::offset;
-pub(crate) use offset::sql_offset_facts;
-mod on_conflict;
 pub(crate) use no_mistakes_postgres_sql::parse;
 pub(crate) use no_mistakes_postgres_sql::predicate_normalization;
+pub(crate) use offset::sql_offset_facts;
 pub(crate) mod prepared;
 mod profiles;
 #[doc(hidden)]
@@ -33,14 +33,13 @@ mod rule_options;
 pub(crate) use no_mistakes_postgres_sql::schema;
 pub(crate) use no_mistakes_postgres_sql::source;
 pub(crate) mod sql_identifier_syntax;
+pub use no_mistakes_postgres_engine::statements;
+pub(crate) use no_mistakes_postgres_engine::types;
 pub(crate) use no_mistakes_postgres_sql::sql_include_policy;
 pub(crate) use no_mistakes_postgres_sql::statement_facts;
 pub use sql_identifier_syntax::plan::SqlIdentifierScans;
 pub use statement_facts::SqlLifecycleFacts;
 pub(crate) use statements::project_bounds as project_sql_bounds;
-pub mod statements;
-mod types;
-mod view_bounds;
 #[doc(hidden)]
 pub use types::{SqlPolicyClause, SqlPolicyClauseUse};
 
@@ -172,8 +171,18 @@ pub use embedded::undeclared::summarize_unresolved_executor_receivers;
 
 pub(crate) use catalog::{canonical_bound_expr, BoundedUniqueIndex};
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod catalog_table_scope_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod collect_fixture_errors_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod configured_sql_tag_tests;
+#[cfg(test)]
+mod embedded_relative_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod parent_fields_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod scoped_bindings_nullable_tests;
 
 #[cfg(test)]
 mod sql_integration_tests;

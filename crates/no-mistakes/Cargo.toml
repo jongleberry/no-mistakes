@@ -21,6 +21,7 @@ mermaid-validation = ["dep:merman-analysis"]
 test-support = ["no-mistakes-ts-facts/parse-count"]
 test-instrumentation = [
   "no-mistakes-invocation/test-instrumentation",
+  "no-mistakes-postgres-engine/test-instrumentation",
   "no-mistakes-postgres-sql/test-instrumentation",
   "no-mistakes-ts-facts/test-instrumentation",
   "no-mistakes-ts-analysis/test-instrumentation",
@@ -29,6 +30,7 @@ test-instrumentation = [
 [dependencies]
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-invocation.workspace = true
+no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-sql.workspace = true
 htmlize = { version = "1.1", features = ["unescape"] }
 anyhow = "1"
@@ -100,6 +102,7 @@ windows-sys = { version = "0.61", features = [
 assert_cmd = "2"
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"
+no-mistakes-postgres-engine = { workspace = true, features = ["test-instrumentation"] }
 no-mistakes-postgres-sql = { workspace = true, features = ["test-instrumentation"] }
 no-mistakes-ts-facts = { workspace = true, features = ["parse-count"] }
 no-mistakes-ts-analysis = { workspace = true, features = ["test-instrumentation"] }

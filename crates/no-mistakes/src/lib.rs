@@ -78,6 +78,7 @@ pub mod postgres_lock_inventory;
 
 mod package_analysis_registration;
 mod postgres_analysis_registration;
+mod postgres_engine_hooks;
 mod react_analysis_registration;
 mod ts_analysis_hooks;
 
@@ -86,6 +87,7 @@ ctor::declarative::ctor! {
     #[ctor(unsafe)]
     fn register_ts_analysis() {
         ts_analysis_hooks::ensure_registered();
+        postgres_engine_hooks::ensure_registered();
     }
 }
 

@@ -70,15 +70,45 @@ function resultBinding(test, context) {
     : null;
 }
 
-function hasOtherExit(node, exit) {
+const breakable = new Set([
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "SwitchStatement",
+]);
+
+function breakExitsLoop(node, loop) {
+  for (let scope = node.parent; scope !== loop; scope = scope.parent) {
+    if (node.label) {
+      if (scope.type === "LabeledStatement" && scope.label.name === node.label.name) return false;
+    } else if (breakable.has(scope.type)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function throwExitsLoop(node, loop) {
+  for (let child = node; child.parent !== loop; child = child.parent) {
+    const scope = child.parent;
+    if (scope.type === "TryStatement" && scope.block === child && scope.handler) return false;
+  }
+  return true;
+}
+
+function hasOtherExit(node, exit, loop) {
   if (node === exit) return false;
   if (
     ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(node.type)
   ) {
     return false;
   }
-  if (["BreakStatement", "ReturnStatement", "ThrowStatement"].includes(node.type)) return true;
-  return childNodes(node).some((child) => hasOtherExit(child, exit));
+  if (node.type === "BreakStatement") return breakExitsLoop(node, loop);
+  if (node.type === "ThrowStatement") return throwExitsLoop(node, loop);
+  if (node.type === "ReturnStatement") return true;
+  return childNodes(node).some((child) => hasOtherExit(child, exit, loop));
 }
 
 function drainStatus(loop, context, bindings) {
@@ -96,7 +126,7 @@ function drainStatus(loop, context, bindings) {
     const call = unwrapTs(awaited.argument);
     if (call.type !== "CallExpression") continue;
     const status = callDisposition(call, bindings);
-    if (status && !hasOtherExit(loop.body, exit)) return status;
+    if (status && !hasOtherExit(loop.body, exit, loop)) return status;
   }
   return null;
 }

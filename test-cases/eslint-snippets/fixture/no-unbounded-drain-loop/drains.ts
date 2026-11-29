@@ -78,3 +78,45 @@ async function unrelatedExit() {
   }
   while (true) break;
 }
+
+async function controlFlowExits(skip: boolean) {
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    switch (rowCount) {
+      case 1:
+        break;
+    }
+    for (const job of [jobBatch]) {
+      if (job) break;
+    }
+    inner: {
+      if (skip) break inner;
+    }
+    try {
+      if (skip) throw new Error("retry");
+    } catch {}
+    if (!rowCount) break;
+  }
+  outer: for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    switch (rowCount) {
+      case 1:
+        break outer;
+    }
+    if (!rowCount) break;
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    try {
+      if (skip) throw new Error("retry");
+    } catch {
+      throw new Error("stop");
+    }
+    if (!rowCount) break;
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (skip) return;
+    if (!rowCount) break;
+  }
+}

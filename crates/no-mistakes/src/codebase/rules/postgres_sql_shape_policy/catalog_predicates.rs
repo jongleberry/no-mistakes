@@ -1,11 +1,14 @@
 use super::{scan::finding, CompiledOptions, DISJOINT_TARGET_OR, RULE_ID, VACUOUS_NOT_NULL_OR};
 use crate::codebase::check_facts::SqlFactContext;
+use crate::codebase::postgres::prepared::PreparedSqlFragment;
 use crate::codebase::postgres::{
-    statements::SqlFactSite, CatalogTable, SchemaCatalog, SqlObligationVerdict,
-    SqlStatementFileFacts, SqlVerdictStatus,
+    statements::SqlFactSite, CatalogTable, SchemaCatalog, SqlStatementFileFacts, SqlVerdictStatus,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
+
+mod advisory;
+mod locations;
 
 pub(super) struct Checks<'a> {
     catalog: &'a SchemaCatalog,
@@ -36,87 +39,82 @@ impl<'a> Checks<'a> {
         file: &str,
         source: Option<&str>,
         statements: &SqlStatementFileFacts,
+        fragment: Option<&PreparedSqlFragment>,
     ) -> Vec<(SqlFactSite, RuleFinding)> {
         let mut findings = Vec::new();
         for (index, select) in statements.selects.iter().enumerate() {
             for (ordinal, predicate) in select.catalog_predicates.iter().enumerate() {
+                let site = SqlFactSite::CatalogPredicate(index, ordinal);
+                let locations = locations::CatalogSite::new(
+                    statements,
+                    fragment,
+                    &site,
+                    predicate.line,
+                    source,
+                );
                 let Some(table) = self.catalog.relation(&predicate.table) else {
+                    let target = if self.opts.shapes.disjoint_target_or
+                        && !predicate.equal_parameter_columns.is_empty()
+                    {
+                        DISJOINT_TARGET_OR
+                    } else if self.opts.shapes.vacuous_not_null_or
+                        && !predicate.vacuous_columns.is_empty()
+                    {
+                        VACUOUS_NOT_NULL_OR
+                    } else {
+                        continue;
+                    };
+                    if let Some(source) = source.filter(|source| !locations.is_disabled(source)) {
+                        self.advise(
+                            file,
+                            source,
+                            locations.advisory_line,
+                            target,
+                            SqlVerdictStatus::Abstain,
+                            format!(
+                                "Could not resolve relation {} in the schema catalog.",
+                                predicate.table
+                            ),
+                        );
+                    }
                     continue;
                 };
-                let site = SqlFactSite::CatalogPredicate(index, ordinal);
+                let descendants = self.catalog.has_descendants(&predicate.table);
                 if self.opts.shapes.disjoint_target_or
+                    && descendants == Some(false)
                     && different_foreign_targets(table, &predicate.equal_parameter_columns)
                 {
                     findings.push((site.clone(), finding(
                         file,
-                        predicate.line,
-                        "The same parameter is compared to foreign keys for different tables. Keep the comparison whose referenced table matches the input.",
+                        locations.finding_line,
+                        "The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
                         DISJOINT_TARGET_OR,
                     )));
                 }
-                if self.opts.shapes.vacuous_not_null_or
-                    && self.catalog.has_descendants(&predicate.table) == Some(false)
-                {
-                    let location = statements
-                        .variant_locations
-                        .as_ref()
-                        .and_then(|locations| locations.position(site));
-                    let line = location.map_or(predicate.line, |position| position.source_line);
-                    self.advise_not_null_or(file, source, line, table, &predicate.vacuous_columns);
+                if self.opts.shapes.vacuous_not_null_or && !predicate.vacuous_columns.is_empty() {
+                    match descendants {
+                        Some(false) => self.advise_not_null_or(
+                            file,
+                            source,
+                            locations,
+                            table,
+                            &predicate.vacuous_columns,
+                        ),
+                        None => {
+                            if let Some(source) =
+                                source.filter(|source| !locations.is_disabled(source))
+                            {
+                                self.advise(file, source, locations.advisory_line, VACUOUS_NOT_NULL_OR,
+                                    SqlVerdictStatus::Abstain,
+                                    format!("Could not verify whether {} has descendants in the schema catalog.", predicate.table));
+                            }
+                        }
+                        Some(true) => {}
+                    }
                 }
             }
         }
         findings
-    }
-
-    fn advise_not_null_or(
-        &self,
-        file: &str,
-        source: Option<&str>,
-        line: usize,
-        table: &CatalogTable,
-        columns: &[String],
-    ) {
-        let Some(source) = source else {
-            return;
-        };
-        if crate::codebase::ts_source::matching_disable_directive(
-            source,
-            Some(line as u32),
-            RULE_ID,
-        )
-        .is_some()
-        {
-            return;
-        }
-        for column in columns {
-            if !table.columns.iter().any(|entry| {
-                entry.name == *column && !entry.nullable && non_row_type(&entry.data_type)
-            }) {
-                continue;
-            }
-            let mut starts =
-                std::iter::once(0).chain(source.match_indices('\n').map(|(offset, _)| offset + 1));
-            let start = starts.nth(line.saturating_sub(1)).unwrap_or(source.len());
-            let end = starts.next().unwrap_or(source.len());
-            self.facts.record_sql_advisory(SqlObligationVerdict {
-                profile: self.opts.embedded.clone(),
-                rule: RULE_ID.into(),
-                application: None,
-                subcheck: VACUOUS_NOT_NULL_OR.into(),
-                file: file.into(),
-                span: (start as u32, end as u32),
-                status: SqlVerdictStatus::Violation,
-                advisory: true,
-                evidence: None,
-                known_prefix: None,
-                helper_lines: Vec::new(),
-                residual_reasons: vec![format!(
-                    "{}.{column} is NOT NULL. Remove its IS NULL arm from the OR predicate.",
-                    table.name,
-                )],
-            });
-        }
     }
 }
 
@@ -152,6 +150,8 @@ fn non_row_type(name: &str) -> bool {
                 | "double precision"
                 | "integer"
                 | "interval"
+                | "inet"
+                | "cidr"
                 | "json"
                 | "jsonb"
                 | "numeric"

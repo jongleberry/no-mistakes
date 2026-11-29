@@ -12,3 +12,9 @@ SELECT short_label FROM public.labels WHERE short_label IS NULL OR short_label =
 SELECT label FROM public.inherited_labels WHERE label IS NULL OR label = $1;
 SELECT amount FROM public.labels WHERE amount IS NULL OR amount = $1;
 SELECT recorded_at FROM public.labels WHERE recorded_at IS NULL OR recorded_at = $1;
+SELECT id FROM inherited_events WHERE user_id = $1 OR item_id = $1;
+SELECT address FROM labels WHERE address IS NULL OR address = $1;
+SELECT network FROM labels WHERE network IS NULL OR network = $1;
+SELECT "Code" FROM public."QuotedRows" WHERE "Code" IS NULL OR "Code" = $1;
+SELECT id FROM absent_events WHERE user_id = $1 OR item_id = $1;
+SELECT domain_code FROM labels WHERE domain_code IS NULL OR domain_code = $1;

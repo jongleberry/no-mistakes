@@ -6,6 +6,30 @@
   "functions": {},
   "schema": "public",
   "tables": {
+    "\"QuotedRows\"": {
+      "checkConstraints": {},
+      "columns": {
+        "Code": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "child_labels": {
       "checkConstraints": {},
       "columns": {
@@ -155,6 +179,128 @@
       "triggers": {},
       "uniqueConstraints": {}
     },
+    "inherited_events": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "item_id": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
+        "reviewer_id": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3
+        },
+        "user_id": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": null,
+      "foreignKeys": {
+        "events_item_id_fkey": {
+          "columns": [
+            "item_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "items",
+          "validated": true
+        },
+        "events_reviewer_id_fkey": {
+          "columns": [
+            "reviewer_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "events_user_id_fkey": {
+          "columns": [
+            "user_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "users",
+          "validated": true
+        }
+      },
+      "hasDescendants": true,
+      "indexes": {
+        "events_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX events_pkey ON public.events USING btree (id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      },
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "inherited_labels": {
       "checkConstraints": {},
       "columns": {
@@ -234,6 +380,16 @@
     "labels": {
       "checkConstraints": {},
       "columns": {
+        "address": {
+          "comment": null,
+          "dataType": "inet",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 5
+        },
         "amount": {
           "comment": null,
           "dataType": "numeric(10,2)",
@@ -244,6 +400,16 @@
           "nullable": false,
           "ordinalPosition": 3
         },
+        "domain_code": {
+          "comment": null,
+          "dataType": "label_domain",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
+        },
         "label": {
           "comment": null,
           "dataType": "character varying",
@@ -253,6 +419,16 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 1
+        },
+        "network": {
+          "comment": null,
+          "dataType": "cidr",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 6
         },
         "recorded_at": {
           "comment": null,

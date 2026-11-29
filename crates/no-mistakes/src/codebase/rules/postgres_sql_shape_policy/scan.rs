@@ -8,7 +8,6 @@ mod diagnostic;
 mod fragments;
 mod verdicts;
 pub(super) use diagnostic::finding;
-
 pub(super) fn scan(
     root: &Path,
     opts: &CompiledOptions,
@@ -93,9 +92,11 @@ pub(super) fn scan(
                     fragment_findings.push(fragment, site, source.as_deref(), finding);
                 }
             }
-            for (site, finding) in
-                statement_shapes::located_findings(&rel, statements, opts, line_at)
-            {
+            let catalog = catalog_checks.iter().flat_map(|checks| {
+                checks.check(&rel, source.as_deref(), statements, Some(fragment))
+            });
+            let shapes = statement_shapes::located_findings(&rel, statements, opts, line_at);
+            for (site, finding) in shapes.into_iter().chain(catalog) {
                 fragment_findings.push(fragment, site, source.as_deref(), finding);
             }
         }
@@ -168,7 +169,7 @@ pub(super) fn scan(
             }
             let catalog = catalog_checks
                 .iter()
-                .flat_map(|checks| checks.check(&rel, source.as_deref(), file));
+                .flat_map(|checks| checks.check(&rel, source.as_deref(), file, None));
             for (site, finding) in
                 statement_shapes::located_findings(&rel, file, opts, |line| line.max(1))
                     .into_iter()

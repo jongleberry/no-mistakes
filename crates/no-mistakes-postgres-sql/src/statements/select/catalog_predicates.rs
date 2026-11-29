@@ -1,4 +1,4 @@
-use crate::idents::{ident_key, unwrap_expr};
+use crate::idents::{catalog_object_name, ident_key, unwrap_expr};
 use crate::statement_facts::SqlCatalogPredicate;
 use sqlparser::ast::{BinaryOperator, Expr, Select, Spanned, TableFactor, Value};
 use std::collections::BTreeSet;
@@ -30,7 +30,10 @@ pub(super) fn collect(select: &Select, ctes: &[String]) -> Vec<SqlCatalogPredica
     {
         return Vec::new();
     }
-    let Some(table) = super::super::predicates::base_table(name, ctes) else {
+    if super::super::predicates::base_table(name, ctes).is_none() {
+        return Vec::new();
+    }
+    let Some(table) = catalog_object_name(name) else {
         return Vec::new();
     };
     let qualifier = alias

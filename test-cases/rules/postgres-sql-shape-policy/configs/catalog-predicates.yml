@@ -4,6 +4,10 @@ rules:
     scope: repository
     options:
       schemaCatalogPath: schema.json
-      executorNames: []
+      executorNames: [query]
+      importSpecifier: "@data-stores/psql"
+      trustedSqlTags:
+        - module: "@example/db"
+          name: sql
       sqlInclude: [sql/*.sql]
       bannedShapes: [disjoint-target-or, vacuous-not-null-or]

@@ -93,8 +93,8 @@ rules:
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
-`self-assignment-update`, `constant-materialized-cte`, and
-`count-boolean-expression` are opt-in.
+`self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
+`disjoint-target-or`, and `vacuous-not-null-or` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -159,7 +159,8 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 `[correlated-exists-set-operation]`. Also accepted, and off unless listed:
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
 `banned-function-call`, `noop-upsert`, `self-assignment-update`,
-`constant-materialized-cte`, and `count-boolean-expression`.
+`constant-materialized-cte`, `count-boolean-expression`,
+`disjoint-target-or`, and `vacuous-not-null-or`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
@@ -316,8 +317,9 @@ enabling either of these shapes in `bannedShapes`.
 - `disjoint-target-or` flags a single-relation `WHERE` disjunction when
   every arm compares the same parameter with a distinct column and each
   column has a validated single-column foreign key to a different table.
-  Keep the comparison that matches the input's referenced table.
+  Verify whether the input is intended to match both referenced tables.
 - `vacuous-not-null-or` advises removing an `IS NULL` arm from a
   single-relation `WHERE` disjunction when the catalog proves the column
   is a non-nullable scalar or array. Row-valued columns have different
-  null-test semantics.
+  null-test semantics. An unresolved relation or unverified type produces a
+  non-failing advisory.

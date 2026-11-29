@@ -2,14 +2,6 @@ use super::Scope;
 use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope};
 
 pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
-    read(scopes, index, name, false)
-}
-
-pub(super) fn joined_bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
-    read(scopes, index, name, true)
-}
-
-fn read(scopes: &[Scope], index: usize, name: String, include_joins: bool) -> SqlBareViewRowRead {
     let scopes = scopes
         .iter()
         .rev()
@@ -23,7 +15,7 @@ fn read(scopes: &[Scope], index: usize, name: String, include_joins: bool) -> Sq
             let joins = scope
                 .join_outputs
                 .iter()
-                .filter(|(name, _)| include_joins && scope.bindings.contains_key(*name));
+                .filter(|(name, _)| scope.bindings.contains_key(*name));
             level.opaque_peer = scope.inputs
                 > scope.known_inputs + scope.physical_inputs.len() + joins.clone().count();
             for (_, output) in joins.clone() {

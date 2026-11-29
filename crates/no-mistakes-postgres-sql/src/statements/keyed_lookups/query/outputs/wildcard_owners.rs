@@ -1,8 +1,8 @@
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
-    Function, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint, Select, TableFactor,
-    TableWithJoins,
+    Function, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint, ObjectName, Select,
+    TableFactor, TableWithJoins,
 };
 
 #[derive(Default)]
@@ -27,7 +27,7 @@ impl WildcardOwners {
         self.local.pop();
     }
 
-    pub(super) fn function_uses_outside_row(&self, function: &Function) -> bool {
+    pub(super) fn function_may_use_outside_row(&self, function: &Function) -> bool {
         let FunctionArguments::List(list) = &function.args else {
             return false;
         };
@@ -40,7 +40,7 @@ impl WildcardOwners {
             let FunctionArgExpr::QualifiedWildcard(name) = arg else {
                 return false;
             };
-            let qualifier = object_name_identity(name);
+            let qualifier = local_relation_key(name);
             !self
                 .local
                 .iter()
@@ -78,12 +78,7 @@ fn register_factor(factor: &TableFactor, local: &mut FxHashSet<String>) {
         | TableFactor::Function {
             name, alias: None, ..
         } => {
-            local.insert(object_name_identity(name));
-            if name.0.len() == 3 {
-                local.insert(object_name_identity(&sqlparser::ast::ObjectName(
-                    name.0[1..].to_vec(),
-                )));
-            }
+            local.insert(local_relation_key(name));
             if let Some(ident) = name.0.last().and_then(|part| part.as_ident()) {
                 local.insert(relation_part_key(&ident_key(ident)));
             }
@@ -93,5 +88,14 @@ fn register_factor(factor: &TableFactor, local: &mut FxHashSet<String>) {
     }
     if let Some(qualifier) = super::super::super::table::factor_qualifier(factor) {
         local.insert(relation_part_key(&qualifier));
+    }
+}
+
+// PostgreSQL only accepts database qualification for the current database.
+fn local_relation_key(name: &ObjectName) -> String {
+    if name.0.len() == 3 {
+        object_name_identity(&ObjectName(name.0[1..].to_vec()))
+    } else {
+        object_name_identity(name)
     }
 }

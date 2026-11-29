@@ -2,9 +2,10 @@ mod wildcard_owners;
 use self::wildcard_owners::WildcardOwners;
 use super::super::expr_norm::function::pure_name;
 use super::super::select_item_expr;
-use crate::idents::unwrap_expr;
+use crate::idents::{object_name_identity, unwrap_expr};
 use sqlparser::ast::{
-    visit_expressions, Distinct, Expr, GroupByExpr, Query, Select, TableFactor, Visit, Visitor,
+    visit_expressions, Distinct, Expr, Function, GroupByExpr, Query, Select, TableFactor, Visit,
+    Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -35,16 +36,24 @@ fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> Co
     let Expr::Function(function) = expr else {
         return ControlFlow::Continue(());
     };
-    if function.over.is_some() || pure_name(function).is_some() {
+    if function.over.is_some() || known_scalar(function) {
         return ControlFlow::Continue(());
     }
-    if wildcard_owners.function_uses_outside_row(function) {
+    if wildcard_owners.function_may_use_outside_row(function) {
         return ControlFlow::Break(());
     }
     visit_expressions(function, |input| match input {
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) => ControlFlow::Break(()),
         _ => ControlFlow::Continue(()),
     })
+}
+
+fn known_scalar(function: &Function) -> bool {
+    pure_name(function).is_some()
+        || matches!(
+            object_name_identity(&function.name).as_str(),
+            "pg_catalog.row_to_json" | "pg_catalog.to_json" | "pg_catalog.to_jsonb"
+        )
 }
 
 pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool {
@@ -133,7 +142,7 @@ impl Visitor for AggregateOwners {
             return possible_outer_aggregate(expr, &self.wildcard_owners);
         }
         if matches!(expr, Expr::Function(function)
-            if function.over.is_none() && pure_name(function).is_none())
+            if function.over.is_none() && !known_scalar(function))
         {
             return ControlFlow::Break(());
         }

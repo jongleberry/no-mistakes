@@ -369,3 +369,28 @@ SELECT pg_catalog.abs(CASE WHEN o.enabled IS FALSE THEN
 FROM orders o
 GROUP BY ROLLUP(o.enabled, o.account_id)
 HAVING o.enabled IS TRUE;
+
+SELECT (SELECT pg_catalog.row_to_json(o.*)), a.name, b.tier
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false;
+
+SELECT (SELECT pg_catalog.to_jsonb(pg_catalog.count(o.*))), a.name, b.tier
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false
+GROUP BY a.name, b.tier;
+
+SELECT (SELECT count(postgres.public.accounts.*) FROM public.accounts), a.name, b.tier
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false;
+
+SELECT (SELECT count(public.accounts.*) FROM accounts), a.name, b.tier
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false;

@@ -111,11 +111,7 @@ impl Audit {
                     for &index in &output.candidates {
                         record_bare_row_read(
                             &mut self.candidates[index],
-                            bare::joined_bare_read(
-                                &self.selects[position..],
-                                index,
-                                name.to_owned(),
-                            ),
+                            bare_read(&self.selects[position..], index, name.to_owned()),
                         );
                     }
                 }
@@ -173,5 +169,13 @@ impl Audit {
             }
             _ => {}
         }
+    }
+}
+
+impl Scope {
+    pub(super) fn sole_candidate(&self) -> Option<usize> {
+        (self.inputs == self.known_inputs + 1)
+            .then(|| self.bindings.values().flatten().next().copied())
+            .flatten()
     }
 }

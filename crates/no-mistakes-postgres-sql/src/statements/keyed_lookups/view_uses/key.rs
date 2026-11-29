@@ -11,6 +11,7 @@ pub(super) enum KeyProof {
 
 pub(super) fn proof(
     constraint: Option<&JoinConstraint>,
+    enclosing_on: &[&Expr],
     selection: Option<(&Expr, bool)>,
     qualifiers: &[String],
     out: &mut FxHashSet<*const Expr>,
@@ -25,7 +26,11 @@ pub(super) fn proof(
     let filter = selection.map_or(KeyProof::None, |(predicate, sole)| {
         record_id_keys(predicate, qualifiers, sole, out)
     });
-    join.max(filter)
+    enclosing_on
+        .iter()
+        .fold(join.max(filter), |proof, predicate| {
+            proof.max(record_id_keys(predicate, qualifiers, false, out))
+        })
 }
 
 fn record_id_keys(
@@ -127,9 +132,9 @@ pub(super) fn relation_qualifiers(
 
 fn using_id(constraint: Option<&JoinConstraint>) -> bool {
     match constraint {
-        Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => {
-            matches!(columns.as_slice(), [name] if object_name_identity(name) == "id")
-        }
+        Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => columns
+            .iter()
+            .any(|name| object_name_identity(name) == "id"),
         _ => false,
     }
 }

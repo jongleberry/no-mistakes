@@ -519,3 +519,61 @@ CROSS JOIN LATERAL ((VALUES (1)) ORDER BY column1) local;
 SELECT to_jsonb(v.*)
 FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id
 CROSS JOIN LATERAL (VALUES (1) ORDER BY v.display_name) local;
+
+SELECT d.payload
+FROM (VALUES (0)) n(v)
+CROSS JOIN (
+    SELECT to_jsonb(v) AS payload
+    FROM view_people v
+    JOIN (VALUES (1)) k(owner_id) ON v.id = k.owner_id
+) d;
+
+SELECT d.payload
+FROM (VALUES (0)) n(v)
+CROSS JOIN LATERAL (
+    SELECT to_jsonb(v) AS payload
+    FROM view_people v
+    JOIN (VALUES (1)) k(owner_id) ON v.id = k.owner_id
+) d;
+
+SELECT (SELECT d.payload FROM (VALUES (0)) n(v)
+    CROSS JOIN (
+        SELECT to_jsonb(v) AS payload
+        FROM view_people v
+        JOIN (VALUES (1)) k(owner_id) ON v.id = k.owner_id
+    ) d)
+FROM (VALUES ('outer scalar')) top_scope(v);
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1)) n(owner_id)
+JOIN (view_people v CROSS JOIN (VALUES (1)) x(dummy)) ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), v.display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN (view_people v CROSS JOIN (VALUES (1)) x(dummy)) ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1, true)) n(id, enabled)
+JOIN view_people v USING (enabled, id);
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1, true)) n(id, enabled)
+JOIN view_people v USING (enabled, id) AS u;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (true)) n(enabled)
+JOIN view_people v USING (enabled);
+
+SELECT to_jsonb(v.*), v
+FROM view_people v
+JOIN (
+    (VALUES (1, 'scalar')) x(owner_id, v)
+    CROSS JOIN (VALUES (1)) y(dummy)
+) j ON v.id = j.owner_id;
+
+SELECT to_jsonb(v.*), v
+FROM view_people v
+JOIN (
+    (VALUES (1, 'scalar')) x(owner_id, peer_col)
+    CROSS JOIN (VALUES (1)) y(dummy)
+) j ON v.id = j.owner_id;

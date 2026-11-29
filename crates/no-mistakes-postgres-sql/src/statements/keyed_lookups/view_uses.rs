@@ -45,6 +45,7 @@ struct Audit {
     queries: Vec<QueryFrame>,
     selects: Vec<Scope>,
     active_joins: Vec<join_scopes::ActiveJoin>,
+    hidden_derived_inputs: Vec<join_scopes::HiddenDerivedInputs>,
     scalar_queries: FxHashSet<*const Query>,
     id_refs: FxHashSet<*const Expr>,
     projection_calls: FxHashSet<*const Expr>,

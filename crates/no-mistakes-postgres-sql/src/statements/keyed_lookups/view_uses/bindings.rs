@@ -28,14 +28,6 @@ pub(super) struct PhysicalInput {
     pub(super) renamed: bool,
 }
 
-impl Scope {
-    pub(super) fn sole_candidate(&self) -> Option<usize> {
-        (self.inputs == self.known_inputs + 1)
-            .then(|| self.bindings.values().flatten().next().copied())
-            .flatten()
-    }
-}
-
 pub(super) fn collect_bindings(
     select: &Select,
     scalar: bool,
@@ -67,6 +59,7 @@ pub(super) struct Bindings<'a> {
     is_cte: &'a dyn Fn(&str) -> bool,
     candidates: &'a mut Vec<Candidate>,
     id_refs: &'a mut FxHashSet<*const Expr>,
+    enclosing_on: Vec<&'a Expr>,
     scope: Scope,
 }
 
@@ -80,6 +73,7 @@ impl<'a> Bindings<'a> {
             is_cte,
             candidates,
             id_refs,
+            enclosing_on: Vec::new(),
             scope: Scope::default(),
         }
     }
@@ -90,7 +84,7 @@ impl<'a> Bindings<'a> {
 
     pub(super) fn join_chain(
         &mut self,
-        table: &TableWithJoins,
+        table: &'a TableWithJoins,
         scalar: bool,
         sole_input: bool,
         selection: Option<&Expr>,
@@ -119,9 +113,9 @@ impl<'a> Bindings<'a> {
 
     pub(super) fn register(
         &mut self,
-        factor: &TableFactor,
+        factor: &'a TableFactor,
         candidate: bool,
-        constraint: Option<&JoinConstraint>,
+        constraint: Option<&'a JoinConstraint>,
         selection: Option<(&Expr, bool)>,
     ) {
         let name = match factor {
@@ -137,6 +131,7 @@ impl<'a> Bindings<'a> {
                     table_with_joins,
                     alias.as_ref(),
                     candidate,
+                    constraint,
                     selection,
                 );
                 return;
@@ -162,7 +157,13 @@ impl<'a> Bindings<'a> {
             let relation = object_name_identity(name);
             let at = name.span().start;
             let qualifiers = key::relation_qualifiers(name, alias, &qualifier);
-            let key_proof = key::proof(constraint, selection, &qualifiers, self.id_refs);
+            let key_proof = key::proof(
+                constraint,
+                &self.enclosing_on,
+                selection,
+                &qualifiers,
+                self.id_refs,
+            );
             let index = self.candidates.len();
             let mut candidate = Candidate::unembedded(relation, at);
             candidate.key_proof = key_proof;

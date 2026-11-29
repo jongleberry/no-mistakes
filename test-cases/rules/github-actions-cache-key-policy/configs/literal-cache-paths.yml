@@ -1,0 +1,10 @@
+rules:
+  - rule: github-actions-cache-key-policy
+    scope: repository
+    options:
+      caches:
+        - path: 'build #1'
+          lockfile: widgets.lock
+          keyParts: [runner.os]
+      forbiddenPaths:
+        - '"a"'

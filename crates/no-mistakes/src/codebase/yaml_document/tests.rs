@@ -1,6 +1,25 @@
 use super::Document;
 
 #[test]
+fn plain_scalars_outside_the_numeric_range_remain_strings() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/scalar-overflow.yml"
+    ));
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+
+    for (field, expected) in [
+        ("hex", "0x100000000000000000000000000000000"),
+        ("oct", "0o4000000000000000000000000000000000000000000"),
+        ("decimal", "1e999"),
+    ] {
+        let value = doc.field(root, field).expect(field);
+        assert_eq!(doc.scalar(value), Some(expected), "{field}");
+    }
+}
+
+#[test]
 fn plain_scalars_preserve_document_markers_and_distinguish_primitives() {
     let source = "\
 dash: ---

@@ -22,6 +22,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "literal-cache-paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/literal-cache-paths.yml",
+          "line": 12,
+          "message": "Caching `\"a\"` is forbidden by forbiddenPaths. Delete this cache step or remove `\"a\"` from its path input.",
+          "rule": "github-actions-cache-key-policy",
+          "sourceLine": "path: '\"a\"'"
+        },
+        {
+          "file": ".github/workflows/literal-cache-paths.yml",
+          "line": 7,
+          "message": "Cache step for `build #1` has no key. Set key to include the configured platform fragments and a digest of the configured lockfile.",
+          "rule": "github-actions-cache-key-policy",
+          "sourceLine": "- uses: actions/cache@v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "policy": {
     "exitCode": 1,
     "report": {

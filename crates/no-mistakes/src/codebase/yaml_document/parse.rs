@@ -177,10 +177,10 @@ fn is_yaml_number(text: &str) -> bool {
         return true;
     }
     if let Some(rest) = text.strip_prefix("0x") {
-        return !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_hexdigit());
+        return !rest.starts_with('+') && u128::from_str_radix(rest, 16).is_ok();
     }
     if let Some(rest) = text.strip_prefix("0o") {
-        return !rest.is_empty() && rest.bytes().all(|byte| matches!(byte, b'0'..=b'7'));
+        return !rest.starts_with('+') && u128::from_str_radix(rest, 8).is_ok();
     }
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     if unsigned.len() > 1
@@ -193,5 +193,5 @@ fn is_yaml_number(text: &str) -> bool {
     let valid_chars = unsigned
         .bytes()
         .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'));
-    has_digit && valid_chars && text.parse::<f64>().is_ok()
+    has_digit && valid_chars && text.parse::<f64>().is_ok_and(f64::is_finite)
 }

@@ -1,4 +1,4 @@
-use super::text::norm_path;
+use super::text::{norm_literal_path, norm_path};
 use super::RULE_ID;
 use crate::codebase::rules::validate_options::{finish, format_invalid_option};
 use anyhow::Result;
@@ -64,15 +64,11 @@ pub(super) fn collect_errors(options: &Options, errors: &mut BTreeSet<String>) {
     }
     let mut seen = BTreeSet::new();
     for cache in &options.caches {
-        let path = norm_path(&cache.path);
+        let path = norm_literal_path(&cache.path);
         if path.is_empty() {
             errors.insert(invalid("caches[].path", &cache.path, "a non-empty path"));
         } else if !seen.insert(path) {
-            errors.insert(invalid(
-                "caches[].path",
-                &cache.path,
-                "a unique cache path",
-            ));
+            errors.insert(invalid("caches[].path", &cache.path, "a unique cache path"));
         }
         if norm_path(&cache.lockfile).is_empty() {
             errors.insert(invalid(
@@ -101,7 +97,7 @@ pub(super) fn collect_errors(options: &Options, errors: &mut BTreeSet<String>) {
     }
     let mut forbidden = BTreeSet::new();
     for raw in &options.forbidden_paths {
-        let path = norm_path(raw);
+        let path = norm_literal_path(raw);
         if path.is_empty() {
             errors.insert(invalid("forbiddenPaths", raw, "a non-empty path"));
             continue;

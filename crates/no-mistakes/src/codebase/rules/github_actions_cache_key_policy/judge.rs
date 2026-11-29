@@ -1,11 +1,11 @@
+use super::hit;
 use super::options::{CacheSpec, Options};
 use super::output::proven_output_names;
 use super::scan::{Field, Job, Step};
-use super::text::{has_fragment, hash_args, norm_path, path_entries};
-use super::hit;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use super::text::{has_fragment, hash_args, norm_literal_path, norm_path, path_entries};
 use crate::config::v2::Unanalyzable;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn judge(
     rel: &str,
@@ -31,11 +31,18 @@ pub(super) fn judge(
                 .as_ref()
                 .map(|field| path_entries(&field.value))
                 .unwrap_or_default();
-            super::forbidden::check(rel, step, &paths, options, rule_message, &mut output.findings);
+            super::forbidden::check(
+                rel,
+                step,
+                &paths,
+                options,
+                rule_message,
+                &mut output.findings,
+            );
             let before = output.findings.len();
             let mut scoped = false;
             for cache in &options.caches {
-                let path = norm_path(&cache.path);
+                let path = norm_literal_path(&cache.path);
                 if !paths.iter().any(|entry| entry == &path) {
                     continue;
                 }
@@ -54,7 +61,10 @@ pub(super) fn judge(
                 super::broad_hash::check(rel, step, options, unanalyzable, &mut output);
             }
             if let Some(message) = rule_message {
-                for finding in output.findings[before..].iter_mut().filter(|finding| finding.target.is_none()) {
+                for finding in output.findings[before..]
+                    .iter_mut()
+                    .filter(|finding| finding.target.is_none())
+                {
                     finding.message = message.to_string();
                 }
             }

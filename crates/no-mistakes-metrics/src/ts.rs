@@ -4,7 +4,8 @@ mod naming;
 mod visit;
 
 use crate::model::{
-    disambiguate_duplicate_names, AnonymousNamer, ComplexityOptions, FunctionComplexity, LineIndex,
+    callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, ComplexityOptions,
+    FunctionComplexity, LineIndex,
 };
 use naming::{is_anonymous_callable, is_anonymous_class, property_key_name};
 use oxc_ast::ast::{Decorator, Expression, Program, PropertyKey};
@@ -26,7 +27,7 @@ pub(super) struct TsComplexityCollector<'s> {
     pub(super) anon_namer: AnonymousNamer,
     pub(super) pending_name: Option<String>,
     pub(super) stack: Vec<Frame>,
-    pub(super) finished: Vec<FunctionComplexity>,
+    pub(super) finished: Vec<(FunctionComplexity, (u32, u32))>,
 }
 
 impl TsComplexityCollector<'_> {
@@ -74,13 +75,16 @@ impl TsComplexityCollector<'_> {
         walk_body(self);
         self.scope_stack.pop();
         let frame = self.stack.pop().expect("balanced complexity frame");
-        self.finished.push(FunctionComplexity {
-            file: self.file.to_string(),
-            name: frame.name,
-            start_line: frame.start_line,
-            end_line: frame.end_line,
-            complexity: frame.complexity,
-        });
+        self.finished.push((
+            FunctionComplexity {
+                file: self.file.to_string(),
+                name: frame.name,
+                start_line: frame.start_line,
+                end_line: frame.end_line,
+                complexity: frame.complexity,
+            },
+            (start, end),
+        ));
     }
 
     pub(super) fn with_isolated_frame(&mut self, walk_body: impl FnOnce(&mut Self)) {
@@ -149,9 +153,15 @@ pub fn collect_ts_complexity(
         finished: Vec::new(),
     };
     collector.visit_program(program);
-    collector.finished.sort_by(|a, b| {
+    collector.finished.sort_by(|(a, _), (b, _)| {
         (a.start_line, a.end_line, &a.name).cmp(&(b.start_line, b.end_line, &b.name))
     });
-    disambiguate_duplicate_names(&mut collector.finished);
-    collector.finished
+    disambiguate_duplicate_names(&mut collector.finished, |&(start, end)| {
+        callable_fingerprint(&source[start as usize..end as usize])
+    });
+    collector
+        .finished
+        .into_iter()
+        .map(|(function, _)| function)
+        .collect()
 }

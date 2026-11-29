@@ -2,7 +2,9 @@
 
 mod visit;
 
-use crate::model::{disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity};
+use crate::model::{
+    callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity,
+};
 use syn::visit::{self as syn_visit, Visit};
 use syn::{File, Pat, Type};
 
@@ -12,6 +14,7 @@ pub(super) struct Frame {
     pub(super) end_line: u32,
     pub(super) complexity: u32,
     pub(super) incomplete: bool,
+    span: proc_macro2::Span,
 }
 
 pub(super) struct RustComplexityCollector<'s> {
@@ -19,7 +22,7 @@ pub(super) struct RustComplexityCollector<'s> {
     pub(super) scope_stack: Vec<String>,
     pub(super) anon_namer: AnonymousNamer,
     pub(super) stack: Vec<Frame>,
-    pub(super) finished: Vec<(FunctionComplexity, bool)>,
+    pub(super) finished: Vec<(FunctionComplexity, (bool, proc_macro2::Span))>,
     pub(super) opaque_macros: Vec<syn::Error>,
 }
 
@@ -49,6 +52,7 @@ impl RustComplexityCollector<'_> {
             end_line: span.end().line as u32,
             complexity: 1,
             incomplete: false,
+            span,
         });
     }
 
@@ -81,7 +85,7 @@ impl RustComplexityCollector<'_> {
                 end_line: frame.end_line,
                 complexity: frame.complexity,
             },
-            frame.incomplete,
+            (frame.incomplete, frame.span),
         ));
     }
 
@@ -169,12 +173,13 @@ fn collect(ast: &File, file: &str) -> (Vec<FunctionComplexity>, Vec<syn::Error>)
     collector.finished.sort_by(|(a, _), (b, _)| {
         (a.start_line, a.end_line, &a.name).cmp(&(b.start_line, b.end_line, &b.name))
     });
-    let (mut functions, incomplete): (Vec<_>, Vec<_>) = collector.finished.into_iter().unzip();
-    disambiguate_duplicate_names(&mut functions);
-    let complete = functions
+    disambiguate_duplicate_names(&mut collector.finished, |&(_, span)| {
+        callable_fingerprint(&span.source_text().unwrap_or_default())
+    });
+    let complete = collector
+        .finished
         .into_iter()
-        .zip(incomplete)
-        .filter_map(|(function, incomplete)| (!incomplete).then_some(function))
+        .filter_map(|(function, (incomplete, _))| (!incomplete).then_some(function))
         .collect();
     (complete, collector.opaque_macros)
 }

@@ -222,8 +222,15 @@ function outer(flag: boolean, a: boolean, b: boolean, c: boolean) {
     assert_eq!(by_name(&functions, "Decorated::arrow#1"), 2);
     assert_eq!(by_name(&functions, "Decorated::arrow#2"), 3);
     assert_eq!(by_name(&functions, "Decorated::method"), 1);
-    assert_eq!(by_name(&functions, "outer::helper#1"), 3);
-    assert_eq!(by_name(&functions, "outer::helper#2"), 2);
+    let helpers = functions
+        .iter()
+        .filter(|f| f.name.starts_with("outer::helper#"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        helpers.iter().map(|f| f.complexity).collect::<Vec<_>>(),
+        [3, 2]
+    );
+    assert_ne!(helpers[0].name, helpers[1].name);
 
     let rust_blocks = r#"
 fn outer(flag: bool, a: bool, b: bool) -> bool {
@@ -245,8 +252,15 @@ fn paren_wildcards(x: i32, flag: bool) -> i32 {
 }
 "#;
     let rust_fns = collect_rust_complexity(rust_blocks, "blocks.rs").unwrap();
-    assert_eq!(by_name(&rust_fns, "outer::helper#1"), 2);
-    assert_eq!(by_name(&rust_fns, "outer::helper#2"), 1);
+    let helpers = rust_fns
+        .iter()
+        .filter(|f| f.name.starts_with("outer::helper#"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        helpers.iter().map(|f| f.complexity).collect::<Vec<_>>(),
+        [2, 1]
+    );
+    assert_ne!(helpers[0].name, helpers[1].name);
     assert_eq!(by_name(&rust_fns, "paren_wildcards"), 3);
 
     let collision_src = r#"
@@ -266,7 +280,9 @@ const obj = {
     );
     let mut col_names: Vec<&str> = col_fns.iter().map(|f| f.name.as_str()).collect();
     col_names.sort();
-    assert_eq!(col_names, vec!["obj::f#1", "obj::f#2", "obj::f#3"]);
+    assert_eq!(col_names.len(), 3);
+    assert!(col_names.contains(&"obj::f#1"));
+    assert!(col_names.windows(2).all(|pair| pair[0] != pair[1]));
 
     let ts_shapes = r#"
 let uninit: number;
@@ -527,4 +543,15 @@ fn ts_decorated_method_starts_at_its_signature() {
         (method.start_line, method.end_line, method.complexity),
         (4, 6, 2)
     );
+}
+
+#[test]
+fn inserting_a_same_named_sibling_preserves_existing_keys() {
+    let before = parse_ts("sibling-before.ts", ComplexityOptions::default());
+    let after = parse_ts("sibling-after.ts", ComplexityOptions::default());
+    assert_eq!(before.len(), 2);
+    assert_eq!(after.len(), 3);
+    for original in before {
+        assert_eq!(by_name(&after, &original.name), original.complexity);
+    }
 }

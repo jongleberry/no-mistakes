@@ -81,26 +81,30 @@ impl AnonymousNamer {
     }
 }
 
-/// Appends deterministic `#1`, `#2`, ... suffixes when multiple callables share a scoped name.
-pub(crate) fn disambiguate_duplicate_names(functions: &mut [FunctionComplexity]) {
+/// Distinguishes duplicate scoped names by callable text.
+pub(crate) fn disambiguate_duplicate_names<T>(
+    functions: &mut [(FunctionComplexity, T)],
+    fingerprint: impl Fn(&T) -> u64,
+) {
     let mut counts = std::collections::BTreeMap::new();
     let mut reserved = std::collections::BTreeSet::new();
-    for func in functions.iter() {
-        *counts.entry(func.name.clone()).or_insert(0usize) += 1;
-        reserved.insert(func.name.clone());
+    for (function, _) in functions.iter() {
+        *counts.entry(function.name.clone()).or_insert(0usize) += 1;
+        reserved.insert(function.name.clone());
     }
-    let mut seen = std::collections::BTreeMap::new();
-    for func in functions.iter_mut() {
-        if counts.get(&func.name).copied().unwrap_or(0) > 1 {
-            let ordinal = seen.entry(func.name.clone()).or_insert(0usize);
-            loop {
-                *ordinal += 1;
-                let candidate = format!("{}#{ordinal}", func.name);
-                if reserved.insert(candidate.clone()) {
-                    func.name = candidate;
-                    break;
-                }
+    for (function, source) in functions {
+        if counts[&function.name] > 1 {
+            let mut candidate = format!("{}#{:016x}", function.name, fingerprint(source));
+            while reserved.contains(&candidate) {
+                candidate.push('#');
             }
+            function.name = candidate;
         }
     }
+}
+
+pub(crate) fn callable_fingerprint(text: &str) -> u64 {
+    text.bytes().fold(0xCBF29CE484222325u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x100000001B3)
+    })
 }

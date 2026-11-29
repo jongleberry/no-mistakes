@@ -28,6 +28,8 @@ export interface PostgresTableShape {
   commentReasonTokens?: string[];
   /** Select RANGE parents with exactly one child and that child is the default. */
   matchDefaultOnlyRangePartition?: boolean;
+  /** Report matching tables that share the same set of column names. */
+  reportDuplicateColumnSets?: boolean;
   requiredColumns?: PostgresTableShapeColumn[];
   primaryKeyTypes?: string[];
   forbiddenColumns?: string[];

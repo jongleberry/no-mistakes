@@ -4,17 +4,14 @@ use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable,
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod partitions;
+mod duplicate_columns;
 
 pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for table in catalog.logical_tables() {
         let object = CatalogObjectRef::Table(table.name.clone());
         for shape in &compiled.shapes {
-            if shape.table_pattern.is_match(&table.name)
-                && shape
-                    .match_columns
-                    .iter()
-                    .all(|name| table.columns.iter().any(|column| column.name == *name))
+            if matches_shape(shape, table)
                 && partitions::matches(
                     &mut findings,
                     &compiled.schema_catalog_path,
@@ -42,6 +39,12 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
             }
         }
     }
+    duplicate_columns::collect(
+        &mut findings,
+        &compiled.schema_catalog_path,
+        &compiled.shapes,
+        catalog,
+    );
     if let Some(message) = compiled
         .message
         .filter(|message| !message.trim().is_empty())
@@ -54,6 +57,14 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
     compiled
         .allow
         .apply(&compiled.schema_catalog_path, findings)
+}
+
+fn matches_shape(shape: &Shape, table: &CatalogTable) -> bool {
+    shape.table_pattern.is_match(&table.name)
+        && shape
+            .match_columns
+            .iter()
+            .all(|name| table.columns.iter().any(|column| column.name == *name))
 }
 
 pub(super) fn report(path: &str, object: &CatalogObjectRef, text: &str) -> RuleFinding {

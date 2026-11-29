@@ -155,6 +155,19 @@ Generate a complete schema catalog with `physicalPartition.defaultOnly`
 metadata. The rule reports a regeneration diagnostic for selected range
 parents in older catalogs. A reasoned allow entry documents an exception.
 
+### Duplicate column sets
+
+Set `reportDuplicateColumnSets: true` on a shape to compare the column names
+of matching logical tables. Column order and types do not affect the comparison.
+The option defaults to `false`.
+
+For example, set the option on a shape with `tablePattern: '_cursors$'`
+to flag duplicate cursor-table layouts. Run it in an advisory application.
+The catalog records current tables, so the check reports every table in a
+duplicate group. Use a reasoned `allow` entry for any existing table you have
+reviewed. Allowed tables still serve as comparison peers for new tables.
+Consolidate duplicate bookkeeping tables when their lifecycles permit it.
+
 ## Valid example
 
 `order_revisions` has `id`, an `_id` foreign key, `revised_by_id` with

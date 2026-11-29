@@ -144,3 +144,20 @@ fn postgres_table_shape_default_only_range_partition_check_json_snapshot() {
         .collect();
     assert_eq!(targets, ["table:audit_events", "table:legacy_events"]);
 }
+
+#[test]
+fn postgres_table_shape_duplicate_column_sets_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "duplicate-column-sets");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_duplicate_column_sets",
+        &[("duplicates", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let advisories = report["duplicates"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(advisories.len(), 1);
+    assert_eq!(advisories[0]["target"], "table:backfill_cursors");
+    assert_eq!(report["duplicates"]["exitCode"], 0);
+}

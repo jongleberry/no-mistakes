@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "legacy_cursors": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "cursor": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    },
+    "backfill_cursors": {
+      "columns": {
+        "cursor": { "dataType": "text", "ordinalPosition": 1 },
+        "id": { "dataType": "uuid", "ordinalPosition": 2 }
+      }
+    },
+    "event_cursors": {
+      "columns": {
+        "cursor": { "dataType": "text" },
+        "topic": { "dataType": "text" }
+      }
+    },
+    "checkpoints": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "cursor": { "dataType": "text" }
+      }
+    }
+  }
+}

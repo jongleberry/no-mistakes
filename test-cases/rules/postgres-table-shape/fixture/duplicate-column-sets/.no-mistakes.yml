@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: schema.json
+      shapes:
+        - name: cursor
+          tablePattern: '_cursors$'
+          matchColumns: [cursor]
+          reportDuplicateColumnSets: true
+      allow:
+        - object: table:legacy_cursors
+          reason: The existing processor still runs during its replacement rollout.

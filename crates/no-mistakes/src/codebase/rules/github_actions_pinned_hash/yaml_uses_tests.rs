@@ -60,11 +60,12 @@ jobs:
       matrix:
         include:
           - &shared { uses: actions/checkout@v4 }
+          - steps: [{ uses: metadata }]
     steps:
       - *shared
       - uses: actions/setup-node@v4
         with:
           uses: ignored
 ";
-    assert_eq!(lines_for(source), vec![3, 5, 12, 13]);
+    assert_eq!(lines_for(source), vec![3, 5, 13, 14]);
 }

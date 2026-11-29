@@ -81,6 +81,10 @@ fn plain_text_and_action_names_drop_quotes_comments_and_wrappers() {
         text::path_entries("\n.cache/widgets\n\n.cache/orders\n"),
         vec![".cache/widgets".to_string(), ".cache/orders".to_string()]
     );
+    assert_eq!(
+        text::path_entries("build #1\n\"a\"\n"),
+        vec!["build #1".to_string(), "\"a\"".to_string()]
+    );
 }
 
 #[test]

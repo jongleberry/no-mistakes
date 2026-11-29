@@ -183,6 +183,12 @@ fn is_yaml_number(text: &str) -> bool {
         return !rest.is_empty() && rest.bytes().all(|byte| matches!(byte, b'0'..=b'7'));
     }
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if unsigned.len() > 1
+        && unsigned.starts_with('0')
+        && unsigned.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return false;
+    }
     let has_digit = unsigned.bytes().any(|byte| byte.is_ascii_digit());
     let valid_chars = unsigned
         .bytes()

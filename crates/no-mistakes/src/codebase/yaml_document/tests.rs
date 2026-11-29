@@ -21,6 +21,10 @@ inf_val: -.Inf
 nan_val: .NaN
 not_hex: 0x
 not_oct: 0o9
+lead_zero: 01
+signed_lead_zero: -01
+zero_int: 0
+zero_float: 0.5
 ";
     let doc = Document::parse_with_scalars(source).expect("valid yaml");
     let root = doc.roots()[0];
@@ -34,6 +38,8 @@ not_oct: 0o9
         ("quoted_null", "null"),
         ("not_hex", "0x"),
         ("not_oct", "0o9"),
+        ("lead_zero", "01"),
+        ("signed_lead_zero", "-01"),
     ] {
         let val = doc.field(root, key).expect(key);
         assert_eq!(doc.scalar(val), Some(expected), "{key}");
@@ -45,6 +51,8 @@ not_oct: 0o9
         ("null_t", None),
         ("null_word", None),
         ("int_val", Some("-42")),
+        ("zero_int", Some("0")),
+        ("zero_float", Some("0.5")),
         ("hex_val", Some("0x1a")),
         ("oct_val", Some("0o755")),
         ("float_val", Some("1.5e2")),

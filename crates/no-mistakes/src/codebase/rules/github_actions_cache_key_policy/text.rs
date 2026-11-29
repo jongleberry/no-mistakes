@@ -11,17 +11,20 @@ pub(super) fn yaml_plain(value: &str) -> String {
     super::super::github_actions_workflow_files::step_lines::yaml_plain(value)
 }
 
-pub(super) fn norm_path(path: &str) -> String {
-    let text = yaml_plain(path);
-    let text = text.trim();
+fn norm_trimmed_path(path: &str) -> String {
+    let text = path.trim();
     let text = text.strip_prefix("./").unwrap_or(text);
     text.trim_end_matches('/').to_string()
+}
+
+pub(super) fn norm_path(path: &str) -> String {
+    norm_trimmed_path(&yaml_plain(path))
 }
 
 pub(super) fn path_entries(value: &str) -> Vec<String> {
     value
         .lines()
-        .map(norm_path)
+        .map(norm_trimmed_path)
         .filter(|path| !path.is_empty())
         .collect()
 }

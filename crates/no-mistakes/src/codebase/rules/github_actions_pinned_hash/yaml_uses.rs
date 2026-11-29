@@ -74,6 +74,7 @@ pub(super) fn unpinned_finding(
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Place {
     Root,
+    Runs,
     Jobs,
     Job,
     Steps,
@@ -83,28 +84,25 @@ enum Place {
 pub(super) fn collect_uses(doc: &Document, source_lines: &[&str]) -> Vec<ActionUse> {
     let mut out = Vec::new();
     for &root in doc.roots() {
-        collect_in(doc, source_lines, root, Place::Root, true, None, &mut out);
+        collect_in(doc, source_lines, root, Place::Root, None, &mut out);
     }
     out
 }
 
 /// Job `uses` and step `uses` only (plus snippet fixtures with a root sequence or root `uses`).
-/// Inputs under `with` or `env` and matrix fields are not action references.
+/// Inputs under `with`, `env`, and `strategy.matrix` are not action references.
 fn collect_in(
     doc: &Document,
     source_lines: &[&str],
     id: usize,
     place: Place,
-    at_root: bool,
     inherited_line: Option<usize>,
     out: &mut Vec<ActionUse>,
 ) {
     let alias_line = inherited_line.or_else(|| doc.is_alias(id).then(|| doc.nodes[id].line));
     match &doc.resolved(id).kind {
         Kind::Mapping(children) => {
-            let allow_uses = matches!(place, Place::Job | Place::Step)
-                || (at_root && place == Place::Root);
-            if allow_uses {
+            if matches!(place, Place::Root | Place::Job | Place::Step) {
                 for pair in children.as_chunks::<2>().0 {
                     if doc.key(pair[0]) == Some("uses") {
                         push_use(doc, source_lines, pair[0], pair[1], alias_line, out);
@@ -113,27 +111,23 @@ fn collect_in(
             }
             for pair in children.as_chunks::<2>().0 {
                 let key = doc.key(pair[0]);
-                // `jobs.env` / `jobs.with` are job ids; `with`, `env`, and `<<` are not action containers elsewhere.
-                if place != Place::Jobs && matches!(key, Some("with" | "env" | "<<")) {
-                    continue;
-                }
-                let next = if place == Place::Jobs {
-                    Place::Job
-                } else {
-                    match key {
-                        Some("jobs") => Place::Jobs,
-                        Some("steps") => Place::Steps,
-                        _ => Place::Root,
-                    }
+                let next = match (place, key) {
+                    (Place::Root, Some("jobs")) => Some(Place::Jobs),
+                    (Place::Root, Some("runs")) => Some(Place::Runs),
+                    (Place::Root | Place::Runs | Place::Job, Some("steps")) => Some(Place::Steps),
+                    (Place::Jobs, _) => Some(Place::Job),
+                    _ => None,
                 };
-                collect_in(doc, source_lines, pair[1], next, false, alias_line, out);
+                if let Some(next_place) = next {
+                    collect_in(doc, source_lines, pair[1], next_place, alias_line, out);
+                }
             }
         }
         Kind::Sequence(items) => {
-            let as_steps = place == Place::Steps || (at_root && place == Place::Root);
-            let next = if as_steps { Place::Step } else { place };
-            for &item in items {
-                collect_in(doc, source_lines, item, next, false, alias_line, out);
+            if matches!(place, Place::Root | Place::Steps) {
+                for &item in items {
+                    collect_in(doc, source_lines, item, Place::Step, alias_line, out);
+                }
             }
         }
         _ => {}

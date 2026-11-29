@@ -114,3 +114,10 @@ export function triggerDynamicFinalizerWrite(key: string): never {
     delete (error as unknown as Record<string, unknown>)[key];
   }
 }
+
+
+export function triggerAssignedBoundEscape(): never {
+  const error = new Worker.RateLimitError();
+  attachDelay(Object.assign(error, { delayMs: 5000 }));
+  throw error;
+}

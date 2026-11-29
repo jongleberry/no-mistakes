@@ -147,7 +147,7 @@ impl<'a> Projector<'a, '_> {
                         .is_some_and(|a| a.span() == child_span) =>
             {
                 if ast::same_unconditional_block(self.semantic, use_id, decl_block) {
-                    self.fold_assign_sources(&call.arguments[1..], ev);
+                    self.fold_assign_chain(use_id, ev);
                 } else {
                     ev.escape();
                 }

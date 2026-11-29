@@ -90,6 +90,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unanalyzable.ts",
           "import": "Worker.RateLimitError",
+          "line": 120,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
           "line": 17,
           "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
@@ -853,6 +862,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "const error = Object.assign(new Worker.RateLimitError(), { delayMs: 5000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 120,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance was thrown before `delayMs` was a proven positive delay); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
           "target": "unanalyzable"
         },
         {

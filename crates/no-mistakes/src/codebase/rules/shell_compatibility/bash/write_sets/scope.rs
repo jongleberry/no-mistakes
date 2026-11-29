@@ -2,7 +2,6 @@ use super::super::super::lex::{identifier, Word};
 use super::super::state::CollectedWrites;
 use super::WriteSets;
 use crate::fx::FxHashSet;
-
 pub(super) enum Scope<'a> {
     Repeat,
     Group {
@@ -60,7 +59,6 @@ pub(super) fn record_global_writes(
         }
     }
 }
-
 pub(super) fn finish_scope(
     summary: &mut WriteSets,
     writes: Writes<'_>,
@@ -72,6 +70,7 @@ pub(super) fn finish_scope(
             parent.empties.extend(writes.empties.iter().cloned());
             parent.ci_empties.extend(writes.ci_empties.iter().cloned());
             parent.locals.extend(writes.locals.iter().cloned());
+            parent.dynamic_scalar |= writes.dynamic_scalar;
             parent.dynamic_unset |= writes.dynamic_unset;
         }
     }
@@ -93,11 +92,13 @@ pub(super) fn finish_scope(
     if !writes.locals.is_empty() {
         summary.locals_by_scope.insert(writes.index, writes.locals);
     }
+    if writes.dynamic_scalar {
+        summary.dynamic_scalar_scopes.insert(writes.index);
+    }
     if writes.dynamic_unset {
         summary.dynamic_unset_scopes.insert(writes.index);
     }
 }
-
 fn in_subshell(stack: &[Writes<'_>]) -> bool {
     stack.iter().any(|frame| {
         matches!(
@@ -138,6 +139,7 @@ pub(super) struct Writes<'a> {
     pub locals: FxHashSet<String>,
     pub must_locals: FxHashSet<String>,
     pub cond_depth: usize,
+    pub dynamic_scalar: bool,
     pub dynamic_unset: bool,
 }
 
@@ -152,6 +154,7 @@ impl<'a> Writes<'a> {
             locals: FxHashSet::default(),
             must_locals: FxHashSet::default(),
             cond_depth: 0,
+            dynamic_scalar: false,
             dynamic_unset: false,
         }
     }

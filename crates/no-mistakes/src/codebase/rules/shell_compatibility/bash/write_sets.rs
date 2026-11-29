@@ -23,11 +23,13 @@ pub(super) struct Command<'a> {
 #[derive(Default)]
 pub(super) struct WriteSets {
     pub arithmetic_dependencies: super::condition::ArithmeticValues,
+    redirection_writes: FxHashMap<usize, (FxHashSet<String>, bool)>,
     redirections_by_open: FxHashMap<usize, usize>,
     touches_by_scope: FxHashMap<usize, FxHashSet<String>>,
     empties_by_scope: FxHashMap<usize, FxHashSet<String>>,
     ci_empties_by_scope: FxHashMap<usize, FxHashSet<String>>,
     locals_by_scope: FxHashMap<usize, FxHashSet<String>>,
+    dynamic_scalar_scopes: FxHashSet<usize>,
     dynamic_unset_scopes: FxHashSet<usize>,
     all_functions: FxHashSet<String>,
     forward_called: FxHashSet<String>,
@@ -110,6 +112,7 @@ impl WriteSets {
                 .extend(summary.call_empties(index).iter().cloned());
             cmd.ci_empties
                 .extend(summary.call_ci_empties(index).iter().cloned());
+            cmd.dynamic_scalar |= summary.call_dynamic_scalar(index);
             cmd.dynamic_unset |= summary.call_dynamic_unset(index);
             let uncond_local = incoming == Boundary::End
                 && command.boundary != Boundary::Other
@@ -134,6 +137,17 @@ impl WriteSets {
             incoming = command.boundary;
         }
         summary
+    }
+
+    pub fn apply_redirection_writes(&self, close: usize, state: &mut State) {
+        if let Some((names, dynamic)) = self.redirection_writes.get(&close) {
+            if *dynamic {
+                state.apply_arithmetic_write(None, |_| {});
+            }
+            for name in names {
+                state.mark_arith_write(name);
+            }
+        }
     }
 
     pub fn group_redirections(&self, open: usize) -> Option<usize> {

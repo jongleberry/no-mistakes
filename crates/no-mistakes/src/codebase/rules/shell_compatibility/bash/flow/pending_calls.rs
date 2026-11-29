@@ -158,6 +158,10 @@ impl<'a> Flow<'a> {
         let empties = write_sets.empties(callee_idx);
         self.state.invalidate(empties, touches);
         self.state.invalidate_ci(write_sets.ci_empties(callee_idx));
+        if write_sets.has_dynamic_scalar(callee_idx) {
+            self.state
+                .apply_arithmetic_write(None, |name| self.frames.invalidate(name));
+        }
         if write_sets.has_dynamic_unset(callee_idx) {
             self.state.record_dynamic_unset();
         }

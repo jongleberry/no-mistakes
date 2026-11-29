@@ -118,8 +118,27 @@ impl WriteSets {
         let cmd = state.into_writes();
         let dynamic = command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));
         let pos = if dynamic { usize::MAX } else { index };
+        if cmd.dynamic_scalar || !cmd.touches.is_empty() {
+            self.redirection_writes
+                .insert(index, (cmd.touches.clone(), cmd.dynamic_scalar));
+        }
+        let body_locals = stack
+            .last_mut()
+            .filter(|scope| {
+                matches!(
+                    scope.scope,
+                    Scope::Group {
+                        enters_function: true,
+                        ..
+                    }
+                )
+            })
+            .map(|scope| std::mem::take(&mut scope.must_locals));
         record_global_writes(self, stack, &cmd, (index, pos, dynamic));
         extend_scope_writes(stack, cmd);
+        if let (Some(scope), Some(locals)) = (stack.last_mut(), body_locals) {
+            scope.must_locals = locals;
+        }
     }
 
     fn record_global_function<'a>(
@@ -162,6 +181,7 @@ pub(super) fn extend_scope_writes(stack: &mut [Writes<'_>], cmd: CollectedWrites
         scope.touches.extend(touches);
         scope.empties.extend(empties);
         scope.ci_empties.extend(cmd.ci_empties);
+        scope.dynamic_scalar |= cmd.dynamic_scalar;
         scope.dynamic_unset |= cmd.dynamic_unset;
     }
 }

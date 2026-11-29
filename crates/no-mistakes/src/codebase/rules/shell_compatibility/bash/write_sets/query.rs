@@ -70,6 +70,16 @@ impl WriteSets {
             .map_or(&self.empty, |(function, _, _)| self.ci_empties(*function))
     }
 
+    pub fn call_dynamic_scalar(&self, index: usize) -> bool {
+        self.calls
+            .get(&index)
+            .is_some_and(|(function, _, _)| self.has_dynamic_scalar(*function))
+    }
+
+    pub fn has_dynamic_scalar(&self, fn_index: usize) -> bool {
+        self.dynamic_scalar_scopes.contains(&fn_index)
+    }
+
     pub fn call_dynamic_unset(&self, index: usize) -> bool {
         self.calls
             .get(&index)

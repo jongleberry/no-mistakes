@@ -82,6 +82,10 @@ impl<'a> Flow<'a> {
         self.state
             .invalidate(write_sets.call_empties(index), call_touches);
         self.state.invalidate_ci(write_sets.call_ci_empties(index));
+        if write_sets.call_dynamic_scalar(index) {
+            self.state
+                .apply_arithmetic_write(None, |name| self.frames.invalidate(name));
+        }
         if write_sets.call_dynamic_unset(index) {
             self.state.record_dynamic_unset();
         }

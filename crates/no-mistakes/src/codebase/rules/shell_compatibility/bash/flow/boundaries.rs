@@ -58,7 +58,7 @@ impl<'a> Flow<'a> {
                 } else {
                     None
                 };
-                let before = self.state.clone();
+                let mut before = self.state.clone();
                 if enters_function {
                     self.state.nounset_effect = None;
                     self.state.nounset_revision = 0;
@@ -73,6 +73,9 @@ impl<'a> Flow<'a> {
                 if !enters_function {
                     if let Some(close) = write_sets.group_redirections(index) {
                         analyze(close, &mut self.state, &mut self.frames);
+                        if !isolated {
+                            write_sets.apply_redirection_writes(close, &mut before);
+                        }
                     }
                 }
                 self.frames.push(Frame::Group(Box::new(Group {

@@ -62,6 +62,7 @@ await verify(page.getByRole("status")).toHaveText("Done", { timeout: 30_000 });
   that matcher passes a `timeout` property. `import { expect } from "./fixtures"`
   keeps the cap check, because the exported name and the local name are both
   `expect`. `const { expect } = require("./fixtures")` keeps that same cap check.
+  `const check = expect` after `import { expect } from "./fixtures"` keeps it too.
   `import { expect as check } from "./fixtures"` stays quiet.
   `import { test as expect } from "./fixtures"` reports `unanalyzable`. A
   renamed import from another package, such as

@@ -139,6 +139,15 @@ const cases = [
     expected: [[7, "unanalyzable"]],
   },
   {
+    name: "const alias of a relative expect keeps the cap check",
+    rule: "playwright-assertion-timeout-cap",
+    file: "e2e/assertion-relative-const-alias.spec.ts",
+    expected: [
+      [5, "timeout"],
+      [10, "timeout"],
+    ],
+  },
+  {
     name: "assertion member and package roots",
     rule: "playwright-assertion-timeout-cap",
     file: "e2e/assertion-members.spec.ts",
@@ -299,6 +308,16 @@ const cases = [
     name: "default-import alias beforeAll reads a hoisted token",
     rule: "playwright-no-hoisted-unique-token",
     file: "e2e/hoisted-default-alias.spec.ts",
+    options: { tokenFactories: ["makeToken"] },
+    expected: [
+      [6, "hoisted"],
+      [10, "hoisted"],
+    ],
+  },
+  {
+    name: "named default import beforeAll reads a hoisted token",
+    rule: "playwright-no-hoisted-unique-token",
+    file: "e2e/hoisted-named-default.spec.ts",
     options: { tokenFactories: ["makeToken"] },
     expected: [
       [6, "hoisted"],

@@ -49,7 +49,7 @@ function createHoistedModuleState(context) {
       }
       if (specifier.type !== "ImportSpecifier") continue;
       const imported = importSpecifierName(specifier);
-      if (["describe", "it", "test"].includes(imported) && specifier.local?.name) {
+      if (["default", "describe", "it", "test"].includes(imported) && specifier.local?.name) {
         testCalleeNames.add(specifier.local.name);
       }
     }

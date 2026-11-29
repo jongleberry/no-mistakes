@@ -1,6 +1,6 @@
 <!-- cspell:ignore rustc -->
 ## Workspace crates
-Only the CLI and N-API (including its `.d.ts` types) are public APIs. Workspace Rust crates are internal and published to support publishing `no-mistakes`.
+Only the CLI and N-API (including its `.d.ts` types) are public APIs. Workspace Rust crates are internal, pin one another to exact `=` versions, and are published solely to support publishing `no-mistakes`.
 - `no-mistakes` — CLI, graph, rules (re-exports extracted crates).
 - `no-mistakes-napi` — Node/N-API `cdylib` (`publish = false`, depends on `no-mistakes`; CLI skips it).
 - `no-mistakes-invocation` — locking, deadlines, watchdogs, process trees, `macos_invocation` (`hooks.rs`).

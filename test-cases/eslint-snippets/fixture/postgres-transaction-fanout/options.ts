@@ -47,9 +47,14 @@ await run(async ({ query }) => {
 await run(async (session) => {
   session.query = read;
   await Promise.all([session.query("SELECT 1"), session.query("SELECT 2")]);
+  await Promise.all([claim({ query: session.query }), record({ query: session.query })]);
 });
 
 await run(async ({ query }) => {
   // no-mistakes-disable-next-line postgres-no-unbounded-query-fanout
   await Promise.all([claim({ query }), record({ query })]);
+});
+
+await database.withTransaction(async (session) => {
+  await Promise.all([claim({ query: session.query }), record({ query: session.query })]);
 });

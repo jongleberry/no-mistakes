@@ -71,12 +71,12 @@ function parameterSource(expression, context) {
   if (
     !variable.references.every(({ identifier }) => {
       const member = identifier.parent;
-      const call = member?.parent;
+      const consumer = member?.parent;
       return (
         member?.object === identifier &&
         memberPropertyName(member) === "query" &&
-        call?.type === "CallExpression" &&
-        call.callee === member
+        ((consumer?.type === "CallExpression" && consumer.callee === member) ||
+          (consumer?.type === "Property" && queryProperty(consumer.parent) === member))
       );
     })
   )

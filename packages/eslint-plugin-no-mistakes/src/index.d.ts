@@ -191,6 +191,7 @@ declare namespace plugin {
     executorTypeNames?: string[];
     chunkFunctionNames?: string[];
     transactionCallbackNames?: string[];
+    trustedSqlTags?: { module: string; name: string }[];
     unanalyzable?: PostgresUnanalyzable;
   }
 

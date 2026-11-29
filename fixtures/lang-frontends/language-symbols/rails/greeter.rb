@@ -1,3 +1,4 @@
+PATTERN = /don't/
 example = "
 class Greeter
 end

@@ -25,7 +25,7 @@ fn symbol_lines_exclude_declaration_examples_in_multiline_strings() {
     let root = fixture_root();
     for (file, name, ghost, line) in [
         ("php/Greeter.php", "App.Greeter", "PhpExampleOnly", 10),
-        ("rails/greeter.rb", "Greeter", "RubyExampleOnly", 8),
+        ("rails/greeter.rb", "Greeter", "RubyExampleOnly", 9),
         (
             "swift/Sources/App/Greeter.swift",
             "Greeter",

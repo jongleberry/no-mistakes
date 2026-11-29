@@ -3,6 +3,8 @@ use super::facts::{configured_roots, files_under, owning_package, LangFactMap, L
 use super::strip::strip_comments_keep_strings;
 #[path = "ruby_http.rs"]
 mod http;
+#[path = "ruby_literals.rs"]
+mod literals;
 #[path = "ruby_queue.rs"]
 mod queue;
 #[path = "ruby_zeitwerk.rs"]
@@ -35,7 +37,7 @@ fn parse_ruby_file(
 ) -> Option<LangFileFacts> {
     let source = sources.read_path(path).ok()?;
     let text = strip_comments_keep_strings(&source);
-    let declaration_lines = extract_ruby_declarations(&super::strip::mask_strings(&text));
+    let declaration_lines = extract_ruby_declarations(&literals::mask(&source));
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),

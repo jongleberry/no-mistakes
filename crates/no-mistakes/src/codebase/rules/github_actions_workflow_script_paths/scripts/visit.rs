@@ -71,7 +71,14 @@ pub(super) fn try_shell_c(
             format!("passes a dynamic script to `{name} -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path."),
         ));
     } else {
-        descend(&operand.text, dir.clone(), op_line, state, hits);
+        descend(
+            &operand.text,
+            dir.clone(),
+            op_line,
+            super::last_pipe_in_parent(Some(name)),
+            state,
+            hits,
+        );
     }
     true
 }
@@ -89,7 +96,14 @@ pub(super) fn scan_substitutions(
             .find(|(anchor, _)| *anchor <= *start)
             .map(|(_, dir)| dir.clone())
             .unwrap_or_else(|| timeline[0].1.clone());
-        descend(body, active, state.line_offset + sub_line, state, hits);
+        descend(
+            body,
+            active,
+            state.line_offset + sub_line,
+            state.last_pipe_in_parent,
+            state,
+            hits,
+        );
     }
 }
 
@@ -97,6 +111,7 @@ fn descend(
     body: &str,
     dir: WorkingDir,
     line: usize,
+    last_pipe_in_parent: bool,
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
@@ -112,6 +127,7 @@ fn descend(
         script_dirs: state.script_dirs,
         line_offset: line.saturating_sub(1),
         depth: state.depth + 1,
+        last_pipe_in_parent,
     };
     super::scan_nested(body, dir, &nested, hits);
 }

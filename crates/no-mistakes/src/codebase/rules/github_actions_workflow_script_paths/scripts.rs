@@ -1,11 +1,9 @@
 mod cd;
 mod paths;
 mod visit;
-
-pub(super) use paths::resolve_rel_path;
-
 use crate::codebase::rules::github_actions_download_integrity::words;
 use cd::DirectoryHistory;
+pub(super) use paths::resolve_rel_path;
 use paths::{is_dynamic_word, unanalyzable};
 
 const MAX_NESTED_DEPTH: usize = 4;
@@ -42,6 +40,7 @@ struct ScanState<'a> {
     script_dirs: &'a [String],
     line_offset: usize,
     depth: usize,
+    last_pipe_in_parent: bool,
 }
 
 pub(super) fn scan_run(
@@ -59,19 +58,30 @@ pub(super) fn scan_run(
             ),
         )];
     }
-    scan_script(script, initial_dir, script_dirs)
+    scan_script_in_shell(script, initial_dir, script_dirs, shell.map(shell_base))
 }
 
+#[cfg(test)]
 pub(super) fn scan_script(
     script: &str,
     initial_dir: WorkingDir,
     script_dirs: &[String],
+) -> Vec<ScriptHit> {
+    scan_script_in_shell(script, initial_dir, script_dirs, None)
+}
+
+fn scan_script_in_shell(
+    script: &str,
+    initial_dir: WorkingDir,
+    script_dirs: &[String],
+    shell: Option<&str>,
 ) -> Vec<ScriptHit> {
     let mut hits = Vec::new();
     let state = ScanState {
         script_dirs,
         line_offset: 0,
         depth: 0,
+        last_pipe_in_parent: last_pipe_in_parent(shell),
     };
     scan_nested(script, initial_dir, &state, &mut hits);
     hits.sort_by_key(|hit| hit.line);
@@ -107,7 +117,7 @@ fn scan_nested(
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + state.line_offset;
         if matches!(name.as_str(), "cd" | "pushd" | "popd") {
-            if command.pipeline {
+            if command.pipeline && (command.pipes_to_next || !state.last_pipe_in_parent) {
                 depth = (depth - closes as i32).max(0);
                 continue;
             }
@@ -159,6 +169,10 @@ fn control_depth(words: &[words::Word]) -> (usize, usize) {
         }
     }
     (opens, closes)
+}
+
+fn last_pipe_in_parent(shell: Option<&str>) -> bool {
+    matches!(shell, Some("zsh" | "ksh"))
 }
 
 fn shell_base(shell: &str) -> &str {

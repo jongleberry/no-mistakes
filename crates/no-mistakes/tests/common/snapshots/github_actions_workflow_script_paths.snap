@@ -162,6 +162,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 16,
+          "message": ".github/workflows/pipeline.yml:16: job `bash` step 3 runs `scripts/rotation.sh` under dynamic working directory `pushd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/rotation.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 21,
+          "message": ".github/workflows/pipeline.yml:21: job `bash` step 4 runs `scripts/after-pop.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-pop.sh",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/shell.yml",
           "line": 11,
           "message": ".github/workflows/shell.yml:11: job `inherited` step 1 runs with shell `fish`, which this check cannot parse, so repository scripts in the step were not checked against workflow path filters. Use a shell this check parses.",
@@ -192,14 +208,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: bash \"other/${segment}/../scripts/build.sh\"",
           "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/shell.yml",
-          "line": 45,
-          "message": ".github/workflows/shell.yml:45: job `override` step 13 (via `.github/actions/root/action.yml`) calls local action `.github/actions/leaf/action.yml` nested more than 4 levels deep, so its repository scripts could not be checked against workflow path filters.",
-          "rule": "github-actions-workflow-script-paths",
-          "sourceLine": "- uses: ./.github/actions/root",
-          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -207,6 +215,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": ".github/workflows/escaped-brace.yml",
+          "line": 9,
+          "message": ".github/workflows/escaped-brace.yml:9: job `check` step 2 runs repository script `scripts/uncovered.sh`, which is not covered by on.push.paths. Add `scripts/uncovered.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bash scripts/uncovered.sh",
+          "target": "scripts/uncovered.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 11,
+          "message": ".github/workflows/pipeline.yml:11: job `bash` step 1 runs repository script `scripts/after-continuation.sh`, which is not covered by on.push.paths. Add `scripts/after-continuation.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-continuation.sh",
+          "target": "scripts/after-continuation.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 12,
+          "message": ".github/workflows/pipeline.yml:12: job `bash` step 2 runs repository script `scripts/cluster.py`, which is not covered by on.push.paths. Add `scripts/cluster.py` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: python3 -BW ignore scripts/cluster.py",
+          "target": "scripts/cluster.py"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 19,
+          "message": ".github/workflows/pipeline.yml:19: job `bash` step 4 runs repository script `scripts/unchanged.sh`, which is not covered by on.push.paths. Add `scripts/unchanged.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/unchanged.sh",
+          "target": "scripts/unchanged.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 28,
+          "message": ".github/workflows/pipeline.yml:28: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash zsh-last.sh",
+          "target": "scripts/zsh-last.sh"
+        },
         {
           "file": ".github/workflows/shell.yml",
           "line": 12,

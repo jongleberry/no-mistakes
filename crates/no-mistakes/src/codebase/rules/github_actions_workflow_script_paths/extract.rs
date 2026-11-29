@@ -1,6 +1,6 @@
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
-
 const SHELL_VAL_FLAGS: &[&str] = &["-o", "-O", "--rcfile"];
+const PYTHON_VAL_FLAGS: &[&str] = &["-W", "-X", "--check-hash-based-pycs"];
 const SHELL_INLINE_FLAGS: &[&str] = &["-c", "--command"];
 const NODE_VAL_FLAGS: &[&str] = &[
     "-r",
@@ -25,7 +25,6 @@ const TSX_VAL_FLAGS: &[&str] = &[
 ];
 const TSX_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print"];
 const SUBCMD_VAL_FLAGS: &[&str] = &["--cwd", "--config", "-c", "--env-file"];
-
 pub(super) enum ScriptArg<'a> {
     Path(&'a Word),
     DirectoryFlag(&'a Word),
@@ -47,13 +46,9 @@ pub(super) fn interpreter_script_arg<'a>(
         "tsx" | "ts-node" => {
             first_script_arg(words, start, TSX_VAL_FLAGS, TSX_INLINE_FLAGS).map(ScriptArg::Path)
         }
-        "python" | "python3" => first_script_arg(
-            words,
-            start,
-            &["-W", "-X", "--check-hash-based-pycs"],
-            &["-c", "-m"],
-        )
-        .map(ScriptArg::Path),
+        "python" | "python3" => {
+            first_script_arg(words, start, PYTHON_VAL_FLAGS, &["-c", "-m"]).map(ScriptArg::Path)
+        }
         "ruby" => first_script_arg(words, start, &["-I", "-r", "-E"], &["-e"]).map(ScriptArg::Path),
         "perl" => {
             first_script_arg(words, start, &["-I", "-M", "-m"], &["-e", "-E"]).map(ScriptArg::Path)
@@ -170,6 +165,7 @@ fn first_script_arg<'a>(
         }
         if value_flags.contains(&text)
             || (value_flags == SHELL_VAL_FLAGS && shell_short_value_flag(text, value_flags))
+            || (value_flags == PYTHON_VAL_FLAGS && python_short_value_flag(text))
         {
             index += 2;
             continue;
@@ -192,5 +188,13 @@ fn shell_short_value_flag(text: &str, value_flags: &[&str]) -> bool {
             flag.len() == 2
                 && flag.starts_with('-')
                 && cluster.ends_with(flag.as_bytes()[1] as char)
+        })
+}
+
+fn python_short_value_flag(text: &str) -> bool {
+    text.strip_prefix('-')
+        .and_then(|cluster| cluster.strip_suffix(['W', 'X']))
+        .is_some_and(|prefix| {
+            !prefix.is_empty() && prefix.chars().all(|ch| "bBdEiIOPqRsSuvx".contains(ch))
         })
 }

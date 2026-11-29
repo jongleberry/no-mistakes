@@ -32,6 +32,19 @@ impl DirectoryHistory {
                 self.stack.clear();
                 WorkingDir::Dynamic(name.to_string())
             }
+            "pushd"
+                if command
+                    .words
+                    .get(at + 1)
+                    .is_some_and(|word| word.text == "-n") =>
+            {
+                self.stack.clear();
+                return dir.clone();
+            }
+            "pushd" if command.words.get(at + 1).is_some_and(is_stack_rotation) => {
+                self.stack.clear();
+                WorkingDir::Dynamic(name.to_string())
+            }
             "pushd" => {
                 let next = if command.words.get(at + 1).is_none() {
                     self.stack
@@ -133,4 +146,10 @@ fn resolve_cd_path(current: &WorkingDir, raw: &str) -> WorkingDir {
         WorkingDir::Dynamic(raw_dir) => WorkingDir::Dynamic(raw_dir.clone()),
         WorkingDir::OutsideRepo => WorkingDir::Dynamic(raw.to_string()),
     }
+}
+
+fn is_stack_rotation(word: &Word) -> bool {
+    word.text.strip_prefix(['+', '-']).is_some_and(|suffix| {
+        !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())
+    })
 }

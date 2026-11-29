@@ -1,0 +1,29 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  bash:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          true |
+            pushd scripts
+          bash scripts/after-continuation.sh
+      - run: python3 -BW ignore scripts/cluster.py
+      - run: |
+          pushd scripts
+          pushd +1
+          bash scripts/rotation.sh
+      - run: |
+          pushd -n scripts
+          bash scripts/unchanged.sh
+          popd
+          bash scripts/after-pop.sh
+  zsh:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          true |
+            cd scripts
+          bash zsh-last.sh
+        shell: zsh {0}

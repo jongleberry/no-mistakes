@@ -16,6 +16,7 @@ pub(in crate::codebase::rules) struct Command {
     pub(in crate::codebase::rules) anchor: usize,
     pub(in crate::codebase::rules) dynamic: bool,
     pub(in crate::codebase::rules) pipeline: bool,
+    pub(in crate::codebase::rules) pipes_to_next: bool,
     pub(in crate::codebase::rules) words: Vec<Word>,
 }
 
@@ -114,6 +115,7 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>) {
                 anchor,
                 dynamic: false,
                 pipeline: false,
+                pipes_to_next: false,
                 words: Vec::new(),
             },
         ));

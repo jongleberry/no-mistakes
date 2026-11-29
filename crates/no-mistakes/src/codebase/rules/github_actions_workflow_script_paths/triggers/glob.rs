@@ -18,7 +18,7 @@ pub(super) fn compile_pattern_sequence(raw: &Value) -> Result<Vec<CompiledGlob>,
         if pattern.contains("${{") {
             return Err(format!("contains dynamic expression `{pattern}`."));
         }
-        if pattern.contains(['{', '}']) {
+        if has_unescaped_brace(pattern) {
             return Err(format!("uses unsupported brace syntax `{pattern}`."));
         }
         if has_extglob(pattern) {
@@ -45,6 +45,7 @@ pub(super) fn compile_pattern_sequence(raw: &Value) -> Result<Vec<CompiledGlob>,
         let normalized = normalize_github_glob(body);
         let glob = GlobBuilder::new(&normalized)
             .literal_separator(true)
+            .backslash_escape(true)
             .build()
             .map_err(|err| format!("contains invalid glob `{pattern}` ({err})."))?;
         globs.push(CompiledGlob {
@@ -63,6 +64,17 @@ pub(super) fn selected_by(globs: &[CompiledGlob], path: &str) -> bool {
         }
     }
     selected
+}
+
+fn has_unescaped_brace(pattern: &str) -> bool {
+    let mut escaped = false;
+    for ch in pattern.chars() {
+        if !escaped && matches!(ch, '{' | '}') {
+            return true;
+        }
+        escaped = !escaped && ch == '\\';
+    }
+    false
 }
 
 fn has_extglob(pattern: &str) -> bool {

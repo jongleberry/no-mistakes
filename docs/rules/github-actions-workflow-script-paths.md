@@ -28,8 +28,11 @@ configured `scriptDirs`:
 - Direct path execution (for example `./scripts/check.sh` or `tools/ci/lint.sh`),
   resolved against workflow, job, and step `working-directory` as well as
   literal `cd` and directory stack commands in the same step. Directory changes
-  in a pipeline stay in the pipeline. Substitutions used as directory operands
-  run in the directory in effect before the change.
+  in a pipeline stay in the pipeline unless the shell runs the last stage in
+  the parent shell, as Zsh and KornShell do. The check reports an uncertain
+  directory after stack rotation or when it cannot prove the target of a stack
+  removal. Substitutions used as directory operands run in the directory in
+  effect before the change.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,

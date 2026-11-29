@@ -29,6 +29,14 @@ pub(super) fn scan_local_action(
         &mut visited,
         &mut hits,
     );
+    for (path, depth) in visited {
+        if depth >= MAX_ACTION_DEPTH {
+            hits.push(unanalyzable_hit(
+                &path,
+                &format!("calls local action `{path}` nested more than {MAX_ACTION_DEPTH} levels deep, so its repository scripts could not be checked against workflow path filters."),
+            ));
+        }
+    }
     Some(CompositeOutcome { action_path, hits })
 }
 
@@ -64,16 +72,12 @@ fn walk_action(
     {
         return action_path;
     }
+    let scanned = visited
+        .insert(action_path.clone(), depth)
+        .is_some_and(|previous| previous < MAX_ACTION_DEPTH);
     if depth >= MAX_ACTION_DEPTH {
-        hits.push(unanalyzable_hit(
-            &action_path,
-            &format!(
-                "calls local action `{action_path}` nested more than {MAX_ACTION_DEPTH} levels deep, so its repository scripts could not be checked against workflow path filters."
-            ),
-        ));
         return action_path;
     }
-    visited.insert(action_path.clone(), depth);
     let Ok(value) = sources.parse_loaded_yaml(&full_path, &source, true) else {
         hits.push(ScriptHit {
             line: 1,
@@ -102,7 +106,7 @@ fn walk_action(
         let Some(step) = step.as_mapping() else {
             continue;
         };
-        if let Some(run_val) = mapping_get(step, "run") {
+        if let Some(run_val) = mapping_get(step, "run").filter(|_| !scanned) {
             if let Some(script) = run_val.as_str() {
                 let dir = step_working_dir(step);
                 let shell = mapping_get(step, "shell").and_then(Value::as_str);

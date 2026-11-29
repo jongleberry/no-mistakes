@@ -538,6 +538,25 @@
       "rule": "react-no-nullish-react-node"
     },
     {
+      "file": "react-nullish-class-parameter.tsx",
+      "findings": [
+        {
+          "column": 12,
+          "endColumn": 25,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-class-parameter.tsx",
+          "line": 5,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        }
+      ],
+      "name": "Class type parameter shadows its class expression name",
+      "options": null,
+      "rule": "react-no-nullish-react-node"
+    },
+    {
       "file": "react-nullish-computed-props.tsx",
       "findings": [
         {

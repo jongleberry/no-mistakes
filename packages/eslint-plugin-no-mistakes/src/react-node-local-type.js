@@ -42,7 +42,6 @@ function defaultedAliasStatus(declaration, facts, seen, reactTypeStatus) {
 function localTypeStatus(node, name, facts, seen, reactTypeStatus) {
   let current = node?.parent;
   while (current) {
-    if (current.type === "ClassExpression" && current.id?.name === name) return "no";
     if (parameterShadows(current, name)) {
       const param = current.typeParameters.params.find((item) => item.name?.name === name);
       if (seen.has(param)) return "unresolved";
@@ -55,6 +54,7 @@ function localTypeStatus(node, name, facts, seen, reactTypeStatus) {
         Boolean(facts.unresolvedTypes?.has(name));
       return known ? "unresolved" : "no";
     }
+    if (current.type === "ClassExpression" && current.id?.name === name) return "no";
     const statements = Array.isArray(current.body)
       ? current.body
       : Array.isArray(current.body?.body)

@@ -67,6 +67,11 @@ describe("typescript import wrappers", () => {
         "react-no-nullish-react-node",
       ),
       eslintCase(
+        "Class type parameter shadows its class expression name",
+        "react-nullish-class-parameter.tsx",
+        "react-no-nullish-react-node",
+      ),
+      eslintCase(
         "CommonJS rest and later overwrite",
         "nullable-followups.ts",
         "server-require-nullable-fetch-wrapper",

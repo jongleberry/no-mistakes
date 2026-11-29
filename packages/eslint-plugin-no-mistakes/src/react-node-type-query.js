@@ -100,7 +100,7 @@ function qualifierShadowsImport(typeNode, facts) {
   const root = typeNode?.typeName?.type === "TSQualifiedName" ? typeNode.typeName.left : null;
   if (root?.type !== "Identifier" || !facts.context) return false;
   const variable = resolveVariable(root, facts.context);
-  return Boolean(variable?.defs.length) && variable.defs.every((def) => TYPE_SHADOW.has(def.type));
+  return Boolean(variable?.defs.some((def) => TYPE_SHADOW.has(def.type)));
 }
 
 function reactTypeStatus(type, facts, seen = new Set()) {

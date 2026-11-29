@@ -176,6 +176,9 @@ fn effect(
             | (None, Some(SqlIsolationEffect::Existing(_))) => {
                 Some(SqlIsolationEffect::Existing(SqlIsolation::Unknown))
             }
+            (Some(SqlIsolationEffect::Open(_)), Some(SqlIsolationEffect::Open(_))) => {
+                Some(SqlIsolationEffect::Open(Some(SqlIsolation::Unknown)))
+            }
             _ => Some(SqlIsolationEffect::Unknown),
         })
         .flatten()

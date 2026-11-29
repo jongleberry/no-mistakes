@@ -17,3 +17,44 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(21);
 COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+COPY (SELECT pg_catalog.set_config('default_transaction_isolation', 'serializable', false))
+TO STDOUT;
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(22);
+COMMIT;
+
+COPY (
+  SELECT pg_catalog.set_config('default_transaction_isolation', lower('SERIALIZABLE'), false)
+) TO STDOUT;
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(23);
+COMMIT;
+
+COPY (
+  SELECT pg_catalog.set_config('default_transaction_isolation', 'serializable', 1 = 0)
+) TO STDOUT;
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(24);
+COMMIT;
+
+PREPARE isolation_plan(text) AS SELECT $1;
+SET default_transaction_isolation TO 'read committed';
+EXECUTE isolation_plan(pg_catalog.set_config('default_transaction_isolation', 'serializable', false));
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(25);
+COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+EXPLAIN EXECUTE isolation_plan(
+  pg_catalog.set_config('default_transaction_isolation', 'serializable', false)
+);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(26);
+COMMIT;

@@ -27,7 +27,9 @@ impl<'a> ScopeVisitor<'a> {
         if let Some(param) = &clause.param {
             self.bind_param(&param.pattern, false);
         }
-        let outer_try = self.caught_try.take();
+        let outer_try = self
+            .caught_try
+            .replace((clause.body.span.start, self.control_depth));
         self.with_caught_effects(|visitor| walk::walk_catch_clause(visitor, clause));
         self.caught_try = outer_try;
         self.pop_scope();

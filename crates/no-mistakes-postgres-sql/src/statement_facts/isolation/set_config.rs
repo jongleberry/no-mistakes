@@ -2,8 +2,8 @@ use super::{settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use crate::source::{explain_execution, PostgresSqlExecution};
 use sqlparser::ast::{
-    visit_expressions, Distinct, Expr, Function, FunctionArg, FunctionArguments, GroupByExpr,
-    ObjectNamePart, Query, SelectItem, Statement, Value, Visit,
+    visit_expressions, CopySource, Distinct, Expr, Function, FunctionArg, FunctionArguments,
+    GroupByExpr, ObjectNamePart, Query, SelectItem, Statement, Value, Visit,
 };
 use std::ops::ControlFlow;
 
@@ -17,17 +17,22 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
             options,
             statement,
             ..
-        } if explain_execution(
-            *analyze,
-            *query_plan,
-            *estimate,
-            *format,
-            options.as_deref(),
-        ) == PostgresSqlExecution::ExecutesForAnalysis =>
+        } if matches!(statement.as_ref(), Statement::Execute { .. })
+            || explain_execution(
+                *analyze,
+                *query_plan,
+                *estimate,
+                *format,
+                options.as_deref(),
+            ) == PostgresSqlExecution::ExecutesForAnalysis =>
         {
             statement_default_isolation(statement)
         }
-        Statement::Query(query) => default_isolation(query),
+        Statement::Query(query)
+        | Statement::Copy {
+            source: CopySource::Query(query),
+            ..
+        } => default_isolation(query),
         Statement::CreateTable(table) if table.with_data.is_none_or(|clause| clause.data) => {
             let query = table.query.as_deref()?;
             if table.if_not_exists {
@@ -39,6 +44,7 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
         Statement::Update(update) if super::settings_table::may_change_default(update) => {
             Some(SqlIsolation::Unknown)
         }
+        Statement::Execute { parameters, .. } => possible_default_isolation(parameters),
         Statement::Insert(_)
         | Statement::Update(_)
         | Statement::Delete(_)

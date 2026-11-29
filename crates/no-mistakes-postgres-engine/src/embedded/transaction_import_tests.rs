@@ -1,0 +1,50 @@
+use super::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+
+#[test]
+fn relative_projection_clears_unproven_transactions_from_imported_templates() {
+    let path = crate::test_support::rule_fixture_root("postgres-lock-reason")
+        .join("option-routing/src/relative-options.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &[])
+        .with_executor_option_properties(&["executor".into()]);
+    options.track_transaction_helpers = true;
+    let mut facts = extract_embedded_sql_from_source(&path, &source, &options);
+    assert_eq!(facts.pending_imported.len(), 2);
+    assert!(facts.pending_imported.iter().all(|pending| {
+        pending.template.transaction_id.is_some() && pending.template.executor_transaction_known
+    }));
+
+    super::project_relative_scoped_facts(&mut facts, &source, None, |_| None);
+
+    assert!(facts.pending_imported.iter().all(|pending| {
+        pending.template.transaction_id.is_none() && !pending.template.executor_transaction_known
+    }));
+}
+
+#[test]
+fn imported_lock_helpers_keep_only_proven_transaction_isolation() {
+    use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
+
+    let path = crate::test_support::rule_fixture_root("postgres-lock-reason")
+        .join("review-imported-effects/src/imported-lock-helper.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+    let mut facts = extract_embedded_sql_from_source(&path, &source, &options);
+
+    super::project_relative_scoped_facts(&mut facts, &source, None, |_| None);
+
+    let mut proven = Vec::new();
+    for invocation in &facts.imported_lock_helpers {
+        let call = &invocation.call;
+        if call.executor_transaction_known {
+            proven.push(call.transaction_isolation);
+        } else {
+            assert_eq!(call.transaction_isolation, SqlIsolation::Unknown);
+            assert!(call.transaction_id.is_none());
+        }
+    }
+    assert_eq!(proven, [SqlIsolation::Serializable, SqlIsolation::Other]);
+}

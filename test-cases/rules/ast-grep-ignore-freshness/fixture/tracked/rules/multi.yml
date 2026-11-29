@@ -11,3 +11,12 @@ rule:
   pattern: listItems()
 ignores:
   - src/items.ts
+---
+- &rule
+  id: aliased-widgets
+  language: TypeScript
+  rule:
+    pattern: listWidgets()
+  ignores:
+    - src/aliased-missing.ts
+- *rule

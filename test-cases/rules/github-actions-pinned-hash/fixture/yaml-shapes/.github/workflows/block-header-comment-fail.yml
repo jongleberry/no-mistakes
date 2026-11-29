@@ -5,3 +5,10 @@
 # A commented block header still carries the action ref on the next line.
 - uses: | # kept
     actions/checkout@v4
+- uses:
+    # v6.0.2
+    >-
+      actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+- uses:
+    >- # v6.0.2
+      actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

@@ -45,12 +45,17 @@ fn collect_rule(value: &Value, doc: &Document, node: Option<usize>, out: &mut Ve
         return;
     };
     let pair = node.and_then(|id| doc.field_pair_merged(id, "ignores"));
+    let alias_line = node
+        .filter(|&id| doc.is_alias(id))
+        .or_else(|| pair.map(|(_, val)| val).filter(|&id| doc.is_alias(id)))
+        .map(|id| doc.nodes[id].line);
     let Some(items) = ignores.as_sequence() else {
-        let line = pair.map(|(key, _)| doc.nodes[key].line).unwrap_or(1);
+        let line = alias_line
+            .or_else(|| pair.map(|(key, _)| doc.nodes[key].line))
+            .unwrap_or(1);
         out.push(invalid(line, String::new(), false));
         return;
     };
-    let alias_line = pair.and_then(|(_, val)| doc.is_alias(val).then(|| doc.nodes[val].line));
     let item_nodes = pair.and_then(|(_, val)| doc.sequence(val));
     for (index, item) in items.iter().enumerate() {
         let item_node = item_nodes.and_then(|list| list.get(index).copied());

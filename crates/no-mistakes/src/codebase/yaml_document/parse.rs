@@ -1,6 +1,6 @@
 use super::number::is_yaml_number;
 use super::{Document, Kind, Node};
-use granit_parser::{Event, Parser, ScalarStyle, StructureStyle, Tag};
+use granit_parser::{Event, Parser, Placement, ScalarStyle, StructureStyle, Tag};
 
 pub(super) fn parse_internal(
     source: &str,
@@ -17,8 +17,8 @@ pub(super) fn parse_internal(
             Err(_) if lenient => break,
             Err(_) => return None,
         };
-        if let Event::Comment(..) = event {
-            if comments {
+        if let Event::Comment(_, placement) = event {
+            if placement == Placement::Right {
                 if let Some(raw) = span.slice(source) {
                     document
                         .comments

@@ -225,6 +225,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rules/multi.yml",
+          "line": 21,
+          "message": "ast-grep ignore `src/aliased-missing.ts` matches no tracked path. Delete the entry or restore a tracked file that matches it.",
+          "rule": "ast-grep-ignore-freshness",
+          "sourceLine": "- src/aliased-missing.ts",
+          "target": "src/aliased-missing.ts"
+        },
+        {
+          "file": "rules/multi.yml",
+          "line": 22,
+          "message": "ast-grep ignore `src/aliased-missing.ts` matches no tracked path. Delete the entry or restore a tracked file that matches it.",
+          "rule": "ast-grep-ignore-freshness",
+          "sourceLine": "- *rule",
+          "target": "src/aliased-missing.ts"
+        },
+        {
+          "file": "rules/multi.yml",
           "line": 6,
           "message": "ast-grep ignore `src/missing.ts` matches no tracked path. Delete the entry or restore a tracked file that matches it.",
           "rule": "ast-grep-ignore-freshness",

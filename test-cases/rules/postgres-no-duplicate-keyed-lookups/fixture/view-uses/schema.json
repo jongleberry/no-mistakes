@@ -22,6 +22,11 @@
       "materialized": false,
       "definition": "SELECT display_name FROM ordinary_people",
       "indexes": {}
+    },
+    "view_ids": {
+      "materialized": false,
+      "definition": "SELECT id FROM ordinary_people",
+      "indexes": {}
     }
   },
   "tables": {

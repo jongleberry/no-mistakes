@@ -286,3 +286,15 @@ FROM no_alias_columns n JOIN view_people v ON v.id = n.owner_id;
 
 SELECT to_jsonb(v.*), to_jsonb(v)
 FROM alias_columns n JOIN view_people v ON v.id = n.owner_id;
+
+SELECT (
+    WITH unused AS (SELECT 1)
+    TABLE view_ids LIMIT 1
+);
+
+SELECT (
+    WITH view_ids AS (SELECT 1)
+    TABLE view_ids LIMIT 1
+);
+
+TABLE view_ids;

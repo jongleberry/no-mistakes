@@ -149,23 +149,14 @@ impl<'a> Bindings<'a> {
             let qualifiers = key::relation_qualifiers(name, alias, &qualifier);
             let key_proof = key::proof(constraint, selection, &qualifiers, self.id_refs);
             let index = self.candidates.len();
-            self.candidates.push(Candidate {
-                relation,
-                key_proof,
-                correlated_bare_id: false,
-                column_aliases: alias
-                    .into_iter()
-                    .flat_map(|alias| &alias.columns)
-                    .map(|column| ident_key(&column.name))
-                    .collect(),
-                embedded: false,
-                other_use: false,
-                unqualified_columns: Vec::new(),
-                row_arguments: Vec::new(),
-                bare_row_reads: Vec::new(),
-                line: at.line.max(1) as usize,
-                column: at.column.max(1) as usize,
-            });
+            let mut candidate = Candidate::unembedded(relation, at);
+            candidate.key_proof = key_proof;
+            candidate.column_aliases = alias
+                .into_iter()
+                .flat_map(|alias| &alias.columns)
+                .map(|column| ident_key(&column.name))
+                .collect();
+            self.candidates.push(candidate);
             self.scope.candidates.push(index);
             index
         });

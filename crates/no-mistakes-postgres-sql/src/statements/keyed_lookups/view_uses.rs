@@ -5,6 +5,7 @@ mod key;
 mod mutation;
 mod query_frame;
 mod refs;
+mod scalar_table;
 
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
@@ -101,6 +102,7 @@ impl Visitor for Audit {
     }
 
     fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.collect_scalar_tables(query);
         let query = std::ptr::from_ref(query);
         if self.queries.pop().is_some_and(|frame| frame.retained_scope) {
             if let Some(parent) = self

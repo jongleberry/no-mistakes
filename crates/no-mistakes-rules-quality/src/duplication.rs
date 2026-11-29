@@ -4,7 +4,7 @@ mod options;
 
 use no_mistakes_metrics::duplication::{detect, CloneMatch, CloneSpan, DuplicationSource};
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
-use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use options::{CompiledDuplicationOptions, DuplicationRuleOptions};
 use std::collections::BTreeMap;
 
@@ -15,7 +15,7 @@ pub fn evaluate(
     options: &CompiledDuplicationOptions,
     baseline: &BaselineIndex,
     message: Option<&str>,
-) -> Vec<RuleFinding> {
+) -> Vec<(RuleFinding, [CloneSpan; 2])> {
     let mut findings = Vec::new();
     for matched in eligible_matches(sources, options) {
         let first = matched.first;
@@ -27,9 +27,9 @@ pub fn evaluate(
         {
             continue;
         }
-        findings.push(RuleFinding {
+        let finding = RuleFinding {
             rule: RULE_ID.to_owned(),
-            file: first.file,
+            file: first.file.clone(),
             line: first.start_line as usize,
             message: message.map(str::to_owned).unwrap_or_else(|| format!(
                 "duplicated code also appears at {}:{}–{} ({} matching tokens, {:.1}% similarity); extract a shared helper",
@@ -38,9 +38,9 @@ pub fn evaluate(
             import: None,
             target: Some(symbol),
             causes: Vec::new(),
-        });
+        };
+        findings.push((finding, [first, second]));
     }
-    sort_findings(&mut findings);
     findings
 }
 

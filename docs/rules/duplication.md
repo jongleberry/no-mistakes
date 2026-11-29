@@ -91,7 +91,9 @@ Extract the shared validation and call it from both modules.
 Use `no-mistakes-disable-file duplication` at the top of a source file,
 `no-mistakes-disable-line duplication` on a line, or
 `no-mistakes-disable-next-line duplication` directly before it. Suppressed
-lines split the token input before detection.
+lines split the token input before detection. With `check --include-suppressed`,
+the report identifies the directive on either fragment when it hides an
+otherwise reportable clone.
 
 ## Related rules
 

@@ -1,0 +1,10 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: duplication
+    scope: repository
+    include: [src/**]
+    options:
+      minTokens: 20
+      minLines: 4
+      maxGapLines: 0

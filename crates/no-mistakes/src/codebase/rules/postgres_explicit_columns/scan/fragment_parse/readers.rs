@@ -144,6 +144,7 @@ pub(super) fn prev_code_index(tokens: &[TokenWithSpan], before: usize) -> Option
 pub(super) fn read_qualified_name_backwards(
     tokens: &[TokenWithSpan],
     end_idx: usize,
+    canonicalize_single: bool,
 ) -> Option<String> {
     let mut parts = vec![word_value(&tokens[end_idx])?];
     let mut cursor = end_idx;
@@ -159,6 +160,9 @@ pub(super) fn read_qualified_name_backwards(
         };
         parts.push(part);
         cursor = prev_idx;
+    }
+    if parts.len() == 1 && !canonicalize_single {
+        return parts.pop();
     }
     parts.reverse();
     Some(

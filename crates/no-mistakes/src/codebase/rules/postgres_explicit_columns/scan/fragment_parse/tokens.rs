@@ -5,7 +5,7 @@ use super::readers::{
     is_bare_star_prev, read_qualified_name_backwards, split_top_level_statements,
 };
 use super::token_scopes::{
-    enclosing_function, is_cte_relation, is_known_cte_or_derived, resolve_qualified_relation,
+    enclosing_function, is_cte_relation, is_known_cte_or_derived, resolve_qualified_relations,
     scope_context,
 };
 use super::{is_kw, FragmentContext};
@@ -18,7 +18,11 @@ pub(super) fn extract_stars(
     out: &mut Vec<FragmentStar>,
 ) {
     for (idx, stmt) in split_top_level_statements(tokens).into_iter().enumerate() {
-        let open = if idx == 0 { initial } else { OpenClause::default() };
+        let open = if idx == 0 {
+            initial
+        } else {
+            OpenClause::default()
+        };
         extract_statement_stars(stmt, open, out);
     }
 }
@@ -101,51 +105,35 @@ fn push_qualified(
     line: usize,
     out: &mut Vec<FragmentStar>,
 ) {
-    let qualifier = prev_prev_idx.and_then(|idx| read_qualified_name_backwards(tokens, idx));
+    let qualifier = prev_prev_idx.and_then(|idx| read_qualified_name_backwards(tokens, idx, true));
     let func = enclosing_function(tokens, index);
-    if let Some(q) = qualifier.as_deref() {
-        let joined: Vec<_> = ctx
-            .join_aliases
-            .iter()
-            .filter(|(a, _)| a == q)
-            .map(|(_, t)| t.clone())
-            .collect();
-        if !joined.is_empty() {
-            for rel in joined {
-                if is_cte_relation(ctx, &rel) {
-                    continue;
-                }
+    let resolved = qualifier.as_deref().map_or_else(Vec::new, |name| {
+        resolve_qualified_relations(ctx, name, returning)
+    });
+    if !resolved.is_empty() {
+        for (relation, physical) in resolved {
+            if physical || !is_cte_relation(ctx, &relation) {
                 out.push(FragmentStar {
                     returning,
                     qualifier: qualifier.clone(),
-                    relation: Some(rel),
+                    relation: Some(relation),
                     within_function: func.clone(),
                     line,
                 });
             }
-            return;
         }
-    }
-    let resolved = qualifier
+    } else if !qualifier
         .as_deref()
-        .and_then(|q| resolve_qualified_relation(ctx, q, returning));
-    if let Some((rel, is_physical_target)) = &resolved {
-        if !is_physical_target && is_cte_relation(ctx, rel) {
-            return;
-        }
-    } else if qualifier
-        .as_deref()
-        .is_some_and(|q| is_known_cte_or_derived(ctx, q))
+        .is_some_and(|name| is_known_cte_or_derived(ctx, name))
     {
-        return;
+        out.push(FragmentStar {
+            returning,
+            qualifier,
+            relation: None,
+            within_function: func,
+            line,
+        });
     }
-    out.push(FragmentStar {
-        returning,
-        qualifier,
-        relation: resolved.map(|(rel, _)| rel),
-        within_function: func,
-        line,
-    });
 }
 
 fn push_bare(

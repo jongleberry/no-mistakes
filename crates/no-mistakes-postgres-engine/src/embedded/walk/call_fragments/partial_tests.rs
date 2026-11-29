@@ -32,9 +32,19 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
         2
     );
     assert!(return_contexts.contains(&"UPDATE "));
-    assert!(fragments.iter().any(|fragment| {
-        fragment.sql.trim() == "RETURNING *" && fragment.context_sql.is_none()
-    }));
+    for sql in ["RETURNING *", "RETURNING * /* fluent */"] {
+        let wildcard_fragments: Vec<_> = fragments
+            .iter()
+            .filter(|fragment| fragment.sql.trim() == sql)
+            .collect();
+        assert!(!wildcard_fragments.is_empty(), "{sql}: {fragments:?}");
+        assert!(
+            wildcard_fragments
+                .iter()
+                .all(|fragment| fragment.context_sql.is_none()),
+            "{sql}: {wildcard_fragments:?}"
+        );
+    }
     assert!(fragments.iter().any(|fragment| fragment.sql == "SELECT $1"));
     assert!(!fragments
         .iter()

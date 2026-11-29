@@ -1,7 +1,9 @@
-use super::context::extract_context_from_tokens;
+use super::context::{extract_context_from_tokens, parse_parenthesized_join};
 use super::readers::{prev_code_index, read_qualified_name_backwards};
 use super::{is_kw, FragmentContext, OuterScope};
+mod resolution;
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
+pub(super) use resolution::{is_known_cte_or_derived, resolve_qualified_relations};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
@@ -42,10 +44,17 @@ fn collect_ancestors(
         let mut parent_ctes = FragmentContext::default();
         extract_context_from_tokens(&tokens[open + 1..cursor], &mut parent_ctes);
         inner.ctes.extend(parent_ctes.ctes);
-        let mut parent_full = FragmentContext::default();
-        extract_context_from_tokens(&tokens[open + 1..close], &mut parent_full);
+        let slice = &tokens[open + 1..close];
+        let parent_full = if is_join_parenthesis(tokens, open) && !super::starts_with_query(slice) {
+            parse_parenthesized_join(slice)
+        } else {
+            let mut context = FragmentContext::default();
+            extract_context_from_tokens(slice, &mut context);
+            context
+        };
         inner.outer_scopes.push(OuterScope {
             relations: parent_full.from_relations,
+            join_aliases: parent_full.join_aliases,
             mutation_target: parent_full.mutation_target,
             derived_aliases: parent_full.derived_aliases,
         });
@@ -53,9 +62,18 @@ fn collect_ancestors(
     }
     inner.outer_scopes.push(OuterScope {
         relations: outer.from_relations.clone(),
+        join_aliases: outer.join_aliases.clone(),
         mutation_target: outer.mutation_target.clone(),
         derived_aliases: outer.derived_aliases.clone(),
     });
+}
+
+fn is_join_parenthesis(tokens: &[TokenWithSpan], open: usize) -> bool {
+    prev_code_index(tokens, open).is_some_and(|index| {
+        [Keyword::FROM, Keyword::JOIN, Keyword::USING]
+            .into_iter()
+            .any(|keyword| is_kw(&tokens[index], keyword))
+    })
 }
 
 pub(super) fn is_distinct_on_rparen(tokens: &[TokenWithSpan], rparen_index: usize) -> bool {
@@ -126,60 +144,12 @@ pub(super) fn enclosing_function(tokens: &[TokenWithSpan], star_index: usize) ->
                         | sqlparser::keywords::Keyword::RETURNING
                 ) =>
             {
-                return read_qualified_name_backwards(tokens, prev);
+                return read_qualified_name_backwards(tokens, prev, false);
             }
             _ => return None,
         }
     }
     None
-}
-
-pub(super) fn resolve_qualified_relation(
-    ctx: &FragmentContext,
-    q: &str,
-    returning: bool,
-) -> Option<(String, bool)> {
-    if returning {
-        if let Some(target) = &ctx.mutation_target {
-            if let Some(found) = super::find_qualified(std::slice::from_ref(target), q) {
-                return Some((found, true));
-            }
-        }
-    }
-    if let Some(found) = super::find_qualified(&ctx.from_relations, q) {
-        return Some((found, false));
-    }
-    if !returning {
-        if let Some(target) = &ctx.mutation_target {
-            if let Some(found) = super::find_qualified(std::slice::from_ref(target), q) {
-                return Some((found, false));
-            }
-        }
-    }
-    if ctx.derived_aliases.iter().any(|a| a == q) {
-        return None;
-    }
-    for level in &ctx.outer_scopes {
-        if let Some(found) = super::find_qualified(level.mutation_target.as_slice(), q) {
-            return Some((found, true));
-        }
-        if let Some(found) = super::find_qualified(&level.relations, q) {
-            return Some((found, false));
-        }
-        if level.derived_aliases.iter().any(|a| a == q) {
-            return None;
-        }
-    }
-    None
-}
-
-pub(super) fn is_known_cte_or_derived(ctx: &FragmentContext, q: &str) -> bool {
-    ctx.ctes.iter().any(|c| c == q)
-        || ctx.derived_aliases.iter().any(|a| a == q)
-        || ctx
-            .outer_scopes
-            .iter()
-            .any(|s| s.derived_aliases.iter().any(|a| a == q))
 }
 
 pub(super) fn is_cte_relation(ctx: &FragmentContext, rel: &str) -> bool {

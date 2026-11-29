@@ -115,13 +115,23 @@ impl ScopeVisitor<'_> {
         if !known_builder {
             return;
         }
-        let (context, alt_prefixes, decl_depth) = self
-            .call_fragment_state
-            .builders
-            .get(&key)
-            .map(|t| (t.prefix.clone(), t.alt_prefixes.clone(), t.decl_depth))
-            .unwrap_or_default();
-        let context = context.or_else(|| binding.sql.filter(|sql| sql.len() <= MAX_PREFIX_BYTES));
+        let (context, alt_prefixes, decl_depth) =
+            self.call_fragment_state.builders.get(&key).map_or_else(
+                || {
+                    (
+                        binding.sql.filter(|sql| sql.len() <= MAX_PREFIX_BYTES),
+                        Vec::new(),
+                        (0, 0),
+                    )
+                },
+                |trace| {
+                    (
+                        trace.prefix.clone(),
+                        trace.alt_prefixes.clone(),
+                        trace.decl_depth,
+                    )
+                },
+            );
         let straight_line = (self.control_depth, self.loop_depth) == decl_depth;
         if binding.initialized
             && partial::try_relation_append(

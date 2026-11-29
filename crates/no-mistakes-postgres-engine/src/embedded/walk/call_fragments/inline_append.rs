@@ -34,13 +34,18 @@ pub(super) fn inline_append_fragments(
         })
         .unwrap_or_default();
     let mut state = BuilderTrace {
-        prefix: trace.and_then(|t| t.prefix.clone()).or_else(|| {
-            visitor
-                .scopes
-                .get(scope_index)
-                .and_then(|s| s.get(&key.1))
-                .and_then(|b| b.sql.clone())
-        }),
+        prefix: trace.map_or_else(
+            || {
+                visitor
+                    .scopes
+                    .get(scope_index)
+                    .and_then(|scope| scope.get(&key.1))
+                    .and_then(|binding| binding.sql.as_ref())
+                    .filter(|sql| sql.len() <= super::MAX_PREFIX_BYTES)
+                    .cloned()
+            },
+            |trace| trace.prefix.clone(),
+        ),
         alt_prefixes: trace.map(|t| t.alt_prefixes.clone()).unwrap_or_default(),
         fragments: Vec::new(),
         decl_depth: (0, 0),

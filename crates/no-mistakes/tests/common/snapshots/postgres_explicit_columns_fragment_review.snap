@@ -16,8 +16,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/cases.ts",
-          "line": 56,
-          "message": "src/cases.ts:56: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "line": 59,
+          "message": "src/cases.ts:59: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q.append(\" RETURNING * /* fluent */\").append(extra));",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 61,
+          "message": "src/cases.ts:61: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(\" RETURNING *\");",
           "target": "returning-star"

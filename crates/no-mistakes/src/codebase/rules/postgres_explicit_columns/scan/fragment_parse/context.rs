@@ -105,10 +105,7 @@ fn extract_parenthesized_join(
     outer_alias: Option<&str>,
     ctx: &mut FragmentContext,
 ) {
-    let mut sub = FragmentContext::default();
-    if let Some(next_i) = consume_from_factor(inner, 0, false, 0, &mut sub) {
-        extract_context_from_tokens(&inner[next_i..], &mut sub);
-    }
+    let mut sub = parse_parenthesized_join(inner);
     if let Some(alias) = outer_alias {
         sub.join_aliases.clear();
         sub.derived_aliases.clear();
@@ -121,6 +118,14 @@ fn extract_parenthesized_join(
     ctx.join_aliases.extend(sub.join_aliases);
     ctx.derived_aliases.extend(sub.derived_aliases);
     ctx.has_derived_from |= sub.has_derived_from;
+}
+
+pub(super) fn parse_parenthesized_join(inner: &[TokenWithSpan]) -> FragmentContext {
+    let mut sub = FragmentContext::default();
+    if let Some(next_i) = consume_from_factor(inner, 0, false, 0, &mut sub) {
+        extract_context_from_tokens(&inner[next_i..], &mut sub);
+    }
+    sub
 }
 
 fn consume_clause_relation(

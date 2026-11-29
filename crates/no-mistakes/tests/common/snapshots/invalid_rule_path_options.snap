@@ -44,6 +44,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "server-route-excludes": {
     "exitCode": 2,
-    "stderr": "error: server-route-excludes.yml:6: invalid options for rule `server-route-client-boundary` at options.excludes[0]: error parsing glob 'src/**/[': unclosed character class; missing ']'\n"
+    "stderr": "error: server-route-excludes.yml:6: invalid options for rule `server-route-client-boundary` at options.excludes[1]: error parsing glob 'src/**/[': unclosed character class; missing ']'\n"
   }
 }

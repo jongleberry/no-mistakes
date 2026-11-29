@@ -3,4 +3,4 @@ rules:
 - rule: server-route-client-boundary
   scope: repository
   options:
-    excludes: ['src/**/[']
+    excludes: ['src/route}', 'src/**/[']

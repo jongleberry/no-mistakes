@@ -1,5 +1,5 @@
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType, RuleDef};
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 
@@ -45,15 +45,16 @@ impl ExcludeMatcher {
         let mut literal_paths = Vec::new();
         for exclude in excludes {
             let exclude = normalize_exclude(exclude);
-            if has_glob_meta(&exclude) {
-                if let Ok(glob) = GlobBuilder::new(&exclude).literal_separator(false).build() {
+            match compile_exclude_glob(exclude) {
+                Ok(Some(glob)) => {
                     builder.add(glob);
                     has_globs = true;
                 }
-            } else if exclude.contains('/') {
-                literal_paths.push(PathBuf::from(exclude));
-            } else {
-                literal_components.insert(exclude);
+                Ok(None) if exclude.contains('/') => literal_paths.push(PathBuf::from(exclude)),
+                Ok(None) => {
+                    literal_components.insert(exclude.to_owned());
+                }
+                Err(_) => {}
             }
         }
         let globset = has_globs.then(|| builder.build().ok()).flatten();
@@ -93,12 +94,11 @@ fn project_relative_glob(root: &str, route: &str) -> String {
     }
 }
 
-fn normalize_exclude(exclude: &str) -> String {
+pub(in crate::codebase::rules) fn normalize_exclude(exclude: &str) -> &str {
     exclude
         .trim()
         .trim_start_matches('/')
         .trim_start_matches("./")
-        .to_string()
 }
 
 fn compile_globs(globs: &[String]) -> Option<GlobSet> {
@@ -114,6 +114,14 @@ fn compile_globs(globs: &[String]) -> Option<GlobSet> {
         }
     }
     (added > 0).then(|| builder.build().ok()).flatten()
+}
+
+pub(in crate::codebase::rules) fn compile_exclude_glob(
+    pattern: &str,
+) -> Result<Option<Glob>, globset::Error> {
+    has_glob_meta(pattern)
+        .then(|| GlobBuilder::new(pattern).literal_separator(false).build())
+        .transpose()
 }
 
 fn has_glob_meta(pattern: &str) -> bool {

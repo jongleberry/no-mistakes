@@ -479,7 +479,7 @@ fn invalid_rule_path_options_abort_before_analysis() {
             "nested-layout-test-pattern",
             "packages[0].testFilePatterns[0]",
         ),
-        ("server-route-excludes", "excludes[0]"),
+        ("server-route-excludes", "excludes[1]"),
     ];
     let cases = expected.map(|(name, _)| (name, root.clone(), root.join(format!("{name}.yml"))));
     let report = assert_saved_fixture_report("invalid_rule_path_options", &cases, &[], &[]);

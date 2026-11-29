@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{has_disable_file_comment, relative_slash_path};
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -11,6 +11,7 @@ mod selection;
 use selection::{check_items, CheckContext};
 mod paths;
 use execution::{check_files, BorrowedFactItem};
+pub(super) use paths::{compile_exclude_glob, normalize_exclude};
 
 pub const RULE_ID: &str = "server-route-client-boundary";
 

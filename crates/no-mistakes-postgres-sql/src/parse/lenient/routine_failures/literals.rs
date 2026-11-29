@@ -1,4 +1,5 @@
-use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer};
 
 pub(super) struct Body {
     pub(super) start: Location,
@@ -14,15 +15,21 @@ impl Body {
         }
         offset += column.saturating_sub(1);
         let index = self.origins.partition_point(|origin| origin.0 <= offset);
-        let (start, source_line) = self.origins[index - 1];
-        source_line
-            + self
-                .sql
-                .chars()
-                .skip(start)
-                .take(offset - start)
-                .filter(|ch| *ch == '\n')
-                .count()
+        self.origins[index - 1].1
+    }
+
+    fn append(&mut self, token: &TokenWithSpan, value: &str, source_lines: &[&str]) {
+        let line = token.span.start.line as usize;
+        let offset = self.sql.chars().count();
+        self.origins.push((offset, line));
+        let line_offsets = physical_line_offsets(token, value, source_lines);
+        self.origins.extend(
+            line_offsets
+                .into_iter()
+                .enumerate()
+                .map(|(index, position)| (offset + position, line + index + 1)),
+        );
+        self.sql.push_str(value);
     }
 }
 
@@ -35,17 +42,17 @@ fn quoted(token: &Token) -> Option<&str> {
     }
 }
 
-pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>) -> Vec<Body> {
+pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) -> Vec<Body> {
     let mut bodies = Vec::new();
     let mut input = std::mem::take(tokens).into_iter().peekable();
     while let Some(mut token) = input.next() {
-        let line = token.span.start.line as usize;
+        let mut body = Body {
+            start: token.span.start,
+            sql: String::new(),
+            origins: Vec::new(),
+        };
         if let Some(value) = quoted(&token.token) {
-            let mut body = Body {
-                start: token.span.start,
-                sql: value.to_owned(),
-                origins: vec![(0, line)],
-            };
+            body.append(&token, value, source_lines);
             while let Some(next) = input
                 .peek()
                 .filter(|next| next.span.start.line > token.span.end.line)
@@ -53,22 +60,59 @@ pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>) -> Vec<Body> {
                 let Some(fragment) = quoted(&next.token) else {
                     break;
                 };
-                body.origins
-                    .push((body.sql.chars().count(), next.span.start.line as usize));
-                body.sql.push_str(fragment);
+                body.append(next, fragment, source_lines);
                 token.span.end = next.span.end;
                 input.next();
             }
             token.token = Token::SingleQuotedString(body.sql.clone());
             bodies.push(body);
         } else if let Token::DollarQuotedString(value) = &token.token {
-            bodies.push(Body {
-                start: token.span.start,
-                sql: value.value.clone(),
-                origins: vec![(0, line)],
-            });
+            body.append(&token, &value.value, source_lines);
+            bodies.push(body);
         }
         tokens.push(token);
     }
     bodies
+}
+
+fn physical_line_offsets(token: &TokenWithSpan, value: &str, source_lines: &[&str]) -> Vec<usize> {
+    let start = token.span.start.line.saturating_sub(1) as usize;
+    let end = token.span.end.line.saturating_sub(1) as usize;
+    let physical_breaks = end.saturating_sub(start);
+    let decoded: Vec<_> = value
+        .chars()
+        .enumerate()
+        .filter_map(|(index, ch)| (ch == '\n').then_some(index + 1))
+        .collect();
+    let prefix = match token.token {
+        Token::EscapedStringLiteral(_) => "E'",
+        Token::UnicodeStringLiteral(_) => "U&'",
+        _ => return decoded,
+    };
+    if decoded.len() == physical_breaks {
+        return decoded;
+    }
+    let Some(lines) = source_lines.get(start..end) else {
+        return Vec::new();
+    };
+    let mut offset = 0;
+    lines
+        .iter()
+        .enumerate()
+        .map_while(|(index, raw)| {
+            let fragment = if index == 0 {
+                let column = token.span.start.column.saturating_sub(1) as usize;
+                let (byte, _) = raw.char_indices().nth(column + prefix.len())?;
+                &raw[byte..]
+            } else {
+                raw
+            };
+            let literal = format!("{prefix}{fragment}'");
+            let tokens = Tokenizer::new(&PostgreSqlDialect {}, &literal)
+                .tokenize()
+                .ok()?;
+            offset += quoted(tokens.first()?)?.chars().count();
+            Some(offset)
+        })
+        .collect()
 }

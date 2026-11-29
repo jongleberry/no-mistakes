@@ -85,15 +85,17 @@ fn unsupported_trigger_bodies_and_ambiguous_functions_supply_no_inferred_writes(
 
 #[test]
 fn reports_non_table_insert_target() {
-    use super::super::trigger_writes::Writes;
-    use sqlparser::{ast::Visit, dialect::ClickHouseDialect, parser::Parser};
-    use std::ops::ControlFlow;
+    use super::super::{
+        trigger_body_kinds::{visit_body, with_function},
+        trigger_writes::Writes,
+    };
+    use sqlparser::{dialect::ClickHouseDialect, parser::Parser};
 
     let sql = include_str!("../../../../../fixtures/postgres/catalog/trigger-non-table-insert.sql");
     let statements = Parser::parse_sql(&ClickHouseDialect {}, sql).unwrap();
-    let mut writes = Writes::default();
+    let writes = visit_body(&statements, Writes::default());
     assert_eq!(
-        statements[0].visit(&mut writes),
-        ControlFlow::Break("INSERT target is not a named table")
+        with_function(&writes, "touch()").err().as_deref(),
+        Some("trigger function touch(): INSERT target is not a named table")
     );
 }

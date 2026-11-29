@@ -11,13 +11,15 @@ mod literals;
 use literals::Body;
 
 pub fn statement_lines(
+    source: &str,
     tokens: &[TokenWithSpan],
     failures: &[SqlUnanalyzableStatement],
 ) -> Vec<usize> {
+    let source_lines: Vec<_> = source.split_inclusive('\n').collect();
     let mut wrappers = BTreeSet::new();
     let mut lines = Vec::new();
     for chunk in located_chunks(tokens) {
-        let Some((start, body, procedural)) = routine_body(chunk) else {
+        let Some((start, body, procedural)) = routine_body(chunk, &source_lines) else {
             continue;
         };
         wrappers.insert((start.line as usize, start.column as usize));
@@ -42,7 +44,10 @@ pub fn statement_lines(
     lines
 }
 
-fn routine_body(tokens: &[TokenWithSpan]) -> Option<(sqlparser::tokenizer::Location, Body, bool)> {
+fn routine_body(
+    tokens: &[TokenWithSpan],
+    source_lines: &[&str],
+) -> Option<(sqlparser::tokenizer::Location, Body, bool)> {
     let significant = tokens
         .iter()
         .filter(|token| !matches!(token.token, Token::Whitespace(_)));
@@ -53,7 +58,7 @@ fn routine_body(tokens: &[TokenWithSpan]) -> Option<(sqlparser::tokenizer::Locat
     if procedure {
         code[kind].token = Token::make_keyword("FUNCTION");
     }
-    let bodies = literals::combine(&mut code);
+    let bodies = literals::combine(&mut code, source_lines);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code);
     let Statement::CreateFunction(function) = parser.parse_statement().ok()? else {
         return None;

@@ -52,6 +52,8 @@ fn postgres_catalog_counts_invalid_inputs_match_snapshot() {
         "duplicate-shapes",
         "invalid-pattern",
         "invalid-exclude",
+        "missing-sql-include",
+        "invalid-sql-include",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     assert_saved_fixture_report("postgres_catalog_counts_invalid_inputs", &cases, &[], &[]);

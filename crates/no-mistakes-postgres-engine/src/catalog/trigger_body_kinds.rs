@@ -29,9 +29,7 @@ impl SchemaCatalog {
                         let activity = parsed
                             .entry(&function.key)
                             .or_insert_with(|| activity(function));
-                        let activity = activity.as_ref().map_err(|reason| {
-                            format!("trigger function {}: {reason}", function.key)
-                        })?;
+                        let activity = with_function(activity, &function.key)?;
                         let kind =
                             kinds
                                 .entry(&function.key)
@@ -75,13 +73,28 @@ fn activity(function: &CatalogFunction) -> Result<Activity, &'static str> {
             .collect(),
         _ => Vec::new(),
     };
-    let mut activity = Activity::default();
+    visit_body(&statements, Activity::default())
+}
+
+pub(super) fn visit_body<T: Visitor<Break = &'static str>>(
+    statements: &[Statement],
+    mut visitor: T,
+) -> Result<T, &'static str> {
     for statement in statements {
-        if let ControlFlow::Break(reason) = statement.visit(&mut activity) {
+        if let ControlFlow::Break(reason) = statement.visit(&mut visitor) {
             return Err(reason);
         }
     }
-    Ok(activity)
+    Ok(visitor)
+}
+
+pub(super) fn with_function<'a, T>(
+    analysis: &'a Result<T, &'static str>,
+    function: &str,
+) -> Result<&'a T, String> {
+    analysis
+        .as_ref()
+        .map_err(|reason| format!("trigger function {function}: {reason}"))
 }
 
 #[derive(Default)]

@@ -2,7 +2,7 @@ use super::{trigger_functions::TriggerFunctions, SchemaCatalog, TriggerEvent};
 use no_mistakes_postgres_sql::dml::writes::names;
 use no_mistakes_postgres_sql::idents::object_name_identity;
 use sqlparser::ast::{
-    FromTable, MergeAction, MergeUpdateKind, OnConflictAction, OnInsert, Statement, Visit, Visitor,
+    FromTable, MergeAction, MergeUpdateKind, OnConflictAction, OnInsert, Statement, Visitor,
 };
 use std::{collections::BTreeMap, ops::ControlFlow};
 
@@ -34,9 +34,8 @@ impl SchemaCatalog {
                         let writes = parsed_writes.entry(&function.key).or_insert_with(|| {
                             function_writes(function.body.as_deref(), function.language.as_deref())
                         });
-                        let writes = writes.as_ref().map_err(|reason| {
-                            format!("trigger function {}: {reason}", function.key)
-                        })?;
+                        let writes =
+                            super::trigger_body_kinds::with_function(writes, &function.key)?;
                         if !writes.is_empty() {
                             out.push(CatalogTriggerWrites {
                                 source_relation: table.name.clone(),
@@ -81,13 +80,7 @@ fn function_writes(
     }) {
         return Ok(Vec::new());
     }
-    let mut collector = Writes(Vec::new());
-    for statement in statements {
-        if let ControlFlow::Break(reason) = statement.visit(&mut collector) {
-            return Err(reason);
-        }
-    }
-    Ok(collector.0)
+    super::trigger_body_kinds::visit_body(&statements, Writes::default()).map(|writes| writes.0)
 }
 
 fn procedural_sql(body: &str) -> Option<&str> {

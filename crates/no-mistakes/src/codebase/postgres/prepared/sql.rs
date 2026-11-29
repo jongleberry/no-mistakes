@@ -110,7 +110,7 @@ pub(super) fn collect(
                         if plan.postgres_sql_failure_lines {
                             value.unanalyzable_sql_lines =
                                 crate::codebase::postgres::parse::statement_failure_lines(
-                                    prepared.tokens(), failures,
+                                    source.as_ref().unwrap(), prepared.tokens(), failures,
                                 );
                         }
                         if plan.postgres_query_complexity {

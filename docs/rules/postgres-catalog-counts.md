@@ -61,6 +61,9 @@ removing its entry.
 
 The catalog and baseline paths have no defaults. `shapes` and `exclude` default
 to empty lists. Each shape has a unique, nonempty `name` and one selector.
+The application runs when its rule-level `include` and `exclude` select
+`schemaCatalogPath`. Keep the catalog in scope when using SQL selectors, and
+use `sqlInclude` to select the SQL files they count.
 
 | Selector | Keys counted |
 | --- | --- |

@@ -76,6 +76,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: invalid-pattern.yml:7: postgres-catalog-counts option shapes.pattern: regex parse error:\n    [\n    ^\nerror: unclosed character class\n"
   },
+  "invalid-sql-include": {
+    "exitCode": 2,
+    "stderr": "error: invalid-sql-include.yml:4: invalid options for rule `postgres-catalog-counts`: invalid sqlInclude glob \"[\": error parsing glob '[': unclosed character class; missing ']'\n"
+  },
   "missing-baseline": {
     "exitCode": 1,
     "report": {
@@ -93,6 +97,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "missing-sql-include": {
+    "exitCode": 2,
+    "stderr": "error: missing-sql-include.yml:4: postgres-catalog-counts option sqlInclude: select SQL files for SQL count shapes\n"
   },
   "ordering-catalog": {
     "exitCode": 1,

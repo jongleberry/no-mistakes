@@ -10,6 +10,10 @@ rules:
         - {name: distinct, select: {kind: sql-shape, shape: distinct}}
         - {name: lateral, select: {kind: sql-shape, shape: lateral}}
         - {name: recursion, select: {kind: sql-shape, shape: recursive-cte}}
-        - {name: unknown, select: {kind: sql-unanalyzable}}
-        - {name: crossWrites, select: {kind: trigger-cross-table-write}}
+        - name: unknown
+          select: {kind: sql-unanalyzable}
+          exclude: ['^queries/excluded\.sql:']
+        - name: crossWrites
+          select: {kind: trigger-cross-table-write}
+          exclude: ['^excluded_write']
         - {name: rowLocks, select: {kind: trigger-row-lock}}

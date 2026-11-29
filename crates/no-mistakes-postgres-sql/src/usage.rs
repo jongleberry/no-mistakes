@@ -1,6 +1,7 @@
 use crate::idents::{ident_key, object_name_identity};
 use sqlparser::ast::{
-    DataType, Expr, ObjectName, Query, SelectItem, SetExpr, Statement, TableFactor, Visit, Visitor,
+    DataType, Expr, FunctionArguments, ObjectName, Query, SelectItem, SetExpr, Statement,
+    TableFactor, Visit, Visitor,
 };
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -95,7 +96,7 @@ impl SqlCatalogUsage {
             SetExpr::Select(select) => {
                 self.has_wildcard |= wildcards(&select.projection);
                 for from in &select.from {
-                    details::join_reads(from, &mut self.columns);
+                    details::join_reads(from, &mut self.columns, &mut self.has_wildcard);
                 }
             }
             SetExpr::SetOperation { left, right, .. } => {
@@ -131,7 +132,18 @@ impl Visitor for SqlCatalogUsage {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if let TableFactor::Table { name, alias, .. } = factor {
+        if let TableFactor::Function { name, args, .. } = factor {
+            self.functions.insert(object_name_identity(name));
+            self.has_wildcard |= details::has_qualified_star(args);
+        }
+        if let TableFactor::Table {
+            name, alias, args, ..
+        } = factor
+        {
+            if let Some(args) = args {
+                self.functions.insert(object_name_identity(name));
+                self.has_wildcard |= details::has_qualified_star(&args.args);
+            }
             let qualifier = alias
                 .as_ref()
                 .map(|alias| &alias.name)
@@ -160,6 +172,9 @@ impl Visitor for SqlCatalogUsage {
             }
             Expr::Function(function) => {
                 self.functions.insert(object_name_identity(&function.name));
+                if let FunctionArguments::List(args) = &function.args {
+                    self.has_wildcard |= details::has_qualified_star(&args.args);
+                }
             }
             Expr::Cast { data_type, .. } => self.data_type(data_type),
             Expr::TypedString(value) => self.data_type(&value.data_type),

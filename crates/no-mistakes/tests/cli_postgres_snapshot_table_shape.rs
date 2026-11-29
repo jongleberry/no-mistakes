@@ -169,6 +169,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
         "postgres_table_shape_catalog_usage",
         &[
             ("usage", root.clone(), root.join(".no-mistakes.yml")),
+            ("natural", root.clone(), root.join("natural-queries.yml")),
             ("whole_row", root.clone(), root.join("row-queries.yml")),
         ],
         &[],
@@ -190,8 +191,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
         ])
     );
     assert_eq!(report["usage"]["exitCode"], 0);
-    assert_eq!(
-        report["whole_row"]["report"]["advisories"],
-        serde_json::json!([])
-    );
+    for case in ["natural", "whole_row"] {
+        assert_eq!(report[case]["report"]["advisories"], serde_json::json!([]));
+    }
 }

@@ -468,7 +468,7 @@ the application’s repository or project file inventory. Use
   catalog and are excluded.
 - `reportWriteOnlyColumns` reports named writes with no observed read in the
   selected SQL, catalog views, or static SQL routine bodies. An ambiguous
-  column name or a wildcard read is treated conservatively.
+  column name, a wildcard read, or a `NATURAL JOIN` is treated conservatively.
 
 Set an exact catalog-object entry in `allow` for a preserved audit column or
 an object whose caller lives outside the selected SQL scope.

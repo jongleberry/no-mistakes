@@ -18,3 +18,7 @@ jobs:
       - run: gh api "--he${suffix}" harmless 'endpoint?late=1'
       - run: gh api "--he${suffix}" 'endpoint?next=1' harmless
       - run: gh api "--he${suffix}" --header 'endpoint?shift=1'
+      - run: example-tool write --option $VALUE --dry-run
+      - run: example-tool write --option "$VALUE" --dry-run
+      - run: example-tool positional first "--o${tail}" harmless second
+      - run: example-tool positional first harmless second

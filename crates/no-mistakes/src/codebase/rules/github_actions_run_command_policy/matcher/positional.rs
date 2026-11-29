@@ -63,7 +63,10 @@ pub(super) fn positional_words<'a>(
         let optional = is_expanded_word(word) && !fixed_scalar_option(word);
         let terminator = word.text == "--";
         let starts_with_expansion = optional && word.text.starts_with(['$', '`']);
-        if state.ended || state.scanning && !terminator && (!option || optional) {
+        if state.ended
+            || state.scanning && !terminator && (!option || optional)
+            || state.consuming && word.expansion_may_split
+        {
             words.push(word);
             indefinite.push(
                 state.consuming
@@ -92,8 +95,8 @@ impl OptionState {
     ) -> Self {
         let mut next = Self {
             scanning: self.consuming,
-            ended: self.ended,
-            consuming: false,
+            ended: self.ended || self.consuming && word.expansion_may_split,
+            consuming: self.consuming && word.expansion_may_split,
         };
         if self.scanning {
             if terminator {
@@ -103,7 +106,7 @@ impl OptionState {
             } else {
                 next.scanning = true;
                 next.ended |= possible_terminator(word, command_dynamic).is_some();
-                next.consuming = could_be_value_flag(word, command_dynamic, value_flags)
+                next.consuming |= could_be_value_flag(word, command_dynamic, value_flags)
                     || word.expansion_may_split && !value_flags.is_empty();
             }
         }

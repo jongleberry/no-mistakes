@@ -15,6 +15,7 @@ rules:
           whenAnyArgs: [--write]
           requireArgs: [--dry-run]
         - command: [example-tool, positional]
+          valueFlags: [--option]
           whenAnyArgs: [[first, second]]
           requireArgs: [--dry-run]
         - command: [gh, api]

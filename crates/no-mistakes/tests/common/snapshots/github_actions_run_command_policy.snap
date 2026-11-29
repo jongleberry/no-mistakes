@@ -85,6 +85,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/expand.yml",
+          "line": 21,
+          "message": ".github/workflows/expand.yml:21: job `check` step 16 passes dynamic expansion `$VALUE` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option $VALUE --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 23,
+          "message": ".github/workflows/expand.yml:23: job `check` step 18 passes dynamic expansion `--o${tail}` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool positional first \"--o${tail}\" harmless second",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
           "line": 6,
           "message": ".github/workflows/expand.yml:6: job `check` step 1 passes dynamic expansion `${flag}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",

@@ -17,18 +17,22 @@ pub(super) fn match_flags(
         let current = if word.text == "--" {
             Outcome::Missing
         } else {
+            let next = args.get(index + 1).copied();
             let argument = match_at(
                 word,
-                args.get(index + 1).copied(),
+                next,
                 matcher,
                 value_flags,
                 require_value,
                 command_dynamic,
             );
+            let consumed = next
+                .filter(|word| word.expansion_may_split)
+                .map_or(after_value, Outcome::Uncertain);
             let mut outcome = if takes_value(&word.text, value_flags) {
-                after_value
+                consumed
             } else if could_be_value_flag(word, command_dynamic, value_flags) {
-                following.alternative(after_value, word)
+                following.alternative(consumed, word)
             } else {
                 following
             };

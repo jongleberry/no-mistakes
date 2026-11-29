@@ -17,9 +17,11 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         assert_eq!(stars.len(), 1, "{name}: {stars:?}");
         assert_eq!(stars[0].relation.as_deref(), expected, "{name}");
     }
-    let sql = std::fs::read_to_string(root.join("shadowed-table-function.sql")).unwrap();
-    let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
-    assert!(stars.is_empty(), "{stars:?}");
+    for name in ["shadowed-table-function.sql", "derived-join.sql"] {
+        let sql = std::fs::read_to_string(root.join(name)).unwrap();
+        let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
+        assert!(stars.is_empty(), "{name}: {stars:?}");
+    }
 }
 
 #[test]

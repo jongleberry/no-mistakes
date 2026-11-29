@@ -1,0 +1,8 @@
+SELECT 1
+FROM entries AS j,
+LATERAL (
+  SELECT j.*
+  FROM ((SELECT 1 AS a) AS j
+        CROSS JOIN (SELECT 2 AS b) AS x) AS j
+) AS d
+WHERE

@@ -108,7 +108,8 @@ fn extract_parenthesized_join(
     let mut sub = parse_parenthesized_join(inner);
     if let Some(alias) = outer_alias {
         sub.join_aliases.clear();
-        sub.derived_aliases.clear();
+        let derived_alias = sub.from_relations.is_empty().then(|| alias.to_owned());
+        sub.derived_aliases = derived_alias.into_iter().collect();
         for (table, binding) in &mut sub.from_relations {
             ctx.join_aliases.push((alias.to_string(), table.clone()));
             *binding = Some(alias.to_string());

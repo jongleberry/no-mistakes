@@ -145,10 +145,47 @@ fn classify_scalar(text: &str, style: ScalarStyle, tag: Option<&Tag>) -> (Kind, 
     if style != ScalarStyle::Plain {
         return (Kind::String(text.to_owned()), None);
     }
-    match serde_yaml::from_str::<serde_yaml::Value>(text) {
-        Ok(serde_yaml::Value::String(value)) => (Kind::String(value), None),
-        Ok(serde_yaml::Value::Number(number)) => (Kind::Other, Some(number.to_string())),
-        Ok(serde_yaml::Value::Bool(flag)) => (Kind::Other, Some(flag.to_string())),
-        _ => (Kind::Other, None),
+    classify_plain_scalar(text)
+}
+
+fn classify_plain_scalar(text: &str) -> (Kind, Option<String>) {
+    match text {
+        "" | "~" | "null" | "Null" | "NULL" => (Kind::Other, None),
+        "true" | "True" | "TRUE" => (Kind::Other, Some("true".to_owned())),
+        "false" | "False" | "FALSE" => (Kind::Other, Some("false".to_owned())),
+        _ if is_yaml_number(text) => (Kind::Other, Some(text.to_owned())),
+        _ => (Kind::String(text.to_owned()), None),
     }
+}
+
+fn is_yaml_number(text: &str) -> bool {
+    if matches!(
+        text,
+        ".inf"
+            | ".Inf"
+            | ".INF"
+            | "+.inf"
+            | "+.Inf"
+            | "+.INF"
+            | "-.inf"
+            | "-.Inf"
+            | "-.INF"
+            | ".nan"
+            | ".NaN"
+            | ".NAN"
+    ) {
+        return true;
+    }
+    if let Some(rest) = text.strip_prefix("0x") {
+        return !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_hexdigit());
+    }
+    if let Some(rest) = text.strip_prefix("0o") {
+        return !rest.is_empty() && rest.bytes().all(|byte| matches!(byte, b'0'..=b'7'));
+    }
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let has_digit = unsigned.bytes().any(|byte| byte.is_ascii_digit());
+    let valid_chars = unsigned
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'));
+    has_digit && valid_chars && text.parse::<f64>().is_ok()
 }

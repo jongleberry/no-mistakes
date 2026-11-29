@@ -22,42 +22,39 @@ impl<'a> StepLocations<'a> {
     }
 
     pub(crate) fn job_steps(&self, job_id: &str, count: usize) -> Vec<StepLocation> {
-        let Some(doc) = &self.doc else {
-            return fallback(1, count);
-        };
-        let Some(&root) = doc.roots().first() else {
-            return fallback(1, count);
-        };
-        let Some((jobs_key, jobs_val)) = doc.last_field_pair_merged(root, "jobs") else {
-            return fallback(1, count);
-        };
+        self.job_steps_opt(job_id, count)
+            .unwrap_or_else(|| fallback(1, count))
+    }
+
+    fn job_steps_opt(&self, job_id: &str, count: usize) -> Option<Vec<StepLocation>> {
+        let doc = self.doc.as_ref()?;
+        let &root = doc.roots().first()?;
+        let (jobs_key, jobs_val) = doc.last_field_pair_merged(root, "jobs")?;
         let jobs_decl = self.declaration_line(doc, jobs_key, jobs_val);
         if self.collapses_to_declaration(doc, jobs_val, jobs_decl) {
-            return fallback(jobs_decl, count);
+            return Some(fallback(jobs_decl, count));
         }
-        let Some((job_key, job_val)) = doc.last_field_pair_merged(jobs_val, job_id) else {
-            return fallback(1, count);
-        };
+        let (job_key, job_val) = doc.last_field_pair_merged(jobs_val, job_id)?;
         let job_decl = self.declaration_line(doc, job_key, job_val);
         if self.collapses_to_declaration(doc, job_val, job_decl) {
-            return fallback(job_decl, count);
+            return Some(fallback(job_decl, count));
         }
-        let Some((steps_key, steps_val)) = doc.last_field_pair_merged(job_val, "steps") else {
-            return fallback(1, count);
-        };
+        let (steps_key, steps_val) = doc.last_field_pair_merged(job_val, "steps")?;
         let steps_decl = self.declaration_line(doc, steps_key, steps_val);
-        self.sequence_locations(doc, steps_decl, steps_val, count)
+        Some(self.sequence_locations(doc, steps_decl, steps_val, count))
     }
 
     pub(crate) fn parallel_steps(&self, parent: StepLocation, count: usize) -> Vec<StepLocation> {
-        let (Some(doc), Some(parent_id)) = (&self.doc, parent.node) else {
-            return fallback(parent.line, count);
-        };
-        let Some((key, val)) = doc.last_field_pair_merged(parent_id, "parallel") else {
-            return fallback(parent.line, count);
-        };
+        self.parallel_steps_opt(parent, count)
+            .unwrap_or_else(|| fallback(parent.line, count))
+    }
+
+    fn parallel_steps_opt(&self, parent: StepLocation, count: usize) -> Option<Vec<StepLocation>> {
+        let doc = self.doc.as_ref()?;
+        let parent_id = parent.node?;
+        let (key, val) = doc.last_field_pair_merged(parent_id, "parallel")?;
         let decl = self.declaration_line(doc, key, val);
-        self.sequence_locations(doc, decl, val, count)
+        Some(self.sequence_locations(doc, decl, val, count))
     }
 
     fn sequence_locations(
@@ -73,9 +70,17 @@ impl<'a> StepLocations<'a> {
         let Some(items) = doc.sequence(seq_val) else {
             return fallback(decl_line, count);
         };
+        let block_seq = !doc.nodes[seq_val].flow;
+        let mut floor_line = decl_line;
         let mut result = Vec::with_capacity(count);
         for &item_id in items.iter().take(count) {
-            let line = doc.nodes[item_id].line;
+            let item_line = doc.nodes[item_id].line;
+            let line = if block_seq {
+                self.block_item_line(item_line, floor_line)
+            } else {
+                item_line
+            };
+            floor_line = item_line;
             let node = (!doc.is_alias(item_id)).then_some(item_id);
             result.push(StepLocation { line, node });
         }
@@ -87,6 +92,28 @@ impl<'a> StepLocations<'a> {
             },
         );
         result
+    }
+
+    fn block_item_line(&self, item_line: usize, floor_line: usize) -> usize {
+        if self
+            .lines
+            .get(item_line.saturating_sub(1))
+            .is_some_and(|line| is_sequence_dash(line.trim_start()))
+        {
+            return item_line;
+        }
+        let end = item_line.min(self.lines.len() + 1);
+        for line_no in (floor_line + 1..end).rev() {
+            let trimmed = self.lines[line_no - 1].trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            if is_sequence_dash(trimmed) {
+                return line_no;
+            }
+            break;
+        }
+        item_line
     }
 
     fn declaration_line(&self, doc: &Document, key: usize, val: usize) -> usize {
@@ -111,6 +138,10 @@ impl<'a> StepLocations<'a> {
         let node = &doc.nodes[val];
         node.flow && node.line > decl_line && node.end_line == node.line
     }
+}
+
+fn is_sequence_dash(trimmed: &str) -> bool {
+    trimmed == "-" || trimmed.starts_with("- ") || trimmed.starts_with("-\t")
 }
 
 fn fallback(line: usize, count: usize) -> Vec<StepLocation> {

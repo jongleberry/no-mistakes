@@ -93,14 +93,23 @@ fn check_source(
     let mut findings = Vec::new();
 
     match sources.parse_yaml_documents_path(path) {
-        Ok(_) => {
-            if let Some(doc) = Document::parse_with_comments(content) {
+        Ok(_) => match Document::parse_with_comments(content) {
+            Some(doc) => {
                 yaml_uses::append_uses(&doc, content, &file, sha_re, version_re, &mut findings);
                 if images {
                     yaml_images::append_images(&doc, &file, &mut findings);
                 }
             }
-        }
+            None => {
+                append_malformed_uses(content, &file, uses_re, sha_re, version_re, &mut findings);
+                findings.push(super::source_access::unanalyzable_source(
+                    root,
+                    path,
+                    RULE_ID,
+                    "cannot parse YAML with comment locations".to_string(),
+                ));
+            }
+        },
         Err(error) => {
             append_malformed_uses(content, &file, uses_re, sha_re, version_re, &mut findings);
             findings.push(super::source_access::unanalyzable_source(

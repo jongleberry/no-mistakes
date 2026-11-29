@@ -74,7 +74,13 @@ fn entry(
             case_insensitive: false,
             invalid_shape: false,
         },
-        Value::Mapping(_) => mapping_entry(item, doc, node, line, alias_line.is_some()),
+        Value::Mapping(_) => mapping_entry(
+            item,
+            doc,
+            node,
+            line,
+            alias_line.is_some() || node.is_some_and(|id| doc.is_alias(id)),
+        ),
         _ => invalid(line, String::new(), false),
     }
 }

@@ -145,3 +145,29 @@ ignores:
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].line, 3);
 }
+
+#[test]
+fn aliased_ignore_mapping_keeps_occurrence_line() {
+    let source = "\
+defaults:
+  shared: &shared
+    glob: src/missing.ts
+    caseInsensitive: true
+  empty: &empty
+    glob: \"\"
+ignores:
+  - *shared
+  - *empty
+  - glob: src/direct.ts
+";
+    let entries = entries(source);
+    assert_eq!(entries.len(), 3);
+    assert_eq!(entries[0].pattern, "src/missing.ts");
+    assert_eq!(entries[0].line, 8);
+    assert!(entries[0].case_insensitive);
+    assert!(!entries[0].invalid_shape);
+    assert_eq!(entries[1].line, 9);
+    assert!(entries[1].invalid_shape);
+    assert_eq!(entries[2].pattern, "src/direct.ts");
+    assert_eq!(entries[2].line, 10);
+}

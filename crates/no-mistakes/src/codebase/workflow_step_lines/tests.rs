@@ -122,4 +122,39 @@ jobs:
     assert_eq!(job_key_line(source, "call", &["uses"]), 3);
     assert_eq!(job_key_line(source, "call", &["missing"]), 2);
     assert_eq!(job_key_line(source, "unknown", &["uses"]), 1);
+    assert_eq!(job_key_line("jobs: [", "call", &["uses"]), 1);
+    assert_eq!(job_key_line("name: only\n", "call", &["uses"]), 1);
+    let aliased_job = "defs:\n  j: &j\n    uses: a/b@v1\njobs:\n  call: *j\n";
+    assert_eq!(job_key_line(aliased_job, "call", &["uses"]), 5);
+}
+
+#[test]
+fn walk_steps_handles_aliases_invalid_yaml_and_plain_dash_paths() {
+    assert!(walk_steps("jobs: [", false).is_empty());
+    assert!(walk_steps("", false).is_empty());
+    assert!(walk_steps("runs:\n  using: composite\n", true).is_empty());
+    assert!(walk_steps("jobs: plain\n", false).is_empty());
+    let aliased = "\
+defs:
+  s: &s
+    run: echo hi
+  w: &w
+    path: ---
+jobs:
+  a:
+    steps:
+      - *s
+      - plain-step
+      - uses: actions/cache@v4
+        with: *w
+      - uses: actions/cache@v4
+        with:
+          path: ---
+          key: *w
+";
+    let jobs = walk_steps(aliased, false);
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0].steps.len(), 4);
+    assert_eq!(value(&jobs[0].steps[3], "path"), Some("---"));
+    assert!(value(&jobs[0].steps[3], "key").is_none());
 }

@@ -1,0 +1,108 @@
+use super::Document;
+
+#[test]
+fn plain_scalars_preserve_document_markers_and_distinguish_primitives() {
+    let source = "\
+dash: ---
+dots: ...
+version: 1.2.3
+quoted_bool: \"true\"
+quoted_num: \"42\"
+quoted_null: \"null\"
+bool_t: true
+bool_f: FALSE
+null_t: ~
+null_word: null
+int_val: -42
+hex_val: 0x1a
+oct_val: 0o755
+float_val: 1.5e2
+inf_val: -.Inf
+nan_val: .NaN
+not_hex: 0x
+not_oct: 0o9
+";
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+
+    for (key, expected) in [
+        ("dash", "---"),
+        ("dots", "..."),
+        ("version", "1.2.3"),
+        ("quoted_bool", "true"),
+        ("quoted_num", "42"),
+        ("quoted_null", "null"),
+        ("not_hex", "0x"),
+        ("not_oct", "0o9"),
+    ] {
+        let val = doc.field(root, key).expect(key);
+        assert_eq!(doc.scalar(val), Some(expected), "{key}");
+        assert_eq!(doc.scalar_or_primitive(val), Some(expected), "{key}");
+    }
+    for (key, expected) in [
+        ("bool_t", Some("true")),
+        ("bool_f", Some("false")),
+        ("null_t", None),
+        ("null_word", None),
+        ("int_val", Some("-42")),
+        ("hex_val", Some("0x1a")),
+        ("oct_val", Some("0o755")),
+        ("float_val", Some("1.5e2")),
+        ("inf_val", Some("-.Inf")),
+        ("nan_val", Some(".NaN")),
+    ] {
+        let val = doc.field(root, key).expect(key);
+        assert_eq!(doc.scalar(val), None, "{key} should not be a string");
+        assert_eq!(doc.scalar_or_primitive(val), expected, "{key}");
+    }
+}
+
+#[test]
+fn explicit_tags_merges_and_lenient_parsing_behave_as_expected() {
+    let source = "\
+base1: &b1
+  a: !!bool true
+  b: !!int 7
+  c: !!null \"\"
+  d: !!str 99
+  e: !local 42
+  f: !<tag:example.com,2026:raw> 42
+base2: &b2
+  g: ok
+merged_seq:
+  <<: [*b1, *b2]
+merged_single:
+  <<: *b2
+arr: [1, 2]
+";
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+    let merged_seq = doc.field(root, "merged_seq").unwrap();
+    let (_, a_val) = doc.field_pair_merged(merged_seq, "a").unwrap();
+    assert_eq!(doc.scalar_or_primitive(a_val), Some("true"));
+    let (_, d_val) = doc.field_pair_merged(merged_seq, "d").unwrap();
+    assert_eq!(doc.scalar(d_val), Some("99"));
+    let (_, e_val) = doc.field_pair_merged(merged_seq, "e").unwrap();
+    assert_eq!(doc.scalar_or_primitive(e_val), Some("42"));
+    let (_, f_val) = doc.field_pair_merged(merged_seq, "f").unwrap();
+    assert_eq!(doc.scalar(f_val), Some("42"));
+    assert!(doc.field_pair_merged(merged_seq, "g").is_some());
+    let merged_single = doc.field(root, "merged_single").unwrap();
+    assert!(doc.field_pair_merged(merged_single, "g").is_some());
+
+    let arr = doc.field(root, "arr").unwrap();
+    assert!(doc.mapping(arr).is_none());
+    assert!(doc.sequence(root).is_none());
+    assert!(doc.scalar_or_primitive(arr).is_none());
+
+    // Self-referential merge hits the depth guard without recursing forever.
+    let cycle = "a: &a\n  <<: *a\n";
+    let cycle_doc = Document::parse(cycle).expect("valid yaml");
+    let a = cycle_doc.field(cycle_doc.roots()[0], "a").unwrap();
+    assert!(cycle_doc.field_pair_merged(a, "missing").is_none());
+
+    // Lenient parsing keeps nodes parsed before an error.
+    let broken = Document::parse_lenient("good: 1\nbad: [\n");
+    assert_eq!(broken.roots().len(), 1);
+    assert!(Document::parse("bad: [").is_none());
+}

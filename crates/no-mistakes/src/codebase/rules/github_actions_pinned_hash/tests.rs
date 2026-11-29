@@ -155,3 +155,30 @@ jobs: [
     let lines: Vec<usize> = findings.iter().map(|finding| finding.line).collect();
     assert_eq!(lines, vec![2, 3], "{findings:?}");
 }
+
+#[test]
+fn comment_parser_failure_falls_back_and_reports_unanalyzable() {
+    let root = case_root("many-comments");
+    let path = root.join(".github/workflows/ci.yml");
+    let (uses_re, sha_re, version_re) = build_patterns();
+    let findings = check_file(
+        &path,
+        &root,
+        &build_exclude_globset(&[]),
+        &uses_re,
+        &sha_re,
+        &version_re,
+    );
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.message.contains("actions/checkout@v4")),
+        "expected fallback pin finding, got {findings:?}"
+    );
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.target.as_deref() == Some("unanalyzable")),
+        "expected unanalyzable diagnostic, got {findings:?}"
+    );
+}

@@ -326,6 +326,35 @@ fn absent_jobs_and_unknown_job_lines_stay_inert() {
         ),
         1
     );
+    let aliases = "\
+defs:
+  j: &j
+    uses: example/reuse@v1
+    with:
+      keep-days: 1
+  s: &s
+    - uses: example/publish@v1
+  step: &step
+    uses: example/publish@v1
+jobs:
+  aliased: *j
+  flow_with:
+    steps:
+      - uses: example/publish@v1
+        with: { keep-days: 1 }
+      - *step
+  aliased_steps:
+    steps: *s
+  direct:
+    uses: example/reuse@v1
+";
+    assert_eq!(super::lines::job_input_line("jobs: [", "direct", "k"), 1);
+    assert_eq!(super::lines::job_input_line(aliases, "aliased", "keep-days"), 11);
+    assert_eq!(super::lines::job_input_line(aliases, "direct", "keep-days"), 20);
+    assert_eq!(super::lines::input_line(aliases, "flow_with", 0, "keep-days"), 14);
+    assert_eq!(super::lines::input_line(aliases, "flow_with", 1, "keep-days"), 16);
+    assert_eq!(super::lines::input_line(aliases, "aliased_steps", 0, "keep-days"), 1);
+    assert_eq!(super::lines::input_line("runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n      with:\n        k: 1\n", "(composite)", 0, "k"), 6);
 }
 
 #[test]

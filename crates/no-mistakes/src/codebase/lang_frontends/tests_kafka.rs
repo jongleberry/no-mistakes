@@ -99,6 +99,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
                 "raw.rust.generic",
                 "raw.rust.hash",
                 "raw.rust.macro",
+                "raw.rust.repetition",
                 "raw.rust.select",
             ],
             &["rust.after_raw_url"],

@@ -14,3 +14,13 @@ fn publish() {
     let _ = FutureRecord::to(r"ghost.
 multiline");
 }
+
+macro_rules! publish_records {
+    ($($payload:expr),*) => {
+        $(let _ = FutureRecord::to("raw.rust.repetition").payload($payload);)*
+    };
+}
+
+fn publish_macro() {
+    publish_records!("body");
+}

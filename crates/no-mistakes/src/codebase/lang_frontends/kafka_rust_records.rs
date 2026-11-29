@@ -16,7 +16,7 @@ pub(super) fn scan(source: &str) -> Scan {
     while let Some(node) = pending.pop() {
         match node.kind() {
             "call_expression" => produces.extend(call_topic(node, source)),
-            "token_tree" => macro_topics(node, source, &mut produces),
+            "token_tree" | "token_repetition" => macro_topics(node, source, &mut produces),
             "line_comment" | "block_comment" | "shebang" => {
                 blank(&mut scan_source[node.byte_range()]);
                 blank(&mut code[node.byte_range()]);

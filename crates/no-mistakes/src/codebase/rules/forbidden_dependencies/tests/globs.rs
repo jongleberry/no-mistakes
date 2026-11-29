@@ -153,6 +153,37 @@ fn absolute_globs_and_no_match_globs_preserve_root_selection() {
 }
 
 #[test]
+fn absolute_globs_validate_only_the_authored_suffix_under_a_literal_root() {
+    let root = fixture("forbidden-dependencies-globs").join("[literal");
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &resolve_tsconfig(&root, None).unwrap(),
+        GraphBuildPlan::imports_and_workspace(),
+    )
+    .unwrap();
+    let selector = root.join("src/**/*.mts").to_string_lossy().into_owned();
+    crate::codebase::rules::forbidden_dependencies::selectors::validate(&root, &selector).unwrap();
+    let opts = Options {
+        roots: vec![selector],
+        forbidden_files: vec!["tests/**".into()],
+        ..Default::default()
+    };
+    let findings = check_application(&root, &opts, &graph).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].file, "src/entry.mts");
+    assert_eq!(findings[0].target.as_deref(), Some("tests/helper.mts"));
+
+    let malformed = root.join("[/../src/**/*.mts");
+    assert!(
+        crate::codebase::rules::forbidden_dependencies::selectors::validate(
+            &root,
+            &malformed.to_string_lossy()
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn absolute_globs_outside_the_rule_root_do_not_widen_the_source_scope() {
     let (root, _, graph) = setup();
     let opts = Options {

@@ -93,6 +93,15 @@ test("macOS Rust tests use a best-effort dependency cache and retain inventory a
   assert.ok(steps.indexOf(cache) < steps.indexOf(run));
   assert.ok(steps.indexOf(run) < steps.indexOf(inventory));
   assert.match(inventory.if, /steps\.native-rust-tests\.outcome != 'skipped'/);
+  const setup = steps.find(({ id }) => id === "pnpm-setup");
+  const retry = steps.find(({ id }) => id === "pnpm-retry");
+  const diagnostics = steps.find(({ name }) => name === "Test native build diagnostics");
+  assert.ok(steps.indexOf(inventory) < steps.indexOf(setup));
+  assert.ok(steps.indexOf(setup) < steps.indexOf(retry));
+  assert.ok(steps.indexOf(retry) < steps.indexOf(diagnostics));
+  assert.match(setup.if, /!cancelled\(\)/);
+  assert.match(diagnostics.if, /!cancelled\(\)/);
+  assert.match(diagnostics.if, /steps\.pnpm-retry\.outcome == 'success'/);
 });
 
 test("dependency caches are main-only, dependency-only and shared across compatible Linux roles", () => {
@@ -167,5 +176,14 @@ test("pnpm stores restore on PRs but save only on main", () => {
     assert.match(step, /cache-dependency-path: \.github\/pnpm-lockfile-cache-disabled\n/);
     assert.doesNotMatch(step, /cache: true/);
     assert.doesNotMatch(step, /save-cache/);
+  }
+});
+
+
+test("coverage retries overwrite both shard diagnostics artifacts", () => {
+  const { jobs } = YAML.parse(workflow);
+  for (const id of ["rust-coverage-shards", "rust-coverage-shards-integration"]) {
+    const artifact = jobs[id].steps.find(({ name }) => name === "Retain profiles and execution diagnostics");
+    assert.equal(artifact.with.overwrite, true, id);
   }
 });

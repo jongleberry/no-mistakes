@@ -40,10 +40,10 @@ const nativeStepBudget = (name, platform) =>
   stepBudget(
     job(
       {
-        [buildName]: "native-api-tests",
+        [buildName]: "native-api-tests-macos",
         [precompileName]: "native-test-build",
         [rustName]: "native-rust-tests",
-        [apiName]: "native-api-tests",
+        [apiName]: platform === "Windows" ? "native-api-tests" : "native-api-tests-macos",
       }[name],
     ),
     name,
@@ -77,7 +77,7 @@ test("macOS build and Rust deadlines reserve time beyond completed observations"
   assert.ok(nativeStepBudget(buildName) + nativeStepBudget(rustName) >= rustRequired);
   assert.ok(nativeStepBudget(rustName) <= 540);
   assert.ok(
-    jobBudget(job("native-api-tests")) >= nativeStepBudget(buildName) + data.postJobReserveSeconds,
+    jobBudget(job("native-api-tests-macos")) >= nativeStepBudget(buildName) + data.postJobReserveSeconds,
   );
   assert.ok(
     jobBudget(job("native-rust-tests")) >= nativeStepBudget(rustName) + data.postJobReserveSeconds,
@@ -216,7 +216,7 @@ test("native deadlines reserve bounded progress beyond the latest censored macOS
   assert.equal(nativeStepBudget(rustName), current.platformRustStep);
   assert.equal(nativeStepBudget(apiName), 600);
   assert.ok(nativeStepBudget(apiName) >= api.apiSeconds + 120);
-  assert.ok(jobBudget(job("native-api-tests")) >= nativeStepBudget(apiName) + 120);
+  assert.ok(jobBudget(job("native-api-tests-macos")) >= nativeStepBudget(apiName) + 120);
   const config = readFileSync(path.join(root, ".no-mistakes.yml"), "utf8");
   assert.doesNotMatch(config, /job: \.github\/workflows\/ci\.yml#native-tests\n\s+maxMinutes: 50/);
   assert.match(config, /rule: github-actions-step-timeouts[\s\S]*?maxMinutes: 30/);

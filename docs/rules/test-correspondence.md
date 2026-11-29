@@ -40,6 +40,7 @@ A Rust scenario test counts toward its parent module. An inline module also
 qualifies when its compound `cfg` predicate requires `test`. Cargo package manifests
 identify crate boundaries and explicitly configured target paths. Integration
 helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
+This also applies to modules declared by explicitly configured Cargo test targets.
 Rust subject resolution understands direct module paths, named imports and
 re-exports, and common assertion macros. Use a direct module path or named
 import when a glob re-export hides the subject of an associated path. References to another package whose library

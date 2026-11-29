@@ -7,7 +7,8 @@ impl Application<'_> {
 
     pub(super) fn subject_candidate(&self, file: &Path) -> bool {
         self.layout.handles(file) && self.package(file).is_some_and(|package| {
-            !self.layout.auxiliary_integration(file, package, self.graph.rust_test_facts.explicit_test(file))
+            !self.graph.rust_test_facts.explicit_test_helper(file)
+                && !self.layout.auxiliary_integration(file, package, self.graph.rust_test_facts.explicit_test(file))
                 && self.test_location(file, package).is_none()
         })
     }

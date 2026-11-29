@@ -16,6 +16,7 @@ use resolution::Resolver;
 pub(crate) struct RustTestFacts {
     crates: FxHashMap<PathBuf, Package>,
     explicit_tests: PathSet,
+    test_helpers: PathSet,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) failed: PathSet,
 }
@@ -34,6 +35,10 @@ impl RustTestFacts {
 
     pub(crate) fn explicit_test(&self, path: &Path) -> bool {
         self.explicit_tests.contains(path)
+    }
+
+    pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
+        self.test_helpers.contains(path)
     }
 
     pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
@@ -88,6 +93,19 @@ pub(super) fn collect(
             .map(|(file, _, _)| (*file).clone()),
     );
     let modules = Modules::new(&parsed, &inventory, &roots);
+    if !facts.explicit_tests.is_empty() {
+        facts.test_helpers.extend(
+            parsed
+                .iter()
+                .filter(|(file, _, _)| {
+                    !roots.contains(file.as_path())
+                        && modules
+                            .crate_root(file)
+                            .is_some_and(|target| facts.explicit_tests.contains(target.file))
+                })
+                .map(|(file, _, _)| (*file).clone()),
+        );
+    }
     let mut crate_names = fx_map();
     for package in facts.crates.values() {
         crate_names

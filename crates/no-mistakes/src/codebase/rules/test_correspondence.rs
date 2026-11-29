@@ -53,10 +53,12 @@ pub(super) fn check(
         let layout = Layout::new(&options);
         let files = super::selected_rule_files(root, config, rule, all_files)?;
         let inventory = files.iter().map(PathBuf::as_path).filter(|file| {
-            layout.handles(file) && !(options.language == Language::Rust
-                && graph.rust_test_facts.owner(file).is_some_and(|package| {
+            layout.handles(file) && !(options.language == Language::Rust && (
+                graph.rust_test_facts.explicit_test_helper(file)
+                || graph.rust_test_facts.owner(file).is_some_and(|package| {
                     layout.auxiliary_integration(file, package, graph.rust_test_facts.explicit_test(file))
-                }))
+                })
+            ))
         }).collect();
         let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots };
         let findings = analysis.run();

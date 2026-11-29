@@ -9,8 +9,11 @@ mod ast;
 #[path = "instance_properties_sources.rs"]
 mod sources;
 
-pub(super) use ast::is_call_derived_construct;
+#[path = "instance_properties_flow.rs"]
+mod flow;
+
 pub use ast::{InstancePropertyEvidence, InstancePropertyValue};
+pub(super) use flow::is_call_derived_construct;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn collect_instance_properties(
@@ -96,7 +99,7 @@ impl<'a> Projector<'a, '_> {
         let decl_block = ast::enclosing_block(self.semantic, decl_id);
         for (ref_id, is_write) in ast::sorted_symbol_refs(self.semantic, symbol) {
             if is_write {
-                ev.opaque_mutation = true;
+                ev.escape();
                 break;
             }
             self.fold_binding_use(ref_id, decl_block, decl_id, ev);
@@ -149,8 +152,7 @@ impl<'a> Projector<'a, '_> {
                     ev.escape();
                 }
             }
-            AstKind::CallExpression(_) => ev.escape(),
-            _ => ev.opaque_mutation = true,
+            _ => ev.escape(),
         }
     }
 
@@ -163,15 +165,15 @@ impl<'a> Projector<'a, '_> {
         ev: &mut InstancePropertyEvidence,
     ) {
         match self.semantic.nodes().parent_kind(member_id) {
-            AstKind::UpdateExpression(_) => ev.invalidate_key(key),
+            AstKind::UpdateExpression(_) => self.invalidate_member(member_id, key, ev),
             AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                ev.invalidate_key(key);
+                self.invalidate_member(member_id, key, ev);
             }
             AstKind::AssignmentExpression(assign) if assign.left.span() == member_span => {
                 if assign.operator != AssignmentOperator::Assign
                     || !ast::same_unconditional_block(self.semantic, member_id, decl_block)
                 {
-                    ev.invalidate_key(key);
+                    self.invalidate_member(member_id, key, ev);
                     return;
                 }
                 match key {
@@ -179,7 +181,7 @@ impl<'a> Projector<'a, '_> {
                         let state = self.classify_delay_value(&assign.right);
                         ev.properties.insert(key.to_string(), state);
                     }
-                    None => ev.invalidate_key(None),
+                    None => self.invalidate_member(member_id, None, ev),
                 }
             }
             _ => {}

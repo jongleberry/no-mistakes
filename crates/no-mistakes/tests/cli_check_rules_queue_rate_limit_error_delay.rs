@@ -53,6 +53,9 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
     assert!(advise_advisories
         .iter()
         .all(|row| { row["file"] == "src/unanalyzable.ts" && row["target"] == "unanalyzable" }));
+    for line in [13, 17, 24, 30, 39] {
+        assert!(advise_advisories.iter().any(|row| row["line"] == line));
+    }
 
     assert_eq!(reports["report"]["exitCode"], 1);
     assert_eq!(

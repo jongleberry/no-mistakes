@@ -22,7 +22,7 @@ fn queue_debounce_ttl_check_json_snapshot() {
         "suppressed calls should not be reported: {findings:?}"
     );
     let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 3, "{warnings:?}");
+    assert_eq!(warnings.len(), 4, "{warnings:?}");
     assert!(warnings.iter().all(|w| {
         let text = w.as_str().unwrap_or("");
         text.starts_with("queues-check: producers.ts:")

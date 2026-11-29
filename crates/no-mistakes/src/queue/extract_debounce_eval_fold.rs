@@ -1,6 +1,6 @@
 use super::{ModeState, TtlState};
 use crate::queue::extract_visitor::QueueVisitor;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
 use oxc_span::GetSpan;
 
 pub(super) fn fold_dedup_object(
@@ -20,6 +20,12 @@ pub(super) fn fold_dedup_object(
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 match crate::ast::property_key_name(&property.key).as_deref() {
+                    Some("mode") if property.kind != PropertyKind::Init => {
+                        *mode = ModeState::Dynamic;
+                    }
+                    Some("ttl") if property.kind != PropertyKind::Init => {
+                        *ttl = TtlState::Dynamic;
+                    }
                     Some("mode") => *mode = super::eval_mode(visitor, &property.value),
                     Some("ttl") => *ttl = super::ttl::classify(visitor, &property.value),
                     Some(_) => {}

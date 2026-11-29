@@ -7,6 +7,38 @@ import { ProviderRateLimitError, type ProviderLimitOptions } from "./custom-erro
 declare function attachDelay(err: Error): void;
 declare function getErr(): new () => Error;
 
+export function throwFactoryAlias(): never {
+  const Constructor = getErr();
+  const Alias = Constructor;
+  throw new Alias();
+}
+
+export function throwAfterAlias(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  const alias = error;
+  alias.delayMs = 0;
+  throw error;
+}
+
+export function throwAfterReplacement(): never {
+  let error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  error = new Error('replacement');
+  throw error;
+}
+
+export function throwWithCleanup(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  try {
+    throw error;
+  } finally {
+    error.delayMs = 0;
+  }
+}
+
+export function passAssignedError() {
+  attachDelay(Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }));
+}
+
 export function triggerWorkerUnanalyzable(
   flag: boolean,
   extra: Record<string, unknown>,

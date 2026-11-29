@@ -28,6 +28,8 @@ impl<'a> Projector<'a, '_> {
                 self.fold_assign_chain(parent_id, ev);
                 return;
             }
+            ev.escape();
+            return;
         }
         self.absorb_assigned_binding(assign_call_id, ev);
     }

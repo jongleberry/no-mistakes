@@ -117,6 +117,8 @@ target `unanalyzable`:
   conditional or nested assignment (`if (cond) err.delayMs = 5000`), or a
   constructed instance that escapes to a helper or caller (`attachDelay(err)` or
   `return new Worker.RateLimitError()`).
+  Reassigning the instance binding, creating an untracked alias, or mutating the
+  delay in a `finally` block also invalidates the delay proof.
 - Spread arguments at or before `delayArgument`
   (`new GroupRateLimitError(...args)`).
 - When `delayProperty` is set: an argument at `delayArgument` that is not a
@@ -128,7 +130,7 @@ target `unanalyzable`:
   proven valid (for example `new unknownClient.GroupRateLimitError()`), local
   factory-built value exports (`export const ProviderRateLimitError = createError()`),
   and `new Err()` constructions whose callee binding comes from a call
-  (`const Err = getErr()`).
+  (`const Err = getErr()`), including constructor aliases.
 - Selected files whose arguments could not be analyzed (for example due to a
   parse failure or dynamic `eval`/`with` scope).
 

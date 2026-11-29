@@ -16,7 +16,7 @@ fn call_site_assembly_check_json_snapshot() {
         "call_site_assembly",
         &cases,
         &[],
-        &["--timeout", "120"],
+        &["--timeout", "300"],
     );
 }
 

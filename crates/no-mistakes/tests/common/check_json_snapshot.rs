@@ -154,10 +154,7 @@ pub(super) fn assert_saved_fixture_checked(
             .into_inner()
             .unwrap_or_else(|e| e.into_inner())
             .unwrap();
-        assert_eq!(
-            jobs_one, jobs_two,
-            "{label} changed between --jobs 1 and --jobs 2"
-        );
+        assert_job_parity(label, &jobs_one, &jobs_two);
         if clean {
             assert_eq!(jobs_one["exitCode"], 0, "{label} must be clean: {jobs_one}");
             for category in [
@@ -194,6 +191,20 @@ pub(super) fn assert_saved_fixture_checked(
     value
 }
 
+fn assert_job_parity(label: &str, jobs_one: &Value, jobs_two: &Value) {
+    for (jobs, output) in [(1, jobs_one), (2, jobs_two)] {
+        let error = &output["report"]["error"];
+        if output["exitCode"] == 124 || error["exitCode"] == 124 {
+            let message = error["message"].as_str().unwrap_or("command timed out");
+            panic!("{label} hit the check deadline at --jobs {jobs} (exit 124): {message}");
+        }
+    }
+    assert_eq!(
+        jobs_one, jobs_two,
+        "{label} changed between --jobs 1 and --jobs 2"
+    );
+}
+
 fn run_normalized(
     root: &Path,
     config: &Path,
@@ -225,7 +236,10 @@ fn run_normalized(
     let exit_code = output.status.code().unwrap_or(-1);
     reject_lock_timeout(&stdout, exit_code, root, jobs);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let mut value = if exit_code == 2 && stdout.is_empty() {
+    let mut value = if exit_code == 124 {
+        let report = serde_json::from_str::<Value>(&stdout).unwrap_or(Value::Null);
+        serde_json::json!({"exitCode": exit_code, "report": report})
+    } else if exit_code == 2 && stdout.is_empty() {
         serde_json::json!({"exitCode": exit_code, "stderr": stderr})
     } else {
         let report = serde_json::from_str::<Value>(&stdout).unwrap_or_else(|error| {
@@ -300,6 +314,19 @@ fn ordinary_check_report_is_not_a_lock_timeout() {
         Path::new("fixture"),
         1,
     );
+}
+
+#[test]
+#[should_panic(
+    expected = "large-on hit the check deadline at --jobs 1 (exit 124): command timed out after 120 seconds during check.analysis"
+)]
+fn check_deadline_takes_precedence_over_job_parity() {
+    let timed_out = serde_json::from_str(include_str!(
+        "../../../../test-cases/check-json-snapshot/analysis-deadline.json"
+    ))
+    .expect("saved deadline report");
+    let completed = serde_json::json!({"exitCode": 1, "report": {"rules": []}});
+    assert_job_parity("large-on", &timed_out, &completed);
 }
 
 #[test]

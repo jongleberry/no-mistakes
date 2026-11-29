@@ -93,12 +93,7 @@ fn extract(
     tokens: &[TokenWithSpan],
 ) -> Option<SqlComplexQuery> {
     let mut visitor = Complexity::default();
-    if matches!(
-        statement,
-        Statement::Query(_) | Statement::Insert(_) | Statement::Update(_) | Statement::Delete(_)
-    ) {
-        let _ = statement.visit(&mut visitor);
-    }
+    let _ = statement.visit(&mut visitor);
     (!visitor.0.is_empty()).then(|| SqlComplexQuery {
         line,
         kinds: visitor.0,

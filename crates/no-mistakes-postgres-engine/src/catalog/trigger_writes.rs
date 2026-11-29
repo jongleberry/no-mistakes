@@ -1,7 +1,9 @@
 use super::{trigger_functions::TriggerFunctions, SchemaCatalog, TriggerEvent};
 use no_mistakes_postgres_sql::dml::writes::names;
 use no_mistakes_postgres_sql::idents::object_name_identity;
-use sqlparser::ast::{FromTable, OnConflictAction, OnInsert, Statement, Visit, Visitor};
+use sqlparser::ast::{
+    FromTable, MergeAction, MergeUpdateKind, OnConflictAction, OnInsert, Statement, Visit, Visitor,
+};
 use std::{collections::BTreeMap, ops::ControlFlow};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -127,6 +129,27 @@ impl Visitor for Writes {
             Statement::Update(update) => {
                 if let Some(table) = names::table_with_joins_name(&update.table) {
                     self.push(table, TriggerEvent::Update, columns(&update.assignments));
+                }
+            }
+            Statement::Merge(merge) => {
+                let sqlparser::ast::TableFactor::Table { name, .. } = &merge.table else {
+                    return ControlFlow::Continue(());
+                };
+                let table = object_name_identity(name);
+                for clause in &merge.clauses {
+                    let (event, columns) = match &clause.action {
+                        MergeAction::Insert(_) => (TriggerEvent::Insert, Vec::new()),
+                        MergeAction::Update(update) => {
+                            let columns = match &update.kind {
+                                MergeUpdateKind::Set(assignments) => columns(assignments),
+                                MergeUpdateKind::Wildcard => Vec::new(),
+                            };
+                            (TriggerEvent::Update, columns)
+                        }
+                        MergeAction::Delete { .. } => (TriggerEvent::Delete, Vec::new()),
+                        MergeAction::DoNothing { .. } => continue,
+                    };
+                    self.push(table.clone(), event, columns);
                 }
             }
             Statement::Delete(delete) => {

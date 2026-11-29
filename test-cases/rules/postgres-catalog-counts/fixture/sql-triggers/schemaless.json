@@ -8,6 +8,12 @@
         "own_update": {
           "definition": "CREATE TRIGGER own_update AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION own_update()"
         },
+        "cross_merge": {
+          "definition": "CREATE TRIGGER cross_merge AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION cross_merge()"
+        },
+        "own_merge": {
+          "definition": "CREATE TRIGGER own_merge AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION own_merge()"
+        },
         "audit_update": {
           "definition": "CREATE TRIGGER audit_update AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION audit_update()"
         }
@@ -17,6 +23,12 @@
   "functions": {
     "own_update()": {
       "definition": "CREATE FUNCTION own_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE jobs SET id = NEW.id WHERE id = OLD.id; RETURN NEW; END$$"
+    },
+    "cross_merge()": {
+      "definition": "CREATE FUNCTION cross_merge() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN MERGE INTO audit.jobs AS target USING jobs AS source ON target.id = source.id WHEN MATCHED THEN UPDATE SET id = source.id WHEN NOT MATCHED THEN INSERT (id) VALUES (source.id); RETURN NEW; END$$"
+    },
+    "own_merge()": {
+      "definition": "CREATE FUNCTION own_merge() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN MERGE INTO jobs AS target USING audit.jobs AS source ON target.id = source.id WHEN MATCHED AND target.id IS NULL THEN DO NOTHING WHEN MATCHED THEN DELETE; RETURN NEW; END$$"
     },
     "audit_update()": {
       "definition": "CREATE FUNCTION audit_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE audit.jobs SET id = NEW.id WHERE id = OLD.id; RETURN NEW; END$$"

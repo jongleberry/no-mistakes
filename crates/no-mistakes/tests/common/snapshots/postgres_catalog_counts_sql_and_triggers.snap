@@ -22,7 +22,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "lateral: count increased from 0 to 1; added objects: queries/jobs.sql:4#2",
+          "message": "distinct: count increased from 0 to 1; added objects: queries/jobs.sql:14#5",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "distinct"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "lateral: count increased from 0 to 2; added objects: queries/jobs.sql:11#4, queries/jobs.sql:4#2",
           "rule": "postgres-catalog-counts",
           "sourceLine": "{",
           "target": "lateral"
@@ -75,7 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schemaless.json",
           "line": 1,
-          "message": "crossWrites: count increased from 0 to 1; added objects: audit_update()",
+          "message": "crossWrites: count increased from 0 to 2; added objects: audit_update(), cross_merge()",
           "rule": "postgres-catalog-counts",
           "sourceLine": "{",
           "target": "crossWrites"

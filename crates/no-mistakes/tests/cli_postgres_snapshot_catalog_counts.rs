@@ -75,7 +75,7 @@ fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
     assert!(qualified[0]["message"]
         .as_str()
         .unwrap()
-        .ends_with("audit_update()"));
+        .ends_with("audit_update(), cross_merge()"));
     let findings = report["counts"]["report"]["rules"].as_array().unwrap();
     let mut shapes: Vec<_> = findings
         .iter()
@@ -86,6 +86,7 @@ fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
         shapes,
         [
             "crossWrites",
+            "distinct",
             "lateral",
             "materialized",
             "recursion",

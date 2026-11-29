@@ -322,6 +322,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/local-helpers.ts",
+          "import": "queueAliasedBatch",
+          "line": 34,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAliasedBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
           "import": "queueBatch",
           "line": 23,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
@@ -377,7 +386,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/local-helpers.ts",
           "import": "queueReceipt",
-          "line": 57,
+          "line": 59,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "void queueReceipt(\"callback\")",
@@ -386,7 +395,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/local-helpers.ts",
           "import": "queueWildcardBatch",
-          "line": 34,
+          "line": 36,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "queueWildcardBatch([{ id: label }])",
@@ -753,6 +762,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/local-helpers.ts",
+          "import": "queueAliasedBatch",
+          "line": 34,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAliasedBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
           "import": "queueBatch",
           "line": 23,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
@@ -808,7 +826,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/local-helpers.ts",
           "import": "queueReceipt",
-          "line": 57,
+          "line": 59,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "void queueReceipt(\"callback\")",
@@ -817,7 +835,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/local-helpers.ts",
           "import": "queueWildcardBatch",
-          "line": 34,
+          "line": 36,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "queueWildcardBatch([{ id: label }])",

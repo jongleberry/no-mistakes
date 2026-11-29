@@ -31,6 +31,8 @@ export async function saveReceipt(id: string) {
     await queueReceipt(label)
   })
   queueImportedBatch([{ id: label }])
+  queueAliasedBatch([{ id: label }])
+  formatAliasedBatch([{ id: label }])
   queueWildcardBatch([{ id: label }])
   formatBatch([label])
   await tx.commit()
@@ -67,4 +69,16 @@ function queueWildcardBatch(items: { id: string }[]) {
 
 function formatBatch(items: string[]) {
   items.forEach(formatReceipt)
+}
+
+
+function queueAliasedBatch(items: { id: string }[]) {
+  const send = enqueue
+  const dispatch = send
+  items.forEach(dispatch)
+}
+
+function formatAliasedBatch(items: { id: string }[]) {
+  const format = formatReceipt
+  items.forEach(format)
 }

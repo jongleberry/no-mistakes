@@ -1,3 +1,5 @@
+#[path = "scoped_helper_values.rs"]
+mod scoped_helper_values;
 use super::{builtins, classify_builtin_site, reexports, site_key, FileEnv, ResolvedApi};
 use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression,
@@ -6,6 +8,7 @@ use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::fx::{FxHashMap, FxHashSet};
+use scoped_helper_values::{callback_publishes, unresolved_import_reaches_publisher};
 use std::path::Path;
 
 pub(super) fn local_targets<'a>(
@@ -136,25 +139,8 @@ fn inspect_site(
                 let Some(argument) = call.arguments.get(slot) else {
                     continue;
                 };
-                match reexports::resolve_imported_expr(env, argument) {
-                    Some(ResolvedApi::Target(..)) => return true,
-                    Some(ResolvedApi::Unanalyzable)
-                        if unresolved_import_reaches_publisher(env, argument) =>
-                    {
-                        return true;
-                    }
-                    _ => {}
-                }
-                match argument {
-                    ValueExpression::Callable(callback) => pending.push(*callback),
-                    ValueExpression::Named {
-                        name,
-                        scope: Some(scope),
-                        ..
-                    } => {
-                        pending.extend(env.local_callable(*scope, name));
-                    }
-                    _ => {}
+                if callback_publishes(env, argument, pending) {
+                    return true;
                 }
             }
         }
@@ -162,29 +148,6 @@ fn inspect_site(
     site.alternatives
         .iter()
         .any(|alt| inspect_site(env, alt, call, owner, pending))
-}
-
-fn unresolved_import_reaches_publisher(env: &FileEnv<'_>, expr: &ValueExpression) -> bool {
-    let mut receiver = expr;
-    while let ValueExpression::Member(inner, _) = receiver {
-        receiver = inner;
-    }
-    let ValueExpression::Named {
-        name,
-        scope: None | Some(0),
-        ..
-    } = receiver
-    else {
-        return false;
-    };
-    env.imports.get(name.as_str()).is_some_and(|binding| {
-        reexports::binding_reaches_module(
-            env.ctx,
-            env.file,
-            binding,
-            &env.ctx.targets.publisher_modules,
-        )
-    })
 }
 
 #[cfg(test)]

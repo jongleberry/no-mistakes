@@ -1,3 +1,4 @@
+#!/usr/bin/env rust-script
 /// consumer.subscribe(&["ghost.doc_comment"]);
 fn publish() {
     /* outer /* nested */ FutureRecord::to("ghost.comment"); */
@@ -13,6 +14,15 @@ fn publish() {
     consumer.subscribe(&["rust.after_raw_url"]);
     let _ = FutureRecord::to(r"ghost.
 multiline");
+    let _ = FutureRecord::to("");
+    let _ = BaseRecord::to(b"ghost.bytes");
+    let _ = FutureRecord::to('x');
+    let _ = FutureRecord::to();
+    let _ = FutureRecord::to(topic);
+    let _ = FutureRecord::other("ghost.method");
+    let _ = unrelated::<str>("ghost.function");
+    let _ = vec![FutureRecord::to(), BaseRecord::to(b"ghost.macro_bytes")];
+    let _ = vec![FutureRecord::to("ghost.expression".trim())];
 }
 
 macro_rules! publish_records {

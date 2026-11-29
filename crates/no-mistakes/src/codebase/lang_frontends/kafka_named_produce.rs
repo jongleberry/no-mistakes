@@ -15,7 +15,6 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         KafkaFile::Ruby => (tree_sitter_ruby::LANGUAGE, Some(ruby_arguments)),
         KafkaFile::Dart => (tree_sitter_dart::LANGUAGE, Some(dart_arguments)),
         KafkaFile::Java => (tree_sitter_java::LANGUAGE, None),
-        KafkaFile::Php if source.contains("<?") => (tree_sitter_php::LANGUAGE_PHP, None),
         KafkaFile::Php => (tree_sitter_php::LANGUAGE_PHP_ONLY, None),
         _ => return None,
     };
@@ -23,7 +22,23 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
     parser
         .set_language(&language.into())
         .expect("compatible grammar");
-    let tree = parser.parse(source, None)?;
+    let mut tree = parser.parse(source, None)?;
+    if matches!(file, KafkaFile::Php) && tree.root_node().has_error() {
+        parser
+            .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
+            .expect("compatible mixed PHP grammar");
+        if let Some(mixed) = parser.parse(source, None) {
+            let root = mixed.root_node();
+            let mut cursor = root.walk();
+            let has_tag = root
+                .named_children(&mut cursor)
+                .any(|node| node.kind() == "php_tag");
+            drop(cursor);
+            if has_tag {
+                tree = mixed;
+            }
+        }
+    }
     let mut produces = Vec::new();
     let mut scan_source = source.as_bytes().to_vec();
     let mut code = source.as_bytes().to_vec();

@@ -143,6 +143,8 @@ fn kafka_extended_static_topics_from_saved_sources() {
             &["php.after_comment", "php.interpolation", "php.real"],
             &[],
         ),
+        ("php/tagless.php", &["php.tagless"], &[]),
+        ("php/template.php", &["php.template"], &[]),
         (
             "java/text-block.java",
             &["java.after_text_block"],

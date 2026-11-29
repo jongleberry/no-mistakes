@@ -421,6 +421,91 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "quoted_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:orders.code: column comment is shorter than 10 characters. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "column:orders.code"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:orders.title: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "column:orders.title"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:schema_migrations.version: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "column:schema_migrations.version"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-required-comments allow entry: table:\"Events\"",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "table:\"Events\""
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:blank_rows: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "table:blank_rows"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:events: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "table:events"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:short_rows: table comment is shorter than 10 characters. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "table:short_rows"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: view:blank_view: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "view:blank_view"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: view:tiny_view: view comment is shorter than 10 characters. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "view:tiny_view"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unsuppressed": {
     "exitCode": 1,
     "report": {

@@ -24,16 +24,16 @@ pub(super) fn remember_command<'a>(
         .map(|word| array_assignment(word.raw).map(|assignment| (word, assignment)))
         .collect();
     if let Some(assignments) = assignments {
-        for word in words.iter().filter(|word| word.redirect) {
-            arithmetic.inline_written_by(word, |name| {
-                state.apply_arithmetic_write(name, |name| case_ctx.invalidate(name));
-            });
-        }
         for (word, assignment) in assignments {
             arithmetic.written_by(std::slice::from_ref(word), |name| {
                 state.apply_arithmetic_write(name, |name| case_ctx.invalidate(name));
             });
             remember_array(state, word, assignment, false, false, case_ctx);
+        }
+        for word in words.iter().filter(|word| word.redirect) {
+            arithmetic.inline_written_by(word, |name| {
+                state.apply_arithmetic_write(name, |name| case_ctx.invalidate(name));
+            });
         }
         return;
     }

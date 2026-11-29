@@ -7,3 +7,6 @@ value=$((expr)) items=()
 printf '%s\n' "${items[@]}"
 items=() value=$((expr))
 printf '%s\n' "${items[@]}"
+items=()
+items=() >"/dev/null/$((expr))"
+printf '%s\n' "${items[@]}"

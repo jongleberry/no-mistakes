@@ -112,10 +112,15 @@ impl<'a> Flow<'a> {
             && (leave == Leave::Flow
                 || (redirected
                     && self.compute_leave(words, command.scope, outgoing, false) == Leave::Flow));
+        let redirection_can_skip_command = redirected
+            && (words.is_empty()
+                || words
+                    .iter()
+                    .any(|word| super::assign::array_assignment(word.raw).is_none()));
         self.run_command(
             index,
             outgoing,
-            redirected,
+            redirection_can_skip_command,
             (leave, returning),
             write_sets,
             |state, frames| analyze(index, state, frames),

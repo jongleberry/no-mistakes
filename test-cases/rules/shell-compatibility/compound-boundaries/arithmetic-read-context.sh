@@ -17,3 +17,7 @@ printf '%s\n' "${items[@]}"
 reader='items[0]=1'
 ((reader += 1))
 printf '%s\n' "${items[@]}"
+interpolated=()
+expr='interpolated[0]=1, sink'
+(( $expr = 0 ))
+printf '%s\n' "${interpolated[@]}"

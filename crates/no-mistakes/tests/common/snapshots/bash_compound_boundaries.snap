@@ -164,6 +164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "arithmetic-read-context.sh",
+          "line": 23,
+          "message": "Cannot prove bash array safety: array `interpolated` safety could not be proved after arithmetic array write; guard with ${interpolated[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${interpolated[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "arithmetic-substring.sh",
           "line": 9,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
@@ -206,6 +214,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "arithmetic-write.sh",
           "line": 7,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "assignment-expansion-order.sh",
+          "line": 12,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",

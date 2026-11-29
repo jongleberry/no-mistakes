@@ -115,6 +115,7 @@ pub(in super::super) fn collect_identifiers(expr: &str, vars: &mut FxHashSet<Str
 }
 
 pub(super) fn collect_arithmetic_reads(expr: &str, vars: &mut FxHashSet<String>) {
+    collect_dollar_vars(expr, vars);
     collect_names(expr, vars, true);
 }
 
@@ -148,7 +149,6 @@ fn is_assignment_target(bytes: &[u8], end: usize, brackets: &FxHashMap<usize, us
     let tail = tail.trim_ascii_start();
     tail.starts_with(b"=") && !tail.starts_with(b"==")
 }
-
 fn collect_dollar_vars(raw: &str, vars: &mut FxHashSet<String>) {
     let bytes = raw.as_bytes();
     let (mut i, mut double_quoted) = (0, false);

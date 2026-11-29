@@ -166,7 +166,7 @@ to flag duplicate cursor-table layouts. Run it in an advisory application.
 The catalog records current tables, so the check reports every table in a
 duplicate group. Use a reasoned `allow` entry for any existing table you have
 reviewed. Allowed tables still serve as comparison peers for new tables.
-Consolidate duplicate bookkeeping tables when their lifecycles permit it.
+Consolidate duplicate bookkeeping tables when their retention and ownership needs permit it.
 
 ## Valid example
 

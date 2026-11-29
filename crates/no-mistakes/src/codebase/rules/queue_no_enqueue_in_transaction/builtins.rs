@@ -14,6 +14,11 @@ impl BuiltinCall {
     };
 }
 
+pub(super) const PROMISE_EXECUTOR: BuiltinCall = BuiltinCall {
+    callbacks: &[0],
+    optional_non_callable: false,
+};
+
 #[rustfmt::skip]
 pub(super) const GLOBAL_STATIC_OBJECTS: &[&str] = &[
     "Array", "BigInt", "Boolean", "Buffer", "Date", "Error", "Intl", "JSON", "Map", "Math",

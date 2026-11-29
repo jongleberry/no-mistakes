@@ -88,6 +88,7 @@ pub(super) fn check(
         worklist: Vec::new(),
         reported: FxHashSet::default(),
         deferred: FxHashSet::default(),
+        promise_executors: FxHashSet::default(),
         defer_async: true,
         diagnostics,
     };

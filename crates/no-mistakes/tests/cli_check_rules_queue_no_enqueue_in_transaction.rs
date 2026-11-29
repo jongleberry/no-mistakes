@@ -299,6 +299,8 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
             ("src/member-write.ts", 11, "unanalyzable"),
             ("src/nested-handle.ts", 6, "@sample/jobs#enqueue"),
             ("src/nested-static.ts", 11, "unanalyzable"),
+            ("src/promise-executor.ts", 7, "@sample/jobs#enqueue"),
+            ("src/promise-executor.ts", 17, "unanalyzable"),
             ("src/reassigned.ts", 8, "unanalyzable"),
             ("src/receiver-policy.ts", 7, "unanalyzable"),
             ("src/receiver-policy.ts", 9, "unanalyzable"),

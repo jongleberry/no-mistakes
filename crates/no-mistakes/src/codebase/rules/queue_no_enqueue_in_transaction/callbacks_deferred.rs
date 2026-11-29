@@ -10,17 +10,17 @@ impl CallbackWalk<'_> {
         site: &ResolvedCallSite,
         tx_owner: CallableId,
     ) -> bool {
-        self.defer_async
-            && site.caller_id.is_some_and(|caller| {
+        site.caller_id.is_some_and(|caller| {
             caller != tx_owner
                 && (self.deferred.contains(&caller)
-                    || env
-                        .file_facts
-                        .value_flow
-                        .scoped_handles
-                        .first_await_ends
-                        .get(&caller)
-                        .is_some_and(|end| *end <= site.offset))
+                    || ((self.defer_async || self.promise_executors.contains(&(caller, tx_owner)))
+                        && env
+                            .file_facts
+                            .value_flow
+                            .scoped_handles
+                            .first_await_ends
+                            .get(&caller)
+                            .is_some_and(|end| *end <= site.offset)))
         })
     }
 

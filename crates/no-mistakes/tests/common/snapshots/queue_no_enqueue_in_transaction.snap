@@ -676,6 +676,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/promise-executor.ts",
+          "import": "enqueue",
+          "line": 17,
+          "message": "publish inside an async built-in callback may run after the transaction closes; move the publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "enqueue({ id: 'delayed' })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/promise-executor.ts",
+          "import": "enqueue",
+          "line": 7,
+          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "enqueue({ id: 'ready' })",
+          "target": "@sample/jobs#enqueue"
+        },
+        {
           "file": "src/reassigned.ts",
           "import": "rows.map",
           "line": 8,

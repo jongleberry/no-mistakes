@@ -3,7 +3,7 @@ use super::builtins;
 use super::callbacks::CallbackWalk;
 use super::receivers::{classify_builtin_site, is_callback_param_handle, FileEnv};
 use super::reexports::{self, ResolvedApi};
-use crate::codebase::dependencies::extract::{CallableId, ValueCall};
+use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, ResolvedCallSite, ResolvedCallTarget,
 };
@@ -42,6 +42,18 @@ pub(super) fn check_callback_site(
     tx_owner: CallableId,
     walk: &mut CallbackWalk<'_>,
 ) {
+    if site.invocation == InvocationKind::Construct {
+        if let Some(call) = call.filter(|call| {
+            env.builtin_construct_offsets.contains(&call.offset)
+                && matches!(&call.callee, ValueExpression::Named { name, .. } if name == "Promise")
+        }) {
+            if let Some(ValueExpression::Callable(executor)) = call.arguments.first() {
+                walk.promise_executors.insert((*executor, tx_owner));
+            }
+            walk.inspect_builtin(env, site, call, builtins::PROMISE_EXECUTOR, tx_owner);
+        }
+        return;
+    }
     let ctx = env.ctx;
     if let Some(api) = exact_target(site) {
         if !call.is_some_and(|c| c.bound) {
@@ -80,6 +92,7 @@ pub(super) fn check_callback_site(
         }
     } else if site.target == ResolvedCallTarget::Unknown
         && !is_callback_param_handle(call, tx_owner, &env.callback_params)
+        && !is_promise_settler(env, site, call, tx_owner, walk)
     {
         if walk.defer_async && call.is_some_and(|call| {
             env.scoped_handle_calls.contains(&(call.offset, call.end))
@@ -95,6 +108,22 @@ pub(super) fn check_callback_site(
                 "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit");
         }
     }
+}
+
+fn is_promise_settler(
+    env: &FileEnv<'_>,
+    site: &ResolvedCallSite,
+    call: Option<&ValueCall>,
+    tx_owner: CallableId,
+    walk: &CallbackWalk<'_>,
+) -> bool {
+    let Some(owner) = site.caller_id else {
+        return false;
+    };
+    walk.promise_executors.contains(&(owner, tx_owner))
+        && matches!(call.map(|call| &call.callee),
+            Some(ValueExpression::Named { name, scope: Some(scope), .. })
+            if env.promise_settler_params.contains(&(owner, *scope, name.as_str())))
 }
 
 pub(super) fn any_global_callback(site: &ResolvedCallSite) -> bool {

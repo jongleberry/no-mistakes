@@ -54,6 +54,10 @@ function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
   return { kind: "repo", anchor, key: absolutePath(anchors[anchor], normalized), normalized };
 }
 
+function markAbsolute(resolved, absolute) {
+  return absolute && resolved.kind === "repo" ? { ...resolved, absolute: true } : resolved;
+}
+
 function isTempAnchor(node, resolve) {
   const expr = unwrapExpression(node);
   if (expr?.type === "AwaitExpression") return isTempAnchor(expr.argument, resolve);
@@ -156,11 +160,13 @@ function createPathResolver(context, resolve, fixtureDirs) {
     const target = resolvePath(inner, env, seen);
     if (target?.kind === "temp") return { kind: "temp" };
     if (target?.kind !== "repo") return null;
-    return normalize(target.anchor, [target.normalized, ".."]);
+    const resolved = normalize(target.anchor, [target.normalized, ".."]);
+    return markAbsolute(resolved, target.absolute);
   }
 
   function resolveJoinedPath(args, env, seen, resolving) {
     let anchor = "cwd";
+    let absoluteResult = resolving;
     const parts = [];
     for (let i = 0; i < args.length; i += 1) {
       if (args[i].type === "SpreadElement") return null;
@@ -179,13 +185,14 @@ function createPathResolver(context, resolve, fixtureDirs) {
       const absolute =
         resolved.kind === "anchor" || resolved.absolute || isAbsolute(resolved.normalized);
       if (i === 0 || (resolving && absolute)) {
+        absoluteResult ||= absolute;
         anchor = resolved.anchor;
         parts.length = 0;
       }
-      if (resolved.kind === "repo") parts.push(resolved.normalized);
+      if (resolved.kind === "anchor" && parts.length) return null;
+      parts.push(resolved.normalized ?? ".");
     }
-    const resolved = normalize(anchor, parts);
-    return resolving && resolved.kind === "repo" ? { ...resolved, absolute: true } : resolved;
+    return markAbsolute(normalize(anchor, parts), absoluteResult);
   }
 
   function resolveExecutedPath(arg, childCwd) {

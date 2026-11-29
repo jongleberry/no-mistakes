@@ -20,3 +20,15 @@ it("still follows a config read assigned through a destructuring pattern", () =>
   ({ value } = JSON.parse(readFileSync("config.json", "utf8")));
   expect(value).toBe("pinned");
 });
+
+it("preserves the read value when a missing property defaults to itself", () => {
+  let value = readFileSync("config.json", "utf8");
+  ({ value = value } = { other: "stub" });
+  expect(value).toBe("pinned");
+});
+
+it("uses a supplied destructured property before its default", () => {
+  let value = readFileSync("config.json", "utf8");
+  ({ value = value } = { value: "stub" });
+  expect(value).toBe("stub");
+});

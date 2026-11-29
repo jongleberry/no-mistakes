@@ -2,7 +2,7 @@
 
 const { parse: parseShell } = require("shell-quote");
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { stableConstInitializer } = require("./async-target-bindings");
+const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
 const { literalString, propertyName } = require("./logical-call");
 
 const EXEC_ARGV_METHODS = new Set([
@@ -25,7 +25,12 @@ function staticShellArguments(command) {
 }
 
 function shellCwd(input, context) {
-  const node = unwrapContainer(input, context);
+  const argument = unwrapExpression(input);
+  if (argument?.type === "Identifier") {
+    const binding = resolveVariable(argument, context);
+    if (binding?.references.some((ref) => !ref.init && ref.identifier !== argument)) return null;
+  }
+  const node = unwrapContainer(argument, context);
   if (!node || isFunction(node)) return undefined;
   if (node.type !== "ObjectExpression") return null;
   if (node.properties.some((property) => property.type !== "Property" || property.computed))

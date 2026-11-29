@@ -1,6 +1,6 @@
 import { execFile, execFileSync, exec, execSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, normalize, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const repoRoot = resolve(import.meta.dirname, "..");
@@ -85,4 +85,24 @@ it("allows a literal tilde inside the executable path", () => {
 it("does not assume a PATH command lives in the test cwd", () => {
   execSync("node script.js");
   expect(readFileSync("node", "utf8")).toContain("exit 0");
+});
+
+it("does not trust the old cwd of mutated exec options", () => {
+  const options = { cwd: "scripts" };
+  options.cwd = "other";
+  execSync("node script.js", options);
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("process.exitCode");
+});
+
+it("uses the cwd of options that only reach one command", () => {
+  const options = { cwd: "scripts" };
+  execSync("node script.js", options);
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("process.exitCode");
+});
+
+it("keeps an absolute composed path independent of the child cwd", () => {
+  const manifest = join(process.cwd(), "scripts/manifest.json");
+  const scriptPath = normalize(join(dirname(manifest), "script.js"));
+  execSync(`node ${scriptPath}`, { cwd: "other" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("process.exitCode");
 });

@@ -1,0 +1,59 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/delivery.ts",
+          "line": 1,
+          "message": "function `deliveryFee` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "export function deliveryFee(express: boolean) {",
+          "target": "deliveryFee"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/delivery.ts",
+          "line": 1,
+          "message": "function `deliveryFee` has CRAP score 2.50 (complexity 2, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "export function deliveryFee(express: boolean) {",
+          "target": "deliveryFee"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

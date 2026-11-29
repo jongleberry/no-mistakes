@@ -9,9 +9,13 @@ repository.workspace = true
 
 [dependencies]
 anyhow = "1"
+no-mistakes-coverage.workspace = true
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel.workspace = true
 serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+insta = "1.49.0"
 
 [lints]
 workspace = true

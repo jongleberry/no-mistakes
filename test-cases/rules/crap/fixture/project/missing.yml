@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/**]
+    options:
+      lcovFiles: [missing.lcov]
+      unanalyzable: advise

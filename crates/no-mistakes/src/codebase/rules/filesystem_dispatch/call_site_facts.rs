@@ -17,6 +17,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         VITEST_DEFAULT_EXCLUDES,
         CSP_ALLOWED_ORIGINS,
         COMPLEXITY,
+        CRAP,
         PRODUCTION_DEPENDENCY_DECLARATIONS,
         REQUIRED_COMPANION_IMPORTS,
     ]

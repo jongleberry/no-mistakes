@@ -7,6 +7,9 @@ inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS and Rust
+complexity against LCOV line coverage in CLI and async Node check reports.
+
 The opt-in [`package-json-export-target-prefix`](rules/package-json-export-target-prefix.md)
 rule checks Node package export target syntax in both CLI and async Node reports.
 

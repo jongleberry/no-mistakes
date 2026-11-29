@@ -91,6 +91,8 @@ What are you trying to find?
 ├─ Effective resolved config
 │   └─ no-mistakes config resolve [--view declared]
 │
+├─ Risk from complexity and low line coverage
+│   └─ `no-mistakes check --format json` with the `crap` rule and LCOV reports
 ├─ Per-function cyclomatic complexity (TS/JS and Rust)
 │   └─ async Node `complexity({ root, files })` for per-function counts; `no-mistakes check --format json` (with `complexity` rule configured) for threshold violations
 │

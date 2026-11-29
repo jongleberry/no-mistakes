@@ -245,12 +245,14 @@ fn repository_lockfile_changes_select_the_crate_and_native_contract() {
 }
 
 #[test]
-fn repository_complexity_changes_select_only_focused_rust_tests() {
+fn repository_quality_metric_changes_select_only_focused_rust_tests() {
     for file in [
         "crates/no-mistakes-metrics/src/ts.rs",
         "crates/no-mistakes-rules-quality/Cargo.toml",
         "crates/no-mistakes-metrics/tests/snapshots/complexity_fixtures__rust_decision_points.snap",
         "fixtures/metrics/complexity/rust_decision_points.rs",
+        "crates/no-mistakes-rules-quality/src/crap.rs",
+        "fixtures/metrics/crap/first.lcov",
     ] {
         let commands: Vec<_> = repository_report(&[file])
             .checks

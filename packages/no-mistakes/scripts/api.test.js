@@ -896,3 +896,14 @@ test("required PR path filters export the workflow scope type", () => {
     /export type \* from "\.\/github-actions-no-required-pr-path-filters-types";/,
   );
 });
+
+test("CRAP exports its options and scopes", () => {
+  const types = readFileSync(join(packageRoot, "crap-types.d.ts"), "utf8");
+  assert.match(types, /export interface CrapRuleOptions/);
+  assert.match(types, /export type CrapScope/);
+  assert.match(types, /kind: "diff"; base: string/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/crap-types";/,
+  );
+});

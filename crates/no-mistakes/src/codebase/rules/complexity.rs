@@ -17,10 +17,12 @@ mod options;
 mod report;
 
 pub use api::{analyze_complexity, ComplexityApiOptions};
+pub(super) use evaluate::collect_inputs;
 pub use evaluate::{diagnostics_prepared, diagnostics_with_files};
-pub use report::{collect_report, ComplexityReport, ComplexityUnanalyzableFile};
 pub(super) use options::validate_options;
 use options::{applications, is_ts_js_source};
+pub(super) use options::{is_supported_source, is_ts_js_source as is_ts_source};
+pub use report::{collect_report, ComplexityReport, ComplexityUnanalyzableFile};
 
 pub const RULE_ID: &str = "complexity";
 
@@ -104,6 +106,7 @@ pub fn required_files(
             }
         }
     }
+    super::crap::add_demands(root, config, files, &mut demand_map)?;
     Ok(Arc::new(demand_map))
 }
 

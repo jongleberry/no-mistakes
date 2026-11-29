@@ -324,6 +324,8 @@ mod cli_snapshot_dependabot_cooldown_policy;
 
 #[path = "cli_snapshot_complexity.rs"]
 mod cli_snapshot_complexity;
+#[path = "cli_snapshot_crap.rs"]
+mod cli_snapshot_crap;
 
 #[path = "cli_snapshot_csp_allowed_origins.rs"]
 mod cli_snapshot_csp_allowed_origins;

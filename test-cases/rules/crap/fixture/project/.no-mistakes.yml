@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include:
+      - src/**
+    options:
+      max: 2
+      lcovFiles:
+        - coverage.lcov

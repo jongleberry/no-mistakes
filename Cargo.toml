@@ -26,6 +26,7 @@ repository = "https://github.com/jongleberry/no-mistakes"
 [workspace.dependencies]
 no-mistakes-metrics = { version = "=0.109.124", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.109.124", path = "crates/no-mistakes-rule-kernel" }
+no-mistakes-coverage = { version = "=0.109.124", path = "crates/no-mistakes-coverage" }
 no-mistakes-rules-quality = { version = "=0.109.124", path = "crates/no-mistakes-rules-quality" }
 no-mistakes-invocation = { version = "=0.109.124", path = "crates/no-mistakes-invocation" }
 no-mistakes-lockfile = { version = "=0.109.124", path = "crates/no-mistakes-lockfile" }

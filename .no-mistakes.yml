@@ -43,6 +43,7 @@ checks:
         - "crates/no-mistakes-metrics/**"
         - "crates/no-mistakes-rules-quality/**"
         - "fixtures/metrics/complexity/**"
+        - "fixtures/metrics/crap/**"
       command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
       fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
@@ -56,6 +57,7 @@ checks:
         - "crates/no-mistakes-coverage/**/*.snap"
         - "fixtures/coverage/**"
         - "test-cases/rules/complexity/fixture/**"
+        - "test-cases/rules/crap/fixture/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml

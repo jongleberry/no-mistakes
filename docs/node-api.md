@@ -13,6 +13,10 @@ directly; `ComplexityRuleOptions`, `ComplexityFolderThreshold`,
 `ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
 exported from `no-mistakes`.
 
+The opt-in [`crap`](rules/crap.md) rule uses the same LCOV inputs and score
+limits in CLI `check`, async Node `check()`, and `analyzeProject()`.
+The package exports `CrapRuleOptions` and `CrapScope`.
+
 The opt-in [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
 rule uses the same YAML configuration and report fields in CLI `check`,
 Node `check()`, and `analyzeProject()` check reports.

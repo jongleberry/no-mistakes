@@ -121,6 +121,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
             "dart/balanced.dart",
             &[
                 "dart.cascade",
+                "dart.chained_cascade",
                 "dart.map",
                 "dart.multiline",
                 "dart.quoted_key",

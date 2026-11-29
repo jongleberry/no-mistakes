@@ -93,7 +93,7 @@ fn ruby_arguments<'tree>(node: Node<'tree>, source: &str) -> Option<Node<'tree>>
 fn dart_arguments<'tree>(node: Node<'tree>, source: &str) -> Option<Node<'tree>> {
     let callee = match node.kind() {
         "call_expression" => node.child_by_field_name("function")?,
-        "cascade_call_expression" => node,
+        "cascade_call_expression" => node.child_by_field_name("function").unwrap_or(node),
         _ => return None,
     };
     (text(callee.child_by_field_name("property")?, source) == "produce")

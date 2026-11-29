@@ -11,6 +11,7 @@ void publish() {
   producer.produce({r'topic': r"dart.raw_map"});
   producer.produce(topic: r'ghost.concatenated.' '${tenant}');
   producer..produce(topic: "dart.cascade");
+  producer..configure().produce(topic: "dart.chained_cascade");
   producer.produce(payload: {topic: "ghost.nested"});
   final example = 'producer.produce(topic: "ghost.example")';
 }

@@ -149,6 +149,7 @@ fn discriminant_column(body: &str) -> Option<Guard> {
         return None;
     };
     if subquery.with.is_some()
+        || subquery.order_by.is_some()
         || !subquery.locks.is_empty()
         || subquery.limit_clause.is_some()
         || subquery.fetch.is_some()

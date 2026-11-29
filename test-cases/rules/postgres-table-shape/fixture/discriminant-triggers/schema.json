@@ -40,6 +40,9 @@
         "alias_guard": {
           "definition": "CREATE TRIGGER alias_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.alias_guard()"
         },
+        "order_guard": {
+          "definition": "CREATE TRIGGER order_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.order_guard()"
+        },
         "fetch_guard": {
           "definition": "CREATE TRIGGER fetch_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.fetch_guard()"
         }
@@ -86,6 +89,9 @@
     },
     "alias_guard()": {
       "definition": "CREATE FUNCTION public.alias_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p(kind, id) WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue'))) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "order_guard()": {
+      "definition": "CREATE FUNCTION public.order_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) ORDER BY count(*)) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
     },
     "fetch_guard()": {
       "definition": "CREATE FUNCTION public.fetch_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) FETCH FIRST 0 ROWS ONLY) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"

@@ -80,8 +80,10 @@ impl ScopeVisitor<'_> {
             .get(&key)
             .map(|t| (t.prefix.clone(), t.alt_prefixes.clone(), t.decl_depth))
             .unwrap_or_default();
-        let straight_line = (self.control_depth, self.loop_depth) == decl_depth;
-        if matches!(unwrap_ts_wrappers(rhs), Expression::Identifier(_))
+        let deferred = self.append_crosses_function(&key.1);
+        let straight_line = !deferred && (self.control_depth, self.loop_depth) == decl_depth;
+        if !deferred
+            && matches!(unwrap_ts_wrappers(rhs), Expression::Identifier(_))
             && partial::try_relation_append(
                 self,
                 &key,
@@ -101,7 +103,7 @@ impl ScopeVisitor<'_> {
             site,
             straight_line,
         );
-        if self.append_crosses_function(&key.1) {
+        if deferred {
             for fragment in &mut added {
                 fragment.deferred_append = true;
             }

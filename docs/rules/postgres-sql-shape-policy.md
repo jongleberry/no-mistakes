@@ -156,7 +156,10 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 For a dynamic executor argument, a recovered fragment can still establish
 `not-in-subquery`, `count-for-existence`, or `banned-function-call`. For example,
 an intact `AND id NOT IN (SELECT id FROM retired_entries)` suffix is checked
-after an opaque string append. Replace it with a correlated `NOT EXISTS` query.
+after an opaque string append. Before rewriting it as a correlated
+`NOT EXISTS`, check the nullability of both compared values. `NOT IN` can
+filter rows when the subquery returns NULL, while `NOT EXISTS` with an
+equality predicate can keep those rows. Preserve the intended NULL behavior.
 
 `include` / `exclude` select source files (empty include means all files).
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to

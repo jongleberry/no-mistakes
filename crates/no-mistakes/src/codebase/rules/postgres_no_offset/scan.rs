@@ -133,8 +133,9 @@ pub(super) fn scan(
                     );
                     let occurrence = offset_ordinal(&mut variant_ordinals, &mut ordinal, position);
                     let mut offset = *offset;
-                    offset.line = suppressed
-                        .unwrap_or(offset.line + fragment.line.saturating_sub(1) as usize);
+                    offset.line = suppressed.unwrap_or_else(|| {
+                        fragment.display_line(source.as_deref(), position, offset.line)
+                    });
                     findings.push_at(finding(&rel, &offset, occurrence), position);
                 }
             }
@@ -143,7 +144,6 @@ pub(super) fn scan(
     findings.sort();
     Ok(findings)
 }
-
 fn offset_ordinal(
     ordinals: &mut FxHashMap<usize, usize>,
     ordinal: &mut usize,

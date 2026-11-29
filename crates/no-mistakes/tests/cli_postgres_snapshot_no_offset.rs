@@ -301,7 +301,7 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
         .iter()
         .map(|row| row["target"].as_str().unwrap())
         .collect();
-    assert_eq!(findings.len(), 14);
+    assert_eq!(findings.len(), 15);
     assert_eq!(
         targets,
         [
@@ -310,6 +310,7 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
             "offset#3",
             "offset#4",
             "offset#5",
+            "offset#6",
             "banned-function-call",
             "count-for-existence",
             "not-in-subquery"

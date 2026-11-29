@@ -53,6 +53,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "query.ts",
+          "line": 121,
+          "message": "query.ts:121: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries -- \" + filter + \"\\n OFFSET 10\");",
+          "target": "offset#6"
+        },
+        {
+          "file": "query.ts",
           "line": 20,
           "message": "query.ts:20: uuidv7() is banned in WHERE",
           "rule": "postgres-sql-shape-policy",

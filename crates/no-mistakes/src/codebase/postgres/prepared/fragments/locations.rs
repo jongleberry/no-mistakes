@@ -67,6 +67,20 @@ impl FragmentOrigin {
 }
 
 impl super::PreparedSqlFragment {
+    pub(crate) fn display_line(
+        &self,
+        source: Option<&str>,
+        position: Option<usize>,
+        line: usize,
+    ) -> usize {
+        source.zip(position).map_or(
+            self.line.saturating_sub(1) as usize + line,
+            |(source, position)| {
+                crate::codebase::ts_source::byte_offset_to_line(source, position) as usize
+            },
+        )
+    }
+
     pub(crate) fn fragment_source_position(
         &self,
         source: Option<&str>,

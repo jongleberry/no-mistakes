@@ -116,3 +116,17 @@ export function tokenBoundary(functionPrefix: string) {
 export function escapedString(filter: string) {
   return query("SELECT id FROM entries WHERE active " + filter + ' AND lower(note) = \'x\' AND lower(note) = \'y\'');
 }
+
+export function afterLineComment(filter: string) {
+  return query("SELECT id FROM entries -- " + filter + "\n OFFSET 10");
+}
+
+export function deferredIdentifier(table: "retired_entries" | "ignored_entries", filter: string) {
+  let q = "SELECT id FROM ";
+  function changeTable() {
+    q += table;
+  }
+  q += "entries";
+  q += filter;
+  return query(q);
+}

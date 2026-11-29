@@ -80,7 +80,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
     }
     out.retain(|fragment| !executed.contains(fragment));
     let mut by_fragment = crate::fx::FxHashMap::<_, usize>::default();
-    let mut closed_prefixes = crate::fx::FxHashMap::default();
+    let mut prefixes = crate::fx::FxHashMap::default();
     for (span, call) in file.call_spans.iter().zip(&file.calls) {
         let Some(fragments) = file.call_fragments.get(span) else {
             continue;
@@ -111,9 +111,10 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 && fragment.span.1 <= span.1;
             if fragment.deferred_append
                 || !follows_prefix && !inline_suffix
-                || !*closed_prefixes
+                || !prefixes
                     .entry(known_context.as_str())
-                    .or_insert_with(|| has_closed_tokens(known_context))
+                    .or_insert_with(|| prefix_end(known_context))
+                    .permits(fragment.sql.as_str())
             {
                 continue;
             }
@@ -143,16 +144,40 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
     out
 }
 
-fn has_closed_tokens(prefix: &str) -> bool {
+enum PrefixEnd {
+    TokenBoundary,
+    LineComment,
+    Unclosed,
+}
+
+impl PrefixEnd {
+    fn permits(&self, sql: &str) -> bool {
+        match self {
+            Self::TokenBoundary => true,
+            Self::LineComment => sql.trim_start_matches([' ', '\t', '\r']).starts_with('\n'),
+            Self::Unclosed => false,
+        }
+    }
+}
+
+fn prefix_end(prefix: &str) -> PrefixEnd {
     use sqlparser::dialect::PostgreSqlDialect;
     use sqlparser::tokenizer::{Token, Whitespace};
-    crate::codebase::postgres::parse::operator_boundary::tokenize(&PostgreSqlDialect {}, prefix)
-        .is_ok_and(|tokens| {
-            !matches!(
+    match crate::codebase::postgres::parse::operator_boundary::tokenize(
+        &PostgreSqlDialect {},
+        prefix,
+    ) {
+        Ok(tokens)
+            if matches!(
                 tokens.last(),
                 Some(Token::Whitespace(Whitespace::SingleLineComment { .. }))
-            )
-        })
+            ) =>
+        {
+            PrefixEnd::LineComment
+        }
+        Ok(_) => PrefixEnd::TokenBoundary,
+        Err(_) => PrefixEnd::Unclosed,
+    }
 }
 
 fn alternative_group(fragment: &CallSqlFragment) -> (u32, Option<(u32, u32)>) {

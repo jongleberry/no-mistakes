@@ -2,7 +2,7 @@
 
 ## Job sizing rule
 
-Keep critical-path work parallel. Combine jobs or steps when sharing setup
+Protect CI's critical path. Combine jobs or steps when sharing setup
 or reducing runner queue time saves time and the slowest required chain
 stays the same length or gets shorter. Report the measured effect on that
 chain.

@@ -6,7 +6,7 @@ fn builtin_classifiers_cover_globals_prototypes_and_non_builtins() {
     assert!(global_static_call("UnknownObj", "foo").is_none());
     assert!(global_static_call("Math", "max").unwrap().callbacks.is_empty());
     assert_eq!(global_static_call("Array", "from").unwrap().callbacks, &[1]);
-    assert!(global_static_call("JSON", "stringify").unwrap().optional_non_callable);
+    assert!(global_static_call("JSON", "stringify").unwrap().slot == CallbackSlot::Optional);
     assert_eq!(global_static_call("Promise", "try").unwrap().callbacks, &[0]);
 
     assert!(global_target_callbacks("parseInt").is_none());
@@ -18,7 +18,7 @@ fn builtin_classifiers_cover_globals_prototypes_and_non_builtins() {
 
     assert_eq!(proto_method_call("map").unwrap().callbacks, &[0]);
     assert_eq!(proto_method_call("then").unwrap().callbacks, &[0, 1]);
-    assert!(proto_method_call("replace").unwrap().optional_non_callable);
+    assert!(proto_method_call("replace").unwrap().slot == CallbackSlot::Optional);
     assert!(proto_method_call("join").unwrap().callbacks.is_empty());
     assert!(proto_method_call("publish").is_none());
 

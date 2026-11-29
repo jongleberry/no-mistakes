@@ -25,6 +25,7 @@ pub(super) struct FileEnv<'a> {
     pub(super) sites_by_key: FxHashMap<CallKey<'a>, Vec<&'a ResolvedCallSite>>,
     pub(super) builtin_construct_offsets: FxHashSet<u32>,
     pub(super) params: FxHashSet<(usize, &'a str)>,
+    pub(super) promise_settler_params: FxHashSet<(CallableId, usize, &'a str)>,
     pub(super) callback_params: FxHashSet<(CallableId, usize, &'a str)>,
     pub(super) publisher_typed_params: FxHashSet<(usize, &'a str)>,
     pub(super) local_bindings: FxHashMap<(usize, &'a str), &'a ValueExpression>,

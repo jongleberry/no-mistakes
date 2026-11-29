@@ -1,18 +1,30 @@
 use crate::codebase::dependencies::extract::{ImportedBinding, ValueExpression};
 use crate::fx::FxHashMap;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum CallbackSlot {
+    Required,
+    Optional,
+    PromiseExecutor,
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct BuiltinCall {
     pub(super) callbacks: &'static [usize],
-    pub(super) optional_non_callable: bool,
+    pub(super) slot: CallbackSlot,
 }
 
 impl BuiltinCall {
     const LEAF: Self = Self {
         callbacks: &[],
-        optional_non_callable: false,
+        slot: CallbackSlot::Required,
     };
 }
+
+pub(super) const PROMISE_EXECUTOR: BuiltinCall = BuiltinCall {
+    callbacks: &[0],
+    slot: CallbackSlot::PromiseExecutor,
+};
 
 #[rustfmt::skip]
 pub(super) const GLOBAL_STATIC_OBJECTS: &[&str] = &[
@@ -64,20 +76,20 @@ pub(super) fn global_static_call(object: &str, method: &str) -> Option<BuiltinCa
         ("Array", "from" | "fromAsync") | ("Object", "groupBy") | ("Map", "groupBy") => {
             BuiltinCall {
                 callbacks: &[1],
-                optional_non_callable: false,
+                slot: CallbackSlot::Required,
             }
         }
         ("JSON", "parse") => BuiltinCall {
             callbacks: &[1],
-            optional_non_callable: true,
+            slot: CallbackSlot::Optional,
         },
         ("JSON", "stringify") => BuiltinCall {
             callbacks: &[1],
-            optional_non_callable: true,
+            slot: CallbackSlot::Optional,
         },
         ("Promise", "try") => BuiltinCall {
             callbacks: &[0],
-            optional_non_callable: false,
+            slot: CallbackSlot::Required,
         },
         _ => BuiltinCall::LEAF,
     })
@@ -98,15 +110,15 @@ pub(super) fn proto_method_call(method: &str) -> Option<BuiltinCall> {
         | "find" | "findIndex" | "findLast" | "findLastIndex" | "sort" | "toSorted" | "catch"
         | "finally" => Some(BuiltinCall {
             callbacks: &[0],
-            optional_non_callable: false,
+            slot: CallbackSlot::Required,
         }),
         "then" => Some(BuiltinCall {
             callbacks: &[0, 1],
-            optional_non_callable: false,
+            slot: CallbackSlot::Required,
         }),
         "replace" | "replaceAll" => Some(BuiltinCall {
             callbacks: &[1],
-            optional_non_callable: true,
+            slot: CallbackSlot::Optional,
         }),
         _ if PROTO_LEAF_METHODS.contains(&method) => Some(BuiltinCall::LEAF),
         _ => None,

@@ -1,5 +1,6 @@
 use super::builtins;
 use super::callbacks::CallbackWalk;
+use super::callbacks_deferred::CallbackContext;
 use super::options::Targets;
 use super::receivers::{invalidated_locals, structural_params, written_members, FileEnv};
 use super::reexports;
@@ -59,7 +60,8 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         sites_by_key.entry(site_key(site)).or_default().push(site);
         if site.invocation == InvocationKind::Construct {
             construct_offsets.insert(site.offset);
-        } else if site.invocation == InvocationKind::Call
+        }
+        if matches!(site.invocation, InvocationKind::Call | InvocationKind::Construct)
             && !flow.deferred_calls.contains(&site.offset)
         {
             if let Some(caller) = site.caller_id {
@@ -99,6 +101,12 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
             .iter()
             .filter(|p| p.invalidated_at.is_none())
             .map(|p| (p.scope, p.name.as_str()))
+            .collect(),
+        promise_settler_params: flow
+            .parameters
+            .iter()
+            .filter(|p| p.index < 2 && p.projection.is_empty() && p.invalidated_at.is_none())
+            .map(|p| (p.owner, p.scope, p.name.as_str()))
             .collect(),
         callback_params: flow
             .parameters
@@ -151,19 +159,16 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         diagnostics,
     );
     let mut walk = CallbackWalk {
-        visited: tx_callbacks.iter().copied().map(|cb| (cb, cb)).collect(),
-        worklist: tx_callbacks.iter().map(|&cb| (cb, cb)).collect(),
+        visited: tx_callbacks.iter().copied().map(|cb| (cb, CallbackContext::ordinary(cb))).collect(),
+        worklist: tx_callbacks.iter().map(|&cb| (cb, CallbackContext::ordinary(cb))).collect(),
         reported: FxHashSet::default(),
-        deferred: FxHashSet::default(),
         defer_async: false,
         diagnostics,
     };
-    let mut cursors: FxHashMap<(CallableId, CallableId, u32, &str), usize> = FxHashMap::default();
     super::analyze_callback::drain_callbacks(
         &env,
         &calls_by_key,
         &sites_by_caller,
         &mut walk,
-        &mut cursors,
     );
 }

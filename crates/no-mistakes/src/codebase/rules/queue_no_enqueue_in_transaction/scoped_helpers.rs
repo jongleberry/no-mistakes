@@ -1,24 +1,28 @@
-use super::{FileEnv, ResolvedApi, builtins, classify_builtin_site, reexports, site_key};
+use super::{builtins, classify_builtin_site, reexports, site_key, FileEnv, ResolvedApi};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::fx::{FxHashMap, FxHashSet};
+use std::path::Path;
 
-pub(super) fn local_target(env: &FileEnv<'_>, site: &ResolvedCallSite) -> Option<CallableId> {
-    if !site.alternatives.is_empty()
-        || !matches!(site.target, ResolvedCallTarget::RepositoryFunction { .. })
-    {
-        return None;
-    }
-    local_node(env, site.target_node.as_ref())
+pub(super) fn local_targets<'a>(
+    file: &'a Path,
+    site: &'a ResolvedCallSite,
+) -> impl Iterator<Item = CallableId> + 'a {
+    std::iter::once(site)
+        .chain(&site.alternatives)
+        .flat_map(ResolvedCallSite::target_nodes)
+        .filter_map(move |node| local_node(file, node))
 }
 
-fn local_node(env: &FileEnv<'_>, node: Option<&NodeId>) -> Option<CallableId> {
+fn local_node(file: &Path, node: &NodeId) -> Option<CallableId> {
     match node {
-        Some(NodeId::Symbol {
-            file, callable_id, ..
-        }) if file.as_ref() == env.file => *callable_id,
+        NodeId::Symbol {
+            file: target_file,
+            callable_id,
+            ..
+        } if target_file.as_ref() == file => *callable_id,
         _ => None,
     }
 }
@@ -94,7 +98,7 @@ fn inspect_site(
                 return true;
             }
         }
-        pending.extend(local_node(env, candidate.node));
+        pending.extend(candidate.node.and_then(|node| local_node(env.file, node)));
     }
     if let Some(call) = call {
         if matches!(site.target, ResolvedCallTarget::Unknown)
@@ -153,3 +157,7 @@ fn unresolved_import_reaches_publisher(env: &FileEnv<'_>, expr: &ValueExpression
         )
     })
 }
+
+#[cfg(test)]
+#[path = "scoped_helpers_tests.rs"]
+mod tests;

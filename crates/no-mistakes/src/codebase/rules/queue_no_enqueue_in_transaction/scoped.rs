@@ -173,7 +173,7 @@ pub(super) fn check(
                     candidates.entry(key).or_insert((site, None));
                 }
             } else if (same_execution
-                && helpers::local_target(env, site).is_some_and(|target| {
+                && helpers::local_targets(env.file, site).any(|target| {
                     *helper_publishes.entry(target).or_insert_with(|| {
                         helpers::reaches_publisher(env, target, sites_by_caller, calls_by_key)
                     })

@@ -120,6 +120,7 @@ fn collect_in(
                     (Place::Root, Some("jobs")) => Some(Place::Jobs),
                     (Place::Root, Some("runs")) => Some(Place::Runs),
                     (Place::Root | Place::Runs | Place::Job, Some("steps")) => Some(Place::Steps),
+                    (Place::Step, Some("parallel")) => Some(Place::Steps),
                     (Place::Jobs, _) => Some(Place::Job),
                     _ => None,
                 };
@@ -165,16 +166,15 @@ fn resolve_lines(
     val_id: usize,
     alias_line: Option<usize>,
 ) -> (usize, usize) {
-    if let Some(line) = alias_line.or_else(|| doc.is_alias(val_id).then(|| doc.nodes[val_id].line))
-    {
-        return (line, line);
-    }
     let node = &doc.nodes[val_id];
+    if doc.is_alias(val_id) {
+        return (alias_line.unwrap_or(node.line), node.line);
+    }
     if !matches!(
         node.scalar_style,
         Some(ScalarStyle::Literal | ScalarStyle::Folded)
     ) {
-        return (node.line, node.end_line);
+        return (alias_line.unwrap_or(node.line), node.end_line);
     }
     let key_line = doc.nodes[key_id].line;
     let header_line = (key_line..node.line)
@@ -188,7 +188,7 @@ fn resolve_lines(
             !trimmed.is_empty() && !trimmed.starts_with('#')
         })
         .unwrap_or(node.line);
-    (content_line, header_line)
+    (alias_line.unwrap_or(content_line), header_line)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -3,7 +3,7 @@ use serde_yaml::Value;
 
 fn entries(source: &str) -> Vec<super::IgnoreEntry> {
     let value: Value = serde_yaml::from_str(source).unwrap();
-    ignores_all(std::slice::from_ref(&value), source)
+    ignores_all([(0, &value)], source)
 }
 
 #[test]
@@ -56,7 +56,7 @@ ignores:
 ";
     let documents = crate::codebase::structured_value::parse_yaml_documents(source);
     assert!(documents.errors.is_empty());
-    let entries = ignores_all(&documents.values, source);
+    let entries = ignores_all(documents.indexed_values(), source);
     assert_eq!(entries.len(), 2);
     assert_eq!(entries[0].pattern, "src/missing.ts");
     assert_eq!(entries[0].line, 3);
@@ -95,7 +95,7 @@ ignores:
 ";
     let documents = crate::codebase::structured_value::parse_yaml_documents(source);
     assert!(documents.errors.is_empty());
-    let entries = ignores_all(&documents.values, source);
+    let entries = ignores_all(documents.indexed_values(), source);
     assert_eq!(entries.len(), 3);
     assert_eq!(entries[0].pattern, "src/orders.ts");
     assert_eq!(entries[0].line, 3);

@@ -1,0 +1,11 @@
+name: Parallel fixture
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - parallel:
+          - uses: actions/checkout@v6
+            with:
+              uses: fixture input
+          - run: echo complete

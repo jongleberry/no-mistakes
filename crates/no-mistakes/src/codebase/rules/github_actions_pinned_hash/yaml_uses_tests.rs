@@ -70,3 +70,22 @@ jobs:
 ";
     assert_eq!(lines_for(source), vec![3, 5, 13, 14]);
 }
+
+#[test]
+fn aliased_steps_and_jobs_use_the_defining_comment_line() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/pass/.github/workflows/aliased-container.yml"
+    ));
+    let doc = Document::parse_with_comments(source).unwrap();
+    let uses = collect_uses(&doc, &source.lines().collect::<Vec<_>>());
+    assert_eq!(
+        uses.iter()
+            .map(|item| (item.line, item.comment_line))
+            .collect::<Vec<_>>(),
+        [(8, 8), (9, 8), (10, 8), (10, 8)]
+    );
+    assert!(uses
+        .iter()
+        .all(|item| doc.comment(item.comment_line) == Some("# v6.0.2")));
+}

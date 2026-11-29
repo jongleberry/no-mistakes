@@ -20,10 +20,13 @@ pub(super) fn rule_directories(value: &Value) -> Vec<String> {
     }
 }
 
-pub(super) fn ignores_all(documents: &[Value], source: &str) -> Vec<IgnoreEntry> {
+pub(super) fn ignores_all<'a>(
+    documents: impl IntoIterator<Item = (usize, &'a Value)>,
+    source: &str,
+) -> Vec<IgnoreEntry> {
     let doc = Document::parse_lenient(source);
     let mut entries = Vec::new();
-    for (doc_index, value) in documents.iter().enumerate() {
+    for (doc_index, value) in documents {
         let root = doc.roots().get(doc_index).copied();
         match value {
             Value::Sequence(items) => {

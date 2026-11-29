@@ -57,8 +57,15 @@ fn merge_error(error: &str) -> String {
 }
 
 pub(crate) struct YamlDocuments {
+    source_indices: Vec<usize>,
     pub(crate) values: Vec<Value>,
     pub(crate) errors: Vec<(usize, String)>,
+}
+
+impl YamlDocuments {
+    pub(crate) fn indexed_values(&self) -> impl Iterator<Item = (usize, &Value)> {
+        self.source_indices.iter().copied().zip(&self.values)
+    }
 }
 
 /// Parse YAML or JSONC into a YAML value used by structured config rules.
@@ -89,6 +96,7 @@ pub(crate) fn parse_structured_value_located(
 /// are kept. `parse_structured_value` still rejects multiple documents.
 pub(crate) fn parse_yaml_documents(source: &str) -> YamlDocuments {
     let mut values = Vec::new();
+    let mut source_indices = Vec::new();
     let mut errors = Vec::new();
     let mut locations = None;
     for (doc_index, document) in serde_yaml::Deserializer::from_str(source).enumerate() {
@@ -102,6 +110,7 @@ pub(crate) fn parse_yaml_documents(source: &str) -> YamlDocuments {
                         continue;
                     }
                 }
+                source_indices.push(doc_index);
                 values.push(value);
             }
             Err(error) => {
@@ -123,7 +132,11 @@ pub(crate) fn parse_yaml_documents(source: &str) -> YamlDocuments {
             }
         }
     }
-    YamlDocuments { values, errors }
+    YamlDocuments {
+        source_indices,
+        values,
+        errors,
+    }
 }
 
 fn is_jsonc_path(path: &Path) -> bool {

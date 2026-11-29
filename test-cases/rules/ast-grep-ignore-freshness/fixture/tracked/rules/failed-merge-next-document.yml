@@ -1,0 +1,5 @@
+<<: 42
+ignores: [src/first.ts]
+---
+ignores:
+  - src/missing-after-merge.ts

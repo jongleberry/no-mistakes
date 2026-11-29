@@ -55,11 +55,11 @@ pub(super) fn check(
         .collect();
     let visible = all_files.iter().map(PathBuf::as_path).collect();
     let mut diagnostics = AnalysisDiagnostics::default();
-    let dotnet_subjects = profiles::dotnet_project_subjects(root, config, graph);
+    let dotnet_subjects = profiles::dotnet_project_subjects(graph);
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.strict_rule_options()?;
         let layout = Layout::new(&options);
-        let language_roots: PathSet = options.language.package_roots(root, config).into_iter().collect();
+        let language_roots: PathSet = options.language.package_roots(root, config, graph).into_iter().collect();
         let files = super::selected_rule_files(root, config, rule, all_files)?;
         let inventory = files.iter().map(PathBuf::as_path).filter(|file| {
             layout.handles(file) && !(options.language == Language::TypeScript

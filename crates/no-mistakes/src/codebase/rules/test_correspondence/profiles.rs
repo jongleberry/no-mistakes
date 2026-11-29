@@ -67,7 +67,7 @@ impl Language {
         Some(profile)
     }
 
-    pub(super) fn package_roots(self, root: &Path, config: &NoMistakesConfig) -> Vec<PathBuf> {
+    pub(super) fn package_roots(self, root: &Path, config: &NoMistakesConfig, graph: &DepGraph) -> Vec<PathBuf> {
         let tests = &config.tests;
         let (entries, is_manifest) = match self {
             Self::Rust | Self::TypeScript => return Vec::new(),
@@ -85,30 +85,19 @@ impl Language {
         let mut roots: Vec<_> = entries.iter().filter_map(|entry| {
             let path = root.join(entry);
             let directory = if is_manifest { path.parent()? } else { &path };
-            Some(crate::codebase::ts_resolver::normalize_path(directory))
+            Some(normalize_path(directory))
         }).collect();
         if self == Self::Csharp {
-            roots.extend(tests.dotnet.projects.values().filter_map(|project| {
-                let path = root.join(&project.project);
-                Some(crate::codebase::ts_resolver::normalize_path(path.parent()?))
-            }));
+            roots.extend(graph.dotnet_configured_projects.iter()
+                .filter_map(|(path, _)| path.parent().map(Path::to_path_buf)));
         }
         roots
     }
 }
 
-pub(super) fn dotnet_project_subjects(
-    root: &Path,
-    config: &NoMistakesConfig,
-    graph: &DepGraph,
-) -> FxHashMap<PathBuf, PathBuf> {
-    let dotnet = &config.tests.dotnet;
-    let projects: FxHashMap<_, _> = dotnet.projects.values()
-        .map(|project| {
-            let path = normalize_path(&root.join(&project.project));
-            let is_test = project.test || dotnet_source_stem(&path).is_some();
-            (path, is_test)
-        })
+pub(super) fn dotnet_project_subjects(graph: &DepGraph) -> FxHashMap<PathBuf, PathBuf> {
+    let projects: FxHashMap<&Path, _> = graph.dotnet_configured_projects.iter()
+        .map(|(path, test)| (path.as_path(), *test || dotnet_source_stem(path).is_some()))
         .collect();
     projects.iter().filter_map(|(test, &is_test)| {
         if !is_test {

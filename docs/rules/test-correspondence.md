@@ -81,7 +81,7 @@ and test projects. Test-project names such as `Library.Test` and
 `Library.Tests` map to the `Library` production directory.
 
 Explicitly configured .NET projects are included alongside configured solutions.
-An explicit test project maps to its configured production project through a
+A test project maps to its configured production project through a
 resolved `ProjectReference`. When multiple production projects are referenced,
 the test project's name must identify a unique production project.
 

@@ -2,7 +2,6 @@ use super::*;
 use crate::fx::fx_map;
 use std::collections::HashMap;
 use std::path::PathBuf;
-
 pub(super) fn test_interner() -> PathInterner {
     PathInterner::new()
 }
@@ -66,6 +65,7 @@ pub(crate) fn from_raw_maps(
         import_targets: fx_map(),
         root_mock_boundaries: fx_map(),
         rust_test_facts: Default::default(),
+        dotnet_configured_projects: Vec::new(),
     }
 }
 
@@ -93,9 +93,9 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         import_targets: fx_map(),
         root_mock_boundaries: fx_map(),
         rust_test_facts: Default::default(),
+        dotnet_configured_projects: Vec::new(),
     }
 }
-
 impl DepGraph {
     pub(crate) fn without_class_ancestry_metadata(mut self) -> Self {
         self.class_ancestry = Default::default();

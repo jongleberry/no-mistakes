@@ -344,3 +344,13 @@ it("does not exempt the original file of a changed fork module URL", () => {
   fork(modulePath, [], { execArgv: [] });
   expect(readFileSync(new URL("./scripts/worker.js", import.meta.url), "utf8")).toContain("value");
 });
+
+it("allows a dash-prefixed script after Node's option delimiter", () => {
+  spawnSync("node", ["--", "-worker.js"], { cwd: "scripts" });
+  expect(readFileSync("scripts/-worker.js", "utf8")).toContain("value");
+});
+
+it("does not treat redirected stdin as a filename after the delimiter", () => {
+  spawnSync("node", ["--", "-"], { cwd: "scripts" });
+  expect(readFileSync("scripts/-", "utf8")).toContain("value");
+});

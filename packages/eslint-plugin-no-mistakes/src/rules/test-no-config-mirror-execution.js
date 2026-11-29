@@ -28,7 +28,8 @@ function scriptArgument(interpreter, args, textOf) {
   const argument = skipFlag ? args[1] : args[0];
   const path = textOf(argument);
   if (interpreter === "node" && path === "inspect") return null;
-  return path && !/^[-~]/.test(path) ? argument : null;
+  if (!path || path === "-" || path.startsWith("~")) return null;
+  return first === "--" || !path.startsWith("-") ? argument : null;
 }
 
 function staticShellScript(command) {

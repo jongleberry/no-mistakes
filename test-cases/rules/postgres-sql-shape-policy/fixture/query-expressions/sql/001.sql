@@ -25,3 +25,18 @@ SELECT count(is_active IS UNKNOWN) FROM events;
 SELECT count(is_active IS NOT UNKNOWN) FROM events;
 SELECT count(id = ANY($1::int[])) FROM events;
 SELECT count(id <> ALL($1::int[])) FROM events;
+
+WITH typed_day AS MATERIALIZED (SELECT DATE '2026-01-01' AS day)
+SELECT day FROM typed_day;
+WITH cast_text AS MATERIALIZED (SELECT 'x'::text AS label)
+SELECT label FROM cast_text;
+
+SELECT count(state ~ '^active') FROM events;
+SELECT count(state ~* '^active') FROM events;
+SELECT count(state !~ '^active') FROM events;
+SELECT count(state !~* '^active') FROM events;
+SELECT count(state ~~ 'act%') FROM events;
+SELECT count(state ~~* 'act%') FROM events;
+SELECT count(state !~~ 'act%') FROM events;
+SELECT count(state !~~* 'act%') FROM events;
+SELECT count(state SIMILAR TO '(active|ready)') FROM events;

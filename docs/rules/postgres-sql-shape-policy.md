@@ -93,7 +93,8 @@ rules:
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
-and `self-assignment-update` are opt-in.
+`self-assignment-update`, `constant-materialized-cte`, and
+`count-boolean-expression` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -157,7 +158,8 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. Also accepted, and off unless listed:
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
-`banned-function-call`, `noop-upsert`, `self-assignment-update`.
+`banned-function-call`, `noop-upsert`, `self-assignment-update`,
+`constant-materialized-cte`, and `count-boolean-expression`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 

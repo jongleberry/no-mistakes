@@ -74,6 +74,94 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT count(id <> ALL($1::int[])) FROM events;",
           "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 29,
+          "message": "sql/001.sql:29: A MATERIALIZED CTE wraps only bind parameters or constants. Use those expressions directly.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "WITH typed_day AS MATERIALIZED (SELECT DATE '2026-01-01' AS day)",
+          "target": "constant-materialized-cte"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 31,
+          "message": "sql/001.sql:31: A MATERIALIZED CTE wraps only bind parameters or constants. Use those expressions directly.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "WITH cast_text AS MATERIALIZED (SELECT 'x'::text AS label)",
+          "target": "constant-materialized-cte"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 34,
+          "message": "sql/001.sql:34: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state ~ '^active') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 35,
+          "message": "sql/001.sql:35: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state ~* '^active') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 36,
+          "message": "sql/001.sql:36: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state !~ '^active') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 37,
+          "message": "sql/001.sql:37: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state !~* '^active') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 38,
+          "message": "sql/001.sql:38: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state ~~ 'act%') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 39,
+          "message": "sql/001.sql:39: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state ~~* 'act%') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 40,
+          "message": "sql/001.sql:40: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state !~~ 'act%') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 41,
+          "message": "sql/001.sql:41: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state !~~* 'act%') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 42,
+          "message": "sql/001.sql:42: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(state SIMILAR TO '(active|ready)') FROM events;",
+          "target": "count-boolean-expression"
         }
       ],
       "warnings": []

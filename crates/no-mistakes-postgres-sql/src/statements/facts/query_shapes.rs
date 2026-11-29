@@ -111,7 +111,7 @@ fn constant_materialized(cte: &Cte) -> bool {
 
 fn constant(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
-        Expr::Value(_) => true,
+        Expr::Value(_) | Expr::TypedString(_) => true,
         Expr::Cast { expr, .. }
         | Expr::UnaryOp {
             op: UnaryOperator::Plus | UnaryOperator::Minus,
@@ -168,7 +168,8 @@ fn is_boolean(expr: &Expr) -> bool {
         | Expr::In { .. }
         | Expr::Exists { .. }
         | Expr::Like { .. }
-        | Expr::ILike { .. } => true,
+        | Expr::ILike { .. }
+        | Expr::SimilarTo { .. } => true,
         Expr::BinaryOp { op, .. } => matches!(
             op,
             BinaryOperator::Eq
@@ -179,6 +180,14 @@ fn is_boolean(expr: &Expr) -> bool {
                 | BinaryOperator::GtEq
                 | BinaryOperator::And
                 | BinaryOperator::Or
+                | BinaryOperator::PGRegexMatch
+                | BinaryOperator::PGRegexIMatch
+                | BinaryOperator::PGRegexNotMatch
+                | BinaryOperator::PGRegexNotIMatch
+                | BinaryOperator::PGLikeMatch
+                | BinaryOperator::PGILikeMatch
+                | BinaryOperator::PGNotLikeMatch
+                | BinaryOperator::PGNotILikeMatch
         ),
         _ => false,
     }

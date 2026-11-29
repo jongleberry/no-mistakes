@@ -18,6 +18,7 @@ mod options;
 mod receivers;
 mod reexports;
 mod scoped;
+mod scoped_callbacks;
 mod scoped_candidates;
 mod targets;
 mod transactions;

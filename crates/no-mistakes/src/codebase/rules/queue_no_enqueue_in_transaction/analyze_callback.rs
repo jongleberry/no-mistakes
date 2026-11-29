@@ -81,6 +81,11 @@ pub(super) fn check_callback_site(
     } else if site.target == ResolvedCallTarget::Unknown
         && !is_callback_param_handle(call, tx_owner, &env.callback_params)
     {
+        if walk.defer_async && call.is_some_and(|call| {
+            env.scoped_handle_calls.contains(&(call.offset, call.end))
+        }) {
+            return;
+        }
         if let Some((call, builtin)) = call.and_then(|c| {
             classify_builtin_site(env, site, c, tx_owner, 0).map(|builtin| (c, builtin))
         }) {

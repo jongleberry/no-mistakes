@@ -2,7 +2,7 @@ use super::builtins::{self, BuiltinCall};
 use super::options::Api;
 use super::receivers::{is_param_expr, FileEnv};
 use super::reexports::{self, ResolvedApi};
-use super::{finding, unanalyzable};
+use super::{finding, scoped_finding, unanalyzable};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::ResolvedCallSite;
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
@@ -20,7 +20,12 @@ pub(super) struct CallbackWalk<'a> {
 
 impl CallbackWalk<'_> {
     pub(super) fn report_publish(&mut self, env: &FileEnv<'_>, site: &ResolvedCallSite, api: Api<'_>) {
-        self.push_unique(site, finding(env.ctx, site, api));
+        let item = if self.defer_async {
+            scoped_finding(env.ctx, site, api)
+        } else {
+            finding(env.ctx, site, api)
+        };
+        self.push_unique(site, item);
     }
 
     pub(super) fn report_unanalyzable(

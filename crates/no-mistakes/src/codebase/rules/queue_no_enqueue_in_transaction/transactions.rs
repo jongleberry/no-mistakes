@@ -5,7 +5,7 @@ use super::reexports;
 use super::targets::{resolve_boundary, Boundary};
 use super::{scoped, unanalyzable};
 use crate::codebase::dependencies::extract::{
-    CallableId, ImportedBinding, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
+    CallableId, ImportedBinding, InvocationKind, ValueCall, ValueExpression,
 };
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
@@ -25,9 +25,11 @@ pub(super) fn collect_boundaries<'a>(
     sites: &'a [ResolvedCallSite],
     calls_by_key: &FxHashMap<CallKey<'_>, Vec<&ValueCall>>,
     imports: &FxHashMap<&str, &ImportedBinding>,
-    flow: &'a ValueFlowFacts,
+    facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
     diagnostics: &mut AnalysisDiagnostics,
 ) -> Boundaries<'a> {
+    let flow = &facts.value_flow;
+    let synchronous_callbacks = super::scoped_callbacks::collect(facts);
     let mut boundaries = Boundaries {
         callbacks: FxHashSet::default(),
         handles: Vec::new(),
@@ -65,7 +67,7 @@ pub(super) fn collect_boundaries<'a>(
             }
             Some(Boundary::Begin) => {
                 let direct = call.filter(|call| is_direct_import(site, call, imports));
-                match scoped::lifetime(flow, direct) {
+                match scoped::lifetime(flow, direct, &synchronous_callbacks) {
                     Ok(lifetime) => boundaries.handles.push(lifetime),
                     Err(reason) => {
                         diagnostics.unanalyzable(ctx.policy, unanalyzable(ctx, site, reason))

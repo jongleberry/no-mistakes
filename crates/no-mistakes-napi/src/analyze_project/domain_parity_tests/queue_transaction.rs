@@ -31,12 +31,12 @@ fn scoped_queue_transaction_advisories_match_in_batched_checks() {
     );
     assert_eq!(
         standalone["rules"].as_array().unwrap().len(),
-        10,
+        12,
         "{standalone:#}"
     );
     assert_eq!(
         standalone["advisories"].as_array().unwrap().len(),
-        29,
+        32,
         "{standalone:#}"
     );
     let options = json!({

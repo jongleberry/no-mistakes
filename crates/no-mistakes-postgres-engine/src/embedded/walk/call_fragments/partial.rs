@@ -1,10 +1,8 @@
-use super::super::resolve::compose;
-use super::super::ScopeVisitor;
+use super::super::{resolve::compose, ScopeVisitor};
 use crate::embedded::{first_call_argument, tags, CallSqlFragment};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{BinaryOperator, Expression};
 use oxc_span::GetSpan;
-
 mod concat;
 mod fragment;
 mod relations;

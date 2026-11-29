@@ -2,6 +2,64 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "abrupt_exits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 34,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 42,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 49,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 61,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "enqueue",
+          "line": 27,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "enqueue({ ids })",
+          "target": "@sample/jobs#enqueue"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "callback_only": {
     "exitCode": 1,
     "report": {

@@ -309,11 +309,17 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
 fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     let root = rules_path(RULE, "fixture", "scoped-handles");
     let opaque = rules_path(RULE, "fixture", "scoped-opaque");
+    let exits = rules_path(RULE, "fixture", "scoped-abrupt-exits");
     let barrel_begin = rules_path(RULE, "fixture", "scoped-barrel-begin");
     let reports = assert_saved_fixture_report(
         "queue_no_enqueue_in_transaction_scoped_handles",
         &[
             ("handles", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "abrupt_exits",
+                exits.clone(),
+                exits.join(".no-mistakes.yml"),
+            ),
             ("mixed_advise", root.clone(), root.join("advise.yml")),
             ("callback_only", root.clone(), root.join("baseline.yml")),
             (

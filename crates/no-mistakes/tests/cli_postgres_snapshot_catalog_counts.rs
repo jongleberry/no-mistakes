@@ -56,3 +56,31 @@ fn postgres_catalog_counts_invalid_inputs_match_snapshot() {
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     assert_saved_fixture_report("postgres_catalog_counts_invalid_inputs", &cases, &[], &[]);
 }
+
+#[test]
+fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "fixture", "sql-triggers");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_counts_sql_and_triggers",
+        &[("counts", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["counts"]["report"]["rules"].as_array().unwrap();
+    let mut shapes: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    shapes.sort_unstable();
+    assert_eq!(
+        shapes,
+        [
+            "crossWrites",
+            "lateral",
+            "materialized",
+            "recursion",
+            "rowLocks",
+            "unknown"
+        ]
+    );
+}

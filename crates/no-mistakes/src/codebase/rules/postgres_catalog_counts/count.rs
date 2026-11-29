@@ -3,6 +3,26 @@ use crate::codebase::postgres::{decoded_parts, CatalogTable, SchemaCatalog};
 use std::collections::BTreeSet;
 
 pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> BTreeSet<String> {
+    if matches!(
+        shape.kind,
+        Kind::TriggerCrossTableWrite | Kind::TriggerRowLock
+    ) {
+        return catalog
+            .trigger_body_kinds()
+            .iter()
+            .filter(|kind| match shape.kind {
+                Kind::TriggerCrossTableWrite => kind.cross_table_write,
+                _ => kind.row_lock,
+            })
+            .filter(|kind| {
+                !shape
+                    .exclude
+                    .iter()
+                    .any(|pattern| pattern.is_match(&kind.function))
+            })
+            .map(|kind| kind.function.clone())
+            .collect();
+    }
     let mut names = BTreeSet::new();
     for table in catalog.logical_tables() {
         for name in select(table, shape) {
@@ -23,6 +43,10 @@ fn select(table: &CatalogTable, shape: &Shape) -> Vec<String> {
     };
     let table_match = match &shape.kind {
         Kind::Tables => true,
+        Kind::TriggerCrossTableWrite
+        | Kind::TriggerRowLock
+        | Kind::SqlShape { .. }
+        | Kind::SqlUnanalyzable => false,
         Kind::TableColumns { columns } => columns
             .iter()
             .all(|name| table.columns.iter().any(|column| column.name == *name)),

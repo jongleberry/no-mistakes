@@ -37,7 +37,7 @@ pub(super) fn parse_postgres_sql_lenient(sql: &str) -> Vec<Statement> {
         .collect()
 }
 
-pub(crate) fn parse_postgres_body_with_function_sources(sql: &str) -> Vec<LocatedStatement> {
+pub fn parse_postgres_body_with_function_sources(sql: &str) -> Vec<LocatedStatement> {
     parse_with_sources(sql, true, false, true)
 }
 

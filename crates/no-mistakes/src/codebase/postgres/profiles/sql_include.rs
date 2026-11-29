@@ -18,6 +18,11 @@ pub(super) fn sql_patterns(config: &NoMistakesConfig, rule_ids: &[&str]) -> Resu
             continue;
         }
         for rule in config.rule_applications(id) {
+            if *id == "postgres-catalog-counts"
+                && !crate::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule)
+            {
+                continue;
+            }
             let options: SqlOptions = rule.try_rule_options()?;
             patterns.extend(crate::codebase::postgres::profile_sql_include(
                 id,

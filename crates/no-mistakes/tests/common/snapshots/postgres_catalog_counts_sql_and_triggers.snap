@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "counts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "crossWrites: count increased from 0 to 1; added objects: record_job()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "crossWrites"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "lateral: count increased from 0 to 1; added objects: queries/jobs.sql:4#2",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "lateral"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "materialized: count increased from 0 to 1; added objects: queries/jobs.sql:1#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "materialized"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "recursion: count increased from 0 to 1; added objects: queries/jobs.sql:6#3",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "recursion"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "rowLocks: count increased from 0 to 1; added objects: record_job()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "rowLocks"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "unknown: count increased from 0 to 1; added objects: queries/uncertain.sql:1#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "unknown"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

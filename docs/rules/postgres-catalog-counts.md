@@ -72,6 +72,23 @@ to empty lists. Each shape has a unique, nonempty `name` and one selector.
 | `indexes` | Table index names |
 | `table-index-count` with integer `above` | Tables with strictly more indexes than the threshold |
 
+Additional selectors use parsed query and trigger-body facts.
+
+| Selector | Keys counted |
+| --- | --- |
+| `trigger-cross-table-write` | Attached trigger functions with a direct insert, update, or delete of a relation other than the triggering table |
+| `trigger-row-lock` | Attached trigger functions with a parsed row-locking query |
+| `sql-shape` with `shape` | Statements containing `materialized`, `lateral`, `union`, `distinct`, or `recursive-cte` |
+| `sql-unanalyzable` | Unanalyzable statement occurrences from the standalone SQL parser |
+
+Set an explicit `sqlInclude` for either SQL selector. The rule uses the
+prepared standalone SQL facts for matching paths. Its keys contain the
+relative file path, the starting line, and an occurrence number. Trigger
+selectors use catalog function keys and count a body once across multiple
+trigger attachments. The PostgreSQL parser identifies direct SQL in each
+function body. Dynamic SQL and execution through other functions fall outside
+the direct trigger-body selectors.
+
 Table-scoped members use keys such as `notification_jobs.lease_token`.
 Optional `exclude` regexes match the reported keys. Partition leaves omitted
 from the catalog's logical table projection do not count separately.

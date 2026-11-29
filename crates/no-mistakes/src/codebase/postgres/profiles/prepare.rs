@@ -113,8 +113,12 @@ pub(crate) fn prepare_rule_sql_facts(
             *id != "postgres-conflict-ordering"
                 && super::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(id)
         }),
-        postgres_query_complexity: rule_ids.contains(&"postgres-sql-statement-policy")
-            && super::plan::query_complexity_requested(config),
+        postgres_query_complexity: rule_ids.iter().any(|id| {
+            matches!(
+                *id,
+                "postgres-sql-statement-policy" | "postgres-catalog-counts"
+            )
+        }) && super::plan::query_complexity_requested(config),
         postgres_bounds: rule_ids.contains(&"postgres-bounded-statements"),
         postgres_body_bounds: rule_ids.contains(&"postgres-bounded-statements")
             && super::plan::body_bounds_requested(config),

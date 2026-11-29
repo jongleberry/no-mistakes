@@ -1,0 +1,8 @@
+{
+  "materialized": [],
+  "lateral": [],
+  "recursion": [],
+  "unknown": [],
+  "crossWrites": [],
+  "rowLocks": []
+}

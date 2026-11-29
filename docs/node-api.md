@@ -36,6 +36,9 @@ write effects as CLI `check`, including `UPDATE OF` columns and bounded transiti
 chains. Configure the catalog path in the rule's
 YAML options; the existing async `checkJson` binding and report shape are unchanged.
 
+The `PostgresCatalogCountSqlShape` type names the SQL shape selectors
+available through configured `postgres-catalog-counts` checks.
+
 Configured [`postgres-sql-statement-policy`](rules/postgres-sql-statement-policy.md)
 runs through async `check({ root, config })` and `analyzeProject()` check reports.
 Omitting `options.bannedStatements` uses the seven default statement kinds;

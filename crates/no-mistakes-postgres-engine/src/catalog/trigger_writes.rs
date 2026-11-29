@@ -1,4 +1,4 @@
-use super::{SchemaCatalog, TriggerEvent};
+use super::{trigger_functions::TriggerFunctions, SchemaCatalog, TriggerEvent};
 use no_mistakes_postgres_sql::dml::writes::names;
 use no_mistakes_postgres_sql::idents::object_name_identity;
 use sqlparser::ast::{FromTable, OnConflictAction, OnInsert, Statement, Visit, Visitor};
@@ -16,13 +16,7 @@ pub use no_mistakes_postgres_sql::CatalogTriggerWrite;
 impl SchemaCatalog {
     pub fn trigger_write_effects(&self) -> &[CatalogTriggerWrites] {
         self.projections().trigger_writes.get_or_init(|| {
-            let mut functions: BTreeMap<String, Vec<_>> = BTreeMap::new();
-            for function in self.functions().filter(|function| function.returns_trigger) {
-                functions
-                    .entry(super::names::normalize_table_name(&function.name))
-                    .or_default()
-                    .push(function);
-            }
+            let functions = TriggerFunctions::new(self);
             let mut parsed_writes = BTreeMap::new();
             let mut out = Vec::new();
             for table in self.tables() {
@@ -30,19 +24,7 @@ impl SchemaCatalog {
                     if trigger.when.is_some() {
                         continue;
                     }
-                    let identity = &self.trigger_function_identities[&table.name][&trigger.name];
-                    let selected = functions.get(identity).or_else(|| {
-                        let (schema, bare) = super::names::split_key(identity);
-                        if schema.as_deref()? != self.declared_schema()? {
-                            return None;
-                        }
-                        let bare = format!("\"{}\"", bare.replace('"', "\"\""));
-                        functions.get(&super::names::normalize_table_name(&bare))
-                    });
-                    let Some(functions) = selected else {
-                        continue;
-                    };
-                    let [function] = functions.as_slice() else {
+                    let Some(function) = functions.resolve(table, trigger) else {
                         continue;
                     };
                     let Some(writes) = parsed_writes.entry(&function.key).or_insert_with(|| {
@@ -116,7 +98,8 @@ fn strip_word<'a>(text: &'a str, word: &str) -> Option<&'a str> {
     super::function_body::is_word_at(text, 0, word).then(|| &text[word.len()..])
 }
 
-struct Writes(Vec<CatalogTriggerWrite>);
+#[derive(Default)]
+pub(super) struct Writes(pub(super) Vec<CatalogTriggerWrite>);
 impl Writes {
     fn push(&mut self, relation: String, event: TriggerEvent, columns: Vec<String>) {
         self.0.push(CatalogTriggerWrite {
@@ -131,8 +114,9 @@ impl Visitor for Writes {
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
         match statement {
             Statement::Insert(insert) => {
-                let table = names::table_object_name(&insert.table)
-                    .expect("PostgreSQL INSERT target is a table name");
+                let Some(table) = names::table_object_name(&insert.table) else {
+                    return ControlFlow::Continue(());
+                };
                 self.push(table.clone(), TriggerEvent::Insert, Vec::new());
                 if let Some(OnInsert::OnConflict(conflict)) = &insert.on {
                     if let OnConflictAction::DoUpdate(update) = &conflict.action {

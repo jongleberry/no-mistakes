@@ -27,6 +27,150 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "elixir/opaque_callbacks.ex",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "Enum.each(items, callback)"
+            }
+          ],
+          "file": "elixir/opaque_callbacks.ex",
+          "import": "<callback>",
+          "line": 3,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.each(items, callback)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "php/opaque_callbacks.php",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "array_map($callback, $items);"
+            }
+          ],
+          "file": "php/opaque_callbacks.php",
+          "import": "<callback>",
+          "line": 3,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "array_map($callback, $items);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "ruby/opaque_callbacks.rb",
+              "kind": "unresolved-dispatch",
+              "line": 2,
+              "sourceLine": "items.map(&save_row)"
+            }
+          ],
+          "file": "ruby/opaque_callbacks.rb",
+          "import": "<callback>",
+          "line": 2,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.map(&save_row)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/opaque_callbacks.rs",
+              "kind": "unresolved-dispatch",
+              "line": 2,
+              "sourceLine": "items.iter().for_each(save_row);"
+            }
+          ],
+          "file": "rust/opaque_callbacks.rs",
+          "import": "<callback>",
+          "line": 2,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.iter().for_each(save_row);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<callback>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/opaque_callbacks.rs",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "items.iter().for_each(select_callback());"
+            }
+          ],
+          "file": "rust/opaque_callbacks.rs",
+          "import": "<callback>",
+          "line": 3,
+          "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.iter().for_each(select_callback());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "php/opaque_callbacks.php",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "$object->{selector()}($item);"
+            }
+          ],
+          "file": "php/opaque_callbacks.php",
+          "import": "<expr>",
+          "line": 5,
+          "message": "per-item call is unanalyzable: foreach `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "$object->{selector()}($item);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "ruby/opaque_callbacks.rb",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "handlers[item].(item)"
+            }
+          ],
+          "file": "ruby/opaque_callbacks.rb",
+          "import": "<expr>",
+          "line": 4,
+          "message": "per-item call is unanalyzable: for `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "handlers[item].(item)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<expr>",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/opaque_callbacks.rs",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "(handlers[item.index])(item);"
+            }
+          ],
+          "file": "rust/opaque_callbacks.rs",
+          "import": "<expr>",
+          "line": 5,
+          "message": "per-item call is unanalyzable: for `<expr>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "(handlers[item.index])(item);"
+        },
+        {
+          "causes": [
+            {
               "callee": "<macro>.report",
               "detail": "the target is not a configured sink or a local function whose calls are proven",
               "file": "rust/macros.rs",
@@ -257,6 +401,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: file `python/recovered.py` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "def load(items):"
+        },
+        {
+          "causes": [
+            {
+              "callee": "selector",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "php/opaque_callbacks.php",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "$object->{selector()}($item);"
+            }
+          ],
+          "file": "php/opaque_callbacks.php",
+          "import": "selector",
+          "line": 5,
+          "message": "per-item call is unanalyzable: foreach `selector` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "$object->{selector()}($item);"
         }
       ],
       "codebase": [],

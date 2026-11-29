@@ -421,7 +421,9 @@ of the syntax tree. Rust macro invocations are unanalyzable because their
 expansions are unavailable. Inline callbacks to recognized collection
 operations, such as Elixir `Enum.each` and `Enum.map`, Ruby `map`, Java
 `map`, C# `Select`, and Rust `map`, are per-item positions. A finding in a
-lazy adapter describes a call that can run per item if consumed.
+lazy adapter describes a call that can run per item if consumed. A callback
+value whose body cannot be inspected, or a call whose callee cannot be
+identified, follows `options.unanalyzable`.
 All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
 `typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
 stay on the TypeScript path.

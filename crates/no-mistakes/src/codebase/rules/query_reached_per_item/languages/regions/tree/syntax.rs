@@ -134,29 +134,6 @@ pub(super) fn closure(node: Node<'_>) -> bool {
     )
 }
 
-pub(super) fn callback_position(parent: Node<'_>, child: Node<'_>) -> bool {
-    matches!(
-        child.kind(),
-        "argument_list"
-            | "arguments"
-            | "value_arguments"
-            | "call_suffix"
-            | "argument"
-            | "value_argument"
-            | "annotated_lambda"
-    ) || (closure(child)
-        && matches!(
-            parent.kind(),
-            "argument_list"
-                | "arguments"
-                | "value_arguments"
-                | "call_suffix"
-                | "argument"
-                | "value_argument"
-                | "annotated_lambda"
-        ))
-}
-
 pub(super) fn child_kind<'tree>(node: Node<'tree>, kind: &str) -> Option<Node<'tree>> {
     children(node).find(|child| child.kind() == kind)
 }

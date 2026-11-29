@@ -1,5 +1,5 @@
 use super::{expr_callee, unwrap_parens, Expr, RustVisitor};
-use syn::visit::Visit;
+use syn::{spanned::Spanned, visit::Visit};
 
 impl RustVisitor {
     pub(super) fn visit_method_call(&mut self, node: &syn::ExprMethodCall) {
@@ -13,14 +13,25 @@ impl RustVisitor {
         }
         let callback = super::super::iterators::rust_callback(&method);
         for (index, arg) in node.args.iter().enumerate() {
-            if let (true, Expr::Closure(closure)) = (callback == Some(index), unwrap_parens(arg)) {
-                self.record_closure_shadows(&closure.inputs);
-                self.loop_stack.push("each");
-                self.visit_expr(&closure.body);
-                self.loop_stack.pop();
-            } else {
+            if callback != Some(index) {
                 self.visit_expr(arg);
+                continue;
             }
+            let closure = match unwrap_parens(arg) {
+                Expr::Closure(closure) => Some(closure),
+                _ => {
+                    self.visit_expr(arg);
+                    None
+                }
+            };
+            self.loop_stack.push("each");
+            if let Some(closure) = closure {
+                self.record_closure_shadows(&closure.inputs);
+                self.visit_expr(&closure.body);
+            } else {
+                self.record_call("<callback>", arg.span().start().line as u32);
+            }
+            self.loop_stack.pop();
         }
     }
 }

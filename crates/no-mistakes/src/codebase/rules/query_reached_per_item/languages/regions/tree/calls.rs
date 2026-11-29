@@ -3,43 +3,63 @@ use tree_sitter::Node;
 
 pub(super) fn callee(node: Node<'_>, source: &str) -> Option<String> {
     let field = |name| node.child_by_field_name(name);
+    let kind = node.kind();
+    if kind == "call"
+        && field("arguments").is_none()
+        && field("block").is_none()
+        && node
+            .parent()
+            .and_then(|parent| parent.child_by_field_name("receiver"))
+            == Some(node)
+    {
+        return None;
+    }
+    if !matches!(
+        kind,
+        "call_expression"
+            | "function_call_expression"
+            | "invocation_expression"
+            | "method_invocation"
+            | "member_call_expression"
+            | "nullsafe_member_call_expression"
+            | "scoped_call_expression"
+            | "call"
+    ) {
+        return None;
+    }
+    Some(call_name(node, source).unwrap_or_else(|| "<expr>".to_owned()))
+}
+
+fn call_name(node: Node<'_>, source: &str) -> Option<String> {
+    let field = |name| node.child_by_field_name(name);
     match node.kind() {
         "call_expression" | "function_call_expression" | "invocation_expression" => {
-            let target = field("function").or_else(|| node.named_child(0))?;
-            Some(chain(target, source).unwrap_or_else(|| "<expr>".to_owned()))
+            chain(field("function").or_else(|| node.named_child(0))?, source)
         }
-        "method_invocation" | "member_call_expression" | "nullsafe_member_call_expression" => {
-            let name = chain(field("name")?, source)?;
-            Some(qualified(
-                field("object"),
-                name,
-                if node.kind() == "method_invocation" {
-                    "."
-                } else {
-                    "->"
-                },
-                source,
-            ))
-        }
+        "method_invocation" => Some(qualified(
+            field("object"),
+            chain(field("name")?, source)?,
+            ".",
+            source,
+        )),
+        "member_call_expression" | "nullsafe_member_call_expression" => Some(qualified(
+            field("object"),
+            chain(field("name")?, source)?,
+            "->",
+            source,
+        )),
         "scoped_call_expression" => Some(qualified(
             field("scope"),
             chain(field("name")?, source)?,
             "::",
             source,
         )),
-        "call" if field("method").is_some() => {
-            if field("arguments").is_none()
-                && field("block").is_none()
-                && node
-                    .parent()
-                    .and_then(|parent| parent.child_by_field_name("receiver"))
-                    == Some(node)
-            {
-                return None;
-            }
-            let name = chain(field("method")?, source)?;
-            Some(qualified(field("receiver"), name, ".", source))
-        }
+        "call" => Some(qualified(
+            field("receiver"),
+            chain(field("method")?, source)?,
+            ".",
+            source,
+        )),
         _ => None,
     }
 }

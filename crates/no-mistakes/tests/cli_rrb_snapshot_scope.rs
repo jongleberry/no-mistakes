@@ -1,5 +1,8 @@
 use super::check_json_case::case;
-use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report};
+use super::check_json_snapshot::assert_saved_fixture;
+
+#[path = "cli_rrb_language_call_policy.rs"]
+mod cli_rrb_language_call_policy;
 
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
@@ -418,118 +421,6 @@ fn query_reached_per_item_dependent_chain_check_json_snapshot() {
             rule("disabled", dir, "off.yml"),
         ],
     );
-}
-
-#[test]
-fn query_reached_per_item_language_call_policy() {
-    let value = assert_saved_fixture_report(
-        "query_reached_per_item_language_call_policy",
-        &[rule(
-            "languages",
-            "query-reached-per-item/language-call-policy",
-            "policy.yml",
-        )],
-        &[],
-        &[],
-    );
-    let report = &value["languages"]["report"];
-    let files = [
-        "python/worker.py",
-        "go/worker.go",
-        "rust/worker.rs",
-        "ruby/worker.rb",
-        "php/worker.php",
-        "java/Worker.java",
-        "kotlin/Worker.kt",
-        "elixir/worker.ex",
-        "dart/worker.dart",
-        "swift/Worker.swift",
-        "csharp/Worker.cs",
-    ];
-    for file in files {
-        assert!(
-            report["rules"].as_array().is_some_and(|findings| {
-                findings.iter().any(|finding| {
-                    finding["file"] == file
-                        && finding["message"].as_str().unwrap().contains("read_row")
-                })
-            }),
-            "{file} proven finding missing: {report}"
-        );
-        assert!(
-            report["advisories"].as_array().is_some_and(|findings| {
-                findings.iter().any(|finding| {
-                    finding["file"] == file && finding["causes"][0]["kind"] == "unresolved-dispatch"
-                })
-            }),
-            "{file} unproven advisory missing: {report}"
-        );
-    }
-    let rules = report["rules"].as_array().unwrap();
-    let advisories = report["advisories"].as_array().unwrap();
-    for (file, line) in [
-        ("csharp/Interpolation.cs", 4),
-        ("elixir/keyword_comprehension.ex", 3),
-    ] {
-        let rows: Vec<_> = rules
-            .iter()
-            .filter(|finding| finding["file"] == file)
-            .collect();
-        assert_eq!(rows.len(), 1, "{file}: {rows:?}");
-        assert_eq!(rows[0]["line"], line, "{file}");
-    }
-    assert!(rules
-        .iter()
-        .all(|finding| finding["file"] != "python/recovered.py"));
-    for (file, lines) in [
-        ("go/callbacks.go", &[5][..]),
-        ("ruby/callbacks.rb", &[2]),
-        ("elixir/enum_callbacks.ex", &[3, 4, 5, 6, 7, 9]),
-        ("php/callbacks.php", &[3]),
-        ("java/Callbacks.java", &[3]),
-        ("kotlin/Callbacks.kt", &[2]),
-        ("swift/Callbacks.swift", &[2]),
-        ("dart/callbacks.dart", &[2]),
-        ("csharp/Callbacks.cs", &[3]),
-        ("rust/callbacks.rs", &[2, 6]),
-    ] {
-        let mut actual: Vec<_> = rules
-            .iter()
-            .filter(|finding| finding["file"] == file)
-            .map(|finding| finding["line"].as_u64().unwrap())
-            .collect();
-        actual.sort_unstable();
-        assert_eq!(actual, lines, "{file}");
-    }
-    let mut macros: Vec<_> = advisories
-        .iter()
-        .filter(|finding| finding["file"] == "rust/macros.rs")
-        .map(|finding| {
-            (
-                finding["line"].as_u64().unwrap(),
-                finding["import"].as_str().unwrap(),
-                finding["causes"][0]["kind"].as_str().unwrap(),
-            )
-        })
-        .collect();
-    macros.sort_unstable();
-    assert_eq!(
-        macros,
-        [
-            (3, "<macro>.vec", "unresolved-dispatch"),
-            (4, "<macro>.report", "unresolved-dispatch")
-        ]
-    );
-    assert!(rules
-        .iter()
-        .all(|finding| finding["file"] != "rust/macros.rs"));
-    let recovered: Vec<_> = advisories
-        .iter()
-        .filter(|finding| finding["file"] == "python/recovered.py")
-        .collect();
-    assert_eq!(recovered.len(), 1, "{recovered:?}");
-    assert_eq!(recovered[0]["line"], 1);
-    assert_eq!(recovered[0]["causes"][0]["kind"], "unresolved-dispatch");
 }
 
 #[test]

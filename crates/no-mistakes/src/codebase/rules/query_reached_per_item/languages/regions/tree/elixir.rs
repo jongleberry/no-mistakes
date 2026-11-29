@@ -77,13 +77,12 @@ impl Walker<'_> {
                 let receiver_chain = node.parent().is_some_and(|parent| {
                     parent.kind() == "dot" && parent.child_by_field_name("left") == Some(node)
                 });
-                let callee = chain(target, self.source).filter(|_| {
-                    (arguments.is_some() || !receiver_chain)
-                        && !matches!(
-                            name,
-                            "if" | "unless" | "case" | "cond" | "with" | "try" | "receive"
-                        )
-                });
+                let callee = ((arguments.is_some() || !receiver_chain)
+                    && !matches!(
+                        name,
+                        "if" | "unless" | "case" | "cond" | "with" | "try" | "receive"
+                    ))
+                .then(|| chain(target, self.source).unwrap_or_else(|| "<expr>".to_owned()));
                 if let Some(callee) = &callee {
                     self.record(node, callee, context);
                 }
@@ -98,13 +97,29 @@ impl Walker<'_> {
                             .last()
                     });
                 for argument in arguments.into_iter().flat_map(children) {
-                    self.walk(
-                        argument,
-                        Context {
-                            iterator_argument: callback == Some(argument),
-                            ..context
-                        },
-                    );
+                    if callback == Some(argument) {
+                        if argument.kind() != "anonymous_function"
+                            && capture_operand(argument).is_none()
+                        {
+                            self.record(
+                                argument,
+                                "<callback>",
+                                Context {
+                                    repeated: Some("each"),
+                                    ..context
+                                },
+                            );
+                        }
+                        self.walk(
+                            argument,
+                            Context {
+                                iterator_argument: true,
+                                ..context
+                            },
+                        );
+                    } else {
+                        self.walk(argument, context);
+                    }
                 }
                 self.walk(target, context);
                 if let Some(body) = body {

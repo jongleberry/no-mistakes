@@ -1,6 +1,7 @@
 use super::{LoopCall, Scan};
 use tree_sitter::{Language, Node, Parser};
 
+mod callbacks;
 mod calls;
 mod elixir;
 mod syntax;
@@ -81,26 +82,21 @@ impl Walker<'_> {
         if let Some(callee) = &callee {
             self.record(node, callee, context);
         }
-        let callback = callee
+        if let Some(callee) = callee
             .as_deref()
-            .is_some_and(|callee| super::iterators::tree(self.extension, callee));
+            .filter(|callee| super::iterators::tree(self.extension, callee))
+        {
+            self.walk_iterator(node, callee, context);
+            return;
+        }
         for child in children(node) {
-            let scope = if callback && syntax::iterator_body(node, child) {
-                Context {
-                    repeated: Some("each"),
-                    ..context
-                }
-            } else if syntax::is_repeated_child(self.extension, node, child) {
+            let scope = if syntax::is_repeated_child(self.extension, node, child) {
                 Context {
                     repeated: syntax::construct(node),
                     ..context
                 }
             } else {
-                Context {
-                    iterator_argument: (context.iterator_argument || callback)
-                        && syntax::callback_position(node, child),
-                    ..context
-                }
+                context
             };
             self.walk(child, scope);
         }

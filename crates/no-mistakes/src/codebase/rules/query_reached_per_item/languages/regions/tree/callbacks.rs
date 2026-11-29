@@ -1,0 +1,99 @@
+use super::{children, syntax, Context, Node, Walker};
+
+impl Walker<'_> {
+    pub(super) fn walk_iterator(&mut self, node: Node<'_>, callee: &str, context: Context) {
+        let nested = children(node).find(|child| child.kind() == "call_suffix");
+        let host = nested.unwrap_or(node);
+        let trailing = children(host).find(|child| {
+            syntax::iterator_body(node, *child)
+                || matches!(child.kind(), "annotated_lambda" | "lambda_literal")
+        });
+        let arguments = children(host).find(|child| {
+            matches!(
+                child.kind(),
+                "argument_list" | "arguments" | "value_arguments"
+            )
+        });
+        let callback = trailing.or_else(|| {
+            let args: Vec<_> = children(arguments?)
+                .filter(|argument| !argument.is_extra())
+                .collect();
+            args.iter()
+                .find(|argument| argument.kind() == "block_argument")
+                .copied()
+                .or_else(|| args.get(callback_index(callee, args.len())).copied())
+        });
+        if let Some(suffix) = nested {
+            for child in children(node).filter(|child| *child != suffix) {
+                self.walk(child, context);
+            }
+        }
+        for child in children(host) {
+            if Some(child) == callback {
+                if syntax::iterator_body(node, child) {
+                    self.walk(
+                        child,
+                        Context {
+                            repeated: Some("each"),
+                            ..context
+                        },
+                    );
+                } else {
+                    self.walk_callback(child, context);
+                }
+            } else if Some(child) == arguments {
+                for argument in children(child) {
+                    if Some(argument) == callback {
+                        self.walk_callback(argument, context);
+                    } else {
+                        self.walk(argument, context);
+                    }
+                }
+            } else {
+                self.walk(child, context);
+            }
+        }
+    }
+
+    fn walk_callback(&mut self, node: Node<'_>, context: Context) {
+        let target = callback_value(node);
+        if syntax::closure(target) {
+            self.walk(
+                target,
+                Context {
+                    iterator_argument: true,
+                    ..context
+                },
+            );
+        } else {
+            self.record(
+                target,
+                "<callback>",
+                Context {
+                    repeated: Some("each"),
+                    ..context
+                },
+            );
+            self.walk(node, context);
+        }
+    }
+}
+
+fn callback_value(node: Node<'_>) -> Node<'_> {
+    match node.kind() {
+        "argument" | "value_argument" | "annotated_lambda" => children(node)
+            .filter(|child| !child.is_extra())
+            .last()
+            .map_or(node, callback_value),
+        _ => node,
+    }
+}
+
+fn callback_index(callee: &str, arity: usize) -> usize {
+    let method = super::super::split_separator(callee).map_or(callee, |(_, name)| name);
+    match method {
+        "array_filter" | "array_reduce" | "array_walk" => 1,
+        "fold" | "reduce" | "Aggregate" if arity > 1 => 1,
+        _ => 0,
+    }
+}

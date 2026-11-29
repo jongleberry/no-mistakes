@@ -161,7 +161,7 @@ fn apply_relation_append(
             }
         }
     }
-    if rels.len() > 1 {
+    if !straight_line || rels.len() > 1 {
         trace.prefix = None;
         trace.alt_prefixes = rels.iter().map(|rel| format!("{context}{rel}")).collect();
     }

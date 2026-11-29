@@ -5,7 +5,7 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn read_cte_name(tokens: &[TokenWithSpan], index: usize) -> Option<(usize, String)> {
     let (i, name_tok) = next_code(tokens, index)?;
-    let name = word_value(name_tok)?;
+    let name = relation_part_key(&word_value(name_tok)?);
     let (cursor, next) = next_code(tokens, i + 1)?;
     let (as_idx, as_tok) = if matches!(next.token, Token::LParen) {
         next_code(tokens, skip_paren_group(tokens, cursor))?
@@ -102,11 +102,14 @@ pub(super) fn read_optional_alias(
     if is_kw(alias_tok, Keyword::AS) {
         if let Some((id_i, id_tok)) = next_code(tokens, alias_i + 1) {
             if let Some(alias) = word_value(id_tok) {
-                return (id_i + 1, Some(alias));
+                return (id_i + 1, Some(relation_part_key(&alias)));
             }
         }
     } else if clauses::is_implicit_alias_word(alias_tok) {
-        return (alias_i + 1, word_value(alias_tok));
+        return (
+            alias_i + 1,
+            word_value(alias_tok).map(|alias| relation_part_key(&alias)),
+        );
     }
     (next_i, None)
 }
@@ -158,17 +161,13 @@ pub(super) fn read_qualified_name_backwards(
         cursor = prev_idx;
     }
     parts.reverse();
-    if parts.len() == 1 {
-        Some(parts.pop().unwrap())
-    } else {
-        Some(
-            parts
-                .iter()
-                .map(|p| relation_part_key(p))
-                .collect::<Vec<_>>()
-                .join("."),
-        )
-    }
+    Some(
+        parts
+            .iter()
+            .map(|part| relation_part_key(part))
+            .collect::<Vec<_>>()
+            .join("."),
+    )
 }
 
 pub(super) fn is_bare_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWithSpan) -> bool {
@@ -177,5 +176,6 @@ pub(super) fn is_bare_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWi
         || is_kw(t, Keyword::DISTINCT)
         || is_kw(t, Keyword::ALL)
         || is_kw(t, Keyword::RETURNING)
-        || (matches!(t.token, Token::RParen) && super::token_scopes::is_distinct_on_rparen(tokens, pi))
+        || (matches!(t.token, Token::RParen)
+            && super::token_scopes::is_distinct_on_rparen(tokens, pi))
 }

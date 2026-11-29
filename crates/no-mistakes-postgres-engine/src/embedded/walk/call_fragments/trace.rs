@@ -81,13 +81,13 @@ pub(super) fn extend_prefix(
     }
     if trace.alt_prefixes.is_empty() {
         if added.len() == 1 {
-            if let Some(p) = trace
-                .prefix
-                .as_mut()
-                .filter(|p| p.len() + added[0].sql.len() <= MAX_PREFIX_BYTES)
-            {
-                p.push_str(&added[0].sql);
-            }
+            trace.prefix = trace.prefix.take().and_then(|mut prefix| {
+                if prefix.len() + added[0].sql.len() > MAX_PREFIX_BYTES {
+                    return None;
+                }
+                prefix.push_str(&added[0].sql);
+                Some(prefix)
+            });
         } else if added.len() <= MAX_EMBEDDED_SQL_VARIANTS {
             let base = trace.prefix.take().unwrap_or_default();
             trace.alt_prefixes = added
@@ -119,7 +119,5 @@ pub(super) fn extend_prefix(
             next.push(p.clone());
         }
     }
-    if !next.is_empty() {
-        trace.alt_prefixes = next;
-    }
+    trace.alt_prefixes = next;
 }

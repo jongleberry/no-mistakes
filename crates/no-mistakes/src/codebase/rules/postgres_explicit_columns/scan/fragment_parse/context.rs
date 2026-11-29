@@ -110,8 +110,11 @@ fn extract_parenthesized_join(
         extract_context_from_tokens(&inner[next_i..], &mut sub);
     }
     if let Some(alias) = outer_alias {
-        for (table, _) in &sub.from_relations {
+        sub.join_aliases.clear();
+        sub.derived_aliases.clear();
+        for (table, binding) in &mut sub.from_relations {
             ctx.join_aliases.push((alias.to_string(), table.clone()));
+            *binding = Some(alias.to_string());
         }
     }
     ctx.from_relations.extend(sub.from_relations);

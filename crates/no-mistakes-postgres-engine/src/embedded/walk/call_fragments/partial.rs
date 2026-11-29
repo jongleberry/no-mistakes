@@ -135,7 +135,7 @@ fn collect(
                     append_site,
                 );
             }
-            for inner in &tagged.quasi.expressions {
+            for inner in tagged.quasi.expressions.iter().filter(|_| !parameterized) {
                 if tags::fragments::is_sql_fragment(
                     inner,
                     &mut |name| compose::tag_shadowed(name, visitor),
@@ -192,3 +192,7 @@ fn collect(
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "partial_tests.rs"]
+mod tests;

@@ -1,7 +1,7 @@
 use super::context::extract_context_from_tokens;
 use super::readers::{prev_code_index, read_qualified_name_backwards};
 use super::{is_kw, FragmentContext, OuterScope};
-use no_mistakes_postgres_sql::idents::{relation_suffix_key, relation_suffix_name};
+use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
@@ -46,12 +46,14 @@ fn collect_ancestors(
         extract_context_from_tokens(&tokens[open + 1..close], &mut parent_full);
         inner.outer_scopes.push(OuterScope {
             relations: parent_full.from_relations,
+            mutation_target: parent_full.mutation_target,
             derived_aliases: parent_full.derived_aliases,
         });
         cursor = open;
     }
     inner.outer_scopes.push(OuterScope {
         relations: outer.from_relations.clone(),
+        mutation_target: outer.mutation_target.clone(),
         derived_aliases: outer.derived_aliases.clone(),
     });
 }
@@ -137,30 +139,19 @@ pub(super) fn resolve_qualified_relation(
     q: &str,
     returning: bool,
 ) -> Option<(String, bool)> {
-    let find_in = |rels: &[(String, Option<String>)]| {
-        rels.iter()
-            .find(|(_, a)| a.as_deref() == Some(q))
-            .or_else(|| {
-                rels.iter().find(|(t, a)| {
-                    a.is_none()
-                        && (t == q || relation_suffix_key(t) == q || relation_suffix_name(t) == q)
-                })
-            })
-            .map(|(t, _)| t.clone())
-    };
     if returning {
         if let Some(target) = &ctx.mutation_target {
-            if let Some(found) = find_in(std::slice::from_ref(target)) {
+            if let Some(found) = super::find_qualified(std::slice::from_ref(target), q) {
                 return Some((found, true));
             }
         }
     }
-    if let Some(found) = find_in(&ctx.from_relations) {
+    if let Some(found) = super::find_qualified(&ctx.from_relations, q) {
         return Some((found, false));
     }
     if !returning {
         if let Some(target) = &ctx.mutation_target {
-            if let Some(found) = find_in(std::slice::from_ref(target)) {
+            if let Some(found) = super::find_qualified(std::slice::from_ref(target), q) {
                 return Some((found, false));
             }
         }
@@ -169,7 +160,10 @@ pub(super) fn resolve_qualified_relation(
         return None;
     }
     for level in &ctx.outer_scopes {
-        if let Some(found) = find_in(&level.relations) {
+        if let Some(found) = super::find_qualified(level.mutation_target.as_slice(), q) {
+            return Some((found, true));
+        }
+        if let Some(found) = super::find_qualified(&level.relations, q) {
             return Some((found, false));
         }
         if level.derived_aliases.iter().any(|a| a == q) {
@@ -189,9 +183,5 @@ pub(super) fn is_known_cte_or_derived(ctx: &FragmentContext, q: &str) -> bool {
 }
 
 pub(super) fn is_cte_relation(ctx: &FragmentContext, rel: &str) -> bool {
-    relation_suffix_key(rel) == rel
-        && ctx
-            .ctes
-            .iter()
-            .any(|c| c == rel || c == &relation_suffix_name(rel))
+    relation_suffix_key(rel) == rel && ctx.ctes.iter().any(|name| name == rel)
 }

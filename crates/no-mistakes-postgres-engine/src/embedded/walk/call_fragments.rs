@@ -121,7 +121,7 @@ impl ScopeVisitor<'_> {
             .get(&key)
             .map(|t| (t.prefix.clone(), t.alt_prefixes.clone(), t.decl_depth))
             .unwrap_or_default();
-        let context = context.or_else(|| binding.sql.clone());
+        let context = context.or_else(|| binding.sql.filter(|sql| sql.len() <= MAX_PREFIX_BYTES));
         let straight_line = (self.control_depth, self.loop_depth) == decl_depth;
         if binding.initialized
             && partial::try_relation_append(

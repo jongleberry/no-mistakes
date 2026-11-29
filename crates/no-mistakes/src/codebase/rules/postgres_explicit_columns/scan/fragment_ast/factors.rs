@@ -1,6 +1,6 @@
 use super::dml::{rel_table_key, visit_join_constraint, visit_table_args};
 use super::{collect_query, FragmentStar, Rel, Scope};
-use no_mistakes_postgres_sql::idents::ident_key;
+use no_mistakes_postgres_sql::idents::{ident_key, object_name_ident};
 use sqlparser::ast::{TableFactor, TableWithJoins};
 
 pub(super) fn extend_outer(local: &[Rel], outer: &[Rel]) -> Vec<Rel> {
@@ -58,16 +58,18 @@ pub(super) fn push_factor(
                 } else {
                     visit_table_args(table_args, scope, out);
                 }
-                if let Some(alias) = alias {
-                    rels.push(Rel {
-                        table: String::new(),
-                        alias: Some(ident_key(&alias.name)),
-                        join_aliases: Vec::new(),
-                        is_local_derived: true,
-                        hidden_by_join_alias: false,
-                        depth: 0,
-                    });
-                }
+                let binding = alias
+                    .as_ref()
+                    .map(|alias| &alias.name)
+                    .or_else(|| object_name_ident(name));
+                rels.push(Rel {
+                    table: String::new(),
+                    alias: binding.map(ident_key),
+                    join_aliases: Vec::new(),
+                    is_local_derived: true,
+                    hidden_by_join_alias: false,
+                    depth: 0,
+                });
                 return;
             }
             let table = rel_table_key(name);
@@ -114,7 +116,7 @@ pub(super) fn push_factor(
             if let Some(alias) = alias {
                 let name = ident_key(&alias.name);
                 for r in &mut inner {
-                    r.join_aliases.push(name.clone());
+                    r.join_aliases = vec![name.clone()];
                     r.hidden_by_join_alias = true;
                 }
             }

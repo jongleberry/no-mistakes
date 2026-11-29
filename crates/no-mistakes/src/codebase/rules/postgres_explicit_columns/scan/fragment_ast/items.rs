@@ -86,7 +86,7 @@ pub(super) fn emit_qualified(
     }
     out.push(FragmentStar {
         returning,
-        qualifier: Some(ident),
+        qualifier: Some(object_name_identity(name)),
         relation: None,
         within_function: func,
         line,
@@ -162,7 +162,10 @@ pub(super) fn collect_returning(
     out: &mut Vec<FragmentStar>,
 ) {
     let Some(items) = items else { return };
-    let all: Vec<_> = std::iter::once(target).chain(peers.iter()).cloned().collect();
+    let all: Vec<_> = std::iter::once(target)
+        .chain(peers.iter())
+        .cloned()
+        .collect();
     for item in items {
         let visible = if matches!(item, SelectItem::Wildcard(_)) {
             std::slice::from_ref(target)

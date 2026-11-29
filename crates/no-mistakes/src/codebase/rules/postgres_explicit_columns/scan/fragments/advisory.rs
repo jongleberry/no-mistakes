@@ -1,11 +1,11 @@
 use super::super::finding::relation_message;
 use super::super::fragment_ast::FragmentStar;
+use super::super::fragment_parse::find_qualified;
 use super::super::fragment_parse::FragmentContext;
 use super::super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::SqlStarProjectionFact;
 use crate::codebase::postgres::{SchemaCatalog, SqlObligationVerdict, SqlVerdictStatus};
-use no_mistakes_postgres_sql::idents::{relation_suffix_key, relation_suffix_name};
 
 pub(crate) fn is_placeholder_relation(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
@@ -74,12 +74,18 @@ pub(in super::super) fn check_executed_unresolved_star(
             source,
             star.line.max(1),
             returning,
-            format!("unresolved relation `{}` for {kind} in SQL fragment", star.relation),
+            format!(
+                "unresolved relation `{}` for {kind} in SQL fragment",
+                star.relation
+            ),
         );
     }
 }
 
-pub(super) fn resolved_relations(star: &FragmentStar, ctx: &FragmentContext) -> Vec<(String, bool)> {
+pub(super) fn resolved_relations(
+    star: &FragmentStar,
+    ctx: &FragmentContext,
+) -> Vec<(String, bool)> {
     if let Some(rel) = &star.relation {
         return vec![(rel.clone(), star.returning)];
     }
@@ -90,12 +96,12 @@ pub(super) fn resolved_relations(star: &FragmentStar, ctx: &FragmentContext) -> 
                     return vec![(table, true)];
                 }
             }
-            if let Some(table) = find_qualified(&ctx.from_relations, q) {
-                return vec![(table, false)];
-            }
             let joined = find_join_alias(ctx, q);
             if !joined.is_empty() {
                 return joined;
+            }
+            if let Some(table) = find_qualified(&ctx.from_relations, q) {
+                return vec![(table, false)];
             }
             if ctx.ctes.iter().any(|cte| cte == q) || ctx.derived_aliases.iter().any(|a| a == q) {
                 return vec![(q.clone(), false)];
@@ -109,12 +115,12 @@ pub(super) fn resolved_relations(star: &FragmentStar, ctx: &FragmentContext) -> 
             .unwrap_or_default();
     }
     if let Some(q) = &star.qualifier {
-        if let Some(table) = find_qualified(&ctx.from_relations, q) {
-            return vec![(table, false)];
-        }
         let joined = find_join_alias(ctx, q);
         if !joined.is_empty() {
             return joined;
+        }
+        if let Some(table) = find_qualified(&ctx.from_relations, q) {
+            return vec![(table, false)];
         }
         if ctx.ctes.iter().any(|cte| cte == q) || ctx.derived_aliases.iter().any(|a| a == q) {
             return vec![(q.clone(), false)];
@@ -135,19 +141,6 @@ fn find_join_alias(ctx: &FragmentContext, q: &str) -> Vec<(String, bool)> {
         .collect()
 }
 
-fn find_qualified(relations: &[(String, Option<String>)], q: &str) -> Option<String> {
-    relations
-        .iter()
-        .find(|(_, a)| a.as_deref() == Some(q))
-        .or_else(|| {
-            relations.iter().find(|(t, a)| {
-                a.is_none()
-                    && (t == q || relation_suffix_key(t) == q || relation_suffix_name(t) == q)
-            })
-        })
-        .map(|(t, _)| t.clone())
-}
-
 pub(super) fn record_advisory(
     prepared: &dyn SqlFactContext,
     opts: &CompiledOptions,
@@ -162,7 +155,12 @@ pub(super) fn record_advisory(
         profile: opts.embedded.clone(),
         rule: RULE_ID.into(),
         application: None,
-        subcheck: if returning { "returning-star" } else { "select-star" }.into(),
+        subcheck: if returning {
+            "returning-star"
+        } else {
+            "select-star"
+        }
+        .into(),
         file: rel.into(),
         span,
         status: SqlVerdictStatus::Abstain,
@@ -179,7 +177,9 @@ fn line_span(source: &str, line: usize) -> (u32, u32) {
     let mut start = 0usize;
     for (offset, ch) in source.char_indices() {
         if current == line {
-            let end = source[offset..].find('\n').map_or(source.len(), |d| offset + d);
+            let end = source[offset..]
+                .find('\n')
+                .map_or(source.len(), |d| offset + d);
             return (offset as u32, end as u32);
         }
         if ch == '\n' {

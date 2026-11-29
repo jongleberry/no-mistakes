@@ -1,0 +1,59 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fragment_review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/cases.ts",
+          "line": 32,
+          "message": "src/cases.ts:32: postgres-explicit-columns has unresolved SQL for returning-star: unresolved interpolated relation for RETURNING * in SQL fragment, unresolved relation `set` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"UPDATE entries\" + suffix + \" SET status = 'archived' RETURNING *\");",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 56,
+          "message": "src/cases.ts:56: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING *\");",
+          "target": "returning-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cases.ts",
+          "line": 10,
+          "message": "src/cases.ts:10: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" SET status = 'archived' RETURNING *\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 19,
+          "message": "src/cases.ts:19: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" SET status = 'archived' RETURNING *\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 36,
+          "message": "src/cases.ts:36: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT j.* FROM ((narrow_tags a CROSS JOIN narrow_tags b) j CROSS JOIN narrow_tags c) k CROSS JOIN entries j`;",
+          "target": "entries"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

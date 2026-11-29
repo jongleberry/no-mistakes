@@ -1,0 +1,42 @@
+use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+use std::path::Path;
+
+#[test]
+fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/fragment-review/src/cases.ts",
+    );
+    let source = std::fs::read_to_string(&path).unwrap();
+    let file = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("@example/db", &["query".into()]),
+    );
+    let fragments: Vec<_> = file
+        .call_fragments
+        .values()
+        .flatten()
+        .chain(&file.param_append_fragments)
+        .collect();
+
+    let return_contexts = fragments
+        .iter()
+        .filter(|fragment| fragment.sql.trim() == "SET status = 'archived' RETURNING *")
+        .filter_map(|fragment| fragment.context_sql.as_deref())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        return_contexts
+            .iter()
+            .filter(|context| **context == "UPDATE entries")
+            .count(),
+        2
+    );
+    assert!(return_contexts.contains(&"UPDATE "));
+    assert!(fragments.iter().any(|fragment| {
+        fragment.sql.trim() == "RETURNING *" && fragment.context_sql.is_none()
+    }));
+    assert!(fragments.iter().any(|fragment| fragment.sql == "SELECT $1"));
+    assert!(!fragments
+        .iter()
+        .any(|fragment| fragment.sql == "SELECT * FROM entries"));
+}

@@ -196,7 +196,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
     );
     let dotted_star = FragmentStar {
         returning: true,
-        qualifier: Some("audit.log".to_string()),
+        qualifier: Some(r#""audit.log""#.to_string()),
         relation: None,
         within_function: None,
         line: 1,

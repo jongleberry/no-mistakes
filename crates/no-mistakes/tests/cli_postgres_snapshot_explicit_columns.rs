@@ -140,3 +140,16 @@ fn postgres_explicit_columns_expression_fragments_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_explicit_columns_fragment_review_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_fragment_review",
+        &[(
+            "fragment_review",
+            rules_path(rule, "fixture", "fragment-review"),
+            rules_path(rule, "configs", "fragment-checks-ignore.yml"),
+        )],
+    );
+}

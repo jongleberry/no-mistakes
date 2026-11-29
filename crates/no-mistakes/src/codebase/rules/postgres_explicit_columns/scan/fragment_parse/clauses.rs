@@ -143,12 +143,13 @@ pub(super) fn consume_table_function(
     if is_kw(tok, Keyword::ONLY) {
         return None;
     }
-    word_value(tok)?;
+    let mut name = word_value(tok)?;
     let mut next_i = i + 1;
     if let Some((dot_i, dot)) = next_code(tokens, next_i) {
         if matches!(dot.token, Token::Period) {
             if let Some((part_i, part)) = next_code(tokens, dot_i + 1) {
-                if word_value(part).is_some() {
+                if let Some(part) = word_value(part) {
+                    name = part;
                     next_i = part_i + 1;
                 }
             }
@@ -175,8 +176,7 @@ pub(super) fn consume_table_function(
         }
     }
     ctx.has_derived_from = true;
-    if let Some(name) = alias {
-        ctx.derived_aliases.push(name);
-    }
+    ctx.derived_aliases
+        .push(alias.unwrap_or_else(|| no_mistakes_postgres_sql::idents::relation_part_key(&name)));
     Some(end)
 }

@@ -139,6 +139,10 @@ jobs:
       - run: |
           time { cd scripts; ./timed-stage.sh; } | cat
           ./scripts/after-timed-stage.sh
+      - run: |
+          true | { { cd ..; } | cat; bash shared-brace-start.sh; }
+          bash after-shared-brace-start.sh
+        working-directory: scripts
   zsh:
     runs-on: ubuntu-latest
     steps:

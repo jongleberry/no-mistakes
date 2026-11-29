@@ -102,7 +102,7 @@ fn scan_nested(
     let mut depth = 0i32;
     let mut conditional_cd = false;
     for (index, command) in parsed.commands.iter().enumerate() {
-        if let Some((end, final_stage)) = groups[index] {
+        for &(end, final_stage) in &groups[index] {
             if !final_stage || !last_pipe_in_parent {
                 group_dirs.push((
                     end,
@@ -114,7 +114,7 @@ fn scan_nested(
                 ));
             }
         }
-        if let Some((
+        while let Some((
             _,
             parent_dir,
             parent_history,
@@ -141,7 +141,7 @@ fn scan_nested(
         if state.bash
             && name == "shopt"
             && !command.pipes_to_next
-            && (!command.pipeline || groups[index].is_some() || last_pipe_in_parent)
+            && (!command.pipeline || !groups[index].is_empty() || last_pipe_in_parent)
         {
             if let Some(enabled) = last_pipe_setting(&command.words[at + 1..]) {
                 if depth > 0 {
@@ -156,7 +156,7 @@ fn scan_nested(
         }
         if is_directory_command(&name, &command.words[at + 1..]) {
             if command.pipes_to_next
-                || command.pipeline && groups[index].is_none() && !last_pipe_in_parent
+                || command.pipeline && groups[index].is_empty() && !last_pipe_in_parent
             {
                 depth = (depth - closes as i32).max(0);
                 continue;

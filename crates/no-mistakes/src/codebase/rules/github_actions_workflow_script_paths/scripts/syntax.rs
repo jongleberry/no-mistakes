@@ -45,9 +45,9 @@ pub(super) fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
         .then_some("an unterminated shell expansion")
 }
 
-pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Option<(usize, bool)>> {
+pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Vec<(usize, bool)>> {
     let mut starts = Vec::new();
-    let mut groups = vec![None; commands.len()];
+    let mut groups = vec![Vec::new(); commands.len()];
     for (index, command) in commands.iter().enumerate() {
         let words = command
             .words
@@ -62,13 +62,16 @@ pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Option<(usize,
                 "}" => {
                     if let Some((start, receives_pipe)) = starts.pop() {
                         if command.pipes_to_next || receives_pipe {
-                            groups[start] = Some((index, !command.pipes_to_next));
+                            groups[start].push((index, !command.pipes_to_next));
                         }
                     }
                 }
                 _ => break,
             }
         }
+    }
+    for ending in &mut groups {
+        ending.reverse();
     }
     groups
 }

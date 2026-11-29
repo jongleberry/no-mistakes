@@ -195,18 +195,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 158,
-          "message": ".github/workflows/pipeline.yml:158: job `zsh` step 3 runs `../scripts/after-directory-replacement.sh` under dynamic working directory `scripts`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
-          "rule": "github-actions-workflow-script-paths",
-          "sourceLine": "bash ../scripts/after-directory-replacement.sh",
-          "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/pipeline.yml",
           "line": 16,
           "message": ".github/workflows/pipeline.yml:16: job `bash` step 3 runs `scripts/rotation.sh` under dynamic working directory `pushd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash scripts/rotation.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 162,
+          "message": ".github/workflows/pipeline.yml:162: job `zsh` step 3 runs `../scripts/after-directory-replacement.sh` under dynamic working directory `scripts`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash ../scripts/after-directory-replacement.sh",
           "target": "unanalyzable"
         },
         {
@@ -385,16 +385,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 148,
-          "message": ".github/workflows/pipeline.yml:148: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 143,
+          "message": ".github/workflows/pipeline.yml:143: job `bash` step 36 runs repository script `scripts/shared-brace-start.sh`, which is not covered by on.push.paths. Add `scripts/shared-brace-start.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { { cd ..; } | cat; bash shared-brace-start.sh; }",
+          "target": "scripts/shared-brace-start.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 144,
+          "message": ".github/workflows/pipeline.yml:144: job `bash` step 36 runs repository script `scripts/after-shared-brace-start.sh`, which is not covered by on.push.paths. Add `scripts/after-shared-brace-start.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash after-shared-brace-start.sh",
+          "target": "scripts/after-shared-brace-start.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 152,
+          "message": ".github/workflows/pipeline.yml:152: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash zsh-last.sh",
           "target": "scripts/zsh-last.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 153,
-          "message": ".github/workflows/pipeline.yml:153: job `zsh` step 2 runs repository script `scripts/after-stack-swap.sh`, which is not covered by on.push.paths. Add `scripts/after-stack-swap.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 157,
+          "message": ".github/workflows/pipeline.yml:157: job `zsh` step 2 runs repository script `scripts/after-stack-swap.sh`, which is not covered by on.push.paths. Add `scripts/after-stack-swap.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash scripts/after-stack-swap.sh",
           "target": "scripts/after-stack-swap.sh"

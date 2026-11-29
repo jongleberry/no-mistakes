@@ -178,6 +178,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 31,
+          "message": ".github/workflows/pipeline.yml:31: job `bash` step 7 runs `scripts/from-unknown-stack.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/from-unknown-stack.sh",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/shell.yml",
           "line": 11,
           "message": ".github/workflows/shell.yml:11: job `inherited` step 1 runs with shell `fish`, which this check cannot parse, so repository scripts in the step were not checked against workflow path filters. Use a shell this check parses.",
@@ -249,8 +257,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 28,
-          "message": ".github/workflows/pipeline.yml:28: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 25,
+          "message": ".github/workflows/pipeline.yml:25: job `bash` step 5 runs repository script `scripts/arithmetic.sh`, which is not covered by on.push.paths. Add `scripts/arithmetic.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./arithmetic.sh",
+          "target": "scripts/arithmetic.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 26,
+          "message": ".github/workflows/pipeline.yml:26: job `bash` step 6 runs repository script `scripts/cluster.pl`, which is not covered by on.push.paths. Add `scripts/cluster.pl` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: perl -wI lib scripts/cluster.pl",
+          "target": "scripts/cluster.pl"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 34,
+          "message": ".github/workflows/pipeline.yml:34: job `bash` step 8 runs repository script `scripts/lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./lastpipe.sh",
+          "target": "scripts/lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 38,
+          "message": ".github/workflows/pipeline.yml:38: job `bash` step 9 runs repository script `scripts/lastpipe-disabled.sh`, which is not covered by on.push.paths. Add `scripts/lastpipe-disabled.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/lastpipe-disabled.sh",
+          "target": "scripts/lastpipe-disabled.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 46,
+          "message": ".github/workflows/pipeline.yml:46: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash zsh-last.sh",
           "target": "scripts/zsh-last.sh"

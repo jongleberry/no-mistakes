@@ -1,5 +1,7 @@
 # `github-actions-workflow-script-paths`
 
+<!-- cspell:ignore lastpipe -->
+
 ## Why and when
 
 A path-filtered workflow that executes a repository script outside its own
@@ -29,7 +31,8 @@ configured `scriptDirs`:
   resolved against workflow, job, and step `working-directory` as well as
   literal `cd` and directory stack commands in the same step. Directory changes
   in a pipeline stay in the pipeline unless the shell runs the last stage in
-  the parent shell, as Zsh and KornShell do. The check reports an uncertain
+  the parent shell, as Zsh, KornShell, and Bash with `lastpipe` enabled do. The
+  check reports an uncertain
   directory after stack rotation or when it cannot prove the target of a stack
   removal. Substitutions used as directory operands run in the directory in
   effect before the change.

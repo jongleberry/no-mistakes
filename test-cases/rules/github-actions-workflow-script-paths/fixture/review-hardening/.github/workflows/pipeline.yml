@@ -19,6 +19,24 @@ jobs:
           bash scripts/unchanged.sh
           popd
           bash scripts/after-pop.sh
+      - run: |
+          true | ((1))
+          cd scripts
+          ./arithmetic.sh
+      - run: perl -wI lib scripts/cluster.pl
+      - run: |
+          pushd other
+          pushd "$flag" ..
+          popd
+          bash scripts/from-unknown-stack.sh
+      - run: |
+          true | cd scripts
+          ./lastpipe.sh
+        shell: bash -O lastpipe {0}
+      - run: |
+          true | cd scripts
+          ./scripts/lastpipe-disabled.sh
+        shell: bash -O lastpipe +O lastpipe {0}
   zsh:
     runs-on: ubuntu-latest
     steps:

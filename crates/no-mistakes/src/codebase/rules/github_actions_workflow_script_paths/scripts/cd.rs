@@ -53,7 +53,15 @@ impl DirectoryHistory {
                 } else {
                     apply_cd(dir, self.previous.as_ref(), command, at)
                 };
-                self.stack.push(dir.clone());
+                if command
+                    .words
+                    .get(at + 1)
+                    .is_some_and(|word| is_dynamic_word(word, command.dynamic))
+                {
+                    self.stack.clear();
+                } else {
+                    self.stack.push(dir.clone());
+                }
                 next
             }
             _ => apply_cd(dir, self.previous.as_ref(), command, at),

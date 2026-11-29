@@ -33,3 +33,31 @@ fn takes_clustered_c(text: &str) -> bool {
         .chain(after.chars())
         .all(|ch| CLUSTERED_C_FLAGS.contains(ch))
 }
+
+pub(super) fn clustered_value_option(text: &str, values: &str, flags: Option<&str>) -> bool {
+    let Some(cluster) = text.strip_prefix('-').filter(|body| !body.starts_with('-')) else {
+        return false;
+    };
+    let Some(last) = cluster.chars().last().filter(|last| values.contains(*last)) else {
+        return false;
+    };
+    let prefix = cluster.strip_suffix(last).unwrap_or_default();
+    !prefix.is_empty() && flags.is_none_or(|flags| prefix.chars().all(|ch| flags.contains(ch)))
+}
+
+pub(super) fn last_pipe_in_parent<'a>(name: &str, options: impl Iterator<Item = &'a str>) -> bool {
+    if matches!(name, "zsh" | "ksh") {
+        return true;
+    }
+    if name != "bash" {
+        return false;
+    }
+    let mut options = options.take_while(|word| *word != "--command" && !takes_clustered_c(word));
+    let mut lastpipe = false;
+    while let Some(option) = options.next() {
+        if matches!(option, "-O" | "+O") && options.next() == Some("lastpipe") {
+            lastpipe = option == "-O";
+        }
+    }
+    lastpipe
+}

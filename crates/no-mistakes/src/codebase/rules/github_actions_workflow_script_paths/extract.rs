@@ -1,5 +1,6 @@
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
 const SHELL_VAL_FLAGS: &[&str] = &["-o", "-O", "--rcfile"];
+const PERL_VAL_FLAGS: &[&str] = &["-I", "-M", "-m"];
 const PYTHON_VAL_FLAGS: &[&str] = &["-W", "-X", "--check-hash-based-pycs"];
 const SHELL_INLINE_FLAGS: &[&str] = &["-c", "--command"];
 const NODE_VAL_FLAGS: &[&str] = &[
@@ -51,7 +52,7 @@ pub(super) fn interpreter_script_arg<'a>(
         }
         "ruby" => first_script_arg(words, start, &["-I", "-r", "-E"], &["-e"]).map(ScriptArg::Path),
         "perl" => {
-            first_script_arg(words, start, &["-I", "-M", "-m"], &["-e", "-E"]).map(ScriptArg::Path)
+            first_script_arg(words, start, PERL_VAL_FLAGS, &["-e", "-E"]).map(ScriptArg::Path)
         }
         "pwsh" => first_script_arg(
             words,
@@ -164,8 +165,12 @@ fn first_script_arg<'a>(
             return None;
         }
         if value_flags.contains(&text)
-            || (value_flags == SHELL_VAL_FLAGS && shell_short_value_flag(text, value_flags))
-            || (value_flags == PYTHON_VAL_FLAGS && python_short_value_flag(text))
+            || (value_flags == SHELL_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "oO", None))
+            || (value_flags == PYTHON_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "WX", Some("bBdEiIOPqRsSuvx")))
+            || (value_flags == PERL_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "IMm", Some("aclntuUvwWTX")))
         {
             index += 2;
             continue;
@@ -177,24 +182,4 @@ fn first_script_arg<'a>(
         return Some(word);
     }
     None
-}
-
-fn shell_short_value_flag(text: &str, value_flags: &[&str]) -> bool {
-    let Some(cluster) = text.strip_prefix('-').filter(|body| !body.starts_with('-')) else {
-        return false;
-    };
-    cluster.len() > 1
-        && value_flags.iter().any(|flag| {
-            flag.len() == 2
-                && flag.starts_with('-')
-                && cluster.ends_with(flag.as_bytes()[1] as char)
-        })
-}
-
-fn python_short_value_flag(text: &str) -> bool {
-    text.strip_prefix('-')
-        .and_then(|cluster| cluster.strip_suffix(['W', 'X']))
-        .is_some_and(|prefix| {
-            !prefix.is_empty() && prefix.chars().all(|ch| "bBdEiIOPqRsSuvx".contains(ch))
-        })
 }

@@ -75,7 +75,14 @@ pub(super) fn try_shell_c(
             &operand.text,
             dir.clone(),
             op_line,
-            super::last_pipe_in_parent(Some(name)),
+            super::super::shell_cmd::last_pipe_in_parent(
+                name,
+                command
+                    .words
+                    .iter()
+                    .skip(at + 1)
+                    .map(|word| word.text.as_str()),
+            ),
             state,
             hits,
         );

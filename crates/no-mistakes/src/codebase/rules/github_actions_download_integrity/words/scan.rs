@@ -135,6 +135,7 @@ impl<'a> Scan<'a> {
             return false;
         }
         self.index = skip_arithmetic(self.chars, self.index, &mut self.line);
+        self.current.pipeline = false;
         true
     }
 

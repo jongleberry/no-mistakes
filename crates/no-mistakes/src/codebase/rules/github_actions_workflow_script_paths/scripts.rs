@@ -5,7 +5,6 @@ use crate::codebase::rules::github_actions_download_integrity::words;
 use cd::DirectoryHistory;
 pub(super) use paths::resolve_rel_path;
 use paths::{is_dynamic_word, unanalyzable};
-
 const MAX_NESTED_DEPTH: usize = 4;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -58,7 +57,7 @@ pub(super) fn scan_run(
             ),
         )];
     }
-    scan_script_in_shell(script, initial_dir, script_dirs, shell.map(shell_base))
+    scan_script_in_shell(script, initial_dir, script_dirs, shell)
 }
 
 #[cfg(test)]
@@ -81,7 +80,12 @@ fn scan_script_in_shell(
         script_dirs,
         line_offset: 0,
         depth: 0,
-        last_pipe_in_parent: last_pipe_in_parent(shell),
+        last_pipe_in_parent: shell.is_some_and(|shell| {
+            super::shell_cmd::last_pipe_in_parent(
+                shell_base(shell),
+                shell.split_whitespace().skip(1),
+            )
+        }),
     };
     scan_nested(script, initial_dir, &state, &mut hits);
     hits.sort_by_key(|hit| hit.line);
@@ -169,10 +173,6 @@ fn control_depth(words: &[words::Word]) -> (usize, usize) {
         }
     }
     (opens, closes)
-}
-
-fn last_pipe_in_parent(shell: Option<&str>) -> bool {
-    matches!(shell, Some("zsh" | "ksh"))
 }
 
 fn shell_base(shell: &str) -> &str {

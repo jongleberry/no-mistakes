@@ -67,13 +67,14 @@ impl FragmentOrigin {
 }
 
 impl super::PreparedSqlFragment {
-    pub(crate) fn offset_source_position(
+    pub(crate) fn fragment_source_position(
         &self,
         source: Option<&str>,
-        offset: &crate::codebase::postgres::SqlOffsetFact,
+        site: SqlFactSite,
     ) -> Option<usize> {
+        let position = self.statements.variant_locations.as_ref()?.position(site)?;
         self.origin
             .as_ref()?
-            .position(source?, offset.line, offset.column)
+            .position(source?, position.sql_line, position.sql_column)
     }
 }

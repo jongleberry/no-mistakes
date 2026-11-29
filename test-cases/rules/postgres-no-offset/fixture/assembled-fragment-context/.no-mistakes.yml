@@ -10,7 +10,7 @@ rules:
     options:
       importSpecifier: "@example/db"
       unanalyzableSql: ignore
-      bannedShapes: [count-for-existence, banned-function-call]
+      bannedShapes: [not-in-subquery, count-for-existence, banned-function-call]
       shapeOptions:
         bannedFunctionCall:
           functions:

@@ -126,8 +126,11 @@ pub(super) fn scan(
                     continue;
                 }
                 let suppressed = fragment.suppressed_executor_line(source.as_deref(), RULE_ID);
-                for offset in &fragment.statements.offset_uses {
-                    let position = fragment.offset_source_position(source.as_deref(), offset);
+                for (index, offset) in fragment.statements.offset_uses.iter().enumerate() {
+                    let position = fragment.fragment_source_position(
+                        source.as_deref(),
+                        crate::codebase::postgres::statements::SqlFactSite::Offset(index),
+                    );
                     let occurrence = offset_ordinal(&mut variant_ordinals, &mut ordinal, position);
                     let mut offset = *offset;
                     offset.line = suppressed

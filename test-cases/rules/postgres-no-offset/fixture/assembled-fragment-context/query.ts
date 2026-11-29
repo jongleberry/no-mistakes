@@ -17,11 +17,20 @@ export function scopedFunctions(filter: string) {
   query(
     "SELECT id FROM entries WHERE active " +
       filter +
-      " AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7())"
+      " AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7() AND id <= uuidv7())"
   );
   return query(
     "SELECT account_id FROM entries GROUP BY account_id HAVING true " +
       filter +
       " AND max(id) >= uuidv7()"
+  );
+}
+
+
+export function repeatedPredicates(filter: string) {
+  return query(
+    "SELECT id FROM entries WHERE active " +
+      filter +
+      " AND (id NOT IN (SELECT id FROM archived_entries) OR id NOT IN (SELECT id FROM ignored_entries))"
   );
 }

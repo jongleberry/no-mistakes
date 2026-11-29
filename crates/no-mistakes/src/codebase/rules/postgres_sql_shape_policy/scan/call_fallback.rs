@@ -1,14 +1,14 @@
 use super::CompiledOptions;
 use crate::codebase::postgres::prepared::PreparedSqlFragment;
-use crate::codebase::rules::PostgresFindings;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::postgres::statements::SqlFactSite;
+use crate::codebase::rules::{LocatedRuleFinding, PostgresFindings};
 
 pub(super) fn findings(
     rel: &str,
     fragment: &PreparedSqlFragment,
     opts: &CompiledOptions,
     source: Option<&str>,
-) -> Vec<RuleFinding> {
+) -> Vec<LocatedRuleFinding> {
     let statements = &fragment.statements;
     if statements.parse_failed {
         return Vec::new();
@@ -22,6 +22,10 @@ pub(super) fn findings(
     let suppressed = fragment.suppressed_executor_line(source, super::RULE_ID);
     let line_at =
         |line: usize| suppressed.unwrap_or(fragment.line.saturating_sub(1) as usize + line);
+    let locate = |(site, finding)| LocatedRuleFinding {
+        finding,
+        source_offset: fragment.fragment_source_position(source, site),
+    };
     let mut output = Vec::new();
     for (index, select) in statements.selects.iter().enumerate() {
         output.extend(
@@ -34,7 +38,7 @@ pub(super) fn findings(
                 !fragment.synthetic_context,
             )
             .into_iter()
-            .map(|(_, finding)| finding),
+            .map(locate),
         );
     }
     output.extend(
@@ -46,17 +50,24 @@ pub(super) fn findings(
             line_at,
         )
         .into_iter()
-        .map(|(_, finding)| finding),
+        .map(|(index, finding)| locate((SqlFactSite::Function(index), finding))),
     );
     output
 }
 
-pub(super) fn extend(output: &mut PostgresFindings, candidates: Vec<RuleFinding>) {
+pub(super) fn extend(output: &mut PostgresFindings, candidates: Vec<LocatedRuleFinding>) {
+    let located: std::collections::BTreeSet<_> = candidates
+        .iter()
+        .filter(|item| item.source_offset.is_some())
+        .map(|item| item.finding.clone())
+        .collect();
     let existing: std::collections::BTreeSet<_> =
         output.0.iter().map(|item| item.finding.clone()).collect();
-    output.extend(
-        candidates
-            .into_iter()
-            .filter(|item| !existing.contains(item)),
-    );
+    output
+        .0
+        .retain(|item| item.source_offset.is_some() || !located.contains(&item.finding));
+    output.extend(candidates.into_iter().filter(|item| {
+        item.source_offset.is_some()
+            || !existing.contains(&item.finding) && !located.contains(&item.finding)
+    }));
 }

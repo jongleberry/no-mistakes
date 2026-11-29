@@ -301,13 +301,32 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
         .iter()
         .map(|row| row["target"].as_str().unwrap())
         .collect();
-    assert_eq!(findings.len(), 3);
+    assert_eq!(findings.len(), 6);
     assert_eq!(
         targets,
-        ["offset", "offset#2", "banned-function-call"].into()
+        [
+            "offset",
+            "offset#2",
+            "banned-function-call",
+            "not-in-subquery"
+        ]
+        .into()
     );
-    assert!(findings.iter().any(|row| {
-        row["target"] == "banned-function-call"
-            && row["sourceLine"].as_str().unwrap().contains("AND EXISTS")
-    }));
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|row| {
+                row["target"] == "banned-function-call"
+                    && row["sourceLine"].as_str().unwrap().contains("AND EXISTS")
+            })
+            .count(),
+        2
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|row| row["target"] == "not-in-subquery")
+            .count(),
+        2
+    );
 }

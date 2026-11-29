@@ -16,8 +16,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 20,
           "message": "query.ts:20: uuidv7() is banned in WHERE",
           "rule": "postgres-sql-shape-policy",
-          "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7())\"",
+          "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7() AND id <= uuidv7())\"",
           "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 20,
+          "message": "query.ts:20: uuidv7() is banned in WHERE",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7() AND id <= uuidv7())\"",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 34,
+          "message": "query.ts:34: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND (id NOT IN (SELECT id FROM archived_entries) OR id NOT IN (SELECT id FROM ignored_entries))\"",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 34,
+          "message": "query.ts:34: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND (id NOT IN (SELECT id FROM archived_entries) OR id NOT IN (SELECT id FROM ignored_entries))\"",
+          "target": "not-in-subquery"
         },
         {
           "file": "query.ts",

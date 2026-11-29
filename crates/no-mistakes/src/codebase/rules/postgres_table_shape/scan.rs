@@ -13,7 +13,7 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
             report(
                 &compiled.schema_catalog_path,
                 &CatalogObjectRef::Column { table: count.table.clone(), column: count.column.clone() },
-                &format!("a trigger maintains a count of {} by {} that view {} also computes; choose one owner", count.source, count.key, count.view),
+                &format!("trigger {} on {} maintains a count by {} that view {} also computes; choose one owner", count.trigger, count.source, count.key, count.view),
             )
         }));
     }

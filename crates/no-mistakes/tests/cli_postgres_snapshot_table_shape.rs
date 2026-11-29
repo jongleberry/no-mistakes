@@ -200,5 +200,9 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
     let advisories = report["counts"]["report"]["advisories"].as_array().unwrap();
     assert_eq!(advisories.len(), 1);
     assert_eq!(advisories[0]["target"], "column:projects.task_count");
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("trigger count_task on tasks"));
     assert_eq!(report["counts"]["exitCode"], 0);
 }

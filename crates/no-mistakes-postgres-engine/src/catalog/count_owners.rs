@@ -3,11 +3,12 @@ use std::collections::BTreeMap;
 
 mod shape;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct CatalogCountOwners {
     pub table: String,
     pub column: String,
     pub source: String,
+    pub trigger: String,
     pub key: String,
     pub view: String,
 }
@@ -103,23 +104,15 @@ impl SchemaCatalog {
                         table: parent.name.clone(),
                         column: increment.counter.clone(),
                         source: source.name.clone(),
+                        trigger: trigger.name.clone(),
                         key: increment.source_key.clone(),
                         view: (*view).clone(),
                     }));
                 }
             }
         }
-        findings.sort_by(|a, b| {
-            (&a.table, &a.column, &a.source, &a.key, &a.view)
-                .cmp(&(&b.table, &b.column, &b.source, &b.key, &b.view))
-        });
-        findings.dedup_by(|a, b| {
-            a.table == b.table
-                && a.column == b.column
-                && a.source == b.source
-                && a.key == b.key
-                && a.view == b.view
-        });
+        findings.sort();
+        findings.dedup();
         findings
     }
 }

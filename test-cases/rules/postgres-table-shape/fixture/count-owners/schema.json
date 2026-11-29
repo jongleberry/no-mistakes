@@ -63,6 +63,12 @@
     },
     "counts_by_value": {
       "definition": "SELECT t.project_id, count(t.archived) AS total FROM tasks t GROUP BY t.project_id;"
+    },
+    "sampled_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks TABLESAMPLE SYSTEM (10) GROUP BY project_id;"
+    },
+    "aliased_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks AS t(project_id,id,archived) GROUP BY t.project_id;"
     }
   }
 }

@@ -135,6 +135,7 @@ fn relation(table: &TableWithJoins) -> Option<(String, String)> {
         name,
         alias,
         args: None,
+        sample: None,
         ..
     } = &table.relation
     else {
@@ -144,7 +145,8 @@ fn relation(table: &TableWithJoins) -> Option<(String, String)> {
         return None;
     }
     let qualifier = match alias {
-        Some(alias) => ident_key(&alias.name),
+        Some(alias) if alias.columns.is_empty() => ident_key(&alias.name),
+        Some(_) => return None,
         None => ident_key(name.0.last()?.as_ident()?),
     };
     Some((name.to_string(), qualifier))

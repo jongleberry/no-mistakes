@@ -4,6 +4,15 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 fn postgres_lock_reason_check_json_snapshot() {
     let cases = [
         (
+            "isolation",
+            rules_path("postgres-lock-reason", "fixture", "isolation"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "isolation/.no-mistakes.yml",
+            ),
+        ),
+        (
             "ts-parser",
             rules_path("postgres-lock-reason", "fixture", "ts-parser"),
             rules_path(
@@ -87,6 +96,21 @@ fn postgres_lock_reason_check_json_snapshot() {
     assert_eq!(reports["ts-parser"]["exitCode"], 1);
     assert_eq!(
         reports["ts-parser"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(reports["isolation"]["exitCode"], 1);
+    assert_eq!(
+        reports["isolation"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        5
+    );
+    assert_eq!(
+        reports["isolation"]["report"]["advisories"]
             .as_array()
             .unwrap()
             .len(),

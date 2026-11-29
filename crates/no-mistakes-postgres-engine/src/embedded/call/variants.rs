@@ -137,6 +137,7 @@ impl EmbeddedSqlCall {
                             transaction_id: self.transaction_id,
                             caller_transaction_id: self.caller_transaction_id,
                             transaction_line: self.transaction_line,
+                            transaction_isolation: self.transaction_isolation,
                             executor_transaction_known: self.executor_transaction_known,
                             execution_unconditional: self.execution_unconditional,
                             execution_awaited: self.execution_awaited,

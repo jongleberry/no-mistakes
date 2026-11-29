@@ -56,6 +56,8 @@ pub(super) type UndeclaredReceiverTypes = HashMap<String, super::UndeclaredExecu
 pub struct ScopedExecutors {
     spans: HashMap<String, Vec<Span>>,
     pub(super) transactions: HashMap<String, Vec<Span>>,
+    pub(super) transaction_isolation:
+        HashMap<u32, no_mistakes_postgres_sql::statement_facts::SqlIsolation>,
     pub(super) transaction_parameters: crate::fx::FxHashSet<u32>,
     pub(super) delayed: std::collections::HashSet<u32>,
     pub(super) undeclared: HashMap<u32, HashMap<String, UndeclaredReceiverTypes>>,

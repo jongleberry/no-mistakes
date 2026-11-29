@@ -185,11 +185,7 @@ impl<'a> Visit<'a> for ScopeCollector {
                                         | VariableDeclarationKind::AwaitUsing
                                 )))
                     {
-                        self.found
-                            .transactions
-                            .entry(ident.name.to_string())
-                            .or_default()
-                            .push(span);
+                        self.record_transaction(ident.name.as_str(), span, init);
                     }
                     self.record(ident.name.as_str(), span, hit);
                 }

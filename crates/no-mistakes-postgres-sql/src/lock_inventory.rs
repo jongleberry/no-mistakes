@@ -1,5 +1,6 @@
 use super::{parse::PreparedSql, SqlFunctionCallFact, SqlStatementFileFacts};
 use crate::fx::FxHashMap;
+use crate::statement_facts::SqlIsolationChanges;
 use sqlparser::ast::{Query, Spanned, Statement, Visit, Visitor};
 use sqlparser::tokenizer::{Location, Span, TokenWithSpan};
 use std::ops::ControlFlow;
@@ -38,6 +39,7 @@ pub(super) struct Collector<'sql> {
     primary: Segments<'sql>,
     recovery: FxHashMap<(*const TokenWithSpan, usize), Segments<'sql>>,
     inventory: Vec<InventoryLockFact>,
+    isolation: SqlIsolationChanges,
 }
 
 pub(super) fn recovery_tokens<'a>(
@@ -52,11 +54,16 @@ pub(super) fn recovery_tokens<'a>(
 }
 
 impl<'sql> Collector<'sql> {
-    pub(super) fn new(prepared: &'sql PreparedSql<'_>) -> Self {
+    pub(super) fn new(
+        prepared: &'sql PreparedSql<'_>,
+        statements: &[Statement],
+        locations: Option<&[Location]>,
+    ) -> Self {
         Self {
             primary: Segments::new(prepared.tokens()),
             recovery: FxHashMap::default(),
             inventory: Vec::new(),
+            isolation: SqlIsolationChanges::collect(statements, locations),
         }
     }
 
@@ -93,7 +100,8 @@ impl<'sql> Collector<'sql> {
         facts: &mut SqlStatementFileFacts,
         statements: &[Statement],
     ) {
-        if let Some(collector) = collector {
+        if let Some(mut collector) = collector {
+            facts.lock_isolation = std::mem::take(&mut collector.isolation);
             facts.lock_inventory = collector.finish(&facts.function_calls);
             facts.lock_inventory_unanalyzed = unanalyzed_routines(statements);
         }

@@ -174,11 +174,11 @@ fn advisory_facts_require_a_matching_call_at_their_reported_location() {
     let facts = extract_sql_statement_facts(original);
     assert_eq!(facts.function_calls.len(), 4);
     let original = super::PreparedSql::new(original);
-    let mirrored = super::Collector::new(&original)
+    let mirrored = super::Collector::new(&original, &[], None)
         .finish(facts.function_calls.iter().chain(&facts.function_calls));
     assert_eq!(mirrored, facts.lock_inventory);
     let shifted = super::PreparedSql::new(shifted);
-    let mismatched = super::Collector::new(&shifted).finish(&facts.function_calls);
+    let mismatched = super::Collector::new(&shifted, &[], None).finish(&facts.function_calls);
     assert!(mismatched.is_empty());
 }
 

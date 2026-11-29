@@ -3,6 +3,7 @@ mod scope_visits;
 mod callback_transactions;
 mod class_receivers;
 mod delayed;
+mod isolation;
 mod object_params;
 mod receiver_types;
 mod type_shadows;
@@ -52,12 +53,25 @@ impl ScopeCollector {
         self.scopes.pop();
     }
 
+    fn record_transaction(&mut self, name: &str, span: Span, init: &oxc_ast::ast::Expression<'_>) {
+        self.found
+            .transactions
+            .entry(name.into())
+            .or_default()
+            .push(span);
+        if self.track_resource_transactions {
+            self.found
+                .transaction_isolation
+                .insert(span.start, isolation::from_initializer(init));
+        }
+    }
+
     pub(super) fn finish_callback_transactions(&mut self) {
         callback_transactions::finalize(
             std::mem::take(&mut self.callback_candidates),
             &self.factories,
             &self.factory_shadows,
-            &mut self.found.transactions,
+            &mut self.found,
         );
     }
 

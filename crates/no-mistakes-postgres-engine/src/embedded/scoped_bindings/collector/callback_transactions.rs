@@ -1,3 +1,5 @@
+use super::super::ScopedExecutors;
+use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, FormalParameters};
 use oxc_span::{GetSpan, Span};
 use std::collections::{HashMap, HashSet};
@@ -8,6 +10,7 @@ pub(super) struct Candidate {
     name: String,
     binding_start: u32,
     scope_end: u32,
+    isolation: SqlIsolation,
 }
 
 pub(super) fn candidate(
@@ -38,6 +41,7 @@ pub(super) fn candidate(
         name: name.name.to_string(),
         binding_start: name.span.start,
         scope_end: callback.span().end,
+        isolation: super::isolation::from_argument(call.arguments.get(1)),
     })
 }
 
@@ -45,7 +49,7 @@ pub(super) fn finalize(
     candidates: Vec<Candidate>,
     factories: &HashSet<String>,
     shadows: &HashMap<String, Vec<Span>>,
-    transactions: &mut HashMap<String, Vec<Span>>,
+    executors: &mut ScopedExecutors,
 ) {
     for candidate in candidates {
         if !factories.contains(&candidate.factory)
@@ -57,10 +61,14 @@ pub(super) fn finalize(
         {
             continue;
         }
-        transactions
+        executors
+            .transactions
             .entry(candidate.name)
             .or_default()
             .push(Span::new(candidate.binding_start, candidate.scope_end));
+        executors
+            .transaction_isolation
+            .insert(candidate.binding_start, candidate.isolation);
     }
 }
 

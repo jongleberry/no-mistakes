@@ -143,9 +143,11 @@ impl StatementPolicySources<'_> {
     pub(super) fn lock_inventory<'sql>(
         &self,
         prepared: &'sql super::PreparedSql<'_>,
+        statements: &[sqlparser::ast::Statement],
     ) -> Option<crate::lock_inventory::Collector<'sql>> {
-        self.collect_lock_inventory
-            .then(|| crate::lock_inventory::Collector::new(prepared))
+        self.collect_lock_inventory.then(|| {
+            crate::lock_inventory::Collector::new(prepared, statements, self.statement_locations)
+        })
     }
 
     pub(super) fn scope(

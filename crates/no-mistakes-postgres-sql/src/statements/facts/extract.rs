@@ -47,7 +47,7 @@ pub(super) fn extract_from_parsed_and_sources(
     let mut temporary_relations = bounds::TemporaryRelations::default();
     let mut prepared = PreparedStatements::default();
     let mut lifecycle = LifecycleBuilder::default();
-    let mut lock_inventory = sources.policy.lock_inventory(prepared_sql);
+    let mut lock_inventory = sources.policy.lock_inventory(prepared_sql, statements);
     let inventory_tokens = recovery_tokens(sources.tokens, sources.policy.tokens);
     for (index, source_statement) in statements.iter().enumerate() {
         let recovered_source = sources

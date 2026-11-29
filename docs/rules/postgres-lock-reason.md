@@ -43,7 +43,7 @@ scope (never inferred from hardcoded test globs).
 - `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`): policy
   for dynamic executor SQL, unparseable SQL or TypeScript, stored routine
   bodies (`CREATE FUNCTION` / `CREATE PROCEDURE`), truncated SQL alternatives,
-  and unresolved executor receivers. Unresolved SQL and helpers are never
+  unresolved executor receivers, and unknown transaction isolation for UX locks. Unresolved SQL and helpers are never
   treated as reasoned, even when a `lock-reason:` comment appears nearby.
   Legacy `unanalyzableSql` is also accepted (`fail` maps to `report`).
 - `reportUnmatchedExecutorNames`: report configured `executorFactoryNames` or
@@ -95,6 +95,18 @@ A `lock-reason:` comment missing `prevents:`, missing `writer:`, or missing
 both is reported with a diagnostic naming the missing part.
 `no-mistakes: deadlock-safe -- ...` comments explain lock ordering, not why the
 lock exists, and do not satisfy this rule.
+
+Add `category: ux` to a reason that exists to avoid user-facing contention,
+such as repeated HTTP 409 responses. The rule reports these locks under
+`SERIALIZABLE` because waiting for a lock can still end in serialization failure
+(`40001`). Use `READ COMMITTED` with a `lock_timeout` for these locks.
+
+The isolation check recognizes `BEGIN ISOLATION LEVEL` and `SET TRANSACTION
+ISOLATION LEVEL` within one SQL file or recovered executor call. For configured
+TypeScript executor factories it recognizes a literal `isolationLevel` property
+in the first options argument, or in the argument after a transaction callback.
+When the lock's isolation cannot be determined locally, `unanalyzable` governs
+the diagnostic.
 
 ## Valid example
 

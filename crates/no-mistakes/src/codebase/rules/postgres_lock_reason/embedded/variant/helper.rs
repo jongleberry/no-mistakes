@@ -2,17 +2,16 @@ use super::{merge_local_ts_reason, VariantContext};
 use crate::codebase::postgres::{statements::SqlFactSite, SqlStatementFileFacts};
 use no_mistakes_postgres_engine::lock_inventory::Positions;
 use crate::codebase::rules::postgres_lock_reason::{
-    findings::{matches_sql_helper, push_reason_finding},
+    findings::{matches_sql_helper, push_reason_finding, FileOutcome},
     options::CompiledOptions,
 };
-use crate::codebase::rules::RuleFinding;
 
 pub(super) fn check_embedded_helpers(
     options: &CompiledOptions,
     check: &VariantContext<'_>,
     statement: &SqlStatementFileFacts,
     positions: &Positions<'_>,
-    findings: &mut Vec<RuleFinding>,
+    out: &mut FileOutcome,
 ) {
     for (index, function) in statement.function_calls.iter().enumerate() {
         if !matches_sql_helper(options, function) {
@@ -46,6 +45,10 @@ pub(super) fn check_embedded_helpers(
             positions.mapped_offset(sql_line, sql_col),
             check,
         );
-        push_reason_finding(check.rel, report_line, "helper", status, findings);
+        let isolation =
+            statement
+                .lock_isolation
+                .at(function.line, function.column, check.isolation);
+        push_reason_finding(check.rel, report_line, "helper", status, isolation, out);
     }
 }

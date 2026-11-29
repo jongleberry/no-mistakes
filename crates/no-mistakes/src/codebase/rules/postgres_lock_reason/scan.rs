@@ -10,6 +10,7 @@ use crate::codebase::rules::postgres_lock_inventory::options::LockScanTarget;
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
+use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -78,7 +79,11 @@ fn native(
                 lock.statement_start_column,
                 lock.statement_end_line,
             );
-            push_reason_finding(rel, lock.line, &lock.category, status, &mut out.findings);
+            let isolation =
+                statement
+                    .lock_isolation
+                    .at(lock.line, lock.column, SqlIsolation::Unknown);
+            push_reason_finding(rel, lock.line, &lock.category, status, isolation, &mut out);
         }
         for call in statement
             .function_calls
@@ -86,7 +91,11 @@ fn native(
             .filter(|call| matches_sql_helper(options, call))
         {
             let status = comments.status_for_sql_line(call.line, call.column);
-            push_reason_finding(rel, call.line, "helper", status, &mut out.findings);
+            let isolation =
+                statement
+                    .lock_isolation
+                    .at(call.line, call.column, SqlIsolation::Unknown);
+            push_reason_finding(rel, call.line, "helper", status, isolation, &mut out);
         }
     }
     Ok(out)
@@ -135,7 +144,14 @@ fn typescript(
                 .map_or(super::comment::ReasonStatus::Absent, |comments| {
                     comments.status_for_ts_offset(call.line as usize, call.offset)
                 });
-            push_reason_finding(rel, call.line as usize, "helper", status, &mut out.findings);
+            push_reason_finding(
+                rel,
+                call.line as usize,
+                "helper",
+                status,
+                SqlIsolation::Unknown,
+                &mut out,
+            );
         }
     }
     if options.scans_executors() {

@@ -24,6 +24,8 @@ pub struct EmbeddedSqlCall {
     #[doc(hidden)]
     pub caller_transaction_id: Option<u32>,
     pub transaction_line: Option<u32>,
+    #[doc(hidden)]
+    pub transaction_isolation: no_mistakes_postgres_sql::statement_facts::SqlIsolation,
     pub executor_transaction_known: bool,
     pub execution_unconditional: bool,
     #[doc(hidden)]

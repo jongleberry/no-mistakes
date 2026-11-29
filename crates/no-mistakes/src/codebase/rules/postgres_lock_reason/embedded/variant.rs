@@ -7,9 +7,10 @@ use crate::codebase::rules::postgres_lock_reason::comment::ReasonStatus;
 use crate::codebase::rules::postgres_lock_reason::comments_index::CommentIndex;
 use crate::codebase::rules::postgres_lock_reason::findings::{
     is_lock_category, push_reason_finding, statement_has_lock_work, unanalyzable_finding,
-    PARSE_GAP, ROUTINE_GAP,
+    FileOutcome, PARSE_GAP, ROUTINE_GAP,
 };
 use crate::codebase::rules::RuleFinding;
+use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 
 struct VariantContext<'a> {
     rel: &'a str,
@@ -17,6 +18,7 @@ struct VariantContext<'a> {
     sql_comments: &'a CommentIndex,
     ts_index: Option<&'a CommentIndex>,
     call_status: ReasonStatus,
+    isolation: SqlIsolation,
 }
 
 pub(super) fn check_variant(
@@ -57,15 +59,10 @@ pub(super) fn check_variant(
         sql_comments: &sql_comments,
         ts_index,
         call_status,
+        isolation: call.transaction_isolation,
     };
-    check_embedded_locks(&check, statement, positions, &mut ctx.out.findings);
-    helper::check_embedded_helpers(
-        ctx.options,
-        &check,
-        statement,
-        positions,
-        &mut ctx.out.findings,
-    );
+    check_embedded_locks(&check, statement, positions, ctx.out);
+    helper::check_embedded_helpers(ctx.options, &check, statement, positions, ctx.out);
 }
 
 fn is_truncated_variant(call: &EmbeddedSqlCall, variant_index: usize) -> bool {
@@ -102,7 +99,7 @@ fn check_embedded_locks(
     check: &VariantContext<'_>,
     statement: &SqlStatementFileFacts,
     positions: &mut Positions<'_>,
-    findings: &mut Vec<RuleFinding>,
+    out: &mut FileOutcome,
 ) {
     for lock in statement
         .lock_inventory
@@ -129,7 +126,17 @@ fn check_embedded_locks(
             stmt_offset,
             check,
         );
-        push_reason_finding(check.rel, report_line, &lock.category, status, findings);
+        let isolation = statement
+            .lock_isolation
+            .at(lock.line, lock.column, check.isolation);
+        push_reason_finding(
+            check.rel,
+            report_line,
+            &lock.category,
+            status,
+            isolation,
+            out,
+        );
     }
 }
 

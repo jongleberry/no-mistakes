@@ -173,7 +173,7 @@ fn eval_group(comments: &[&CommentSpan]) -> ReasonStatus {
             best = best.merge(parse_reason_text(&comment.body));
             index += 1;
         }
-        if best == ReasonStatus::Valid {
+        if best == ReasonStatus::Ux {
             return best;
         }
     }

@@ -151,6 +151,9 @@ pub(crate) fn collect_calls<'a>(
         &sites,
         &site_groups,
     );
+    if options.track_transaction_helpers {
+        visitor.finish_transaction_isolation();
+    }
     let lock_helper_summaries = if options.track_transaction_helpers {
         visitor.lock_helper_summaries()
     } else {

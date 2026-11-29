@@ -311,6 +311,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "isolation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/locks.sql",
+          "line": 20,
+          "message": "sql/locks.sql:20: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM jobs WHERE id = $1 FOR UPDATE;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 16,
+          "message": "src/locks.ts:16: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await unknown.query(\"SELECT id FROM jobs WHERE id = $1 FOR UPDATE\", [1]);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/locks.sql",
+          "line": 11,
+          "message": "sql/locks.sql:11: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock($1);",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "sql/locks.sql",
+          "line": 3,
+          "message": "sql/locks.sql:3: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM jobs WHERE id = $1 FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 22,
+          "message": "src/locks.ts:22: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM jobs WHERE id = $1 FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 30,
+          "message": "src/locks.ts:30: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = $1 FOR UPDATE\", [1]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 6,
+          "message": "src/locks.ts:6: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = $1 FOR UPDATE\", [1]);",
+          "target": "for-update"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "local-origin": {
     "exitCode": 0,
     "report": {

@@ -39,6 +39,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         transaction_id: None,
         caller_transaction_id: None,
         transaction_line: None,
+        transaction_isolation: Default::default(),
         executor_transaction_known: false,
         execution_unconditional: false,
         execution_awaited: false,

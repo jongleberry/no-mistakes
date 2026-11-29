@@ -16,7 +16,7 @@ function scriptArgument(interpreter, args, textOf) {
 
 function staticShellScript(command) {
   if (/[\\$`%!^\r\n]/.test(command)) return null;
-  if (!/^[^"'[\]{}]*(?:"[^"]*"[^"'[\]{}]*)*$/.test(command)) return null;
+  if (!/^(?:[ \t]|[^\s"'[\]{}]|"[^"]*")*$/.test(command)) return null;
   const words = parseShell(command);
   if (!words.every((word) => typeof word === "string")) return null;
   const [executable, ...args] = words;

@@ -162,7 +162,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
       }
       if (resolved?.urlObject) return null;
       if (!resolved || resolved.kind === "temp" || resolved.kind === "fixture") return resolved;
-      const absolute = isAbsoluteOperand(resolved);
+      const absolute = isAbsoluteOperand(resolved, anchors);
       const first = parts.length === 0;
       if (first) {
         absoluteResult ||= absolute;

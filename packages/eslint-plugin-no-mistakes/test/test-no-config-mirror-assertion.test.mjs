@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import parser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
 import { __dirname, fixture, plugin } from "./helpers.mjs";
 import {
@@ -166,6 +167,14 @@ it("keeps rooted Windows paths distinct from UNC paths and parent drives", () =>
   for (const { script, childCwd, key } of cases) {
     expect(resolveExecutedPath(script, childCwd)?.key ?? null).toBe(key);
   }
+});
+
+it("joins a nested rooted operand without adding the Windows drive", () => {
+  const source = fixture(`${rule}/windows-nested-join.js`);
+  const expression = parser.parse(source).body[0].expression;
+  const context = { cwd: "C:/repo", filename: "case.test.ts" };
+  const { resolvePath } = createPathResolver(context, (callee) => `path.${callee.name}`, new Set());
+  expect(resolvePath(expression).key).toBe("C:/repo/copy/config.json");
 });
 
 it("preserves file URL destinations on a different Windows share", () => {

@@ -25,8 +25,12 @@ function pathSeparators(path, base) {
   return isWindowsBase(base) || isDrivePath(path) ? path.replaceAll("\\", "/") : path;
 }
 
-function isAbsoluteOperand(value) {
-  return value.kind === "anchor" || value.absolute || isAbsolute(value.normalized);
+function isAbsoluteOperand(value, anchors) {
+  return (
+    value.kind === "anchor" ||
+    value.absolute ||
+    hasIndependentRoot(value.normalized, anchors[value.anchor])
+  );
 }
 
 function operandPath(operand, anchors) {

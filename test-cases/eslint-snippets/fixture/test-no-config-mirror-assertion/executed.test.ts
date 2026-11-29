@@ -369,3 +369,13 @@ it("does not exempt a script passed to an unsupported shell", () => {
   execSync("node scripts/worker.js", { shell: "/bin/echo" });
   expect(readFileSync("scripts/worker.js", "utf8")).toContain("value");
 });
+
+it("does not split an unquoted nonbreaking space into shell arguments", () => {
+  execSync("node scripts/check\u00a0service.js", { shell: "/bin/bash" });
+  expect(readFileSync("scripts/check", "utf8")).toContain("value");
+});
+
+it("allows nonbreaking spaces in double-quoted paths", () => {
+  execSync('node "scripts/check\u00a0service.js"', { shell: "/bin/bash" });
+  expect(readFileSync("scripts/check\u00a0service.js", "utf8")).toContain("value");
+});

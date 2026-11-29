@@ -3,7 +3,11 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const {
+  isReassigned,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
 const { bindingResolver, isFilesystemMock } = require("./test-no-fixed-temp-paths-bindings");
 const {
   createPathResolver,
@@ -133,13 +137,18 @@ module.exports = rule(
         if (classified) expectMap.set(classified.expectCall, classified);
         const scope = effectiveExemptionScope(node, context);
         const writeArg = writePathArgument(node, binding);
-        if (writeArg && !hasSharedUrlInput(writeArg, context, resolve, usesUrlWithoutMutation)) {
-          recordScopePath(
-            exemptPaths,
-            scope,
-            resolvePath(writeArg),
-            pathVariable(writeArg, context),
-          );
+        if (writeArg) {
+          const path = resolvePath(writeArg);
+          const variable = pathVariable(writeArg, context);
+          if (!hasSharedUrlInput(writeArg, context, resolve, usesUrlWithoutMutation)) {
+            recordScopePath(exemptPaths, scope, path, variable);
+          } else if (
+            path?.kind === "repo" &&
+            !path.urlObject &&
+            stableConstInitializer(unwrapExpression(writeArg), context, new Set())
+          ) {
+            recordScopePath(exemptPaths, scope, null, variable);
+          }
         }
         collectExecutedArguments(node, binding, context, executionText, (arg, cwd) => {
           const resolved = resolveExecutedPath(arg, cwd);

@@ -112,3 +112,19 @@ it("exempts an unchanged URL used as a write destination", () => {
   expect(readFileSync(new URL("./config.json", import.meta.url), "utf8")).toContain("{}");
   expect(readFileSync(output, "utf8")).toContain("{}");
 });
+
+it("exempts a path string captured from a URL and reused after a mutation", () => {
+  const url = new URL("./config.json", import.meta.url);
+  const output = fileURLToPath(url);
+  url.pathname = "/repo/generated.json";
+  writeFileSync(output, "{}");
+  expect(readFileSync(output, "utf8")).toBe("{}");
+});
+
+it("does not equate separately converted URL paths across a mutation", () => {
+  const url = new URL("./config.json", import.meta.url);
+  const output = fileURLToPath(url);
+  url.pathname = "/repo/generated.json";
+  writeFileSync(fileURLToPath(url), "{}");
+  expect(readFileSync(output, "utf8")).toBe("pinned");
+});

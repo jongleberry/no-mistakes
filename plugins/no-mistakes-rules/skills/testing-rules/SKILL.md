@@ -23,7 +23,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT trust a green exit code; check the number of tests that ran.
 - SHOULD NOT recompute the production algorithm in the test; a shared bug cancels out.
 - SHOULD NOT assert what a dependency owns (its messages, markup, call order, exact versions or pins); assert your own outcome.
-- MUST NOT keep a test that only exercises a dependency (including your own packages); test the behavior built on it.
+- SHOULD NOT keep a test that only exercises a dependency (including your own packages) and asserts nothing about your code; test the behavior built on it. A contract test for a boundary you own, or a pin you must keep, is fine.
 - SHOULD NOT freeze documentation prose in tests unless a consumer parses that exact text; when one does, keep the exact-text assertion and do not loosen it.
 
 ## Mocks and boundaries

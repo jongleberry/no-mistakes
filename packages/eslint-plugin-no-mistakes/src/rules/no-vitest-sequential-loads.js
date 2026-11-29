@@ -3,24 +3,19 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { requireResolution } = require("./async-target-sources");
 const { literalString, logicalCall } = require("./logical-call");
+const { recordNamespaceAlias, unstableBinding } = require("./no-vitest-sequential-require");
 const {
-  namespaceVariable,
-  reassignedDestructuredRunner,
-  recordNamespaceAlias,
-  unstableBinding,
-} = require("./no-vitest-sequential-require");
+  bindingRoot,
+  hasLaterWrite,
+  isUnshadowedNamespace,
+  moduleScope,
+  patternTests,
+  staticName,
+} = require("./no-vitest-sequential-ast");
 const { unresolvedSequentialLoad } = require("./no-vitest-sequential-unresolved-load");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
 const TEST_NAMES = new Set(["test", "it", "describe"]);
-
-function staticName(node, computed) {
-  node = unwrapExpression(node);
-  if (!node) return null;
-  if (computed && node.type === "Identifier") return null;
-  if (!computed && typeof node.name === "string" && node.type !== "Literal") return node.name;
-  return literalString(node);
-}
 
 function hasSequentialOption(node) {
   // Opaque forwarding must not erase options already visible to the legacy check.
@@ -45,24 +40,6 @@ function hasSequentialOption(node) {
 function importedName(specifier) {
   const imported = specifier.imported;
   return imported.type === "Literal" ? String(imported.value) : imported.name;
-}
-
-function patternTests(pattern) {
-  const found = [];
-  for (const property of pattern?.properties || []) {
-    if (property.type !== "Property") continue;
-    let value = property.value;
-    while (value?.type === "AssignmentPattern") value = value.left;
-    if (value?.type !== "Identifier") continue;
-    const key = property.computed
-      ? literalString(property.key)
-      : property.key?.type === "Identifier"
-        ? property.key.name
-        : literalString(property.key);
-    if (key === null) found.push({ dynamic: true, local: value });
-    else if (TEST_NAMES.has(key)) found.push({ key, local: value });
-  }
-  return found;
 }
 
 function recordVitestImport(node, state) {
@@ -91,17 +68,6 @@ function recordImportEquals(node, state) {
   if (source !== "vitest") return;
   state.usesVitest = true;
   state.namespaces.add(node.id.name);
-}
-
-function moduleScope(identifier, context) {
-  const scope = resolveVariable(identifier, context)?.scope;
-  const kind = scope?.type;
-  return (
-    kind === "module" ||
-    kind === "global" ||
-    kind === "script" ||
-    (kind === "function" && scope.block?.type === "Program")
-  );
 }
 
 function writtenLater(identifier, context) {
@@ -145,34 +111,9 @@ function recordRequire(declaration, state, context) {
   }
 }
 
-function hasLaterWrite(variable) {
-  return variable.references.some((reference) => reference.isWrite() && !reference.init);
-}
-
-function bindingRoot(node) {
-  let current = unwrapSequence(node);
-  while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
-    current = unwrapSequence(current.type === "CallExpression" ? current.callee : current.object);
-  }
-  return current?.type === "Identifier" ? current : null;
-}
-
 function unresolvedSequential(callee, context) {
   const root = bindingRoot(callee);
   return unresolvedSequentialLoad(callee, context) || unstableBinding(root, context);
-}
-
-function isUnshadowedNamespace(identifier, context, namespaces) {
-  if (!namespaces.has(identifier?.name)) return false;
-  const variable = resolveVariable(identifier, context);
-  if (!variable || variable.defs.length === 0) return true;
-  if (variable.defs.length !== 1) return false;
-  const def = variable.defs[0];
-  if (def.type === "ImportBinding") {
-    const kind = def.node?.type;
-    return kind !== "ImportSpecifier" || staticName(def.node.imported, false) === "default";
-  }
-  return namespaceVariable(def, variable, context, namespaces);
 }
 
 function destructuredFromNamespace(init, context, namespaces) {
@@ -181,16 +122,10 @@ function destructuredFromNamespace(init, context, namespaces) {
 }
 
 module.exports = {
-  bindingRoot,
   destructuredFromNamespace,
-  hasLaterWrite,
   hasSequentialOption,
-  isUnshadowedNamespace,
-  patternTests,
   recordImportEquals,
-  reassignedDestructuredRunner,
   recordRequire,
   recordVitestImport,
-  staticName,
   unresolvedSequential,
 };

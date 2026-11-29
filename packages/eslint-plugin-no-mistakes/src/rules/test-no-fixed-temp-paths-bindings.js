@@ -103,7 +103,14 @@ function bindingResolver(context, extraModules) {
       const object = resolve(node.object);
       const member = memberPropertyName(node);
       if (object === UNRESOLVED && node.computed && member == null) return null;
-      if (object === UNRESOLVED) return unresolvedMember(member);
+      if (object === UNRESOLVED) {
+        if (
+          member === "native" &&
+          ["realpath", "realpathSync"].includes(memberPropertyName(node.object))
+        )
+          return UNRESOLVED;
+        return unresolvedMember(member);
+      }
       return memberBinding(object, member);
     }
     if (node?.type !== "Identifier") return null;

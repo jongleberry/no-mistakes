@@ -2,6 +2,7 @@
 const { options } = require("../helpers");
 const { resolveVariable } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
+const { literalString } = require("./logical-call");
 const { importSpecifierName } = require("./test-no-shared-state-callees");
 const { unwrapExpression, isFunction, isTransparentExpression } = require("./async-ast");
 const {
@@ -89,7 +90,7 @@ function imported(node, context, namespace = false, seen = new Set()) {
       else if (required) source = required.source;
       else if (init.type === "ImportExpression" && awaited) {
         const specifier = unwrapExpression(init.source);
-        source = specifier?.type === "Literal" ? specifier.value : null;
+        source = literalString(specifier);
       }
       if (declaration.id.type === "ObjectPattern") {
         const configured = Boolean(source) && testModules.has(source) && !MODULES.has(source);
@@ -99,8 +100,11 @@ function imported(node, context, namespace = false, seen = new Set()) {
       } else if (declaration.id.type === "Identifier" && declaration.id.name === node.name) {
         importedName = "*";
       }
-      if (!source && init.type === "Identifier" && declaration.id.type === "ObjectPattern") {
+      if (!source && init.type === "Identifier") {
         const namespaceSource = imported(init, context, true, seen);
+        if (namespace && declaration.id.type === "Identifier" && namespaceSource)
+          return namespaceSource;
+        if (declaration.id.type !== "ObjectPattern") continue;
         if (
           !namespace &&
           namespaceSource === CONFIGURED_NAMESPACE &&

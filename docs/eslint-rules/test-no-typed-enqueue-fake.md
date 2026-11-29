@@ -105,3 +105,5 @@ const enqueue = vi.fn<typeof enqueueEmail>();
 ## Related rules
 
 - [`module-mock-preserve-exports`](module-mock-preserve-exports.md) checks that permitted module mocks preserve unmodified exports.
+
+A member initializer such as `const vi = require(frameworkName).vi` can produce an advisory for an unresolved enqueue fake. A `typeof` query can also produce the advisory when it reads a stable `let` binding initialized by an unresolved require. The check covers direct export members.

@@ -21,6 +21,8 @@ function namespace(node, context, seen) {
       MODULES.has(source) &&
       (def.node.type === "ImportNamespaceSpecifier" ||
         def.node.type === "TSImportEqualsDeclaration" ||
+        (source === "vitest" &&
+          (def.node.imported?.name ?? def.node.imported?.value) === "default") ||
         (def.node.type === "ImportDefaultSpecifier" &&
           (source === "@playwright/test" || source === "vitest")))
     );

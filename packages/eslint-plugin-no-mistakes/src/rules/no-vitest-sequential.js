@@ -9,13 +9,12 @@ const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable
 const {
   destructuredFromNamespace,
   hasSequentialOption,
-  isUnshadowedNamespace,
   recordImportEquals,
   recordRequire,
   recordVitestImport,
-  staticName,
   unresolvedSequential,
 } = require("./no-vitest-sequential-loads");
+const { isUnshadowedNamespace, moduleScope, staticName } = require("./no-vitest-sequential-ast");
 const { forwardedCallee, rejectedRunner } = require("./no-vitest-sequential-require");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
@@ -25,12 +24,13 @@ const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const isTestFile = (filename) => TEST_FILE_PATTERN.test(filename.replace(/\\/g, "/"));
 
 function constInit(node, context, seen) {
-  if (!context || node?.type !== "Identifier" || seen.has(node.name)) return null;
+  if (!context || node?.type !== "Identifier" || !moduleScope(node, context)) return null;
   const variable = resolveVariable(node, context);
-  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
+  if (!variable || seen.has(variable)) return null;
+  const def = variable.defs.length === 1 ? variable.defs[0] : null;
   if (def?.type !== "Variable" || def.node?.parent?.kind !== "const" || !def.node.init) return null;
   if (def.node.id.type !== "Identifier") return null;
-  seen.add(node.name);
+  seen.add(variable);
   return def.node.init;
 }
 
@@ -50,7 +50,8 @@ function chainInfo(node, context, seen = new Set()) {
   let vitestRequire = false;
   while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
     if (current.type === "CallExpression") {
-      if (context && requireResolution(current, context)?.source === "vitest") vitestRequire = true;
+      if (context && requireResolution(current, context)?.source === "vitest")
+        vitestRequire = TEST_NAMES.has(names.at(-1));
       current = unwrap(current.callee);
       continue;
     }
@@ -77,15 +78,7 @@ function acceptsRunner(root, context, namespaces) {
   if (!variable || variable.defs.length === 0) return true;
   if (variable.defs.length !== 1) return false;
   const def = variable.defs[0];
-  const scope = variable.scope;
-  const scopeType = scope?.type;
-  const nested = Boolean(
-    scopeType &&
-    scopeType !== "module" &&
-    scopeType !== "global" &&
-    !(scopeType === "function" && scope.block?.type === "Program"),
-  );
-  if (def.type === "Parameter" || (nested && def.type !== "ImportBinding")) return false;
+  if (def.type !== "ImportBinding" && !moduleScope(root, context)) return false;
   if (def.type === "Variable" && requireResolution(def.node?.init, context)?.source === null) {
     return false;
   }
@@ -106,8 +99,8 @@ function destructuredTest(node, context, namespaces) {
   if (node?.type !== "Identifier") return false;
   const variable = resolveVariable(node, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (def?.type !== "Variable" || def.node?.parent?.kind !== "const") return false;
-  if (def.node.id?.type !== "ObjectPattern") return false;
+  if (def?.type !== "Variable" || def.node.id?.type !== "ObjectPattern") return false;
+  if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return false;
   const fromNamespace = destructuredFromNamespace(def.node.init, context, namespaces);
   if (!fromNamespace && requireSource(def.node.init, context) !== "vitest") return false;
   return def.node.id.properties.some((property) => {

@@ -2,6 +2,7 @@
 
 const { stableConstInitializer } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
+const { isUnresolved, moduleLoad } = require("./module-load");
 const { literalString } = require("./module-mock-helpers");
 const { unwrapExpression } = require("./async-ast");
 
@@ -62,4 +63,29 @@ function requireMemberBinding(object, name, context, admit, testModules) {
   return admitted?.framework ? admitted : null;
 }
 
-module.exports = { memberName, patternBindingName, requireExport, requireMemberBinding };
+function unresolvedRunner(node, context, seen = new Set()) {
+  const root = unwrapExpression(node);
+  if (root?.type === "CallExpression") {
+    const callee = unwrapExpression(root.callee);
+    if (callee?.type === "MemberExpression" && memberName(callee, context) === "extend")
+      return unresolvedRunner(callee.object, context, seen);
+  }
+  if (root?.type === "Identifier") {
+    const init = stableConstInitializer(root, context, seen);
+    if (init && unresolvedRunner(init, context, seen)) return true;
+  }
+  if (
+    root?.type === "MemberExpression" &&
+    (root.computed || moduleLoad(root.object, context)?.source != null)
+  )
+    return false;
+  return isUnresolved(moduleLoad(root, context));
+}
+
+module.exports = {
+  memberName,
+  patternBindingName,
+  requireExport,
+  requireMemberBinding,
+  unresolvedRunner,
+};

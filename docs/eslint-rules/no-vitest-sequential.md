@@ -110,3 +110,5 @@ Directive-looking string literals do not.
 
 - [`test-no-shared-state`](test-no-shared-state.md) identifies the mutable state
   that commonly motivates serial tests.
+
+A stable module-scope `let` or `var` destructure from a Vitest namespace keeps the selected runner. An inline `require("vitest")` must select a runner export, such as `test`. An alias declared inside a function stays outside this check.

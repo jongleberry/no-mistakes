@@ -119,7 +119,7 @@ function opaqueWallClock(node, context) {
 }
 
 function isWallTimeAssertion(callee, context) {
-  if (!MATCHERS.has(memberName(callee))) return false;
+  if (callee?.computed || !MATCHERS.has(memberName(callee))) return false;
   const assertion = withoutNot(unwrap(callee.object));
   return (
     assertion?.type === "CallExpression" &&

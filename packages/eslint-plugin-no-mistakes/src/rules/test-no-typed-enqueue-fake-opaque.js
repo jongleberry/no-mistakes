@@ -40,13 +40,14 @@ function opaqueFrameworkReceiver(receiver, sourceCode) {
   if (receiver?.type !== "Identifier") return false;
   const binding = referenceBinding(receiver, sourceCode);
   const variable = binding?.defs.length === 1 ? binding.defs[0] : null;
-  if (
-    variable?.type !== "Variable" ||
-    variable.node?.id?.type !== "ObjectPattern" ||
-    isReassigned(receiver, context)
-  ) {
+  if (variable?.type !== "Variable" || isReassigned(receiver, context)) {
     return false;
   }
+  if (variable.node.id?.type === "Identifier") {
+    const init = unwrapExpression(variable.node.init);
+    return init?.type === "MemberExpression" && opaqueFrameworkReceiver(init, sourceCode);
+  }
+  if (variable.node.id?.type !== "ObjectPattern") return false;
   return (
     frameworkModules.has(patternExportName(variable.node.id, receiver.name)) &&
     unresolvedRequire(variable.node.init, context)

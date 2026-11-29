@@ -7,7 +7,7 @@ const rule = "test-no-wall-time-assertions";
 it("snapshots elapsed wall-time assertion diagnostics", async () => {
   const cases = [
     { file: "direct.test.js", count: 2 },
-    { file: "captures.spec.ts", count: 2 },
+    { file: "captures.spec.ts", count: 1 },
     { file: "imported-clock.test.ts", count: 2 },
     { file: "commonjs-expect.test.cjs", count: 2 },
     { file: "commonjs-timers.test.cjs", count: 0 },

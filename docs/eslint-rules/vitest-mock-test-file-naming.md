@@ -74,3 +74,5 @@ disable comments also apply.
 
 - [`module-mock-boundary`](module-mock-boundary.md) controls which internal
   modules a test may mock.
+
+A local `let` or `var` alias of a mock method keeps that method when it has a single initialization and no later writes.

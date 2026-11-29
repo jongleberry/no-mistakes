@@ -283,3 +283,5 @@ rules. Prefer removing the modifier when the skip is no longer intentional.
   execution order.
 - [`test-no-shared-state`](test-no-shared-state.md) identifies shared mutable
   state that can motivate skipped or serialized tests.
+
+A namespace relay and an awaited import with a static template literal keep the runner binding. When a runner comes from a dynamic require, a call to `.extend()` retains its unresolved provenance.

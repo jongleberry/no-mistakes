@@ -100,12 +100,6 @@ module.exports = rule(
       return Boolean(params?.some((param) => typeQueryUnresolved(param, lintContext)));
     }
 
-    function typeQueryName(expr) {
-      let current = expr;
-      while (current?.type === "TSQualifiedName") current = current.left;
-      return current;
-    }
-
     function knownExportName(expr) {
       if (expr?.type === "TSQualifiedName") {
         return expr.right?.type === "Identifier" ? expr.right.name : null;
@@ -114,7 +108,11 @@ module.exports = rule(
     }
 
     function excludedExport(expr) {
-      if (expr?.type === "MemberExpression" && expr.computed) return true;
+      if (
+        expr?.type === "MemberExpression" &&
+        (expr.computed || unwrapExpression(expr.object)?.type === "MemberExpression")
+      )
+        return true;
       if (expr?.type === "TSQualifiedName" && expr.left?.type !== "Identifier") return true;
       const name = knownExportName(expr);
       return Boolean(exportMatcher && name && !exportMatcher.test(name));
@@ -131,7 +129,8 @@ module.exports = rule(
       }
       if (typeNode?.type === "TSTypeQuery") {
         if (excludedExport(typeNode.exprName)) return false;
-        return isUnresolved(moduleLoad(typeQueryName(typeNode.exprName), lintContext));
+        const target = typeNode.exprName.left ?? typeNode.exprName;
+        return isUnresolved(moduleLoad(target, lintContext)) || stableLetLoad(target, lintContext);
       }
       if (typeNode?.type !== "TSTypeReference") return false;
       const typeName = typeNode.typeName;

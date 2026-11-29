@@ -5,7 +5,7 @@ const { isContextSkipAlias } = require("./test-no-skips-context");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { ruleSuppression } = require("../rule-suppression");
 const { isTransparentExpression, unwrapExpression } = require("./async-ast");
-const { isUnresolved, moduleLoad } = require("./module-load");
+const { unresolvedRunner } = require("./test-no-skips-members");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const MODIFIERS = ["skip", "skipIf", "runIf", "only", "todo", "fixme"];
 const ANNOTATION_TYPES = new Set(["skip", "fixme"]);
@@ -167,12 +167,7 @@ module.exports = rule(
           unwrapExpression(invoked.parent.callee) === unwrapExpression(invoked) &&
           isContextObject(node.object, context);
         if (!test && !contextCall) {
-          const object = unwrapExpression(node.object);
-          const knownMember =
-            object?.type === "MemberExpression" &&
-            moduleLoad(object.object, context)?.source != null;
-          const computedRunner = object?.type === "MemberExpression" && object.computed;
-          if (isUnresolved(moduleLoad(object, context)) && !knownMember && !computedRunner) {
+          if (unresolvedRunner(node.object, context)) {
             reportUnanalyzable(context, node.property, "this modifier");
           }
           return;

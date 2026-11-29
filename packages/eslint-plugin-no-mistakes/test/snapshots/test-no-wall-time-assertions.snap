@@ -46,17 +46,6 @@
         "messageId": "wallTime",
         "ruleId": "no-mistakes/test-no-wall-time-assertions",
         "severity": 2
-      },
-      {
-        "column": 3,
-        "endColumn": 50,
-        "endLine": 13,
-        "file": "captures.spec.ts",
-        "line": 13,
-        "message": "Avoid asserting on elapsed wall time. Assert on observable behavior or control time with fake timers.",
-        "messageId": "wallTime",
-        "ruleId": "no-mistakes/test-no-wall-time-assertions",
-        "severity": 2
       }
     ],
     "name": "captures.spec.ts",

@@ -3,6 +3,7 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { isReassigned } = require("./async-target-bindings");
 const { literalString } = require("./logical-call");
 const { frameworkBindingOpaque, isFrameworkBinding } = require("./module-mock-framework");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
@@ -84,11 +85,11 @@ function destructuredOpaqueMock(node, context) {
 function mockMember(node, context, seen = new Set()) {
   const callee = unwrapSequence(node);
   if (callee?.type === "Identifier") {
-    if (seen.has(callee.name)) return false;
     const variable = resolveVariable(callee, context);
     const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-    if (def?.type !== "Variable" || def.node?.parent?.kind !== "const") return false;
-    seen.add(callee.name);
+    if (def?.type !== "Variable" || seen.has(variable) || isReassigned(callee, context))
+      return false;
+    seen.add(variable);
     if (def.node.id.type === "Identifier" && def.node.init) {
       return mockMember(def.node.init, context, seen);
     }
@@ -119,7 +120,7 @@ function isMockingCall(node, context) {
   return mockMember(node.callee, context);
 }
 
-function constAliasTarget(node, context, seen) {
+function stableAliasTarget(node, context, seen) {
   const current = unwrapSequence(node);
   if (current?.type !== "Identifier") return current;
   const variable = resolveVariable(current, context);
@@ -127,9 +128,9 @@ function constAliasTarget(node, context, seen) {
   const def = variable.defs[0];
   if (
     def.type !== "Variable" ||
-    def.node?.parent?.kind !== "const" ||
     def.node.id?.type !== "Identifier" ||
-    !def.node.init
+    !def.node.init ||
+    isReassigned(current, context)
   ) {
     return null;
   }
@@ -140,14 +141,14 @@ function constAliasTarget(node, context, seen) {
 function opaqueCallee(node, context) {
   let callee = unwrapSequence(node);
   const seen = new Set();
-  while (callee?.type === "Identifier") callee = constAliasTarget(callee, context, seen);
+  while (callee?.type === "Identifier") callee = stableAliasTarget(callee, context, seen);
   while (
     callee?.type === "MemberExpression" &&
     (propertyName(callee.property, callee.computed) === "call" ||
       propertyName(callee.property, callee.computed) === "apply")
   ) {
-    callee = constAliasTarget(unwrapSequence(callee.object), context, seen);
-    while (callee?.type === "Identifier") callee = constAliasTarget(callee, context, seen);
+    callee = stableAliasTarget(unwrapSequence(callee.object), context, seen);
+    while (callee?.type === "Identifier") callee = stableAliasTarget(callee, context, seen);
   }
   return callee;
 }

@@ -87,3 +87,5 @@ expect(performance.now() - start).toBeLessThan(200);
 ## Related rules
 
 - [`test-no-shared-state`](test-no-shared-state.md) keeps tests isolated from one another.
+
+Computed matcher calls such as `expect(elapsed)["toBeLessThan"](10)` are outside the matcher syntax this rule checks.

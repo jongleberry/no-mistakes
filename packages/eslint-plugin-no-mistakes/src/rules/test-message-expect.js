@@ -66,7 +66,10 @@ function isNamespace(node, context, seen, modules = null) {
     ) {
       return true;
     }
-    if (def.node.type !== "ImportDefaultSpecifier") return false;
+    if (def.node.type !== "ImportDefaultSpecifier") {
+      const imported = def.node.imported;
+      return source === "vitest" && (imported?.name ?? imported?.value) === "default";
+    }
     return !modules
       ? source === "@playwright/test" || EXPECT_MODULES.has(source)
       : EXPECT_MODULES.has(source);

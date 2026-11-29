@@ -123,3 +123,5 @@ Directive-looking string literals do not.
 
 - [`no-vitest-sequential`](no-vitest-sequential.md) prevents serial ordering
   from masking shared state.
+
+A destructuring key written as a string literal, such as `const { ["test"]: run } = require("vitest")`, keeps the runner binding.

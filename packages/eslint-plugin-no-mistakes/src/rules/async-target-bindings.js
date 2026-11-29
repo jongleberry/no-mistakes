@@ -59,8 +59,8 @@ function staticImportSource(definition) {
 }
 
 function isLocalRequire(id, context) {
-  const variable = resolveVariable(id, context);
-  return Boolean(variable?.defs.some((def) => def.type && def.type !== "ImplicitGlobalVariable"));
+  const variable = resolveRuntimeVariable(id, context);
+  return Boolean(variable?.defs.some((def) => def.type !== "ImplicitGlobalVariable"));
 }
 
 function isReassigned(id, context) {

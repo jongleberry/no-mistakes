@@ -5,16 +5,17 @@ const { stableConstInitializer } = require("./async-target-bindings");
 const { requireResolution, requireSource } = require("./async-target-sources");
 const { literalString, patternExport } = require("./ast-property-name");
 const { isUnresolved, moduleLoad } = require("./module-load");
+const {
+  bindingRoot,
+  hasLaterWrite,
+  patternTests,
+  staticName,
+} = require("./no-vitest-sequential-ast");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
 const TEST_NAMES = new Set(["test", "it", "describe"]);
 
-function loads() {
-  return require("./no-vitest-sequential-loads");
-}
-
 function reassignedVitestRequire(callee, context, seen = new Set()) {
-  const { bindingRoot, hasLaterWrite, staticName } = loads();
   const root = bindingRoot(callee);
   if (!root) return false;
   const variable = resolveVariable(root, context);
@@ -35,7 +36,6 @@ function reassignedVitestRequire(callee, context, seen = new Set()) {
 }
 
 function reassignedDestructuredRunner(root, context, seen = new Set()) {
-  const { bindingRoot, hasLaterWrite, patternTests } = loads();
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
@@ -83,7 +83,7 @@ function unstableBinding(root, context, seen = new Set()) {
   if (!init) return false;
   const value = unwrapSequence(init);
   if (value !== init && isUnresolved(moduleLoad(value, context))) return true;
-  return unstableBinding(loads().bindingRoot(value), context, seen);
+  return unstableBinding(bindingRoot(value), context, seen);
 }
 
 function unknownComputedExport(root, context) {
@@ -97,7 +97,7 @@ function unknownComputedExport(root, context) {
     return (
       loaded?.source === "vitest" &&
       loaded.exportName === "*" &&
-      loads().staticName(init.property, true) === null
+      staticName(init.property, true) === null
     );
   }
   if (def.node?.id?.type !== "ObjectPattern") return false;
@@ -107,7 +107,6 @@ function unknownComputedExport(root, context) {
 }
 
 function forwardedCallee(node) {
-  const { staticName } = loads();
   let current = unwrapSequence(node);
   while (current) {
     if (current.type === "CallExpression") {
@@ -141,22 +140,6 @@ function recordNamespaceAlias(declaration, state, context, moduleScope, writtenL
   }
   state.namespaces.add(id.name);
   return true;
-}
-
-function namespaceVariable(def, variable, context, namespaces, seen = new Set()) {
-  if (def?.type === "ImportBinding") {
-    return loads().isUnshadowedNamespace(def.node.local, context, namespaces);
-  }
-  if (def?.type !== "Variable" || def.node?.id?.type !== "Identifier") return false;
-  if (seen.has(variable) || loads().hasLaterWrite(variable)) return false;
-  seen.add(variable);
-  if (requireSource(def.node.init, context) === "vitest") return true;
-  const init = unwrapExpression(def.node.init);
-  if (def.node.parent?.kind !== "const" || init?.type !== "Identifier") return false;
-  if (!namespaces.has(init.name)) return false;
-  const next = resolveVariable(init, context);
-  const nextDef = next?.defs.length === 1 ? next.defs[0] : null;
-  return Boolean(nextDef && namespaceVariable(nextDef, next, context, namespaces, seen));
 }
 
 function importEqualsNamespace(root, context) {
@@ -195,7 +178,6 @@ function renamedNonRunner(root, context) {
 
 module.exports = {
   forwardedCallee,
-  namespaceVariable,
   reassignedDestructuredRunner,
   reassignedVitestRequire,
   recordNamespaceAlias,

@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use git2::{DiffOptions, Repository};
+use git2::{Delta, DiffOptions, Repository};
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rules_quality::crap::CrapScope;
 use std::collections::{BTreeMap, BTreeSet};
@@ -49,7 +49,15 @@ fn changed_lines(
     if paths.is_empty() {
         return Ok(BTreeMap::new());
     }
-    let repo = Repository::open(root).context("open repository for CRAP diff scope")?;
+    let repo = Repository::discover(root).context("open repository for CRAP diff scope")?;
+    let workdir = repo
+        .workdir()
+        .context("CRAP diff scope requires a Git worktree")?;
+    let canonical_workdir = workdir.canonicalize()?;
+    let canonical_root = root.canonicalize()?;
+    let prefix = canonical_root
+        .strip_prefix(&canonical_workdir)
+        .context("CRAP diff root is outside the Git worktree")?;
     let base = repo
         .revparse_single(base)
         .context("resolve CRAP diff base")?
@@ -66,10 +74,10 @@ fn changed_lines(
         .recurse_untracked_dirs(true)
         .show_untracked_content(true);
     for path in paths {
-        options.pathspec(
-            path.strip_prefix(root)
-                .context("CRAP diff target is outside its root")?,
-        );
+        let relative = path
+            .strip_prefix(root)
+            .context("CRAP diff target is outside its root")?;
+        options.pathspec(prefix.join(relative));
     }
     let diff = repo.diff_tree_to_workdir_with_index(Some(&merge_base), Some(&mut options))?;
     let mut changed: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
@@ -77,9 +85,20 @@ fn changed_lines(
         &mut |_, _| true,
         None,
         None,
-        Some(&mut |delta, _, line| {
-            let added_line = line.new_lineno().filter(|_| line.origin() == '+');
-            if let (Some(path), Some(number)) = (delta.new_file().path(), added_line) {
+        Some(&mut |delta, hunk, line| {
+            let position = match (line.origin(), hunk) {
+                ('+', _) => line.new_lineno(),
+                ('-', Some(hunk)) if delta.status() != Delta::Deleted && hunk.new_lines() == 0 => {
+                    // A deletion-only hunk is anchored at its preceding surviving line.
+                    Some(hunk.new_start().max(1))
+                }
+                _ => None,
+            };
+            let path = delta
+                .new_file()
+                .path()
+                .and_then(|path| path.strip_prefix(prefix).ok());
+            if let (Some(path), Some(number)) = (path, position) {
                 let file = path
                     .to_string_lossy()
                     .replace(std::path::MAIN_SEPARATOR, "/");

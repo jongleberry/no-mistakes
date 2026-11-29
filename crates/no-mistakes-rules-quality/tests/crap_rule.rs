@@ -1,5 +1,5 @@
 use no_mistakes_metrics::collect_rust_complexity;
-use no_mistakes_rule_kernel::baseline::BaselineIndex;
+use no_mistakes_rule_kernel::baseline::{parse_baseline_json, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rules_quality::complexity::FileComplexityInput;
 use no_mistakes_rules_quality::crap::{
@@ -49,4 +49,43 @@ fn scores_prepared_spans_against_merged_lcov_lines() {
         .map(|finding| finding.message.as_str())
         .collect::<Vec<_>>();
     insta::assert_snapshot!("scores", messages.join("\n"));
+}
+
+#[test]
+fn exact_score_ceiling_does_not_report_a_floating_point_overage() {
+    let file = "fixtures/metrics/crap/ceiling.rs";
+    let functions = collect_rust_complexity(&fixture("ceiling.rs"), file).unwrap();
+    assert_eq!(functions[0].complexity, 9);
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions,
+        unanalyzable: None,
+    }];
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("ceiling.lcov").as_bytes());
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let findings_at = |max, baseline: &BaselineIndex| {
+        let options = CompiledCrapOptions::compile(CrapRuleOptions {
+            max: Some(max),
+            ..Default::default()
+        })
+        .unwrap();
+        evaluate(EvaluateRequest {
+            files: &files,
+            coverage: &coverage,
+            options: &options,
+            baseline,
+            unanalyzable: Unanalyzable::Report,
+            message: None,
+            includes: &|_| true,
+        })
+        .findings
+    };
+    assert!(findings_at(33, &baseline).is_empty());
+    assert_eq!(findings_at(32, &baseline).len(), 1);
+    let doc = parse_baseline_json(RULE_ID, &fixture("ceiling-baseline.json")).unwrap();
+    let saved = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let findings = findings_at(33, &saved);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("stale-baseline"));
 }

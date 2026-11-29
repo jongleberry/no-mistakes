@@ -42,10 +42,10 @@ fn score_function(
     function: &FunctionComplexity,
     output: &mut AnalysisDiagnostics,
 ) {
-    let Some(fraction) =
+    let Some(hits) =
         request
             .coverage
-            .fraction(&function.file, function.start_line, function.end_line)
+            .line_hits(&function.file, function.start_line, function.end_line)
     else {
         let message = format!(
             "function `{}` has no usable LCOV line coverage in its source span",
@@ -57,12 +57,13 @@ fn score_function(
         );
         return;
     };
+    let fraction = hits.fraction();
     let complexity = f64::from(function.complexity);
     let score = complexity * complexity * (1.0 - fraction).powi(3) + complexity;
     let threshold = request.options.limits.threshold_for(&function.file);
     let saved = request.baseline.get(&function.file, &function.name);
     let limit = saved.map_or(threshold, |indexed| indexed.entry.max);
-    if score > f64::from(limit) {
+    if hits.exceeds_score(function.complexity, limit) {
         let message = format!(
             "function `{}` has CRAP score {score:.2} (complexity {}, {:.1}% line coverage), above limit {limit}; add tests or simplify branching",
             function.name, function.complexity, fraction * 100.0,
@@ -70,7 +71,9 @@ fn score_function(
         output
             .findings
             .push(finding(function, request.message.unwrap_or(&message)));
-    } else if let Some(indexed) = saved.filter(|_| score <= f64::from(threshold)) {
+    } else if let Some(indexed) =
+        saved.filter(|_| !hits.exceeds_score(function.complexity, threshold))
+    {
         let message = format!(
             "stale baseline entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
             function.name, function.file,

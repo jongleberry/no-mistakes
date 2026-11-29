@@ -30,7 +30,7 @@ impl LineCoverage {
         merge_into(&mut self.report, &parsed.report);
     }
 
-    pub fn fraction(&self, file: &str, start: u32, end: u32) -> Option<f64> {
+    pub(super) fn line_hits(&self, file: &str, start: u32, end: u32) -> Option<LineHits> {
         if self.unusable.contains(file) || start > end {
             return None;
         }
@@ -38,6 +38,30 @@ impl LineCoverage {
         let (hit, total) = lines.fold((0u32, 0u32), |(hit, total), (_, &count)| {
             (hit + u32::from(count > 0), total + 1)
         });
-        (total > 0).then(|| f64::from(hit) / f64::from(total))
+        (total > 0).then_some(LineHits { hit, total })
+    }
+}
+
+pub(super) struct LineHits {
+    hit: u32,
+    total: u32,
+}
+
+impl LineHits {
+    pub(super) fn fraction(&self) -> f64 {
+        f64::from(self.hit) / f64::from(self.total)
+    }
+
+    pub(super) fn exceeds_score(&self, complexity: u32, limit: u32) -> bool {
+        let Some(budget) = limit.checked_sub(complexity) else {
+            return true;
+        };
+        let missed = u128::from(self.total - self.hit);
+        let complexity = u128::from(complexity);
+        let allowed = u128::from(budget) * u128::from(self.total).pow(3);
+        // The ceiling fits in u128 because both factors start as u32.
+        (complexity * complexity)
+            .checked_mul(missed.pow(3))
+            .is_none_or(|risk| risk > allowed)
     }
 }

@@ -36,8 +36,10 @@ unknown coverage. A function with zero hits has zero coverage.
 Use `options.scope: { kind: project }` (the default) to score all selected files,
 `{ kind: file, paths: ["src/file.ts"] }` to score selected files by exact
 repository-relative path, or `{ kind: diff, base: origin/main }` to score
-functions that intersect added or modified worktree lines since the merge base.
-Diff scope scores each selected function's full span.
+functions that intersect worktree changes since the merge base. Deletion-only
+hunks use the preceding surviving line, or the first line at the start of a
+file. Diff scope works from a repository or nested project root and scores
+each selected function's full span.
 
 Use positive integer ceilings for the default `max` (30), folder thresholds
 (first match wins), and per-symbol entries in the shared version 1 baseline.

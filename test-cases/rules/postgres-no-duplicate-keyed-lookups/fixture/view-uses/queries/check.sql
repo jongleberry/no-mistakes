@@ -688,3 +688,43 @@ SELECT '127.0.0.1'::inet;
 SELECT to_jsonb(v.id)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1, true)) n(owner_id, enabled)
+NATURAL JOIN view_people v
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1, 1)) n(owner_id, id)
+NATURAL JOIN view_people v
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM notes n
+NATURAL JOIN view_people v
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM opaque_people n
+NATURAL JOIN view_people v
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), (SELECT display_name FROM no_alias_columns n LIMIT 1)
+FROM (VALUES (1)) k(owner_id)
+JOIN view_people v ON v.id = k.owner_id;
+
+SELECT to_jsonb(v.*), (SELECT display_name FROM notes n LIMIT 1)
+FROM (VALUES (1)) k(owner_id)
+JOIN view_people v ON v.id = k.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1, true)) n(owner_id, enabled)
+NATURAL JOIN (view_people v CROSS JOIN (VALUES (1)) x(extra))
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(j)
+FROM (
+    view_people v
+    JOIN (VALUES (1)) n(owner_id) ON v.id = n.owner_id
+) j(id, public_name, enabled, owner_id)
+NATURAL JOIN (VALUES (1)) x(other);

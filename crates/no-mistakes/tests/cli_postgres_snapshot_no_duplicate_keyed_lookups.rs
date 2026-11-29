@@ -33,6 +33,12 @@ fn postgres_no_duplicate_keyed_lookups_check_json_snapshot() {
         ("review_edges", "review-edges", "enabled-sql.yml"),
         ("review_followups", "review-followups", "enabled-sql.yml"),
         (
+            "review_aggregate_demand",
+            "review-aggregate-demand",
+            "enabled-sql.yml",
+        ),
+        ("embedded_view_advice", "view-uses", "views-embedded.yml"),
+        (
             "review_operator_filter",
             "review-operator-filter",
             "enabled-sql.yml",
@@ -193,7 +199,7 @@ fn postgres_no_duplicate_keyed_lookups_rejects_invalid_options_with_exit_2() {
 #[test]
 fn postgres_no_duplicate_keyed_lookups_embedded_view_verdicts_check_json_snapshot() {
     let rule = "postgres-no-duplicate-keyed-lookups";
-    super::check_json_snapshot::assert_saved_fixture_report(
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_no_duplicate_keyed_lookups_view_verdicts",
         &[(
             "embedded_views",
@@ -202,5 +208,15 @@ fn postgres_no_duplicate_keyed_lookups_embedded_view_verdicts_check_json_snapsho
         )],
         &[],
         &["--include-sql-verdicts"],
+    );
+    let advisories = reports["embedded_views"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(
+        advisories
+            .iter()
+            .filter(|finding| finding["target"] == "whole-row-view-use")
+            .count(),
+        1
     );
 }

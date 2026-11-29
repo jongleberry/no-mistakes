@@ -36,10 +36,21 @@ pub struct SqlViewUseFact {
     pub row_arguments: Vec<SqlBareViewRowRead>,
     /// Additional bare references that can resolve to a sibling column instead of the view row.
     pub bare_row_reads: Vec<SqlBareViewRowRead>,
+    /// Column references that can bind to this view in an enclosing query.
+    pub correlated_columns: Vec<SqlBareViewRowRead>,
+    /// Output columns on the other side of an implicit NATURAL join.
+    pub natural_join_peers: Vec<SqlNaturalJoinPeers>,
     /// One-based source line.
     pub line: usize,
     /// One-based SQL column.
     pub column: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SqlNaturalJoinPeers {
+    pub known_columns: Vec<String>,
+    pub relations: Vec<String>,
+    pub opaque: bool,
 }
 
 /// A bare reference sharing a name with a view's whole-row alias.

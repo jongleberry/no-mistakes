@@ -1,4 +1,5 @@
 mod derived;
+mod natural;
 mod nested;
 mod prefix;
 
@@ -7,7 +8,7 @@ use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 pub(super) use nested::JoinOutput;
 pub(super) use prefix::{PhysicalInput, Scope};
-use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor, TableWithJoins};
+use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor};
 
 pub(super) fn collect_bindings(
     select: &Select,
@@ -61,35 +62,6 @@ impl<'a> Bindings<'a> {
 
     pub(super) fn finish(self) -> Scope {
         self.scope
-    }
-
-    pub(super) fn join_chain(
-        &mut self,
-        table: &'a TableWithJoins,
-        scalar: bool,
-        sole_input: bool,
-        selection: Option<&Expr>,
-    ) {
-        let first_constraint = table
-            .joins
-            .first()
-            .and_then(|join| super::super::join::join_constraint(&join.join_operator));
-        let selection = selection.map(|expr| (expr, sole_input));
-        self.register(
-            &table.relation,
-            scalar || !table.joins.is_empty(),
-            first_constraint,
-            selection,
-        );
-        for join in &table.joins {
-            let constraint = super::super::join::join_constraint(&join.join_operator);
-            self.register(
-                &join.relation,
-                true,
-                constraint,
-                selection.map(|(expr, _)| (expr, false)),
-            );
-        }
     }
 
     pub(super) fn register(

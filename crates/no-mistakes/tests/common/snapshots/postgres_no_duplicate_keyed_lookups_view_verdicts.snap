@@ -5,20 +5,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "embedded_views": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/views.ts",
+          "line": 15,
+          "message": "src/views.ts:15: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_missing",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM notes n LEFT JOIN view_missing v ON v.id = n.owner_id",
+          "target": "whole-row-view-use"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "src/views.ts",
-          "line": 15,
-          "message": "src/views.ts:15: cannot classify `view_missing` as plain or materialized; add it to the schema catalog or the explicit views lists",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "FROM notes n LEFT JOIN view_missing v ON v.id = n.owner_id",
-          "target": "unanalyzable"
-        },
         {
           "file": "src/views.ts",
           "line": 5,
@@ -29,30 +30,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlVerdicts": [
-        {
-          "advisory": false,
-          "application": {
-            "index": 0
-          },
-          "evidence": "exact",
-          "file": "src/views.ts",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query"
-            ],
-            "executorTypeNames": [],
-            "importSpecifier": "@example/db",
-            "trustedSqlTags": []
-          },
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "span": [
-            143,
-            43
-          ],
-          "status": "proven-clear",
-          "subcheck": "duplicate-keyed-lookups"
-        },
         {
           "advisory": false,
           "application": {
@@ -99,55 +76,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             251
           ],
           "status": "proven-clear",
-          "subcheck": "duplicate-keyed-lookups"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0
-          },
-          "evidence": "exact",
-          "file": "src/views.ts",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query"
-            ],
-            "executorTypeNames": [],
-            "importSpecifier": "@example/db",
-            "trustedSqlTags": []
-          },
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "span": [
-            151,
-            251
-          ],
-          "status": "proven-clear",
           "subcheck": "whole-row-view-use"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0
-          },
-          "evidence": "exact",
-          "file": "src/views.ts",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query"
-            ],
-            "executorTypeNames": [],
-            "importSpecifier": "@example/db",
-            "trustedSqlTags": []
-          },
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "span": [
-            259,
-            360
-          ],
-          "status": "proven-clear",
-          "subcheck": "duplicate-keyed-lookups"
         },
         {
           "advisory": false,
@@ -171,6 +100,104 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             259,
             360
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/views.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            143,
+            43
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/views.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            151,
+            251
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/views.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            259,
+            360
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/views.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized: view_missing"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            297,
+            358
           ],
           "status": "abstain",
           "subcheck": "whole-row-view-use"

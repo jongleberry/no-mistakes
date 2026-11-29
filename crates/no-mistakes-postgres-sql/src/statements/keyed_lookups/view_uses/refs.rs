@@ -128,6 +128,12 @@ impl Audit {
                         .unqualified_columns
                         .insert(name.to_owned());
                 }
+                bare::record_correlated_columns(
+                    &self.selects,
+                    position,
+                    name,
+                    &mut self.candidates,
+                );
                 return;
             }
         }

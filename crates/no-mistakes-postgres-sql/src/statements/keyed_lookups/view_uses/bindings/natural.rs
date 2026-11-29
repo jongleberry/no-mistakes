@@ -1,0 +1,138 @@
+use super::{derived, ident_key, object_name_identity, Bindings};
+use crate::statement_facts::SqlNaturalJoinPeers;
+use crate::statements::keyed_lookups::join::join_constraint;
+use sqlparser::ast::{Expr, JoinConstraint, TableFactor, TableWithJoins};
+
+impl<'a> Bindings<'a> {
+    pub(in super::super) fn join_chain(
+        &mut self,
+        table: &'a TableWithJoins,
+        scalar: bool,
+        sole_input: bool,
+        selection: Option<&Expr>,
+    ) {
+        let first = table
+            .joins
+            .first()
+            .and_then(|join| join_constraint(&join.join_operator));
+        let first_candidate = self.candidates.len();
+        let mut left = table
+            .joins
+            .iter()
+            .any(|join| {
+                matches!(
+                    join_constraint(&join.join_operator),
+                    Some(JoinConstraint::Natural)
+                )
+            })
+            .then(|| self.join_columns(&table.relation));
+        let mut renamed_left = left.is_some() && renamed_join_output(&table.relation);
+        self.register(
+            &table.relation,
+            scalar || !table.joins.is_empty(),
+            first,
+            selection.map(|expr| (expr, sole_input)),
+        );
+        for join in &table.joins {
+            let constraint = join_constraint(&join.join_operator);
+            let right_start = self.candidates.len();
+            self.register(
+                &join.relation,
+                true,
+                constraint,
+                selection.map(|expr| (expr, false)),
+            );
+            if let Some(left) = left.as_mut() {
+                let right = self.join_columns(&join.relation);
+                let renamed_right = renamed_join_output(&join.relation);
+                if matches!(constraint, Some(JoinConstraint::Natural)) {
+                    let (earlier, later) = self.candidates.split_at_mut(right_start);
+                    for candidate in &mut earlier[first_candidate..] {
+                        candidate
+                            .natural_join_peers
+                            .push(evidence(renamed_left, &right));
+                    }
+                    for candidate in later {
+                        candidate
+                            .natural_join_peers
+                            .push(evidence(renamed_right, left));
+                    }
+                }
+                append(left, right);
+                renamed_left |= renamed_right;
+            }
+        }
+    }
+
+    fn join_columns(&self, factor: &TableFactor) -> SqlNaturalJoinPeers {
+        let mut peers = SqlNaturalJoinPeers::default();
+        match factor {
+            TableFactor::Table {
+                name,
+                args: None,
+                alias,
+                ..
+            } if alias.as_ref().is_none_or(|alias| alias.columns.is_empty())
+                && !(name.0.len() == 1
+                    && name.0[0]
+                        .as_ident()
+                        .is_some_and(|ident| (self.is_cte)(&ident_key(ident)))) =>
+            {
+                peers.relations.push(object_name_identity(name));
+            }
+            TableFactor::NestedJoin {
+                table_with_joins,
+                alias,
+            } if alias.as_ref().is_none_or(|alias| alias.columns.is_empty()) => {
+                peers = self.join_columns(&table_with_joins.relation);
+                for join in &table_with_joins.joins {
+                    append(&mut peers, self.join_columns(&join.relation));
+                }
+            }
+            _ => {
+                if let Some(columns) = derived::columns(factor) {
+                    peers.known_columns.extend(columns);
+                    peers.known_columns.sort_unstable();
+                } else {
+                    peers.opaque = true;
+                }
+            }
+        }
+        peers
+    }
+}
+
+fn append(left: &mut SqlNaturalJoinPeers, right: SqlNaturalJoinPeers) {
+    left.known_columns.extend(right.known_columns);
+    left.relations.extend(right.relations);
+    left.opaque |= right.opaque;
+}
+
+fn renamed_join_output(factor: &TableFactor) -> bool {
+    let TableFactor::NestedJoin {
+        table_with_joins,
+        alias,
+    } = factor
+    else {
+        return false;
+    };
+    alias
+        .as_ref()
+        .is_some_and(|alias| !alias.columns.is_empty())
+        || renamed_join_output(&table_with_joins.relation)
+        || table_with_joins
+            .joins
+            .iter()
+            .any(|join| renamed_join_output(&join.relation))
+}
+
+fn evidence(renamed: bool, peer: &SqlNaturalJoinPeers) -> SqlNaturalJoinPeers {
+    if renamed {
+        SqlNaturalJoinPeers {
+            opaque: true,
+            ..SqlNaturalJoinPeers::default()
+        }
+    } else {
+        peer.clone()
+    }
+}

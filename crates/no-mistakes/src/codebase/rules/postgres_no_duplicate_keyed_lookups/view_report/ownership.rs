@@ -1,4 +1,5 @@
 use super::{SchemaCatalog, SqlViewUseFact};
+mod natural;
 
 pub(super) enum Verdict {
     Clear,
@@ -75,6 +76,22 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
             None => uncertain = true,
             Some(false) => {}
         }
+    }
+    for read in &usage.correlated_columns {
+        let owned = owns_column(&read.name);
+        if owned == Some(false) {
+            continue;
+        }
+        match bare_owner(read, owned, catalog) {
+            Some(RowOwner::ViewColumn) => return Verdict::Invalid,
+            None => uncertain = true,
+            _ => {}
+        }
+    }
+    match natural::uses_other_columns(usage, catalog) {
+        Some(true) => return Verdict::Invalid,
+        None => uncertain = true,
+        Some(false) => {}
     }
     for read in &usage.bare_row_reads {
         match bare_owner(read, owns_column(&read.name), catalog) {

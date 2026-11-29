@@ -10,7 +10,7 @@ use crate::statement_facts::SqlDuplicateKeyedLookupFact;
 pub(super) use limits::has_zero_limit;
 use limits::{discard_exists_limit, literal_limit_value, query_has_zero_count};
 pub(super) use outputs::per_row_output;
-use outputs::{grouping_needs_rows, plain_output, select_has_plain_outputs};
+use outputs::{grouping_needs_rows, plain_output, select_has_discardable_outputs};
 use sqlparser::ast::{Expr, GroupByExpr, LimitClause, OrderByKind, Query, Select, SetExpr};
 
 pub(super) fn walk_query(
@@ -86,13 +86,16 @@ pub(super) fn walk_exists(
     }
 }
 
-fn discard_exists_projection(query: &Query, select: &Select) -> bool {
+pub(super) fn discard_exists_projection(query: &Query, select: &Select) -> bool {
     query.with.is_none()
         && has_plain_order(query)
         && discard_exists_limit(query.limit_clause.as_ref())
         && query.fetch.is_none()
         && query.locks.is_empty()
-        && select_has_plain_outputs(select)
+        && select_has_discardable_outputs(select, |expr| {
+            plain_output(expr)
+                || select.from.is_empty() && super::function_clauses::is_outer_aggregate(expr)
+        })
 }
 
 fn has_plain_order(query: &Query) -> bool {

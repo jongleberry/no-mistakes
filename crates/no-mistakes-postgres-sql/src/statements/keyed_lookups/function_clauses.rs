@@ -8,7 +8,8 @@ use super::select_exprs::target_identity;
 use crate::fx::FxHashSet;
 use crate::idents::{function_arg_expr, ident_key, unwrap_expr, visit_shallow_exprs};
 pub(super) use eager::{
-    has_possible_ordinary_aggregate, visit_eager_functions, visit_ordinary_aggregates,
+    has_possible_ordinary_aggregate, is_outer_aggregate, visit_eager_functions,
+    visit_ordinary_aggregates,
 };
 pub(super) use frames::{empty_aggregate_frame, visit_function_filter};
 use sqlparser::ast::{

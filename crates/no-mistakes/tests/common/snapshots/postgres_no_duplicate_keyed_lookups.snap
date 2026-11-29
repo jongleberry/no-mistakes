@@ -384,6 +384,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "embedded_view_advice": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/views.ts",
+          "line": 15,
+          "message": "src/views.ts:15: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_missing",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM notes n LEFT JOIN view_missing v ON v.id = n.owner_id",
+          "target": "whole-row-view-use"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/views.ts",
+          "line": 5,
+          "message": "src/views.ts:5: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id",
+          "target": "view_people"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "excluded_sql": {
     "exitCode": 0,
     "report": {
@@ -722,6 +752,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:3: duplicate keyed lookup of `accounts` on `id = o.account_id` (already looked up at line 3). Verify that consolidation preserves row multiplicity and unmatched rows.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id JOIN accounts b ON b.id = o.account_id;",
+          "target": "accounts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "review_aggregate_demand": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/check.sql",
+          "line": 12,
+          "message": "queries/check.sql:12: duplicate keyed lookup of `accounts` on `id = o.account_id` (already looked up at line 11). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "= (SELECT b.id FROM accounts b WHERE b.id = o.account_id)",
+          "target": "accounts"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 20,
+          "message": "queries/check.sql:20: duplicate keyed lookup of `accounts` on `id = o.id` (already looked up at line 19). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "+ (SELECT b.id FROM accounts b WHERE b.id = o.id)",
           "target": "accounts"
         }
       ],
@@ -3988,6 +4047,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/check.sql",
+          "line": 694,
+          "message": "queries/check.sql:694: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 704,
+          "message": "queries/check.sql:704: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 709,
+          "message": "queries/check.sql:709: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 714,
+          "message": "queries/check.sql:714: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 722,
+          "message": "queries/check.sql:722: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN (view_people v CROSS JOIN (VALUES (1)) x(extra))",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 727,
+          "message": "queries/check.sql:727: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
           "line": 73,
           "message": "queries/check.sql:73: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
@@ -4064,6 +4171,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:629: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 709,
+          "message": "queries/check.sql:709: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
           "target": "whole-row-view-use"
         }
       ],
@@ -4598,6 +4713,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:690: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 694,
+          "message": "queries/check.sql:694: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 704,
+          "message": "queries/check.sql:704: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 714,
+          "message": "queries/check.sql:714: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 722,
+          "message": "queries/check.sql:722: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN (view_people v CROSS JOIN (VALUES (1)) x(extra))",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 727,
+          "message": "queries/check.sql:727: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "view_people v",
           "target": "view_people"
         },
         {
@@ -5407,11 +5562,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/check.sql",
+          "line": 694,
+          "message": "queries/check.sql:694: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 699,
+          "message": "queries/check.sql:699: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
           "line": 7,
           "message": "queries/check.sql:7: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT n.id, (SELECT pg_catalog.to_json(v) FROM view_people v WHERE n.owner_id = v.id)",
           "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 704,
+          "message": "queries/check.sql:704: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 709,
+          "message": "queries/check.sql:709: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 714,
+          "message": "queries/check.sql:714: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 718,
+          "message": "queries/check.sql:718: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 722,
+          "message": "queries/check.sql:722: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN (view_people v CROSS JOIN (VALUES (1)) x(extra))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 727,
+          "message": "queries/check.sql:727: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "view_people v",
+          "target": "view_people"
         },
         {
           "file": "queries/check.sql",
@@ -5839,10 +6058,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/check.sql",
+          "line": 694,
+          "message": "queries/check.sql:694: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 699,
+          "message": "queries/check.sql:699: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
           "line": 7,
           "message": "queries/check.sql:7: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT n.id, (SELECT pg_catalog.to_json(v) FROM view_people v WHERE n.owner_id = v.id)",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 704,
+          "message": "queries/check.sql:704: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 709,
+          "message": "queries/check.sql:709: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 714,
+          "message": "queries/check.sql:714: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 718,
+          "message": "queries/check.sql:718: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 722,
+          "message": "queries/check.sql:722: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN (view_people v CROSS JOIN (VALUES (1)) x(extra))",
           "target": "whole-row-view-use"
         },
         {
@@ -6265,6 +6540,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:690: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 727,
+          "message": "queries/check.sql:727: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "view_people v",
           "target": "view_people"
         },
         {
@@ -6814,6 +7097,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:690: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 694,
+          "message": "queries/check.sql:694: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 704,
+          "message": "queries/check.sql:704: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 714,
+          "message": "queries/check.sql:714: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 722,
+          "message": "queries/check.sql:722: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN (view_people v CROSS JOIN (VALUES (1)) x(extra))",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 727,
+          "message": "queries/check.sql:727: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "view_people v",
           "target": "view_people"
         },
         {
@@ -7427,6 +7750,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:690: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 694,
+          "message": "queries/check.sql:694: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 704,
+          "message": "queries/check.sql:704: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 709,
+          "message": "queries/check.sql:709: cannot verify unqualified column ownership or ID aliases for `view_people`; qualify the column references or provide the view definition in the schema catalog",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN view_people v",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 714,
+          "message": "queries/check.sql:714: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = k.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 722,
+          "message": "queries/check.sql:722: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "NATURAL JOIN (view_people v CROSS JOIN (VALUES (1)) x(extra))",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 727,
+          "message": "queries/check.sql:727: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "view_people v",
           "target": "view_people"
         },
         {

@@ -9,7 +9,10 @@ use sqlparser::ast::{
 };
 use std::ops::ControlFlow;
 
-pub(super) fn select_has_plain_outputs(select: &Select) -> bool {
+pub(super) fn select_has_discardable_outputs(
+    select: &Select,
+    plain: impl FnMut(&Expr) -> bool,
+) -> bool {
     select.having.is_none()
         && matches!(
             select.distinct,
@@ -21,7 +24,22 @@ pub(super) fn select_has_plain_outputs(select: &Select) -> bool {
             .projection
             .iter()
             .filter_map(select_item_expr)
-            .all(plain_output)
+            .all(plain)
+}
+
+pub(in crate::statements::keyed_lookups) fn global_aggregate_output(
+    select: &Select,
+    order_by: &[&Expr],
+) -> bool {
+    matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
+        if keys.is_empty() && modifiers.is_empty())
+        && select
+            .projection
+            .iter()
+            .filter_map(select_item_expr)
+            .chain(select.having.iter())
+            .chain(order_by.iter().copied())
+            .any(super::super::function_clauses::has_possible_ordinary_aggregate)
 }
 
 pub(in crate::statements::keyed_lookups) fn plain_output(expr: &Expr) -> bool {

@@ -1,10 +1,16 @@
 use super::super::conditions::collect_pruned_children;
 use super::super::query::outputs::wildcard_owners::WildcardOwners;
+use super::super::{query::discard_exists_projection, select_item_expr};
 use super::{is_eager, known_aggregate_name};
 use crate::fx::FxHashSet;
 use sqlparser::ast::{Expr, Function, FunctionArguments, Query};
 
 mod outer;
+
+pub(in crate::statements::keyed_lookups) fn is_outer_aggregate(expr: &Expr) -> bool {
+    matches!(crate::idents::unwrap_expr(expr), Expr::Function(function)
+        if function.over.is_none() && is_eager(function) && qualified_outer_argument(function))
+}
 
 pub(in crate::statements::keyed_lookups) fn visit_eager_functions(
     expr: &Expr,
@@ -103,6 +109,21 @@ fn visit_early_functions(expr: &Expr, phase: Phase, visit: &mut impl FnMut(&Expr
             }
             if self.depth == 0 || self.depth == 1 && self.from_free_subquery {
                 collect_pruned_children(expr, &mut self.blocked_roots);
+                if let Expr::Exists { subquery, .. } = expr {
+                    if let Some(select) = subquery
+                        .body
+                        .as_select()
+                        .filter(|select| discard_exists_projection(subquery, select))
+                    {
+                        self.blocked_roots.extend(
+                            select
+                                .projection
+                                .iter()
+                                .filter_map(select_item_expr)
+                                .map(std::ptr::from_ref),
+                        );
+                    }
+                }
             }
             if self.runs_early(expr) {
                 let outer_owned = self.depth == 1

@@ -1,6 +1,28 @@
 use super::Scope;
 use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope};
 
+pub(super) fn record_correlated_columns(
+    scopes: &[Scope],
+    inner: usize,
+    name: &str,
+    candidates: &mut [super::super::Candidate],
+) {
+    for scope in &scopes[..inner] {
+        for &index in scope.candidates.iter().chain(
+            scope
+                .join_outputs
+                .values()
+                .flat_map(|output| &output.candidates),
+        ) {
+            let read = bare_read(scopes, index, name.to_owned());
+            let columns = &mut candidates[index].correlated_columns;
+            if !columns.contains(&read) {
+                columns.push(read);
+            }
+        }
+    }
+}
+
 pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
     let scopes = scopes
         .iter()

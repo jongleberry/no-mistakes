@@ -17,10 +17,8 @@ pub(super) fn scan(
 ) -> Result<PostgresFindings> {
     let prepared = facts.prepared();
     let views = view_report::ViewReport::new(opts, facts)?;
-    let mut subchecks = vec!["duplicate-keyed-lookups".to_owned()];
-    if views.is_some() {
-        subchecks.push(view_report::CHECK.to_owned());
-    }
+    let duplicate_check = ["duplicate-keyed-lookups".to_owned()];
+    let view_check = [view_report::CHECK.to_owned()];
     let mut findings = PostgresFindings::default();
     let mut dedup = VariantFindingDedup::for_root(root, sources);
     for path in files {
@@ -48,14 +46,9 @@ pub(super) fn scan(
                 RULE_ID,
                 &rel,
                 &opts.embedded,
-                &subchecks,
+                &duplicate_check,
                 opts.advise_unanalyzable,
-                |check, _, statement| {
-                    if check == view_report::CHECK {
-                        return views
-                            .as_ref()
-                            .map_or_else(SqlBranchJudgment::clear, |views| views.judge(statement));
-                    }
+                |_, _, statement| {
                     if !statement.duplicate_keyed_lookups.is_empty() {
                         SqlBranchJudgment::violation(true)
                     } else {
@@ -63,6 +56,21 @@ pub(super) fn scan(
                     }
                 },
             );
+            if let Some(views) = &views {
+                crate::codebase::postgres::record_sql_policy_verdicts(
+                    SqlPolicyVerdictContext {
+                        facts,
+                        embedded,
+                        statements,
+                    },
+                    RULE_ID,
+                    &rel,
+                    &opts.embedded,
+                    &view_check,
+                    false,
+                    |_, _, statement| views.judge(statement),
+                );
+            }
         }
         if opts.fail_unanalyzable {
             if let Some(file) = embedded {

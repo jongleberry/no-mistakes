@@ -8,6 +8,7 @@ use super::function_clauses::{
 use super::grouping;
 use super::join::register_table_with_joins;
 use super::nested::walk_nested_with_context;
+use super::query::outputs::global_aggregate_output;
 use super::query::{per_row_output, select_produces_no_rows};
 use super::scope::{ScopeSnapshot, ScopeStack};
 use super::subquery::inspect_expr;
@@ -103,7 +104,6 @@ pub(super) fn walk_select(
         scopes.pop_frame();
         return seen;
     }
-    let empty_input = select.selection.as_ref().is_some_and(cannot_match);
     let before_grouping = scopes.snapshot();
     let after_grouping = grouping::can_omit_keys(&select.group_by).then(|| {
         scopes.refresh_bindings(0..scopes.binding_count());
@@ -117,7 +117,14 @@ pub(super) fn walk_select(
     if let Some(selection) = &select.selection {
         after_filter.restrict(selection, &before_grouping, true);
     }
-    let mut grouped_guards = after_filter.guard_only();
+    let empty_input =
+        !after_filter.is_reachable() || select.selection.as_ref().is_some_and(cannot_match);
+    let global_output = empty_input && global_aggregate_output(select, order_by);
+    let mut grouped_guards = if global_output {
+        before_filter.guard_only()
+    } else {
+        after_filter.guard_only()
+    };
     reuse.preserve_guards(
         &mut grouped_guards,
         &before_grouping,

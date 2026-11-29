@@ -9,7 +9,7 @@ mod scalar_table;
 
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use crate::statement_facts::{SqlBareViewRowRead, SqlViewUseFact};
+use crate::statement_facts::{SqlBareViewRowRead, SqlNaturalJoinPeers, SqlViewUseFact};
 use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
@@ -33,6 +33,8 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
                 unresolved_column_ownership: candidate.unresolved_column_ownership,
                 row_arguments: candidate.row_arguments,
                 bare_row_reads: candidate.bare_row_reads,
+                correlated_columns: candidate.correlated_columns,
+                natural_join_peers: candidate.natural_join_peers,
                 line: candidate.line,
                 column: candidate.column,
             }),
@@ -77,6 +79,8 @@ struct Candidate {
     unresolved_column_ownership: bool,
     row_arguments: Vec<SqlBareViewRowRead>,
     bare_row_reads: Vec<SqlBareViewRowRead>,
+    correlated_columns: Vec<SqlBareViewRowRead>,
+    natural_join_peers: Vec<SqlNaturalJoinPeers>,
     line: usize,
     column: usize,
 }

@@ -60,6 +60,8 @@ impl Candidate {
             unresolved_column_ownership: false,
             row_arguments: Vec::new(),
             bare_row_reads: Vec::new(),
+            correlated_columns: Vec::new(),
+            natural_join_peers: Vec::new(),
             line: at.line.max(1) as usize,
             column: at.column.max(1) as usize,
         }

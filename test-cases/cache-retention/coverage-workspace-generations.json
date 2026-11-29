@@ -1,0 +1,4 @@
+[
+  {"id": 111, "key": "coverage-workspace-v2-Linux-X64-old", "ref": "refs/heads/main", "size_in_bytes": 4098898318, "created_at": "2026-11-29T08:22:12Z", "last_accessed_at": "2026-11-29T08:40:00Z"},
+  {"id": 112, "key": "coverage-workspace-v3-Linux-X64-trimmed", "ref": "refs/heads/main", "size_in_bytes": 1000000000, "created_at": "2026-11-29T09:00:00Z", "last_accessed_at": "2026-11-29T09:00:00Z"}
+]

@@ -68,3 +68,16 @@ test("fails when no Cargo artifact directory exists", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /No Cargo artifact directory under .*target\/debug/);
 });
+
+test("coverage trimming also drops the profile-level runtime binaries", () => {
+  const root = copyFixture("legacy");
+  const result = run(root, [path.join(root, "target"), "--include-profile-binaries"]);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Dropped 2 Rust test executables/);
+  assert.deepEqual(remaining(root), [
+    "target/debug/build/foo-abc/build-script-build",
+    "target/debug/deps/libno_mistakes-abc.rlib",
+    "target/debug/deps/suite_cli-abc.d",
+  ]);
+});

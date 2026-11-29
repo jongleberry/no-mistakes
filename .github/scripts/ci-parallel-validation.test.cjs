@@ -446,7 +446,7 @@ test("coverage and standalone producers retain content-verified workspace caches
   }
 });
 
-test("v2 workspace producers prefer matching manifests before compatible compiler fallbacks", () => {
+test("workspace producers prefer matching manifests before compatible fallbacks", () => {
   const producers = [
     "linux-runtime",
     "native-api-tests",
@@ -465,11 +465,12 @@ test("v2 workspace producers prefer matching manifests before compatible compile
       .trim()
       .split("\n")
       .map((line) => line.trim());
-    assert.equal(fallbacks.length, 2, name);
-    assert.equal(fallbacks[1], fallbacks[0].split("${{ hashFiles('Cargo.toml'")[0]);
+    const coverage = name === "rust-coverage-build";
+    assert.equal(fallbacks.length, coverage ? 1 : 2, name);
+    if (!coverage) assert.equal(fallbacks[1], fallbacks[0].split("${{ hashFiles('Cargo.toml'")[0]);
     assert.equal(primary, `${fallbacks[0]}${"${{ hashFiles('crates/**/*.rs') }}"}`, name);
     assert.ok(fallbacks[0].includes("hashFiles('Cargo.toml'"), name);
-    assert.match(fallbacks[0], /workspace-v2-/);
+    assert.ok(fallbacks[0].includes(coverage ? "coverage-workspace-v3-" : "workspace-v2-"));
     assert.match(fallbacks[0], /steps\.[a-z-]+\.outputs\.cachekey/);
     assert.ok(fallbacks[0].includes("${{ env.RUSTFLAGS }}-"), name);
     assert.ok(

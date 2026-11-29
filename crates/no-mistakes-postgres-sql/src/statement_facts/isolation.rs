@@ -46,7 +46,7 @@ impl SqlIsolationChanges {
                         state.active = Some(level.unwrap_or(state.session));
                         state.inherited_override = None;
                         state.start_session = Some(state.session);
-                        result.effect = Some(SqlIsolation::Unknown);
+                        result.effect = Some(level.unwrap_or_default());
                     } else if let Some(level) = level {
                         state.active = Some(level);
                         result.effect = Some(level);
@@ -83,7 +83,11 @@ impl SqlIsolationChanges {
                     chain,
                     savepoint: None,
                 } => {
-                    state.session = state.start_session.unwrap_or_default();
+                    if let Some(session) = state.start_session {
+                        state.session = session;
+                    } else if !state.ended_transaction {
+                        state.session = SqlIsolation::Unknown;
+                    }
                     result.effect = state.finish(*chain).or(result.effect);
                 }
                 Statement::Rollback {

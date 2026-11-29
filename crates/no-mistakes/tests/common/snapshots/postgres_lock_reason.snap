@@ -410,6 +410,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
+          "file": "sql/standalone-rollback.sql",
+          "line": 7,
+          "message": "sql/standalone-rollback.sql:7: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(1);",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/begin.ts",
+          "line": 7,
+          "message": "src/begin.ts:7: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(1)\");",
+          "target": "advisory-lock"
+        },
+        {
           "file": "src/chain.ts",
           "line": 12,
           "message": "src/chain.ts:12: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",

@@ -107,7 +107,7 @@ fn postgres_lock_reason_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        13
+        15
     );
     assert_eq!(
         reports["isolation"]["report"]["advisories"]

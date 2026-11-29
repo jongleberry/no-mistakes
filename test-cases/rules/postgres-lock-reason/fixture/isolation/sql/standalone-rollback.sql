@@ -1,0 +1,8 @@
+SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN;
+COMMIT;
+ROLLBACK;
+BEGIN;
+-- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
+SELECT pg_advisory_xact_lock(1);
+END;

@@ -86,8 +86,10 @@ prepared standalone SQL facts for matching paths. Its keys contain the
 relative file path, the starting line, and an occurrence number. Trigger
 selectors use catalog function keys and count a body once across multiple
 trigger attachments. The PostgreSQL parser identifies direct SQL in each
-function body. Dynamic SQL and execution through other functions fall outside
-the direct trigger-body selectors.
+function body. Dynamic SQL and calls through other functions fall outside
+the direct trigger-body selectors. The counts also omit behavior that cannot be
+recovered when an attached function is missing or ambiguous, its body is
+unavailable, its language is unsupported, or its SQL fails to parse.
 
 Table-scoped members use keys such as `notification_jobs.lease_token`.
 Optional `exclude` regexes match the reported keys. Partition leaves omitted

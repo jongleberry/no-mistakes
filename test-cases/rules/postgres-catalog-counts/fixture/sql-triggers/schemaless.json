@@ -1,0 +1,25 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": { "id": { "dataType": "uuid" } },
+      "triggers": {
+        "own_update": {
+          "definition": "CREATE TRIGGER own_update AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION own_update()"
+        },
+        "audit_update": {
+          "definition": "CREATE TRIGGER audit_update AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION audit_update()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "own_update()": {
+      "definition": "CREATE FUNCTION own_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE jobs SET id = NEW.id WHERE id = OLD.id; RETURN NEW; END$$"
+    },
+    "audit_update()": {
+      "definition": "CREATE FUNCTION audit_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE audit.jobs SET id = NEW.id WHERE id = OLD.id; RETURN NEW; END$$"
+    }
+  }
+}

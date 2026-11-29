@@ -34,17 +34,25 @@ impl SchemaCatalog {
                                 ..Default::default()
                             });
                     kind.row_lock |= activity.row_lock;
-                    kind.cross_table_write |= activity.writes.0.iter().any(|write| {
-                        self.relation(&write.relation)
-                            .map_or(write.relation != table.name, |target| {
-                                target.name != table.name
-                            })
-                    });
+                    kind.cross_table_write |= activity
+                        .writes
+                        .0
+                        .iter()
+                        .any(|write| writes_other_table(self, &table.name, &write.relation));
                 }
             }
             kinds.into_values().collect()
         })
     }
+}
+
+fn writes_other_table(catalog: &SchemaCatalog, table: &str, relation: &str) -> bool {
+    if catalog.declared_schema().is_none() && super::names::split_name(relation).0.is_some() {
+        return super::names::normalize_table_name(relation) != table;
+    }
+    catalog
+        .relation(relation)
+        .map_or(relation != table, |target| target.name != table)
 }
 
 fn activity(function: &CatalogFunction) -> Activity {

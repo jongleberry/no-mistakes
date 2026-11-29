@@ -62,5 +62,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "schemaless": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schemaless.json",
+          "line": 1,
+          "message": "crossWrites: count increased from 0 to 1; added objects: audit_update()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "crossWrites"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

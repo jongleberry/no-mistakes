@@ -38,18 +38,19 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
   const inheritedProps = new Set();
   const inheritedUnresolved = new Set();
   for (const declaration of declarations) {
+    const applied = withAliasSubstitutions(declaration, type, substitutions);
     const own = classifiedProps(
       { type: "TSTypeLiteral", members: declaration.body?.body ?? [] },
       facts,
       seen,
-      withAliasSubstitutions(declaration, type, substitutions),
+      applied,
     );
     for (const key of own.declared) {
       const incoming = own.props.has(key) ? "yes" : own.unresolved.has(key) ? "unresolved" : "no";
       noteStatus(status, key, incoming);
     }
     for (const heritage of declaration.extends || []) {
-      const inherited = inheritedFacts(heritage, facts, seen, substitutions);
+      const inherited = inheritedFacts(heritage, facts, seen, applied);
       for (const key of inherited?.declared || []) inheritedDeclared.add(key);
       for (const key of inherited?.props || []) inheritedProps.add(key);
       for (const key of inherited?.unresolved || []) inheritedUnresolved.add(key);

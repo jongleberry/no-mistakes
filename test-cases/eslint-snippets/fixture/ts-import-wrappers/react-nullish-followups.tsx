@@ -41,3 +41,7 @@ export const shadowed = (props: Shadowed<Slot>) => props.child ?? null;
 
 type Forward<U> = Box<U>;
 export const chained = (props: Forward<Slot>) => props.child ?? null;
+
+interface GenericDerived<U> extends Box<U> {}
+export const instantiated = (props: GenericDerived<Slot>) => props.child ?? null;
+export const scalar = (props: GenericDerived<string>) => props.child ?? null;

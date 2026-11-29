@@ -1,4 +1,4 @@
-use super::tests_kafka::welcome;
+use super::tests_kafka::{source, welcome};
 use crate::codebase::lang_frontends::kafka::{extract_kafka_topics_for, KafkaFile};
 use std::path::Path;
 
@@ -134,5 +134,29 @@ fn elixir_and_php_concatenated_topics_produce_no_edge() {
         let (produces, consumes) =
             extract_kafka_topics_for(source, KafkaFile::from_path(Path::new(path)));
         assert!(produces.is_empty() && consumes.is_empty(), "{source}");
+    }
+}
+
+#[test]
+fn kafka_escaped_producer_topics_match_literal_consumers() {
+    for (file, expected) in [
+        (
+            "dart/escaped-topics.dart",
+            &["orders", "raw.\\x65", "shipped"][..],
+        ),
+        (
+            "ruby/escaped-topics.rb",
+            &["cafe", "café", "orders", "shipped", "single.\\x65"],
+        ),
+        (
+            "rust/escaped-topics.rs",
+            &["orders", "raw.\\x65", "shipped"],
+        ),
+    ] {
+        let input = source("kafka-languages/regressions", file);
+        let (produces, consumes) =
+            extract_kafka_topics_for(&input, KafkaFile::from_path(Path::new(file)));
+        assert_eq!(produces, expected, "{file}");
+        assert_eq!(consumes, ["orders"], "{file}");
     }
 }

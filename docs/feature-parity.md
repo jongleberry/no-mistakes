@@ -762,6 +762,9 @@ by the configured producer and consumer globs. It emits the existing
 `queue-enqueue` and `queue-worker` edges. For example, a Java producer calling
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
+Rust record constructors and Ruby and Dart named producers decode supported
+string escapes before matching topics. Raw Rust and Dart literals preserve
+their backslashes. The scanner abstains when it cannot decode a literal.
 The virtual job identity is `<cluster>:<topic>` when a configured logical
 cluster or broker namespace is present and non-empty, and the bare topic
 otherwise. The queue name falls back to `default` when no cluster is set; that

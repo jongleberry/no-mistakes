@@ -133,7 +133,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
             ],
             &[],
         ),
-        ("dart/interpolation.dart", &["mail.\\$1"], &[]),
+        ("dart/interpolation.dart", &["mail.$1"], &[]),
         (
             "dart/template_calls.dart",
             &["dart.comment", "dart.template"],

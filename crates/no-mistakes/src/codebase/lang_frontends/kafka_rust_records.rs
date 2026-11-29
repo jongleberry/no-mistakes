@@ -102,11 +102,11 @@ fn literal_topic(value: Node<'_>, source: &str) -> Option<String> {
         return None;
     }
     let token = text(value, source);
-    if !token.starts_with(['"', 'r']) {
+    if token.contains(['\n', '\r']) {
         return None;
     }
-    let body = token.split_once('"')?.1.rsplit_once('"')?.0;
-    (!body.is_empty() && !body.contains(['\n', '\r'])).then(|| body.to_string())
+    let body = syn::parse_str::<syn::LitStr>(token).ok()?.value();
+    (!body.is_empty() && !body.contains(['\n', '\r'])).then_some(body)
 }
 
 fn text<'a>(node: Node<'_>, source: &'a str) -> &'a str {

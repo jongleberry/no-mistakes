@@ -1,5 +1,5 @@
 use super::kafka::KafkaFile;
-use super::kafka_topic_text::static_topic;
+use super::kafka_string_literals;
 use tree_sitter::{Node, Parser};
 
 type CallArguments = for<'tree> fn(Node<'tree>, &str) -> Option<Node<'tree>>;
@@ -171,23 +171,10 @@ fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     let ruby_symbol_key = key.kind() == "simple_symbol" && key_text == ":topic";
     let topic_key = bare_topic
         || ruby_symbol_key
-        || (dart_string_key && literal_topic(key_text, file).as_deref() == Some("topic"));
+        || (dart_string_key
+            && kafka_string_literals::topic(key, source, file).as_deref() == Some("topic"));
     if !topic_key || value.has_error() || !matches!(value.kind(), "string" | "string_literal") {
         return None;
     }
-    literal_topic(text(value, source), file)
-}
-
-fn literal_topic(literal: &str, file: KafkaFile) -> Option<String> {
-    if matches!(file, KafkaFile::Dart) {
-        if let Some(raw) = literal.strip_prefix('r') {
-            let delimiter = ["\"\"\"", "'''", "\"", "'"]
-                .into_iter()
-                .find(|delimiter| raw.starts_with(delimiter))?;
-            let body = raw.strip_prefix(delimiter)?.strip_suffix(delimiter)?;
-            return (!body.is_empty() && !body.contains(delimiter) && !body.contains(['\n', '\r']))
-                .then(|| body.to_string());
-        }
-    }
-    static_topic(literal, file.dollar_scope())
+    kafka_string_literals::topic(value, source, file)
 }

@@ -38,3 +38,48 @@ function runDefault(items: string[] = [], update: (id: string) => unknown) {
 
 await runDefault(["bounded"], write);
 await runDefault(ids, write);
+
+function runAliased(items: string[], update: (id: string) => unknown) {
+  const rows = items;
+  const selected = rows;
+  return Promise.all(selected.map(update));
+}
+
+await runAliased(["bounded"], write);
+await runAliased(ids, write);
+
+function runWithThis(
+  this: void,
+  items: string[],
+  update: (id: string) => unknown,
+  ignored?: (id: string) => unknown,
+) {
+  return Promise.all(items.map(update));
+}
+
+await runWithThis(ids, (id) => id, write);
+await runWithThis(["bounded"], write);
+await runWithThis(ids, write);
+
+function runMutable(items: string[], update: (id: string) => unknown) {
+  let rows = items;
+  rows = ids;
+  return Promise.all(rows.map(update));
+}
+
+await runMutable(["bounded"], write);
+
+function runLet(items: string[], update: (id: string) => unknown) {
+  let rows = items;
+  return Promise.all(rows.map(update));
+}
+
+await runLet(ids, write);
+
+declare function loadMore(items: string[]): string[];
+function runFactory(items: string[], update: (id: string) => unknown) {
+  const rows = loadMore(items);
+  return Promise.all(rows.map(update));
+}
+
+await runFactory(["bounded"], write);

@@ -27,11 +27,36 @@ function ownerBinding(owner, context) {
 }
 
 function parameterIndex(definition) {
-  return definition.node.params.findIndex(
-    (param) =>
-      param === definition.name ||
-      (param.type === "AssignmentPattern" && param.left === definition.name),
-  );
+  const params = definition.node.params;
+  const first = params[0];
+  const offset = first?.type === "Identifier" && first.name === "this" ? 1 : 0;
+  return params
+    .slice(offset)
+    .findIndex(
+      (param) =>
+        param === definition.name ||
+        (param.type === "AssignmentPattern" && param.left === definition.name),
+    );
+}
+
+function collectionParameter(source, context) {
+  const seen = new Set();
+  let expression = unwrapTs(source);
+  while (expression?.type === "Identifier") {
+    const variable = resolveVariable(expression, context);
+    if (variable?.defs.length !== 1 || seen.has(variable) || isReassigned(variable)) return null;
+    seen.add(variable);
+    const definition = variable.defs[0];
+    if (definition.type === "Parameter") return definition;
+    if (
+      definition.type !== "Variable" ||
+      definition.parent.kind !== "const" ||
+      definition.node.id.type !== "Identifier"
+    )
+      return null;
+    expression = unwrapTs(definition.node.init);
+  }
+  return null;
 }
 
 function parameterCalls(identifier, source, context) {
@@ -42,15 +67,8 @@ function parameterCalls(identifier, source, context) {
   const owner = definition.node;
   const index = parameterIndex(definition);
   if (index < 0) return [];
-  const sourceBinding = resolveVariable(unwrapTs(source), context);
-  const sourceDefinition = sourceBinding?.defs[0];
-  const sourceIndex =
-    sourceDefinition?.type === "Parameter" &&
-    sourceDefinition.node === owner &&
-    sourceBinding.defs.length === 1 &&
-    !isReassigned(sourceBinding)
-      ? parameterIndex(sourceDefinition)
-      : -1;
+  const sourceDefinition = collectionParameter(source, context);
+  const sourceIndex = sourceDefinition?.node === owner ? parameterIndex(sourceDefinition) : -1;
   const binding = ownerBinding(owner, context);
   if (!binding || binding.defs.length !== 1 || isReassigned(binding)) return [];
 

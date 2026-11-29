@@ -20,6 +20,7 @@ const groups = [
     dir: "sequential",
     invalid: [
       "block-runner-alias.test.ts",
+      "extended-require.test.ts",
       "destructured-let.test.ts",
       "written-destructured-alias.test.ts",
       "double-import-equals.test.ts",

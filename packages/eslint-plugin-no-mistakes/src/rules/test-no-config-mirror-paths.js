@@ -7,6 +7,7 @@ const { literalString } = require("./logical-call");
 const {
   absolutePath,
   isAbsolute,
+  markAbsolute,
   normalizePathResult,
   relativeFileUrl,
 } = require("./test-no-config-mirror-path-identity");
@@ -39,10 +40,6 @@ function isImportMetaProp(node, prop) {
     node.object?.type === "MetaProperty" &&
     memberPropertyName(node) === prop
   );
-}
-
-function markAbsolute(resolved, absolute) {
-  return absolute && resolved.kind === "repo" ? { ...resolved, absolute: true } : resolved;
 }
 
 function isTempAnchor(node, resolve) {
@@ -164,7 +161,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
           anchor = "cwd";
           parts.length = 0;
         }
-        parts.push(lit);
+        if (lit.length) parts.push(lit);
         continue;
       }
       const resolved = resolvePath(args[i], env, new Set(seen));
@@ -172,22 +169,30 @@ function createPathResolver(context, resolve, fixtureDirs) {
       if (resolved.kind === "temp" || resolved.kind === "fixture") return resolved;
       const absolute =
         resolved.kind === "anchor" || resolved.absolute || isAbsolute(resolved.normalized);
-      if (i === 0 || (resolving && absolute)) {
+      const first = parts.length === 0;
+      if (first || (resolving && absolute)) {
         absoluteResult ||= absolute;
         anchor = resolved.anchor;
         parts.length = 0;
       }
-      if (resolved.kind === "anchor" && parts.length) return null;
-      parts.push(resolved.normalized ?? ".");
+      const fragment =
+        !first && !resolving && absolute
+          ? (resolved.key ?? anchors[resolved.anchor])
+          : (resolved.normalized ?? ".");
+      parts.push(fragment);
     }
     return markAbsolute(normalize(anchor, parts), absoluteResult);
   }
 
-  function resolveExecutedPath(arg, childCwd, executable) {
-    if (executable) {
-      const name = resolveStringArg(arg, null, new Set());
-      if (name !== null && !/[/\\]/.test(name)) return null;
-    }
+  function executionText(node) {
+    const literal = resolveStringArg(node, null, new Set());
+    if (literal !== null) return literal;
+    const resolved = resolvePath(node);
+    if (resolved?.kind !== "repo") return null;
+    return resolved.absolute ? resolved.key : resolved.normalized;
+  }
+
+  function resolveExecutedPath(arg, childCwd) {
     const resolved = resolvePath(arg);
     if (
       childCwd === undefined ||
@@ -205,7 +210,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
     return null;
   }
 
-  return { resolvePath, resolveExecutedPath };
+  return { resolvePath, resolveExecutedPath, executionText };
 }
 
 module.exports = { createPathResolver, normalizeFixtureDirs, pathVariable };

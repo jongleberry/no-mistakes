@@ -23,6 +23,10 @@ function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
   return { kind: "repo", anchor, key: absolutePath(anchors[anchor], normalized), normalized };
 }
 
+function markAbsolute(resolved, absolute) {
+  return absolute && resolved.kind === "repo" ? { ...resolved, absolute: true } : resolved;
+}
+
 function relativeFileUrl(input, filename) {
   const windows = /^[A-Za-z]:[/\\]/.test(filename);
   const path = windows ? win32 : posix;
@@ -34,4 +38,4 @@ function relativeFileUrl(input, filename) {
   }
 }
 
-module.exports = { absolutePath, isAbsolute, normalizePathResult, relativeFileUrl };
+module.exports = { absolutePath, isAbsolute, markAbsolute, normalizePathResult, relativeFileUrl };

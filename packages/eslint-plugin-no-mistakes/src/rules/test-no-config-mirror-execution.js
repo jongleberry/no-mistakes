@@ -2,8 +2,12 @@
 
 const { parse: parseShell } = require("shell-quote");
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
-const { literalString, propertyName } = require("./logical-call");
+const {
+  memberPropertyName,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
+const { propertyName } = require("./logical-call");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const EXEC_ARGV_METHODS = new Set([
@@ -15,14 +19,25 @@ const EXEC_ARGV_METHODS = new Set([
 ]);
 const EXEC_SHELL_METHODS = new Set(["child_process.exec", "child_process.execSync"]);
 
-function staticShellArguments(command) {
-  if (/[\\$`\r\n]/.test(command)) return [];
+const SCRIPT_INTERPRETERS = new Set(["node", "bash", "sh"]);
+
+function scriptArgument(interpreter, args, textOf) {
+  const first = textOf(args[0]);
+  const skipFlag = first === "--" || (interpreter !== "node" && first === "-n");
+  const argument = skipFlag ? args[1] : args[0];
+  const path = textOf(argument);
+  return path && !/^[-~]/.test(path) ? argument : null;
+}
+
+function staticShellScript(command) {
+  if (/[\\$`\r\n]/.test(command)) return null;
   const words = parseShell(command);
-  if (!words.every((word) => typeof word === "string")) return [];
-  const [executable, script] = words;
-  if (!executable || executable.startsWith("~")) return [];
-  if (/^(?:node|bash|sh)$/.test(executable) && script && !/^[-~]/.test(script)) return [script];
-  return executable.includes("/") ? [executable] : [];
+  if (!words.every((word) => typeof word === "string")) return null;
+  const [executable, ...args] = words;
+  if (SCRIPT_INTERPRETERS.has(executable)) {
+    return scriptArgument(executable, args, (value) => value);
+  }
+  return executable?.includes("/") && !executable.startsWith("~") ? executable : null;
 }
 
 function hasOtherContainerUses(input, context, array = false) {
@@ -55,38 +70,53 @@ function executionCwd(input, context) {
   return isUnshadowedGlobal(value, "undefined", context) ? undefined : value;
 }
 
-function templateScriptArgument(template) {
-  const placeholder = "no-mistakes-script-argument";
+function templateScriptArgument(template, executionText) {
   if (template.expressions.length !== 1) return null;
+  const [expression] = template.expressions;
+  const value = executionText(expression);
   const parts = template.quasis.map(({ value }) => value.cooked);
-  if (parts.some((part) => part === null || part.includes(placeholder))) return null;
-  const [script] = staticShellArguments(parts.join(placeholder));
-  return script === placeholder ? template.expressions[0] : null;
+  if (value === null || parts.some((part) => part === null)) return null;
+  return staticShellScript(parts.join(value)) === value ? expression : null;
 }
 
-function collectExecutedArguments(node, binding, context, visit) {
+function argvInterpreter(executable, executionText, context) {
+  if (
+    executable?.type === "MemberExpression" &&
+    memberPropertyName(executable) === "execPath" &&
+    isUnshadowedGlobal(unwrapExpression(executable.object), "process", context)
+  ) {
+    return "node";
+  }
+  const name = executionText(executable);
+  return SCRIPT_INTERPRETERS.has(name) ? name : null;
+}
+
+function collectExecutedArguments(node, binding, context, executionText, visit) {
   if (EXEC_ARGV_METHODS.has(binding)) {
     const [cmd, argv, options] = node.arguments;
     const argsNode = unwrapContainer(argv, context);
     const cwd = executionCwd(argsNode?.type === "ArrayExpression" ? options : argv, context);
-    if (cmd?.type !== "SpreadElement") visit(cmd, cwd, binding !== "child_process.fork");
-    if (argsNode?.type === "ArrayExpression" && !hasOtherContainerUses(argv, context, true)) {
-      for (const el of argsNode.elements) {
-        if (el?.type !== "SpreadElement") visit(el, cwd);
-      }
+    if (binding === "child_process.fork" || /[/\\]/.test(executionText(cmd) ?? "")) visit(cmd, cwd);
+    const interpreter = argvInterpreter(unwrapContainer(cmd, context), executionText, context);
+    if (
+      interpreter &&
+      argsNode?.type === "ArrayExpression" &&
+      !hasOtherContainerUses(argv, context, true)
+    ) {
+      const script = scriptArgument(interpreter, argsNode.elements, executionText);
+      if (script) visit(script, cwd);
     }
   } else if (EXEC_SHELL_METHODS.has(binding)) {
     const cwd = executionCwd(node.arguments[1], context);
     if (cwd === null) return;
     const cmd = unwrapContainer(node.arguments[0], context);
-    const command = literalString(cmd);
-    if (command !== null) {
-      for (const arg of staticShellArguments(command)) visit(arg, cwd);
-    } else if (cmd?.type === "TemplateLiteral") {
-      const script = templateScriptArgument(cmd);
+    if (cmd?.type === "TemplateLiteral" && cmd.expressions.length) {
+      const script = templateScriptArgument(cmd, executionText);
       if (script) visit(script, cwd);
     } else {
-      visit(cmd, cwd);
+      const command = executionText(cmd);
+      const script = command === null ? null : staticShellScript(command);
+      if (script) visit(script === command ? cmd : script, cwd);
     }
   }
 }

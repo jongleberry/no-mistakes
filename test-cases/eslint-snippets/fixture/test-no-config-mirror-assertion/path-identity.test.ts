@@ -30,3 +30,14 @@ it("matches a URL with the decoded filename", () => {
   writeFileSync("a b.json", "decoded");
   expect(readFileSync(url, "utf8")).toBe("decoded");
 });
+
+it("keeps the full absolute path when a nested join operand is appended", () => {
+  writeFileSync("copy/mirror-config.json", "value");
+  const path = join("copy", join(import.meta.dirname, "mirror-config.json"));
+  expect(readFileSync(path, "utf8")).toBe("value");
+});
+
+it("ignores an empty leading join operand", () => {
+  writeFileSync("mirror-config.json", "value");
+  expect(readFileSync(join("", join(import.meta.dirname, "mirror-config.json")), "utf8")).toBe("value");
+});

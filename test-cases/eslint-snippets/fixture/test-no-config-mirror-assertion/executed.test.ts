@@ -177,3 +177,26 @@ it("uses the value of a shadowed undefined cwd", () => {
   expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
   expect(readFileSync("script.js", "utf8")).toContain("exit 0");
 });
+
+it("does not exempt a multiword path in an unquoted shell interpolation", () => {
+  const script = "scripts/check service.js";
+  execSync(`node ${script}`);
+  expect(readFileSync(script, "utf8")).toContain("exit 0");
+});
+
+it("exempts a quoted shell interpolation that names a single script", () => {
+  const script = "scripts/check service.js";
+  execSync(`node "${script}"`);
+  expect(readFileSync(script, "utf8")).toContain("exit 0");
+});
+
+it("does not treat an argument to a non-interpreter as an executed file", () => {
+  execFileSync("printf", ["%s", "config.json"], { cwd: "scripts" });
+  expect(readFileSync("scripts/config.json", "utf8")).toContain("value");
+});
+
+it("only exempts the script position in interpreter argv", () => {
+  spawnSync("node", ["script.js", "config.json"], { cwd: "scripts" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
+  expect(readFileSync("scripts/config.json", "utf8")).toContain("value");
+});

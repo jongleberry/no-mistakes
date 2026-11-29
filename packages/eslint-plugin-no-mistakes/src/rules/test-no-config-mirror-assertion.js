@@ -78,7 +78,11 @@ module.exports = rule(
     const { extraModules, parserBindings } = buildConfiguredParsers(option.parsers);
     const suppressed = ruleSuppression(context, RULE_NAME, { requireReason: true });
     const resolve = bindingResolver(context, extraModules);
-    const { resolvePath, resolveExecutedPath } = createPathResolver(context, resolve, fixtureDirs);
+    const { resolvePath, resolveExecutedPath, executionText } = createPathResolver(
+      context,
+      resolve,
+      fixtureDirs,
+    );
 
     let mocksFilesystem = false;
     const promisifiedVars = new Set();
@@ -125,9 +129,9 @@ module.exports = rule(
             pathVariable(writeArg, context),
           );
         }
-        collectExecutedArguments(node, binding, context, (arg, cwd, executable) => {
-          const resolved = resolveExecutedPath(arg, cwd, executable);
-          const variable = cwd === undefined && !executable ? pathVariable(arg, context) : null;
+        collectExecutedArguments(node, binding, context, executionText, (arg, cwd) => {
+          const resolved = resolveExecutedPath(arg, cwd);
+          const variable = cwd === undefined ? pathVariable(arg, context) : null;
           if (resolved || variable) recordScopePath(exemptPaths, scope, resolved, variable);
         });
       },

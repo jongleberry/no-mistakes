@@ -4,9 +4,9 @@ use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
-    Arm, BinOp, ExprBinary, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprLoop, ExprTry,
-    ExprWhile, ImplItemFn, ItemConst, ItemFn, ItemImpl, ItemMod, ItemStatic, ItemTrait, LocalInit,
-    Pat, TraitItemFn,
+    Arm, BinOp, ExprBinary, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprLoop, ExprRepeat,
+    ExprTry, ExprWhile, GenericArgument, ImplItemFn, ItemConst, ItemEnum, ItemFn, ItemImpl,
+    ItemMod, ItemStatic, ItemTrait, LocalInit, Pat, TraitItemFn, TypeArray,
 };
 
 impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
@@ -20,6 +20,28 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
 
     fn visit_item_static(&mut self, item: &'ast ItemStatic) {
         self.with_isolated_frame(|this| visit::visit_item_static(this, item));
+    }
+
+    fn visit_item_enum(&mut self, item: &'ast ItemEnum) {
+        self.with_isolated_frame(|this| visit::visit_item_enum(this, item));
+    }
+
+    fn visit_type_array(&mut self, ty: &'ast TypeArray) {
+        visit::visit_type(self, &ty.elem);
+        self.with_isolated_frame(|this| visit::visit_expr(this, &ty.len));
+    }
+
+    fn visit_expr_repeat(&mut self, expr: &'ast ExprRepeat) {
+        visit::visit_expr(self, &expr.expr);
+        self.with_isolated_frame(|this| visit::visit_expr(this, &expr.len));
+    }
+
+    fn visit_generic_argument(&mut self, arg: &'ast GenericArgument) {
+        if let GenericArgument::Const(expr) = arg {
+            self.with_isolated_frame(|this| visit::visit_expr(this, expr));
+        } else {
+            visit::visit_generic_argument(self, arg);
+        }
     }
 
     fn visit_item_mod(&mut self, item: &'ast ItemMod) {

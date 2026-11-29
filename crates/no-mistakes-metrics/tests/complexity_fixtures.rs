@@ -394,13 +394,17 @@ fn with_const_and_static(flag: bool) -> usize {
         if true { const_helper(true) } else { 0 }
     };
     static S: usize = if true { 2 } else { 0 };
+    enum LocalEnum { A = if true { 1 } else { 0 } }
     let inline_const = const { if true { 3 } else { 0 } };
-    let runtime = if flag { VALUE } else { S + inline_const };
+    let arr: [usize; if true { 1 } else { 2 }] = [if flag { 1 } else { 0 }; if true { 1 } else { 2 }];
+    let _typed: Vec<usize> = Vec::new();
+    let _generic = make::<{ if true { 1 } else { 2 } }>();
+    let runtime = if flag { VALUE } else { S + inline_const + arr[0] + LocalEnum::A as usize };
     runtime
 }
 "#;
     let fns = collect_rust_complexity(source, "const_items.rs").unwrap();
-    assert_eq!(by_name(&fns, "with_const_and_static"), 2);
+    assert_eq!(by_name(&fns, "with_const_and_static"), 3);
     assert_eq!(by_name(&fns, "with_const_and_static::const_helper"), 2);
 }
 

@@ -108,6 +108,7 @@ fn model_table(
         name: name.to_string(),
         relation_kind: columns::relation_kind(path, name, &table.relation_kind)?,
         partition_of: table.partition_of.clone(),
+        omitted_partition_leaves: table.omitted_partition_leaves,
         inherited_from: table.inherited_from.clone(),
         comment: table.comment.clone(),
         columns: columns::columns(path, name, &table.columns)?,

@@ -651,6 +651,7 @@
           "valid": true
         }
       },
+      "omittedPartitionLeaves": 1,
       "physicalPartition": {
         "defaultOnly": false,
         "key": "RANGE (created_at)"
@@ -1083,6 +1084,7 @@
       "indexes": {
         "local_key_leaf_pkey": {
           "accessMethod": "btree",
+          "attachedPartition": true,
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX local_key_leaf_pkey ON catalog_demo.local_key_leaf USING btree (id)",
           "immediate": true,
@@ -1177,6 +1179,7 @@
           "valid": true
         }
       },
+      "omittedPartitionLeaves": 0,
       "physicalPartition": {
         "defaultOnly": false,
         "key": "RANGE (created_at)"
@@ -1224,6 +1227,7 @@
       "indexes": {
         "nested_events_2026_pkey": {
           "accessMethod": "btree",
+          "attachedPartition": true,
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX nested_events_2026_pkey ON ONLY catalog_demo.nested_events_2026 USING btree (id, created_at)",
           "immediate": true,
@@ -1256,6 +1260,7 @@
           "valid": true
         }
       },
+      "omittedPartitionLeaves": 1,
       "partitionOf": "nested_events",
       "physicalPartition": {
         "defaultOnly": false,

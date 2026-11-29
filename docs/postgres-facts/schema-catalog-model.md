@@ -40,6 +40,10 @@ covering children in any schema, including partition leaves omitted from the
 snapshot. When the value is absent, descendant scope is unknown. Regenerate
 older catalogs to establish that a lock without `ONLY` covers just its target
 table.
+Complete catalogs also record `omittedPartitionLeaves`, the number of direct
+leaf partitions absent from each partitioned table’s catalog scope. Retained
+partition children record `attachedPartition` on each index, using PostgreSQL’s
+index attachment flag. Older catalogs may omit both fields.
 
 `postgres-key-column-types` reads primary-key columns, foreign-key referencing
 columns, enum types, and partition relationships. `postgres-finite-text-columns` reads column types, foreign keys, and `CHECK`

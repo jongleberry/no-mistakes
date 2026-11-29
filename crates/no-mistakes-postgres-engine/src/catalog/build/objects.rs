@@ -65,6 +65,7 @@ fn index_info(name: &str, index: &SnapshotIndex) -> CatalogIndexInfo {
         unique: index.unique,
         primary: index.primary,
         constraint_backed: index.constraint_backed,
+        attached_partition: index.attached_partition,
         access_method: index.access_method.clone(),
         keys: index
             .keys

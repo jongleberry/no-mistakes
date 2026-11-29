@@ -84,7 +84,9 @@ WITH selected AS (
         JOIN pg_namespace opns ON opns.oid = op.opcnamespace
         LEFT JOIN pg_collation co ON co.oid = i.indcollation[k.n - 1]
         LEFT JOIN pg_namespace cons ON cons.oid = co.collnamespace)
-    )) FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid JOIN pg_am am ON am.oid = ic.relam
+    ) || CASE WHEN r.partition_of IS NULL THEN '{}'::jsonb
+         ELSE jsonb_build_object('attachedPartition', ic.relispartition) END)
+      FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid JOIN pg_am am ON am.oid = ic.relam
        WHERE i.indrelid = r.oid), '{}'::jsonb) AS value
   FROM relations r
 ), tables AS (
@@ -140,7 +142,13 @@ WITH selected AS (
     'triggers', COALESCE((SELECT jsonb_object_agg(quote_ident(t.tgname),
       jsonb_build_object('definition', pg_get_triggerdef(t.oid))) FROM pg_trigger t
       WHERE t.tgrelid = r.oid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')), '{}'::jsonb)
-  ) || CASE WHEN r.partition_of IS NULL THEN '{}'::jsonb
+  ) || CASE WHEN r.relkind = 'p' THEN jsonb_build_object(
+    'omittedPartitionLeaves', (SELECT count(*) FROM pg_inherits inheritance
+      JOIN pg_class leaf ON leaf.oid = inheritance.inhrelid
+      WHERE inheritance.inhparent = r.oid AND leaf.relispartition AND leaf.relkind = 'r'
+        AND NOT EXISTS (SELECT 1 FROM relations retained WHERE retained.oid = leaf.oid))
+  ) ELSE '{}'::jsonb END
+    || CASE WHEN r.partition_of IS NULL THEN '{}'::jsonb
        ELSE jsonb_build_object('partitionOf', r.partition_of) END
     || CASE WHEN cardinality(r.inherited_from) = 0 THEN '{}'::jsonb
        ELSE jsonb_build_object('inheritedFrom', r.inherited_from) END

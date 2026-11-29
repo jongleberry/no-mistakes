@@ -1,4 +1,4 @@
-use super::{usable, Diagnostic};
+use super::{indexes::usable, Diagnostic};
 use crate::codebase::postgres::CatalogTable;
 use no_mistakes_postgres_sql::bound_expr::conjuncts_of;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
@@ -15,11 +15,14 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
         .collect();
     let mut diagnostics = Vec::new();
     for index in table.indexes.iter().filter(|index| usable(index)) {
-        let Some(predicate) = index
-            .predicate
-            .as_deref()
-            .and_then(parse_postgres_expression)
-        else {
+        let Some(predicate) = index.predicate.as_deref() else {
+            continue;
+        };
+        let Some(predicate) = parse_postgres_expression(predicate) else {
+            diagnostics.push(Diagnostic::unanalyzable(line, format!(
+                "{}.{}: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
+                table.name, index.name,
+            )));
             continue;
         };
         let mut conjuncts = Vec::new();

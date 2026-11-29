@@ -137,9 +137,8 @@ module.exports = rule(
       const passed = resolvePassed(expr, context, bindings, options, new Set());
       if (passed?.unanalyzable) {
         reportUnanalyzable(context, argument, unanalyzablePolicy(context.options?.[0]));
-        return;
       }
-      if (!passed) return;
+      if (!passed?.adapter && !passed?.leaves) return;
       if (passed.adapter) {
         if (wrapped && !passed.adapter.reason) passed.adapter.reason = "type assertion";
         reportAdapter(argument, passed.adapter, call, index, quoteNode);

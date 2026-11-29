@@ -1,8 +1,21 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+const { resolveModuleBinding } = require("./postgres-module-binding");
 const { resolveVariable } = require("./postgres-query-text");
 const { variableIsImportedExecutor } = require("./postgres-no-executor-adapter-binding");
+
+function isExecutorTypeQuery(identifier, context, options) {
+  if (options.legacyAdapterScope) return false;
+  if (variableIsImportedExecutor(resolveVariable(identifier, context), options)) return true;
+  const binding = resolveModuleBinding(identifier, context);
+  return (
+    binding?.status === "resolved" &&
+    binding.via === "destructure" &&
+    options.executorNames.includes(binding.name) &&
+    (!options.importSpecifier || binding.source === options.importSpecifier)
+  );
+}
 
 function typeMatches(annotation, types, context, options) {
   const node = annotation?.typeAnnotation ?? annotation;
@@ -10,10 +23,7 @@ function typeMatches(annotation, types, context, options) {
     return node.typeName?.type === "Identifier" && types.has(node.typeName.name);
   }
   if (node?.type === "TSTypeQuery" && node.exprName?.type === "Identifier") {
-    return (
-      !options.legacyAdapterScope &&
-      variableIsImportedExecutor(resolveVariable(node.exprName, context), options)
-    );
+    return isExecutorTypeQuery(node.exprName, context, options);
   }
   if (node?.type === "TSUnionType") {
     return node.types.some((member) => typeMatches(member, types, context, options));

@@ -57,7 +57,9 @@ for (const id of userIds) {
   declaring function. With typed linting, this also follows required properties
   of declared options types, including named interfaces, type aliases, and
   destructured aliases. The property must resolve to a configured imported
-  executor type. It defaults to `[]`.
+  executor type. It defaults to `[]`. A `typeof` annotation can also name a
+  configured executor obtained by immutable destructuring from a static
+  CommonJS `require`, including a member of an inline parameter type.
 - `trustedSqlTags` defaults to `[]`. Each entry has `module` and `name`.
   It is accepted so a shared executor configuration validates. This rule still
   reads every tagged template.

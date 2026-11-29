@@ -25,7 +25,8 @@ function staticShellScript(command) {
   if (SCRIPT_INTERPRETERS.has(executable)) {
     return scriptArgument(executable, args, (value) => value);
   }
-  return executable?.includes("/") && !executable.startsWith("~") ? executable : null;
+  if (!executable?.includes("/") || executable.startsWith("~")) return null;
+  return /^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(executable) ? null : executable;
 }
 
 module.exports = { scriptArgument, SCRIPT_INTERPRETERS, staticShellScript };

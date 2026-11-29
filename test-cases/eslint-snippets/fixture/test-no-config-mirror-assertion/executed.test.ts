@@ -101,10 +101,10 @@ it("uses the cwd of options that only reach one command", () => {
 });
 
 it("keeps an absolute composed path independent of the child cwd", () => {
-  const manifest = join(process.cwd(), "scripts/manifest.json");
+  const manifest = join("/synthetic-repo", "scripts/manifest.json");
   const scriptPath = normalize(join(dirname(manifest), "script.js"));
   execSync(`node "${scriptPath}"`, { cwd: "other" });
-  expect(readFileSync("scripts/script.js", "utf8")).toContain("process.exitCode");
+  expect(readFileSync("/synthetic-repo/scripts/script.js", "utf8")).toContain("process.exitCode");
 });
 
 it("resolves argv paths against the child working directory", () => {
@@ -398,4 +398,9 @@ it("allows a literal plus-prefixed filename after the shell delimiter", () => {
 it("allows a literal plus-prefixed filename with Node", () => {
   execSync("node +x", { cwd: "scripts" });
   expect(readFileSync("scripts/+x", "utf8")).toContain("value");
+});
+
+it("does not treat a shell assignment as an executable path", () => {
+  execSync("CONFIG=./config.json true", { shell: "/bin/bash" });
+  expect(readFileSync("CONFIG=./config.json", "utf8")).toContain("value");
 });

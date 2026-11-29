@@ -238,6 +238,27 @@ whether to keep the narrower index. If the catalog predicate or definition
 cannot be parsed, a separate advisory names the index and explains why
 it was skipped.
 
+For example, the second index is a narrower twin of the first:
+
+```sql
+CREATE INDEX events_active ON events (owner_id) WHERE active;
+CREATE INDEX events_active_trial ON events (owner_id) WHERE active AND trial;
+```
+
+An index on the same key with `WHERE trial` alone is a counterexample. Its
+predicate does not contain the `active` conjunct, so the rule reports no twin
+for that pair. The check covers tables and materialized views.
+
+Compare the plans for the queries that use the narrower index. Drop it when
+the broader index serves those queries just as well. Keep it when its measured
+benefit warrants the extra write and storage cost. Record that reason if its
+creator is generated:
+
+```yaml
+narrowerPartialTwinReasons:
+  events.events_active_trial: The trial dashboard reads fewer buffers with this index.
+```
+
 For a uniquely identified creator in `sqlInclude`, put
 `-- redundant-index-allow: <measured reason>` on the creator line or
 on a comment-only line directly above it. If a line creates several indexes,

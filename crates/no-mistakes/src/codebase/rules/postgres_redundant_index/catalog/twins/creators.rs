@@ -36,13 +36,17 @@ pub(super) fn collect<'a>(
             *last = (*last).max(index.source_order);
         }
         for index in &file.indexes {
-            let Some((table, name)) = catalog.relation(&index.table_name).zip(index.name.as_ref())
-            else {
+            let table = index.table_identity.as_deref().unwrap_or(&index.table_name);
+            let relation = catalog
+                .relation(table)
+                .map(|table| &table.name)
+                .or_else(|| catalog.materialized_view(table).map(|view| &view.name));
+            let Some((relation, name)) = relation.zip(index.name.as_ref()) else {
                 continue;
             };
             let (first, last) = index_order[&index.line];
             creators
-                .entry((table.name.clone(), name.clone()))
+                .entry((relation.clone(), name.clone()))
                 .or_default()
                 .push(Creator {
                     path: &file.path,

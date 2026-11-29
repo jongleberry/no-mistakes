@@ -2,14 +2,15 @@ mod creators;
 mod reasons;
 
 use super::super::{sql_rel, CompiledOptions, RULE_ID};
-use super::{usable, SchemaCatalog};
+use super::{indexes::usable, SchemaCatalog};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{
-    normalize_catalog_identifier, CatalogIndexInfo, EmbeddedSqlOptions, SqlObligationVerdict,
-    SqlVerdictStatus,
+    CatalogIndexInfo, EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus,
 };
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_postgres_sql::{bound_expr, parse_postgres_expression, parse_postgres_sql};
+use no_mistakes_postgres_sql::{
+    bound_expr, idents::parse_relation_identity, parse_postgres_expression, parse_postgres_sql,
+};
 use sqlparser::ast::Statement;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -58,9 +59,26 @@ impl Context<'_> {
         catalog: &SchemaCatalog,
     ) -> anyhow::Result<()> {
         let creators = creators::collect(&self, catalog)?;
-        for table in catalog.tables() {
+        let tables = catalog.tables().map(|table| {
+            (
+                &table.name,
+                catalog.table_line(&table.name),
+                table.indexes.as_slice(),
+            )
+        });
+        let views = catalog
+            .views()
+            .filter(|view| view.materialized)
+            .filter_map(|view| {
+                Some((
+                    &view.name,
+                    catalog.view_line(&view.name),
+                    view.indexes.as_deref()?,
+                ))
+            });
+        for (relation, catalog_line, catalog_indexes) in tables.chain(views) {
             let mut indexes = Vec::new();
-            for index in &table.indexes {
+            for index in catalog_indexes {
                 let Some(predicate) = index
                     .predicate
                     .as_deref()
@@ -76,12 +94,12 @@ impl Context<'_> {
                         .read_source_path(&self.root.join(catalog_path))?;
                     self.report(
                         catalog_path.into(),
-                        catalog.table_line(&table.name),
+                        catalog_line,
                         &source,
                         SqlVerdictStatus::Abstain,
                         format!(
                             "Cannot analyze partial index {}.{} for narrower twins: its catalog predicate or definition could not be parsed.",
-                            table.name, index.name,
+                            relation, index.name,
                         ),
                     );
                 }
@@ -101,7 +119,7 @@ impl Context<'_> {
                 else {
                     continue;
                 };
-                let key = (table.name.clone(), narrow.index.name.clone());
+                let key = (relation.clone(), narrow.index.name.clone());
                 let name = format!("{}.{}", key.0, key.1);
                 if self
                     .options
@@ -110,7 +128,7 @@ impl Context<'_> {
                 {
                     continue;
                 }
-                let creator_key = (key.0.clone(), normalize_catalog_identifier(&key.1));
+                let creator_key = (key.0, parse_relation_identity(&key.1).unwrap_or(key.1));
                 let creator = creators
                     .get(&creator_key)
                     .and_then(|sites| match sites.as_slice() {
@@ -125,7 +143,7 @@ impl Context<'_> {
                     ),
                     None => (
                         catalog_path.into(),
-                        catalog.table_line(&table.name),
+                        catalog_line,
                         self.sources
                             .read_source_path(&self.root.join(catalog_path))?,
                     ),

@@ -90,8 +90,7 @@ fn scan_table(
             continue;
         }
         let key = format!("{}.{}", shorter.index.table_name, name);
-        if opts.allowed_indexes.contains(&key) {
-            used.insert(key);
+        if opts.record_allowed_sql_index(shorter.index, name, &key, used) {
             continue;
         }
         findings.push(finding(

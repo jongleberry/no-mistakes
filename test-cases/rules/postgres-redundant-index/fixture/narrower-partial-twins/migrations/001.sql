@@ -14,3 +14,5 @@ CREATE INDEX unreviewed_owner ON events (owner) WHERE active AND tier = 10;
 CREATE INDEX tier_active ON events (tier) INCLUDE (owner, active) WHERE active;
 CREATE INDEX tier_premium ON events (tier) INCLUDE (active, owner) WHERE active AND tier = 2;
 CREATE INDEX UPPER_REPORT_OWNER ON events (owner) WHERE active AND tier = 13; CREATE INDEX UPPER_REASON_OWNER ON events (owner) WHERE active AND tier = 14; -- redundant-index-allow: The second lookup needs a measured index.
+CREATE INDEX events_reporting_active ON public.events_reporting (owner) WHERE active;
+CREATE INDEX events_reporting_premium ON public.events_reporting (owner) WHERE active AND tier = 2;

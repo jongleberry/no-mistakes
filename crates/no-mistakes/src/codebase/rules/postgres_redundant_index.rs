@@ -2,6 +2,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_postgres_sql::idents::parse_relation_identity;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,7 +36,30 @@ struct CompiledOptions {
     schema: PostgresSchemaOptions,
     allow_directive: String,
     allowed_indexes: BTreeSet<String>,
+    sql_allowed_index_names: BTreeMap<String, Vec<String>>,
     narrower_partial_twin_reasons: BTreeMap<String, String>,
+}
+
+impl CompiledOptions {
+    fn record_allowed_sql_index(
+        &self,
+        index: &crate::codebase::postgres::SqlCreateIndexMetadata,
+        name: &str,
+        key: &str,
+        used: &mut BTreeSet<String>,
+    ) -> bool {
+        let canonical = index.table_identity.as_deref().unwrap_or(&index.table_name);
+        let identity = format!("{canonical}.{name}");
+        if let Some(names) = self.sql_allowed_index_names.get(&identity) {
+            used.extend(names.iter().cloned());
+            true
+        } else if self.allowed_indexes.contains(key) {
+            used.insert(key.into());
+            true
+        } else {
+            false
+        }
+    }
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
@@ -98,6 +122,15 @@ pub(crate) fn check_with_files_sources_and_facts(
 }
 
 fn compile_options(opts: &Options) -> CompiledOptions {
+    let mut sql_allowed_index_names = BTreeMap::<String, Vec<String>>::new();
+    for name in &opts.allowed_indexes {
+        if let Some(identity) = parse_relation_identity(name) {
+            sql_allowed_index_names
+                .entry(identity)
+                .or_default()
+                .push(name.clone());
+        }
+    }
     CompiledOptions {
         schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
         allow_directive: if opts.allow_directive.is_empty() {
@@ -106,6 +139,7 @@ fn compile_options(opts: &Options) -> CompiledOptions {
             opts.allow_directive.clone()
         },
         allowed_indexes: opts.allowed_indexes.iter().cloned().collect(),
+        sql_allowed_index_names,
         narrower_partial_twin_reasons: opts.narrower_partial_twin_reasons.clone(),
     }
 }

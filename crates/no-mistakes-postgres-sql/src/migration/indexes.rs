@@ -1,6 +1,6 @@
 use super::{leading_index_column, qualified_relation};
 use crate::types::{SqlCreateIndexMetadata, SqlDropIndexMetadata, SqlIndexParam};
-use crate::{idents::object_name_key, order_by_ascending};
+use crate::{idents::object_name_identity, order_by_ascending};
 use sqlparser::ast::{ColumnOption, IndexColumn, IndexType, ObjectName, TableConstraint};
 
 pub(super) fn from_create_index(
@@ -8,11 +8,12 @@ pub(super) fn from_create_index(
     source_order: usize,
     index: &sqlparser::ast::CreateIndex,
 ) -> SqlCreateIndexMetadata {
-    let name = index.name.as_ref().map(object_name_key);
+    let name = index.name.as_ref().map(object_name_identity);
     let columns = index_params(&index.columns);
     let leading_column = columns.first().and_then(|column| column.name.clone());
     SqlCreateIndexMetadata {
         table_name: qualified_relation(&index.table_name),
+        table_identity: Some(object_name_identity(&index.table_name)),
         name: name.clone(),
         leading_column: leading_column.clone(),
         columns,
@@ -42,7 +43,7 @@ pub(super) fn from_drop_index(
     source_order: usize,
     names: &[ObjectName],
 ) -> Vec<SqlDropIndexMetadata> {
-    drop_names(names, line, source_order, object_name_key)
+    drop_names(names, line, source_order, object_name_identity)
 }
 
 pub(super) fn from_drop_table(

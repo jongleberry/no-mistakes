@@ -45,6 +45,7 @@ pub struct SqlDropIndexMetadata {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlCreateIndexMetadata {
     pub table_name: String,
+    pub table_identity: Option<String>,
     pub name: Option<String>,
     pub leading_column: Option<String>,
     pub columns: Vec<SqlIndexParam>,
@@ -62,6 +63,7 @@ impl Default for SqlCreateIndexMetadata {
     fn default() -> Self {
         Self {
             table_name: String::new(),
+            table_identity: None,
             name: None,
             leading_column: None,
             columns: Vec::new(),

@@ -6,6 +6,21 @@ impl SchemaCatalog {
         self.locations.views.get(view).copied().unwrap_or(1)
     }
 
+    pub fn materialized_view(&self, name: &str) -> Option<&super::model::CatalogView> {
+        self.views
+            .get(&names::normalize_table_name(name))
+            .or_else(|| {
+                let (schema, bare) = names::split_name(name);
+                let schema = schema.as_deref()?;
+                if self.declared_schema() != Some(schema) {
+                    return None;
+                }
+                let key = no_mistakes_postgres_sql::idents::relation_part_key(&bare);
+                self.views.get(&names::normalize_table_name(&key))
+            })
+            .filter(|view| view.materialized)
+    }
+
     pub fn has_descendants(&self, relation: &str) -> Option<bool> {
         let table = self
             .relation(relation)

@@ -30,6 +30,11 @@ fn postgres_redundant_index_check_json_snapshot() {
                 fixture("fail"),
                 config("allowed-topic.yml"),
             ),
+            (
+                "mixed_case_allowed_indexes",
+                fixture("mixed-case-allow-list"),
+                config("allowed-mixed-case.yml"),
+            ),
             // Some message contains "stale".
             (
                 "stale_allowed_index",

@@ -31,7 +31,7 @@ pub(in crate::statements::keyed_lookups) fn integer_type_alias(
     matches!(data_type, DataType::Int(None)).then_some(&DataType::Integer(None))
 }
 
-pub(super) fn has_builtin_type(expr: &Expr) -> bool {
+pub(in crate::statements::keyed_lookups) fn has_builtin_type(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
         Expr::Value(value) => !matches!(value.value, Value::Placeholder(_)),
         Expr::Cast {

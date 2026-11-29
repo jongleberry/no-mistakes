@@ -96,7 +96,7 @@ fn walk_values(
     out: &mut Vec<SqlDuplicateKeyedLookupFact>,
 ) -> LookupHistory {
     scopes.push_frame();
-    let mut seen = LookupHistory::new();
+    let mut seen = scopes.outer_guards();
     inspect_exprs(
         values
             .rows

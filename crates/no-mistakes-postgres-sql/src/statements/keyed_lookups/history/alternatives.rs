@@ -11,15 +11,13 @@ impl LookupHistory {
         outer: &ScopeSnapshot,
         taken: bool,
     ) {
-        if taken {
-            if let Expr::BinaryOp {
-                left,
-                op: BinaryOperator::And,
-                right,
-            } = unwrap_expr(condition)
-            {
-                self.restrict(left, outer, true);
-                self.restrict(right, outer, true);
+        if let Expr::BinaryOp { left, op, right } = unwrap_expr(condition) {
+            if matches!(
+                (op, taken),
+                (BinaryOperator::And, true) | (BinaryOperator::Or, false)
+            ) {
+                self.restrict(left, outer, taken);
+                self.restrict(right, outer, taken);
                 return;
             }
         }
@@ -60,8 +58,16 @@ impl LookupHistory {
             return;
         }
         self.active
+            .null_bindings
+            .retain(|id| !excluded.contains(id));
+        self.active
             .columns
             .retain(|column, _| !matches!(column, Column::Bound(id, _) if excluded.contains(id)));
+    }
+
+    pub(in crate::statements::keyed_lookups) fn mark_null_bindings(&mut self, ids: &[usize]) {
+        self.drop_bindings(ids);
+        self.active.null_bindings.extend(ids.iter().copied());
     }
 
     pub(in crate::statements::keyed_lookups) fn without_bindings(

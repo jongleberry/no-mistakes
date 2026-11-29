@@ -35,7 +35,7 @@ pub(super) struct GroupReuse {
 
 impl GroupReuse {
     pub(super) fn new(grouping: &GroupingTargets<'_>) -> Self {
-        let keys: FxHashMap<_, _> = grouping
+        let mut keys: FxHashMap<_, _> = grouping
             .all
             .iter()
             .enumerate()
@@ -47,6 +47,10 @@ impl GroupReuse {
                 Some((key, position))
             })
             .collect();
+        for (offset, expr) in grouping.possible_outputs.iter().enumerate() {
+            keys.entry(target_identity(expr))
+                .or_insert(grouping.all.len() + offset);
+        }
         let kinds = keys.keys().map(discriminant).collect();
         let retained_columns = keys
             .iter()

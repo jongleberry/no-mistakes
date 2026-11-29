@@ -64,14 +64,14 @@ ELSE 0 END
 FROM orders o
 LEFT JOIN teams t ON o.enabled;
 
-SELECT CASE WHEN NOT o.enabled THEN
+SELECT CASE WHEN o.enabled IS NOT TRUE THEN
     (SELECT a.n FROM accounts a WHERE a.id = o.id) +
     (SELECT b.n FROM accounts b WHERE b.id = o.id)
 ELSE 0 END
 FROM (orders o INNER JOIN teams t ON o.enabled)
 RIGHT JOIN regions r ON r.id = o.region_id;
 
-SELECT CASE WHEN NOT o.enabled THEN
+SELECT CASE WHEN o.enabled IS NOT TRUE THEN
     (SELECT a.n FROM accounts a WHERE a.id = o.id) +
     (SELECT b.n FROM accounts b WHERE b.id = o.id)
 ELSE 0 END

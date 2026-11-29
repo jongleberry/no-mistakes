@@ -37,6 +37,7 @@ pub(super) fn walk_nested_with_context(
         empty_input,
         windows,
         earlier_aggregates_visited: false,
+        earlier_windows_visited: false,
     }
     .walk(node);
 }
@@ -50,6 +51,7 @@ struct Nested<'a> {
     empty_input: bool,
     windows: Option<&'a WindowPlan>,
     earlier_aggregates_visited: bool,
+    earlier_windows_visited: bool,
 }
 
 impl Nested<'_> {
@@ -66,7 +68,10 @@ impl Nested<'_> {
             }
             Expr::Exists { subquery, .. } => {
                 self.blocked_expression_depth = 1;
-                walk_exists(subquery, self.scopes, self.out);
+                self.scopes
+                    .with_outer_guards(self.guards.guard_only(), |scopes| {
+                        walk_exists(subquery, scopes, self.out);
+                    });
             }
             Expr::Function(function)
                 if (self.empty_input || self.earlier_aggregates_visited)
@@ -77,6 +82,9 @@ impl Nested<'_> {
                 if !self.earlier_aggregates_visited {
                     visit_ordered_set_arguments(function, &mut |arg| self.walk_child(arg));
                 }
+            }
+            Expr::Function(function) if function.over.is_some() && self.earlier_windows_visited => {
+                self.blocked_expression_depth = 1;
             }
             Expr::Function(function) if function.over.is_some() || function.filter.is_some() => {
                 self.blocked_expression_depth = 1;
@@ -108,7 +116,16 @@ impl Nested<'_> {
                 ..
             } => {
                 self.blocked_expression_depth = 1;
+                let previous = (
+                    self.earlier_aggregates_visited,
+                    self.earlier_windows_visited,
+                );
+                self.walk_case_inputs(expr);
                 self.walk_case(operand.as_deref(), conditions, else_result.as_deref());
+                (
+                    self.earlier_aggregates_visited,
+                    self.earlier_windows_visited,
+                ) = previous;
             }
             _ => {}
         }
@@ -128,6 +145,7 @@ impl Nested<'_> {
             empty_input: self.empty_input,
             windows: self.windows,
             earlier_aggregates_visited: self.earlier_aggregates_visited,
+            earlier_windows_visited: self.earlier_windows_visited,
         }
         .walk(node);
     }
@@ -138,7 +156,10 @@ impl Visitor for Nested<'_> {
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         if self.query_depth == 0 && self.blocked_expression_depth == 0 {
-            walk_query(query, self.scopes, self.out);
+            self.scopes
+                .with_outer_guards(self.guards.guard_only(), |scopes| {
+                    walk_query(query, scopes, self.out);
+                });
         }
         self.query_depth += 1;
         ControlFlow::Continue(())

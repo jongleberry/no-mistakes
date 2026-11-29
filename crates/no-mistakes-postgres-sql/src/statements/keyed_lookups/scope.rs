@@ -1,7 +1,9 @@
+mod guards;
+mod returning;
+use super::LookupHistory;
 use crate::idents::{ident_key, object_name_identity, relation_suffix_name};
 use sqlparser::ast::{Ident, ObjectName, TableAlias};
 use std::collections::BTreeMap;
-
 #[derive(Clone)]
 struct Binding {
     id: usize,
@@ -13,6 +15,7 @@ struct Binding {
 pub(super) struct ScopeStack {
     frames: Vec<Vec<Binding>>,
     next_id: usize,
+    outer_guards: LookupHistory,
 }
 
 impl ScopeStack {
@@ -42,29 +45,6 @@ impl ScopeStack {
 
     pub(super) fn add_named_alias(&mut self, qualifier: String) -> usize {
         self.add_binding(qualifier, None)
-    }
-
-    pub(super) fn add_returning_aliases(&mut self, old: Option<usize>, new: Option<usize>) {
-        for (qualifier, id) in [("old", old), ("new", new)] {
-            if self
-                .frames
-                .iter()
-                .flatten()
-                .any(|b| b.qualifier == qualifier)
-            {
-                continue;
-            }
-            if let Some(id) = id {
-                let frame = self.frames.last_mut().expect("RETURNING requires a scope");
-                frame.push(Binding {
-                    id,
-                    qualifier: qualifier.to_owned(),
-                    columns: None,
-                });
-            } else {
-                self.add_named_alias(qualifier.to_owned());
-            }
-        }
     }
 
     pub(super) fn first_binding_id(&self) -> Option<usize> {

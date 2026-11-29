@@ -6,7 +6,7 @@ use super::scope::ScopeSnapshot;
 use crate::idents::{ident_key, unwrap_expr};
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
 use sqlparser::ast::{Expr, UnaryOperator};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -52,6 +52,7 @@ impl Filter {
 #[derive(Clone, Default, PartialEq, Eq)]
 struct Guards {
     columns: BTreeMap<Column, u8>,
+    null_bindings: BTreeSet<usize>,
     filter: Filter,
 }
 
@@ -81,7 +82,11 @@ impl LookupHistory {
 
     fn restrict_operand(&mut self, operand: &Expr, outer: &ScopeSnapshot, allowed: u8) {
         if let Some(column) = guard_column(operand, outer) {
-            *self.active.columns.entry(column).or_insert(ANY) &= allowed;
+            let initial = match &column {
+                Column::Bound(id, _) if self.active.null_bindings.contains(id) => NULL,
+                _ => ANY,
+            };
+            *self.active.columns.entry(column).or_insert(initial) &= allowed;
         }
     }
 

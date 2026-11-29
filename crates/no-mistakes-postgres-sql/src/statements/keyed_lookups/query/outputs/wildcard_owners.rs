@@ -1,0 +1,83 @@
+use crate::fx::FxHashSet;
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use sqlparser::ast::{
+    Function, FunctionArg, FunctionArgExpr, FunctionArguments, Select, TableFactor, TableWithJoins,
+};
+
+#[derive(Default)]
+pub(super) struct WildcardOwners {
+    local: Vec<FxHashSet<String>>,
+}
+
+impl WildcardOwners {
+    pub(super) fn enter_select(&mut self, select: &Select) {
+        let mut qualifiers = FxHashSet::default();
+        for factor in &select.from {
+            register_chain(factor, &mut qualifiers);
+        }
+        self.local.push(qualifiers);
+    }
+
+    pub(super) fn leave_select(&mut self) {
+        self.local.pop();
+    }
+
+    pub(super) fn function_uses_outside_row(&self, function: &Function) -> bool {
+        let FunctionArguments::List(list) = &function.args else {
+            return false;
+        };
+        list.args.iter().any(|arg| {
+            let arg = match arg {
+                FunctionArg::Unnamed(arg)
+                | FunctionArg::Named { arg, .. }
+                | FunctionArg::ExprNamed { arg, .. } => arg,
+            };
+            let FunctionArgExpr::QualifiedWildcard(name) = arg else {
+                return false;
+            };
+            let qualifier = object_name_identity(name);
+            !self
+                .local
+                .iter()
+                .rev()
+                .any(|scope| scope.contains(&qualifier))
+        })
+    }
+}
+
+fn register_chain(chain: &TableWithJoins, local: &mut FxHashSet<String>) {
+    register_factor(&chain.relation, local);
+    for join in &chain.joins {
+        register_factor(&join.relation, local);
+    }
+}
+
+fn register_factor(factor: &TableFactor, local: &mut FxHashSet<String>) {
+    match factor {
+        TableFactor::NestedJoin {
+            table_with_joins,
+            alias: None,
+            ..
+        } => {
+            register_chain(table_with_joins, local);
+            return;
+        }
+        TableFactor::Table {
+            name, alias: None, ..
+        }
+        | TableFactor::Function {
+            name, alias: None, ..
+        } => {
+            local.insert(object_name_identity(name));
+            if let Some(ident) = name.0.last().and_then(|part| part.as_ident()) {
+                local.insert(relation_part_key(&ident_key(ident)));
+            }
+            return;
+        }
+        _ => {}
+    }
+    let alias = super::super::super::table::factor_alias(factor);
+    if let Some(alias) = alias {
+        local.insert(relation_part_key(&ident_key(&alias.name)));
+    }
+}

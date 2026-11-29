@@ -156,14 +156,20 @@ fn needs_original_frame(function: &Function) -> bool {
     let [schema, name] = function.name.0.as_slice() else {
         return true;
     };
-    !(schema
+    if !schema
         .as_ident()
         .is_some_and(|schema| ident_key(schema) == "pg_catalog")
-        && name.as_ident().is_some_and(|name| {
-            matches!(
-                ident_key(name).as_str(),
-                "row_number" | "rank" | "dense_rank" | "percent_rank" | "cume_dist"
-            )
-        })
-        && matches!(&function.args, FunctionArguments::List(args) if args.args.is_empty()))
+    {
+        return true;
+    }
+    let (Some(name), FunctionArguments::List(args)) = (name.as_ident(), &function.args) else {
+        return true;
+    };
+    !matches!(
+        (ident_key(name).as_str(), args.args.as_slice()),
+        (
+            "row_number" | "rank" | "dense_rank" | "percent_rank" | "cume_dist",
+            []
+        ) | ("ntile", [_])
+    )
 }

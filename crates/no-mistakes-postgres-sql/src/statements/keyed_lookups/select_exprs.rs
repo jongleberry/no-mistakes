@@ -92,7 +92,7 @@ pub(super) fn walk_select(
         return LookupHistory::new();
     }
     scopes.push_frame();
-    let mut seen = LookupHistory::new();
+    let mut seen = scopes.outer_guards();
     for table in &select.from {
         register_table_with_joins(table, scopes, &mut seen, out);
     }
@@ -121,16 +121,24 @@ pub(super) fn walk_select(
         &before_grouping,
         after_grouping.as_ref().unwrap_or(&before_grouping),
     );
+    let mut after_having = grouped_guards.guard_only();
+    let rejects_groups = select.having.as_ref().is_some_and(cannot_match);
+    if let Some(having) = &select.having {
+        after_having.restrict(
+            &reuse.filter(having),
+            after_grouping.as_ref().unwrap_or(&before_grouping),
+            true,
+        );
+    }
     let targets = SelectTargets {
         projection: &select.projection,
         grouping: Some(&reuse),
         before_grouping: after_grouping.as_ref().map(|_| &before_grouping),
         windows: Some(&windows),
         empty_input,
-        row_guards: Some(&grouped_guards),
+        row_guards: Some(&after_having),
         ..SelectTargets::default()
     };
-    let rejects_groups = select.having.as_ref().is_some_and(cannot_match);
     for (expr, inspection) in expressions(select, order_by, &targets, &group_by.all, &windows) {
         if empty_input && inspection.before_grouping() {
             continue;
@@ -139,10 +147,17 @@ pub(super) fn walk_select(
             .as_ref()
             .filter(|_| !inspection.before_grouping())
             .unwrap_or(&before_grouping);
+        let mut includes_aggregate = false;
+        let post_having_projection = inspection.after_having() && select.having.is_some();
+        if post_having_projection {
+            visit_ordinary_aggregates(&expr, &mut |_| includes_aggregate = true);
+        }
         let guards = if !inspection.has_row_filter() {
             &before_filter
         } else if inspection.before_grouping() {
             &after_filter
+        } else if post_having_projection && !includes_aggregate {
+            &after_having
         } else {
             &grouped_guards
         };

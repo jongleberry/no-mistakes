@@ -1,6 +1,6 @@
 use super::super::conditions::{decimal_integer, literal};
 use crate::idents::unwrap_expr;
-use sqlparser::ast::{CastKind, DataType, Expr, LimitClause, UnaryOperator, Value};
+use sqlparser::ast::{CastKind, DataType, Expr, LimitClause, Query, UnaryOperator, Value};
 
 pub(super) fn discard_exists_limit(limit: Option<&LimitClause>) -> bool {
     match limit {
@@ -24,6 +24,20 @@ pub(in crate::statements::keyed_lookups) fn has_zero_limit(limit: Option<&LimitC
     else {
         return false;
     };
+    is_zero_count(count)
+}
+
+pub(super) fn query_has_zero_count(query: &Query) -> bool {
+    has_zero_limit(query.limit_clause.as_ref())
+        || query
+            .fetch
+            .as_ref()
+            .filter(|fetch| !fetch.percent)
+            .and_then(|fetch| fetch.quantity.as_ref())
+            .is_some_and(is_zero_count)
+}
+
+fn is_zero_count(count: &Expr) -> bool {
     let count = match unwrap_expr(count) {
         Expr::UnaryOp {
             op: UnaryOperator::Plus | UnaryOperator::Minus,

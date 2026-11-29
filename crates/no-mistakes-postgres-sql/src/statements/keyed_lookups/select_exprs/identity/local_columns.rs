@@ -1,9 +1,11 @@
 use super::super::super::table::lookup_table;
 use crate::idents::{ident_key, object_name_identity, relation_suffix_name};
-use sqlparser::ast::{Expr, Query, Select, SelectItem, VisitMut, VisitorMut};
+use sqlparser::ast::{
+    Expr, GroupByExpr, OrderByExpr, Query, Select, SelectItem, VisitMut, VisitorMut,
+};
 use std::ops::ControlFlow;
 
-pub(super) fn normalize_local_columns(select: &mut Select) {
+pub(super) fn normalize_local_columns(select: &mut Select, order: &mut [OrderByExpr]) {
     let [table] = select.from.as_slice() else {
         return;
     };
@@ -50,6 +52,14 @@ pub(super) fn normalize_local_columns(select: &mut Select) {
         }
     }
 
+    let explicit_output_aliases: crate::fx::FxHashSet<_> = select
+        .projection
+        .iter()
+        .filter_map(|item| match item {
+            SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
+            _ => None,
+        })
+        .collect();
     let mut visitor = LocalColumns {
         qualifier: &qualifier,
         depth: 0,
@@ -63,6 +73,17 @@ pub(super) fn normalize_local_columns(select: &mut Select) {
         })
         .chain(select.selection.iter_mut())
     {
+        let _ = expr.visit(&mut visitor);
+    }
+    if let GroupByExpr::Expressions(keys, _) = &mut select.group_by {
+        let _ = keys.visit(&mut visitor);
+    }
+    for OrderByExpr { expr, .. } in order {
+        if matches!(crate::idents::unwrap_expr(expr), Expr::CompoundIdentifier(parts)
+            if parts.last().is_some_and(|name| explicit_output_aliases.contains(&ident_key(name))))
+        {
+            continue;
+        }
         let _ = expr.visit(&mut visitor);
     }
 }

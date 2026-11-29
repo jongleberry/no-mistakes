@@ -48,6 +48,9 @@ impl Nested<'_> {
     }
 
     pub(super) fn walk_eager_children(&mut self, skipped: &Expr) {
+        if self.earlier_aggregates_visited {
+            return;
+        }
         visit_eager_functions(skipped, &mut |eager| {
             if !matches!(eager, Expr::Function(function) if function.over.is_some()) {
                 self.walk_child(eager);

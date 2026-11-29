@@ -2,7 +2,7 @@ use super::super::conditions::{decimal_integer, literal};
 use crate::idents::{function_arg_expr, ident_key, unwrap_expr};
 use sqlparser::ast::{CastKind, DataType, Expr, Function, FunctionArg, FunctionArguments, Value};
 
-fn window_name(function: &Function) -> Option<String> {
+pub(super) fn window_name(function: &Function) -> Option<String> {
     function.over.as_ref()?;
     let ident = match function.name.0.as_slice() {
         [schema, name] if ident_key(schema.as_ident()?) == "pg_catalog" => name.as_ident(),

@@ -15,3 +15,17 @@ pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<
         _ => None,
     }
 }
+
+pub(super) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
+    match factor {
+        TableFactor::Table { alias, .. }
+        | TableFactor::Derived { alias, .. }
+        | TableFactor::Function { alias, .. }
+        | TableFactor::TableFunction { alias, .. }
+        | TableFactor::UNNEST { alias, .. }
+        | TableFactor::NestedJoin { alias, .. }
+        | TableFactor::XmlTable { alias, .. }
+        | TableFactor::JsonTable { alias, .. } => alias.as_ref(),
+        _ => None,
+    }
+}

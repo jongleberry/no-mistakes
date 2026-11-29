@@ -7,6 +7,8 @@ use sqlparser::ast::{Expr, GroupByExpr, Select, SelectItem, Value};
 #[derive(Default)]
 pub(in crate::statements::keyed_lookups) struct GroupingTargets<'a> {
     pub(in crate::statements::keyed_lookups) all: Vec<&'a Expr>,
+    pub(in crate::statements::keyed_lookups) possible_outputs: Vec<&'a Expr>,
+    unresolved_ordinal: bool,
     pub(in crate::statements::keyed_lookups) required: FxHashSet<Expr>,
 }
 
@@ -33,7 +35,14 @@ impl<'a> GroupingTargets<'a> {
         } else {
             &[]
         };
-        collect(expressions, &known_outputs, alias_outputs)
+        let mut grouping = collect(expressions, &known_outputs, alias_outputs);
+        if grouping.unresolved_ordinal {
+            grouping.possible_outputs = select.projection[known_outputs.len()..]
+                .iter()
+                .filter_map(select_item_expr)
+                .collect();
+        }
+        grouping
     }
 }
 
@@ -54,20 +63,25 @@ fn collect<'a>(
                             .required
                             .retain(|expr| alternative.required.contains(expr));
                         common.all.extend(alternative.all);
+                        common.unresolved_ordinal |= alternative.unresolved_ordinal;
                     }
                     targets.required.extend(common.required);
                     targets.all.extend(common.all);
+                    targets.unresolved_ordinal |= common.unresolved_ordinal;
                 }
             }
             Expr::Rollup(sets) | Expr::Cube(sets) => {
                 for set in sets {
-                    targets.all.extend(collect(set, outputs, aliases).all);
+                    let collected = collect(set, outputs, aliases);
+                    targets.all.extend(collected.all);
+                    targets.unresolved_ordinal |= collected.unresolved_ordinal;
                 }
             }
             Expr::Tuple(members) => {
                 let tuple = collect(members, outputs, aliases);
                 targets.required.extend(tuple.required);
                 targets.all.extend(tuple.all);
+                targets.unresolved_ordinal |= tuple.unresolved_ordinal;
             }
             _ => {
                 if let Some(resolved) = resolve_target(expr, outputs, aliases) {
@@ -78,6 +92,8 @@ fn collect<'a>(
                         targets.required.insert(target_identity(resolved));
                     }
                     targets.all.push(resolved);
+                } else {
+                    targets.unresolved_ordinal = true;
                 }
             }
         }

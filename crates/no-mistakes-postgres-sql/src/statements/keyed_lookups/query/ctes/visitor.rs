@@ -1,6 +1,8 @@
 use super::super::super::conditions::collect_pruned_children;
+use super::super::{direct_values_limit, discard_exists_projection};
 use super::{FxHashSet, QueryUses, RelationUses};
 use crate::idents::ident_key;
+use crate::statements::keyed_lookups::select_item_expr;
 use sqlparser::ast::{Expr, Ident, ObjectName, Query, SetExpr, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
@@ -31,6 +33,21 @@ impl Visitor for RelationUses {
             self.blocked_depth += 1;
         } else {
             collect_pruned_children(expr, &mut self.blocked_roots);
+            if let Expr::Exists { subquery, .. } = expr {
+                if let Some(select) = subquery
+                    .body
+                    .as_select()
+                    .filter(|select| discard_exists_projection(subquery, select))
+                {
+                    self.blocked_roots.extend(
+                        select
+                            .projection
+                            .iter()
+                            .filter_map(select_item_expr)
+                            .map(std::ptr::from_ref),
+                    );
+                }
+            }
         }
         ControlFlow::Continue(())
     }
@@ -49,6 +66,16 @@ impl Visitor for RelationUses {
             .last()
             .and_then(|parent| parent.named_definition(query));
         let mut current = QueryUses::new(query, parent_definition);
+        if let SetExpr::Values(values) = query.body.as_ref() {
+            self.blocked_roots.extend(
+                values
+                    .rows
+                    .iter()
+                    .skip(direct_values_limit(query, &[]))
+                    .flat_map(|row| &row.content)
+                    .map(std::ptr::from_ref),
+            );
+        }
         inspect_table_commands(&query.body, &mut current.names);
         self.frames.push(current);
         ControlFlow::Continue(())

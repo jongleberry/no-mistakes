@@ -1,5 +1,6 @@
 pub(super) mod function;
 mod operators;
+pub(super) use operators::is_proven_boolean;
 mod order_keys;
 pub(super) mod types;
 

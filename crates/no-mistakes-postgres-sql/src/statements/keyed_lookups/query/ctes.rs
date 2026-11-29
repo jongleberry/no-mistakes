@@ -18,9 +18,7 @@ pub(super) fn walk_reachable(
     };
     let mut uses = RelationUses::default();
     if zero_limit {
-        let mut current = QueryUses::new(query, None);
-        current.body_skipped = true;
-        uses.frames.push(current);
+        uses.frames.push(QueryUses::new(query, None));
         for definition in &with.cte_tables {
             let _ = definition.query.visit(&mut uses);
         }
@@ -48,7 +46,6 @@ struct QueryUses {
     definitions: Vec<Definition>,
     parent_definition: Option<usize>,
     recursive: bool,
-    body_skipped: bool,
 }
 
 struct Definition {
@@ -70,25 +67,19 @@ impl QueryUses {
             names: FxHashSet::default(),
             definitions,
             parent_definition,
-            body_skipped: false,
             recursive: query.with.as_ref().is_some_and(|with| with.recursive),
         }
     }
 
     fn resolve(&mut self) -> Vec<usize> {
-        if self.body_skipped && self.recursive {
+        if self.recursive {
             return self.resolve_recursive_demand();
         }
         let mut reachable = Vec::new();
         for (index, cte) in self.definitions.iter_mut().enumerate().rev() {
-            if self.recursive || self.names.remove(&cte.name) || cte.forced {
+            if self.names.remove(&cte.name) || cte.forced {
                 self.names.extend(std::mem::take(&mut cte.names));
                 reachable.push(index);
-            }
-        }
-        if self.recursive {
-            for cte in &self.definitions {
-                self.names.remove(&cte.name);
             }
         }
         reachable

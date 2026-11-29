@@ -49,6 +49,17 @@ pub(super) fn visit_function_inputs(function: &Function, visit: &mut impl FnMut(
         }
         return;
     }
+    if frames::empty_value_frame(function) {
+        let mut first = true;
+        visit_arguments(&function.args, usize::MAX, &mut |argument| {
+            if std::mem::take(&mut first) {
+                visit_eager_functions(argument, visit);
+            } else {
+                visit(argument);
+            }
+        });
+        return;
+    }
     let has_default = has_optional_window_default(function);
     let argument_limit = if has_default { 2 } else { usize::MAX };
     if function.within_group.is_empty() {
@@ -152,6 +163,8 @@ fn is_known_aggregate(function: &Function) -> bool {
                     | "avg"
                     | "count"
                     | "corr"
+                    | "stddev_pop"
+                    | "var_pop"
                     | "array_agg"
                     | "string_agg"
                     | "bit_and"

@@ -45,10 +45,9 @@ pub(super) fn check_embedded_helpers(
             positions.mapped_offset(sql_line, sql_col),
             check,
         );
-        let isolation =
-            statement
-                .lock_isolation
-                .at(function.line, function.column, check.isolation);
+        let isolation = statement
+            .lock_isolation
+            .at(sql_line, sql_col, check.isolation);
         push_reason_finding(check.rel, report_line, "helper", status, isolation, out);
     }
 }

@@ -17,3 +17,19 @@ fn recovered_transaction_controls_without_locations_make_isolation_uncertain() {
     );
     assert_eq!(changes.after_call(), Some(SqlIsolation::Unknown));
 }
+
+#[test]
+fn savepoint_restore_tracks_active_isolation_and_released_names() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-lock-reason/fixture/isolation/facts/savepoint-lifecycle.sql"
+    ));
+    let mut locations = Vec::new();
+    let statements = crate::parse::PreparedSql::new(sql)
+        .parse_policy_with_locations(Some(&mut locations))
+        .unwrap();
+    let changes = SqlIsolationChanges::collect(&statements, Some(&locations));
+    assert_eq!(changes.at(6, 1, None), SqlIsolation::Serializable);
+    assert_eq!(changes.at(8, 1, None), SqlIsolation::Unknown);
+    assert_eq!(changes.after_call(), Some(SqlIsolation::Unknown));
+}

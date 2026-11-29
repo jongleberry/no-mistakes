@@ -5,7 +5,7 @@ use std::collections::{hash_map::Entry, HashMap};
 
 pub(super) fn visit_cases<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<'a>) {
     let mut entry = visitor.scopes.clone();
-    visitor.with_loop(|visitor| {
+    visitor.with_loop(None, |visitor| {
         for case in &statement.cases {
             // Each body can be entered directly without running an earlier
             // body. Its SQL cannot come solely from an earlier body's writes.

@@ -181,12 +181,6 @@ impl ScopeVisitor<'_> {
         walk(self);
         self.control_depth = self.control_depth.saturating_sub(1);
     }
-
-    pub(super) fn with_loop(&mut self, walk: impl FnOnce(&mut Self)) {
-        self.loop_depth += 1;
-        walk(self);
-        self.loop_depth = self.loop_depth.saturating_sub(1);
-    }
 }
 
 mod function;

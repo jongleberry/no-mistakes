@@ -27,6 +27,7 @@ pub(super) fn annotate(
     {
         annotate_execution_location(call, fact, owner);
     }
+    fact.execution_loop = visitor.execution_loop;
     fact.execution_unconditional = visitor.control_depth == 0
         && visitor.loop_depth == 0
         && !visitor.exited_functions.contains(&owner);

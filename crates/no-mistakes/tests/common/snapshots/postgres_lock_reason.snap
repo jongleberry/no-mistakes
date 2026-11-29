@@ -348,6 +348,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/loop.ts",
+          "line": 11,
+          "message": "src/loop.ts:11: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT pg_advisory_xact_lock(1)\");",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/nested.ts",
           "line": 8,
           "message": "src/nested.ts:8: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -410,6 +418,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
+          "file": "sql/savepoint.sql",
+          "line": 6,
+          "message": "sql/savepoint.sql:6: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(1);",
+          "target": "advisory-lock"
+        },
+        {
           "file": "sql/standalone-rollback.sql",
           "line": 7,
           "message": "sql/standalone-rollback.sql:7: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
@@ -440,6 +456,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "SELECT pg_advisory_xact_lock(1);",
           "target": "advisory-lock"
+        },
+        {
+          "file": "src/helper.ts",
+          "line": 7,
+          "message": "src/helper.ts:7: PostgreSQL helper lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT reserveJob(1);",
+          "target": "helper"
         },
         {
           "file": "src/imported.ts",

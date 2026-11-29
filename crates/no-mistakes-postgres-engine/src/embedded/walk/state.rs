@@ -110,6 +110,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) variant_guard_owner: Option<usize>,
     pub(crate) control_depth: usize,
     pub(crate) loop_depth: usize,
+    pub(super) execution_loop: Option<u32>,
     pub(crate) function_scopes: Vec<usize>,
     pub(crate) var_scopes: Vec<usize>,
     pub(crate) functions: resolve::LocalFunctions,

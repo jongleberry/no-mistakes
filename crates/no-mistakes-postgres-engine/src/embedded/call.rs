@@ -31,6 +31,8 @@ pub struct EmbeddedSqlCall {
     #[doc(hidden)]
     pub execution_awaited: bool,
     #[doc(hidden)]
+    pub execution_loop: Option<u32>,
+    #[doc(hidden)]
     pub execution_scope: u32,
     #[doc(hidden)]
     pub execution_range: (u32, u32),

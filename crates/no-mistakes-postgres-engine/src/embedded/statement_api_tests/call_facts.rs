@@ -43,6 +43,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         executor_transaction_known: false,
         execution_unconditional: false,
         execution_awaited: false,
+        execution_loop: None,
         execution_scope: 0,
         execution_range: (0, 0),
         bound_value_origins: Vec::new(),

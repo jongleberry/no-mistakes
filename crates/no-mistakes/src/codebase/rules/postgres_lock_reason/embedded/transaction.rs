@@ -1,11 +1,12 @@
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 
 #[derive(Default)]
 pub(super) struct Isolation {
     current: FxHashMap<(u32, u32), SqlIsolation>,
     effects: FxHashMap<u32, Scopes>,
+    loop_effects: FxHashSet<(u32, u32, u32)>,
 }
 
 struct Scopes {
@@ -29,6 +30,9 @@ impl Isolation {
                 first: call.execution_scope,
                 multiple: false,
             });
+        if let Some(start) = call.execution_loop {
+            self.loop_effects.insert((id, call.execution_scope, start));
+        }
         Some(effect)
     }
 
@@ -50,7 +54,14 @@ impl Isolation {
             } else {
                 call.transaction_isolation
             });
-        let inherited = *current;
+        let inherited = if call.execution_loop.is_some_and(|start| {
+            self.loop_effects
+                .contains(&(id, call.execution_scope, start))
+        }) {
+            SqlIsolation::Unknown
+        } else {
+            *current
+        };
         if let Some(effect) = effect {
             *current = if call.execution_unconditional && call.execution_awaited {
                 effect

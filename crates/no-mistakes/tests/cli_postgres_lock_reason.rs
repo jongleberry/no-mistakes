@@ -107,14 +107,14 @@ fn postgres_lock_reason_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        15
+        17
     );
     assert_eq!(
         reports["isolation"]["report"]["advisories"]
             .as_array()
             .unwrap()
             .len(),
-        5
+        6
     );
     assert_eq!(reports["pass"]["exitCode"], 0);
     assert_eq!(reports["pass"]["report"]["rules"], serde_json::json!([]));

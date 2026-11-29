@@ -38,6 +38,7 @@ impl SqlIsolationChanges {
         };
         let mut result = Self::default();
         let mut state = State::default();
+        let mut savepoints = Vec::new();
         for (statement, &location) in statements.iter().zip(locations) {
             match statement {
                 Statement::StartTransaction { modes, .. } => {
@@ -77,12 +78,14 @@ impl SqlIsolationChanges {
                     state.session = SqlIsolation::Unknown;
                 }
                 Statement::Commit { chain, .. } => {
+                    savepoints.clear();
                     result.effect = state.finish(*chain).or(result.effect);
                 }
                 Statement::Rollback {
                     chain,
                     savepoint: None,
                 } => {
+                    savepoints.clear();
                     if let Some(session) = state.start_session {
                         state.session = session;
                     } else if !state.ended_transaction {
@@ -90,10 +93,35 @@ impl SqlIsolationChanges {
                     }
                     result.effect = state.finish(*chain).or(result.effect);
                 }
+                Statement::Savepoint { name } => {
+                    savepoints.push((crate::idents::ident_key(name), state, result.effect));
+                    continue;
+                }
+                Statement::ReleaseSavepoint { name } => {
+                    let name = crate::idents::ident_key(name);
+                    if let Some(index) = savepoints.iter().rposition(|(saved, _, _)| *saved == name)
+                    {
+                        savepoints.truncate(index);
+                    }
+                    continue;
+                }
                 Statement::Rollback {
-                    savepoint: Some(_), ..
+                    savepoint: Some(name),
+                    ..
                 } => {
-                    state.session = SqlIsolation::Unknown;
+                    let name = crate::idents::ident_key(name);
+                    if let Some(index) = savepoints.iter().rposition(|(saved, _, _)| *saved == name)
+                    {
+                        let (_, saved_state, saved_effect) = &savepoints[index];
+                        state = *saved_state;
+                        result.effect = *saved_effect;
+                        savepoints.truncate(index + 1);
+                    } else {
+                        state.session = SqlIsolation::Unknown;
+                        state.active = Some(SqlIsolation::Unknown);
+                        state.inherited_override = Some(SqlIsolation::Unknown);
+                        result.effect = Some(SqlIsolation::Unknown);
+                    }
                 }
                 _ => continue,
             }

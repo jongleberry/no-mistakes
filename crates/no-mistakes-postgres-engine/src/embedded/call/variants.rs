@@ -141,6 +141,7 @@ impl EmbeddedSqlCall {
                             executor_transaction_known: self.executor_transaction_known,
                             execution_unconditional: self.execution_unconditional,
                             execution_awaited: self.execution_awaited,
+                            execution_loop: self.execution_loop,
                             execution_scope: self.execution_scope,
                             execution_range: self.execution_range,
                             bound_parameters: self.bound_parameters.clone(),

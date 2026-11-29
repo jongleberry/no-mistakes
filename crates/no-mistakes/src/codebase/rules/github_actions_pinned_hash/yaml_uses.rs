@@ -24,9 +24,14 @@ pub(super) fn append_uses(
             continue;
         }
         let comment = doc.comment(action.comment_line).unwrap_or("");
-        if let Some(finding) =
-            unpinned_finding(file, action.line, &action.value, sha_re, version_re, comment)
-        {
+        if let Some(finding) = unpinned_finding(
+            file,
+            action.line,
+            &action.value,
+            sha_re,
+            version_re,
+            comment,
+        ) {
             findings.push(finding);
         }
     }
@@ -165,7 +170,10 @@ fn resolve_lines(
         return (line, line);
     }
     let node = &doc.nodes[val_id];
-    if !matches!(node.scalar_style, Some(ScalarStyle::Literal | ScalarStyle::Folded)) {
+    if !matches!(
+        node.scalar_style,
+        Some(ScalarStyle::Literal | ScalarStyle::Folded)
+    ) {
         return (node.line, node.end_line);
     }
     let key_line = doc.nodes[key_id].line;

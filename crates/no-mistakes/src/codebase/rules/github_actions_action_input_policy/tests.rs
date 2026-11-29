@@ -1,7 +1,7 @@
 use super::policy;
 use super::{check_with_files, scan, Options, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
 use std::path::PathBuf;
 
@@ -349,12 +349,35 @@ jobs:
     uses: example/reuse@v1
 ";
     assert_eq!(super::lines::job_input_line("jobs: [", "direct", "k"), 1);
-    assert_eq!(super::lines::job_input_line(aliases, "aliased", "keep-days"), 11);
-    assert_eq!(super::lines::job_input_line(aliases, "direct", "keep-days"), 20);
-    assert_eq!(super::lines::input_line(aliases, "flow_with", 0, "keep-days"), 14);
-    assert_eq!(super::lines::input_line(aliases, "flow_with", 1, "keep-days"), 16);
-    assert_eq!(super::lines::input_line(aliases, "aliased_steps", 0, "keep-days"), 1);
-    assert_eq!(super::lines::input_line("runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n      with:\n        k: 1\n", "(composite)", 0, "k"), 6);
+    assert_eq!(
+        super::lines::job_input_line(aliases, "aliased", "keep-days"),
+        11
+    );
+    assert_eq!(
+        super::lines::job_input_line(aliases, "direct", "keep-days"),
+        20
+    );
+    assert_eq!(
+        super::lines::input_line(aliases, "flow_with", 0, "keep-days"),
+        14
+    );
+    assert_eq!(
+        super::lines::input_line(aliases, "flow_with", 1, "keep-days"),
+        16
+    );
+    assert_eq!(
+        super::lines::input_line(aliases, "aliased_steps", 0, "keep-days"),
+        1
+    );
+    assert_eq!(
+        super::lines::input_line(
+            "runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n      with:\n        k: 1\n",
+            "(composite)",
+            0,
+            "k"
+        ),
+        6
+    );
 }
 
 #[test]
@@ -390,7 +413,10 @@ rules:
     super::collect_config_errors(root, Some(&config_path), &config, &mut with_location);
     assert_eq!(
         with_location,
-        errors.iter().map(|error| format!(".no-mistakes.yml: {error}")).collect::<Vec<_>>()
+        errors
+            .iter()
+            .map(|error| format!(".no-mistakes.yml: {error}"))
+            .collect::<Vec<_>>()
     );
     let joined = errors.join("\n");
     assert!(joined.contains("[unclosed"), "{joined}");

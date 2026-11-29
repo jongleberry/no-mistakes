@@ -39,7 +39,8 @@ fn block_header_and_folded_quote_preserve_version_comment_lines() {
     assert_eq!(uses[0].line, 2);
     assert_eq!(doc.comment(uses[0].comment_line), Some("# v6.0.2"));
 
-    let folded = "- { uses: \"actions/checkout@\\\nde0fac2e4500dabe0009e67214ff5f5447ce83dd\" } # v6.0.2\n";
+    let folded =
+        "- { uses: \"actions/checkout@\\\nde0fac2e4500dabe0009e67214ff5f5447ce83dd\" } # v6.0.2\n";
     let doc = Document::parse_with_comments(folded).unwrap();
     let uses = collect_uses(&doc, &folded.lines().collect::<Vec<_>>());
     assert_eq!(uses.len(), 1);

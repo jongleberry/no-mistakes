@@ -47,9 +47,7 @@ jobs:
 
     // Fallback paths: invalid YAML, missing job/steps, non-sequence steps, missing parallel.
     assert_eq!(
-        super::super::yaml::StepLocations::new("jobs: [")
-            .job_steps("build", 1)[0]
-            .line,
+        super::super::yaml::StepLocations::new("jobs: [").job_steps("build", 1)[0].line,
         1
     );
     assert_eq!(

@@ -420,6 +420,7 @@ fn with_const_and_static(flag: bool) -> usize {
     static S: usize = if true { 2 } else { 0 };
     enum LocalEnum { A = if true { 1 } else { 0 } }
     struct WithDefault<const N: usize = { if true { 1 } else { 2 } }>;
+    struct Assoc<T: Trait<N = { fn assoc_hidden(x: bool) { if x {} } if true { 1 } else { 2 } }>>(T);
     let inline_const = const { if true { 3 } else { 0 } };
     let arr: [usize; if true { 1 } else { 2 }] = [if flag { 1 } else { 0 }; if true { 1 } else { 2 }];
     let _typed: Vec<usize> = Vec::new();
@@ -435,6 +436,7 @@ fn outer_sig(_: [(); { fn hidden(x: bool) { if x {} } 0 }]) {
     let fns = collect_rust_complexity(source, "const_items.rs").unwrap();
     assert_eq!(by_name(&fns, "with_const_and_static"), 3);
     assert_eq!(by_name(&fns, "with_const_and_static::const_helper"), 2);
+    assert_eq!(by_name(&fns, "with_const_and_static::assoc_hidden"), 2);
     assert_eq!(by_name(&fns, "outer_sig"), 1);
     assert_eq!(by_name(&fns, "outer_sig::hidden"), 2);
     assert_eq!(by_name(&fns, "outer_sig::closure#1"), 1);

@@ -4,9 +4,9 @@ use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
-    Arm, BinOp, ConstParam, ExprBinary, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprLoop,
-    ExprRepeat, ExprTry, ExprWhile, GenericArgument, ImplItemFn, ItemConst, ItemEnum, ItemFn,
-    ItemImpl, ItemMod, ItemStatic, ItemTrait, LocalInit, Pat, TraitItemFn, TypeArray,
+    AngleBracketedGenericArguments, Arm, BinOp, ConstParam, ExprBinary, ExprClosure, ExprConst,
+    ExprForLoop, ExprIf, ExprLoop, ExprRepeat, ExprTry, ExprWhile, ImplItemFn, ItemConst, ItemEnum,
+    ItemFn, ItemImpl, ItemMod, ItemStatic, ItemTrait, LocalInit, Pat, TraitItemFn, Type,
 };
 
 impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
@@ -30,22 +30,20 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
         self.with_isolated_frame(|this| visit::visit_item_enum(this, item));
     }
 
-    fn visit_type_array(&mut self, ty: &'ast TypeArray) {
-        visit::visit_type(self, &ty.elem);
-        self.with_isolated_frame(|this| visit::visit_expr(this, &ty.len));
+    fn visit_type(&mut self, ty: &'ast Type) {
+        self.with_isolated_frame(|this| visit::visit_type(this, ty));
+    }
+
+    fn visit_angle_bracketed_generic_arguments(
+        &mut self,
+        args: &'ast AngleBracketedGenericArguments,
+    ) {
+        self.with_isolated_frame(|this| visit::visit_angle_bracketed_generic_arguments(this, args));
     }
 
     fn visit_expr_repeat(&mut self, expr: &'ast ExprRepeat) {
         visit::visit_expr(self, &expr.expr);
         self.with_isolated_frame(|this| visit::visit_expr(this, &expr.len));
-    }
-
-    fn visit_generic_argument(&mut self, arg: &'ast GenericArgument) {
-        if let GenericArgument::Const(expr) = arg {
-            self.with_isolated_frame(|this| visit::visit_expr(this, expr));
-        } else {
-            visit::visit_generic_argument(self, arg);
-        }
     }
 
     fn visit_item_mod(&mut self, item: &'ast ItemMod) {

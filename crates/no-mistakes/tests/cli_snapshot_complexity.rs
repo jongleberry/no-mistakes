@@ -83,5 +83,17 @@ fn complexity_check_with_files_matches_mixed_fixture() {
     let files = vec![root.join("src/app.ts"), root.join("src/service.rs")];
     let findings =
         no_mistakes::codebase::rules::complexity::check_with_files(&root, &config, &files).unwrap();
-    assert!(!findings.is_empty());
+    let summary: Vec<(&str, Option<&str>, usize)> = findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.target.as_deref(), f.line))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            ("src/app.ts", Some("branchy"), 5),
+            ("src/service.rs", Some("check_access"), 1),
+        ]
+    );
+    assert!(findings[0].message.contains("cyclomatic complexity 5"));
+    assert!(findings[1].message.contains("cyclomatic complexity 4"));
 }

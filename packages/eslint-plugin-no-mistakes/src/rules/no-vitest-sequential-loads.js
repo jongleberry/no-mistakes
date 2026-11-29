@@ -7,9 +7,9 @@ const {
   namespaceVariable,
   reassignedDestructuredRunner,
   recordNamespaceAlias,
-  unresolvedSequentialLoad,
   unstableBinding,
 } = require("./no-vitest-sequential-require");
+const { unresolvedSequentialLoad } = require("./no-vitest-sequential-unresolved-load");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
 const TEST_NAMES = new Set(["test", "it", "describe"]);

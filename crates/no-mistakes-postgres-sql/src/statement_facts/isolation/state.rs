@@ -6,6 +6,7 @@ pub(super) struct State {
     pub(super) active_from_session: bool,
     pub(super) inherited_override: Option<SqlIsolation>,
     pub(super) session: SqlIsolation,
+    pub(super) committed_session: SqlIsolation,
     pub(super) start_session: Option<SqlIsolation>,
     pub(super) ended_transaction: bool,
 }

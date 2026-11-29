@@ -86,6 +86,7 @@ impl SqlIsolationChanges {
                 }
                 Statement::Commit { chain, .. } => {
                     savepoints.clear();
+                    state.committed_session = state.session;
                     result.effect = state.finish(*chain).or(result.effect);
                 }
                 Statement::Rollback {
@@ -93,11 +94,7 @@ impl SqlIsolationChanges {
                     savepoint: None,
                 } => {
                     savepoints.clear();
-                    if let Some(session) = state.start_session {
-                        state.session = session;
-                    } else if !state.ended_transaction {
-                        state.session = SqlIsolation::Unknown;
-                    }
+                    state.session = state.start_session.unwrap_or(state.committed_session);
                     result.effect = state.finish(*chain).or(result.effect);
                 }
                 Statement::Savepoint { name } => {

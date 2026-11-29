@@ -22,3 +22,16 @@ export async function inheritedAfterNestedSet() {
   await tx.query("SELECT pg_advisory_xact_lock(2)");
   await tx.commit();
 }
+
+export async function restoreCommittedDefault() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query(`
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+    COMMIT;
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    ROLLBACK;
+    BEGIN;
+  `);
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(11)");
+}

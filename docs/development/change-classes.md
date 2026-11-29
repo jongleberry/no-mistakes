@@ -78,7 +78,9 @@ The orchestrator validates each release before publishing it:
 5. After the run, check that the published version commit's parent is the
    approved commit and that it changes only version numbers. A
    `resume_version` run creates no commit and republishes the commit its
-   `v<version>` tag already points to; check that tag instead, and see
+   `v<version>` tag already points to. Before dispatching a resume, confirm
+   that both validators approved that tagged commit, not only the current
+   `main`; if they did not, release a new version instead. See
    [release stages](release.md) for when to resume.
 
 Changes to `release.yml`, signing, npm provenance, or publish tokens need a

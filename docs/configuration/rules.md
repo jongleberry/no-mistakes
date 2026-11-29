@@ -955,6 +955,23 @@ exports treated as Playwright's `test` when a wrapper cannot be followed
 statically, and `options.allowlist` entries with a `path` glob or a `project`
 name and a required `reason`.
 
+### Rust SQLx executors
+<!-- cspell:ignore sqlx -->
+
+For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names
+to check, and an `include` matching the Rust sources. For example, use
+`executorNames: [query, query_as]` and `include: ['src/**/*.rs']` with
+`postgres-no-offset` and `effort: max`. The extractor recognizes absolute
+function paths such as `::sqlx::query("SELECT id FROM accounts LIMIT 10")`
+and `::sqlx::query_as::<_, Account>(...)`. Rust macros, receiver calls, local
+paths, and aliases are outside this proof. A confirmed executor with a dynamic
+SQL argument uses the applicable rule's `unanalyzableSql` policy.
+
+Use an ordinary or raw Rust string literal for the SQL. Findings on raw
+multiline literals point to the Rust line with the SQL token. Scope the rules to
+PostgreSQL calls when the application also uses SQLx with another backend.
+
+
 ### PostgreSQL executor selection
 
 For every PostgreSQL rule accepting `executorNames`, that option **replaces**

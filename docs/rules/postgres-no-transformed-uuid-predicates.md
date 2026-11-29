@@ -1,5 +1,8 @@
 <!-- cspell:ignore uuidv nonnulls -->
 
+Applies to PostgreSQL files, configured TypeScript and JavaScript executors, and
+[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors).
+
 # `postgres-no-transformed-uuid-predicates`
 
 `executorNames` replaces the default `[query, read, write]` list; it does not

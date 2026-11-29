@@ -9,16 +9,20 @@ use std::{
 pub(super) fn collect(
     root: &Path,
     files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
     plan: &CheckFactPlan,
     facts: &CheckFactMap,
     demand: SqlLocationDemand,
     out: &mut PreparedPostgresFacts,
 ) {
     let observer = crate::diagnostics::current();
-    for path in files
-        .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
-    {
+    for path in files {
+        let typescript = crate::codebase::dependencies::extract::is_indexable(path);
+        let rust = path.extension().is_some_and(|extension| extension == "rs");
+        if !typescript && !rust {
+            continue;
+        }
+        let rust_calls = std::cell::OnceCell::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         for profile in &plan.embedded_sql_options {
             // Keep extraction broad for imported helpers; only consumer-owned
@@ -32,7 +36,39 @@ pub(super) fn collect(
             {
                 continue;
             }
-            let file = facts.embedded_sql(path, profile);
+            let file = if rust {
+                if !super::rust_sql::supports(path, profile) {
+                    continue;
+                }
+                let calls = rust_calls.get_or_init(|| {
+                    sources
+                        .read_source_path(path)
+                        .map(|source| super::rust_sql::calls(&source))
+                });
+                match calls {
+                    Ok(calls) => {
+                        let calls: Vec<_> = calls
+                            .iter()
+                            .filter(|call| profile.executor_names.contains(&call.callee))
+                            .cloned()
+                            .collect();
+                        let file = super::super::EmbeddedSqlFileFacts {
+                            path: path.clone(),
+                            call_spans: calls.iter().map(|call| call.execution_range).collect(),
+                            calls,
+                            ..Default::default()
+                        };
+                        let stored = out
+                            .rust_embedded
+                            .entry((path.clone(), profile.clone()))
+                            .or_insert_with(|| Arc::new(file));
+                        Ok(Arc::as_ref(stored))
+                    }
+                    Err(error) => Err(anyhow::anyhow!("{error}")),
+                }
+            } else {
+                facts.embedded_sql(path, profile)
+            };
             if plan.postgres_fragments {
                 let entry = file
                     .as_ref()

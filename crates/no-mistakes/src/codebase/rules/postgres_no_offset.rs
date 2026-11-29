@@ -1,10 +1,10 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{fail_unanalyzable_sql, EmbeddedSqlOptions};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -50,7 +50,8 @@ impl CompiledOptions {
         if rel.ends_with(".sql") {
             return sql;
         }
-        crate::codebase::dependencies::extract::is_indexable(Path::new(rel))
+        (crate::codebase::dependencies::extract::is_indexable(Path::new(rel))
+            || crate::codebase::postgres::supports_rust_sql(Path::new(rel), &self.embedded))
             && (self.include.is_empty() || self.include.is_match(rel))
     }
 }
@@ -92,6 +93,15 @@ pub(crate) fn check_with_files_sources_and_facts(
                     if config.effective_rule_analysis(rule)?.effort
                         == crate::config::v2::Effort::Low
                     {
+                        let files = files
+                            .into_iter()
+                            .filter(|path| {
+                                !crate::codebase::postgres::supports_rust_sql(
+                                    path,
+                                    &compiled.embedded,
+                                )
+                            })
+                            .collect::<Vec<_>>();
                         return low::scan(root, &compiled, &files, facts, index, rule, sources);
                     }
                     scan(

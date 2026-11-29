@@ -10,6 +10,7 @@ use std::{
 
 mod embedded;
 mod explain_write_rollback;
+pub(crate) mod rust_sql;
 mod sql;
 
 #[derive(Clone, Debug)]
@@ -27,6 +28,8 @@ pub(crate) struct PreparedPostgresFacts {
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,
+    pub(crate) rust_embedded:
+        BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
 }
 
@@ -53,7 +56,7 @@ pub(crate) fn prepare(
         sql::collect(root, files, sources, plan, &mut out);
     }
     if plan.postgres_dml || plan.postgres_fragments || plan.postgres_variants {
-        embedded::collect(root, files, plan, facts, demand, &mut out);
+        embedded::collect(root, files, sources, plan, facts, demand, &mut out);
     }
     out
 }

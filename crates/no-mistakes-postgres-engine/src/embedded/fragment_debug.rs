@@ -25,8 +25,8 @@ pub struct CallSqlFragment {
     pub append_site: Option<u32>,
 }
 
-/// Embedded-SQL facts for one TypeScript/JavaScript file.
-#[derive(Clone, PartialEq, Eq)]
+/// Embedded-SQL facts for one source file.
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct EmbeddedSqlFileFacts {
     pub lock_helper_summaries: crate::fx::FxHashMap<String, super::walk::lock_helpers::Summary>,
     pub imported_lock_helpers: Vec<super::walk::lock_helpers::Invocation>,

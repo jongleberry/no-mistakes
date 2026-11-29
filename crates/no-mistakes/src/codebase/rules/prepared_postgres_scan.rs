@@ -30,10 +30,11 @@ pub(crate) fn collect_prepared_sql_inputs<'a>(
         statements.extend(prepared.postgres_statements(path, None)?.iter());
     }
     let native_statement_count = statements.len();
-    for path in files
-        .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
-    {
+    for path in files.iter().filter(|path| {
+        crate::codebase::dependencies::extract::is_indexable(path)
+            || (!prepared.is_low_sql()
+                && crate::codebase::postgres::supports_rust_sql(path, embedded_options))
+    }) {
         embedded.push(prepared.embedded_sql(path, embedded_options)?);
         statements.extend(
             prepared

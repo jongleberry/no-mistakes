@@ -14,14 +14,14 @@ pub(crate) fn mask_rust_lifetimes(source: &str) -> String {
 fn is_rust_lifetime(chars: &[char], index: usize) -> bool {
     if !chars
         .get(index + 1)
-        .is_some_and(|ch| ch.is_ascii_alphabetic() || *ch == '_')
+        .is_some_and(|ch| unicode_ident::is_xid_start(*ch) || *ch == '_')
     {
         return false;
     }
     let mut end = index + 2;
     while chars
         .get(end)
-        .is_some_and(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+        .is_some_and(|ch| unicode_ident::is_xid_continue(*ch))
     {
         end += 1;
     }

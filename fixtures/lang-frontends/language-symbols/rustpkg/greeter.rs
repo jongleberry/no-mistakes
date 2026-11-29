@@ -1,4 +1,4 @@
-fn echo<'a>(value: &'a str) -> &'a str { value }
+fn echo<'α>(value: &'α str) -> &'α str { value }
 const EXAMPLE: &str = "
 pub struct Greeter;
 ";

@@ -16,6 +16,7 @@ mod finding;
 mod graph_source_prerequisites;
 mod ids;
 mod lexical_mask;
+pub(crate) use lexical_mask::swift_declaration_mask;
 mod manifest_analysis;
 mod masked_source;
 mod native_sql_advice;

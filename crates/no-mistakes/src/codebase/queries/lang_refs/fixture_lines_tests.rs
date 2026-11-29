@@ -24,13 +24,13 @@ fn symbol_lines_point_to_declarations_after_earlier_uses() {
 fn symbol_lines_exclude_declaration_examples_in_multiline_strings() {
     let root = fixture_root();
     for (file, name, ghost, line) in [
-        ("php/Greeter.php", "App.Greeter", "PhpExampleOnly", 10),
-        ("rails/greeter.rb", "Greeter", "RubyExampleOnly", 9),
+        ("php/Greeter.php", "App.Greeter", "PhpExampleOnly", 19),
+        ("rails/greeter.rb", "Greeter", "RubyExampleOnly", 17),
         (
             "swift/Sources/App/Greeter.swift",
             "Greeter",
             "SwiftExampleOnly",
-            6,
+            7,
         ),
     ] {
         let report = symbols_value(&root, file, Vec::new());

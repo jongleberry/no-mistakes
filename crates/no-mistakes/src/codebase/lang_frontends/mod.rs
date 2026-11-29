@@ -19,6 +19,7 @@ mod python;
 mod ruby;
 mod rust_lifetimes;
 mod rustlang;
+mod syntax_mask;
 pub(crate) use rust_lifetimes::mask_rust_lifetimes;
 mod strip;
 pub(crate) use strip::{mask_strings, strip_comments_keep_strings};

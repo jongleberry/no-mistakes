@@ -53,7 +53,7 @@ fn parse_php_file(
         return symfony.then(|| http::yaml_route_facts(path, roots, apps, &source));
     }
     let text = strip_comments_keep_strings(&source);
-    let declaration_lines = php_classes(&super::strip::mask_strings(&text));
+    let declaration_lines = php_classes(&super::syntax_mask::php(&source));
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let queue_workers = if laravel && queue::php_should_queue_re().is_match(&text) {
         queue::laravel_queue_identities(&classes)

@@ -77,8 +77,10 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 tree-sitter = "=0.27.2"
+tree-sitter-php = "=0.25.2"
 tree-sitter-ruby = "=0.23.1"
 tree-sitter-swift = "=0.7.4"
+unicode-ident = "1"
 unicode-id-start = "1.4.0"
 wait-timeout = "0.2"
 tempfile = "3"

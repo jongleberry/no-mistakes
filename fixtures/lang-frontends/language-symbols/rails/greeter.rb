@@ -6,6 +6,14 @@ class RubyExampleOnly
 end
 "
 
+example = :"
+class Greeter
+end
+"
+example = %i[
+class RubyExampleOnly
+]
+
 class Greeter
 end
 

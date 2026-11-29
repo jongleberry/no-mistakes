@@ -155,7 +155,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.match(build, /rust-coverage-shards\.cjs archive/);
   assert.match(buildIntegration, /rust-coverage-shards\.cjs archive/);
   assert.match(buildIntegration, /COVERAGE_GROUP: integration/);
-  assert.match(shards, /needs: rust-coverage-build/);
+  assert.match(shards, /needs: rust-coverage-build$/m);
   assert.match(shardsIntegration, /needs: rust-coverage-build-integration/);
   assert.match(shards, /fail-fast: false/);
   assert.match(shardsIntegration, /fail-fast: false/);

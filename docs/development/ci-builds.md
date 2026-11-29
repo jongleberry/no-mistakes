@@ -449,7 +449,10 @@ harnesses. Main runs `46020851639` and `46038889294` both downloaded a 4.62 GiB
 workspace snapshot and reached the step deadline during extraction. The required
 build and tests then skipped, so they had no case inventory to upload. The
 dependency-only cache is best effort. Inventory upload runs after the test step
-starts, including when tests fail.
+starts, including when tests fail. Node.js setup and the native build diagnostic
+tests run after the Rust inventory upload, so a setup retry cannot block the
+Rust archive or test steps. Coverage shards overwrite their diagnostic artifact
+if GitHub Actions reruns the shard in the same workflow run.
 
 ### Standalone archive transfers
 

@@ -3,8 +3,29 @@ use tree_sitter::Node;
 
 impl Walker<'_> {
     pub(super) fn walk_elixir(&mut self, node: Node<'_>, context: Context) -> bool {
+        if let Some(operand) = capture_operand(node) {
+            let scope = self.closure_context(node, context);
+            if operand.kind() == "binary_operator"
+                && operand
+                    .child_by_field_name("operator")
+                    .is_some_and(|op| op.kind() == "/")
+                && operand
+                    .child_by_field_name("right")
+                    .is_some_and(|arity| arity.kind() == "integer")
+            {
+                if let Some(callee) = operand
+                    .child_by_field_name("left")
+                    .and_then(|target| chain(target, self.source))
+                {
+                    self.record(operand, &callee, scope);
+                    return true;
+                }
+            }
+            self.walk(operand, scope);
+            return true;
+        }
         if node.kind() == "anonymous_function" {
-            let scope = self.enter_closure(node, context);
+            let scope = self.closure_context(node, context);
             for child in children(node) {
                 self.walk(child, scope);
             }
@@ -56,18 +77,38 @@ impl Walker<'_> {
                 let receiver_chain = node.parent().is_some_and(|parent| {
                     parent.kind() == "dot" && parent.child_by_field_name("left") == Some(node)
                 });
-                if let Some(callee) = chain(target, self.source).filter(|_| {
+                let callee = chain(target, self.source).filter(|_| {
                     (arguments.is_some() || !receiver_chain)
                         && !matches!(
                             name,
                             "if" | "unless" | "case" | "cond" | "with" | "try" | "receive"
                         )
-                }) {
-                    self.record(node, &callee, context);
+                });
+                if let Some(callee) = &callee {
+                    self.record(node, callee, context);
+                }
+                let callback = callee
+                    .as_deref()
+                    .filter(|callee| super::super::iterators::elixir(callee))
+                    .and_then(|_| {
+                        arguments
+                            .into_iter()
+                            .flat_map(children)
+                            .filter(|argument| !argument.is_extra())
+                            .last()
+                    });
+                for argument in arguments.into_iter().flat_map(children) {
+                    self.walk(
+                        argument,
+                        Context {
+                            iterator_argument: callback == Some(argument),
+                            ..context
+                        },
+                    );
                 }
                 self.walk(target, context);
-                for child in arguments.into_iter().chain(body) {
-                    self.walk(child, context);
+                if let Some(body) = body {
+                    self.walk(body, context);
                 }
             }
         }
@@ -112,4 +153,12 @@ fn collect_bindings<'tree>(node: Node<'tree>, parameters: &mut Vec<Node<'tree>>)
             collect_bindings(child, parameters);
         }
     }
+}
+
+fn capture_operand(node: Node<'_>) -> Option<Node<'_>> {
+    if node.kind() != "unary_operator" || node.child_by_field_name("operator")?.kind() != "&" {
+        return None;
+    }
+    node.child_by_field_name("operand")
+        .filter(|operand| operand.kind() != "integer")
 }

@@ -27,6 +27,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "<macro>.report",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/macros.rs",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "report!(item => example::store::read_row(&item));"
+            }
+          ],
+          "file": "rust/macros.rs",
+          "import": "<macro>.report",
+          "line": 4,
+          "message": "per-item call is unanalyzable: for `<macro>.report` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "report!(item => example::store::read_row(&item));"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<macro>.vec",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "rust/macros.rs",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "let _ = vec![example::store::read_row(&item)];"
+            }
+          ],
+          "file": "rust/macros.rs",
+          "import": "<macro>.vec",
+          "line": 3,
+          "message": "per-item call is unanalyzable: for `<macro>.vec` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "let _ = vec![example::store::read_row(&item)];"
+        },
+        {
+          "causes": [
+            {
               "callee": "item.fetch",
               "detail": "the target is not a configured sink or a local function whose calls are proven",
               "file": "csharp/Worker.cs",
@@ -229,6 +265,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "csharp/Callbacks.cs",
+          "import": "example.store.read_row",
+          "line": 3,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via Load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "var rows = items.Select(item => example.store.read_row(item));",
+          "target": "store: Load → read_row"
+        },
+        {
           "file": "csharp/Interpolation.cs",
           "import": "example.store.read_row",
           "line": 4,
@@ -247,6 +292,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → fetch → read_row"
         },
         {
+          "file": "dart/callbacks.dart",
+          "import": "example.store.read_row",
+          "line": 2,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.map((item) => example.store.read_row(item)).toList();",
+          "target": "store: load → read_row"
+        },
+        {
           "file": "dart/worker.dart",
           "import": "fetch",
           "line": 7,
@@ -254,6 +308,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "fetch(item);",
           "target": "store: load → fetch → read_row"
+        },
+        {
+          "file": "elixir/enum_callbacks.ex",
+          "import": "example.store.read_row",
+          "line": 3,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.each(items, fn item -> example.store.read_row(item) end)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "elixir/enum_callbacks.ex",
+          "import": "example.store.read_row",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items |> Enum.map(fn item -> example.store.read_row(item) end)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "elixir/enum_callbacks.ex",
+          "import": "example.store.read_row",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.reduce(items, [], fn item, acc -> [example.store.read_row(item) | acc] end)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "elixir/enum_callbacks.ex",
+          "import": "example.store.read_row",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.flat_map(items, &example.store.read_row(&1))",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "elixir/enum_callbacks.ex",
+          "import": "example.store.read_row",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "Enum.filter(items, &example.store.read_row/1)",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "elixir/enum_callbacks.ex",
+          "import": "example.store.read_row",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "example.store.read_row(item)",
+          "target": "store: load → read_row"
         },
         {
           "file": "elixir/keyword_comprehension.ex",
@@ -274,6 +382,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → fetch → read_row"
         },
         {
+          "file": "go/callbacks.go",
+          "import": "example.store.read_row",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via callbacks → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "example.store.read_row(item)",
+          "target": "store: callbacks → read_row"
+        },
+        {
           "file": "go/worker.go",
           "import": "fetch",
           "line": 9,
@@ -281,6 +398,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "fetch(item)",
           "target": "store: load → fetch → read_row"
+        },
+        {
+          "file": "java/Callbacks.java",
+          "import": "example.store.read_row",
+          "line": 3,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.stream().map(item -> example.store.read_row(item)).toList();",
+          "target": "store: load → read_row"
         },
         {
           "file": "java/Worker.java",
@@ -292,6 +418,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → fetch → read_row"
         },
         {
+          "file": "kotlin/Callbacks.kt",
+          "import": "example.store.read_row",
+          "line": 2,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.map { item -> example.store.read_row(item) }",
+          "target": "store: load → read_row"
+        },
+        {
           "file": "kotlin/Worker.kt",
           "import": "fetch",
           "line": 7,
@@ -299,6 +434,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "fetch(item)",
           "target": "store: load → fetch → read_row"
+        },
+        {
+          "file": "php/callbacks.php",
+          "import": "example/store::read_row",
+          "line": 3,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example/store::read_row` reaches `store` via callbacks → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "array_map(fn($item) => example\\store::read_row($item), $items);",
+          "target": "store: callbacks → read_row"
         },
         {
           "file": "php/worker.php",
@@ -319,6 +463,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → fetch → read_row"
         },
         {
+          "file": "ruby/callbacks.rb",
+          "import": "example.store.read_row",
+          "line": 2,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via callbacks → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "items.map { |item| example.store.read_row(item) }",
+          "target": "store: callbacks → read_row"
+        },
+        {
           "file": "ruby/worker.rb",
           "import": "fetch",
           "line": 7,
@@ -328,6 +481,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → fetch → read_row"
         },
         {
+          "file": "rust/callbacks.rs",
+          "import": "example::store::read_row",
+          "line": 2,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example::store::read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "let _rows = items.iter().map(|item| example::store::read_row(item)).collect::<Vec<_>>();",
+          "target": "store: load → read_row"
+        },
+        {
+          "file": "rust/callbacks.rs",
+          "import": "example::store::read_row",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example::store::read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "example::store::read_row(item);",
+          "target": "store: load → read_row"
+        },
+        {
           "file": "rust/worker.rs",
           "import": "fetch",
           "line": 7,
@@ -335,6 +506,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "fetch(item);",
           "target": "store: load → fetch → read_row"
+        },
+        {
+          "file": "swift/Callbacks.swift",
+          "import": "example.store.read_row",
+          "line": 2,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "_ = items.map { item in example.store.read_row(item) }",
+          "target": "store: load → read_row"
         },
         {
           "file": "swift/Worker.swift",

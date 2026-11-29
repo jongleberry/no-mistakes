@@ -70,15 +70,7 @@ impl Walker<'_> {
         }
 
         if syntax::closure(node) {
-            let scope = if context.iterator_argument {
-                Context {
-                    repeated: Some("each"),
-                    iterator_argument: false,
-                    ..context
-                }
-            } else {
-                self.enter_closure(node, context)
-            };
+            let scope = self.closure_context(node, context);
             for child in children(node) {
                 self.walk(child, scope);
             }
@@ -91,10 +83,9 @@ impl Walker<'_> {
         }
         let callback = callee
             .as_deref()
-            .and_then(|callee| super::split_separator(callee).map(|(_, method)| method))
-            .filter(|method| matches!(*method, "each" | "each_with_index" | "forEach"));
+            .is_some_and(|callee| super::iterators::tree(self.extension, callee));
         for child in children(node) {
-            let scope = if callback.is_some() && syntax::iterator_body(node, child) {
+            let scope = if callback && syntax::iterator_body(node, child) {
                 Context {
                     repeated: Some("each"),
                     ..context
@@ -106,7 +97,7 @@ impl Walker<'_> {
                 }
             } else {
                 Context {
-                    iterator_argument: (context.iterator_argument || callback.is_some())
+                    iterator_argument: (context.iterator_argument || callback)
                         && syntax::callback_position(node, child),
                     ..context
                 }
@@ -138,6 +129,18 @@ impl Walker<'_> {
         Context {
             function: Some(function),
             ..Context::default()
+        }
+    }
+
+    fn closure_context(&mut self, node: Node<'_>, context: Context) -> Context {
+        if context.iterator_argument {
+            Context {
+                repeated: Some("each"),
+                iterator_argument: false,
+                ..context
+            }
+        } else {
+            self.enter_closure(node, context)
         }
     }
 

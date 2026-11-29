@@ -1,4 +1,5 @@
 mod helpers;
+mod methods;
 
 use super::{LoopCall, Scan};
 use helpers::{expr_callee, pat_names, unwrap_parens};
@@ -122,6 +123,21 @@ impl<'ast> Visit<'ast> for RustVisitor {
         }
     }
 
+    fn visit_item_macro(&mut self, node: &'ast syn::ItemMacro) {
+        if node.ident.is_none() {
+            self.visit_macro(&node.mac);
+        }
+    }
+
+    fn visit_macro(&mut self, node: &'ast syn::Macro) {
+        if let Some(name) = node.path.segments.last() {
+            self.record_call(
+                &format!("<macro>.{}", name.ident),
+                node.path.span().start().line as u32,
+            );
+        }
+    }
+
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
         self.visit_expr(&node.expr);
         self.loop_stack.push("for");
@@ -172,25 +188,6 @@ impl<'ast> Visit<'ast> for RustVisitor {
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        let method = node.method.to_string();
-        let line = node.method.span().start().line as u32;
-        if let Some(base) = expr_callee(&node.receiver) {
-            self.record_call(&format!("{base}.{method}"), line);
-        } else {
-            self.visit_expr(&node.receiver);
-            self.record_call(&format!("<expr>.{method}"), line);
-        }
-        if matches!(method.as_str(), "for_each" | "try_for_each") && node.args.len() == 1 {
-            if let Expr::Closure(closure) = unwrap_parens(&node.args[0]) {
-                self.record_closure_shadows(&closure.inputs);
-                self.loop_stack.push("each");
-                self.visit_expr(&closure.body);
-                self.loop_stack.pop();
-                return;
-            }
-        }
-        for arg in &node.args {
-            self.visit_expr(arg);
-        }
+        self.visit_method_call(node);
     }
 }

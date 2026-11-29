@@ -417,7 +417,11 @@ Python uses Ruff, Rust uses syn, and the other nine languages use Tree-sitter
 grammars. The frontends extract supported loops and calls from the syntax tree,
 including parenthesis-free Ruby and Elixir calls with arguments. Parse errors
 produce a file-level unanalyzable result, including when a parser recovers part
-of the syntax tree.
+of the syntax tree. Rust macro invocations are unanalyzable because their
+expansions are unavailable. Inline callbacks to recognized collection
+operations, such as Elixir `Enum.each` and `Enum.map`, Ruby `map`, Java
+`map`, C# `Select`, and Rust `map`, are per-item positions. A finding in a
+lazy adapter describes a call that can run per item if consumed.
 All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
 `typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
 stay on the TypeScript path.

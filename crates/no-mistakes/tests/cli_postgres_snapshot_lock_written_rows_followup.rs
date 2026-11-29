@@ -113,8 +113,8 @@ fn issue_4768_check_json_snapshot() {
         .unwrap();
     for (check, count) in [
         ("redundant-subquery-lock", 5),
-        ("prelock-to-read-prior-value", 2),
-        ("guard-exists-lock", 8),
+        ("prelock-to-read-prior-value", 3),
+        ("guard-exists-lock", 10),
         ("row-lock-in-trigger-function", 3),
         ("annotation-claims-lock", 5),
     ] {
@@ -135,7 +135,7 @@ fn issue_4768_check_json_snapshot() {
             .iter()
             .filter(|finding| finding["target"] == "missing-reason-comment")
             .count(),
-        3,
+        4,
         "{inventory:?}"
     );
 }

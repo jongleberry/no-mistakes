@@ -55,7 +55,7 @@ pub(super) fn contains_lock(node: &impl Visit) -> bool {
         type Break = ();
 
         fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-            if super::blocking_lock(query) {
+            if super::lock_clause::blocks_guard(query) {
                 ControlFlow::Break(())
             } else {
                 ControlFlow::Continue(())

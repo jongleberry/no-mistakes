@@ -1,6 +1,6 @@
 import { query } from "@example/db";
 
-await query("UPDATE links SET parent_id = NULL WHERE id = ANY(ARRAY(SELECT id FROM links WHERE parent_id = $1 LIMIT $2 FOR UPDATE))");
+await query("UPDATE links SET parent_id = NULL WHERE id = ANY(ARRAY(SELECT id FROM links WHERE parent_id = $1 LIMIT $2 FOR SHARE))");
 await query("DELETE FROM links WHERE id IN (SELECT id FROM links WHERE parent_id = $1 FOR UPDATE)");
 await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE) DELETE FROM links WHERE id IN (SELECT id FROM picked)");
 await query("WITH prior AS (SELECT id, score AS previous FROM scores WHERE id = $1 FOR UPDATE), updated AS (UPDATE scores SET score = $2 FROM prior WHERE scores.id = prior.id RETURNING prior.previous) SELECT * FROM updated");
@@ -14,7 +14,7 @@ await query("DELETE FROM links WHERE id IN (SELECT id FROM links ORDER BY id LIM
 await query("WITH picked AS (SELECT id FROM links ORDER BY id FOR UPDATE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id RETURNING links.id");
 await query("WITH prior AS (SELECT id, score AS previous FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores SET score = prior.previous + 1 FROM prior WHERE scores.id = prior.id RETURNING prior.previous");
 await query("UPDATE links SET parent_id = NULL WHERE archived OR EXISTS (SELECT 1 FROM parents WHERE id = $2 FOR SHARE)");
-await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id");
+await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR SHARE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id");
 
 export async function lockProject() {
   return query("SELECT id FROM projects WHERE id = $1");
@@ -50,3 +50,8 @@ if (process.env.UPDATED) {
   }
   await lockRecord();
 }
+
+await query("UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links WHERE id = $1 FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs j JOIN guards g ON true FOR UPDATE OF j SKIP LOCKED FOR UPDATE OF g)");
+await query('UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs "J" FOR UPDATE OF "J" SKIP LOCKED FOR UPDATE)');
+await query("WITH prior AS (SELECT id, score FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1");

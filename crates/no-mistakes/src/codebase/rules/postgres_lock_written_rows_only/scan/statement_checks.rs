@@ -26,7 +26,7 @@ pub(super) fn emit(out: &mut Output<'_>, site: &Site<'_>, access: &LockWriteFact
             ),
             StatementLockCheck::PriorValue => (
                 PRIOR_VALUE,
-                "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column",
+                "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
             ),
             StatementLockCheck::Guard => (
                 GUARD_EXISTS,

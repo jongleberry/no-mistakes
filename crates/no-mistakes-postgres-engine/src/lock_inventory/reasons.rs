@@ -4,9 +4,10 @@ use sqlparser::{
 };
 
 pub fn sql_lines(source: &str, marker: &str) -> Vec<usize> {
-    Tokenizer::new(&PostgreSqlDialect {}, source)
-        .tokenize_with_location()
-        .unwrap_or_default()
+    let mut tokens = Vec::new();
+    let _ =
+        Tokenizer::new(&PostgreSqlDialect {}, source).tokenize_with_location_into_buf(&mut tokens);
+    tokens
         .into_iter()
         .flat_map(|token| {
             let (body, line) = match token.token {
@@ -69,4 +70,16 @@ pub fn compile(
             Ok((marker, window.unwrap_or(1)))
         })
         .transpose()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn sql_reason_markers_before_lexer_errors_are_preserved() {
+        let sql = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-lock-inventory/fixture/reason-lexer-error/locks.sql"
+        ));
+        assert_eq!(super::sql_lines(sql, "deadlock-safe:"), vec![1]);
+    }
 }

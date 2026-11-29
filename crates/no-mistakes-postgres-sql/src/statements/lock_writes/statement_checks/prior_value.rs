@@ -1,6 +1,5 @@
 use super::{
-    helpers, replaceable_lock, simple_select_table, single, PlaceholderPositions,
-    StatementLockCheck,
+    helpers, lock_clause, simple_select_table, single, PlaceholderPositions, StatementLockCheck,
 };
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
@@ -28,7 +27,7 @@ pub(super) fn classify(
     };
     let query = ctes
         .get(&name)
-        .filter(|query| replaceable_lock(query) && query.with.is_none())?;
+        .filter(|query| lock_clause::replaceable(query, true) && query.with.is_none())?;
     let locked = simple_select_table(query)?;
     let locked_access = helpers::access(&locked.relation, None, positions);
     let target_access = helpers::access(&update.table.relation, None, positions);
@@ -80,24 +79,28 @@ pub(super) fn classify(
         return None;
     }
     if prior.is_empty() {
-        return (select.projection.len() == 1 && query.order_by.is_none())
-            .then_some(StatementLockCheck::RedundantSubquery);
+        return (select.projection.len() == 1
+            && query.order_by.is_none()
+            && lock_clause::replaceable(query, false))
+        .then_some(StatementLockCheck::RedundantSubquery);
     }
     (update
         .assignments
         .visit(&mut Referenced {
             alias: &alias,
             columns: &prior,
+            allow_unqualified: true,
         })
         .is_continue()
         && update.returning.as_ref().is_some_and(|returning| {
             prior.iter().all(|column| {
-                returning.iter().any(|item| match item {
-                    SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
-                        qualified_column(expr, &alias).as_ref() == Some(column)
-                    }
-                    _ => false,
-                })
+                returning
+                    .visit(&mut Referenced {
+                        alias: &alias,
+                        columns: std::slice::from_ref(column),
+                        allow_unqualified: false,
+                    })
+                    .is_break()
             })
         }))
     .then_some(StatementLockCheck::PriorValue)
@@ -116,6 +119,7 @@ fn qualified_column(expr: &Expr, alias: &str) -> Option<String> {
 struct Referenced<'a> {
     alias: &'a str,
     columns: &'a [String],
+    allow_unqualified: bool,
 }
 
 impl Visitor for Referenced<'_> {
@@ -123,7 +127,7 @@ impl Visitor for Referenced<'_> {
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         let column = match unwrap_expr(expr) {
-            Expr::Identifier(column) => {
+            Expr::Identifier(column) if self.allow_unqualified => {
                 let name = ident_key(column);
                 if name == self.alias {
                     return ControlFlow::Break(());

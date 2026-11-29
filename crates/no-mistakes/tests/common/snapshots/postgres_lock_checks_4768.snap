@@ -29,11 +29,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
-          "line": 11,
+          "line": 13,
           "message": "PostgreSQL lock site (helper) is missing the configured reason marker; explain why the lock is needed beside the query",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await lockAccountRow(1);",
           "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 17,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(prepared);",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 17,
+          "message": "new PostgreSQL lock site (for-update, 2330925025bc1e8e8649c7817d4515e0#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(prepared);",
+          "target": "for-update"
         }
       ],
       "warnings": []
@@ -85,7 +101,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 17,
           "message": "src/query.ts:17: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
           "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id\");",
+          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR SHARE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id\");",
           "target": "redundant-subquery-lock"
         },
         {
@@ -109,7 +125,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 3,
           "message": "src/query.ts:3: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
           "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id = ANY(ARRAY(SELECT id FROM links WHERE parent_id = $1 LIMIT $2 FOR UPDATE))\");",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id = ANY(ARRAY(SELECT id FROM links WHERE parent_id = $1 LIMIT $2 FOR SHARE))\");",
           "target": "redundant-subquery-lock"
         },
         {
@@ -155,7 +171,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 38,
-          "message": "src/query.ts:38: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column",
+          "message": "src/query.ts:38: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query('WITH \"Locked\" AS (SELECT id, score FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores AS s SET score = 0 FROM \"Locked\" AS p WHERE s.id = p.id RETURNING p.score');",
           "target": "prelock-to-read-prior-value"
@@ -202,8 +218,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 54,
+          "message": "src/query.ts:54: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links WHERE id = $1 FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 55,
+          "message": "src/query.ts:55: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs j JOIN guards g ON true FOR UPDATE OF j SKIP LOCKED FOR UPDATE OF g)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 57,
+          "message": "src/query.ts:57: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
           "line": 6,
-          "message": "src/query.ts:6: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column",
+          "message": "src/query.ts:6: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS previous FROM scores WHERE id = $1 FOR UPDATE), updated AS (UPDATE scores SET score = $2 FROM prior WHERE scores.id = prior.id RETURNING prior.previous) SELECT * FROM updated\");",
           "target": "prelock-to-read-prior-value"

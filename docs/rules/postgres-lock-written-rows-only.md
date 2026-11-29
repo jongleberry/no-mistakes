@@ -55,9 +55,11 @@ DELETE FROM links WHERE id IN (SELECT id FROM links WHERE expired FOR UPDATE);
 
 A `SKIP LOCKED` claim is exempt from the subquery and guard checks. A lock
 with `NOWAIT` or a row selection with `OFFSET` can still appear as a guard
-finding. A CTE
-that projects only ordered IDs remains outside the prior-value check because
-it supplies no old value.
+finding. An explicit `FOR UPDATE` in an update subquery can be stronger
+than the row lock taken by the write, so the redundancy check requires a
+compatible lock mode. Verify that any `RETURNING old.column` rewrite
+retains the required lock strength. A CTE that projects only ordered IDs
+supplies no old value.
 
 ## Ban advisory locks
 

@@ -61,7 +61,7 @@ function resolveDriveRelative(args, resolveOperand, anchors, drive) {
     const path = operandPath(operand, anchors);
     if (!path && operand !== "") return null;
     paths.push(path);
-    if (sameDrive(path)) {
+    if (sameDrive(path) || (win32.isAbsolute(path) && !isWindowsBase(path))) {
       hasKnownBase = true;
       break;
     }

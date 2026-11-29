@@ -11,6 +11,7 @@ use oxc_ast::ast::{
     TSNamespaceDeclaration, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 
 impl<'a> Visit<'a> for TsComplexityCollector<'_> {
     fn visit_ts_namespace_declaration(&mut self, it: &TSNamespaceDeclaration<'a>) {
@@ -66,7 +67,12 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
             return;
         };
         let local = property_key_name(&it.key, self.source).unwrap_or_else(|| "method".to_string());
-        self.enter_scoped(local, it.span.start, it.span.end, |this| {
+        let start = if it.decorators.is_empty() {
+            it.span.start
+        } else {
+            it.key.span().start
+        };
+        self.enter_scoped(local, start, it.span.end, |this| {
             walk::walk_formal_parameters(this, &it.value.params);
             walk::walk_function_body(this, body);
         });

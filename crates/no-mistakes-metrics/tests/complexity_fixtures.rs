@@ -515,3 +515,16 @@ fn rust_opaque_macros_preserve_understood_functions() {
     assert_eq!(report.functions[0].name, "understood");
     assert_eq!(report.functions[0].complexity, 2);
 }
+
+#[test]
+fn ts_decorated_method_starts_at_its_signature() {
+    let functions = parse_ts("decorated-method.ts", ComplexityOptions::default());
+    let method = functions
+        .iter()
+        .find(|function| function.name == "Handler::handle")
+        .unwrap();
+    assert_eq!(
+        (method.start_line, method.end_line, method.complexity),
+        (4, 6, 2)
+    );
+}

@@ -22,3 +22,8 @@ UPDATE batches SET total_rows = total_rows, state = 'done' WHERE id = 1;
 UPDATE batches SET total_rows = total_rows + 1 WHERE id = 1;
 UPDATE batches SET total_rows = incoming.total_rows
   FROM incoming WHERE batches.id = incoming.id;
+
+UPDATE batches AS b SET total_rows = b.total_rows WHERE id = 1;
+UPDATE public.batches SET total_rows = public.batches.total_rows WHERE id = 1;
+UPDATE batches AS b SET (total_rows, state) = (b.total_rows, state) WHERE id = 1;
+UPDATE batches SET (total_rows, state) = (total_rows, 'done') WHERE id = 1;

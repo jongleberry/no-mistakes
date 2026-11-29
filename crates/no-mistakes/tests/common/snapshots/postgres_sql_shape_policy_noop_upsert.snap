@@ -48,6 +48,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "self-assignment-update"
         },
         {
+          "file": "sql/001.sql",
+          "line": 26,
+          "message": "sql/001.sql:26: UPDATE sets every assigned column to itself and still writes a row version. Set the column you mean to change.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "UPDATE batches AS b SET total_rows = b.total_rows WHERE id = 1;",
+          "target": "self-assignment-update"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 27,
+          "message": "sql/001.sql:27: UPDATE sets every assigned column to itself and still writes a row version. Set the column you mean to change.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "UPDATE public.batches SET total_rows = public.batches.total_rows WHERE id = 1;",
+          "target": "self-assignment-update"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 28,
+          "message": "sql/001.sql:28: UPDATE sets every assigned column to itself and still writes a row version. Set the column you mean to change.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "UPDATE batches AS b SET (total_rows, state) = (b.total_rows, state) WHERE id = 1;",
+          "target": "self-assignment-update"
+        },
+        {
           "file": "src/queries.ts",
           "line": 5,
           "message": "src/queries.ts:5: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",

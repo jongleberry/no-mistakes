@@ -55,8 +55,8 @@ impl<'a> Checks<'a> {
         statements: &SqlStatementFileFacts,
         fragment: Option<&PreparedSqlFragment>,
     ) -> Vec<(SqlFactSite, RuleFinding)> {
-        if fragment.is_none() && self.opts.shapes.upsert_overwrites_all {
-            self.advise_upserts(file, source, statements);
+        if self.opts.shapes.upsert_overwrites_all {
+            self.advise_upserts(file, source, statements, fragment);
         }
         let mut findings = Vec::new();
         for (index, select) in statements.selects.iter().enumerate() {

@@ -1,4 +1,4 @@
-use super::{locations::CatalogSite, Checks, SqlFactSite, SqlStatementFileFacts};
+use super::{locations::CatalogSite, Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts};
 use crate::codebase::postgres::{
     normalize_catalog_identifier, CatalogTable, SqlConflictArbiter, SqlInsertFact,
     SqlOnConflictAction, SqlValueForm, SqlVerdictStatus,
@@ -71,6 +71,7 @@ impl Checks<'_> {
         file: &str,
         source: Option<&str>,
         statements: &SqlStatementFileFacts,
+        fragment: Option<&PreparedSqlFragment>,
     ) {
         for (index, insert) in statements.inserts.iter().enumerate() {
             let Some(table) = self.catalog.relation(&insert.catalog_table) else {
@@ -90,7 +91,7 @@ impl Checks<'_> {
             }
             let location = CatalogSite::new(
                 statements,
-                None,
+                fragment,
                 &SqlFactSite::Insert(index),
                 insert.line,
                 source,

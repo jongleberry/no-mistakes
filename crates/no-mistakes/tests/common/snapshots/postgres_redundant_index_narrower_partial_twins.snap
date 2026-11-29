@@ -8,6 +8,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "migrations/001.sql",
+          "line": 13,
+          "message": "migrations/001.sql:13: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.unreviewed_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX unreviewed_owner ON events (owner) WHERE active AND tier = 10;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
           "line": 3,
           "message": "migrations/001.sql:3: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.premium_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
           "rule": "postgres-redundant-index",
@@ -20,6 +28,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "migrations/001.sql:7: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.legacy_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX legacy_owner ON events (owner) WHERE active AND tier = 4;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.unparsed_definition for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.unparsed_predicate for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
           "target": "narrower-partial-twin"
         }
       ],

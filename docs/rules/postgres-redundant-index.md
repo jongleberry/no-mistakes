@@ -230,11 +230,13 @@ live B-tree indexes with equal keys, operator classes, collations, sort
 order, and included columns. The advisory flags a non-unique index whose
 predicate contains every conjunct of another partial index's predicate
 and at least one extra conjunct. Measure both plans before deciding
-whether to keep the narrower index.
+whether to keep the narrower index. If the catalog predicate or definition
+cannot be parsed, a separate advisory names the index and explains why
+it was skipped.
 
 For a uniquely identified creator in `sqlInclude`, put
 `-- redundant-index-allow: <measured reason>` on the creator line or
-directly above it. Use the configured `allowDirective` name when it
-differs. For generated indexes whose creator cannot be identified in the
-selected SQL files, provide the reason in `narrowerPartialTwinReasons`,
+on a comment-only line directly above it. Use the configured `allowDirective`
+name when it differs. For generated indexes whose creator cannot be identified
+in the selected SQL files, provide the reason in `narrowerPartialTwinReasons`,
 keyed by the catalog table and index name, for example `events.trial_owner`.

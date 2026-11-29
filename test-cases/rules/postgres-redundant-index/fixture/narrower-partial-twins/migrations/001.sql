@@ -9,3 +9,5 @@ CREATE INDEX excluded_owner ON events (owner) WHERE active AND tier = 5;
 CREATE INDEX pattern_owner ON events (owner text_pattern_ops) WHERE active AND tier = 6;
 CREATE INDEX collated_owner ON events (owner COLLATE "C") WHERE active AND tier = 7;
 CREATE INDEX inactive_owner ON events (owner) WHERE NOT active AND tier = 8;
+CREATE INDEX retained_owner ON events (owner) WHERE active AND tier = 9; -- redundant-index-allow: The measured owner lookup needs this index.
+CREATE INDEX unreviewed_owner ON events (owner) WHERE active AND tier = 10;

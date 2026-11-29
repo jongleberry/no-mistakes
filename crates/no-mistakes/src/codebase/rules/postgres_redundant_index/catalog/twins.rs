@@ -1,3 +1,5 @@
+mod reasons;
+
 use super::super::{sql_rel, CompiledOptions, RULE_ID};
 use super::{usable, SchemaCatalog};
 use crate::codebase::check_facts::CheckFactMap;
@@ -8,8 +10,6 @@ use crate::codebase::postgres::{
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_sql::{bound_expr, parse_postgres_expression, parse_postgres_sql};
 use sqlparser::ast::Statement;
-use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -21,11 +21,8 @@ struct Partial<'a> {
     conjuncts: BTreeSet<String>,
 }
 
-fn project(index: &CatalogIndexInfo) -> Option<Partial<'_>> {
-    if index.access_method != "btree" || !usable(index) {
-        return None;
-    }
-    let predicate = parse_postgres_expression(index.predicate.as_deref()?)?;
+fn project<'a>(index: &'a CatalogIndexInfo, predicate: &str) -> Option<Partial<'a>> {
+    let predicate = parse_postgres_expression(predicate)?;
     let mut statements = parse_postgres_sql(&index.definition).ok()?.into_iter();
     let Statement::CreateIndex(definition) = statements.next()? else {
         return None;
@@ -81,7 +78,33 @@ impl Context<'_> {
             }
         }
         for table in catalog.tables() {
-            let indexes: Vec<_> = table.indexes.iter().filter_map(project).collect();
+            let mut indexes = Vec::new();
+            for index in &table.indexes {
+                let Some(predicate) = index
+                    .predicate
+                    .as_deref()
+                    .filter(|_| index.access_method == "btree" && usable(index))
+                else {
+                    continue;
+                };
+                if let Some(partial) = project(index, predicate) {
+                    indexes.push(partial);
+                } else {
+                    let source = self
+                        .sources
+                        .read_source_path(&self.root.join(catalog_path))?;
+                    self.report(
+                        catalog_path.into(),
+                        catalog.table_line(&table.name),
+                        &source,
+                        SqlVerdictStatus::Abstain,
+                        format!(
+                            "Cannot analyze partial index {}.{} for narrower twins: its catalog predicate or definition could not be parsed.",
+                            table.name, index.name,
+                        ),
+                    );
+                }
+            }
             for narrow in &indexes {
                 if narrow.index.unique || narrow.index.primary || narrow.index.constraint_backed {
                     continue;
@@ -123,47 +146,51 @@ impl Context<'_> {
                             .read_source_path(&self.root.join(catalog_path))?,
                     ),
                 };
-                if creator.is_some() && has_reason(&source, line, &self.options.allow_directive) {
+                if creator.is_some()
+                    && reasons::has_reason(&source, line, &self.options.allow_directive)
+                {
                     continue;
                 }
-                let start = std::iter::once(0)
-                    .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
-                    .nth(line.saturating_sub(1))
-                    .unwrap_or(0) as u32;
-                self.facts.record_sql_advisory(SqlObligationVerdict {
-                    profile: EmbeddedSqlOptions::default(),
-                    rule: RULE_ID.into(),
-                    application: None,
-                    subcheck: CHECK.into(),
+                self.report(
                     file,
-                    span: (start, start),
-                    status: SqlVerdictStatus::Violation,
-                    advisory: true,
-                    evidence: None,
-                    known_prefix: None,
-                    helper_lines: Vec::new(),
-                    residual_reasons: vec![format!(
+                    line,
+                    &source,
+                    SqlVerdictStatus::Violation,
+                    format!(
                         "{name} has the same keys and a strictly narrower predicate than {}. Measure whether the narrower index helps and record a reason to keep it.",
                         broad.index.name,
-                    )],
-                });
+                    ),
+                );
             }
         }
         Ok(())
     }
-}
 
-fn has_reason(source: &str, line: usize, directive: &str) -> bool {
-    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, source).tokenize_with_location() else {
-        return false;
-    };
-    tokens.iter().any(|token| {
-        let token_line = token.span.start.line as usize;
-        (token_line == line || token_line + 1 == line)
-            && matches!(&token.token,
-                Token::Whitespace(Whitespace::SingleLineComment { comment, prefix }) if prefix == "--"
-                    && comment.trim().strip_prefix(directive)
-                        .and_then(|rest| rest.strip_prefix(':'))
-                        .is_some_and(|reason| !reason.trim().is_empty()))
-    })
+    fn report(
+        &self,
+        file: String,
+        line: usize,
+        source: &str,
+        status: SqlVerdictStatus,
+        reason: String,
+    ) {
+        let start = std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
+            .nth(line.saturating_sub(1))
+            .unwrap_or(0) as u32;
+        self.facts.record_sql_advisory(SqlObligationVerdict {
+            profile: EmbeddedSqlOptions::default(),
+            rule: RULE_ID.into(),
+            application: None,
+            subcheck: CHECK.into(),
+            file,
+            span: (start, start),
+            status,
+            advisory: true,
+            evidence: None,
+            known_prefix: None,
+            helper_lines: Vec::new(),
+            residual_reasons: vec![reason],
+        });
+    }
 }

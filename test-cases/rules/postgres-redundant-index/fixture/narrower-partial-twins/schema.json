@@ -204,6 +204,29 @@
           "unique": false,
           "valid": true
         },
+        "retained_owner": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX retained_owner ON public.events USING btree (owner) WHERE (active AND (tier = 9))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 9))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "trial_owner": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -222,6 +245,75 @@
           ],
           "live": true,
           "predicate": "(active AND (tier = 3))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "unparsed_definition": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX unparsed_definition ON public.events USING btree (owner) WHERE active AND",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 12))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "unparsed_predicate": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX unparsed_predicate ON public.events USING btree (owner) WHERE (active AND (tier = 11))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "active AND",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "unreviewed_owner": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX unreviewed_owner ON public.events USING btree (owner) WHERE (active AND (tier = 10))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 10))",
           "primary": false,
           "ready": true,
           "unique": false,

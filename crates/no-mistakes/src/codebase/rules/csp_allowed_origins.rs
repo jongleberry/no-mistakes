@@ -174,4 +174,6 @@ fn check_application(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod payload_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

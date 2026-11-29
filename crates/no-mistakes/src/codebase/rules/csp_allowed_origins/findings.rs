@@ -54,9 +54,11 @@ static EMPTY_ORIGINS: std::sync::LazyLock<CollectedOrigins> =
 pub(super) fn origins_from_payload(
     payload: Option<&(dyn std::any::Any + Send + Sync)>,
 ) -> &CollectedOrigins {
-    payload
-        .and_then(|payload| payload.downcast_ref::<CollectedOrigins>())
-        .unwrap_or(&EMPTY_ORIGINS)
+    payload.map_or(&*EMPTY_ORIGINS, |payload| {
+        payload
+            .downcast_ref::<CollectedOrigins>()
+            .expect("csp-allowed-origins file fact payload")
+    })
 }
 
 pub(super) fn append_origin_diagnostics(

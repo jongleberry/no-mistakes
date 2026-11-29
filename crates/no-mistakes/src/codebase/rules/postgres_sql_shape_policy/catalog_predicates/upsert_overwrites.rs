@@ -1,4 +1,6 @@
-use super::{locations::CatalogSite, Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts};
+use super::{
+    locations::CatalogSite, Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts,
+};
 use crate::codebase::postgres::{
     normalize_catalog_identifier, CatalogTable, SqlConflictArbiter, SqlInsertFact,
     SqlOnConflictAction, SqlValueForm, SqlVerdictStatus,
@@ -99,7 +101,7 @@ impl Checks<'_> {
             let Some(source) = source else {
                 continue;
             };
-            self.advise(file, source, location.advisory_line(source), super::super::UPSERT_OVERWRITES_ALL,
+            self.advise(file, source, &location, super::super::UPSERT_OVERWRITES_ALL,
                 SqlVerdictStatus::Violation, format!(
                     "The upsert replaces every inserted non-key column on {}. Update only the columns this writer owns, or document why it owns the whole row.",
                     table.name,

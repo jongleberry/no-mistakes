@@ -60,20 +60,34 @@ pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool 
 
 #[derive(Default)]
 struct AggregateOwners {
-    depth: usize,
+    queries: Vec<OutputQuery>,
     wildcard_owners: WildcardOwners,
+}
+
+struct OutputQuery {
+    direct_select: Option<*const Select>,
+    retaining_select: bool,
 }
 
 impl Visitor for AggregateOwners {
     type Break = ();
 
-    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.depth += 1;
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.queries.push(OutputQuery {
+            direct_select: query.body.as_select().map(std::ptr::from_ref),
+            retaining_select: false,
+        });
         ControlFlow::Continue(())
     }
 
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.depth -= 1;
+        if self
+            .queries
+            .pop()
+            .is_some_and(|query| query.retaining_select)
+        {
+            self.wildcard_owners.leave_select();
+        }
         ControlFlow::Continue(())
     }
 
@@ -82,13 +96,21 @@ impl Visitor for AggregateOwners {
         ControlFlow::Continue(())
     }
 
-    fn post_visit_select(&mut self, _: &Select) -> ControlFlow<()> {
-        self.wildcard_owners.leave_select();
+    fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        if let Some(query) = self
+            .queries
+            .last_mut()
+            .filter(|query| query.direct_select == Some(std::ptr::from_ref(select)))
+        {
+            query.retaining_select = true;
+        } else {
+            self.wildcard_owners.leave_select();
+        }
         ControlFlow::Continue(())
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if self.depth > 0 {
+        if !self.queries.is_empty() {
             return possible_outer_aggregate(expr, &self.wildcard_owners);
         }
         if matches!(expr, Expr::Function(function)

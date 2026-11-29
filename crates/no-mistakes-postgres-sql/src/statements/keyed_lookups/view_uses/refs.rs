@@ -41,7 +41,7 @@ impl Audit {
                     if let Some(index) = self.whole_row_candidate(&name) {
                         let candidate = &mut self.candidates[index];
                         candidate.embedded = true;
-                        candidate.unqualified_columns.push(name);
+                        candidate.row_arguments.push(name);
                         self.row_refs.insert(std::ptr::from_ref(row));
                     }
                 }

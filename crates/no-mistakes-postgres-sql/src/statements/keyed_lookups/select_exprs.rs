@@ -2,7 +2,9 @@ mod expressions;
 pub(super) mod identity;
 
 use super::conditions::cannot_match;
-use super::function_clauses::{is_eager, visit_ordinary_aggregates};
+use super::function_clauses::{
+    has_possible_ordinary_aggregate, is_eager, visit_ordinary_aggregates,
+};
 use super::grouping;
 use super::join::register_table_with_joins;
 use super::nested::walk_nested_with_context;
@@ -147,11 +149,8 @@ pub(super) fn walk_select(
             .as_ref()
             .filter(|_| !inspection.before_grouping())
             .unwrap_or(&before_grouping);
-        let mut includes_aggregate = false;
         let post_having_projection = inspection.after_having() && select.having.is_some();
-        if post_having_projection {
-            visit_ordinary_aggregates(&expr, &mut |_| includes_aggregate = true);
-        }
+        let includes_aggregate = post_having_projection && has_possible_ordinary_aggregate(&expr);
         let guards = if !inspection.has_row_filter() {
             &before_filter
         } else if inspection.before_grouping() {

@@ -7,7 +7,9 @@ use super::conditions::literal_condition;
 use super::select_exprs::target_identity;
 use crate::fx::FxHashSet;
 use crate::idents::{function_arg_expr, ident_key, unwrap_expr, visit_shallow_exprs};
-pub(super) use eager::{visit_eager_functions, visit_ordinary_aggregates};
+pub(super) use eager::{
+    has_possible_ordinary_aggregate, visit_eager_functions, visit_ordinary_aggregates,
+};
 pub(super) use frames::{empty_aggregate_frame, visit_function_filter};
 use sqlparser::ast::{
     DuplicateTreatment, Expr, Function, FunctionArg, FunctionArgumentClause, FunctionArguments,
@@ -154,26 +156,28 @@ fn is_known_aggregate(function: &Function) -> bool {
     schema
         .as_ident()
         .is_some_and(|schema| ident_key(schema) == "pg_catalog")
-        && name.as_ident().is_some_and(|name| {
-            matches!(
-                ident_key(name).as_str(),
-                "min"
-                    | "max"
-                    | "sum"
-                    | "avg"
-                    | "count"
-                    | "corr"
-                    | "stddev_pop"
-                    | "var_pop"
-                    | "array_agg"
-                    | "string_agg"
-                    | "bit_and"
-                    | "bit_or"
-                    | "bit_xor"
-                    | "bool_and"
-                    | "bool_or"
-                    | "json_agg"
-                    | "jsonb_agg"
-            )
-        })
+        && name.as_ident().is_some_and(known_aggregate_name)
+}
+
+fn known_aggregate_name(name: &sqlparser::ast::Ident) -> bool {
+    matches!(
+        ident_key(name).as_str(),
+        "min"
+            | "max"
+            | "sum"
+            | "avg"
+            | "count"
+            | "corr"
+            | "stddev_pop"
+            | "var_pop"
+            | "array_agg"
+            | "string_agg"
+            | "bit_and"
+            | "bit_or"
+            | "bit_xor"
+            | "bool_and"
+            | "bool_or"
+            | "json_agg"
+            | "jsonb_agg"
+    )
 }

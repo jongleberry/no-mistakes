@@ -36,7 +36,12 @@ pub(super) fn collect_bindings(
     let mut bindings = Bindings::new(&is_cte, candidates, id_refs);
     for root in &select.from {
         let sole_input = select.from.len() == 1 && root.joins.is_empty();
-        bindings.join_chain(root, scalar, sole_input, select.selection.as_ref());
+        bindings.join_chain(
+            root,
+            scalar || !sole_input,
+            sole_input,
+            select.selection.as_ref(),
+        );
     }
     let mut scope = bindings.finish();
     scope
@@ -139,10 +144,7 @@ impl<'a> Bindings<'a> {
             }));
         }
         let alias = super::super::table::factor_alias(factor);
-        let qualifier = alias
-            .map(|alias| ident_key(&alias.name))
-            .or_else(|| name.and_then(|name| name.0.last()?.as_ident().map(ident_key)));
-        let Some(qualifier) = qualifier else {
+        let Some(qualifier) = super::super::table::factor_qualifier(factor) else {
             return;
         };
         let index = name
@@ -176,6 +178,7 @@ impl<'a> Bindings<'a> {
                     embedded: false,
                     other_use: false,
                     unqualified_columns: Vec::new(),
+                    row_arguments: Vec::new(),
                     line: at.line.max(1) as usize,
                     column: at.column.max(1) as usize,
                 });

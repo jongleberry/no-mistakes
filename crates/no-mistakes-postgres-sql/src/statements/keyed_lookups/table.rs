@@ -42,3 +42,16 @@ pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Optio
     };
     Some((values.rows.first()?.len(), alias.as_ref()))
 }
+
+pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
+    if let Some(alias) = factor_alias(factor) {
+        return Some(crate::idents::ident_key(&alias.name));
+    }
+    match factor {
+        TableFactor::Table { name, .. } | TableFactor::Function { name, .. } => {
+            name.0.last()?.as_ident().map(crate::idents::ident_key)
+        }
+        TableFactor::UNNEST { .. } => Some("unnest".into()),
+        _ => None,
+    }
+}

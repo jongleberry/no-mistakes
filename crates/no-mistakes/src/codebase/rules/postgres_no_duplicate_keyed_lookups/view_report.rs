@@ -10,7 +10,8 @@ use crate::codebase::rules::{
 use no_mistakes_postgres_sql::statement_facts::{SqlFactSite, SqlViewUseFact};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-const UNKNOWN: &str = "Cannot classify the view as plain or materialized";
+mod ownership;
+use ownership::{Uncertainty, Verdict};
 pub(super) const CHECK: &str = "whole-row-view-use";
 
 pub(super) struct ViewReport<'a> {
@@ -44,21 +45,19 @@ impl<'a> ViewReport<'a> {
     }
 
     pub(super) fn judge(&self, statement: &SqlStatementFileFacts) -> SqlBranchJudgment {
-        let mut unresolved = false;
+        let mut unresolved = None;
         for usage in &statement.view_uses {
-            match self.kind(usage) {
-                Kind::Plain if self.invalid_use(usage) => {
-                    return SqlBranchJudgment::violation(true)
+            match self.verdict(usage) {
+                Verdict::Invalid => return SqlBranchJudgment::violation(true),
+                Verdict::Uncertain(reason) => {
+                    unresolved.get_or_insert(reason);
                 }
-                Kind::Unknown => unresolved = true,
-                _ => {}
+                Verdict::Clear => {}
             }
         }
-        if unresolved {
-            SqlBranchJudgment::abstain(UNKNOWN)
-        } else {
-            SqlBranchJudgment::clear()
-        }
+        unresolved.map_or_else(SqlBranchJudgment::clear, |reason| {
+            SqlBranchJudgment::abstain(reason.description())
+        })
     }
 
     pub(super) fn report(
@@ -71,23 +70,21 @@ impl<'a> ViewReport<'a> {
         advice: Option<&NativeSqlAdvice>,
     ) {
         for (index, usage) in statement.view_uses.iter().enumerate() {
-            let kind = self.kind(usage);
             let line = usage.line.max(1);
             let mut target = usage.relation.clone();
-            let message = match kind {
-                Kind::Plain if self.invalid_use(usage) => format!(
+            let message = match self.verdict(usage) {
+                Verdict::Invalid => format!(
                     "{file}:{line}: plain view `{target}` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates."
                 ),
-                Kind::Unknown if self.opts.fail_unanalyzable => {
-                    let message = format!(
-                        "{file}:{line}: cannot classify `{target}` as plain or materialized; add it to the schema catalog or the explicit views lists"
-                    );
+                Verdict::Uncertain(reason) if self.opts.fail_unanalyzable => {
+                    let message = format!("{file}:{line}: {}", reason.error(&target));
                     target = "unanalyzable".to_owned();
                     message
                 }
-                Kind::Unknown if self.opts.advise_unanalyzable => {
+                Verdict::Uncertain(reason) if self.opts.advise_unanalyzable => {
                     if let Some(advice) = advice {
-                        advice.record_subcheck(self.facts, RULE_ID, &self.opts.embedded, file, line, (CHECK, &format!("{UNKNOWN}: {target}")));
+                        let reason = format!("{}: {target}", reason.description());
+                        advice.record_subcheck(self.facts, RULE_ID, &self.opts.embedded, file, line, (CHECK, &reason));
                     }
                     continue;
                 }
@@ -111,37 +108,11 @@ impl<'a> ViewReport<'a> {
         }
     }
 
-    fn invalid_use(&self, usage: &SqlViewUseFact) -> bool {
-        if !usage.whole_row_on_id {
-            return true;
+    fn verdict(&self, usage: &SqlViewUseFact) -> Verdict {
+        match self.classifier.kind(&usage.relation, self.catalog) {
+            Kind::Plain => ownership::plain_view(usage, self.catalog),
+            Kind::Unknown => Verdict::Uncertain(Uncertainty::Kind),
+            _ => Verdict::Clear,
         }
-        if !usage.column_aliases.is_empty() {
-            return self
-                .catalog
-                .and_then(|catalog| catalog.view_column_layout(&usage.relation))
-                .is_none_or(|layout| {
-                    let mut columns = layout.iter().enumerate().map(|(index, name)| {
-                        (name, usage.column_aliases.get(index).unwrap_or(name))
-                    });
-                    !columns
-                        .clone()
-                        .any(|(name, alias)| name == "id" && alias == "id")
-                        || columns.any(|(_, alias)| usage.unqualified_columns.contains(alias))
-                });
-        }
-        !usage.unqualified_columns.is_empty()
-            && self
-                .catalog
-                .and_then(|catalog| catalog.view_column_names(&usage.relation))
-                .is_some_and(|columns| {
-                    usage
-                        .unqualified_columns
-                        .iter()
-                        .any(|column| columns.contains(column))
-                })
-    }
-
-    fn kind(&self, usage: &SqlViewUseFact) -> Kind {
-        self.classifier.kind(&usage.relation, self.catalog)
     }
 }

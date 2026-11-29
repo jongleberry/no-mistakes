@@ -45,7 +45,8 @@ FROM notes n LEFT JOIN people p ON p.id = n.owner_id AND p.deleted_at IS NULL;
 
 Use `views.namePattern` to identify candidate names whose view kind may be
 missing from the catalog and the explicit lists. Such candidates follow the
-`unanalyzable` policy. A pattern on its own is a configuration error.
+`unanalyzable` policy. A pattern on its own is a configuration error. Unqualified column
+references whose ownership cannot be resolved also follow `unanalyzable`.
 Existing rule suppressions apply to view lookups.
 
 ## What it catches

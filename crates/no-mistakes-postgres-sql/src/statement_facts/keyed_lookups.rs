@@ -26,6 +26,8 @@ pub struct SqlViewUseFact {
     pub column_aliases: Vec<String>,
     /// Unqualified columns whose binding needs catalog evidence.
     pub unqualified_columns: Vec<String>,
+    /// Bare whole-row arguments that may resolve to a view column.
+    pub row_arguments: Vec<String>,
     /// One-based source line.
     pub line: usize,
     /// One-based SQL column.

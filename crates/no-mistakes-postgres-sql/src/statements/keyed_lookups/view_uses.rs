@@ -24,6 +24,7 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
                 whole_row_on_id: candidate.keyed && candidate.embedded && !candidate.other_use,
                 column_aliases: candidate.column_aliases,
                 unqualified_columns: candidate.unqualified_columns,
+                row_arguments: candidate.row_arguments,
                 line: candidate.line,
                 column: candidate.column,
             }),
@@ -59,6 +60,7 @@ struct Candidate {
     embedded: bool,
     other_use: bool,
     unqualified_columns: Vec<String>,
+    row_arguments: Vec<String>,
     line: usize,
     column: usize,
 }

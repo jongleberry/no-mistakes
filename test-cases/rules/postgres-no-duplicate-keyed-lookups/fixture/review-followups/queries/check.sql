@@ -271,3 +271,34 @@ SELECT
     (SELECT x.id FROM accounts x WHERE x.id = 1),
     (SELECT y.id FROM accounts y WHERE y.id = 1)
 WHERE false;
+
+SELECT pg_catalog.first_value((
+  SELECT pg_catalog.sum(o.id) FILTER (
+    WHERE (SELECT a.id FROM accounts a WHERE a.id = o.account_id)
+      = (SELECT b.id FROM accounts b WHERE b.id = o.account_id)
+  )
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM orders o;
+
+SELECT pg_catalog.first_value((
+  SELECT pg_catalog.sum(i.id) FILTER (
+    WHERE (SELECT a.id FROM accounts a WHERE a.id = o.account_id)
+      = (SELECT b.id FROM accounts b WHERE b.id = o.account_id)
+  )
+  FROM orders i
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM orders o;
+
+SELECT
+  (SELECT 1 FROM accounts z ORDER BY count(z.*)),
+  a.name, b.tier
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false;
+
+SELECT sum(CASE WHEN o.enabled IS FALSE THEN
+    (SELECT a.n FROM accounts a WHERE a.id = o.account_id)
+    + (SELECT b.n FROM accounts b WHERE b.id = o.account_id)
+    ELSE 0 END)
+FROM orders o GROUP BY o.enabled HAVING o.enabled IS TRUE;

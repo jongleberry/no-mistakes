@@ -104,6 +104,11 @@ fn postgres_no_duplicate_keyed_lookups_check_json_snapshot() {
         ("view_uses_ignored_kind", "view-uses", "views-ignore.yml"),
         ("view_uses_project", "view-uses", "views-project.yml"),
         ("view_uses_explicit", "view-uses", "views-explicit.yml"),
+        (
+            "view_uses_explicit_advise",
+            "view-uses",
+            "views-explicit-advise.yml",
+        ),
         ("distinct_and_clean", "pass", "enabled-sql.yml"),
         ("disabled_by_config", "scalar-subqueries", "disabled.yml"),
         (

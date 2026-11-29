@@ -162,3 +162,20 @@ SELECT (SELECT to_jsonb(v) FROM view_people v WHERE v.id = CAST(v.display_name A
 SELECT pg_catalog.row_to_json((v.*), true)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id;
+
+SELECT v.display_name
+FROM notes n, view_people v
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM notes n, view_people v
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), display_name
+FROM owner_links n JOIN view_people v ON v.id = n.owner_id;
+
+SELECT (SELECT to_jsonb(unnest) FROM unnest(ARRAY[1]))
+FROM notes n JOIN view_people unnest ON unnest.id = n.owner_id;
+
+SELECT (SELECT to_jsonb(unnest.*) FROM (VALUES (1)) n2(dummy))
+FROM notes n JOIN view_people unnest ON unnest.id = n.owner_id;

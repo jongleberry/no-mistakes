@@ -159,7 +159,7 @@ fn java_subscribe_re() -> &'static CodePattern {
     RE.get_or_init(|| {
         CodePattern::new(
             r"subscribe\s*\(",
-            r#"\s*(?:List\.of|Arrays\.asList|Collections\.singletonList|listOf)\(([^)]*)\)"#,
+            r"\s*(?:List\s*\.\s*of|Arrays\s*\.\s*asList|Collections\s*\.\s*singletonList|listOf)\s*\(([^)]*)\)",
         )
     })
 }

@@ -54,9 +54,18 @@ pub(super) fn globs(
     patterns: &[String],
     normalize: impl Fn(&str) -> &str,
 ) -> Result<()> {
+    globs_at(rule, option(key), patterns, normalize)
+}
+
+pub(super) fn globs_at(
+    rule: &str,
+    path: ConfigPath,
+    patterns: &[String],
+    normalize: impl Fn(&str) -> &str,
+) -> Result<()> {
     for (index, pattern) in patterns.iter().enumerate() {
         Glob::new(normalize(pattern))
-            .map_err(|error| invalid(rule, option(key).index(index), error))?;
+            .map_err(|error| invalid(rule, path.clone().index(index), error))?;
     }
     Ok(())
 }

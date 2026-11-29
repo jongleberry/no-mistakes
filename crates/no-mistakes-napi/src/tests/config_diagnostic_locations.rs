@@ -54,29 +54,40 @@ fn locations(report: &serde_json::Value) -> Vec<(String, String, u64, String)> {
 }
 
 #[test]
-fn custom_config_diagnostics_use_the_selected_file_and_authored_line() {
-    let report = located("production-custom", Some("check.yml"));
-    assert_eq!(
-        locations(&report),
-        vec![(
-            "production-dependency-declarations".to_string(),
-            "check.yml".to_string(),
+fn invalid_rule_options_reject_both_apis_with_the_authored_location() {
+    for (fixture, file, line, field) in [
+        ("production-custom", "check.yml", 3, "workspaceRoots"),
+        (
+            "production-default",
+            ".no-mistakes.yml",
             3,
-            "production-dependency-declarations: workspaceRoots is required and must list at \
-             least one workspace root; it is not inferred from the check root"
-                .to_string(),
-        )],
-        "{report}"
-    );
+            "workspaceRoots",
+        ),
+        ("production-json", "check.json", 3, "workspaceRoots"),
+        ("entrypoint", "check.yml", 3, "sourceGlobs"),
+    ] {
+        let root = root(fixture);
+        let mut input = json!({ "root": root });
+        if fixture != "production-default" {
+            input["config"] = json!(root.join(file));
+        }
+        let check = check_json_impl(crate::options::test_json_arg(input.to_string())).unwrap_err();
+        input["reports"] = json!([{ "type": "check" }]);
+        let project = crate::analyze_project::analyze_project_json_impl(
+            crate::options::test_json_arg(input.to_string()),
+        )
+        .unwrap_err();
+        assert_eq!(check.reason, project.reason, "{fixture}");
+        assert!(check.reason.contains(&format!("{file}:{line}:")), "{check}");
+        assert!(
+            check.reason.contains(&format!("at options.{field}:")),
+            "{check}"
+        );
+    }
+}
 
-    let report = located("production-default", None);
-    assert_eq!(locations(&report)[0].1, ".no-mistakes.yml", "{report}");
-    assert_eq!(locations(&report)[0].2, 3, "{report}");
-
-    let report = located("production-json", Some("check.json"));
-    assert_eq!(locations(&report)[0].1, "check.json", "{report}");
-    assert_eq!(locations(&report)[0].2, 4, "{report}");
-
+#[test]
+fn custom_config_diagnostics_use_the_selected_file_and_authored_line() {
     let report = located("forbidden-dependencies", Some("check.yml"));
     assert_eq!(
         locations(&report),
@@ -96,32 +107,6 @@ fn custom_config_diagnostics_use_the_selected_file_and_authored_line() {
     assert_eq!(locations(&report)[0].0, "forbidden-workspace-closure");
     assert_eq!(locations(&report)[0].1, "check.yml");
     assert_eq!(locations(&report)[0].2, 3, "{report}");
-
-    let report = located("entrypoint", Some("check.yml"));
-    let mut entrypoint = locations(&report);
-    entrypoint.sort();
-    assert_eq!(
-        entrypoint,
-        vec![
-            (
-                "required-entrypoint-reachability".to_string(),
-                "check.yml".to_string(),
-                3,
-                "required-entrypoint-reachability: each rule entry requires at least one \
-                 entrypoint"
-                    .to_string(),
-            ),
-            (
-                "required-entrypoint-reachability".to_string(),
-                "check.yml".to_string(),
-                3,
-                "required-entrypoint-reachability: each rule entry requires at least one \
-                 sourceGlobs pattern"
-                    .to_string(),
-            ),
-        ],
-        "{report}"
-    );
 
     let report = located("generated-predicates", Some("check.yml"));
     assert!(

@@ -1,0 +1,49 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "conditional-workflows": {
+    "exitCode": 2,
+    "stderr": "error: conditional-workflows.yml:6: invalid options for rule `no-git-identity-mutation` at options.conditionallyAllowedWorkflows[0]: error parsing glob '[': unclosed character class; missing ']'\n"
+  },
+  "dependency-test-pattern": {
+    "exitCode": 2,
+    "stderr": "error: dependency-test-pattern.yml:7: invalid options for rule `production-dependency-declarations` at options.testFilePatterns[0]: error parsing glob '[': unclosed character class; missing ']'\n"
+  },
+  "empty-entrypoints": {
+    "exitCode": 2,
+    "stderr": "error: empty-entrypoints.yml:7: invalid options for rule `required-entrypoint-reachability` at options.entrypoints: must contain at least one entry\n"
+  },
+  "empty-source-globs": {
+    "exitCode": 2,
+    "stderr": "error: empty-source-globs.yml:6: invalid options for rule `required-entrypoint-reachability` at options.sourceGlobs: must contain at least one entry\n"
+  },
+  "empty-workspace-roots": {
+    "exitCode": 2,
+    "stderr": "error: empty-workspace-roots.yml:6: invalid options for rule `production-dependency-declarations` at options.workspaceRoots: must contain at least one entry\n"
+  },
+  "exclude-paths": {
+    "exitCode": 2,
+    "stderr": "error: exclude-paths.yml:6: invalid options for rule `no-git-identity-mutation` at options.excludePaths[0]: error parsing glob '[': unclosed character class; missing ']'\n"
+  },
+  "invalid-source-glob": {
+    "exitCode": 2,
+    "stderr": "error: invalid-source-glob.yml:6: invalid options for rule `required-entrypoint-reachability` at options.sourceGlobs[0]: error parsing glob '[': unclosed character class; missing ']'\n"
+  },
+  "layout-test-pattern": {
+    "exitCode": 2,
+    "stderr": "error: layout-test-pattern.yml:7: invalid options for rule `strict-package-layout` at options.testFilePatterns[0]: error parsing glob '[': unclosed character class; missing ']'\n"
+  },
+  "local-docs-test-exclusion": {
+    "exitCode": 2,
+    "stderr": "error: local-docs-test-exclusion.yml:7: invalid options for rule `required-local-docs` at options.testExcludePatterns[0]: error parsing glob '[': unclosed character class; missing ']'\n"
+  },
+  "nested-layout-test-pattern": {
+    "exitCode": 2,
+    "stderr": "error: nested-layout-test-pattern.yml:8: invalid options for rule `strict-package-layout` at options.packages[0].testFilePatterns[0]: error parsing glob '[': unclosed character class; missing ']'\n"
+  },
+  "server-route-excludes": {
+    "exitCode": 2,
+    "stderr": "error: server-route-excludes.yml:6: invalid options for rule `server-route-client-boundary` at options.excludes[1]: error parsing glob 'src/**/[': unclosed character class; missing ']'\n"
+  }
+}

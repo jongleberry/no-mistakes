@@ -66,8 +66,9 @@ entrypoint within `maxDepth`, using supported imports, dynamic imports,
 
 ## Options and defaults
 
-`sourceGlobs` and `entrypoints` are required. `maxDepth` is optional and has no
-limit when omitted; when set, a direct import is depth 1. Rule-level `include`
+`sourceGlobs` and `entrypoints` must each contain at least one entry. Config
+loading rejects empty lists and malformed source globs. `maxDepth` is optional
+and has no limit when omitted. A direct import is depth 1. Rule-level `include`
 and `exclude` filters apply before matching.
 
 ## Valid example

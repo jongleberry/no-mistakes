@@ -21,6 +21,7 @@ mod locations;
 mod no_options;
 mod postgres;
 mod postgres_compiled;
+mod rule_paths;
 mod selectors;
 mod standard;
 mod workflow;
@@ -49,6 +50,7 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     compiled::VALIDATORS,
     compiled_misc::VALIDATORS,
     selectors::VALIDATORS,
+    rule_paths::VALIDATORS,
     workflow::VALIDATORS,
     standard::VALIDATORS,
     no_options::VALIDATORS,

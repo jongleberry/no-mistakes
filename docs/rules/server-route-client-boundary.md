@@ -33,7 +33,7 @@ rule prepares import facts for those files.
 
 `excludes` is an optional list of route folders or files to leave outside the
 boundary. Entries may be globs, root-relative paths, or literal path
-components. It defaults to an empty list. Configure the target server project
+components. It defaults to an empty list. Config loading rejects malformed globs. Configure the target server project
 and its route globs separately; the rule does not infer a client directory
 convention.
 

@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{has_disable_file_comment, relative_slash_path};
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -11,6 +11,7 @@ mod selection;
 use selection::{check_items, CheckContext};
 mod paths;
 use execution::{check_files, BorrowedFactItem};
+pub(super) use paths::{compile_exclude_glob, normalize_exclude};
 
 pub const RULE_ID: &str = "server-route-client-boundary";
 
@@ -31,7 +32,7 @@ pub(crate) fn extract_program(
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub(in crate::codebase::rules) struct Options {
-    excludes: Vec<String>,
+    pub(super) excludes: Vec<String>,
 }
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {

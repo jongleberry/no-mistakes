@@ -1,0 +1,6 @@
+version: 2
+rules:
+- rule: server-route-client-boundary
+  scope: repository
+  options:
+    excludes: ['src/route}', 'src/**/[']

@@ -26,7 +26,7 @@ The only rule-local options are `excludePaths` and
 skips matching files entirely. `conditionallyAllowedWorkflows` permits an
 otherwise matching workflow only when its contents satisfy the managed-runner
 condition. Generic rule `include`/`exclude` filters are separate from these
-rule-local exceptions.
+rule-local exceptions. Config loading rejects malformed globs in either list.
 
 ## Valid example
 

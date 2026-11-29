@@ -1,0 +1,7 @@
+version: 2
+rules:
+- rule: required-local-docs
+  scope: repository
+  options:
+    roots: [src]
+    testExcludePatterns: ['[']

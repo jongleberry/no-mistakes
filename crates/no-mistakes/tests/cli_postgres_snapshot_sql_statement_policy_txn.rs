@@ -210,3 +210,48 @@ fn query_plan_evidence_check_json_snapshot() {
         assert_eq!(reports[invalid]["exitCode"], 2, "{invalid}");
     }
 }
+
+#[test]
+fn nested_postgres_statement_policy_check_json_snapshot() {
+    let rule = "postgres-sql-statement-policy";
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_nested",
+        &[(
+            "routines",
+            rules_path(rule, "fixture", "nested-policy"),
+            rules_path(rule, "configs", "nested-policy.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let mut sites: Vec<_> = reports["routines"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            ("migrations/001.sql", 3, "ALTER TABLE"),
+            ("migrations/001.sql", 8, "ALTER TABLE"),
+            ("migrations/001.sql", 13, "COMMIT"),
+            ("migrations/001.sql", 14, "COMMIT"),
+            ("migrations/001.sql", 15, "ROLLBACK"),
+            ("migrations/001.sql", 16, "ROLLBACK"),
+            ("migrations/002_atomic_only.sql", 3, "ALTER TABLE"),
+            ("src/runner.ts", 4, "unanalyzable-sql"),
+            ("src/runner.ts", 7, "COMMIT"),
+            ("src/runner.ts", 8, "COMMIT"),
+            ("src/runner.ts", 9, "ROLLBACK"),
+            ("src/runner.ts", 10, "ROLLBACK"),
+        ]
+    );
+}

@@ -1,0 +1,114 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "routines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 13,
+          "message": "migrations/001.sql:13: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 14,
+          "message": "migrations/001.sql:14: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 15,
+          "message": "migrations/001.sql:15: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 16,
+          "message": "migrations/001.sql:16: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "migrations/001.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN active boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 8,
+          "message": "migrations/001.sql:8: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN archived boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/002_atomic_only.sql",
+          "line": 3,
+          "message": "migrations/002_atomic_only.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN refreshed boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 10,
+          "message": "src/runner.ts:10: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 4,
+          "message": "src/runner.ts:4: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(sql`",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 7,
+          "message": "src/runner.ts:7: executed SQL must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 8,
+          "message": "src/runner.ts:8: executed SQL must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 9,
+          "message": "src/runner.ts:9: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

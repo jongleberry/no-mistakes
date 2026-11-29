@@ -16,8 +16,6 @@ use bodies::{peel_do_body, recover_chr_encoded};
 use partition::recover_partition_change;
 pub(crate) use procedural::BodyState;
 use sqlparser::ast::Statement;
-use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::sync::Arc;
 
@@ -80,6 +78,9 @@ pub(super) fn parse_chunks_with_function_calls(
                 }
                 _ => {}
             }
+            statement.policy_start = statement
+                .policy_start
+                .or_else(|| locations::chunk_start(original));
             statement.chunk_tokens = tokens.clone();
             statements.push(statement);
         }
@@ -105,7 +106,6 @@ fn parse_chunk(
             *handled_procedural == Some(false),
         );
     }
-    let dialect = PostgreSqlDialect {};
     let mut parse_tokens = original.map_or_else(
         || chunk.iter().cloned().map(TokenWithSpan::wrap).collect(),
         |tokens| tokens.to_vec(),
@@ -130,8 +130,7 @@ fn parse_chunk(
         }
     }
     crate::parse::named_arguments::accept_infix(&mut parse_tokens);
-    crate::source::conceal_body_keyword(&mut parse_tokens);
-    let mut parser = Parser::new(&dialect).with_tokens_with_locations(parse_tokens);
+    let mut parser = locations::parser(parse_tokens);
     match parser.parse_statement() {
         Ok(statement) if targets_valid && matches!(parser.peek_token().token, Token::EOF) => {
             partition::parsed(statement, allow_concurrent_detach)

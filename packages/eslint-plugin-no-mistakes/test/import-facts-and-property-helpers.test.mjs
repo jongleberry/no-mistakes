@@ -208,6 +208,7 @@ describe("unified ESLint import facts (#4781)", () => {
       imports: [
         { source: "@app/cache", imported: "cache" },
         { source: "@app/cache", imported: "default" },
+        { source: "@app/other-cache", imported: "default" },
       ],
       readMethods: ["get"],
     };

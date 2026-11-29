@@ -55,14 +55,15 @@ module.exports = {
         return null;
       const client = unwrapExpression(member.object);
       const named = client.type === "Identifier" && options.clients?.includes(client.name);
-      const imported = options.imports?.some((selector) =>
+      const importSelector = options.imports?.find((selector) =>
         matchesRuntimeImport(client, selector, context),
       );
-      if (!named && !imported) return null;
+      if (!named && !importSelector) return null;
       let root = client;
       while (root?.type === "MemberExpression") root = unwrapExpression(root.object);
       return {
         call,
+        importSelector,
         label: client.type === "Identifier" ? client.name : memberPropertyName(client),
         variable: root?.type === "Identifier" ? resolveVariable(root, context) : null,
       };
@@ -103,6 +104,7 @@ module.exports = {
           !second ||
           first.variable !== second.variable ||
           first.label !== second.label ||
+          first.importSelector !== second.importSelector ||
           suppressed(reportNode) ||
           (current.type === "VariableDeclarator" &&
             (suppressed(current.parent) ||

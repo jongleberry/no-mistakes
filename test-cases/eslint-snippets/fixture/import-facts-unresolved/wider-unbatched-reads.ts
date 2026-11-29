@@ -24,4 +24,6 @@ export async function runReads() {
 
   await require("@app/cache").get("a");
   await require("@app/cache").get("b");
+  await require("@app/other-cache").get("a");
+  await require("@app/other-cache").get("b");
 }

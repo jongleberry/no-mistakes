@@ -86,6 +86,17 @@
           "messageId": "unbatchedReads",
           "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 46,
+          "endLine": 28,
+          "file": "wider-unbatched-reads.ts",
+          "line": 28,
+          "message": "Adjacent independent reads on the same client add round trips. Batch the complete key set with the client's batch API.",
+          "messageId": "unbatchedReads",
+          "ruleId": "no-mistakes/no-consecutive-unbatched-reads",
+          "severity": 2
         }
       ],
       "name": "unbatched-reads",
@@ -98,6 +109,10 @@
           {
             "imported": "default",
             "source": "@app/cache"
+          },
+          {
+            "imported": "default",
+            "source": "@app/other-cache"
           }
         ],
         "readMethods": [

@@ -95,7 +95,7 @@ function optionValue(options, name) {
   return unwrapExpression(property?.value);
 }
 
-function sharedUrlCwd(node, context) {
+function sharedUrlArgument(node, context) {
   let current = node;
   let shared = false;
   const seen = new Set();
@@ -111,7 +111,7 @@ function sharedUrlCwd(node, context) {
 function executionCwd(options, context) {
   if (options === null) return null;
   const value = optionValue(options, "cwd");
-  if (sharedUrlCwd(value, context)) return null;
+  if (sharedUrlArgument(value, context)) return null;
   return isOmitted(value, context) ? undefined : value;
 }
 
@@ -171,7 +171,13 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
     if (!exactArgumentVector(options, context)) return;
     if (binding === "child_process.fork") {
       const script = scriptArgument("node", [cmd], executionText);
-      if (script && runsForkModule(options, executionText, context)) visit(script, cwd);
+      if (
+        script &&
+        !sharedUrlArgument(script, context) &&
+        runsForkModule(options, executionText, context)
+      ) {
+        visit(script, cwd);
+      }
       return;
     }
     if (hasDirectorySeparator(executionText(cmd) ?? "", context.cwd)) visit(cmd, cwd);

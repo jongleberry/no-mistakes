@@ -1,11 +1,16 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
+const {
+  memberPropertyName,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
 const { literalString } = require("./logical-call");
 const {
   absolutePath,
   directoryName,
+  fileUrlPath,
   hasIndependentRoot,
   isAbsoluteOperand,
   markAbsolute,
@@ -56,17 +61,6 @@ function isTempAnchor(node, resolve) {
   return binding === "os.tmpdir" || MKDTEMP_METHODS.has(binding);
 }
 
-function constInitOf(node, context, seen) {
-  const variable = resolveVariable(node, context);
-  if (!variable || seen.has(variable) || variable.defs.length !== 1) return null;
-  const def = variable.defs[0];
-  if (def.type !== "Variable" || def.parent.kind !== "const" || def.node.id.type !== "Identifier") {
-    return null;
-  }
-  seen.add(variable);
-  return def.node.init;
-}
-
 function createPathResolver(context, resolve, fixtureDirs) {
   const cwd = absolutePath(context.cwd, ".");
   const filename = absolutePath(cwd, context.filename);
@@ -80,7 +74,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
     if (node?.type !== "Identifier") return null;
     const parameter = env && resolveVariable(node, context);
     if (env && parameter === env.parameter) return resolveStringArg(env.readArgument(), null, seen);
-    const init = constInitOf(node, context, seen);
+    const init = stableConstInitializer(node, context, seen);
     return init ? resolveStringArg(init, env, seen) : null;
   }
 
@@ -95,7 +89,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
       if (isUnshadowedGlobal(node, "__dirname", context)) {
         return { kind: "anchor", anchor: "fileDir" };
       }
-      const init = constInitOf(node, context, seen);
+      const init = stableConstInitializer(node, context, seen);
       return init ? resolvePath(init, env, seen) : null;
     }
     const lit = literalString(node);
@@ -105,7 +99,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
       node.type === "NewExpression" &&
       isUnshadowedGlobal(unwrapExpression(node.callee), "URL", context)
     ) {
-      const rel = literalString(node.arguments[0]);
+      const rel = resolveStringArg(node.arguments[0], env, new Set(seen));
       if (rel !== null && isImportMetaProp(unwrapExpression(node.arguments[1]), "url")) {
         const path = relativeFileUrl(rel, filename);
         return path === null ? null : markAbsolute(normalize("fileDir", [path]), true);
@@ -124,7 +118,13 @@ function createPathResolver(context, resolve, fixtureDirs) {
     ) {
       return { kind: "anchor", anchor: "cwd" };
     }
-    if (binding === "url.fileURLToPath") return resolvePath(node.arguments[0], env, seen);
+    if (binding === "url.fileURLToPath" && node.arguments.length === 1) {
+      const [argument] = node.arguments;
+      const literal = resolveStringArg(argument, env, new Set(seen));
+      if (literal === null) return resolvePath(argument, env, seen);
+      const path = fileUrlPath(literal, cwd);
+      return path === null ? null : normalize("cwd", [path]);
+    }
     if (binding === "path.dirname") return resolveDirnamePath(node.arguments[0], env, seen);
     if (
       typeof binding === "string" &&

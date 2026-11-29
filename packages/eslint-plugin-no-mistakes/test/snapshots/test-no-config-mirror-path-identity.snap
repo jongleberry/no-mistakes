@@ -3,9 +3,9 @@
     {
       "column": 3,
       "endColumn": 29,
-      "endLine": 13,
+      "endLine": 14,
       "file": "path-identity.test.ts",
-      "line": 13,
+      "line": 14,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -14,9 +14,9 @@
     {
       "column": 3,
       "endColumn": 95,
-      "endLine": 18,
+      "endLine": 19,
       "file": "path-identity.test.ts",
-      "line": 18,
+      "line": 19,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -25,9 +25,9 @@
     {
       "column": 3,
       "endColumn": 52,
-      "endLine": 25,
+      "endLine": 26,
       "file": "path-identity.test.ts",
-      "line": 25,
+      "line": 26,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -36,9 +36,9 @@
     {
       "column": 3,
       "endColumn": 51,
-      "endLine": 37,
+      "endLine": 38,
       "file": "path-identity.test.ts",
-      "line": 37,
+      "line": 38,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -47,9 +47,20 @@
     {
       "column": 3,
       "endColumn": 53,
-      "endLine": 53,
+      "endLine": 54,
       "file": "path-identity.test.ts",
-      "line": 53,
+      "line": 54,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
+      "messageId": "configMirror",
+      "ruleId": "no-mistakes/test-no-config-mirror-assertion",
+      "severity": 2
+    },
+    {
+      "column": 3,
+      "endColumn": 96,
+      "endLine": 77,
+      "file": "path-identity.test.ts",
+      "line": 77,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -61,35 +72,42 @@
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
       "file": "path-identity.test.ts",
-      "line": 13,
+      "line": 14,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     },
     {
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
       "file": "path-identity.test.ts",
-      "line": 18,
+      "line": 19,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     },
     {
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
       "file": "path-identity.test.ts",
-      "line": 25,
+      "line": 26,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     },
     {
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
       "file": "path-identity.test.ts",
-      "line": 37,
+      "line": 38,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     },
     {
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
       "file": "path-identity.test.ts",
-      "line": 53,
+      "line": 54,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
+    },
+    {
+      "code": "no-mistakes(test-no-config-mirror-assertion)",
+      "column": 3,
+      "file": "path-identity.test.ts",
+      "line": 77,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     }
   ]

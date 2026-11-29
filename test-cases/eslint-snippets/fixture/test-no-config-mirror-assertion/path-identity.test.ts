@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
 it("reads a file it wrote using another path anchor", () => {
@@ -63,4 +64,19 @@ it("gets the directory of a relative composed path", () => {
   writeFileSync("child/mirror-config.json", "current");
   const path = join(dirname(join("child", "other.json")), "mirror-config.json");
   expect(readFileSync(path, "utf8")).toBe("current");
+});
+
+it("matches a written file URL with a converted URL string", () => {
+  const location = "file:///C:/workspace/config.json";
+  writeFileSync(new URL(location, import.meta.url), "generated");
+  expect(readFileSync(fileURLToPath(location), "utf8")).toBe("generated");
+});
+
+it("reports a different file read through a converted URL string", () => {
+  writeFileSync(new URL("file:///C:/workspace/config.json", import.meta.url), "generated");
+  expect(readFileSync(fileURLToPath("file:///C:/workspace/other.json"), "utf8")).toBe("pinned");
+});
+
+it("ignores a fileURLToPath argument that is not a URL", () => {
+  expect(() => readFileSync(fileURLToPath("relative-config.json"), "utf8")).toThrow();
 });

@@ -140,6 +140,14 @@ function parentOperand(target, base) {
   return style.relative(base, style.dirname(target.key));
 }
 
+function fileUrlPath(input, base) {
+  try {
+    return fileURLToPath(input, { windows: isWindowsBase(base) });
+  } catch {
+    return null;
+  }
+}
+
 function relativeFileUrl(input, filename) {
   const windows = isWindowsBase(filename);
   const path = windows ? win32 : posix;
@@ -154,6 +162,7 @@ function relativeFileUrl(input, filename) {
 module.exports = {
   absolutePath,
   directoryName,
+  fileUrlPath,
   hasDirectorySeparator,
   hasIndependentRoot,
   isAbsoluteOperand,

@@ -331,3 +331,16 @@ it("does not exempt a script from a URL cwd whose pathname was changed", () => {
   execSync("node script.js", { cwd });
   expect(readFileSync(new URL("./scripts/script.js", import.meta.url), "utf8")).toContain("value");
 });
+
+it("exempts an unchanged URL passed to fork", () => {
+  const modulePath = new URL("./scripts/worker.js", import.meta.url);
+  fork(modulePath, [], { execArgv: [] });
+  expect(readFileSync(new URL("./scripts/worker.js", import.meta.url), "utf8")).toContain("value");
+});
+
+it("does not exempt the original file of a changed fork module URL", () => {
+  const modulePath = new URL("./scripts/worker.js", import.meta.url);
+  modulePath.pathname = "/other/worker.js";
+  fork(modulePath, [], { execArgv: [] });
+  expect(readFileSync(new URL("./scripts/worker.js", import.meta.url), "utf8")).toContain("value");
+});

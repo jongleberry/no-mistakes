@@ -238,7 +238,7 @@ whether to keep the narrower index. If the catalog predicate or definition
 cannot be parsed, a separate advisory names the index and explains why
 it was skipped.
 
-For example, the second index is a narrower twin of the first:
+The second index below is a narrower twin of the first.
 
 ```sql
 CREATE INDEX events_active ON events (owner_id) WHERE active;
@@ -252,7 +252,7 @@ for that pair. The check covers tables and materialized views.
 Compare the plans for the queries that use the narrower index. Drop it when
 the broader index serves those queries just as well. Keep it when its measured
 benefit warrants the extra write and storage cost. Record that reason if its
-creator is generated:
+creator is generated.
 
 ```yaml
 narrowerPartialTwinReasons:

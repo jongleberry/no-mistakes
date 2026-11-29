@@ -1,0 +1,115 @@
+# `postgres-catalog-counts`
+
+## Why and when
+
+Use a checked-in baseline to review changes in catalog counts. Configure which
+shapes to count. Keep the baseline under the ownership policy for schema changes.
+
+```yaml
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: db/schema.json
+      baselineFile: db/catalog-counts.json
+      shapes:
+        - name: leaseTables
+          select: {kind: table-columns, columns: [lease_token, lease_expires_at]}
+        - name: cursorTables
+          select: {kind: table-name, pattern: '_cursors$'}
+          exclude: ['^generated_']
+```
+
+## What it catches
+
+Use a complete [schema catalog](../cli/postgres-catalog.md).
+
+## Valid example
+
+The baseline JSON
+maps shape names to arrays of unique object keys. A shape absent from the
+baseline has a count of zero. If a key remains for a shape you removed or
+renamed, restore the configured shape or have the baseline owners review
+removing its entry.
+
+```jsonc
+// db/catalog-counts.json
+{
+  "leaseTables": ["notification_jobs"],
+  "cursorTables": ["search_cursors"]
+}
+```
+
+```jsonc
+// db/schema.json
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "notification_jobs": {
+      "columns": {
+        "lease_token": { "dataType": "uuid" },
+        "lease_expires_at": { "dataType": "timestamp with time zone" }
+      }
+    },
+    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
+  }
+}
+```
+
+## Options and defaults
+
+The catalog and baseline paths have no defaults. `shapes` and `exclude` default
+to empty lists. Each shape has a unique, nonempty `name` and one selector.
+
+| Selector | Keys counted |
+| --- | --- |
+| `tables` | Logical table names |
+| `table-columns` with `columns` | Tables that contain every listed column |
+| `table-name` with regex `pattern` | Tables whose decoded names match the regex |
+| `column-name` with regex `pattern` | Columns whose unqualified names match the regex |
+| `triggers` | Table trigger names |
+| `indexes` | Table index names |
+| `table-index-count` with integer `above` | Tables with strictly more indexes than the threshold |
+
+Table-scoped members use keys such as `notification_jobs.lease_token`.
+Optional `exclude` regexes match the reported keys. Partition leaves omitted
+from the catalog's logical table projection do not count separately.
+
+## Counterexample and fix
+
+If a migration adds another lease table, the rule reports the increased count
+and the added object keys. Consolidate or remove the new object, or have the
+baseline owners review the increase. If the count decreases, replace the
+shape’s baseline array with the current matching object keys, including any
+new keys that replaced old ones. An equal count passes, including same-count
+replacements.
+
+This baseline has no cursor tables, but the catalog contains `search_cursors`.
+
+```jsonc
+// db/catalog-counts.json
+{}
+```
+
+```jsonc
+// db/schema.json
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
+  }
+}
+```
+
+## Suppression
+
+The finding is anchored to the catalog's first line. Normal rule file and
+same-line suppression directives apply. Prefer a targeted `exclude` for a
+generated object family that should stay outside the count.
+
+## Related rules
+
+- [PostgreSQL lock inventory](postgres-lock-inventory.md) compares a reviewed lock-site baseline.
+- [PostgreSQL table shape](postgres-table-shape.md) checks required columns, keys, and triggers.

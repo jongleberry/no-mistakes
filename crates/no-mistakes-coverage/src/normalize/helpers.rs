@@ -83,7 +83,7 @@ pub(super) fn strip_ci_work_segments(rest: &str) -> Option<String> {
             2
         }
         [_, "_work", ..] | ["a", "work", ..] => 1,
-        ["_work", ..] => 0,
+        ["_work", ..] | ["a", ..] => 0,
         _ => return None,
     };
     if work_idx + 3 < segments.len() && segments[work_idx + 1] == segments[work_idx + 2] {

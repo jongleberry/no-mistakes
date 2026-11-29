@@ -271,4 +271,5 @@ fn parses_brda_branch_expressions_containing_commas() {
     );
     assert!(roundtrip.diagnostics.is_empty());
     assert_eq!(roundtrip.report, parsed.report);
+    insta::assert_snapshot!("brda_comma_expression", pretty_json(&parsed));
 }

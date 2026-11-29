@@ -1,6 +1,6 @@
 ---
 source: crates/no-mistakes-coverage/tests/lcov_path_normalization.rs
-expression: pretty_parsed(&parsed)
+expression: pretty_json(&parsed)
 ---
 {
   "report": {
@@ -17,6 +17,13 @@ expression: pretty_parsed(&parsed)
         "branches": {},
         "lines": {
           "1": 1
+        }
+      },
+      "src/gh_win.mts": {
+        "functions": {},
+        "branches": {},
+        "lines": {
+          "1": 5
         }
       },
       "src/index.mts": {

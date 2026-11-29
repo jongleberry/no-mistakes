@@ -41,3 +41,6 @@ mod cli_postgres_lock_inventory;
 mod cli_postgres_lock_inventory_lifecycle;
 #[path = "cli_postgres_lock_reason.rs"]
 mod cli_postgres_lock_reason;
+
+#[path = "cli_postgres_snapshot_catalog_counts.rs"]
+mod cli_postgres_snapshot_catalog_counts;

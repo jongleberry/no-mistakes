@@ -1,0 +1,58 @@
+use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+#[test]
+fn postgres_catalog_counts_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "fixture", "");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_counts",
+        &[
+            ("ratchet", root.clone(), root.join(".no-mistakes.yml")),
+            ("excluded", root.clone(), root.join("catalog-excluded.yml")),
+            ("mixed-case", root.clone(), root.join("mixed-case.yml")),
+            (
+                "retired-shape",
+                root.clone(),
+                root.join("retired-shape.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["ratchet"]["exitCode"], 1);
+    assert_eq!(report["excluded"]["exitCode"], 0);
+    assert_eq!(report["mixed-case"]["exitCode"], 1);
+    let retired_shape = &report["retired-shape"];
+    assert_eq!(retired_shape["exitCode"], 1);
+    let stale = retired_shape["report"]["rules"].as_array().unwrap();
+    assert_eq!(stale.len(), 1);
+    assert_eq!(stale[0]["target"], "retiredShape");
+    let rules = report["ratchet"]["report"]["rules"].as_array().unwrap();
+    let counts: Vec<_> = rules
+        .iter()
+        .map(|row| row["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        counts,
+        ["cursors", "extraIndexes", "indexes", "leases", "triggers"]
+    );
+}
+
+#[test]
+fn postgres_catalog_counts_invalid_inputs_match_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "fixture", "");
+    let cases = [
+        "duplicate-keys",
+        "missing-baseline",
+        "outside-baseline",
+        "absolute-baseline",
+        "baseline-directory",
+        "baseline-type",
+        "ordering-catalog",
+        "invalid-columns",
+        "duplicate-shapes",
+        "invalid-pattern",
+        "invalid-exclude",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    assert_saved_fixture_report("postgres_catalog_counts_invalid_inputs", &cases, &[], &[]);
+}

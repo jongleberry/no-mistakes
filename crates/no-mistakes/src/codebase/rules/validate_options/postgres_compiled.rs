@@ -120,6 +120,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             rules::postgres_materialized_view_shape::compile(&rule.strict_rule_options()?).map(drop)
         },
     ),
+    (rules::postgres_catalog_counts::RULE_ID, |rule, _| {
+        rules::postgres_catalog_counts::options::compile(rule.strict_rule_options()?).map(drop)
+    }),
     (rules::postgres_polymorphic_target::RULE_ID, |rule, _| {
         rules::postgres_polymorphic_target::compile::compile(
             &rule.strict_rule_options()?,

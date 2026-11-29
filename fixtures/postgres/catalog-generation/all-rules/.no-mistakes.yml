@@ -152,3 +152,13 @@ rules:
       include: ["src/table-lock.ts"]
       checks:
         table-lock: fail
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: catalog-counts.json
+      shapes:
+        - name: tables
+          select: {kind: tables}
+        - name: accounts
+          select: {kind: table-name, pattern: '^accounts$'}

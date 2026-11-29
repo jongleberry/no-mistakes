@@ -150,6 +150,14 @@ pub(super) fn run(
             column_check_constraints(root, config, files, sources, facts)
         }
         POSTGRES_POLYMORPHIC_TARGET => polymorphic_target(root, config, files, sources, facts),
+        POSTGRES_CATALOG_COUNTS => match facts {
+            Some(facts) => postgres_catalog_counts::check_with_files_sources_and_facts(
+                root, config, files, sources, facts,
+            ),
+            None => {
+                postgres_catalog_counts::check_with_files_and_sources(root, config, files, sources)
+            }
+        },
         POSTGRES_REQUIRED_COMMENTS => required_comments(root, config, files, sources, facts),
         POSTGRES_MATERIALIZED_VIEW_SHAPE => {
             materialized_view_shape(root, config, files, sources, facts)

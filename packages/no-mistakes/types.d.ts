@@ -77,3 +77,4 @@ export type * from "./queue-rate-limit-error-delay-types";
 export type * from "./queue-no-enqueue-in-transaction-types";
 
 export type * from "./changes-types";
+export type * from "./postgres-catalog-counts-types";

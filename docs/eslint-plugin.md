@@ -335,6 +335,9 @@ and a throwing `default`. See
 
 ### `postgres-no-unbounded-query-fanout`
 
+Set `transactionCallbackNames` to check literal `Promise.all([...])` batches
+whose helper calls share one configured transaction callback executor.
+
 `importSpecifier?: string`, `executorNames?: string[]`,
 `executorFactoryNames?: string[]`, `executorTypeNames?: string[]`,
 `trustedSqlTags?: { module: string, name: string }[]` (default empty; accepted so a

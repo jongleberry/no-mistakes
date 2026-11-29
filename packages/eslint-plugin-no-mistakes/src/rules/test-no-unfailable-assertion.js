@@ -24,6 +24,7 @@ const DEFAULT_SEVERITIES = {
   "same-value": "error",
   "truthy-by-type": "error",
   "throwing-query": "advisory",
+  unanalyzable: "advisory",
   "discarded-locator": "advisory",
   "defined-then-deref": "advisory",
 };
@@ -70,6 +71,7 @@ module.exports = rule(
             ),
             additionalProperties: false,
           },
+          jestDomSetup: { type: "boolean" },
           report: { enum: ["all", "error", "advisory"] },
         },
         additionalProperties: false,
@@ -84,6 +86,8 @@ module.exports = rule(
         "{{prefix}}Assertion cannot fail: the checked value's type is always truthy. Assert on a concrete property or outcome instead.",
       "throwing-query":
         "{{prefix}}Testing Library '{{query}}' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+      unanalyzable:
+        "{{prefix}}Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
       "discarded-locator":
         "{{prefix}}Playwright locator is created and discarded without asserting or acting on it. Await an assertion or action on the locator.",
       "defined-then-deref":
@@ -97,7 +101,7 @@ module.exports = rule(
     const suppressed = ruleSuppression(context, RULE_ID, { requireReason: true });
     const typeCtx = getTypeContext(context);
     const reportedAssertions = new Set();
-    const jestDomCache = { fileOrSetup: null };
+    const jestDomCache = { fileOrSetup: config.jestDomSetup ?? null };
 
     function isEnabled(code) {
       const severity = severities[code];
@@ -122,10 +126,14 @@ module.exports = rule(
 
     return {
       CallExpression(node) {
-        const assertion = parseAssertion(node, context);
+        const assertion = parseAssertion(node, context, isEnabled("unanalyzable"));
         if (!assertion) return;
 
-        if (isEnabled("same-value") && isSameValueAssertion(assertion, context)) {
+        if (
+          assertion.knownExpect &&
+          isEnabled("same-value") &&
+          isSameValueAssertion(assertion, context)
+        ) {
           reportedAssertions.add(node);
           report(node, "same-value");
           return;
@@ -133,15 +141,26 @@ module.exports = rule(
 
         if (assertion.asyncModifier === "rejects") return;
 
-        if (isEnabled("throwing-query") && isThrowingQueryMatcher(assertion)) {
+        if (isThrowingQueryMatcher(assertion)) {
           const query = throwingQueryName(assertion.actual, context);
-          if (query) {
+          if (query && assertion.knownExpect && isEnabled("throwing-query")) {
             reportedAssertions.add(node);
             const fix = createThrowingQueryFix(node, assertion, query, context, jestDomCache);
             report(node, "throwing-query", { query }, fix);
             return;
           }
+          if (
+            isEnabled("unanalyzable") &&
+            ((!assertion.knownExpect && query) ||
+              throwingQueryName(assertion.actual, context, true))
+          ) {
+            reportedAssertions.add(node);
+            report(node, "unanalyzable");
+            return;
+          }
         }
+
+        if (!assertion.knownExpect) return;
 
         const definedCheck = isDefinedCheck(assertion);
         const truthyCheck = isTruthyCheck(assertion);

@@ -145,6 +145,7 @@ declare namespace plugin {
     | "same-value"
     | "truthy-by-type"
     | "throwing-query"
+    | "unanalyzable"
     | "discarded-locator"
     | "defined-then-deref";
 
@@ -155,6 +156,7 @@ declare namespace plugin {
   export interface TestNoUnfailableAssertionOptions {
     severities?: Partial<Record<TestNoUnfailableAssertionCode, TestNoUnfailableAssertionSeverity>>;
     report?: TestNoUnfailableAssertionReport;
+    jestDomSetup?: boolean;
   }
 
   export interface NoLocaleLessDateFormatOptions {

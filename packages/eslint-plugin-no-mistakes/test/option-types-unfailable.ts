@@ -12,6 +12,7 @@ export const report: TestNoUnfailableAssertionReport = "error";
 export const unfailableOptions: TestNoUnfailableAssertionOptions = {
   severities: { [code]: severity, "defined-then-deref": "off" },
   report,
+  jestDomSetup: true,
 };
 export const defaultUnfailableOptions: pluginRequire.TestNoUnfailableAssertionOptions = {};
 // @ts-expect-error Severity must be error, advisory, or off.

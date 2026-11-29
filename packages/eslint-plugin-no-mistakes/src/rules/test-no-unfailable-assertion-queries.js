@@ -3,26 +3,29 @@
 const { memberName, propertyName, unwrap } = require("./test-message-expect");
 const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
 const { literalString } = require("./module-mock-helpers");
-const { immutableConstDef } = require("./test-no-unfailable-assertion-assertions");
+const { immutableConstDef, relativeExport } = require("./test-no-unfailable-assertion-assertions");
 
 const THROWING_QUERY_PATTERN = /^(?:get|find)(?:All)?By[A-Z]/;
 
-function testingLibraryExport(node, context) {
+function testingLibraryExport(node, context, allowRelative) {
+  if (allowRelative) return relativeExport(node, context);
   const member = moduleMember(unwrap(node), context);
   return member && member.source.startsWith("@testing-library/") ? member.name : null;
 }
 
-function isQueryContainer(node, context) {
+function isQueryContainer(node, context, allowRelative) {
   let current = unwrap(node);
   if (current.type === "AwaitExpression") current = unwrap(current.argument);
-  if (testingLibraryExport(current, context) === "screen") return true;
+  if (testingLibraryExport(current, context, allowRelative) === "screen") return true;
   if (current.type === "CallExpression") {
-    const name = testingLibraryExport(current.callee, context);
-    return name === "render" || name === "within";
+    const name = testingLibraryExport(current.callee, context, allowRelative);
+    return (
+      name === "render" || name === "within" || (allowRelative && /^renderWith[A-Z]/.test(name))
+    );
   }
   if (current.type !== "Identifier") return false;
   const decl = immutableConstDef(current, context);
-  return decl?.id.type === "Identifier" && isQueryContainer(decl.init, context);
+  return decl?.id.type === "Identifier" && isQueryContainer(decl.init, context, allowRelative);
 }
 
 function destructuredPropertyName(pattern, localName) {
@@ -37,34 +40,39 @@ function destructuredPropertyName(pattern, localName) {
   return null;
 }
 
-function throwingQueryCallee(callee, context) {
+function throwingQueryCallee(callee, context, allowRelative) {
   const current = unwrap(callee);
-  const direct = testingLibraryExport(current, context);
+  const direct = testingLibraryExport(current, context, allowRelative);
   if (direct && THROWING_QUERY_PATTERN.test(direct)) return direct;
   if (current.type === "MemberExpression") {
     const name = memberName(current);
-    return name && THROWING_QUERY_PATTERN.test(name) && isQueryContainer(current.object, context)
+    return name &&
+      THROWING_QUERY_PATTERN.test(name) &&
+      isQueryContainer(current.object, context, allowRelative)
       ? name
       : null;
   }
   if (current.type !== "Identifier") return null;
   const decl = immutableConstDef(current, context);
   if (!decl) return null;
-  if (decl.id.type === "Identifier") return throwingQueryCallee(decl.init, context);
-  if (decl.id.type === "ObjectPattern" && isQueryContainer(decl.init, context)) {
+  if (decl.id.type === "Identifier") return throwingQueryCallee(decl.init, context, allowRelative);
+  if (decl.id.type === "ObjectPattern" && isQueryContainer(decl.init, context, allowRelative)) {
     const name = destructuredPropertyName(decl.id, current.name);
     return name && THROWING_QUERY_PATTERN.test(name) ? name : null;
   }
   return null;
 }
 
-function throwingQueryName(node, context) {
+function throwingQueryName(node, context, allowRelative = false) {
   let current = unwrap(node);
   if (current.type === "AwaitExpression") current = unwrap(current.argument);
-  if (current.type === "CallExpression") return throwingQueryCallee(current.callee, context);
+  if (current.type === "CallExpression")
+    return throwingQueryCallee(current.callee, context, allowRelative);
   if (current.type !== "Identifier") return null;
   const decl = immutableConstDef(current, context);
-  return decl?.id.type === "Identifier" ? throwingQueryName(decl.init, context) : null;
+  return decl?.id.type === "Identifier"
+    ? throwingQueryName(decl.init, context, allowRelative)
+    : null;
 }
 
 module.exports = { throwingQueryName };

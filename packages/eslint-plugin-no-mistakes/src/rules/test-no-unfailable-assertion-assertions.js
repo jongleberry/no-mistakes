@@ -3,6 +3,7 @@
 const { unwrapExpression } = require("./async-ast");
 const { EXPECT_MODULES, isExpectCallee, memberName, unwrap } = require("./test-message-expect");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
+const { moduleLoad } = require("./module-load");
 const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
 
 const ASSERTION_MODULES = new Set([...EXPECT_MODULES, "@playwright/test"]);
@@ -43,7 +44,27 @@ function isFrameworkExpect(node, context) {
   return member?.name === "expect" && ASSERTION_MODULES.has(member.source);
 }
 
-function parseAssertion(node, context) {
+function relativeExport(node, context) {
+  const load = moduleLoad(node, context);
+  return /^\.\.?[\\/]/.test(load?.source ?? "") ? load.exportName : null;
+}
+
+function unresolvedExpect(node, context) {
+  const callee = unwrap(node);
+  if (relativeExport(callee, context) === "expect") return true;
+  if (callee?.type !== "Identifier") return false;
+  const declaration = immutableConstDef(callee, context);
+  if (declaration?.id.type !== "Identifier") return false;
+  const initializer = unwrap(declaration.init);
+  if (initializer.type !== "CallExpression") return unresolvedExpect(initializer, context);
+  const method = unwrap(initializer.callee);
+  return (
+    memberName(method) === "extend" &&
+    (isFrameworkExpect(method.object, context) || unresolvedExpect(method.object, context))
+  );
+}
+
+function parseAssertion(node, context, allowUnresolvedExpect = false) {
   const callee = unwrap(node.callee);
   const matcher = memberName(callee);
   if (!matcher || callee.property.type === "SequenceExpression") return null;
@@ -62,14 +83,16 @@ function parseAssertion(node, context) {
     }
     current = unwrap(current.object);
   }
-  if (current?.type !== "CallExpression" || !isFrameworkExpect(current.callee, context)) {
+  if (current?.type !== "CallExpression") return null;
+  const knownExpect = isFrameworkExpect(current.callee, context);
+  if (!knownExpect && !(allowUnresolvedExpect && unresolvedExpect(current.callee, context)))
     return null;
-  }
   const actual = current.arguments[0];
   if (!actual || actual.type === "SpreadElement") return null;
   if (current.arguments.slice(1).some((arg) => arg.type !== "Literal")) return null;
   return {
     expectCall: current,
+    knownExpect,
     actual,
     matcher,
     negated,
@@ -176,5 +199,6 @@ module.exports = {
   isConstPrimitiveLiteral,
   isSameValueAssertion,
   parseAssertion,
+  relativeExport,
   samePath,
 };

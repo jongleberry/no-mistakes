@@ -52,7 +52,7 @@ function fixFixture(name, { typed = false, options, sourceType = "module" } = {}
 }
 
 describe(rule, () => {
-  it("snapshots typed and untyped diagnostics across all six codes", async () => {
+  it("snapshots typed and untyped diagnostics across all diagnostic codes", async () => {
     const cases = [
       { name: "defined-by-type (typed)", file: "defined-by-type.test.ts", typed: true },
       { name: "defined-by-type (untyped)", file: "defined-by-type.test.ts", typed: false },
@@ -62,6 +62,13 @@ describe(rule, () => {
       { name: "truthy-by-type (untyped)", file: "truthy-by-type.test.ts", typed: false },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
       { name: "throwing-query (untyped)", file: "throwing-query.test.ts", typed: false },
+      { name: "local query and expect helpers", file: "local-helpers.test.ts", typed: false },
+      {
+        name: "local helper advisory disabled",
+        file: "local-helpers.test.ts",
+        typed: false,
+        options: { severities: { unanalyzable: "off" } },
+      },
       { name: "discarded-locator (typed)", file: "discarded-locator.test.ts", typed: true },
       { name: "discarded-locator (untyped)", file: "discarded-locator.test.ts", typed: false },
       { name: "defined-then-deref (typed)", file: "defined-then-deref.test.ts", typed: true },
@@ -127,6 +134,13 @@ describe(rule, () => {
     expect(
       byName["severities promotes throwing-query to error"][0].message.startsWith("[advisory] "),
     ).toBe(false);
+    expect(byName["local query and expect helpers"].map((f) => f.messageId)).toEqual([
+      ...Array(6).fill("unanalyzable"),
+      "throwing-query",
+    ]);
+    expect(byName["local helper advisory disabled"].map((f) => f.messageId)).toEqual([
+      "throwing-query",
+    ]);
     expect(byName["discarded-locator (typed)"].map((f) => f.messageId)).toEqual(
       Array(9).fill("discarded-locator"),
     );
@@ -155,6 +169,12 @@ describe(rule, () => {
     const matchersOnly = fixFixture("autofix-jest-dom-matchers-only.test.ts");
     const cjsRequire = fixFixture("autofix-jest-dom-require.test.cjs", { sourceType: "commonjs" });
     const setupFile = fixFixture("jest-dom-setup/setup-fixture.test.ts");
+    const composed = fixFixture("jest-dom-composed/composed.test.ts", {
+      options: { jestDomSetup: true },
+    });
+    const overrideDisabled = fixFixture("jest-dom-setup/setup-fixture.test.ts", {
+      options: { jestDomSetup: false },
+    });
     const commentedSetup = fixFixture("jest-dom-commented/commented-setup.test.ts");
     const pkgSetup = fixFixture("jest-dom-pkg/pkg-setup.test.ts");
     const typedSetup = fixFixture("jest-dom-typed/typed-jest-dom.test.ts", { typed: true });
@@ -194,6 +214,8 @@ describe(rule, () => {
     expect(cjsRequire.messages).toEqual([]);
     expect(setupFile.fixed).toBe(true);
     expect(setupFile.messages).toEqual([]);
+    expect(composed.output).toContain("toBeInTheDocument()");
+    expect(overrideDisabled.output).not.toContain("toBeInTheDocument()");
     expect(commentedSetup.fixed).toBe(true);
     expect(commentedSetup.messages).toEqual([]);
     expect(commentedSetup.output).not.toContain("toBeInTheDocument");
@@ -214,6 +236,8 @@ describe(rule, () => {
         jestDomMatchersOnly: { output: matchersOnly.output },
         jestDomRequire: { output: cjsRequire.output },
         jestDomSetupFile: { output: setupFile.output },
+        jestDomComposedConfig: { output: composed.output },
+        jestDomOverrideDisabled: { output: overrideDisabled.output },
         jestDomCommentedSetup: { output: commentedSetup.output },
         jestDomPackageJson: { output: pkgSetup.output },
         jestDomTypeSetup: { output: typedSetup.output },
@@ -283,6 +307,7 @@ describe(rule, () => {
         "json",
         resolve(fixtureDir, "same-value.test.ts"),
         resolve(fixtureDir, "throwing-query.test.ts"),
+        resolve(fixtureDir, "local-helpers.test.ts"),
         resolve(fixtureDir, "defined-then-deref.test.ts"),
         resolve(fixtureDir, "suppressed-file.test.ts"),
       ],
@@ -296,6 +321,7 @@ describe(rule, () => {
     const countFor = (name) => diagnostics.filter((item) => item.file.endsWith(name)).length;
     expect(countFor("same-value.test.ts")).toBe(13);
     expect(countFor("throwing-query.test.ts")).toBe(28);
+    expect(countFor("local-helpers.test.ts")).toBe(7);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);
     expect(countFor("suppressed-file.test.ts")).toBe(0);
   });
@@ -311,6 +337,7 @@ describe(rule, () => {
         "same-value",
         "truthy-by-type",
         "throwing-query",
+        "unanalyzable",
         "discarded-locator",
         "defined-then-deref",
       ],

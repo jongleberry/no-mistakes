@@ -199,15 +199,30 @@ locator instead of discarding it.
   fix never leaves a floating promise. When the enclosing function is not
   `async`, the finding is reported without a fix.
 
+### Local query and expect helpers
+
+Presence assertions using a relative import for a Testing Library query, a
+`screen` or `renderWithProviders` helper, or an `expect` wrapper can report
+the `unanalyzable` advisory. An `expect` assigned from a framework
+`.extend()` call also uses this advisory when the query is a known throwing
+query. These advisories carry no autofix. Use direct Testing Library and
+framework imports when the assertion should be statically verifiable.
+
 ## Options
 
 The rule is disabled by default in both presets.
 
-- `severities` maps any subset of the six code names (`defined-by-type`,
-  `same-value`, `truthy-by-type`, `throwing-query`, `discarded-locator`,
+- `jestDomSetup` explicitly declares whether the test runner registered
+  jest-dom matchers. Set it to `true` for files covered by a composed config
+  that supplies the setup indirectly. Set it to `false` to use the
+  query-only fix where that registration is unavailable. When omitted, the
+  rule checks for direct imports and setup files.
+
+- `severities` maps any subset of the diagnostic codes (`defined-by-type`,
+  `same-value`, `truthy-by-type`, `throwing-query`, `unanalyzable`, `discarded-locator`,
   `defined-then-deref`) to `"error"`, `"advisory"`, or `"off"`. Defaults are
   `"error"` for `defined-by-type`, `same-value`, and `truthy-by-type`, and
-  `"advisory"` for `throwing-query`, `discarded-locator`, and
+  `"advisory"` for `throwing-query`, `unanalyzable`, `discarded-locator`, and
   `defined-then-deref`.
 - `report` defaults to `"all"`. Set it to `"error"` or `"advisory"` to emit
   only codes at that configured severity. In ESLint flat config, two matching

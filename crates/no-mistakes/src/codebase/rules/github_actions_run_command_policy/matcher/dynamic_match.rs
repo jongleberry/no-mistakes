@@ -58,7 +58,7 @@ pub(super) fn dynamic_str_could_match_literal(
     true
 }
 
-pub(super) fn value_is_dynamically_emptiable(
+pub(super) fn first_value_field_may_be_empty(
     value: &str,
     word: &Word,
     command_dynamic: bool,
@@ -67,7 +67,9 @@ pub(super) fn value_is_dynamically_emptiable(
         return false;
     }
     let parts = split_dynamic_segments(value);
-    parts.len() > 1 && parts.iter().all(|part| part.is_empty())
+    parts.len() > 1
+        && (parts.iter().all(|part| part.is_empty())
+            || (word.expansion_may_split && parts[0].is_empty()))
 }
 
 pub(super) fn dynamic_word_could_start_with(

@@ -37,3 +37,18 @@ rules:
           forbidArgPatterns:
             - pattern: '[?]'
               scope: positional
+        - command: [example-tool, reachable]
+          valueFlags: [--option]
+          requireArgs: [--strict]
+        - command: [example-tool, sequence]
+          valueFlags: [--option]
+          whenAnyArgs: [[--marker, --option, "--"]]
+          requireArgs: [--dry-run]
+        - command: [example-tool, first-field]
+          valueFlags: [--option]
+          requireArgs: [--option]
+        - command: [example-tool, gate-only]
+          whenAnyArgs: [--marker]
+          forbidArgPatterns:
+            - pattern: "^--danger$"
+              scope: any

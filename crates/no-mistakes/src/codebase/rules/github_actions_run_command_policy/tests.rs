@@ -481,18 +481,17 @@ fn covers_option_validation_include_filter_and_config_unanalyzable() {
 fn only_command_policy_opts_into_quoted_variadic_fields() {
     use crate::codebase::rules::github_actions_download_integrity::words;
     let script = include_str!("../../../../../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/field-count.sh");
-    for (parsed, expected) in [
-        (words::parse(script), [false, false, false, false, true]),
-        (
-            words::parse_with_quoted_variadics(script),
-            [true, true, true, false, true],
-        ),
-    ] {
-        let field_counts: Vec<_> = parsed
+    let ordinary = words::parse(script);
+    let policy = words::parse_with_quoted_variadics(script);
+    let variable_slots = |parsed: words::Parse| {
+        parsed
             .commands
             .iter()
-            .map(|command| command.words[1].expansion_may_split)
-            .collect();
-        assert_eq!(field_counts, expected);
-    }
+            .enumerate()
+            .filter(|(_, command)| command.words[1].expansion_may_split)
+            .map(|(index, _)| index + 1)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(variable_slots(ordinary), [5, 13, 14]);
+    assert_eq!(variable_slots(policy), [1, 2, 3, 5, 8, 9, 11, 12, 13, 14]);
 }

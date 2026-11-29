@@ -12,6 +12,18 @@ pub(super) fn dynamic_abstention(line: usize, token: &str, command: &str) -> Hit
     }
 }
 
+pub(super) fn gate_abstention(line: usize, token: &str, command: &str) -> Hit {
+    Hit {
+        line,
+        kind: HitKind::Unanalyzable {
+            token: token.to_string(),
+            detail: format!(
+                "passes dynamic expansion `{token}` to `{command}`, so it is unclear whether the policy applies. Pass literal arguments to determine which policy applies."
+            ),
+        },
+    }
+}
+
 pub(super) fn positional_abstention(word: &Word, command: &str) -> Hit {
     Hit {
         line: word.line,

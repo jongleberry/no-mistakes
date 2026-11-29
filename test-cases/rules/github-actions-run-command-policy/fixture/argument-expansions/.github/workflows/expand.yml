@@ -49,3 +49,21 @@ jobs:
       - run: example-tool write --option "${items[@]#x}" --dry-run
       - run: example-tool write --option "${@#x}" --dry-run
       - run: gh api prefix${ARGS}'endpoint?x=1'
+      - run: example-tool write --option "prefix${items[@]:+safe}" --dry-run
+      - run: example-tool write --option "${items[@]:+safe}" --dry-run
+      - run: example-tool write --option "prefix${items[@]:+$@}" --dry-run
+      - run: example-tool write --option "prefix${@:+safe}" --dry-run
+      - run: example-tool write --option "${@:-fallback}" --dry-run
+      - run: example-tool write --option prefix${items[@]:+safe} --dry-run
+      - run: example-tool write --option ${@:-fallback} --dry-run
+      - run: example-tool reachable "--o${tail}" -- prefix$ARGS
+      - run: example-tool reachable --other -- prefix$ARGS
+      - run: example-tool sequence "--marker" "--o${tail}" --
+      - run: example-tool sequence --marker --option --
+      - run: example-tool sequence --marker --other --
+      - run: example-tool first-field --option "$@suffix"
+      - run: example-tool first-field --option "prefix$@"
+      - run: example-tool first-field --option "${VALUE}suffix"
+      - run: example-tool first-field --option ""
+      - run: example-tool gate-only "$MODE" --marker --danger
+      - run: example-tool gate-only --marker --danger

@@ -79,7 +79,7 @@ pub(super) fn match_command<'a>(
     let (positionals, positional_uncertainty) =
         positional_words(&subcommand_args, command_dynamic, &policy.value_flags);
     let splitting_word = splitting_at(global_args.iter().chain(subcommand_args.iter()).copied());
-    let flag_stop = option_end(&subcommand_args, &policy.value_flags);
+    let flag_stop = option_end(&subcommand_args, &policy.value_flags, command_dynamic);
     let flag_splitting_word = splitting_at(
         global_args
             .iter()
@@ -104,19 +104,24 @@ fn splitting_at<'a>(mut words: impl Iterator<Item = &'a Word>) -> Option<(String
         .map(|word| (word.text.clone(), word.line))
 }
 
-fn option_end(args: &[&Word], value_flags: &[String]) -> usize {
-    let mut index = 0;
-    while index < args.len() {
-        let word = args[index];
-        if word.text == "--" {
+fn option_end(args: &[&Word], value_flags: &[String], command_dynamic: bool) -> usize {
+    let mut scanning = true;
+    let mut consuming = false;
+    for (index, word) in args.iter().enumerate() {
+        let takes = takes_separate_value(&word.text, value_flags);
+        let next_scanning = consuming || (scanning && word.text != "--" && !takes);
+        consuming = scanning
+            && (takes || dynamic_match::could_be_value_flag(word, command_dynamic, value_flags));
+        scanning = next_scanning;
+        if !scanning && !consuming {
             return index;
         }
-        let takes = is_option_token(&word.text)
-            && !word.text.contains('=')
-            && takes_value(&word.text, value_flags);
-        index += 1 + usize::from(takes);
     }
     args.len()
+}
+
+fn takes_separate_value(word: &str, value_flags: &[String]) -> bool {
+    is_option_token(word) && !word.contains('=') && takes_value(word, value_flags)
 }
 
 pub(super) fn is_dynamic_word(word: &Word, command_dynamic: bool) -> bool {

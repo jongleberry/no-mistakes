@@ -29,13 +29,29 @@ pub(super) fn match_flag_sequence(
     value_flags: &[String],
     command_dynamic: bool,
 ) -> ArgMatch {
+    if !sequence_keeps_scanning(tokens, value_flags) {
+        return ArgMatch::NotMatched;
+    }
     match_flag_paths(args, value_flags, command_dynamic, |index, _, _| {
         args.get(index..index + tokens.len())
-            .filter(|window| super::option_end(window, value_flags) == window.len())
             .map_or(ArgMatch::NotMatched, |window| {
                 super::sequence::match_token_window(window, tokens, command_dynamic)
             })
     })
+}
+
+fn sequence_keeps_scanning(tokens: &[String], value_flags: &[String]) -> bool {
+    let mut consuming = false;
+    for token in tokens {
+        if consuming {
+            consuming = false;
+        } else if token == "--" {
+            return false;
+        } else {
+            consuming = super::takes_separate_value(token, value_flags);
+        }
+    }
+    true
 }
 
 fn match_flag_paths<'a>(

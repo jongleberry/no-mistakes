@@ -1,3 +1,4 @@
+use super::names::{normalize_table_name, split_name};
 use super::trigger_functions::TriggerFunctions;
 use super::trigger_writes::Writes;
 use super::{CatalogFunction, SchemaCatalog};
@@ -47,8 +48,8 @@ impl SchemaCatalog {
 }
 
 fn writes_other_table(catalog: &SchemaCatalog, table: &str, relation: &str) -> bool {
-    if catalog.declared_schema().is_none() && super::names::split_name(relation).0.is_some() {
-        return super::names::normalize_table_name(relation) != table;
+    if catalog.declared_schema().is_none() && split_name(relation).0.is_some() {
+        return normalize_table_name(relation) != normalize_table_name(table);
     }
     catalog
         .relation(relation)

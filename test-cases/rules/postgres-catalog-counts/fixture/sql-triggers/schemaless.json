@@ -18,9 +18,20 @@
           "definition": "CREATE TRIGGER audit_update AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION audit_update()"
         }
       }
+    },
+    "\"public\".\"quoted_jobs\"": {
+      "columns": { "id": { "dataType": "uuid" } },
+      "triggers": {
+        "quoted_update": {
+          "definition": "CREATE TRIGGER quoted_update AFTER INSERT ON public.quoted_jobs FOR EACH ROW EXECUTE FUNCTION public.quoted_update()"
+        }
+      }
     }
   },
   "functions": {
+    "public.quoted_update()": {
+      "definition": "CREATE FUNCTION public.quoted_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.quoted_jobs SET id = NEW.id WHERE id = OLD.id; RETURN NEW; END$$"
+    },
     "own_update()": {
       "definition": "CREATE FUNCTION own_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE jobs SET id = NEW.id WHERE id = OLD.id; RETURN NEW; END$$"
     },

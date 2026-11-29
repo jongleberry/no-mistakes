@@ -104,6 +104,11 @@ impl CallbackWalk<'_> {
             | ValueExpression::Array(..)
             | ValueExpression::Object(..) => {}
             ValueExpression::Unknown if slot == CallbackSlot::Optional => {}
+            ValueExpression::Either(left, right) => {
+                for arm in [left, right] {
+                    self.inspect_arg(env, site, arm, slot, context, depth + 1);
+                }
+            }
             ValueExpression::Derived(parts) if slot == CallbackSlot::Optional => {
                 for part in parts.iter() {
                     self.inspect_arg(env, site, part, slot, context, depth + 1);

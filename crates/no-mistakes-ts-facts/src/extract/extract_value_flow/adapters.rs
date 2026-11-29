@@ -19,7 +19,7 @@ impl ImportCollector {
                     argument
                         .as_expression()
                         .map_or(ValueExpression::Unknown, |expression| {
-                            self.value_expression(expression)
+                            self.call_argument_value(expression)
                         })
                 })
                 .collect(),

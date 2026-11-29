@@ -35,6 +35,8 @@ export async function saveReceipt(id: string) {
   formatAliasedBatch([{ id: label }])
   queueWildcardBatch([{ id: label }])
   formatBatch([label])
+  queueCallbackChoice([{ id: label }], label === "queue")
+  queueAfterMicrotask(label)
   await tx.commit()
   await queueReceipt(label)
 }
@@ -81,4 +83,13 @@ function queueAliasedBatch(items: { id: string }[]) {
 function formatAliasedBatch(items: { id: string }[]) {
   const format = formatReceipt
   items.forEach(format)
+}
+
+
+function queueCallbackChoice(items: { id: string }[], publish: boolean) {
+  items.forEach(publish ? enqueue : formatReceipt)
+}
+
+function queueAfterMicrotask(id: string) {
+  return Promise.resolve().then(() => enqueue({ id }))
 }

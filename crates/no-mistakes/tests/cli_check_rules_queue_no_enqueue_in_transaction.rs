@@ -401,8 +401,8 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
         .filter(|finding| finding["file"] == "src/local-helpers.ts")
         .map(|finding| (finding["line"].as_u64(), finding["target"].as_str()))
         .collect();
-    assert_eq!(helper_rows.len(), 9);
-    for line in [21, 22, 23, 24, 26, 33, 34, 36, 59] {
+    assert_eq!(helper_rows.len(), 11);
+    for line in [21, 22, 23, 24, 26, 33, 34, 36, 38, 39, 61] {
         assert!(helper_rows.contains(&(Some(line), Some("unanalyzable"))));
     }
     let mut uncertain: Vec<_> = findings

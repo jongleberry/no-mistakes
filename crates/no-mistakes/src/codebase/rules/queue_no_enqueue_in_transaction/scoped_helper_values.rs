@@ -2,17 +2,21 @@ use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueExpress
 
 pub(super) fn callback_publishes<'a>(
     env: &FileEnv<'a>,
-    mut argument: &'a ValueExpression,
+    argument: &'a ValueExpression,
     pending: &mut Vec<CallableId>,
 ) -> bool {
     let mut aliases = FxHashSet::default();
-    loop {
+    let mut arguments = vec![argument];
+    while let Some(argument) = arguments.pop() {
         match reexports::resolve_imported_expr(env, argument) {
             Some(ResolvedApi::Target(..)) => return true,
             Some(ResolvedApi::Unanalyzable) => {
-                return unresolved_import_reaches_publisher(env, argument);
+                if unresolved_import_reaches_publisher(env, argument) {
+                    return true;
+                }
+                continue;
             }
-            Some(ResolvedApi::Other) => return false,
+            Some(ResolvedApi::Other) => continue,
             None => {}
         }
         match argument {
@@ -24,19 +28,23 @@ pub(super) fn callback_publishes<'a>(
             } => {
                 let key = (*scope, name.as_str());
                 if !aliases.insert(key) || env.invalidated_locals.contains(&key) {
-                    return false;
+                    continue;
                 }
                 if let Some(callback) = env.local_callable(*scope, name) {
                     pending.push(callback);
                 } else if let Some(bound) = env.local_bindings.get(&key) {
-                    argument = bound;
-                    continue;
+                    arguments.push(bound);
                 }
+            }
+            ValueExpression::Either(left, right)
+            | ValueExpression::Nullish(left, right)
+            | ValueExpression::Default(left, right) => {
+                arguments.extend([right.as_ref(), left.as_ref()]);
             }
             _ => {}
         }
-        return false;
     }
+    false
 }
 
 pub(super) fn unresolved_import_reaches_publisher(

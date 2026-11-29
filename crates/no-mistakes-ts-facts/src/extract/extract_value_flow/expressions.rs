@@ -103,6 +103,25 @@ impl ImportCollector {
         }
     }
 
+    pub(super) fn call_argument_value(&self, expression: &Expression<'_>) -> ValueExpression {
+        let expression = unwrap_value_wrappers(expression);
+        match expression {
+            Expression::ConditionalExpression(value) => ValueExpression::Either(
+                std::sync::Arc::new(self.call_argument_value(&value.consequent)),
+                std::sync::Arc::new(self.call_argument_value(&value.alternate)),
+            ),
+            Expression::LogicalExpression(value)
+                if value.operator == oxc_syntax::operator::LogicalOperator::Coalesce =>
+            {
+                ValueExpression::Nullish(
+                    std::sync::Arc::new(self.call_argument_value(&value.left)),
+                    std::sync::Arc::new(self.call_argument_value(&value.right)),
+                )
+            }
+            _ => self.value_expression(expression),
+        }
+    }
+
     fn array_value_expression(&self, array: &oxc_ast::ast::ArrayExpression<'_>) -> ValueExpression {
         let mut fields = fx_map();
         for (index, element) in array.elements.iter().enumerate() {

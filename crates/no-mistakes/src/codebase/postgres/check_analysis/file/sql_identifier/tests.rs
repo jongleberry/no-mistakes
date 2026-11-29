@@ -260,7 +260,15 @@ fn mixed_effort_reuses_one_scoped_collection_per_profile() {
             .all(|call| matches!(call.input, sql_identifier_syntax::Input::Sql { .. })));
     })
     .unwrap();
-    assert_eq!(observer.snapshot().work["postgres.scoped.collections"], 1);
+    let collections = observer
+        .snapshot()
+        .work
+        .get("postgres.scoped.collections")
+        .copied();
+    #[cfg(feature = "test-instrumentation")]
+    assert_eq!(collections, Some(1));
+    #[cfg(not(feature = "test-instrumentation"))]
+    assert_eq!(collections, None);
 }
 
 #[test]

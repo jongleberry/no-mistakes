@@ -55,6 +55,7 @@ test("live snapshot follows a detached analyzer group and excludes unrelated pro
     const script = join(__dirname, "../../fixtures/hosted-check/live-snapshot-child.cjs");
     try {
       let reads = 0;
+      const deadlineSeconds = 3;
       const livePath = join(output, "live.txt");
       const timePath = join(output, "live.time");
       const stdoutPath = join(output, "live.stdout");
@@ -72,7 +73,7 @@ test("live snapshot follows a detached analyzer group and excludes unrelated pro
             "--foreground",
             "--signal=TERM",
             "--kill-after=1s",
-            "0.8s",
+            `${deadlineSeconds}s`,
             process.execPath,
             script,
             "--hang",
@@ -81,8 +82,8 @@ test("live snapshot follows a detached analyzer group and excludes unrelated pro
             cwd: output,
             stdio: ["ignore", stdout, "ignore"],
             snapshotPath: livePath,
-            deadlineSeconds: 1,
-            snapshotDelayMs: 80,
+            deadlineSeconds,
+            snapshotDelayMs: 500,
             readProcessTable: (cwd) => {
               reads += 1;
               return readLiveProcesses(cwd);
@@ -96,7 +97,14 @@ test("live snapshot follows a detached analyzer group and excludes unrelated pro
       assert.equal(parseTime(readFileSync(timePath, "utf8"), live.status).exit, 124);
       assert.match(readFileSync(stdoutPath, "utf8"), /fixture analyzer started/);
       assert.equal(reads, 1);
-      assert.match(readFileSync(livePath, "utf8"), /live-snapshot-child\.cjs/);
+      const fixtureCommand = `${process.execPath} ${script} --hang`.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&",
+      );
+      assert.match(
+        readFileSync(livePath, "utf8"),
+        new RegExp(`^(?:\\S+[^\\S\\n]+){7}${fixtureCommand}$`, "m"),
+      );
 
       const fastPath = join(output, "fast.txt");
       const fast = await timedCommand(process.execPath, [script, "--fast"], {

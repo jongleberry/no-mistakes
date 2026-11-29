@@ -83,6 +83,8 @@ pub struct SqlSchemaFileFacts {
     pub setting_uses: Vec<SqlSettingUse>,
     #[doc(hidden)]
     pub clause_uses: Vec<super::SqlPolicyClauseUse>,
+    #[doc(hidden)]
+    pub trigger_row_lock_lines: Vec<usize>,
     pub function_calls: Vec<super::super::SqlFunctionCallFact>,
     pub not_valid_constraints: Vec<SqlNamedConstraint>,
     pub validated_constraints: Vec<SqlNamedConstraint>,

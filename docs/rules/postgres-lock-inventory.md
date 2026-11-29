@@ -91,6 +91,18 @@ baseline contents produce an `invalid-baseline` finding at the baseline path
 during
 `check`. Repair the file before running the standalone inventory.
 
+Set `requireReasonComment` to a comment prefix such as `"lock-reason:"`
+to require a reason at every inventoried lock site. `reasonCommentWindow`
+sets the number of preceding physical lines to search, including comments on
+the lock line. It defaults to one. A site already in the baseline still needs
+a marker. The `NOWAIT` and `SKIP LOCKED` modifier counts use the marker
+belonging to their row lock.
+
+For example, set `requireReasonComment: "deadlock-safe:"` and use the same
+prefix in `postgres-lock-ordering.options.safeDirective` to share a comment.
+The standalone inventory report lists violations in `unmarked`.
+
+
 ## Valid example
 
 This configuration scopes the inventory to application and migration SQL,

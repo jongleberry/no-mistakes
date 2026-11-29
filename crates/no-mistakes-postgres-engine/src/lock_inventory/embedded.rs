@@ -15,6 +15,7 @@ pub fn record_embedded_calls(
     calls: &[EmbeddedSqlCall],
     mut statements: &[SqlStatementFileFacts],
     helpers: &LockHelperNames,
+    reason_marker: Option<&str>,
 ) {
     for call in calls {
         let version_count = if call.variants.is_empty() {
@@ -36,6 +37,14 @@ pub fn record_embedded_calls(
         let mut gaps = gaps::AlternativeGaps::default();
         for (variant_index, statement) in versions.iter().enumerate() {
             if !gaps.record(call, variant_index, statement) {
+                if let Some(marker) = reason_marker {
+                    let positions = Positions::new(call, variant_index);
+                    row.reason_lines.extend(
+                        super::reasons::sql_lines(positions.sql, marker)
+                            .into_iter()
+                            .map(|line| positions.source(line, 1).1),
+                    );
+                }
                 for (site, count) in version_sites(helpers, call, variant_index, statement) {
                     let previous = sites.entry(site).or_insert(0);
                     *previous = (*previous).max(count);

@@ -1,6 +1,7 @@
 mod compare;
 mod embedded;
 mod helpers;
+pub mod reasons;
 mod report;
 mod sql;
 #[cfg(test)]
@@ -19,6 +20,7 @@ pub use types::*;
 pub struct FileInventory {
     pub sites: Vec<Occurrence>,
     pub gaps: Vec<Gap>,
+    pub reason_lines: std::collections::BTreeSet<usize>,
 }
 
 pub type Gap = (usize, &'static str);

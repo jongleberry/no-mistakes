@@ -96,3 +96,46 @@ fn postgres_caller_options_binding_parity_check_json_snapshot() {
     assert_eq!(findings[0]["line"], 3);
     assert_eq!(findings[0]["target"], "row-lock-outside-transaction");
 }
+
+#[test]
+fn issue_4768_check_json_snapshot() {
+    let rule_cases = [
+        (RULE, "statement-locks"),
+        ("postgres-lock-inventory", "reason-marker"),
+    ];
+    let cases = rule_cases.map(|(rule, name)| {
+        let root = rules_path(rule, "fixture", name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let reports = assert_saved_fixture_report("postgres_lock_checks_4768", &cases, &[], &[]);
+    let checks = reports["statement-locks"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    for (check, count) in [
+        ("redundant-subquery-lock", 5),
+        ("prelock-to-read-prior-value", 1),
+        ("guard-exists-lock", 3),
+        ("row-lock-in-trigger-function", 2),
+        ("annotation-claims-lock", 2),
+    ] {
+        assert_eq!(
+            checks
+                .iter()
+                .filter(|finding| finding["target"] == check)
+                .count(),
+            count,
+            "{check}: {checks:?}"
+        );
+    }
+    let inventory = reports["reason-marker"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(
+        inventory
+            .iter()
+            .filter(|finding| finding["target"] == "missing-reason-comment")
+            .count(),
+        3,
+        "{inventory:?}"
+    );
+}

@@ -1,4 +1,4 @@
-use super::literal::{leading_string_expression, string_expression};
+use super::literal::leading_string_expression;
 use super::*;
 mod query_payload;
 mod wrapper;
@@ -13,6 +13,7 @@ pub(super) struct RoutineBody {
     pub(super) peeled_column_offset: Option<usize>,
     pub(super) source_order: Vec<usize>,
     pub(super) executed: bool,
+    pub(super) trigger_function: bool,
     clear_outer_wrapper: bool,
 }
 
@@ -49,6 +50,7 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                     .position(|token| word(token, "AS"))
                     .map_or(code.len(), |index| index + 1)
             };
+            let parsed = routine.then(|| wrapper::routine(&code)).flatten();
             leading_string_expression(&code[start..], Some(sql)).map(|decoded| RoutineBody {
                 line: decoded.source_bytes.first().copied().unwrap_or(1),
                 sql: decoded.sql,
@@ -68,26 +70,17 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                 },
                 source_order: vec![ordinal],
                 executed: do_block,
+                trigger_function: parsed.as_ref().is_some_and(wrapper::returns_trigger),
                 clear_outer_wrapper: if routine {
-                    wrapper::complete_routine(&code)
+                    parsed.is_some()
                 } else {
-                    do_block && !decoded.dollar_quoted && complete_body_suffix(&code, start, sql)
+                    do_block
+                        && !decoded.dollar_quoted
+                        && wrapper::complete_body_suffix(&code, start, sql)
                 },
             })
         })
         .collect()
-}
-
-fn complete_body_suffix(code: &[&TokenWithSpan], start: usize, sql: &str) -> bool {
-    let end = if code.len() >= start + 3
-        && word(code[code.len() - 2], "LANGUAGE")
-        && crate::parse::is_plpgsql_language(&code[code.len() - 1].token)
-    {
-        code.len() - 2
-    } else {
-        code.len()
-    };
-    string_expression(&code[start..end], Some(sql)).is_some()
 }
 
 /// Routine bodies whose direct schema statements are not already peeled by
@@ -178,6 +171,7 @@ fn push_schema_statement(
     result.push(DynamicSql {
         executed,
         stored_routine: !body.executed,
+        trigger_function: body.trigger_function,
         procedural_control,
         query_payload: false,
         body_start: Some(start),

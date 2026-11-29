@@ -125,6 +125,8 @@ pub(in crate::codebase::rules) struct Options {
     #[serde(alias = "baseline")]
     baseline_file: Option<String>,
     baseline_unanalyzed: bool,
+    require_reason_comment: Option<String>,
+    reason_comment_window: Option<usize>,
     helpers: Vec<String>,
 }
 
@@ -132,6 +134,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     scan: LockScanOptions,
     pub(super) baseline_file: String,
     pub(super) baseline_unanalyzed: bool,
+    pub(super) reason_marker: Option<(String, usize)>,
 }
 
 impl Deref for CompiledOptions {
@@ -172,8 +175,11 @@ impl CompiledOptions {
                 helpers: opts.helpers,
             },
         )?;
+        let reason_marker =
+            no_mistakes_postgres_engine::lock_inventory::reasons::compile(opts.require_reason_comment, opts.reason_comment_window)?;
         Ok(Self {
             scan,
+            reason_marker,
             baseline_file: baseline_file.to_string_lossy().replace('\\', "/"),
             baseline_unanalyzed: opts.baseline_unanalyzed,
         })

@@ -1,0 +1,134 @@
+use super::{Output, Site};
+use crate::codebase::{
+    check_facts::SqlFactContext,
+    postgres::{
+        leading_query_annotation,
+        statements::lock_writes::{is_advisory_lock_name, LockWriteFacts, StatementLockCheck},
+        EmbeddedSqlCall, SqlStatementFileFacts,
+    },
+    ts_source::{relative_slash_path, SourceStore},
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
+
+use super::super::{
+    CompiledOptions, ANNOTATION_LOCK, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY, TRIGGER_LOCK,
+};
+
+pub(super) fn emit(out: &mut Output<'_>, site: &Site<'_>, access: &LockWriteFacts) {
+    for check in &access.statement_checks {
+        let (id, message) = match check {
+            StatementLockCheck::RedundantSubquery => (
+                REDUNDANT_SUBQUERY,
+                "the key subquery locks rows that the same write already locks; remove the explicit row lock",
+            ),
+            StatementLockCheck::PriorValue => (
+                PRIOR_VALUE,
+                "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column",
+            ),
+            StatementLockCheck::Guard => (
+                GUARD_EXISTS,
+                "a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+            ),
+        };
+        out.emit(site, id, None, None, message);
+    }
+}
+
+pub(super) fn annotation(
+    out: &mut Output<'_>,
+    site: &Site<'_>,
+    statement: &SqlStatementFileFacts,
+    owner_claim: bool,
+) {
+    let access = &statement.lock_writes;
+    if !access.locks.is_empty()
+        || !access.table_locks.is_empty()
+        || !access.advisory_keys.is_empty()
+        || site.call.lock_helper.is_some()
+        || statement.function_calls.iter().any(|call| {
+            let name = call.name_parts.join(".");
+            is_advisory_lock_name(name.strip_prefix("pg_catalog.").unwrap_or(&name))
+        })
+    {
+        return;
+    }
+    let claims_lock = owner_claim
+        || site.call.callee.to_ascii_lowercase().contains("lock")
+        || site
+            .call
+            .sql_text
+            .as_deref()
+            .and_then(leading_query_annotation)
+            .is_some_and(|name| name.to_ascii_lowercase().contains("lock"));
+    if claims_lock {
+        out.emit(site, ANNOTATION_LOCK, None, None, "the query name claims a lock but the statement does not take one; rename the query or its annotation");
+    }
+}
+
+pub(super) fn trigger_file(
+    root: &Path,
+    options: &CompiledOptions,
+    path: &Path,
+    sources: &SourceStore,
+    facts: &dyn SqlFactContext,
+) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
+    let mut out = Output::new(options, facts);
+    let Some(schema) = facts.prepared().postgres_readable_schema(path)? else {
+        return Ok(out.into_findings());
+    };
+    let file = relative_slash_path(root, path);
+    options.checked_files.insert(file.clone());
+    let source = sources.read_source_path(path)?;
+    for &line in &schema.trigger_row_lock_lines {
+        let call = EmbeddedSqlCall {
+            line: line as u32,
+            ..Default::default()
+        };
+        let site = Site {
+            file: &file,
+            source: &source,
+            call: &call,
+        };
+        out.emit(&site, TRIGGER_LOCK, None, None, "a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path");
+    }
+    Ok(out.into_findings())
+}
+
+pub(super) fn named_callers(
+    facts: &dyn SqlFactContext,
+    path: &Path,
+    embedded: &[EmbeddedSqlCall],
+) -> BTreeSet<u32> {
+    let Some(file) = facts.prepared().ts.get(path) else {
+        return BTreeSet::new();
+    };
+    let callers: BTreeMap<_, _> = file
+        .ts
+        .call_sites
+        .iter()
+        .filter_map(|site| {
+            let owner = site.caller.as_deref()?;
+            owner
+                .to_ascii_lowercase()
+                .contains("lock")
+                .then_some((site.offset, owner))
+        })
+        .collect();
+    let mut counts = BTreeMap::new();
+    let calls = embedded
+        .iter()
+        .filter_map(|call| {
+            let offset = call.execution_range.0;
+            let &owner = callers.get(&offset)?;
+            *counts.entry(owner).or_insert(0usize) += 1;
+            Some((offset, owner))
+        })
+        .collect::<Vec<_>>();
+    calls
+        .into_iter()
+        .filter_map(|(offset, owner)| (counts[owner] == 1).then_some(offset))
+        .collect()
+}

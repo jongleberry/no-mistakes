@@ -15,7 +15,15 @@ pub(super) fn keys(expr: &Expr, hashed: bool) -> Option<Vec<AdvisoryKey>> {
     };
     let name = object_name_identity(&function.name);
     let name = name.strip_prefix("pg_catalog.").unwrap_or(&name);
-    if !matches!(
+    if !is_lock_name(name) {
+        return None;
+    }
+    let args = arguments(&function.args, hashed)?;
+    matches!(args.len(), 1 | 2).then_some(args)
+}
+
+pub fn is_lock_name(name: &str) -> bool {
+    matches!(
         name,
         "pg_advisory_lock"
             | "pg_advisory_xact_lock"
@@ -25,11 +33,7 @@ pub(super) fn keys(expr: &Expr, hashed: bool) -> Option<Vec<AdvisoryKey>> {
             | "pg_advisory_xact_lock_shared"
             | "pg_try_advisory_lock_shared"
             | "pg_try_advisory_xact_lock_shared"
-    ) {
-        return None;
-    }
-    let args = arguments(&function.args, hashed)?;
-    matches!(args.len(), 1 | 2).then_some(args)
+    )
 }
 
 fn arguments(args: &FunctionArguments, hashed: bool) -> Option<Vec<AdvisoryKey>> {

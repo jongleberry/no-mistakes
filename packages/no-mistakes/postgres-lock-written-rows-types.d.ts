@@ -6,7 +6,12 @@ export type PostgresLockWrittenRowsCheck =
   | "constant-advisory-lock"
   | "row-lock-outside-transaction"
   | "share-lock-then-write"
-  | "redundant-prelock";
+  | "redundant-prelock"
+  | "redundant-subquery-lock"
+  | "prelock-to-read-prior-value"
+  | "guard-exists-lock"
+  | "row-lock-in-trigger-function"
+  | "annotation-claims-lock";
 export type PostgresLockWrittenRowsSeverity = "fail" | "advise" | "ignore";
 export type PostgresLockWrittenRowsChecks = {
   [Check in PostgresLockWrittenRowsCheck]?: Check extends "redundant-prelock"

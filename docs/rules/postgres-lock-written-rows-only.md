@@ -34,6 +34,29 @@ check. Never interpret an unresolved statement as a proven write.
 With a complete schema catalog, trigger write evidence includes `MERGE` actions
 on the target table. The `USING` relation supplies rows to the merge.
 
+## Statement and trigger checks
+
+These checks default to `ignore`. Set each one to `advise` or `fail`
+under `checks` to enable it.
+
+| Check | What it reports |
+| --- | --- |
+| `redundant-subquery-lock` | An `UPDATE` or `DELETE` uses a locking subquery to select only the column used for a same-relation key comparison. |
+| `prelock-to-read-prior-value` | A locking CTE joins an update on the same key and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly. |
+| `guard-exists-lock` | A row lock in a write's `EXISTS` or membership guard. |
+| `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file. |
+| `annotation-claims-lock` | A leading query annotation, configured executor name, or named function with a single executor call containing `lock` on a resolved statement without a row lock, table lock, or recognized lock helper. |
+
+For example, remove the explicit row lock from a same-relation membership write:
+
+```sql
+DELETE FROM links WHERE id IN (SELECT id FROM links WHERE expired FOR UPDATE);
+```
+
+A `SKIP LOCKED` claim is exempt from the subquery and guard checks. A CTE
+that projects only ordered IDs remains outside the prior-value check because
+it supplies no old value.
+
 ## Ban advisory locks
 
 `constant-advisory-lock` reports only keys proven constant. To ban advisory

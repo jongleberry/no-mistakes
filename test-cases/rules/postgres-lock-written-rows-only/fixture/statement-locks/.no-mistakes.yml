@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      checks:
+        row-lock-unwritten-relation: ignore
+        row-lock-outside-transaction: ignore
+        redundant-subquery-lock: fail
+        prelock-to-read-prior-value: fail
+        guard-exists-lock: fail
+        row-lock-in-trigger-function: fail
+        annotation-claims-lock: fail

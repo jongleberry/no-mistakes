@@ -10,6 +10,7 @@ pub(super) fn configure(
         plan.postgres_sql_include
             .extend(sql_patterns(config, &["postgres-table-shape"])?);
     }
+    request_trigger_locks(config, plan);
     plan.postgres_lock_inventory |= config.rule_configured("postgres-lock-inventory")
         || config.rule_configured("postgres-lock-reason");
     if catalog_sql_requested(config) {
@@ -111,4 +112,33 @@ pub(crate) fn catalog_usage_requested(config: &NoMistakesConfig) -> bool {
                         == Some(true)
                 })
         })
+}
+
+pub(in crate::codebase::postgres::profiles) fn request_trigger_locks(
+    config: &NoMistakesConfig,
+    plan: &mut crate::codebase::check_facts::CheckFactPlan,
+) {
+    if config
+        .rule_applications("postgres-lock-written-rows-only")
+        .iter()
+        .any(|rule| {
+            matches!(
+                rule.options
+                    .get("checks")
+                    .and_then(|checks| checks.get("row-lock-in-trigger-function"))
+                    .and_then(serde_yaml::Value::as_str),
+                Some("advise" | "fail")
+            )
+        })
+    {
+        plan.postgres_schema = true;
+        let pattern = "**/*.sql";
+        if !plan
+            .postgres_sql_include
+            .iter()
+            .any(|include| include == pattern)
+        {
+            plan.postgres_sql_include.push(pattern.into());
+        }
+    }
 }

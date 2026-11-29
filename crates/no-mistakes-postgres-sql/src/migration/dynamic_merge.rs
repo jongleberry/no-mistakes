@@ -84,8 +84,8 @@ fn append_one(
     body: bool,
     owned_calls: Option<dynamic::CallRange>,
 ) {
-    let mut nested = if body {
-        super::extract_migration_body_facts(&source.sql)
+    let mut nested = if body || source.trigger_function {
+        super::extract_migration_body_facts(&source.sql, body, source.trigger_function)
     } else {
         extract_migration_facts(&source.sql)
     };
@@ -98,6 +98,14 @@ fn append_one(
                 },
             )
         });
+    }
+    if source.trigger_function {
+        facts.trigger_row_lock_lines.extend(
+            nested
+                .trigger_row_lock_lines
+                .iter()
+                .map(|line| source.source_line(*line)),
+        );
     }
     scope_nested(&mut nested, &source, body);
     dynamic::remap_fact_lines(&mut nested, &source);

@@ -4,11 +4,13 @@ use std::collections::BTreeMap;
 pub fn build_report(
     baseline_file: &str,
     baseline_unanalyzed: bool,
+    reason_window: Option<usize>,
     mut rows: Vec<(String, FileInventory)>,
 ) -> LockInventoryReport {
     rows.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
     let mut report = LockInventoryReport {
         sites: Vec::new(),
+        unmarked: Vec::new(),
         counts: BTreeMap::new(),
         unanalyzed: Vec::new(),
         unanalyzed_by_reason: BTreeMap::new(),
@@ -22,13 +24,23 @@ pub fn build_report(
         baseline_updated: false,
     };
     for (file, row) in rows {
-        append_file(&mut report, &file, row);
+        append_file(
+            &mut report,
+            &file,
+            row,
+            reason_window,
+        );
     }
     report.unanalyzed.sort_unstable();
     report
 }
 
-fn append_file(report: &mut LockInventoryReport, file: &str, mut row: FileInventory) {
+fn append_file(
+    report: &mut LockInventoryReport,
+    file: &str,
+    mut row: FileInventory,
+    window: Option<usize>,
+) {
     row.sites.sort_unstable();
     let mut ordinals = BTreeMap::new();
     for site in &row.sites {
@@ -37,12 +49,23 @@ fn append_file(report: &mut LockInventoryReport, file: &str, mut row: FileInvent
             .or_insert_with(|| (fingerprint(&[file, &site.category, &site.fingerprint]), 0));
         *ordinal += 1;
         *report.counts.entry(site.category.clone()).or_insert(0) += 1;
-        report.sites.push(LockInventorySite {
+        let site = LockInventorySite {
             file: file.into(),
             line: site.line.max(1),
             category: site.category.clone(),
             key: format!("{hash:032x}#{ordinal}"),
-        });
+        };
+        if window.is_some_and(|window| {
+            !matches!(site.category.as_str(), "nowait" | "skip-locked")
+                && row
+                    .reason_lines
+                    .range(site.line.saturating_sub(window)..=site.line)
+                    .next()
+                    .is_none()
+        }) {
+            report.unmarked.push(site.clone());
+        }
+        report.sites.push(site);
     }
     if !row.gaps.is_empty() {
         let directory = file_directory(file);

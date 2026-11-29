@@ -10,22 +10,26 @@ mod row_locks;
 mod scope;
 mod sequences;
 mod settings;
+mod statement_checks;
 mod trigger_writes;
 use super::value::PlaceholderPositions;
 use sqlparser::ast::{BinaryOperator, Expr, Query, Statement, TableFactor, Visit, Visitor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{ControlFlow, Range};
 pub use {
-    advisory::AdvisoryKey,
+    advisory::{is_lock_name as is_advisory_lock_name, AdvisoryKey},
     cte_delete::CteWriteLink,
     ddl::DdlEvent,
+    helpers::RowAccess,
     sequences::{SequenceMode, ShareStatement},
+    statement_checks::StatementLockCheck,
 };
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LockWriteFacts {
     pub ddl_events: Vec<DdlEvent>,
     pub ddl_recovery_complete: bool,
     pub locks: Vec<RowAccess>,
+    pub statement_checks: Vec<StatementLockCheck>,
     pub writes: Vec<RowAccess>,
     pub upsert_write_keys: Vec<RowAccess>,
     pub trigger_writes: Vec<crate::CatalogTriggerWrite>,
@@ -42,15 +46,6 @@ pub struct LockWriteFacts {
     pub conditional_write_keys: Vec<RowAccess>,
     pub conditional_write_unique: bool,
     pub multi_row_upsert_keys: Option<Box<[RowAccess]>>,
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RowAccess {
-    pub relation: Option<String>,
-    pub key: Option<(String, String)>,
-    pub recovered_key: Option<(String, (u32, u32))>,
-    pub key_identity_unproven: bool,
-    pub has_predicate: bool,
-    pub only: bool,
 }
 pub(super) fn collect<const ADVANCED: bool>(
     statements: &[Statement],
@@ -84,6 +79,9 @@ pub(super) fn collect<const ADVANCED: bool>(
                 share_top_level: matches!(statement, Statement::Query(_)),
             });
             if ADVANCED {
+                if out.locks.len() > first_lock {
+                    statement_checks::collect(statement, positions, &mut out.statement_checks);
+                }
                 scope::mark_self_contained(&mut out, first_lock, first_write);
                 if let Some(sequence) = sequence {
                     sequence.finish(&mut out, first_write);

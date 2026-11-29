@@ -28,6 +28,12 @@ its `baseline` alias); it defaults to `.no-mistakes/postgres-locks.json`. There
 is no command-line baseline path. A missing baseline is treated as empty, so
 current sites appear as additions until the initial baseline is written.
 
+When `options.requireReasonComment` is set, the JSON report includes
+`unmarked` for lock sites missing the configured comment. These sites produce
+exit status 1 even if they are in the baseline. Set `options.reasonCommentWindow`
+to control how many preceding lines are eligible. The default window includes
+the lock's line and the preceding line.
+
 ## Write a baseline
 
 Use `--write-baseline` only after reviewing the inventory:

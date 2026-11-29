@@ -76,14 +76,16 @@ pub(crate) fn check_with_files_sources_and_facts(
         .map(
             |(index, (rule, options))| match collect_application(&context, index, rule, options) {
                 Ok(report) => Ok(findings::report_findings(report)),
-                Err(error) if error.is::<baseline::InvalidBaseline>() => Ok(vec![findings::finding(
-                    options.baseline_file.clone(),
-                    1,
-                    format!(
-                        "{error:#}. Repair the baseline before comparing PostgreSQL lock sites"
-                    ),
-                    "invalid-baseline".into(),
-                )]),
+                Err(error) if error.is::<baseline::InvalidBaseline>() => {
+                    Ok(vec![findings::finding(
+                        options.baseline_file.clone(),
+                        1,
+                        format!(
+                            "{error:#}. Repair the baseline before comparing PostgreSQL lock sites"
+                        ),
+                        "invalid-baseline".into(),
+                    )])
+                }
                 Err(error) => Err(error),
             },
         )
@@ -119,6 +121,7 @@ fn collect_application(
         &files,
         view.as_ref()
             .map_or(facts as &dyn SqlFactContext, |view| view),
+        sources,
     )?;
     baseline::compare(&mut report, baseline.as_ref());
     Ok(report)

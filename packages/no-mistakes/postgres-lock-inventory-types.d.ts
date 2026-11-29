@@ -31,6 +31,10 @@ export interface PostgresLockInventoryRuleOptions {
    * lock-site keys. Defaults to `false`.
    */
   baselineUnanalyzed?: boolean;
+  /** Require a comment beginning with this marker at every inventoried lock. */
+  requireReasonComment?: string;
+  /** Number of preceding lines searched for the marker. Defaults to 1. */
+  reasonCommentWindow?: number;
   helpers?: string[];
 }
 
@@ -80,6 +84,8 @@ export interface LockInventoryBaseline {
 
 /** Structured result from `postgresLockInventory()`. */
 export interface LockInventoryReport {
+  /** Sites missing the configured reason marker, when any are found. */
+  unmarked?: LockInventorySite[];
   sites: LockInventorySite[];
   counts: Record<string, number>;
   unanalyzed: UnanalyzedLockSite[];

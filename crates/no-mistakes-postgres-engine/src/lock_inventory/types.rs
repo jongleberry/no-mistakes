@@ -66,6 +66,8 @@ impl Default for LockInventoryBaseline {
 #[serde(rename_all = "camelCase")]
 pub struct LockInventoryReport {
     pub sites: Vec<LockInventorySite>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unmarked: Vec<LockInventorySite>,
     pub counts: BTreeMap<String, usize>,
     pub unanalyzed: Vec<UnanalyzedLockSite>,
     pub unanalyzed_by_reason: BTreeMap<String, usize>,
@@ -81,6 +83,9 @@ pub struct LockInventoryReport {
 
 impl LockInventoryReport {
     pub fn is_clean(&self) -> bool {
+        if !self.unmarked.is_empty() {
+            return false;
+        }
         if self.baseline_unanalyzed {
             self.added.is_empty()
                 && self.removed.is_empty()

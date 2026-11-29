@@ -28,6 +28,7 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
             if let Some(mut sql) = executed_expression(&code[at + 1..], &variables, line) {
                 sql.executed &= executed;
                 sql.stored_routine = !body.executed;
+                sql.trigger_function = body.trigger_function;
                 sql.source_order = body
                     .source_order
                     .iter()

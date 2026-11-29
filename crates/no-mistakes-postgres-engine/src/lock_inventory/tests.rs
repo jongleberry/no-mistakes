@@ -21,7 +21,7 @@ fn report(scenario: &str, file: &str) -> LockInventoryReport {
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(["reserveJob".into()].into());
     record_sql_statement(&mut row, &facts, &helpers);
-    build_report("baseline.json", false, vec![(file.to_owned(), row)])
+    build_report("baseline.json", false, None, vec![(file.to_owned(), row)])
 }
 
 fn baseline(report: &LockInventoryReport) -> LockInventoryBaseline {
@@ -94,8 +94,8 @@ fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
     );
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(Default::default());
-    record_embedded_calls(&mut row, &embedded.calls, &statements, &helpers);
-    let report = build_report("baseline.json", false, vec![(file.into(), row)]);
+    record_embedded_calls(&mut row, &embedded.calls, &statements, &helpers, None);
+    let report = build_report("baseline.json", false, None, vec![(file.into(), row)]);
 
     assert_eq!(
         report.counts,

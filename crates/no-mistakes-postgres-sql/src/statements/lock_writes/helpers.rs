@@ -3,6 +3,15 @@ use crate::idents::ident_key;
 mod wide;
 use wide::{bare_name, wide_column};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowAccess {
+    pub relation: Option<String>,
+    pub key: Option<(String, String)>,
+    pub recovered_key: Option<(String, (u32, u32))>,
+    pub key_identity_unproven: bool,
+    pub has_predicate: bool,
+    pub only: bool,
+}
 #[derive(Default)]
 struct Keys {
     key: Option<(String, String)>,

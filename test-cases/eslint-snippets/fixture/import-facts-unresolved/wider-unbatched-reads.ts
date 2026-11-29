@@ -7,13 +7,13 @@ var varMod = require("@app/cache");
 let letCache = require("@app/cache").cache;
 
 export async function runReads() {
-  await namedAlias.get("a");
+  await (0, namedAlias).get("a");
   await namedAlias.get("b");
 
   await seqAlias.get("a");
   await seqAlias.get("b");
 
-  await (0, ns).cache.get("a");
+  await ns.cache.get("a");
   await (0, ns).cache.get("b");
 
   await varMod.cache.get("a");

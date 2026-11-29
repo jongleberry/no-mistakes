@@ -2,6 +2,7 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
+const { reportImportEquals } = require("./ts-import-equals-judgment");
 
 const TRANSPARENT_EXPRESSION_TYPES = new Set([
   "ChainExpression",
@@ -68,12 +69,7 @@ module.exports = rule(
       },
       TSImportEqualsDeclaration(node) {
         if (node.parent?.type === "ExportNamedDeclaration") return;
-        const target = node.moduleReference;
-        if (target.type === "Identifier") {
-          if (node.id.name !== target.name) report(node, "alias");
-          return;
-        }
-        report(node, "unanalyzable");
+        reportImportEquals(node, report, "alias");
       },
     };
   },

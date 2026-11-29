@@ -28,6 +28,7 @@ describe("TypeScript alias import-equals and CommonJS exports", () => {
           valid: [lintCase("ts-no-const-aliases", "import-equals-same.ts")],
           invalid: [
             lintCase("ts-no-const-aliases", "import-equals.ts"),
+            lintCase("ts-no-const-aliases", "import-equals-boundary.ts"),
             lintCase("ts-no-const-aliases", "import-equals.ts", { unanalyzable: "ignore" }),
             lintCase("ts-no-const-aliases", "import-equals-suppressed.ts"),
           ],
@@ -43,6 +44,7 @@ describe("TypeScript alias import-equals and CommonJS exports", () => {
           ],
           invalid: [
             lintCase("ts-no-export-renaming", "export-import.ts"),
+            lintCase("ts-no-const-aliases", "import-equals-boundary.ts"),
             lintCase("ts-no-export-renaming", "export-import-opaque.ts"),
             lintCase("ts-no-export-renaming", "export-import-suppressed.ts"),
             lintCase("ts-no-export-renaming", "cjs-aliases.ts"),

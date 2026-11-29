@@ -49,3 +49,11 @@ func logAfterStatement() {
     print("before")
     print(package)
 }
+
+let logCapture = { [package = "log"] in print(package) }
+func logConditions() {
+    if let package = detail, !package.isEmpty { print(package) }
+    while let package = detail, !package.isEmpty { break }
+    guard let package = detail, !package.isEmpty else { return }
+    print(package)
+}

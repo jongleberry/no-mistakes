@@ -97,6 +97,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "explicit-package-capture/MovedTests/Imports.swift",
+          "line": 1,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets used outside the Package initializer). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        },
+        {
           "file": "extracted-target/MovedTests/Imports.swift",
           "line": 1,
           "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets used outside the Package initializer). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
@@ -199,6 +207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "package-argument/MovedTests/Imports.swift",
+          "line": 1,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets used outside the Package initializer). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "package-binding-initializer/MovedTests/Imports.swift",
           "line": 1,
           "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets used outside the Package initializer). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
           "rule": "swift-no-unguarded-darwin-import",

@@ -10,17 +10,14 @@ pub(super) fn is_shadowed(mut child: Node<'_>, binding: &str, source: &str) -> b
             {
                 parameters_bind(scope, "parameter", binding, source)
             }
-            "lambda_literal" if child.kind() == "statements" => scope
-                .child_by_field_name("type")
-                .and_then(|signature| child_of_kind(signature, "lambda_function_type_parameters"))
-                .is_some_and(|parameters| {
-                    parameters_bind(parameters, "lambda_parameter", binding, source)
-                }),
+            "lambda_literal" if child.kind() == "statements" => {
+                lambda_binds(scope, binding, source)
+            }
             "for_statement" if child.kind() == "statements" => scope
                 .child_by_field_name("item")
                 .is_some_and(|item| pattern_binds(item, binding, source)),
-            "if_statement" | "while_statement" if is_condition_body(scope, child) => {
-                fields_bind(scope, "bound_identifier", binding, source)
+            "if_statement" | "while_statement" | "guard_statement" => {
+                condition_binds(scope, child, binding, source)
             }
             "switch_entry" if child.kind() != "switch_pattern" => {
                 let mut cursor = scope.walk();
@@ -44,16 +41,36 @@ pub(super) fn is_shadowed(mut child: Node<'_>, binding: &str, source: &str) -> b
     false
 }
 
-fn is_condition_body(scope: Node<'_>, child: Node<'_>) -> bool {
-    if child.kind() != "statements" {
-        return false;
-    }
+fn lambda_binds(scope: Node<'_>, binding: &str, source: &str) -> bool {
+    scope
+        .child_by_field_name("captures")
+        .is_some_and(|captures| parameters_bind(captures, "capture_list_item", binding, source))
+        || scope
+            .child_by_field_name("type")
+            .and_then(|signature| child_of_kind(signature, "lambda_function_type_parameters"))
+            .is_some_and(|parameters| {
+                parameters_bind(parameters, "lambda_parameter", binding, source)
+            })
+}
+
+fn condition_binds(scope: Node<'_>, child: Node<'_>, binding: &str, source: &str) -> bool {
     let mut cursor = scope.walk();
-    let before_else = scope
+    let mut boundary = (child.kind() == "statements").then_some(child.start_byte());
+    for token in scope
         .children(&mut cursor)
         .take_while(|node| *node != child)
-        .all(|node| node.kind() != "else");
-    before_else
+    {
+        match token.kind() {
+            "else" => return false,
+            "," if child.kind() != "statements" => boundary = Some(token.start_byte()),
+            _ => {}
+        }
+    }
+    boundary.is_some_and(|end| {
+        scope
+            .children_by_field_name("bound_identifier", &mut cursor)
+            .any(|name| name.end_byte() <= end && binds_name(name, binding, source))
+    })
 }
 
 fn earlier_declaration(mut child: Node<'_>, binding: &str, source: &str) -> bool {
@@ -107,10 +124,12 @@ fn fields_bind(scope: Node<'_>, field: &str, binding: &str, source: &str) -> boo
     let mut cursor = scope.walk();
     let matches = scope
         .children_by_field_name(field, &mut cursor)
-        .any(|name| {
-            name.kind() == "simple_identifier" && identifier(name, source) == Some(binding)
-        });
+        .any(|name| binds_name(name, binding, source));
     matches
+}
+
+fn binds_name(name: Node<'_>, binding: &str, source: &str) -> bool {
+    name.kind() == "simple_identifier" && identifier(name, source) == Some(binding)
 }
 
 fn parameters_bind(scope: Node<'_>, kind: &str, binding: &str, source: &str) -> bool {
@@ -131,6 +150,9 @@ fn child_of_kind<'tree>(scope: Node<'tree>, kind: &str) -> Option<Node<'tree>> {
 }
 
 pub(super) fn is_binding_name(parent: Node<'_>, expression: Node<'_>) -> bool {
+    if parent.kind() == "capture_list_item" && parent.child_by_field_name("value").is_none() {
+        return false;
+    }
     let mut cursor = parent.walk();
     ["name", "external_name", "bound_identifier"]
         .into_iter()

@@ -54,12 +54,10 @@ impl<'a> Layout<'a> {
         }
     }
 
-    pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
+    pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool) -> Option<TestLocation> {
         let name = file.file_name()?.to_str()?;
         let directory = file.parent()?;
-        let integration = self.integration_directories.iter().any(|dir| {
-            file.starts_with(package.join(dir))
-        });
+        let integration = explicit_test || self.integration_relative(file, package).is_some();
         let mirrored = self.directories.iter().find_map(|dir| {
             remove_directory(package, directory, Path::new(dir))
         });
@@ -111,6 +109,18 @@ impl<'a> Layout<'a> {
         }
         expected.retain(|path| path != file);
         Some(TestLocation { integration, expected, attached_sources })
+    }
+
+    pub(super) fn auxiliary_integration(&self, file: &Path, package: &Path, explicit_test: bool) -> bool {
+        self.options.language == Language::Rust && !explicit_test
+            && self.integration_relative(file, package).is_some_and(|relative| {
+                let depth = relative.components().count();
+                depth > 1 && !(depth == 2 && relative.ends_with("main.rs"))
+            })
+    }
+
+    fn integration_relative<'p>(&self, file: &'p Path, package: &Path) -> Option<&'p Path> {
+        self.integration_directories.iter().find_map(|dir| file.strip_prefix(package.join(dir)).ok())
     }
 
     fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {

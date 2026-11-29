@@ -37,7 +37,9 @@ different module or only reference sources in another crate or package.
 | Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` or `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
 
 A Rust scenario test counts toward its parent module. Cargo package manifests
-identify crate boundaries. The nearest `package.json` identifies TS/JS package
+identify crate boundaries and explicitly configured target paths. Integration
+helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
+The nearest `package.json` identifies TS/JS package
 boundaries. For TS/JS files outside a package, the analysis root acts as the
 package boundary.
 

@@ -2,18 +2,20 @@ use super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use rayon::prelude::*;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+mod manifests;
 mod modules;
 mod resolution;
 mod syntax;
+use manifests::{Manifest, Package};
 use modules::Modules;
 use resolution::resolve_use;
 
 #[derive(Default)]
 pub(crate) struct RustTestFacts {
-    crates: FxHashMap<PathBuf, String>,
+    crates: FxHashMap<PathBuf, Package>,
+    explicit_tests: PathSet,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) failed: PathSet,
 }
@@ -24,21 +26,14 @@ pub(crate) struct InlineTest {
     pub(crate) uses_parent: bool,
 }
 
-#[derive(Deserialize)]
-struct Manifest {
-    package: Option<Named>,
-    lib: Option<Named>,
-}
-
-#[derive(Deserialize)]
-struct Named {
-    name: Option<String>,
-}
-
 impl RustTestFacts {
     pub(crate) fn owner<'a>(&self, path: &'a Path) -> Option<&'a Path> {
         path.ancestors()
             .find(|ancestor| self.crates.contains_key(*ancestor))
+    }
+
+    pub(crate) fn explicit_test(&self, path: &Path) -> bool {
+        self.explicit_tests.contains(path)
     }
 
     pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
@@ -52,12 +47,20 @@ pub(super) fn collect(
     interner: &PathInterner,
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
+    let mut roots = PathSet::default();
     for manifest in files.iter().filter(|path| path.ends_with("Cargo.toml")) {
         let Some(directory) = manifest.parent() else {
             continue;
         };
-        if let Some(name) = crate_name(sources, manifest) {
-            facts.crates.insert(directory.to_path_buf(), name);
+        let Some(manifest) = sources
+            .read_path(manifest)
+            .ok()
+            .and_then(|source| toml::from_str::<Manifest>(&source).ok())
+        else {
+            continue;
+        };
+        if let Some(package) = manifest.package(directory, &mut roots, &mut facts.explicit_tests) {
+            facts.crates.insert(directory.to_path_buf(), package);
         }
     }
     let parsed: Vec<_> = files
@@ -73,13 +76,13 @@ pub(super) fn collect(
         })
         .collect();
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
-    let modules = Modules::new(&parsed, &inventory);
+    let modules = Modules::new(&parsed, &inventory, &roots);
     let mut crate_names = fx_map();
-    for (path, name) in &facts.crates {
+    for package in facts.crates.values() {
         crate_names
-            .entry(name.as_str())
+            .entry(package.library_name.as_str())
             .or_insert_with(Vec::new)
-            .push(path.as_path());
+            .push(package.library.as_path());
     }
     let mut edges = Vec::new();
     for (file, owner, parsed) in &parsed {
@@ -127,14 +130,4 @@ pub(super) fn collect(
         ));
     }
     (facts, edges)
-}
-
-fn crate_name(sources: &SourceStore, path: &Path) -> Option<String> {
-    let source = sources.read_path(path).ok()?;
-    let manifest: Manifest = toml::from_str(&source).ok()?;
-    let name = manifest
-        .lib
-        .and_then(|lib| lib.name)
-        .or(manifest.package?.name)?;
-    Some(name.replace('-', "_"))
 }

@@ -73,12 +73,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "rust/other/src/lib.rs"
         },
         {
+          "file": "rust/app/tests/helper_only.rs",
+          "line": 1,
+          "message": "rust/app/tests/helper_only.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "mod common;"
+        },
+        {
           "file": "rust/app/tests/scenario.rs",
           "line": 1,
           "message": "rust/app/tests/scenario.rs: test must use its corresponding source module",
           "rule": "test-correspondence",
           "sourceLine": "use example_app::sibling::VALUE;",
           "target": "rust/app/src/scenario.rs"
+        },
+        {
+          "file": "rust/custom/spec/integration/wrong.rs",
+          "line": 1,
+          "message": "rust/custom/spec/integration/wrong.rs: test subject lives in another package; move the test to rust/other",
+          "rule": "test-correspondence",
+          "sourceLine": "use example_other::VALUE;",
+          "target": "rust/other/src/lib.rs"
         },
         {
           "file": "rust/other/src/lib.rs",

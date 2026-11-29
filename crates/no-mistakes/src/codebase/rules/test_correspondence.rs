@@ -51,7 +51,12 @@ pub(super) fn check(
         let options: Options = rule.strict_rule_options()?;
         let layout = Layout::new(&options);
         let files = super::selected_rule_files(root, config, rule, all_files)?;
-        let inventory = files.iter().filter(|file| layout.handles(file)).map(PathBuf::as_path).collect();
+        let inventory = files.iter().map(PathBuf::as_path).filter(|file| {
+            layout.handles(file) && !(options.language == Language::Rust
+                && graph.rust_test_facts.owner(file).is_some_and(|package| {
+                    layout.auxiliary_integration(file, package, graph.rust_test_facts.explicit_test(file))
+                }))
+        }).collect();
         let analysis = Application { root, graph, layout, inventory, package_roots: &package_roots };
         let findings = analysis.run();
         diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
@@ -78,7 +83,7 @@ impl<'a> Application<'a> {
 
     fn run(&self) -> Vec<RuleFinding> {
         let tests: FxHashMap<&Path, TestLocation> = self.inventory.iter()
-            .filter_map(|&file| Some((file, self.layout.test_location(file, self.package(file)?)?)))
+            .filter_map(|&file| Some((file, self.test_location(file, self.package(file)?)?)))
             .collect();
         let subjects: Vec<_> = self.inventory.iter().copied().collect::<Vec<_>>()
             .par_iter().map(|&file| self.check_file(file, &tests)).collect();

@@ -1,6 +1,10 @@
 use super::*;
 
 impl Application<'_> {
+    pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
+        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file))
+    }
+
     pub(super) fn check_subject(
         &self,
         file: &Path,
@@ -16,8 +20,10 @@ impl Application<'_> {
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
             .filter(|(_, kind)| subject_edge(self.layout.options.language, *kind))
             .filter_map(|(node, _)| node.as_file())
-            .filter(|target| self.layout.handles(target) && self.package(target).is_some())
-            .filter(|target| self.layout.test_location(target, self.package(target).unwrap()).is_none());
+            .filter(|target| self.layout.handles(target) && self.package(target).is_some_and(|package| {
+                !self.layout.auxiliary_integration(target, package, self.graph.rust_test_facts.explicit_test(target))
+                    && self.test_location(target, package).is_none()
+            }));
         let (local, foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.package(path) == self.package(file));
         if local.is_empty() && !foreign.is_empty() {
             let target = foreign[0];

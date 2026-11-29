@@ -1,3 +1,4 @@
+mod common;
 use example_app::inline::VALUE;
 #[test]
-fn integration() { assert_eq!(VALUE, 1); }
+fn integration() { common::setup(); assert_eq!(VALUE, 1); }

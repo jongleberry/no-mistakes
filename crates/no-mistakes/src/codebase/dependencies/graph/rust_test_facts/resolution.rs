@@ -34,7 +34,7 @@ pub(super) fn resolve_use<'a>(
             let [target] = crate_names.get(external)?.as_slice() else {
                 return None;
             };
-            let entry = modules.files.get(&target.join("src/lib.rs"))?;
+            let entry = modules.files.get(*target)?;
             modules.resolve(Module::root(entry), rest)
         }
     }

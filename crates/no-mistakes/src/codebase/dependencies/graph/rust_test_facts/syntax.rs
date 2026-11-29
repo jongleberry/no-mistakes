@@ -27,6 +27,7 @@ pub(super) struct ScopedPath {
     pub(super) scope: Vec<String>,
     pub(super) segments: Vec<String>,
     pub(super) absolute: bool,
+    pub(super) import: bool,
 }
 
 pub(super) struct Module {
@@ -143,6 +144,7 @@ impl<'ast> Visit<'ast> for Parsed {
                 scope: self.scope.clone(),
                 segments,
                 absolute: usage.leading_colon.is_some(),
+                import: true,
             };
             if let Some(name) = alias.filter(|_| self.block_depth == 0) {
                 self.bindings.push(Binding {
@@ -182,6 +184,7 @@ impl Parsed {
             self.paths.push(ScopedPath {
                 scope: self.scope.clone(),
                 absolute: path.leading_colon.is_some(),
+                import: false,
                 segments: path
                     .segments
                     .iter()

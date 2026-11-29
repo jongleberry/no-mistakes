@@ -106,7 +106,7 @@ requires the test and source to be selected by the same application.
 | Option | Meaning |
 | --- | --- |
 | `language` | `typescript` (default), `javascript` (same profile), or `rust`. |
-| `testNamePatterns` | Replaces the profile's filename patterns. Each pattern has one `*` that captures the source stem. |
+| `testNamePatterns` | Replaces the profile's filename patterns. Each pattern has one `*` that captures a candidate source stem. Every matching pattern contributes candidates. |
 | `testDirectories` | Replaces the profile's test-directory markers. |
 | `stemSuffixesToStrip` | Tries source stems with each listed trailing qualifier removed. |
 | `integrationDirectories` | Replaces the package-relative directories that get subject checking with a location exemption. |

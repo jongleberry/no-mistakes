@@ -1,10 +1,12 @@
+use super::manifests::Package;
 use super::modules::{Module, Modules};
 use super::syntax::ScopedPath;
 use crate::fx::FxHashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(super) struct Resolver<'a, 'facts> {
     pub(super) modules: &'facts Modules<'a>,
+    pub(super) packages: &'facts FxHashMap<PathBuf, Package>,
     pub(super) crate_names: &'facts FxHashMap<&'a str, Vec<&'a Path>>,
 }
 
@@ -14,7 +16,7 @@ impl<'a> Resolver<'a, '_> {
             file,
             inline: path.scope.clone(),
         };
-        self.resolve_path(current, &path.segments, path.absolute, 16)
+        self.resolve_path(current, &path.segments, path.absolute, path.import, 16)
     }
 
     fn resolve_path(
@@ -22,10 +24,27 @@ impl<'a> Resolver<'a, '_> {
         current: Module<'a>,
         segments: &[String],
         absolute: bool,
+        import: bool,
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         let (head, rest) = segments.split_first()?;
-        if !absolute {
+        let legacy_import = import
+            && self
+                .modules
+                .owner(current.file)
+                .and_then(|owner| self.packages.get(owner))
+                .is_some_and(|package| package.legacy)
+            && !matches!(head.as_str(), "self" | "super" | "crate");
+        if legacy_import {
+            let root = self.modules.crate_root(current.file)?;
+            if self.modules.child(&root, head).is_some()
+                || self.modules.binding(&root, head).is_some()
+                || self.modules.declares_type(&root, head)
+            {
+                return self.resolve_in(root, segments, aliases_left);
+            }
+        }
+        if !absolute && !legacy_import {
             match head.as_str() {
                 "super" => {
                     let mut module = self.modules.parent(current)?;
@@ -84,7 +103,13 @@ impl<'a> Resolver<'a, '_> {
                 let remaining = aliases_left.checked_sub(1)?;
                 let mut expanded = binding.segments.clone();
                 expanded.extend_from_slice(&segments[position + 1..]);
-                return self.resolve_path(module, &expanded, binding.absolute, remaining);
+                return self.resolve_path(
+                    module,
+                    &expanded,
+                    binding.absolute,
+                    binding.import,
+                    remaining,
+                );
             } else {
                 let resolved =
                     position == segments.len() - 1 || self.modules.declares_type(&module, segment);

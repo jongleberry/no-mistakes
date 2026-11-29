@@ -14,3 +14,4 @@ rules:
     include: ["ts/**"]
     options:
       direction: test-to-source
+      testNamePatterns: ["*.test.ts", "*.unit.test.ts"]

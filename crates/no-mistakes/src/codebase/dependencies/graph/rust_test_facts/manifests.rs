@@ -36,6 +36,8 @@ struct Target {
 pub(super) struct Package {
     pub(super) library_name: String,
     pub(super) library: PathBuf,
+    pub(super) legacy: bool,
+    displaced_targets: PathSet,
     automatic_targets: [(&'static str, bool); 4],
 }
 
@@ -75,9 +77,7 @@ impl Manifest {
         let discover_benches = package
             .autobenches
             .unwrap_or(!legacy || self.bench.is_empty());
-        if discover_bins {
-            roots.insert(directory.join("src/main.rs"));
-        }
+        let mut displaced_targets = PathSet::default();
         for (target_directory, targets) in [
             ("src/bin", self.bin),
             ("examples", self.example),
@@ -85,6 +85,16 @@ impl Manifest {
             ("benches", self.bench),
         ] {
             for target in targets {
+                if target.path.is_some() {
+                    if let Some(target_name) = &target.name {
+                        displaced_targets.extend(conventional_targets(
+                            directory,
+                            target_directory,
+                            &name,
+                            target_name,
+                        ));
+                    }
+                }
                 for path in target_sources(directory, target_directory, &name, target) {
                     if target_directory == "tests" {
                         tests.insert(path.clone());
@@ -93,9 +103,15 @@ impl Manifest {
                 }
             }
         }
+        let main = directory.join("src/main.rs");
+        if discover_bins && !displaced_targets.contains(&main) {
+            roots.insert(main);
+        }
         Some(Package {
             library_name,
             library,
+            legacy,
+            displaced_targets,
             automatic_targets: [
                 ("src/bin", discover_bins),
                 ("tests", discover_tests),
@@ -108,15 +124,16 @@ impl Manifest {
 
 impl Package {
     pub(super) fn inferred_root(&self, file: &Path, owner: &Path) -> bool {
-        self.automatic_targets.iter().any(|(directory, enabled)| {
-            *enabled
-                && file
-                    .strip_prefix(owner.join(directory))
-                    .is_ok_and(|relative| {
-                        let depth = relative.components().count();
-                        depth == 1 || (depth == 2 && relative.ends_with("main.rs"))
-                    })
-        })
+        !self.displaced_targets.contains(file)
+            && self.automatic_targets.iter().any(|(directory, enabled)| {
+                *enabled
+                    && file
+                        .strip_prefix(owner.join(directory))
+                        .is_ok_and(|relative| {
+                            let depth = relative.components().count();
+                            depth == 1 || (depth == 2 && relative.ends_with("main.rs"))
+                        })
+            })
     }
 }
 
@@ -127,7 +144,11 @@ fn target_sources(owner: &Path, directory: &str, package: &str, target: Target) 
     let Some(name) = target.name else {
         return Vec::new();
     };
-    let base = owner.join(directory).join(&name);
+    conventional_targets(owner, directory, package, &name)
+}
+
+fn conventional_targets(owner: &Path, directory: &str, package: &str, name: &str) -> Vec<PathBuf> {
+    let base = owner.join(directory).join(name);
     let mut candidates = vec![
         owner.join(directory).join(format!("{name}.rs")),
         base.join("main.rs"),

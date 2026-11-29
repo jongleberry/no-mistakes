@@ -116,6 +116,7 @@ pub(super) fn collect(
     let mut edges = Vec::new();
     let resolver = Resolver {
         modules: &modules,
+        packages: &facts.crates,
         crate_names: &crate_names,
     };
     for (file, _, parsed) in &parsed {

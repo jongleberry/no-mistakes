@@ -62,11 +62,12 @@ impl<'a> Layout<'a> {
         let mirrored = self.directories.iter().find_map(|dir| {
             remove_directory(package, directory, Path::new(dir))
         });
-        let named = self.patterns.iter().find_map(|pattern| {
+        let mut named = self.patterns.iter().filter_map(|pattern| {
             let (prefix, suffix) = pattern.split_once('*')?;
             let stem = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
             (!stem.is_empty()).then_some(stem)
-        });
+        }).peekable();
+        let has_named = named.peek().is_some();
         let rust_parent = if self.options.language == Language::Rust {
             let is_test_module = |name: &std::ffi::OsStr| self.directories.iter().any(|dir| name == *dir);
             if file.file_stem().is_some_and(is_test_module) {
@@ -86,12 +87,13 @@ impl<'a> Layout<'a> {
         } else {
             None
         };
-        if !integration && named.is_none() && mirrored.is_none() && rust_parent.is_none() {
+        if !integration && !has_named && mirrored.is_none() && rust_parent.is_none() {
             return None;
         }
         let mut expected = Vec::new();
-        if let Some(stem) = named.or_else(|| file.file_stem()?.to_str()) {
-            let source_directory = mirrored.as_deref().unwrap_or(directory);
+        let fallback = if has_named { None } else { file.file_stem().and_then(|stem| stem.to_str()) };
+        let source_directory = mirrored.as_deref().unwrap_or(directory);
+        for stem in named.chain(fallback) {
             let stems = std::iter::once(stem).chain(
                 self.options.stem_suffixes_to_strip.iter().flatten().filter_map(|suffix| {
                     stem.strip_suffix(suffix).filter(|value| !value.is_empty())
@@ -108,7 +110,7 @@ impl<'a> Layout<'a> {
         }
         let mut attached_sources = Vec::new();
         if self.options.language == Language::Rust && !integration {
-            if let Some(owner_dir) = rust_parent.or_else(|| named.map(|_| directory)) {
+            if let Some(owner_dir) = rust_parent.or(has_named.then_some(directory)) {
                 if let Some(parent_stem) = owner_dir.file_name().and_then(|name| name.to_str()) {
                     self.add_sources(owner_dir.parent()?, parent_stem, &mut attached_sources);
                 }

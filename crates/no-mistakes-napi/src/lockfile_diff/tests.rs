@@ -314,3 +314,23 @@ fn lockfile_diff_json_impl_deleted_lockfile_at_head_reports_removed() {
         "lodash should be reported as removed: {removed:?}"
     );
 }
+
+#[test]
+fn lockfile_diff_default_discovery_reports_removed_base_lockfile() {
+    let dir = committed_lock("lodash-4.17.20-old.yaml", "initial");
+    std::fs::remove_file(dir.path().join("pnpm-lock.yaml")).unwrap();
+    let assert_removed = |options| {
+        let result = invoke(dir.path(), options).unwrap();
+        let entries: Vec<serde_json::Value> = serde_json::from_str(&result).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["lockfile"], "pnpm-lock.yaml");
+        assert!(entries[0]["removed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "lodash"));
+    };
+    assert_removed(r#""base": "HEAD""#);
+    git_commit_all(dir.path(), "delete lockfile");
+    assert_removed(r#""base": "HEAD~1""#);
+}

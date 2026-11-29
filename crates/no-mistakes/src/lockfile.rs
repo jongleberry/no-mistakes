@@ -74,7 +74,7 @@ fn run_diff(args: LockfileDiffArgs) -> Result<ExitCode> {
         lockfile::detect_lockfiles_at_refs(&git_root, &root, &args.base, head)?
     } else {
         let visible_paths = no_mistakes::codebase::ts_source::try_discover_visible_paths(&root)?;
-        detect_lockfiles_in_root(&root, &visible_paths)
+        lockfile::detect_worktree_lockfiles(&git_root, &root, &args.base, &visible_paths)?
     };
 
     let mut outputs = Vec::new();

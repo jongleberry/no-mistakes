@@ -1399,6 +1399,7 @@ dependencies = [
  "base64",
  "insta",
  "no-mistakes-invocation",
+ "pep440_rs",
  "regex",
  "roxmltree",
  "serde",
@@ -1872,6 +1873,18 @@ name = "pastey"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
+
+[[package]]
+name = "pep440_rs"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "31095ca1f396e3de32745f42b20deef7bc09077f918b085307e8eab6ddd8fb9c"
+dependencies = [
+ "once_cell",
+ "serde",
+ "unicode-width",
+ "unscanny",
+]
 
 [[package]]
 name = "percent-encoding"

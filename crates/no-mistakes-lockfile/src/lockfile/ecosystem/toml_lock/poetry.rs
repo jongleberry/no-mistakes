@@ -68,14 +68,19 @@ pub(super) fn parse(content: &str) -> Result<Vec<ResolvedPackage>, TomlError> {
     {
         return Err(TomlError);
     }
-    Ok(lock
-        .package
+    lock.package
         .into_iter()
         .map(|pkg| package(pkg, lock.metadata.as_ref()))
-        .collect())
+        .collect()
 }
 
-fn package(pkg: PoetryPackage, metadata: Option<&PoetryMetadata>) -> ResolvedPackage {
+fn package(
+    pkg: PoetryPackage,
+    metadata: Option<&PoetryMetadata>,
+) -> Result<ResolvedPackage, TomlError> {
+    pkg.version
+        .parse::<pep440_rs::Version>()
+        .map_err(|_| TomlError)?;
     let source = pkg.source.as_ref();
     let kind = kind_of(source);
     let mut fingerprint = fingerprint(kind, source, &pkg.files);
@@ -89,12 +94,12 @@ fn package(pkg: PoetryPackage, metadata: Option<&PoetryMetadata>) -> ResolvedPac
             fingerprint = url;
         }
     }
-    ResolvedPackage {
+    Ok(ResolvedPackage {
         name: pkg.name,
         version: pkg.version,
         fingerprint,
         kind,
-    }
+    })
 }
 
 fn kind_of(source: Option<&PoetrySource>) -> ResolutionKind {

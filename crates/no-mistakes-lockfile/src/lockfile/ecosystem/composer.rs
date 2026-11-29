@@ -79,6 +79,11 @@ fn package_source<'a>(
             .any(|field| !field.is_null() && !field.is_string())
         || !required_text(value, "type")
         || !required_text(value, "url")
+        || (key == "source"
+            && value
+                .get("reference")
+                .and_then(|field| field.as_str())
+                .is_none())
     {
         return Err(ComposerError);
     }

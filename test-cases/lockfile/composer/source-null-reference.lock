@@ -1,0 +1,13 @@
+{
+  "packages": [
+    {
+      "name": "example/source",
+      "version": "1.0.0",
+      "source": {
+        "type": "git",
+        "url": "https://example.invalid/source.git",
+        "reference": null
+      }
+    }
+  ]
+}

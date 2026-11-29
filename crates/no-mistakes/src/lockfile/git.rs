@@ -1,17 +1,3 @@
-const LOCKFILE_NAMES: &[&str] = no_mistakes::codebase::lockfile::LOCKFILE_BASENAMES;
-
-fn detect_lockfiles_in_root(root: &Path, visible_paths: &[PathBuf]) -> Vec<PathBuf> {
-    LOCKFILE_NAMES
-        .iter()
-        .map(|name| no_mistakes::codebase::ts_resolver::normalize_path(&root.join(name)))
-        .filter(|candidate| {
-            visible_paths
-                .iter()
-                .any(|path| no_mistakes::codebase::ts_resolver::normalize_path(path) == *candidate)
-        })
-        .collect()
-}
-
 fn find_git_root(dir: &Path) -> Result<Option<PathBuf>> {
     let mut command = std::process::Command::new("git");
     command

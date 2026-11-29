@@ -175,3 +175,22 @@ fn legacy_poetry_hashes_and_uv_distributions_are_read() {
     .unwrap();
     expect(&packages, "sample", "1.0.0", "", ResolutionKind::Registry);
 }
+
+#[test]
+fn poetry_validates_pep440_without_rewriting_the_version() {
+    let packages = packages_for_diff(
+        PackageManager::Poetry,
+        &fixture("poetry", "pep440-versions.lock"),
+    )
+    .unwrap();
+    let versions: Vec<_> = packages
+        .iter()
+        .map(|package| package.version.as_str())
+        .collect();
+    assert_eq!(versions, ["1!2.3rc1.dev2+local.1", "1.0-2"]);
+    assert!(packages_for_diff(
+        PackageManager::Poetry,
+        &fixture("poetry", "invalid-pep440-version.lock")
+    )
+    .is_err());
+}

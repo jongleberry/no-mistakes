@@ -142,3 +142,48 @@ fn a_ref_pointing_to_a_blob_cannot_be_used_as_a_tree() {
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(report, serde_json::json!([]));
 }
+
+#[test]
+fn lockfile_diff_discovers_base_only_worktree_lockfiles() {
+    let dir = empty_repo();
+    let root = dir.path();
+    std::fs::copy(ecosystem_lock("cargo/base.lock"), root.join("Cargo.lock")).unwrap();
+    git_commit(root, &["Cargo.lock"], "base lockfile");
+    let removal = Command::new("git")
+        .args(["rm", "Cargo.lock"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        removal.status.success(),
+        "{}",
+        String::from_utf8_lossy(&removal.stderr)
+    );
+
+    let assert_removed = |base| {
+        let output = run(&[
+            "lockfile",
+            "diff",
+            "--root",
+            root.to_str().unwrap(),
+            "--base",
+            base,
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let entries: Vec<serde_json::Value> = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["lockfile"], "Cargo.lock");
+        assert!(entries[0]["removed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "sample-alpha"));
+    };
+    assert_removed("HEAD");
+    git_commit(root, &["-A"], "delete lockfile");
+    assert_removed("HEAD~1");
+}

@@ -151,3 +151,25 @@ fn pipfile_hashes_must_be_strings_and_noneditable_packages_use_them() {
         ResolutionKind::Registry,
     );
 }
+
+#[test]
+fn composer_source_requires_a_string_reference() {
+    for name in [
+        "source-missing-reference.lock",
+        "source-null-reference.lock",
+    ] {
+        assert!(
+            packages_for_diff(PackageManager::Composer, &fixture("composer", name)).is_err(),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        packages_for_diff(
+            PackageManager::Composer,
+            &fixture("composer", "source-empty-reference.lock")
+        )
+        .unwrap()[0]
+            .fingerprint,
+        ""
+    );
+}

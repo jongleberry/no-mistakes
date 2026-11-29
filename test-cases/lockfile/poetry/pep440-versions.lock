@@ -1,0 +1,7 @@
+[[package]]
+name = "prerelease"
+version = "1!2.3rc1.dev2+local.1"
+
+[[package]]
+name = "post-release"
+version = "1.0-2"

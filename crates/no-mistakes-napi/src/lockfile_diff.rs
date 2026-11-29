@@ -63,15 +63,8 @@ pub(crate) fn lockfile_diff_json_impl(options: serde_json::Value) -> napi::Resul
         lockfile::detect_lockfiles_at_refs(&git_root, &root, &base, head).map_err(git_io_to_napi)?
     } else {
         let visible_paths = no_mistakes::codebase::ts_source::discover_visible_paths(&root);
-        lockfile::LOCKFILE_BASENAMES
-            .iter()
-            .map(|name| no_mistakes::codebase::ts_resolver::normalize_path(&root.join(name)))
-            .filter(|candidate| {
-                visible_paths.iter().any(|path| {
-                    no_mistakes::codebase::ts_resolver::normalize_path(path) == *candidate
-                })
-            })
-            .collect()
+        lockfile::detect_worktree_lockfiles(&git_root, &root, &base, &visible_paths)
+            .map_err(git_io_to_napi)?
     };
 
     let mut entries = Vec::new();

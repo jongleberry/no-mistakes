@@ -568,6 +568,7 @@
         }
       },
       "physicalPartition": {
+        "defaultOnly": false,
         "key": "RANGE (created_at)"
       },
       "primaryKey": {
@@ -1042,6 +1043,7 @@
         }
       },
       "physicalPartition": {
+        "defaultOnly": false,
         "key": "RANGE (created_at)"
       },
       "primaryKey": {
@@ -1117,6 +1119,7 @@
       },
       "partitionOf": "nested_events",
       "physicalPartition": {
+        "defaultOnly": false,
         "key": "RANGE (created_at)"
       },
       "primaryKey": {

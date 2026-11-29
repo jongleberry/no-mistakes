@@ -109,7 +109,10 @@ WITH selected AS (
     'comment', obj_description(r.oid, 'pg_class'),
     'hasDescendants', EXISTS (SELECT 1 FROM pg_inherits i WHERE i.inhparent = r.oid),
     'physicalPartition', CASE WHEN r.relkind = 'p'
-      THEN jsonb_build_object('key', pg_get_partkeydef(r.oid)) END,
+      THEN jsonb_build_object('key', pg_get_partkeydef(r.oid), 'defaultOnly',
+        (SELECT p.partdefid <> 0 AND NOT EXISTS (
+          SELECT 1 FROM pg_inherits i WHERE i.inhparent = p.partrelid AND i.inhrelid <> p.partdefid
+        ) FROM pg_partitioned_table p WHERE p.partrelid = r.oid)) END,
     'foreignKeys', COALESCE((SELECT jsonb_object_agg(c.name, jsonb_build_object(
       'columns', c.columns, 'referencedTable', c.referenced_table,
       'referencedColumns', c.referenced_columns, 'onDelete', c.on_delete,

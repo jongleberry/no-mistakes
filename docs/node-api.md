@@ -112,8 +112,8 @@ and pattern selection. The exported `NoSingleEnqueueInLoopOptions` and
 the runtime entrypoints and report fields are unchanged. See the
 [target selection contract](rules/no-single-enqueue-in-loop.md#options-and-defaults).
 
-[`postgres-table-shape`](rules/postgres-table-shape.md) accepts `matchColumns`
-and `commentReasonTokens` in the config loaded by asynchronous `check()` and
+[`postgres-table-shape`](rules/postgres-table-shape.md) accepts `matchColumns`,
+`commentReasonTokens`, and `matchDefaultOnlyRangePartition` in the config loaded by asynchronous `check()` and
 `analyzeProject()` check reports. The package exports `PostgresTableShapeOptions`
 and `PostgresTableShape` for consumers authoring these configurations.
 

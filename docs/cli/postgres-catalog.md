@@ -257,3 +257,8 @@ arithmetic or unknown function operands, `SOME`, and unsupported operators remai
 with query diagnostics. Quantified equality does not add an ordinary equality
 fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
+
+
+Complete catalogs record `physicalPartition.defaultOnly` on partitioned
+tables. It is true when the default partition is the only direct child,
+including children that the catalog rolls into their parent.

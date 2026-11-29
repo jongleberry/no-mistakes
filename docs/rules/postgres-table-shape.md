@@ -135,6 +135,26 @@ must contain a character other than whitespace. Reason tokens must be nonempty a
 `bannedTablePatterns` defaults to `[]`; an empty message or invalid regex is
 an error. `allow` defaults to `[]`.
 
+### Default-only range partitions
+
+Set `matchDefaultOnlyRangePartition: true` to select range-partitioned
+parents whose only direct child is the default partition. Combine it with
+`commentReasonTokens` to require a retention owner or another reviewed
+reason. Tables without partitions or with a separate bounded child stay
+outside this shape.
+
+```yaml
+shapes:
+  - name: retention
+    tablePattern: '_events$'
+    matchDefaultOnlyRangePartition: true
+    commentReasonTokens: ['owner:retention']
+```
+
+Generate a complete schema catalog with `physicalPartition.defaultOnly`
+metadata. The rule reports a regeneration diagnostic for selected range
+parents in older catalogs. A reasoned allow entry documents an exception.
+
 ## Valid example
 
 `order_revisions` has `id`, an `_id` foreign key, `revised_by_id` with

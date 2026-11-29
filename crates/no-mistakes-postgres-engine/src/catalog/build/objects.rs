@@ -120,7 +120,10 @@ pub(super) fn partition_key(
         return Ok(None);
     };
     match parse_partition_key(&partition.key) {
-        Ok(key) => Ok(Some(key)),
+        Ok(mut key) => {
+            key.default_only = partition.default_only;
+            Ok(Some(key))
+        }
         Err(PartitionParseError::Strategy(strategy)) => bail!(
             "schemaCatalogPath {path}: table {table} has unsupported partition strategy {strategy}"
         ),

@@ -137,6 +137,7 @@ pub(super) struct SnapshotTrigger {
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotPartition {
     pub(super) key: String,
+    pub(super) default_only: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

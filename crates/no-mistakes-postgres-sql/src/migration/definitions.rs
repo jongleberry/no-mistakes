@@ -1,6 +1,6 @@
 use crate::idents::ident_key;
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
-use sqlparser::ast::{ArgMode, ObjectName, ObjectType, OperateFunctionArg, Statement};
+use sqlparser::ast::{ArgMode, DataType, ObjectName, ObjectType, OperateFunctionArg, Statement};
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     match statement {
@@ -55,16 +55,18 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             ..
         } => out.extend(names.iter().filter_map(parts).map(Event::DropIndex)),
         Statement::Drop {
-            object_type: ObjectType::Table,
+            object_type: ObjectType::Table | ObjectType::MaterializedView,
             names,
             cascade: false,
             ..
         } => out.extend(names.iter().filter_map(parts).map(Event::DropTable)),
         Statement::Drop {
-            object_type: ObjectType::Schema | ObjectType::Table | ObjectType::Type,
+            object_type:
+                ObjectType::Schema | ObjectType::Table | ObjectType::MaterializedView | ObjectType::Type,
             ..
         }
         | Statement::AlterTable(_)
+        | Statement::AlterSchema(_)
         | Statement::AlterFunction(_)
         | Statement::AlterIndex { .. }
         | Statement::Rollback { .. } => out.push(Event::Reset),
@@ -85,8 +87,24 @@ fn function_identity(name: Vec<String>, args: &[OperateFunctionArg]) -> SqlMigra
         argument_types: Some(
             args.iter()
                 .filter(|arg| arg.mode != Some(ArgMode::Out))
-                .map(|arg| arg.data_type.to_string())
+                .map(|arg| canonical_type(&arg.data_type))
                 .collect(),
         ),
     }
+}
+
+fn canonical_type(data_type: &DataType) -> String {
+    use DataType::*;
+    match data_type {
+        Int(_) | Int4(_) | Integer(_) => "INTEGER",
+        Int2(_) | SmallInt(_) => "SMALLINT",
+        Int8(_) | BigInt(_) => "BIGINT",
+        Bool | Boolean => "BOOLEAN",
+        Float4 | Real => "REAL",
+        Float8 | DoublePrecision => "DOUBLE PRECISION",
+        Dec(_) | Decimal(_) | Numeric(_) => "NUMERIC",
+        CharVarying(_) | CharacterVarying(_) | Varchar(_) => "VARCHAR",
+        _ => return data_type.to_string(),
+    }
+    .into()
 }

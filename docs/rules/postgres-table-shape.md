@@ -467,3 +467,16 @@ Where a composite foreign key can preserve the same invariant, reference
 nullability and the timing of constraint enforcement before migrating. A
 trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
 `allow`.
+
+## Counts with two owners
+
+Set `reportDuplicateCountOwners: true` on an application with `severity: advisory`
+to find a stored row count that a catalog view also computes. The check follows an
+`AFTER INSERT FOR EACH ROW` trigger that increments a parent column by one through
+a validated foreign key. It looks for an unconditional `count(*)` grouped by
+that same foreign key. A filtered view or a different grouping key is a separate
+count.
+
+Choose whether to keep the stored count or compute it through the view, then
+remove the other definition after its callers have moved. Use a
+`column:<table>.<column>` allow entry if both definitions have a reviewed reason.

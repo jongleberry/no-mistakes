@@ -7,6 +7,7 @@ mod arbiter;
 mod bounded;
 mod build;
 mod discriminant;
+mod count_owners;
 mod enums;
 mod expressions;
 mod fallback;

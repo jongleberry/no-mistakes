@@ -8,6 +8,15 @@ mod partitions;
 
 pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
+    if compiled.report_duplicate_count_owners {
+        findings.extend(catalog.count_owners().iter().map(|count| {
+            report(
+                &compiled.schema_catalog_path,
+                &CatalogObjectRef::Column { table: count.table.clone(), column: count.column.clone() },
+                &format!("a trigger maintains a count of {} by {} that view {} also computes; choose one owner", count.source, count.key, count.view),
+            )
+        }));
+    }
     for table in catalog.logical_tables() {
         let object = CatalogObjectRef::Table(table.name.clone());
         if compiled.report_discriminant_triggers {

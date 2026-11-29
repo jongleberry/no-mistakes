@@ -727,6 +727,7 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /reportDuplicateColumnSets\?: boolean;/);
   assert.match(types, /commentReasonTokens\?: string\[\];/);
   assert.match(types, /reportDiscriminantTriggers\?: boolean;/);
+  assert.match(types, /reportDuplicateCountOwners\?: boolean;/);
   const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
   assert.ok(exports.includes('export type * from "./postgres-table-shape-types";'));
 });

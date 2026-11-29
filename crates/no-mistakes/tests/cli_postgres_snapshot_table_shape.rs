@@ -187,3 +187,18 @@ fn postgres_table_shape_discriminant_triggers_check_json_snapshot() {
         ]
     );
 }
+
+#[test]
+fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "count-owners");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_duplicate_count_owners",
+        &[("counts", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let advisories = report["counts"]["report"]["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1);
+    assert_eq!(advisories[0]["target"], "column:projects.task_count");
+    assert_eq!(report["counts"]["exitCode"], 0);
+}

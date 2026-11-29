@@ -25,6 +25,15 @@ pub struct CallSqlFragment {
     pub append_site: Option<u32>,
     /// A nested function appends to a builder owned by an outer scope.
     pub deferred_append: bool,
+    pub assembly: CallSqlFragmentAssembly,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CallSqlFragmentAssembly {
+    #[default]
+    Whole,
+    OpaqueConcatenation,
+    TrailingPiece,
 }
 
 /// Embedded-SQL facts for one source file.

@@ -65,6 +65,7 @@ impl ScopeVisitor<'_> {
                 context_sql: None,
                 append_site: None,
                 deferred_append: false,
+                assembly: Default::default(),
             }]
         } else {
             from_expr

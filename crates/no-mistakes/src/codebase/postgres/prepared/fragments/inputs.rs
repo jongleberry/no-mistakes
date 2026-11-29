@@ -1,3 +1,4 @@
+use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, SqlByteOrigins, MAX_EMBEDDED_SQL_VARIANTS};
 mod executed;
 
@@ -70,16 +71,14 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
         let mut alternatives = crate::fx::FxHashMap::<_, usize>::default();
         if fragments.len() > MAX_EMBEDDED_SQL_VARIANTS {
             for fragment in fragments {
-                *alternatives
-                    .entry(fragment.append_site.unwrap_or(fragment.span.0))
-                    .or_default() += 1;
+                *alternatives.entry(alternative_group(fragment)).or_default() += 1;
             }
         }
         for fragment in fragments {
-            let site = fragment.append_site.unwrap_or(fragment.span.0);
-            if alternatives
-                .get(&site)
-                .is_some_and(|count| *count > MAX_EMBEDDED_SQL_VARIANTS)
+            if fragment.assembly == CallSqlFragmentAssembly::OpaqueConcatenation
+                || alternatives
+                    .get(&alternative_group(fragment))
+                    .is_some_and(|count| *count > MAX_EMBEDDED_SQL_VARIANTS)
             {
                 continue;
             }
@@ -137,4 +136,11 @@ fn has_closed_tokens(prefix: &str) -> bool {
                 Some(Token::Whitespace(Whitespace::SingleLineComment { .. }))
             )
         })
+}
+
+fn alternative_group(fragment: &CallSqlFragment) -> (u32, Option<(u32, u32)>) {
+    (
+        fragment.append_site.unwrap_or(fragment.span.0),
+        (fragment.assembly == CallSqlFragmentAssembly::TrailingPiece).then_some(fragment.span),
+    )
 }

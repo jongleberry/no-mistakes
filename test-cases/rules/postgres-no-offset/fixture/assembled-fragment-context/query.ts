@@ -57,3 +57,28 @@ export function commentedOffset(value: string) {
   query("SELECT id FROM entries /* " + value + " OFFSET 30" + " */");
   return query("SELECT id FROM entries -- " + value + " OFFSET 40");
 }
+
+export function manySuffixPieces(filter: string) {
+  const q = sql`SELECT id FROM entries WHERE active`;
+  q.append(
+    filter +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " AND true" +
+      " OFFSET 1"
+  );
+  return query(q);
+}

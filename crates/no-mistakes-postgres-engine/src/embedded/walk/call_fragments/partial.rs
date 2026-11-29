@@ -6,8 +6,10 @@ use oxc_ast::ast::{BinaryOperator, Expression};
 use oxc_span::GetSpan;
 
 mod concat;
+mod fragment;
 mod relations;
-use concat::{collect_addition, partial_atom, partial_parameterized_template, push_clean};
+use concat::{collect_addition, partial_atom, partial_parameterized_template};
+use fragment::push_clean;
 use relations::partial_templates;
 pub(super) use relations::{closed_relation_names, try_relation_append};
 

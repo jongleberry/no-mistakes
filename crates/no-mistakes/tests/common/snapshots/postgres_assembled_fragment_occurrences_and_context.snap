@@ -58,6 +58,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "query(sql`SELECT id FROM entries OFFSET 1`); query(\"SELECT id FROM entries WHERE active \" + filter + \" ORDER BY id OFFSET 0\");",
           "target": "offset"
+        },
+        {
+          "file": "query.ts",
+          "line": 81,
+          "message": "query.ts:81: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "\" OFFSET 1\"",
+          "target": "offset#3"
         }
       ],
       "warnings": []

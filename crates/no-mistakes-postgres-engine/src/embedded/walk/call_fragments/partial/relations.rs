@@ -181,6 +181,7 @@ fn apply_relation_append(
             context_sql: None,
             append_site: Some(append_start),
             deferred_append: false,
+            assembly: Default::default(),
         });
     }
 }

@@ -301,12 +301,13 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
         .iter()
         .map(|row| row["target"].as_str().unwrap())
         .collect();
-    assert_eq!(findings.len(), 6);
+    assert_eq!(findings.len(), 7);
     assert_eq!(
         targets,
         [
             "offset",
             "offset#2",
+            "offset#3",
             "banned-function-call",
             "not-in-subquery"
         ]

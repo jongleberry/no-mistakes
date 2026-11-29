@@ -1,9 +1,10 @@
 mod relation;
 
 use self::relation::strip_relation_identifier;
+use super::fragment::push_clean;
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::{resolve::compose, ScopeVisitor};
-use crate::embedded::{placeholders, tags, CallSqlFragment};
+use crate::embedded::{placeholders, tags, CallSqlFragment, CallSqlFragmentAssembly};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{BinaryOperator, Expression, TemplateLiteral};
 use oxc_span::GetSpan;
@@ -69,6 +70,7 @@ pub(super) fn collect_addition<'a>(
         }
     }
     combined.dedup();
+    let first_combined = out.len();
     for sql in combined {
         if !sql.trim().is_empty() {
             push_clean(
@@ -82,13 +84,20 @@ pub(super) fn collect_addition<'a>(
         }
     }
     if seen_opaque && !trailing.is_empty() {
+        for fragment in &mut out[first_combined..] {
+            fragment.assembly = CallSqlFragmentAssembly::OpaqueConcatenation;
+        }
         let effective_ctx = if !leading_static.trim().is_empty() {
             Some(leading_static.as_str())
         } else {
             context_sql
         };
+        let first_piece = out.len();
         for (piece, leaf_line, leaf_span) in trailing {
             push_clean(out, piece, leaf_line, leaf_span, effective_ctx, append_site);
+        }
+        for fragment in &mut out[first_piece..] {
+            fragment.assembly = CallSqlFragmentAssembly::TrailingPiece;
         }
     }
 }
@@ -165,25 +174,4 @@ pub(super) fn partial_atom(
         _ => compose::static_fragment(expr, visitor),
     }?;
     (!text.contains('\0') && !sentinel::contains(&text)).then_some(text)
-}
-
-pub(super) fn push_clean(
-    out: &mut Vec<CallSqlFragment>,
-    sql: String,
-    line: u32,
-    span: (u32, u32),
-    context_sql: Option<&str>,
-    append_site: Option<u32>,
-) {
-    if sql.trim().is_empty() || sql.contains('\0') || sentinel::contains(&sql) {
-        return;
-    }
-    out.push(CallSqlFragment {
-        sql,
-        line,
-        span,
-        context_sql: context_sql.map(str::to_string),
-        append_site,
-        deferred_append: false,
-    });
 }

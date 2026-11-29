@@ -14,3 +14,8 @@ async fn load(db: &::sqlx::PgPool, dynamic: &str) -> Result<(), ::sqlx::Error> {
     ::sqlx::query("SELECT email FROM accounts WHERE id::text = $1 LIMIT 10").fetch_all(db).await?;
     Ok(())
 }
+
+fn escaped() {
+    ::sqlx::query("SELECT id\nFROM accounts
+        LIMIT 10 OFFSET 2");
+}

@@ -28,6 +28,7 @@ pub(crate) struct PreparedPostgresFacts {
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,
+    pub(crate) embedded_parse_failures: Vec<crate::codebase::check_outcome::CheckFailure>,
     pub(crate) rust_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,

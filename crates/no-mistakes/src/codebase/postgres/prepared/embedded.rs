@@ -45,6 +45,22 @@ pub(super) fn collect(
                         .read_source_path(path)
                         .map(|source| super::rust_sql::calls(&source))
                 });
+                let calls = calls.as_ref().map(|parsed| match parsed {
+                    Ok(calls) => calls.as_slice(),
+                    Err(error) => {
+                        record_parse_failure(
+                            out,
+                            path,
+                            &rel,
+                            plan.embedded_sql_rule_ids
+                                .get(profile)
+                                .map(Vec::as_slice)
+                                .unwrap_or_default(),
+                            format!("could not analyze Rust SQL: {error}"),
+                        );
+                        &[]
+                    }
+                });
                 match calls {
                     Ok(calls) => {
                         let calls: Vec<_> = calls
@@ -128,4 +144,24 @@ pub(super) fn collect(
             out.embedded.insert((path.clone(), profile.clone()), entry);
         }
     }
+}
+
+fn record_parse_failure(
+    out: &mut PreparedPostgresFacts,
+    path: &Path,
+    relative: &str,
+    scans: &[crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan],
+    message: String,
+) {
+    out.embedded_parse_failures.extend(
+        scans
+            .iter()
+            .filter(|scan| scan.paths.includes(relative))
+            .map(|scan| crate::codebase::check_outcome::CheckFailure {
+                consumer: scan.rule_id.clone(),
+                file: Some(path.to_path_buf()),
+                property: None,
+                message: message.clone(),
+            }),
+    );
 }

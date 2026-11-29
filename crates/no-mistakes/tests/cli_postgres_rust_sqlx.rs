@@ -32,11 +32,18 @@ fn postgres_rust_sqlx_check_json_snapshot() {
                 "src/queries.rs",
                 14
             ),
+            ("postgres-no-offset", "src/queries.rs", 19),
         ]
     );
     let advisories = report["rust_sqlx"]["report"]["advisories"]
         .as_array()
         .unwrap();
+    let incomplete = report["rust_sqlx"]["report"]["incomplete"]
+        .as_array()
+        .unwrap();
+    assert!(incomplete.iter().any(|entry| {
+        entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/invalid.rs"
+    }));
     assert_eq!(advisories.len(), 1);
     assert_eq!(advisories[0]["rule"], "postgres-no-offset");
     assert_eq!(advisories[0]["line"], 10);

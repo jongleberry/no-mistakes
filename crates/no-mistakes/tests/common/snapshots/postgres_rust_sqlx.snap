@@ -16,6 +16,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-explicit-columns",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-no-offset",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-no-transformed-uuid-predicates",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -27,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "::sqlx::query(\"SELECT email FROM accounts WHERE id::text = $1 LIMIT 10\").fetch_all(db).await?;",
           "target": "accounts.id"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 19,
+          "message": "src/queries.rs:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query(\"SELECT id\\nFROM accounts",
+          "target": "offset#3"
         },
         {
           "file": "src/queries.rs",

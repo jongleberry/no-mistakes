@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { join } = require("node:path");
+const { join, resolve } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
@@ -23,7 +23,15 @@ test(
       ["postgres-bounded-statements", "src/queries.rs", 4],
       ["postgres-no-offset", "src/queries.rs", 5],
       ["postgres-no-transformed-uuid-predicates", "src/queries.rs", 14],
+      ["postgres-no-offset", "src/queries.rs", 19],
     ]);
+    assert.ok(
+      report.incomplete.some(
+        ({ consumer, file }) =>
+          consumer === "postgres-no-offset" &&
+          resolve(root, file) === join(root, "src", "invalid.rs"),
+      ),
+    );
     assert.deepEqual(
       report.advisories.map(({ rule, file, line }) => [rule, file, line]),
       [["postgres-no-offset", "src/queries.rs", 10]],

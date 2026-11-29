@@ -8,13 +8,11 @@ pub(crate) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
         && !profile.executor_names.is_empty()
 }
 
-pub(super) fn calls(source: &str) -> Vec<EmbeddedSqlCall> {
-    let Ok(file) = syn::parse_file(source) else {
-        return Vec::new();
-    };
+pub(super) fn calls(source: &str) -> syn::Result<Vec<EmbeddedSqlCall>> {
+    let file = syn::parse_file(source)?;
     let mut collector = Collector(Vec::new());
     collector.visit_file(&file);
-    collector.0
+    Ok(collector.0)
 }
 
 struct Collector(Vec<EmbeddedSqlCall>);
@@ -76,12 +74,7 @@ fn sql_literal(expression: &Expr) -> Option<&syn::LitStr> {
         Expr::Lit(ExprLit {
             lit: Lit::Str(literal),
             ..
-        }) => {
-            let token = literal.token().to_string();
-            // A cooked multiline string can mix logical and physical newlines.
-            (token.starts_with('r') || !token.contains('\n') || !token.contains('\\'))
-                .then_some(literal)
-        }
+        }) => Some(literal),
         Expr::Paren(expression) => sql_literal(&expression.expr),
         _ => None,
     }
@@ -92,7 +85,9 @@ fn positions(
 ) -> Vec<no_mistakes_postgres_engine::embedded::EmbeddedSqlSourcePosition> {
     let span = literal.span();
     let start_line = span.start().line as u32;
-    let single_line = start_line == span.end().line as u32;
+    let token = literal.token().to_string();
+    let exact_lines =
+        start_line != span.end().line as u32 && (token.starts_with('r') || !token.contains('\\'));
     literal
         .value()
         .split('\n')
@@ -101,7 +96,7 @@ fn positions(
             |(index, _)| no_mistakes_postgres_engine::embedded::EmbeddedSqlSourcePosition {
                 sql_line: index as u32 + 1,
                 sql_column: 1,
-                source_line: start_line + if single_line { 0 } else { index as u32 },
+                source_line: start_line + if exact_lines { index as u32 } else { 0 },
                 source_path: None,
             },
         )

@@ -28,6 +28,7 @@ fn conflict(form: SqlValueForm) -> SqlOnConflictFact {
             column: "note".into(),
             form,
         }],
+        copies_conflict_keys_only: false,
         where_proof: Default::default(),
     }
 }
@@ -86,6 +87,7 @@ fn arbiter_self_assignments_are_safe() {
                 column: "note".into(),
                 form: self_form.clone(),
             }],
+            copies_conflict_keys_only: false,
             where_proof: Default::default(),
         };
         assert!(super::arbiter::judge(&insert, &conflict).is_none());

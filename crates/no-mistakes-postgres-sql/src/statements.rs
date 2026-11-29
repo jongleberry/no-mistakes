@@ -24,6 +24,7 @@ pub mod lock_writes;
 mod mutations;
 mod not_exists;
 mod predicates;
+mod row_values;
 mod row_variant;
 mod select;
 mod sweeps;

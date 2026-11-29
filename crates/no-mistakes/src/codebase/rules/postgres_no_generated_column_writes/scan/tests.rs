@@ -76,6 +76,7 @@ fn positional_messages(order: Option<Vec<String>>, width: Option<usize>) -> Vec<
             line: 1,
             column: 1,
             column_keys: None,
+            self_assignment_only: false,
         });
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let uncertainty = super::positional::PositionalUncertainty::Report;

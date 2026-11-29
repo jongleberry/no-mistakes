@@ -1,4 +1,7 @@
-use super::super::{functions, iteration, select_findings, CompiledOptions};
+use super::super::{
+    functions, select_findings, statement_shapes, CompiledOptions, NOOP_UPSERT,
+    SELF_ASSIGNMENT_UPDATE,
+};
 use super::RULE_ID;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
@@ -43,6 +46,8 @@ fn enabled_shapes(opts: &CompiledOptions) -> Vec<String> {
         (shapes.literal_limit, "literal-limit"),
         (shapes.keyset_only_sweep, "keyset-only-sweep"),
         (shapes.banned_function_call, "banned-function-call"),
+        (shapes.noop_upsert, NOOP_UPSERT),
+        (shapes.self_assignment_update, SELF_ASSIGNMENT_UPDATE),
     ]
     .into_iter()
     .filter(|(enabled, _)| *enabled)
@@ -73,11 +78,9 @@ fn judge(
                     .any(|(_, finding)| finding.target.as_deref() == Some(check))
             })
         }
-        _ => {
-            iteration::located_findings(file, statement, &opts.shapes, &opts.iteration, |line| line)
-                .into_iter()
-                .any(|(_, finding)| finding.target.as_deref() == Some(check))
-        }
+        _ => statement_shapes::located_findings(file, statement, opts, |line| line)
+            .into_iter()
+            .any(|(_, finding)| finding.target.as_deref() == Some(check)),
     };
     if hit {
         SqlBranchJudgment::violation(check != "keyset-only-sweep")

@@ -1,8 +1,8 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -10,6 +10,7 @@ mod audit;
 mod functions;
 mod iteration;
 mod scan;
+mod statement_shapes;
 
 pub const RULE_ID: &str = "postgres-sql-shape-policy";
 

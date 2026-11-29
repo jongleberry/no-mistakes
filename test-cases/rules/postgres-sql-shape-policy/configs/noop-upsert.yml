@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      sqlInclude: [sql/001.sql]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedShapes: [noop-upsert, self-assignment-update]

@@ -7,6 +7,8 @@ pub(super) const COUNT_FOR_EXISTENCE: &str = "count-for-existence";
 pub(super) const LITERAL_LIMIT: &str = "literal-limit";
 pub(super) const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
 pub(super) const BANNED_FUNCTION_CALL: &str = "banned-function-call";
+pub(super) const NOOP_UPSERT: &str = "noop-upsert";
+pub(super) const SELF_ASSIGNMENT_UPDATE: &str = "self-assignment-update";
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct BannedShapes {
@@ -16,6 +18,8 @@ pub(crate) struct BannedShapes {
     pub(super) literal_limit: bool,
     pub(super) keyset_only_sweep: bool,
     pub(super) banned_function_call: bool,
+    pub(super) noop_upsert: bool,
+    pub(super) self_assignment_update: bool,
 }
 
 impl BannedShapes {
@@ -30,6 +34,10 @@ impl BannedShapes {
             LITERAL_LIMIT
         } else if self.keyset_only_sweep {
             KEYSET_ONLY_SWEEP
+        } else if self.noop_upsert {
+            NOOP_UPSERT
+        } else if self.self_assignment_update {
+            SELF_ASSIGNMENT_UPDATE
         } else {
             BANNED_FUNCTION_CALL
         }
@@ -56,6 +64,10 @@ pub(super) fn banned_shapes(values: &[String]) -> Result<BannedShapes> {
             shapes.keyset_only_sweep = true;
         } else if shape.eq_ignore_ascii_case(BANNED_FUNCTION_CALL) {
             shapes.banned_function_call = true;
+        } else if shape.eq_ignore_ascii_case(NOOP_UPSERT) {
+            shapes.noop_upsert = true;
+        } else if shape.eq_ignore_ascii_case(SELF_ASSIGNMENT_UPDATE) {
+            shapes.self_assignment_update = true;
         } else {
             anyhow::bail!("{RULE_ID}: unknown bannedShapes value `{shape}`");
         }

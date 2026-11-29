@@ -6,6 +6,13 @@ const { isUnresolved, moduleLoad } = require("./module-load");
 const { literalString } = require("./module-mock-helpers");
 const { unwrapExpression } = require("./async-ast");
 
+// extend is a transparent Playwright/Vitest fixture wrapper, including chained .extend().
+const RUNNER_CHAIN = new Set(
+  "skip skipIf runIf only todo fixme each for concurrent sequential fails fail serial parallel describe extend".split(
+    " ",
+  ),
+);
+
 function immutableKey(node, context) {
   const seen = new Set();
   while (node) {
@@ -74,11 +81,11 @@ function unresolvedRunner(node, context, seen = new Set()) {
     const init = stableConstInitializer(root, context, seen);
     if (init && unresolvedRunner(init, context, seen)) return true;
   }
-  if (
-    root?.type === "MemberExpression" &&
-    (root.computed || moduleLoad(root.object, context)?.source != null)
-  )
-    return false;
+  if (root?.type === "MemberExpression") {
+    if (root.computed || moduleLoad(root.object, context)?.source != null) return false;
+    if (RUNNER_CHAIN.has(memberName(root, context)))
+      return unresolvedRunner(root.object, context, seen);
+  }
   return isUnresolved(moduleLoad(root, context));
 }
 
@@ -88,4 +95,5 @@ module.exports = {
   requireExport,
   requireMemberBinding,
   unresolvedRunner,
+  RUNNER_CHAIN,
 };

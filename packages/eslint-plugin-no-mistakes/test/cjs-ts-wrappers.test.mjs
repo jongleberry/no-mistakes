@@ -22,6 +22,7 @@ const groups = [
       "destructured-let.test.ts",
       "double-import-equals.test.ts",
       "helper.js",
+      "inline-expect-eligibility.js",
       "default-import.test.ts",
       "sequence-require.test.ts",
       "wrappers.test.ts",

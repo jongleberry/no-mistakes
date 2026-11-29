@@ -765,6 +765,24 @@
       "options": null
     },
     {
+      "file": "inline-expect-eligibility.js",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 20,
+          "endLine": 2,
+          "file": "inline-expect-eligibility.js",
+          "line": 2,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "default-import.test.ts",
       "findings": [
         {
@@ -3651,6 +3669,17 @@
           "endLine": 3,
           "file": "extended-dynamic.test.ts",
           "line": 3,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 23,
+          "endLine": 4,
+          "file": "extended-dynamic.test.ts",
+          "line": 4,
           "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-skips",

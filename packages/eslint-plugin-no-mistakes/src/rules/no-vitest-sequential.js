@@ -47,11 +47,11 @@ function chainInfo(node, context, seen = new Set()) {
     }
   }
   const names = [];
-  let vitestRequire = false;
+  let vitestExport;
   while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
     if (current.type === "CallExpression") {
       if (context && requireResolution(current, context)?.source === "vitest")
-        vitestRequire = TEST_NAMES.has(names.at(-1));
+        vitestExport = names.at(-1) ?? null;
       current = unwrap(current.callee);
       continue;
     }
@@ -60,7 +60,11 @@ function chainInfo(node, context, seen = new Set()) {
     const init = constInit(current, context, seen);
     if (init) current = unwrap(init);
   }
-  return { names, root: current?.type === "Identifier" ? current : null, vitestRequire };
+  return {
+    names,
+    root: current?.type === "Identifier" ? current : null,
+    vitestExport,
+  };
 }
 
 const hasSequentialMember = (node) => chainInfo(node, null).names.includes("sequential");
@@ -124,7 +128,7 @@ function isSequentialCall(node, context, roots, namespaces) {
         named &&
         info.names.some((name) => TEST_NAMES.has(name))) ||
       (named && destructuredTest(info.root, context, namespaces)) ||
-      (info.vitestRequire && named && info.names.some((name) => TEST_NAMES.has(name)));
+      (named && TEST_NAMES.has(info.vitestExport));
     return known && (info.names.includes("sequential") || hasSequentialOption(node));
   };
   // A const alias of a non-runner still keeps the local runner name.
@@ -189,7 +193,8 @@ module.exports = Object.assign(
           pending.push(node);
           if (
             !state.usesVitest &&
-            (chainInfo(node.callee, context).vitestRequire || unresolvedRegistration(node, context))
+            (chainInfo(node.callee, context).vitestExport !== undefined ||
+              unresolvedRegistration(node, context))
           ) {
             state.usesVitest = true;
           }

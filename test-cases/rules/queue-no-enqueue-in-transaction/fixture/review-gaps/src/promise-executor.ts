@@ -19,3 +19,15 @@ export function publishAfterAwait(gate: Promise<void>) {
     })
   })
 }
+
+export function publishFromNamedExecutor(gate: Promise<void>) {
+  return withTx(async () => {
+    const executor = async (resolve: (value: void) => void) => {
+      await gate
+      enqueue({ id: 'named' })
+      resolve(undefined)
+    }
+    const alias = executor
+    return new Promise(alias)
+  })
+}

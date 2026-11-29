@@ -1,4 +1,4 @@
-use super::builtins::{self, BuiltinCall};
+use super::builtins::{self, BuiltinCall, CallbackSlot};
 use super::options::Api;
 use super::receivers::{is_param_expr, FileEnv};
 use super::reexports::{self, ResolvedApi};
@@ -66,7 +66,7 @@ impl CallbackWalk<'_> {
                 return;
             }
             if let Some(arg) = call.arguments.get(index) {
-                self.inspect_arg(env, site, arg, builtin.optional_non_callable, tx_owner, 0);
+                self.inspect_arg(env, site, arg, builtin.slot, tx_owner, 0);
             }
         }
     }
@@ -76,7 +76,7 @@ impl CallbackWalk<'_> {
         env: &FileEnv<'_>,
         site: &ResolvedCallSite,
         arg: &ValueExpression,
-        optional_non_callable: bool,
+        slot: CallbackSlot,
         tx_owner: CallableId,
         depth: u8,
     ) {
@@ -86,6 +86,9 @@ impl CallbackWalk<'_> {
         }
         match arg {
             ValueExpression::Callable(cb) => {
+                if slot == CallbackSlot::PromiseExecutor {
+                    self.promise_executors.insert((*cb, tx_owner));
+                }
                 if env.file_facts.value_flow.generator_callables.contains(cb) {
                     self.report_unanalyzable(env, site,
                         "built-in callback inside transaction is a generator function, whose execution timing cannot be proved; use a regular or async inline callback");
@@ -100,14 +103,14 @@ impl CallbackWalk<'_> {
             | ValueExpression::Null
             | ValueExpression::Array(..)
             | ValueExpression::Object(..) => {}
-            ValueExpression::Unknown if optional_non_callable => {}
-            ValueExpression::Derived(parts) if optional_non_callable => {
+            ValueExpression::Unknown if slot == CallbackSlot::Optional => {}
+            ValueExpression::Derived(parts) if slot == CallbackSlot::Optional => {
                 for part in parts.iter() {
-                    self.inspect_arg(env, site, part, true, tx_owner, depth + 1);
+                    self.inspect_arg(env, site, part, slot, tx_owner, depth + 1);
                 }
             }
             ValueExpression::Named { .. } | ValueExpression::Member(..) => {
-                self.inspect_named_or_member(env, site, arg, optional_non_callable, tx_owner, depth);
+                self.inspect_named_or_member(env, site, arg, slot, tx_owner, depth);
             }
             _ => self.emit_unprovable(env, site),
         }
@@ -118,7 +121,7 @@ impl CallbackWalk<'_> {
         env: &FileEnv<'_>,
         site: &ResolvedCallSite,
         arg: &ValueExpression,
-        optional_non_callable: bool,
+        slot: CallbackSlot,
         tx_owner: CallableId,
         depth: u8,
     ) {
@@ -146,17 +149,17 @@ impl CallbackWalk<'_> {
                 return;
             }
             if let Some(cb) = env.local_callable(*scope, name) {
-                self.inspect_arg(env, site, &ValueExpression::Callable(cb), optional_non_callable, tx_owner, depth + 1);
+                self.inspect_arg(env, site, &ValueExpression::Callable(cb), slot, tx_owner, depth + 1);
                 return;
             }
             if let Some(bound) = env.local_bindings.get(&(*scope, name.as_str())) {
                 if !matches!(bound, ValueExpression::Unknown) {
-                    self.inspect_arg(env, site, bound, optional_non_callable, tx_owner, depth + 1);
+                    self.inspect_arg(env, site, bound, slot, tx_owner, depth + 1);
                     return;
                 }
             }
         }
-        if !optional_non_callable {
+        if slot != CallbackSlot::Optional {
             self.emit_unprovable(env, site);
         }
     }

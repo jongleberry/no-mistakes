@@ -47,9 +47,6 @@ pub(super) fn check_callback_site(
             env.builtin_construct_offsets.contains(&call.offset)
                 && matches!(&call.callee, ValueExpression::Named { name, .. } if name == "Promise")
         }) {
-            if let Some(ValueExpression::Callable(executor)) = call.arguments.first() {
-                walk.promise_executors.insert((*executor, tx_owner));
-            }
             walk.inspect_builtin(env, site, call, builtins::PROMISE_EXECUTOR, tx_owner);
         }
         return;

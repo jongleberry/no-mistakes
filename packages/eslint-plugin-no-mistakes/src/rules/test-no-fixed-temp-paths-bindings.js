@@ -127,7 +127,16 @@ function bindingResolver(context, extraModules) {
         const member = patternExport(id, node.name);
         if (value === UNRESOLVED || value === UNRESOLVED_REALPATH)
           binding = member === null ? null : unresolvedMember(value, member);
-        else if (value) binding = member ? memberBinding(value, member) : null;
+        else if (
+          member &&
+          value &&
+          id.properties.some(
+            ({ type, value: local }) =>
+              type === "Property" && local.type === "Identifier" && local.name === node.name,
+          )
+        ) {
+          binding = memberBinding(value, member);
+        }
       } else if (value === UNRESOLVED) binding = UNRESOLVED;
     }
     bindings.set(variable, binding);

@@ -41,7 +41,7 @@ pub(in crate::codebase::check_facts) fn collect_check_fact_batch_with_sql_seeds(
         .filter_map(|request| request.plan.integration_runner_configs.as_ref())
     {
         if runner_plans.insert(Arc::as_ptr(runner)) {
-            let _ = runner.parse_all();
+            (crate::codebase::testing_analysis::hooks().runner_warm_parse_all)(runner);
         }
     }
     let mut demands = demands_by_path(&requests);

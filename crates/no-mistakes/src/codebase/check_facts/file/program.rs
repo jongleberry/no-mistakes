@@ -80,17 +80,18 @@ pub(crate) fn collect_with_postgres(
     let integration = (plan.integration
         && crate::codebase::check_facts::family_scope::applies(&plan.integration_paths, path))
     .then(|| {
-        crate::integration_tests::analysis::analyze_program_with_test_discovery(
+        (crate::codebase::testing_analysis::hooks().analyze_integration_program)(
             path,
             program,
             source,
             variant.collect_tests,
         )
     });
-    let integration_runner_config = plan
-        .integration_runner_configs
-        .as_ref()
-        .and_then(|plan| plan.parse_program(path, program, source));
+    let integration_runner_config = plan.integration_runner_configs.as_ref().and_then(|runner| {
+        (crate::codebase::testing_analysis::hooks().runner_parse_program)(
+            runner, path, program, source,
+        )
+    });
     let fused = super::program_walk::collect_fused_check_program(path, source, program, plan);
     let server_route_client_boundary = plan.server_route_client_boundary.then(|| {
         if crate::codebase::check_facts::family_scope::applies(&plan.boundary_paths, path) {

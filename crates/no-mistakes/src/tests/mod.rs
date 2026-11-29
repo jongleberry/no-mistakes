@@ -19,11 +19,14 @@ pub mod git_diff;
 pub mod graph;
 pub mod impact;
 mod impact_graph;
+#[path = "../impacted_checks/mod.rs"]
+pub mod impacted_checks;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;
 pub mod plan_output;
 pub mod prepared_plan;
+mod reverse_query_impact;
 pub mod swift_manifest_changes;
 pub mod swift_resolved_changes;
 pub mod targets;
@@ -305,6 +308,7 @@ pub fn run(args: TestsArgs) -> Result<ExitCode> {
 }
 
 const _: fn(TestsArgs) -> Result<ExitCode> = run;
+pub(crate) use reverse_query_impact::run_reverse_query_test_impact;
 
 pub(crate) use impact_graph::{
     build_test_impact_graph, build_test_impact_graph_for_reverse_query_with_prepared,

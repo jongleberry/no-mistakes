@@ -1,5 +1,9 @@
 use super::types::{ConfigProject, FileAnalysis, Framework};
 use crate::codebase::check_outcome::CheckInputFailure;
+pub use crate::codebase::testing_analysis::integration::PreparedIntegrationRunnerConfigs;
+pub(crate) use crate::codebase::testing_analysis::integration::{
+    ProjectResult, RunnerConfigFactPlan, RunnerConfigFileFacts, RunnerConfigSpec,
+};
 use anyhow::Result;
 use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
@@ -18,51 +22,6 @@ pub(crate) use prepared::{prepare, prepare_dynamic_configs, prepare_with_catalog
 pub use prepared::{
     prepare_runner_configs_with_catalog, prepare_runner_configs_with_deadline_evidence,
 };
-
-#[derive(Clone)]
-pub(crate) struct RunnerConfigFactPlan {
-    pub(crate) root: PathBuf,
-    pub(crate) primary_files: HashSet<PathBuf>,
-    pub(crate) graph_files: HashSet<PathBuf>,
-    pub(crate) primary_plan: crate::codebase::check_facts::CheckFactPlan,
-    pub(crate) integration_discovery: crate::codebase::check_facts::FamilyPathScope,
-    pub(crate) graph_plan: crate::codebase::check_facts::CheckFactPlan,
-    pub(crate) playwright: Option<crate::codebase::check_facts::PlaywrightFactPlan>,
-}
-
-#[derive(Clone)]
-struct RunnerConfigSpec {
-    framework: Framework,
-    raw: String,
-    path: PathBuf,
-}
-
-#[derive(Clone)]
-pub struct PreparedIntegrationRunnerConfigs {
-    root: PathBuf,
-    specs: Vec<RunnerConfigSpec>,
-    deadline_runners: std::collections::BTreeSet<&'static str>,
-    tsconfig_catalog: std::sync::Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
-    visible_files: crate::codebase::analysis_session::PreparedVisible,
-    sources: Option<std::sync::Arc<crate::codebase::ts_source::SourceStore>>,
-}
-
-#[derive(Clone)]
-struct ProjectResult {
-    framework: Framework,
-    raw: String,
-    projects: Result<Vec<ConfigProject>, CheckInputFailure>,
-    deadline_error: Option<String>,
-}
-
-#[derive(Clone, Default)]
-pub(crate) struct RunnerConfigFileFacts {
-    /// Missing inputs retain evidence without satisfying legacy integration coverage.
-    unavailable: bool,
-    results: Vec<ProjectResult>,
-    analyses: BTreeMap<PathBuf, FileAnalysis>,
-    has_config_export: bool,
-}
 
 impl RunnerConfigFileFacts {
     pub(crate) fn has_config_export(&self) -> bool {

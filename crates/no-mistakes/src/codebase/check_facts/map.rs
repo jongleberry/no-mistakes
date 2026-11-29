@@ -8,13 +8,15 @@ use crate::codebase::playwright_facts::{selectors::AppSelector, StaticExportValu
 use crate::codebase::rules::nextjs_no_caching::NextjsCachingFinding;
 use crate::codebase::storybook::StorybookFileFacts;
 use crate::codebase::testing_analysis::dynamic_imports::TestFacts;
+use crate::codebase::testing_analysis::integration::{
+    FileAnalysis as IntegrationFileAnalysis, RunnerConfigFileFacts,
+};
 use crate::codebase::ts_source::facts::react_analysis::{
     component::FileAnalysis as ReactFileAnalysis, usages::UsageFileFacts,
 };
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::FileIdMap;
 use crate::codebase::ts_symbols::FileSymbols;
-use crate::integration_tests::types::FileAnalysis as IntegrationFileAnalysis;
 use dashmap::DashMap;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -64,10 +66,8 @@ pub struct CheckFactMap {
         crate::codebase::testing_analysis::vitest_excludes::ResolvedSpreads,
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub graph_plan: crate::codebase::ts_source::facts::TsFactPlan,
-    pub(crate) integration_runner_configs: std::collections::BTreeMap<
-        PathBuf,
-        crate::integration_tests::runner_config::RunnerConfigFileFacts,
-    >,
+    pub(crate) integration_runner_configs:
+        std::collections::BTreeMap<PathBuf, RunnerConfigFileFacts>,
     pub playwright_source_files: Arc<Vec<PathBuf>>,
     pub(crate) playwright_test_files_by_project: PlaywrightTestFilesByProject,
     pub playwright_matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
@@ -145,8 +145,7 @@ pub struct CheckFileFacts {
     pub(crate) react: Option<Arc<ReactFileAnalysis>>,
     pub react_usages: Option<UsageFileFacts>,
     pub(crate) integration: Option<IntegrationFileAnalysis>,
-    pub(crate) integration_runner_config:
-        Option<crate::integration_tests::runner_config::RunnerConfigFileFacts>,
+    pub(crate) integration_runner_config: Option<RunnerConfigFileFacts>,
     pub dynamic_imports: Option<TestFacts>,
     pub(crate) nextjs_caching: Option<Vec<NextjsCachingFinding>>,
     pub(crate) nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,

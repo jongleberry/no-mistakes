@@ -97,7 +97,8 @@ pub(super) fn recovered_error_facts(
         ts.symbols = Some(Arc::clone(symbols));
     }
     let integration_runner_config = plan.integration_runner_configs.as_ref().and_then(|runner| {
-        runner.parse_error(
+        (crate::codebase::testing_analysis::hooks().runner_parse_error)(
+            runner,
             path,
             format!("failed to parse {}: {parse_error}", path.display()),
         )

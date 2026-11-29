@@ -129,7 +129,7 @@ fn repository_quality_checks_stay_scoped_and_skip_empty_changes() {
     }
     assert_eq!(
         command_strings(&repository_report(&[
-            "crates/no-mistakes/src/impacted_checks.rs"
+            "crates/no-mistakes/src/impacted_checks/mod.rs"
         ])),
         [
             "cargo test --locked -p no-mistakes --lib architecture",

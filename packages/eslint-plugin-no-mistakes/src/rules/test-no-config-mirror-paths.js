@@ -158,12 +158,11 @@ function createPathResolver(context, resolve, fixtureDirs) {
     let anchor = "cwd";
     let absoluteResult = resolving;
     const parts = [];
-    const operands = pathOperands(args, resolving, (arg) =>
+    const resolveOperand = (arg) =>
       arg.type === "SpreadElement"
         ? null
-        : (resolveStringArg(arg, env, new Set(seen)) ?? resolvePath(arg, env, new Set(seen))),
-    );
-    for (const resolved of operands) {
+        : (resolveStringArg(arg, env, new Set(seen)) ?? resolvePath(arg, env, new Set(seen)));
+    for (const resolved of pathOperands(args, resolving, resolveOperand, anchors)) {
       if (typeof resolved === "string") {
         if (resolved.length) parts.push(resolved);
         continue;

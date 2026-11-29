@@ -232,3 +232,12 @@ it("uses third-argument options even when spawn argv is null", () => {
   expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
   expect(readFileSync("script.js", "utf8")).toContain("exit 0");
 });
+
+it("does not exempt a verbatim Windows argv element with ambiguous boundaries", () => {
+  spawnSync("node", ["check.js extra"], {
+    cwd: "scripts",
+    shell: false,
+    windowsVerbatimArguments: true,
+  });
+  expect(readFileSync("scripts/check.js extra", "utf8")).toContain("value");
+});

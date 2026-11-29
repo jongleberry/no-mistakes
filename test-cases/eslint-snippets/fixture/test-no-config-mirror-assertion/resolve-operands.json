@@ -1,0 +1,9 @@
+[
+  { "cwd": "C:/repo", "args": ["D:/other", "/dir", "config.json"], "suffix": ["D:/dir", "config.json"] },
+  { "cwd": "C:/repo", "args": ["", "relative", "/dir", "config.json"], "suffix": ["C:/dir", "config.json"] },
+  { "cwd": "C:/repo", "args": ["D:/other", "/dir", "E:/file"], "suffix": ["E:/file"] },
+  { "cwd": "C:/repo", "args": [null, "/dir", "config.json"], "suffix": [null, "config.json"] },
+  { "cwd": "C:/repo", "args": ["D:relative", "/file"], "suffix": ["D:/file"] },
+  { "cwd": "C:/repo", "args": [{ "kind": "fixture", "normalized": "D:/fixtures/seed" }, "/file"], "suffix": ["D:/file"] },
+  { "cwd": "/repo", "args": [null, "/dir", "config.json"], "suffix": ["/dir", "config.json"] }
+]

@@ -147,6 +147,13 @@ it("uses the path style of the analyzed path when building identity keys", () =>
   }
 });
 
+it("retains the effective drive for a rooted Windows resolve operand", () => {
+  const cases = JSON.parse(fixture(`${rule}/resolve-operands.json`));
+  for (const { args, cwd, suffix } of cases) {
+    expect(pathIdentity.pathOperands(args, true, (value) => value, { cwd })).toEqual(suffix);
+  }
+});
+
 it("exports the rule for opt-in use", () => {
   expect(plugin.rules[rule]).toBeDefined();
   expect(plugin.configs.recommended.rules[`no-mistakes/${rule}`]).toBeUndefined();

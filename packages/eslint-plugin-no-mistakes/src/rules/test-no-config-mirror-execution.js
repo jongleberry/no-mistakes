@@ -91,8 +91,10 @@ function executionCwd(options, context) {
 
 function exactArgumentVector(options, context) {
   if (options === null) return false;
-  const shell = optionValue(options, "shell");
-  return isOmitted(shell, context) || (shell.type === "Literal" && shell.value === false);
+  return ["shell", "windowsVerbatimArguments"].every((name) => {
+    const option = optionValue(options, name);
+    return isOmitted(option, context) || (option.type === "Literal" && option.value === false);
+  });
 }
 
 function templateScriptArgument(template, executionText) {
@@ -125,11 +127,11 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
       context,
     );
     const cwd = executionCwd(options, context);
+    if (!exactArgumentVector(options, context)) return;
     if (binding === "child_process.fork") {
       if (cmd?.type !== "SpreadElement") visit(cmd, cwd);
       return;
     }
-    if (!exactArgumentVector(options, context)) return;
     if (hasDirectorySeparator(executionText(cmd) ?? "", context.cwd)) visit(cmd, cwd);
     const interpreter = argvInterpreter(unwrapContainer(cmd, context), executionText, context);
     if (

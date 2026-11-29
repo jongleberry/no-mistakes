@@ -21,7 +21,7 @@ pub(super) fn supports_single_target_root(source: &str) -> bool {
     DIRECTIVE
         .captures_iter(source)
         .find_map(|capture| {
-            let version = parse_version(capture.get(1)?.as_str().trim())?;
+            let version = parse_version(capture.get(1)?.as_str().trim_start())?;
             let prefix = source.get(..capture.get(0)?.start())?;
             let minimum = if prefix.trim().is_empty() {
                 (5, 9)

@@ -272,7 +272,7 @@ fn swift_darwin_import_manifest_edge_cases_match_snapshot() {
     let case = &reports["manifest_edge_cases"];
     assert_eq!(case["exitCode"], 1);
     let findings = case["report"]["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 32, "{findings:?}");
+    assert_eq!(findings.len(), 34, "{findings:?}");
 }
 
 #[test]

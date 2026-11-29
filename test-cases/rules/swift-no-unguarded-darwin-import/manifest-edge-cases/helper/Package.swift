@@ -15,3 +15,5 @@ let groupedCount = ((package).targets).count
 let escapedCount = `package`.`targets`.`count`
 let other = unrelated()
 other.targets = [.testTarget(name: "UnrelatedTests")]
+
+let unusedFactory = { Package(name: "ClosureDecoy") }

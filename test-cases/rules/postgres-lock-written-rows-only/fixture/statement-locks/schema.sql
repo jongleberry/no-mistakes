@@ -11,3 +11,16 @@ BEGIN
   PERFORM id FROM links WHERE id = 1 FOR SHARE;
 END;
 $body$;
+
+DO $outer$
+BEGIN
+  EXECUTE $definition$
+    CREATE FUNCTION another_trigger() RETURNS trigger LANGUAGE plpgsql AS $body$
+    BEGIN
+      SELECT id INTO NEW.parent_id FROM links WHERE id = 2 FOR UPDATE;
+      RETURN NEW;
+    END;
+    $body$;
+  $definition$;
+END;
+$outer$;

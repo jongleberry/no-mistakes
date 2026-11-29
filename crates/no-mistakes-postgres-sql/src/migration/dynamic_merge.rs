@@ -99,14 +99,6 @@ fn append_one(
             )
         });
     }
-    if source.trigger_function {
-        facts.trigger_row_lock_lines.extend(
-            nested
-                .trigger_row_lock_lines
-                .iter()
-                .map(|line| source.source_line(*line)),
-        );
-    }
     scope_nested(&mut nested, &source, body);
     dynamic::remap_fact_lines(&mut nested, &source);
     if !source.stored_routine {
@@ -141,6 +133,9 @@ fn merge(facts: &mut SqlSchemaFileFacts, dynamic: SqlSchemaFileFacts) {
     facts
         .unanalyzable_statements
         .extend(dynamic.unanalyzable_statements);
+    facts
+        .trigger_row_lock_lines
+        .extend(dynamic.trigger_row_lock_lines);
     facts.tables.extend(dynamic.tables);
     facts.table_events.extend(dynamic.table_events);
     facts.indexes.extend(dynamic.indexes);

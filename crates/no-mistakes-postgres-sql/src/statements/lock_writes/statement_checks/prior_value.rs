@@ -1,5 +1,6 @@
 use super::{
-    blocking_lock, helpers, simple_select_table, single, PlaceholderPositions, StatementLockCheck,
+    helpers, replaceable_lock, simple_select_table, single, PlaceholderPositions,
+    StatementLockCheck,
 };
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
@@ -27,7 +28,7 @@ pub(super) fn classify(
     };
     let query = ctes
         .get(&name)
-        .filter(|query| blocking_lock(query) && query.with.is_none())?;
+        .filter(|query| replaceable_lock(query) && query.with.is_none())?;
     let locked = simple_select_table(query)?;
     let locked_access = helpers::access(&locked.relation, None, positions);
     let target_access = helpers::access(&update.table.relation, None, positions);
@@ -122,7 +123,13 @@ impl Visitor for Referenced<'_> {
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         let column = match unwrap_expr(expr) {
-            Expr::Identifier(column) => Some(ident_key(column)),
+            Expr::Identifier(column) => {
+                let name = ident_key(column);
+                if name == self.alias {
+                    return ControlFlow::Break(());
+                }
+                Some(name)
+            }
             _ => qualified_column(expr, self.alias),
         };
         if column.is_some_and(|column| self.columns.contains(&column)) {

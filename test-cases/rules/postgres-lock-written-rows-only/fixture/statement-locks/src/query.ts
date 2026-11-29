@@ -27,3 +27,26 @@ export async function lockThenWriteProject() {
 
 await query("WITH picked AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links USING picked WHERE links.id = picked.id");
 await query("WITH picked AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE SKIP LOCKED) DELETE FROM links USING picked WHERE links.id = picked.id");
+
+await query("UPDATE links SET parent_id = NULL WHERE id = (SELECT account_id FROM parents WHERE id = $1 FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM parents WHERE id = $1 FOR UPDATE) IS TRUE");
+await query("UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links ORDER BY id LIMIT 1 OFFSET 1 FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links FOR UPDATE NOWAIT)");
+await query("WITH locked AS MATERIALIZED (SELECT id FROM links FOR UPDATE) UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM locked WHERE id = $1)");
+await query("WITH picked AS (SELECT id FROM links LIMIT 1 OFFSET 1 FOR UPDATE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id");
+await query("WITH prior AS (SELECT id, score AS previous FROM scores FOR UPDATE) UPDATE scores SET score = record_score(prior) FROM prior WHERE scores.id = prior.id RETURNING prior.previous");
+await query('WITH "Locked" AS (SELECT id, score FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores AS s SET score = 0 FROM "Locked" AS p WHERE s.id = p.id RETURNING p.score');
+
+await query(process.env.UPDATED ? "/* lockPair */ SELECT 1" : "/* lockPair */ SELECT 2");
+
+if (process.env.UPDATED) {
+  async function lockRecord() {
+    return query("SELECT id FROM records WHERE id = 1");
+  }
+  await lockRecord();
+} else {
+  async function lockRecord() {
+    return query("SELECT id FROM records WHERE id = 2");
+  }
+  await lockRecord();
+}

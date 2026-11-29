@@ -1,4 +1,4 @@
-use crate::idents::{ident_key, object_name_identity};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{ObjectName, Query, Visit, Visitor};
 use std::{collections::BTreeMap, ops::ControlFlow};
 
@@ -30,7 +30,7 @@ pub(super) fn locking_ctes(query: &Query) -> BTreeMap<String, &Query> {
     let _ = query.visit(&mut references);
     candidates()
         .filter_map(|cte| {
-            let name = ident_key(&cte.alias.name);
+            let name = relation_part_key(&ident_key(&cte.alias.name));
             (references.0.get(&name) == Some(&1)).then_some((name, cte.query.as_ref()))
         })
         .collect()

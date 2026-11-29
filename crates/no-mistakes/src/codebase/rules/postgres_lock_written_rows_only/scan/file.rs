@@ -81,7 +81,7 @@ pub(super) fn scan_file(
         for version in versions {
             let access = &version.lock_writes;
             statement_checks::emit(&mut output, &site, access);
-            if versions.len() == 1 && named {
+            if named {
                 let owner_claim = callers
                     .as_ref()
                     .is_some_and(|callers| callers.contains(&call.execution_range.0));

@@ -1,8 +1,8 @@
 use super::{cte_delete, helpers, PlaceholderPositions};
 use crate::idents::unwrap_expr;
 use sqlparser::ast::{
-    BinaryOperator, Expr, FromTable, InTarget, NonBlock, Query, SelectItem, SetExpr, Statement,
-    TableWithJoins,
+    BinaryOperator, Expr, FromTable, InTarget, LimitClause, NonBlock, Query, SelectItem, SetExpr,
+    Statement, TableWithJoins,
 };
 use std::collections::BTreeMap;
 mod membership;
@@ -26,7 +26,7 @@ pub(super) fn collect(
         return;
     };
     let ctes = relation_references::locking_ctes(query);
-    if ctes.values().any(|query| blocking_lock(query))
+    if ctes.values().any(|query| replaceable_lock(query))
         && cte_delete::linked(statement, positions) == Some(cte_delete::CteWriteLink::Complete)
     {
         out.push(StatementLockCheck::RedundantSubquery);
@@ -95,6 +95,7 @@ fn check_write(
                 ..
             } => {
                 let Some(query) = membership::membership_query(right) else {
+                    membership::check_guard(predicate, out);
                     continue;
                 };
                 (
@@ -102,9 +103,13 @@ fn check_write(
                     helpers::column(left, qualifier.as_deref(), positions),
                 )
             }
-            _ => continue,
+            _ => {
+                membership::check_guard(predicate, out);
+                continue;
+            }
         };
-        let locked = cte_projection(query, ctes, positions).unwrap_or(query);
+        let cte = cte_projection(query, ctes, positions);
+        let locked = cte.unwrap_or(query);
         if !membership::contains_lock(locked) {
             continue;
         }
@@ -116,7 +121,8 @@ fn check_write(
                 && locked_access.relation == target_access.relation
                 && locked_access.only == target_access.only
         });
-        let only_key = blocking_lock(locked)
+        let only_key = replaceable_lock(locked)
+            && cte.is_none_or(|_| membership::unrestricted_projection(query))
             && key.as_deref().is_some_and(|key| {
                 projects_only(locked, key, positions) && projects_only(query, key, positions)
             });
@@ -136,6 +142,15 @@ pub(super) fn blocking_lock(query: &Query) -> bool {
             .locks
             .iter()
             .all(|lock| !matches!(lock.nonblock, Some(NonBlock::SkipLocked)))
+}
+
+fn replaceable_lock(query: &Query) -> bool {
+    !query.locks.is_empty()
+        && query.locks.iter().all(|lock| lock.nonblock.is_none())
+        && query.fetch.is_none()
+        && query.limit_clause.as_ref().is_none_or(|limit| {
+            matches!(limit, LimitClause::LimitOffset { offset: None, limit_by, .. } if limit_by.is_empty())
+        })
 }
 
 fn single(tables: &[TableWithJoins]) -> Option<&TableWithJoins> {

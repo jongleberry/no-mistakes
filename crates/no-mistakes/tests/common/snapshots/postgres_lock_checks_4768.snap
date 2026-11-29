@@ -13,23 +13,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "locks.sql",
-          "line": 4,
-          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "SELECT id FROM playlists WHERE id = 2 FOR UPDATE NOWAIT;",
-          "target": "missing-reason-comment"
-        },
-        {
-          "file": "locks.sql",
-          "line": 7,
+          "line": 10,
           "message": "PostgreSQL lock site (for-share) is missing the configured reason marker; explain why the lock is needed beside the query",
           "rule": "postgres-lock-inventory",
           "sourceLine": "SELECT id FROM playlists WHERE id = 3 FOR SHARE;",
           "target": "missing-reason-comment"
         },
         {
+          "file": "locks.sql",
+          "line": 7,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT id FROM playlists WHERE id = 2 FOR UPDATE NOWAIT;",
+          "target": "missing-reason-comment"
+        },
+        {
           "file": "src/query.ts",
-          "line": 8,
+          "line": 11,
           "message": "PostgreSQL lock site (helper) is missing the configured reason marker; explain why the lock is needed beside the query",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await lockAccountRow(1);",
@@ -48,6 +48,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql:17: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXECUTE $definition$",
+          "target": "row-lock-in-trigger-function"
+        },
         {
           "file": "schema.sql",
           "line": 3,
@@ -106,11 +114,83 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 31,
+          "message": "src/query.ts:31: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id = (SELECT account_id FROM parents WHERE id = $1 FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 32,
+          "message": "src/query.ts:32: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM parents WHERE id = $1 FOR UPDATE) IS TRUE\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 33,
+          "message": "src/query.ts:33: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links ORDER BY id LIMIT 1 OFFSET 1 FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 34,
+          "message": "src/query.ts:34: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links FOR UPDATE NOWAIT)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 35,
+          "message": "src/query.ts:35: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH locked AS MATERIALIZED (SELECT id FROM links FOR UPDATE) UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM locked WHERE id = $1)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 38,
+          "message": "src/query.ts:38: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query('WITH \"Locked\" AS (SELECT id, score FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores AS s SET score = 0 FROM \"Locked\" AS p WHERE s.id = p.id RETURNING p.score');",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
           "line": 4,
           "message": "src/query.ts:4: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM links WHERE id IN (SELECT id FROM links WHERE parent_id = $1 FOR UPDATE)\");",
           "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 40,
+          "message": "src/query.ts:40: annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(process.env.UPDATED ? \"/* lockPair */ SELECT 1\" : \"/* lockPair */ SELECT 2\");",
+          "target": "annotation-claims-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 44,
+          "message": "src/query.ts:44: annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "return query(\"SELECT id FROM records WHERE id = 1\");",
+          "target": "annotation-claims-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 49,
+          "message": "src/query.ts:49: annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "return query(\"SELECT id FROM records WHERE id = 2\");",
+          "target": "annotation-claims-lock"
         },
         {
           "file": "src/query.ts",

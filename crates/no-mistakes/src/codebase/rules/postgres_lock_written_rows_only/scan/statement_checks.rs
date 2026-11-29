@@ -55,12 +55,15 @@ pub(super) fn annotation(
     {
         return;
     }
+    let sql = statement
+        .variant_locations
+        .as_ref()
+        .and_then(|locations| site.call.variants.get(locations.variant_index))
+        .map(|variant| variant.sql_text.as_str())
+        .or(site.call.sql_text.as_deref());
     let claims_lock = owner_claim
         || site.call.callee.to_ascii_lowercase().contains("lock")
-        || site
-            .call
-            .sql_text
-            .as_deref()
+        || sql
             .and_then(leading_query_annotation)
             .is_some_and(|name| name.to_ascii_lowercase().contains("lock"));
     if claims_lock {
@@ -111,10 +114,11 @@ pub(super) fn named_callers(
         .iter()
         .filter_map(|site| {
             let owner = site.caller.as_deref()?;
+            let owner_offset = site.caller_offset?;
             owner
                 .to_ascii_lowercase()
                 .contains("lock")
-                .then_some((site.offset, owner))
+                .then_some((site.offset, owner_offset))
         })
         .collect();
     let mut counts = BTreeMap::new();
@@ -129,6 +133,6 @@ pub(super) fn named_callers(
         .collect::<Vec<_>>();
     calls
         .into_iter()
-        .filter_map(|(offset, owner)| (counts[owner] == 1).then_some(offset))
+        .filter_map(|(offset, owner)| (counts[&owner] == 1).then_some(offset))
         .collect()
 }

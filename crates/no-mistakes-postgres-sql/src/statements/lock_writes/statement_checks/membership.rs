@@ -1,6 +1,6 @@
 use crate::idents::{ident_key, object_name_ident, unwrap_expr};
 use sqlparser::ast::{
-    BinaryOperator, Expr, FunctionArguments, Query, UnaryOperator, Visit, Visitor,
+    BinaryOperator, Expr, FunctionArguments, Query, SetExpr, UnaryOperator, Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -37,7 +37,19 @@ pub(super) fn predicates_of<'a>(predicate: &'a Expr, out: &mut Vec<&'a Expr>) {
     }
 }
 
-pub(super) fn contains_lock(query: &Query) -> bool {
+pub(super) fn unrestricted_projection(query: &Query) -> bool {
+    matches!(query.body.as_ref(), SetExpr::Select(select) if select.selection.is_none())
+        && query.limit_clause.is_none()
+        && query.fetch.is_none()
+}
+
+pub(super) fn check_guard(expr: &Expr, out: &mut Vec<super::StatementLockCheck>) {
+    if contains_lock(expr) {
+        out.push(super::StatementLockCheck::Guard);
+    }
+}
+
+pub(super) fn contains_lock(node: &impl Visit) -> bool {
     struct Lock;
     impl Visitor for Lock {
         type Break = ();
@@ -50,5 +62,5 @@ pub(super) fn contains_lock(query: &Query) -> bool {
             }
         }
     }
-    query.visit(&mut Lock).is_break()
+    node.visit(&mut Lock).is_break()
 }

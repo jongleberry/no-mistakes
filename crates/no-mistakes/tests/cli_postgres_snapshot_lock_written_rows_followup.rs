@@ -113,10 +113,10 @@ fn issue_4768_check_json_snapshot() {
         .unwrap();
     for (check, count) in [
         ("redundant-subquery-lock", 5),
-        ("prelock-to-read-prior-value", 1),
-        ("guard-exists-lock", 3),
-        ("row-lock-in-trigger-function", 2),
-        ("annotation-claims-lock", 2),
+        ("prelock-to-read-prior-value", 2),
+        ("guard-exists-lock", 8),
+        ("row-lock-in-trigger-function", 3),
+        ("annotation-claims-lock", 5),
     ] {
         assert_eq!(
             checks

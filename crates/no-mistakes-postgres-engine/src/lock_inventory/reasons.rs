@@ -8,17 +8,17 @@ pub fn sql_lines(source: &str, marker: &str) -> Vec<usize> {
         .tokenize_with_location()
         .unwrap_or_default()
         .into_iter()
-        .filter_map(|token| {
+        .flat_map(|token| {
             let (body, line) = match token.token {
                 Token::Whitespace(Whitespace::SingleLineComment { comment, .. }) => {
                     (comment, token.span.start.line)
                 }
                 Token::Whitespace(Whitespace::MultiLineComment(comment)) => {
-                    (comment, token.span.end.line)
+                    (comment, token.span.start.line)
                 }
-                _ => return None,
+                _ => return Vec::new(),
             };
-            has_marker(&body, marker).then_some(line.max(1) as usize)
+            marker_lines(&body, marker, line.max(1) as usize).collect()
         })
         .collect()
 }
@@ -33,18 +33,24 @@ pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<usize> 
             let body = body
                 .strip_prefix("//")
                 .or_else(|| body.strip_prefix("/*"))?;
-            has_marker(body, marker)
-                .then(|| starts.partition_point(|offset| *offset <= end as usize))
+            let line = starts.partition_point(|offset| *offset <= start as usize);
+            Some(marker_lines(body, marker, line))
         })
+        .flatten()
         .collect()
 }
 
-fn has_marker(body: &str, marker: &str) -> bool {
-    body.lines().any(|line| {
+fn marker_lines<'a>(
+    body: &'a str,
+    marker: &'a str,
+    first_line: usize,
+) -> impl Iterator<Item = usize> + 'a {
+    body.lines().enumerate().filter_map(move |(index, line)| {
         line.trim_start()
             .trim_start_matches('*')
             .trim_start()
             .starts_with(marker)
+            .then_some(first_line + index)
     })
 }
 

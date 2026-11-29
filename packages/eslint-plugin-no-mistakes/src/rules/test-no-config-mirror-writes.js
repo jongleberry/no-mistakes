@@ -33,6 +33,7 @@ function preservesSelfDefault(pattern, context) {
   const property = pattern.parent;
   const object = property?.parent;
   if (property?.type !== "Property" || object?.type !== "ObjectPattern") return false;
+  if (object.properties[0] !== property) return false;
   const assignment = object.parent;
   if (assignment?.type !== "AssignmentExpression" || assignment.left !== object) return false;
   const source = unwrapExpression(assignment.right);

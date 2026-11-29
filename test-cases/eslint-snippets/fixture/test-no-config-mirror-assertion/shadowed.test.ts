@@ -15,11 +15,8 @@ it("ignores shadowed readFileSync and unrelated imports", () => {
 });
 
 it("ignores shadowed expect parameter", () => {
-  function check(
-    expect: (value: string) => { toContain: (needle: string) => void },
-    text: string,
-  ) {
-    expect(text).toContain("hello");
+  function check(expect: (value: string) => { toContain: (needle: string) => void }) {
+    expect(realRead("config.json", "utf8")).toContain("hello");
   }
-  check((v) => ({ toContain: () => v }), realRead("config.json", "utf8"));
+  check((v) => ({ toContain: () => v }));
 });

@@ -41,3 +41,8 @@ it("ignores an empty leading join operand", () => {
   writeFileSync("mirror-config.json", "value");
   expect(readFileSync(join("", join(import.meta.dirname, "mirror-config.json")), "utf8")).toBe("value");
 });
+
+it("does not treat an unsupported URL scheme as a filesystem path", () => {
+  expect(() => readFileSync(new URL("https://example.com/config.json", import.meta.url), "utf8"))
+    .toThrow();
+});

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import pathIdentity from "../src/rules/test-no-config-mirror-path-identity.js";
 import { __dirname, fixture, plugin } from "./helpers.mjs";
 import {
   oxlintFindings,
@@ -9,6 +9,9 @@ import {
   snapshotCases,
   snapshotDocument,
 } from "./diagnostic-snapshot.mjs";
+
+const require = createRequire(import.meta.url);
+const pathIdentity = require("../src/rules/test-no-config-mirror-path-identity.js");
 
 const rule = "test-no-config-mirror-assertion";
 const root = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", rule);

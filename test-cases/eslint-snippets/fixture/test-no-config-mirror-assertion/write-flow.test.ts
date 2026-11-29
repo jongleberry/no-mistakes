@@ -50,3 +50,11 @@ it("does not prove self-default preservation when an initializer has effects", (
   ({ value = value } = { other: (Object.prototype.value = "stub") });
   expect(value).toBe("stub");
 });
+
+it("does not prove a self-default when an earlier pattern default can change the source", () => {
+  let value = readFileSync("config.json", "utf8");
+  let ignored: string;
+  ({ other: ignored = (Object.prototype.value = "stub"), value = value } = {});
+  delete Object.prototype.value;
+  expect(value).toBe("stub");
+});

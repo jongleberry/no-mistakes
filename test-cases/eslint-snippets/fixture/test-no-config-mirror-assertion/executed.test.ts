@@ -1,4 +1,4 @@
-import { execFile, execFileSync, exec, execSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, exec, execSync, fork, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, normalize, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -214,4 +214,15 @@ it("preserves exact argv paths when the shell is disabled", () => {
 it("does not exempt filenames with shell-dependent substitutions", () => {
   execSync("node %SCRIPT%", { env: { ...process.env, SCRIPT: "other.js" } });
   expect(readFileSync("%SCRIPT%", "utf8")).toContain("value");
+});
+
+it("does not exempt the script from a command with an unmatched quote", () => {
+  expect(() => execSync('node "script.js')).toThrow();
+  expect(readFileSync("script.js", "utf8")).toContain("value");
+});
+
+it("exempts the fork module path and leaves ordinary arguments reportable", () => {
+  fork("worker.js", ["config.json"], { cwd: "scripts" });
+  expect(readFileSync("scripts/worker.js", "utf8")).toContain("exit 0");
+  expect(readFileSync("scripts/config.json", "utf8")).toContain("value");
 });

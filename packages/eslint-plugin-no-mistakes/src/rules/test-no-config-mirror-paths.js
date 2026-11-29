@@ -7,8 +7,10 @@ const { literalString } = require("./logical-call");
 const {
   absolutePath,
   isAbsolute,
+  isAbsoluteOperand,
   markAbsolute,
   normalizePathResult,
+  pathOperands,
   relativeFileUrl,
 } = require("./test-no-config-mirror-path-identity");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
@@ -153,27 +155,22 @@ function createPathResolver(context, resolve, fixtureDirs) {
     let anchor = "cwd";
     let absoluteResult = resolving;
     const parts = [];
-    for (let i = 0; i < args.length; i += 1) {
-      if (args[i].type === "SpreadElement") return null;
-      const lit = resolveStringArg(args[i], env, new Set(seen));
-      if (lit !== null) {
-        if (resolving && isAbsolute(lit)) {
-          anchor = "cwd";
-          parts.length = 0;
-        }
-        if (lit.length) parts.push(lit);
+    const operands = pathOperands(args, resolving, (arg) =>
+      arg.type === "SpreadElement"
+        ? null
+        : (resolveStringArg(arg, env, new Set(seen)) ?? resolvePath(arg, env, new Set(seen))),
+    );
+    for (const resolved of operands) {
+      if (typeof resolved === "string") {
+        if (resolved.length) parts.push(resolved);
         continue;
       }
-      const resolved = resolvePath(args[i], env, new Set(seen));
-      if (!resolved) return null;
-      if (resolved.kind === "temp" || resolved.kind === "fixture") return resolved;
-      const absolute =
-        resolved.kind === "anchor" || resolved.absolute || isAbsolute(resolved.normalized);
+      if (!resolved || resolved.kind === "temp" || resolved.kind === "fixture") return resolved;
+      const absolute = isAbsoluteOperand(resolved);
       const first = parts.length === 0;
-      if (first || (resolving && absolute)) {
+      if (first) {
         absoluteResult ||= absolute;
         anchor = resolved.anchor;
-        parts.length = 0;
       }
       const fragment =
         !first && !resolving && absolute

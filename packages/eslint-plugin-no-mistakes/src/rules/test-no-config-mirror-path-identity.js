@@ -17,6 +17,25 @@ function pathSeparators(path, base) {
   return isDrivePath(base) || isDrivePath(path) ? path.replaceAll("\\", "/") : path;
 }
 
+function isAbsoluteOperand(value) {
+  if (typeof value === "string") return isAbsolute(value);
+  return (
+    value?.kind === "anchor" ||
+    (value?.kind === "repo" && (value.absolute || isAbsolute(value.normalized)))
+  );
+}
+
+function pathOperands(args, resolving, resolveOperand) {
+  if (!resolving) return args.map(resolveOperand);
+  const suffix = [];
+  for (let index = args.length - 1; index >= 0; index--) {
+    const operand = resolveOperand(args[index]);
+    suffix.push(operand);
+    if (isAbsoluteOperand(operand)) break;
+  }
+  return suffix.reverse();
+}
+
 function hasDirectorySeparator(path, base) {
   return pathSeparators(path, base).includes("/");
 }
@@ -54,7 +73,9 @@ module.exports = {
   absolutePath,
   hasDirectorySeparator,
   isAbsolute,
+  isAbsoluteOperand,
   markAbsolute,
   normalizePathResult,
+  pathOperands,
   relativeFileUrl,
 };

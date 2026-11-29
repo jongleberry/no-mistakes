@@ -44,3 +44,8 @@ it("exempts a helper that reads the actual written argument path", () => {
   writeFileSync(output, "generated");
   expect(loadDirect(output)).toBe("generated");
 });
+
+it("classifies the effective path after resolve discards a fixture prefix", () => {
+  expect(readFileSync(resolve(join("fixtures", "seed"), "/project/config.json"), "utf8")).toBe("value");
+  expect(readFileSync(join(join("fixtures", "seed"), "/project/config.json"), "utf8")).toBe("value");
+});

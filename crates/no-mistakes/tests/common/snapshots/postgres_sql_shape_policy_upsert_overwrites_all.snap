@@ -15,6 +15,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres-sql-shape-policy"
         },
         {
+          "file": "src/catalog-upsert.ts",
+          "line": 5,
+          "message": "src/catalog-upsert.ts:5: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "query(sql`INSERT INTO AUDIT.EVENTS (ID, AUDITOR_ID) VALUES ($1, $2)",
+          "target": "upsert-overwrites-all"
+        },
+        {
           "file": "upserts/writes.sql",
           "line": 1,
           "message": "upserts/writes.sql:1: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",

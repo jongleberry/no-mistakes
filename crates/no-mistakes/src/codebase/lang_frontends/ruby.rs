@@ -35,7 +35,7 @@ fn parse_ruby_file(
 ) -> Option<LangFileFacts> {
     let source = sources.read_path(path).ok()?;
     let text = strip_comments_keep_strings(&source);
-    let declaration_lines = extract_ruby_declarations(&text);
+    let declaration_lines = extract_ruby_declarations(&super::strip::mask_strings(&text));
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),

@@ -1,3 +1,10 @@
+example = "
+class Greeter
+end
+class RubyExampleOnly
+end
+"
+
 class Greeter
 end
 

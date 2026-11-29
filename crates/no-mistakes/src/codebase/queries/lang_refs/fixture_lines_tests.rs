@@ -20,6 +20,29 @@ fn symbol_lines_point_to_declarations_after_earlier_uses() {
 }
 
 #[test]
+fn symbol_lines_exclude_declaration_examples_in_multiline_strings() {
+    let root = fixture_root();
+    for (file, name, ghost, line) in [
+        ("php/Greeter.php", "App.Greeter", "PhpExampleOnly", 10),
+        ("rails/greeter.rb", "Greeter", "RubyExampleOnly", 8),
+    ] {
+        let report = symbols_value(&root, file, Vec::new());
+        let exports = report["files"][0]["exports"].as_array().expect("exports");
+        assert!(
+            exports
+                .iter()
+                .all(|row| !row["name"].as_str().expect("name").ends_with(ghost)),
+            "{file}"
+        );
+        let declaration = exports
+            .iter()
+            .find(|row| row["name"] == name)
+            .expect("declaration");
+        assert_eq!(declaration["line"], line, "{file}");
+    }
+}
+
+#[test]
 fn language_call_sites_keep_qualified_and_string_only_references() {
     let root = fixture_root();
     for (file, name, caller, line) in [

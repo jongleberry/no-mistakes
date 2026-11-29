@@ -1,6 +1,6 @@
 use super::{is_kw, next_code, read_optional_alias, skip_paren_group, word_value, FragmentContext};
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::{Span, Token, TokenWithSpan};
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct OpenClause {
@@ -160,6 +160,10 @@ pub(super) fn consume_table_function(
         return None;
     }
     let mut after_args = skip_paren_group(tokens, paren_i);
+    ctx.function_arguments.push((
+        tok.span.start,
+        Span::new(paren_tok.span.start, tokens[after_args - 1].span.end),
+    ));
     if let Some((with_i, with_tok)) = next_code(tokens, after_args) {
         if is_kw(with_tok, Keyword::WITH) {
             if let Some((ord_i, ord_tok)) = next_code(tokens, with_i + 1) {

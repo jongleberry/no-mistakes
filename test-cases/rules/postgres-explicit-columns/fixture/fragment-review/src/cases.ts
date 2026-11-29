@@ -92,3 +92,12 @@ export function correlatedPhysicalTarget(extra: SQLStatement) {
   q.append(extra);
   return query(q);
 }
+
+export function functionArgumentScope(extra: SQLStatement) {
+  const q = sql`SELECT 1 FROM entries AS generate_series
+    WHERE EXISTS (
+      SELECT 1 FROM generate_series((SELECT generate_series.*), 2)
+    ) AND`;
+  q.append(extra);
+  return query(q);
+}

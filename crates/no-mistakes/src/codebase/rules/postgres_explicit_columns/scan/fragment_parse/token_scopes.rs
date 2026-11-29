@@ -5,7 +5,7 @@ mod resolution;
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 pub(super) use resolution::{is_known_cte_or_derived, resolve_qualified_relations};
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 
 pub(super) fn scope_context(
     tokens: &[TokenWithSpan],
@@ -45,27 +45,57 @@ fn collect_ancestors(
         extract_context_from_tokens(&tokens[open + 1..cursor], &mut parent_ctes);
         inner.ctes.extend(parent_ctes.ctes);
         let slice = &tokens[open + 1..close];
-        let parent_full = if is_join_parenthesis(tokens, open) && !super::starts_with_query(slice) {
-            parse_parenthesized_join(slice)
-        } else {
-            let mut context = FragmentContext::default();
-            extract_context_from_tokens(slice, &mut context);
-            context
-        };
-        inner.outer_scopes.push(OuterScope {
-            relations: parent_full.from_relations,
-            join_aliases: parent_full.join_aliases,
-            mutation_target: parent_full.mutation_target,
-            derived_aliases: parent_full.derived_aliases,
-        });
+        let join = is_join_parenthesis(tokens, open) && !super::starts_with_query(slice);
+        let mut parent = local_context(slice, join);
+        if let Some(prefix) = function_scope_prefix(slice, &parent, tokens[cursor].span.start) {
+            parent = local_context(prefix, join);
+        }
+        inner.outer_scopes.push(parent.into());
         cursor = open;
     }
-    inner.outer_scopes.push(OuterScope {
-        relations: outer.from_relations.clone(),
-        join_aliases: outer.join_aliases.clone(),
-        mutation_target: outer.mutation_target.clone(),
-        derived_aliases: outer.derived_aliases.clone(),
+    let root = function_scope_prefix(tokens, outer, tokens[cursor].span.start);
+    inner.outer_scopes.push(match root {
+        Some(prefix) => local_context(prefix, false).into(),
+        None => OuterScope {
+            relations: outer.from_relations.clone(),
+            join_aliases: outer.join_aliases.clone(),
+            mutation_target: outer.mutation_target.clone(),
+            derived_aliases: outer.derived_aliases.clone(),
+        },
     });
+}
+
+fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {
+    if join {
+        return parse_parenthesized_join(tokens);
+    }
+    let mut context = FragmentContext::default();
+    extract_context_from_tokens(tokens, &mut context);
+    context
+}
+
+fn function_scope_prefix<'a>(
+    tokens: &'a [TokenWithSpan],
+    context: &FragmentContext,
+    child: Location,
+) -> Option<&'a [TokenWithSpan]> {
+    let (start, _) = context
+        .function_arguments
+        .iter()
+        .find(|(_, args)| args.start <= child && child < args.end)?;
+    let end = tokens.partition_point(|token| token.span.start < *start);
+    Some(&tokens[..end])
+}
+
+impl From<FragmentContext> for OuterScope {
+    fn from(context: FragmentContext) -> Self {
+        Self {
+            relations: context.from_relations,
+            join_aliases: context.join_aliases,
+            mutation_target: context.mutation_target,
+            derived_aliases: context.derived_aliases,
+        }
+    }
 }
 
 fn is_join_parenthesis(tokens: &[TokenWithSpan], open: usize) -> bool {

@@ -2,7 +2,7 @@ use super::fragment_ast::{self, FragmentStar, SYNTHETIC_TARGET};
 use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
+use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan, Tokenizer};
 
 mod clauses;
 mod context;
@@ -35,6 +35,7 @@ pub(super) struct FragmentContext {
     pub(super) mutation_target: Option<(String, Option<String>)>,
     pub(super) from_relations: Vec<(String, Option<String>)>,
     pub(super) outer_scopes: Vec<OuterScope>,
+    pub(super) function_arguments: Vec<(Location, Span)>,
 }
 
 pub(super) fn parse_context(prefix: &str) -> FragmentContext {

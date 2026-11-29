@@ -118,6 +118,7 @@ fn extract_parenthesized_join(
     ctx.join_aliases.extend(sub.join_aliases);
     ctx.derived_aliases.extend(sub.derived_aliases);
     ctx.has_derived_from |= sub.has_derived_from;
+    ctx.function_arguments.extend(sub.function_arguments);
 }
 
 pub(super) fn parse_parenthesized_join(inner: &[TokenWithSpan]) -> FragmentContext {

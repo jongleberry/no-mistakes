@@ -9,6 +9,8 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         ("hidden-join", Some("entries")),
         ("hidden-complete-join", None),
         ("on-join-subquery", Some("entries")),
+        ("function-own-argument", Some("entries")),
+        ("function-preceding-argument", Some("entries")),
     ] {
         let sql = std::fs::read_to_string(root.join(format!("{name}.sql"))).unwrap();
         let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);

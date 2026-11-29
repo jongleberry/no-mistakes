@@ -127,28 +127,25 @@ function boundExecutor(call, resolve) {
   if (propertyText(callee) !== "bind") return null;
   if (call.arguments.length > 1) return null;
   const object = resolve(callee.object);
-  if (object?.unanalyzable) return { unanalyzable: true };
-  if (!object || object.adapter) return null;
-  if (object.definite) {
-    return {
-      leaves: object.leaves,
-      conditionalText: object.conditionalText ?? null,
-      definite: true,
-    };
-  }
-  return { leaves: object.leaves, conditionalText: null, definite: false };
+  if (!object?.leaves) return object?.unanalyzable ? { unanalyzable: true } : null;
+  return {
+    leaves: object.leaves,
+    conditionalText: object.definite ? (object.conditionalText ?? null) : null,
+    definite: object.definite,
+    unanalyzable: object.unanalyzable,
+  };
 }
 
 // An unknown left operand can be truthy or falsy, so `&&` / `||` can select
 // the executor. Only proven executor leaves are named.
-function andPassed(node, resolve, context) {
+function andPassed(node, resolve, context, combine) {
   const truth = literalTruthiness(node.left, context);
   if (truth === false) return null;
   if (truth === true) return resolve(node.right);
   const left = resolve(node.left);
-  if (left?.unanalyzable) return { unanalyzable: true };
   if (left?.definite) return resolve(node.right);
-  return asPossible(resolve(node.right));
+  const right = asPossible(resolve(node.right));
+  return left?.unanalyzable ? combine({ unanalyzable: true }, right) : right;
 }
 
 function orPassed(node, resolve, context, combine) {
@@ -171,7 +168,7 @@ function nullishPassed(node, resolve, context, combine) {
 }
 
 function logicalPassed(node, resolve, context, combine) {
-  if (node.operator === "&&") return andPassed(node, resolve, context);
+  if (node.operator === "&&") return andPassed(node, resolve, context, combine);
   if (node.operator === "||") return orPassed(node, resolve, context, combine);
   return nullishPassed(node, resolve, context, combine);
 }

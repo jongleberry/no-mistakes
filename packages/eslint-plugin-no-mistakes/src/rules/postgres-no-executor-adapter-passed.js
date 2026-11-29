@@ -67,22 +67,26 @@ function passedForm(direct, alias) {
 // Proven branches only. An unknown branch is omitted: naming it, or the whole
 // conditional, would claim it is an executor. Deleting it is not a rewrite.
 function combineConditional(consequent, alternate) {
-  const known = [consequent, alternate].filter((part) => part);
-  if (known.length === 0) return null;
-  if (known.some((part) => part.unanalyzable)) return { unanalyzable: true };
+  const parts = [consequent, alternate];
+  const unanalyzable = parts.some((part) => part?.unanalyzable);
+  const proven = parts.filter((part) => part?.adapter || part?.leaves);
+  if (proven.length === 0) return unanalyzable ? { unanalyzable } : null;
+  const leaves = proven.flatMap((part) => (part.adapter ? part.adapter.leaves : part.leaves));
+  const definite = Boolean(consequent?.definite && alternate?.definite);
+  if (!proven.some((part) => part.adapter)) {
+    return { leaves, conditionalText: null, definite, unanalyzable };
+  }
   const names = [
     ...new Set(
-      known.flatMap((part) =>
+      proven.flatMap((part) =>
         part.adapter ? part.adapter.names : part.leaves.map((leaf) => leaf.name),
       ),
     ),
   ];
-  const leaves = known.flatMap((part) => (part.adapter ? part.adapter.leaves : part.leaves));
-  const definite = Boolean(consequent?.definite && alternate?.definite);
-  if (!known.some((part) => part.adapter)) return { leaves, conditionalText: null, definite };
   return {
     adapter: { names, reason: "conditional selection", leaves, conditionalText: null },
     definite,
+    unanalyzable,
   };
 }
 

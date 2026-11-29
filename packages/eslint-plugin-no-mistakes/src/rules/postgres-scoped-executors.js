@@ -161,7 +161,14 @@ function isFactoryCall(init, factories) {
 function collectScopedExecutors(program, options, filename, context) {
   const found = [];
   const { factories, types, executors } = scopedImports(program, options, filename);
+  const text = context?.sourceCode?.text;
+  const mayHaveCommonJsTypeQuery =
+    !options.legacyAdapterScope &&
+    (options.executorNames?.length ?? 0) > 0 &&
+    text?.includes("typeof") &&
+    text.includes("require");
   if (
+    !mayHaveCommonJsTypeQuery &&
     factories.size === 0 &&
     types.size === 0 &&
     executors.size === 0 &&

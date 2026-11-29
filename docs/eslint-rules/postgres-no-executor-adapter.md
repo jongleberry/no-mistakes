@@ -589,7 +589,9 @@ run(0 ?? read, account);
   `import db = require("@example/db")`, and `const { read: r } = db` are the
   same namespace executors as `import * as db`. Passing `db.read` or `r`
   reports `passed`. A dynamic `require(flag)` passed as `db.read` is
-  `unanalyzable`, including when a conditional selects it. A `let` destructure
+  `unanalyzable`, including when a conditional selects it. A logical or
+  conditional expression can still report a proven executor alongside that
+  diagnostic. `ignore` suppresses only the uncertainty. A `let` destructure
   of that require stays quiet. A local function with the same name stays quiet. `advise`
   and `report` use the same message.
 - `executorNames` lists checked executor names. It defaults to `["query",

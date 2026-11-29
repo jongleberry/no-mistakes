@@ -10,6 +10,7 @@ members = [
     "crates/no-mistakes-rule-kernel",
     "crates/no-mistakes-postgres-engine",
     "crates/no-mistakes-postgres-rules",
+    "crates/no-mistakes-coverage",
 ]
 resolver = "2"
 

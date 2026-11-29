@@ -999,6 +999,9 @@ jobs:
           if [ -d crates/no-mistakes-postgres-rules ]; then
             pkgs+=(no-mistakes-postgres-rules)
           fi
+          if [ -d crates/no-mistakes-coverage ]; then
+            pkgs+=(no-mistakes-coverage)
+          fi
           pkgs+=(no-mistakes)
           for pkg in "${pkgs[@]}"; do
             if curl --fail --silent --output /dev/null "https://crates.io/api/v1/crates/$pkg/$version"; then

@@ -1,0 +1,35 @@
+---
+source: crates/no-mistakes-coverage/tests/lcov_merge_and_serialize.rs
+expression: pretty_json(&reparsed)
+---
+{
+  "report": {
+    "files": {
+      "src/fn_end_line.ts": {
+        "functions": {
+          "foo": {
+            "line": 1,
+            "end_line": 5,
+            "hits": 2
+          },
+          "genericFn(a, b)": {
+            "line": 10,
+            "end_line": 25,
+            "hits": 3
+          },
+          "plain(x, y)": {
+            "line": 30,
+            "hits": 1
+          }
+        },
+        "branches": {},
+        "lines": {
+          "1": 2,
+          "10": 3,
+          "30": 1
+        }
+      }
+    }
+  },
+  "diagnostics": []
+}

@@ -6,10 +6,14 @@ checks:
         - "crates/no-mistakes-napi/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "crates/no-mistakes-rule-kernel/**/*.rs"
+        - "crates/no-mistakes-coverage/**/*.rs"
+        - "crates/no-mistakes-coverage/**/*.snap"
+        - "fixtures/coverage/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - crates/no-mistakes-rule-kernel/Cargo.toml
+        - crates/no-mistakes-coverage/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml

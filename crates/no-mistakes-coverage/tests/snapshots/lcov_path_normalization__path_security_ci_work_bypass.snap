@@ -1,0 +1,37 @@
+---
+source: crates/no-mistakes-coverage/tests/lcov_path_normalization.rs
+expression: pretty_json(&parsed_bypass)
+---
+{
+  "report": {
+    "files": {
+      "src/allowed.ts": {
+        "functions": {},
+        "branches": {},
+        "lines": {
+          "1": 4
+        }
+      }
+    }
+  },
+  "diagnostics": [
+    {
+      "line": 1,
+      "record_path": "/etc/work/a/a/secrets.ts",
+      "kind": "invalid_path",
+      "message": "absolute path is outside the configured root"
+    },
+    {
+      "line": 4,
+      "record_path": "/home/runner/work/other/other/outside.ts",
+      "kind": "invalid_path",
+      "message": "absolute path is outside the configured root"
+    },
+    {
+      "line": 7,
+      "record_path": "D:\\a\\_work\\other\\other\\win_outside.ts",
+      "kind": "invalid_path",
+      "message": "path uses a foreign OS absolute root"
+    }
+  ]
+}

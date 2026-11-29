@@ -71,6 +71,25 @@
     "rule": "playwright-consistent-attribute"
   },
   {
+    "file": "ordinary-prop-spreads.tsx",
+    "findings": [
+      {
+        "column": 15,
+        "endColumn": 47,
+        "endLine": 12,
+        "file": "ordinary-prop-spreads.tsx",
+        "line": 12,
+        "message": "Cannot tell whether this JSX spread passes a test ID without a literal default. Write the test ID as a static attribute.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/playwright-defaults",
+        "severity": 2
+      }
+    ],
+    "name": "playwright-defaults ordinary-prop-spreads.tsx",
+    "options": null,
+    "rule": "playwright-defaults"
+  },
+  {
     "file": "untraceable-suppressed.tsx",
     "findings": [
       {
@@ -98,17 +117,6 @@
         "endLine": 6,
         "file": "untraceable.tsx",
         "line": 6,
-        "message": "Cannot tell whether this JSX spread passes a test ID without a literal default. Write the test ID as a static attribute.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/playwright-defaults",
-        "severity": 2
-      },
-      {
-        "column": 15,
-        "endColumn": 25,
-        "endLine": 9,
-        "file": "untraceable.tsx",
-        "line": 9,
         "message": "Cannot tell whether this JSX spread passes a test ID without a literal default. Write the test ID as a static attribute.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/playwright-defaults",

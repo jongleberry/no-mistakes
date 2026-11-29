@@ -40,7 +40,7 @@ module.exports = rule(
         }
       },
       (node, shape) => {
-        if (shape.kind !== "opaque" && !shape.dynamicValue) return;
+        if (!shape.dynamicValue) return;
         if (!suppressed(node)) context.report({ node, messageId: "unanalyzable" });
       },
     );

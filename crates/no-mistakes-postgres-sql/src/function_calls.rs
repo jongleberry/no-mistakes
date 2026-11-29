@@ -7,17 +7,10 @@ use std::ops::ControlFlow;
 
 mod clause;
 mod clauses;
+mod cte;
+mod fact;
 pub use clause::SqlFunctionClause;
-
-/// One function expression, excluding column and alias identifiers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlFunctionCallFact {
-    pub name_parts: Vec<String>,
-    pub line: usize,
-    pub column: usize,
-    /// None for calls outside the supported clauses, including FROM and GROUP BY.
-    pub clause: Option<SqlFunctionClause>,
-}
+pub use fact::SqlFunctionCallFact;
 
 pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>) {
     collect_projected(statement, out, false);
@@ -44,6 +37,7 @@ pub(super) fn collect_projected(
         current: None,
         contexts: Vec::new(),
         synthetic_select,
+        ctes: cte::Scopes::default(),
     });
 }
 
@@ -52,6 +46,7 @@ pub(super) fn collect_expression(
     expression: &Expr,
     out: &mut Vec<SqlFunctionCallFact>,
     clause: Option<SqlFunctionClause>,
+    in_cte: bool,
 ) {
     let _ = expression.visit(&mut Calls {
         out,
@@ -59,6 +54,7 @@ pub(super) fn collect_expression(
         current: clause,
         contexts: Vec::new(),
         synthetic_select: false,
+        ctes: cte::Scopes::for_expression(in_cte),
     });
 }
 
@@ -68,6 +64,7 @@ struct Calls<'a> {
     current: Option<SqlFunctionClause>,
     contexts: Vec<Option<SqlFunctionClause>>,
     synthetic_select: bool,
+    ctes: cte::Scopes,
 }
 
 impl Calls<'_> {
@@ -99,11 +96,13 @@ impl Visitor for Calls<'_> {
         // A subquery owns its clauses even when it occurs inside an outer expression.
         self.enter(None);
         self.roots.query(query);
+        self.ctes.enter(query);
         ControlFlow::Continue(())
     }
 
-    fn post_visit_query(&mut self, _query: &Query) -> ControlFlow<()> {
+    fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.leave();
+        self.ctes.leave(query);
         ControlFlow::Continue(())
     }
 
@@ -122,7 +121,7 @@ impl Visitor for Calls<'_> {
         self.enter(self.roots.clause(expression).unwrap_or(self.current));
         if let Expr::Function(function) = expression {
             self.roots.function(function);
-            record(&function.name, self.current, self.out);
+            record(&function.name, self.current, self.ctes.active(), self.out);
         }
         ControlFlow::Continue(())
     }
@@ -139,7 +138,9 @@ impl Visitor for Calls<'_> {
                 args: Some(_),
                 ..
             }
-            | TableFactor::Function { name, .. } => record(name, self.current, self.out),
+            | TableFactor::Function { name, .. } => {
+                record(name, self.current, self.ctes.active(), self.out)
+            }
             _ => {}
         }
         ControlFlow::Continue(())
@@ -149,6 +150,7 @@ impl Visitor for Calls<'_> {
 fn record(
     name: &ObjectName,
     clause: Option<SqlFunctionClause>,
+    in_cte: bool,
     out: &mut Vec<SqlFunctionCallFact>,
 ) {
     let parts: Option<Vec<_>> = name
@@ -159,10 +161,13 @@ fn record(
     if let Some(name_parts) = parts {
         let start = name.span().start;
         out.push(SqlFunctionCallFact {
-            name_parts,
-            line: start.line.max(1) as usize,
-            column: start.column.max(1) as usize,
-            clause,
+            in_cte,
+            ..SqlFunctionCallFact::new(
+                name_parts,
+                start.line.max(1) as usize,
+                start.column.max(1) as usize,
+                clause,
+            )
         });
     }
 }

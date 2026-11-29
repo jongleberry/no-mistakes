@@ -1,5 +1,6 @@
 /// The innermost SQL clause containing a syntactic function call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub enum SqlFunctionClause {
     Where,
     JoinOn,
@@ -10,6 +11,7 @@ pub enum SqlFunctionClause {
     Set,
     Default,
     Returning,
+    Cte,
 }
 
 impl SqlFunctionClause {
@@ -24,6 +26,7 @@ impl SqlFunctionClause {
             "set" => Self::Set,
             "default" => Self::Default,
             "returning" => Self::Returning,
+            "cte" => Self::Cte,
             _ => return None,
         })
     }
@@ -39,6 +42,7 @@ impl SqlFunctionClause {
             Self::Set => "set",
             Self::Default => "default",
             Self::Returning => "returning",
+            Self::Cte => "cte",
         }
     }
 
@@ -53,6 +57,7 @@ impl SqlFunctionClause {
             Self::Set => "SET",
             Self::Default => "DEFAULT",
             Self::Returning => "RETURNING",
+            Self::Cte => "a CTE",
         }
     }
 }

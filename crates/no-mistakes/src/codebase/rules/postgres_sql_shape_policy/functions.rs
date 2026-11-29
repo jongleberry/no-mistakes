@@ -1,6 +1,6 @@
 use super::{scan::finding, BannedShapes, BANNED_FUNCTION_CALL};
+use crate::codebase::postgres::{SqlFunctionCallFact, SqlFunctionClause, SqlStatementFileFacts};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::{SqlFunctionClause, SqlStatementFileFacts};
 use serde::Deserialize;
 
 mod compile;
@@ -33,6 +33,21 @@ pub(super) struct CompiledFunction {
     hint: Option<String>,
 }
 
+impl CompiledFunction {
+    fn matching_clause(&self, call: &SqlFunctionCallFact) -> Option<Option<SqlFunctionClause>> {
+        let Some(clauses) = &self.clauses else {
+            return Some(None);
+        };
+        call.clause
+            .filter(|clause| clauses.contains(clause))
+            .or_else(|| {
+                (call.in_cte && clauses.contains(&SqlFunctionClause::Cte))
+                    .then_some(SqlFunctionClause::Cte)
+            })
+            .map(Some)
+    }
+}
+
 pub(super) fn located_findings(
     file: &str,
     facts: &SqlStatementFileFacts,
@@ -44,12 +59,14 @@ pub(super) fn located_findings(
         return Vec::new();
     }
     facts.function_calls.iter().enumerate().filter_map(|(index, call)| {
-        let entry = names.iter().find(|entry| {
-            (entry.name == call.name_parts || entry.name.len() == 1 && entry.name.last() == call.name_parts.last())
-                && entry.clauses.as_ref().is_none_or(|clauses| call.clause.is_some_and(|clause| clauses.contains(&clause)))
+        let (entry, clause) = names.iter().find_map(|entry| {
+            if entry.name != call.name_parts && (entry.name.len() != 1 || entry.name.last() != call.name_parts.last()) {
+                return None;
+            }
+            entry.matching_clause(call).map(|clause| (entry, clause))
         })?;
-        let text = if entry.clauses.is_some() {
-            format!("{}() is banned in {}", scoped_spelling(&call.name_parts), call.clause.expect("matched a configured clause").label())
+        let text = if let Some(clause) = clause {
+            format!("{}() is banned in {}", scoped_spelling(&call.name_parts), clause.label())
         } else {
             let spelling = call.name_parts.iter().map(|part| format!("\"{}\"", part.replace('"', "\"\""))).collect::<Vec<_>>().join(".");
             format!("function call {spelling} is banned by this SQL shape policy; remove the call or replace it with an allowed operation")

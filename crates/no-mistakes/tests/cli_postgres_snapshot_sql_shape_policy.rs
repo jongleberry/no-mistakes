@@ -395,3 +395,16 @@ fn postgres_sql_shape_policy_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_sql_shape_policy", &cases);
 }
+
+#[test]
+fn postgres_sql_shape_policy_cte_functions_check_json_snapshot() {
+    let rule = "postgres-sql-shape-policy";
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_cte_functions",
+        &[(
+            "cte_and_select_list",
+            rules_path(rule, "fixture", "cte-functions"),
+            rules_path(rule, "configs", "cte-functions.yml"),
+        )],
+    );
+}

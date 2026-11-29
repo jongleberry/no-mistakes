@@ -116,6 +116,34 @@ fn cte_conflict_predicate_keeps_its_function_call_beside_the_recovered_outer_con
 }
 
 #[test]
+fn cte_conflict_predicate_survives_plain_outer_select() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/function-call-clauses/cte-conflict-outer-select.sql"
+    ));
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql.trim_end_matches(['\n', ';']))
+        .tokenize_with_location()
+        .unwrap();
+    let (statement, calls, arbiter) = recover(&tokens).unwrap();
+    assert!(matches!(&statement, Statement::Query(query) if query.with.is_some()));
+    assert!(arbiter.is_none());
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].name_parts, ["clock_timestamp"]);
+    assert_eq!(calls[0].clause, Some(SqlFunctionClause::Where));
+    assert!(calls[0].in_cte);
+
+    let mut locations = Vec::new();
+    for located in [false, true] {
+        let (statements, program_calls, arbiters) =
+            program::parse(tokens.clone(), located.then_some(&mut locations)).unwrap();
+        assert_eq!(statements.as_slice(), std::slice::from_ref(&statement));
+        assert_eq!(program_calls, calls);
+        assert!(arbiters.is_empty());
+    }
+    assert_eq!(locations.len(), 1);
+}
+
+#[test]
 fn cte_conflict_predicate_calls_belong_to_their_own_program_statement() {
     // Neighbouring statements must not each re-report the middle statement's CTE call.
     let sql = include_str!(concat!(

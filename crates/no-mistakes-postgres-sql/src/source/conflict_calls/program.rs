@@ -1,4 +1,4 @@
-//! The native parser remains unchanged unless a prepared conflict marker is present.
+//! The native parser remains unchanged unless conflict preparation recovers expressions.
 use super::{parse_statement, parsing, PolicyArbiter, PostgreSqlDialect, SqlFunctionCallFact};
 use sqlparser::{
     ast::Statement,
@@ -15,11 +15,12 @@ pub(crate) fn parse(
 ) -> Result<ParsedPolicyProgram, ParserError> {
     let prepared = parsing::prepare(&mut tokens, false);
     let markers = prepared.markers;
+    let needs_recovery = !markers.is_empty() || !prepared.cte_predicates.is_empty();
     // Markers already saw `BEGIN ATOMIC`. sqlparser must not nest the body.
     super::super::begin_atomic::conceal_body_keyword(&mut tokens);
     let dialect = PostgreSqlDialect {};
     let mut parser = Parser::new(&dialect).with_tokens_with_locations(tokens);
-    if markers.is_empty() && locations.is_none() {
+    if !needs_recovery && locations.is_none() {
         return parser
             .parse_statements()
             .map(|statements| (statements, Vec::new(), Vec::new()));
@@ -49,7 +50,7 @@ pub(crate) fn parse(
         if let Some(locations) = &mut locations {
             locations.push(token.span.start);
         }
-        if markers.is_empty() {
+        if !needs_recovery {
             statements.push(parser.parse_statement()?);
         } else {
             let (statement, mut calls, arbiter) =

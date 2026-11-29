@@ -99,6 +99,13 @@ Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 other values are a configuration error).
 `importSpecifier` has no default; `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
+A `banned-function-call` entry can set `clauses: [select-list]` to match
+projection expressions or `clauses: [cte]` to match calls inside the
+body of any common table expression, including nested queries in that
+body. To keep volatile bounds out of CTEs, configure
+`{name: clock_timestamp, clauses: [cte]}` and move the bound computation
+into the caller or a suitable `STABLE` helper.
+
 ## Banned function calls
 
 See [Banned function calls](postgres-sql-shape-policy-banned-functions.md).

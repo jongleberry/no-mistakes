@@ -22,7 +22,7 @@ pub(crate) fn recover(
     let mut tokens = tokens.to_vec();
     let prepared = parsing::prepare(&mut tokens, false);
     let markers = prepared.markers;
-    if markers.is_empty() {
+    if markers.is_empty() && prepared.cte_predicates.is_empty() {
         return None;
     }
     super::begin_atomic::conceal_body_keyword(&mut tokens);
@@ -67,6 +67,7 @@ pub(super) fn parse_statement(
                 &arbiter.expression.expression,
                 &mut functions,
                 None,
+                false,
             );
         }
         if let Some(predicate) = facts.predicate {
@@ -74,6 +75,7 @@ pub(super) fn parse_statement(
                 &predicate.expression,
                 &mut functions,
                 Some(SqlFunctionClause::Where),
+                false,
             );
         }
     }
@@ -87,6 +89,7 @@ pub(super) fn parse_statement(
             &predicate.predicate.expression,
             &mut functions,
             Some(SqlFunctionClause::Where),
+            true,
         );
     }
     Ok((statement, functions, policy_arbiter))

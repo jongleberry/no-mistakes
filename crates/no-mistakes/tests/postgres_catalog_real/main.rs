@@ -6,6 +6,7 @@ mod edges;
 mod enum_arrays;
 mod facts;
 mod inheritance;
+mod nullability;
 mod parity;
 mod rules;
 mod shadowing;

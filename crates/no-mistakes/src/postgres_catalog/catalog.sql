@@ -91,7 +91,10 @@ WITH selected AS (
   SELECT quote_ident(r.relname) AS name, jsonb_build_object(
     'relationKind', CASE r.relkind WHEN 'p' THEN 'partitioned table' ELSE 'table' END,
     'columns', COALESCE((SELECT jsonb_object_agg(a.attname, jsonb_build_object(
-      'dataType', format_type(a.atttypid, a.atttypmod), 'nullable', NOT a.attnotnull,
+      'dataType', format_type(a.atttypid, a.atttypmod),
+      'nullable', NOT a.attnotnull OR EXISTS (SELECT 1 FROM pg_constraint nn
+        WHERE nn.conrelid = a.attrelid AND nn.contype = 'n'
+          AND nn.conkey = ARRAY[a.attnum] AND NOT nn.convalidated),
       'ordinalPosition', a.position,
       'defaultExpression', CASE WHEN a.attgenerated = '' THEN pg_get_expr(d.adbin, d.adrelid) END,
       'generated', CASE a.attgenerated WHEN 's' THEN 'stored' WHEN 'v' THEN 'virtual' END,

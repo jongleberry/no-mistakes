@@ -80,10 +80,10 @@ inside the module. For .NET, a configured solution can contain production
 and test projects. Test-project names such as `Library.Test` and
 `Library.Tests` map to the `Library` production directory.
 
-For .NET configurations that list projects directly, a test project maps to
-its configured production project through a resolved `ProjectReference`. When
-multiple production projects are referenced, the test project's name must
-identify a unique production project.
+Explicitly configured .NET projects are included alongside configured solutions.
+An explicit test project maps to its configured production project through a
+resolved `ProjectReference`. When multiple production projects are referenced,
+the test project's name must identify a unique production project.
 
 ## Valid example
 

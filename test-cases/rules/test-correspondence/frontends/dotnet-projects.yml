@@ -11,5 +11,6 @@ rules:
   - rule: test-correspondence
     scope: repository
     include: ["csharp/**"]
+    exclude: ["csharp/src/Library/Uncovered.cs"]
     options:
       language: csharp

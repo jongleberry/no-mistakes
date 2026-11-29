@@ -1,7 +1,7 @@
 use super::options::Language;
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::fx::{fx_map, FxHashMap};
+use crate::fx::FxHashMap;
 use crate::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
@@ -87,7 +87,7 @@ impl Language {
             let directory = if is_manifest { path.parent()? } else { &path };
             Some(crate::codebase::ts_resolver::normalize_path(directory))
         }).collect();
-        if self == Self::Csharp && roots.is_empty() {
+        if self == Self::Csharp {
             roots.extend(tests.dotnet.projects.values().filter_map(|project| {
                 let path = root.join(&project.project);
                 Some(crate::codebase::ts_resolver::normalize_path(path.parent()?))
@@ -103,9 +103,6 @@ pub(super) fn dotnet_project_subjects(
     graph: &DepGraph,
 ) -> FxHashMap<PathBuf, PathBuf> {
     let dotnet = &config.tests.dotnet;
-    if !dotnet.solutions.is_empty() {
-        return fx_map();
-    }
     let projects: FxHashMap<_, _> = dotnet.projects.values()
         .map(|project| {
             let path = normalize_path(&root.join(&project.project));

@@ -2,6 +2,26 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "dotnet-mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "csharp/src/Library/Uncovered.cs",
+          "line": 1,
+          "message": "csharp/src/Library/Uncovered.cs: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "public sealed class Uncovered { }"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "dotnet-projects": {
     "exitCode": 0,
     "report": {

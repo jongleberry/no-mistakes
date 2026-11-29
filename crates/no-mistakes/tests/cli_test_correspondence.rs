@@ -160,11 +160,24 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
                 "test-cases/rules/test-correspondence/frontends",
                 "dotnet-projects.yml",
             ),
+            case(
+                "dotnet-mixed",
+                "test-cases/rules/test-correspondence/frontends",
+                "dotnet-mixed.yml",
+            ),
         ],
         &[],
         &[],
     );
     assert_eq!(report["dotnet-projects"]["exitCode"], 0, "{report}");
+    let mixed = &report["dotnet-mixed"];
+    assert_eq!(mixed["exitCode"], 1, "{mixed}");
+    let mixed_findings = mixed["report"]["rules"].as_array().unwrap();
+    assert_eq!(mixed_findings.len(), 1, "{mixed}");
+    assert_eq!(
+        mixed_findings[0]["file"], "csharp/src/Library/Uncovered.cs",
+        "{mixed}"
+    );
     let results = &report["frontends"];
     assert_eq!(results["exitCode"], 1, "{results}");
     let findings = results["report"]["rules"].as_array().unwrap();

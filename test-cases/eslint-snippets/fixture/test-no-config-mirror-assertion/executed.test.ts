@@ -307,3 +307,13 @@ it("exempts a quoted filename with braces", () => {
   execSync('node "scripts/{a,b}.js"');
   expect(readFileSync("scripts/{a,b}.js", "utf8")).toContain("value");
 });
+
+it("does not treat an option-like fork module as an executed path", () => {
+  fork("-e", ["process.exit(0)"], { cwd: "scripts", execArgv: [] });
+  expect(readFileSync("scripts/-e", "utf8")).toContain("value");
+});
+
+it("exempts an explicit fork module path beginning with a dash", () => {
+  fork("./-e", [], { cwd: "scripts", execArgv: [] });
+  expect(readFileSync("scripts/-e", "utf8")).toContain("value");
+});

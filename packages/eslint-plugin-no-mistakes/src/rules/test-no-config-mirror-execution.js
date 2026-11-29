@@ -156,9 +156,8 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
     const cwd = executionCwd(options, context);
     if (!exactArgumentVector(options, context)) return;
     if (binding === "child_process.fork") {
-      if (cmd?.type !== "SpreadElement" && runsForkModule(options, executionText, context)) {
-        visit(cmd, cwd);
-      }
+      const script = scriptArgument("node", [cmd], executionText);
+      if (script && runsForkModule(options, executionText, context)) visit(script, cwd);
       return;
     }
     if (hasDirectorySeparator(executionText(cmd) ?? "", context.cwd)) visit(cmd, cwd);

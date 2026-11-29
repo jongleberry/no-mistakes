@@ -31,16 +31,7 @@ pub(super) fn for_module(
                 let mut visiting_ns = FxHashSet::default();
                 collect_namespace_targets(files, ids, target, resolve, &mut visiting_ns, &mut deps);
             } else {
-                let mut visiting = FxHashSet::default();
-                collect_export_targets(
-                    files,
-                    ids,
-                    target,
-                    &binding.imported,
-                    resolve,
-                    &mut visiting,
-                    &mut deps,
-                );
+                collect_export_targets(files, ids, target, &binding.imported, resolve, &mut deps);
             }
         }
     }
@@ -64,16 +55,7 @@ fn collect_namespace_targets<'a>(
         return;
     };
     for binding in &file.module.ts.exported_bindings {
-        let mut export_visiting = FxHashSet::default();
-        collect_export_targets(
-            files,
-            ids,
-            path,
-            &binding.exported,
-            resolve,
-            &mut export_visiting,
-            deps,
-        );
+        collect_export_targets(files, ids, path, &binding.exported, resolve, deps);
     }
     for specifier in &file.module.ts.star_reexport_specifiers {
         if let Some(target) = file.module.target(specifier, path, resolve) {
@@ -88,46 +70,49 @@ fn collect_export_targets<'a>(
     path: &'a Path,
     name: &'a str,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
-    visiting: &mut FxHashSet<(&'a Path, &'a str)>,
     deps: &mut Vec<ModuleId>,
 ) {
-    if !visiting.insert((path, name)) {
-        return;
-    }
-    let Some(file) = files.get(path) else {
-        return;
-    };
-    if let Some(&index) = file.module.exports.get(name) {
-        let binding = &file.module.ts.exported_bindings[index];
-        let import = (!file.facts.globals.contains_key(&binding.local))
-            .then(|| file.module.imports.get(binding.local.as_str()))
-            .flatten()
-            .map(|&idx| &file.module.ts.imported_bindings[idx]);
-        let forwarded = binding
-            .specifier
-            .as_deref()
-            .map(|specifier| (specifier, binding.local.as_str()))
-            .or_else(|| import.map(|imp| (imp.specifier.as_str(), imp.imported.as_str())));
-        if let Some((specifier, next_name)) = forwarded {
-            if let Some(target) = file.module.target(specifier, path, resolve) {
-                collect_export_targets(files, ids, target, next_name, resolve, visiting, deps);
-            }
-        } else if file
-            .facts
-            .globals
-            .get(&binding.local)
-            .is_some_and(|expr| !matches!(expr, Expr::Unknown))
-        {
-            deps.push(ids.id(path));
+    let mut visiting = FxHashSet::default();
+    let mut pending = vec![(path, name)];
+    while let Some((path, name)) = pending.pop() {
+        if !visiting.insert((path, name)) {
+            continue;
         }
-        return;
-    }
-    if name == "default" {
-        return;
-    }
-    for specifier in &file.module.ts.star_reexport_specifiers {
-        if let Some(target) = file.module.target(specifier, path, resolve) {
-            collect_export_targets(files, ids, target, name, resolve, visiting, deps);
+        let Some(file) = files.get(path) else {
+            continue;
+        };
+        if let Some(&index) = file.module.exports.get(name) {
+            let binding = &file.module.ts.exported_bindings[index];
+            let import = (!file.facts.globals.contains_key(&binding.local))
+                .then(|| file.module.imports.get(binding.local.as_str()))
+                .flatten()
+                .map(|&idx| &file.module.ts.imported_bindings[idx]);
+            let forwarded = binding
+                .specifier
+                .as_deref()
+                .map(|specifier| (specifier, binding.local.as_str()))
+                .or_else(|| import.map(|imp| (imp.specifier.as_str(), imp.imported.as_str())));
+            if let Some((specifier, next_name)) = forwarded {
+                if let Some(target) = file.module.target(specifier, path, resolve) {
+                    pending.push((target, next_name));
+                }
+            } else if file
+                .facts
+                .globals
+                .get(&binding.local)
+                .is_some_and(|expr| !matches!(expr, Expr::Unknown))
+            {
+                deps.push(ids.id(path));
+            }
+            continue;
+        }
+        if name == "default" {
+            continue;
+        }
+        for specifier in &file.module.ts.star_reexport_specifiers {
+            if let Some(target) = file.module.target(specifier, path, resolve) {
+                pending.push((target, name));
+            }
         }
     }
 }

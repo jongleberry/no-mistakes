@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { expect, it } from "vitest";
 
 it("reads a file it wrote using another path anchor", () => {
@@ -45,4 +45,22 @@ it("ignores an empty leading join operand", () => {
 it("does not treat an unsupported URL scheme as a filesystem path", () => {
   expect(() => readFileSync(new URL("https://example.com/config.json", import.meta.url), "utf8"))
     .toThrow();
+});
+
+it("does not treat dirname of the current directory as its parent", () => {
+  writeFileSync(new URL("../mirror-config.json", import.meta.url), "parent");
+  const path = join(dirname("."), "mirror-config.json");
+  expect(readFileSync(path, "utf8")).toBe("current");
+});
+
+it("applies dirname to a literal before normalizing its dot segments", () => {
+  writeFileSync("mirror-config.json", "current");
+  const path = join(dirname("child/../other.json"), "mirror-config.json");
+  expect(readFileSync(path, "utf8")).toBe("current");
+});
+
+it("gets the directory of a relative composed path", () => {
+  writeFileSync("child/mirror-config.json", "current");
+  const path = join(dirname(join("child", "other.json")), "mirror-config.json");
+  expect(readFileSync(path, "utf8")).toBe("current");
 });

@@ -40,15 +40,19 @@ function hasDirectorySeparator(path, base) {
   return pathSeparators(path, base).includes("/");
 }
 
+function normalizePath(path) {
+  return isDrivePath(path) ? win32.normalize(path).replaceAll("\\", "/") : posix.normalize(path);
+}
+
 function absolutePath(base, path) {
   const value = pathSeparators(path, base);
-  return isAbsolute(value) ? posix.normalize(value) : posix.join(base, value);
+  return normalizePath(isAbsolute(value) ? value : `${base}/${value}`);
 }
 
 function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
   const joined = pathSeparators(rawSegments.join("/"), anchors[anchor]);
   if (anchor === "cwd" && TEMP_PREFIXES.test(joined)) return { kind: "temp" };
-  const normalized = posix.normalize(joined);
+  const normalized = normalizePath(joined);
   const segments = normalized.split("/").filter((s) => s && s !== ".");
   if (segments.some((segment) => fixtureDirs.has(segment))) return { kind: "fixture" };
   return { kind: "repo", anchor, key: absolutePath(anchors[anchor], normalized), normalized };
@@ -56,6 +60,19 @@ function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
 
 function markAbsolute(resolved, absolute) {
   return absolute && resolved.kind === "repo" ? { ...resolved, absolute: true } : resolved;
+}
+
+function directoryName(path, base) {
+  const style = isDrivePath(base) || isDrivePath(path) ? win32 : posix;
+  return pathSeparators(style.dirname(path), base);
+}
+
+function parentOperand(target, base) {
+  if (!target.absolute || isAbsolute(target.normalized)) {
+    return directoryName(target.normalized, base);
+  }
+  const style = isDrivePath(target.key) ? win32 : posix;
+  return style.relative(base, style.dirname(target.key));
 }
 
 function relativeFileUrl(input, filename) {
@@ -71,11 +88,13 @@ function relativeFileUrl(input, filename) {
 
 module.exports = {
   absolutePath,
+  directoryName,
   hasDirectorySeparator,
   isAbsolute,
   isAbsoluteOperand,
   markAbsolute,
   normalizePathResult,
+  parentOperand,
   pathOperands,
   relativeFileUrl,
 };

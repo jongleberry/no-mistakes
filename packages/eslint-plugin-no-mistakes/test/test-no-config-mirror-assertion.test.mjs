@@ -131,8 +131,8 @@ it("uses the same identity for paths relative to cwd and to the test file", asyn
   expect(result.stderr).toBe("");
   expect(result.status).toBe(1);
   const oxlint = oxlintFindings(JSON.parse(result.stdout).diagnostics);
-  expect(eslint.map(({ line }) => line)).toEqual([13, 18, 25, 37]);
-  expect(oxlint.map(({ line }) => line)).toEqual([13, 18, 25, 37]);
+  expect(eslint.map(({ line }) => line)).toEqual([13, 18, 25, 37, 53]);
+  expect(oxlint.map(({ line }) => line)).toEqual([13, 18, 25, 37, 53]);
   await expect(snapshotDocument({ eslint, oxlint })).toMatchFileSnapshot(
     "snapshots/test-no-config-mirror-path-identity.snap",
   );

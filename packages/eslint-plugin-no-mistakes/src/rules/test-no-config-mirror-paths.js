@@ -6,10 +6,12 @@ const { memberPropertyName, resolveVariable } = require("./async-target-bindings
 const { literalString } = require("./logical-call");
 const {
   absolutePath,
+  directoryName,
   isAbsolute,
   isAbsoluteOperand,
   markAbsolute,
   normalizePathResult,
+  parentOperand,
   pathOperands,
   relativeFileUrl,
 } = require("./test-no-config-mirror-path-identity");
@@ -144,10 +146,11 @@ function createPathResolver(context, resolve, fixtureDirs) {
     ) {
       return { kind: "anchor", anchor: "fileDir" };
     }
+    const literal = resolveStringArg(inner, env, new Set(seen));
+    if (literal !== null) return normalize("cwd", [directoryName(literal, anchors.cwd)]);
     const target = resolvePath(inner, env, seen);
-    if (target?.kind === "temp") return { kind: "temp" };
-    if (target?.kind !== "repo") return null;
-    const resolved = normalize(target.anchor, [target.normalized, ".."]);
+    if (target?.kind !== "repo") return target?.kind === "temp" ? target : null;
+    const resolved = normalize(target.anchor, [parentOperand(target, anchors[target.anchor])]);
     return markAbsolute(resolved, target.absolute);
   }
 

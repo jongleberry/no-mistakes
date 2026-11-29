@@ -103,7 +103,7 @@ it("uses the cwd of options that only reach one command", () => {
 it("keeps an absolute composed path independent of the child cwd", () => {
   const manifest = join(process.cwd(), "scripts/manifest.json");
   const scriptPath = normalize(join(dirname(manifest), "script.js"));
-  execSync(`node ${scriptPath}`, { cwd: "other" });
+  execSync(`node "${scriptPath}"`, { cwd: "other" });
   expect(readFileSync("scripts/script.js", "utf8")).toContain("process.exitCode");
 });
 
@@ -225,4 +225,10 @@ it("exempts the fork module path and leaves ordinary arguments reportable", () =
   fork("worker.js", ["config.json"], { cwd: "scripts" });
   expect(readFileSync("scripts/worker.js", "utf8")).toContain("exit 0");
   expect(readFileSync("scripts/config.json", "utf8")).toContain("value");
+});
+
+it("uses third-argument options even when spawn argv is null", () => {
+  spawnSync("./script.js", null, { cwd: "scripts" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
 });

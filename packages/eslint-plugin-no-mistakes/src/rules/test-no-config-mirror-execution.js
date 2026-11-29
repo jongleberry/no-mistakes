@@ -121,7 +121,7 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
     const [cmd, argv, optionsArgument] = node.arguments;
     const argsNode = unwrapContainer(argv, context);
     const options = executionOptions(
-      argsNode?.type === "ArrayExpression" ? optionsArgument : argv,
+      argsNode?.type === "ArrayExpression" || isOmitted(argsNode, context) ? optionsArgument : argv,
       context,
     );
     const cwd = executionCwd(options, context);

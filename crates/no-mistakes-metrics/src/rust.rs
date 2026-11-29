@@ -53,14 +53,16 @@ impl RustComplexityCollector<'_> {
         &mut self,
         local: String,
         span: proc_macro2::Span,
+        sig: &syn::Signature,
         block: &syn::Block,
     ) {
         let name = self.scoped_name(&local);
-        self.enter_span(name, span);
         self.scope_stack.push(local);
+        self.with_isolated_frame(|this| syn_visit::visit_signature(this, sig));
+        self.enter_span(name, span);
         syn_visit::visit_block(self, block);
-        self.scope_stack.pop();
         self.exit();
+        self.scope_stack.pop();
     }
 
     pub(super) fn exit(&mut self) {

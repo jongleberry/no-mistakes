@@ -4,12 +4,16 @@ use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
-    Arm, BinOp, ExprBinary, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprLoop, ExprRepeat,
-    ExprTry, ExprWhile, GenericArgument, ImplItemFn, ItemConst, ItemEnum, ItemFn, ItemImpl,
-    ItemMod, ItemStatic, ItemTrait, LocalInit, Pat, TraitItemFn, TypeArray,
+    Arm, BinOp, ConstParam, ExprBinary, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprLoop,
+    ExprRepeat, ExprTry, ExprWhile, GenericArgument, ImplItemFn, ItemConst, ItemEnum, ItemFn,
+    ItemImpl, ItemMod, ItemStatic, ItemTrait, LocalInit, Pat, TraitItemFn, TypeArray,
 };
 
 impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
+    fn visit_const_param(&mut self, param: &'ast ConstParam) {
+        self.with_isolated_frame(|this| visit::visit_const_param(this, param));
+    }
+
     fn visit_item_const(&mut self, item: &'ast ItemConst) {
         self.with_isolated_frame(|this| visit::visit_item_const(this, item));
     }
@@ -65,27 +69,45 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
     }
 
     fn visit_item_fn(&mut self, item: &'ast ItemFn) {
-        self.enter_fn_block(item.sig.ident.to_string(), item.span(), &item.block);
+        self.enter_fn_block(
+            item.sig.ident.to_string(),
+            item.span(),
+            &item.sig,
+            &item.block,
+        );
     }
 
     fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
-        self.enter_fn_block(item.sig.ident.to_string(), item.span(), &item.block);
+        self.enter_fn_block(
+            item.sig.ident.to_string(),
+            item.span(),
+            &item.sig,
+            &item.block,
+        );
     }
 
     fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
         if let Some(block) = item.default.as_ref() {
-            self.enter_fn_block(item.sig.ident.to_string(), item.span(), block);
+            self.enter_fn_block(item.sig.ident.to_string(), item.span(), &item.sig, block);
+        } else {
+            self.with_isolated_frame(|this| visit::visit_signature(this, &item.sig));
         }
     }
 
     fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
         let local = self.next_anonymous_name("closure");
         let name = self.scoped_name(&local);
-        self.enter_span(name, expr.span());
         self.scope_stack.push(local);
+        self.with_isolated_frame(|this| {
+            for input in &expr.inputs {
+                visit::visit_pat(this, input);
+            }
+            visit::visit_return_type(this, &expr.output);
+        });
+        self.enter_span(name, expr.span());
         visit::visit_expr(self, &expr.body);
-        self.scope_stack.pop();
         self.exit();
+        self.scope_stack.pop();
     }
 
     fn visit_local_init(&mut self, init: &'ast LocalInit) {

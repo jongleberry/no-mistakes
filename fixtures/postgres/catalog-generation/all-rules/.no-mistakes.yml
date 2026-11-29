@@ -162,3 +162,10 @@ rules:
           select: {kind: tables}
         - name: accounts
           select: {kind: table-name, pattern: '^accounts$'}
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: ['sql/**/*.sql']
+      bannedShapes: [vacuous-not-null-or]

@@ -8,7 +8,9 @@ CREATE TABLE events (
 );
 CREATE TABLE labels (
     label varchar NOT NULL,
-    short_label varchar(12) NOT NULL
+    short_label varchar(12) NOT NULL,
+    amount numeric(10,2) NOT NULL,
+    recorded_at timestamp(3) with time zone NOT NULL
 );
 CREATE TABLE inherited_labels (label varchar);
 ALTER TABLE inherited_labels ADD CONSTRAINT inherited_labels_label_not_null NOT NULL label NO INHERIT;

@@ -164,16 +164,21 @@ fn non_row_type(name: &str) -> bool {
                 | "timestamp without time zone"
                 | "uuid"
         )
-        || varying_character_type(name)
+        || parameterized_scalar_type(name)
 }
 
-fn varying_character_type(name: &str) -> bool {
+fn parameterized_scalar_type(name: &str) -> bool {
     let dialect = sqlparser::dialect::PostgreSqlDialect {};
     let Ok(mut parser) = sqlparser::parser::Parser::new(&dialect).try_with_sql(name) else {
         return false;
     };
     matches!(
         parser.parse_data_type(),
-        Ok(sqlparser::ast::DataType::CharacterVarying(_) | sqlparser::ast::DataType::Varchar(_))
+        Ok(sqlparser::ast::DataType::CharacterVarying(_)
+            | sqlparser::ast::DataType::Varchar(_)
+            | sqlparser::ast::DataType::Numeric(_)
+            | sqlparser::ast::DataType::Time(_, _)
+            | sqlparser::ast::DataType::Timestamp(_, _)
+            | sqlparser::ast::DataType::Interval { .. })
     ) && parser.peek_token().token == sqlparser::tokenizer::Token::EOF
 }

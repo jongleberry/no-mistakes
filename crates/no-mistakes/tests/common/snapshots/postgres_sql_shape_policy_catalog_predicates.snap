@@ -24,6 +24,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/001.sql",
+          "line": 13,
+          "message": "sql/001.sql:13: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.amount is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT amount FROM public.labels WHERE amount IS NULL OR amount = $1;",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 14,
+          "message": "sql/001.sql:14: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.recorded_at is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT recorded_at FROM public.labels WHERE recorded_at IS NULL OR recorded_at = $1;",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "sql/001.sql",
           "line": 4,
           "message": "sql/001.sql:4: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: events.user_id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",

@@ -234,6 +234,16 @@
     "labels": {
       "checkConstraints": {},
       "columns": {
+        "amount": {
+          "comment": null,
+          "dataType": "numeric(10,2)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
         "label": {
           "comment": null,
           "dataType": "character varying",
@@ -243,6 +253,16 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 1
+        },
+        "recorded_at": {
+          "comment": null,
+          "dataType": "timestamp(3) with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
         },
         "short_label": {
           "comment": null,

@@ -245,4 +245,32 @@ rules:
         ..Default::default()
     })
     .is_err());
+
+    assert!(super::analyze_complexity(&super::ComplexityApiOptions {
+        root: Some(root.clone()),
+        include: vec!["[bad".to_string()],
+        ..Default::default()
+    })
+    .is_err());
+
+    assert!(super::analyze_complexity(&super::ComplexityApiOptions {
+        root: Some(root.clone()),
+        exclude: vec!["[bad".to_string()],
+        ..Default::default()
+    })
+    .is_err());
+
+    let bad_configs = [
+        "rules:\n  - rule: complexity\n    scope: repository\n    options:\n      max: bad\n",
+        "rules:\n  - rule: complexity\n    scope: repository\n    options:\n      unanalyzable: bad\n",
+        "rules:\n  - rule: complexity\n    scope: repository\n    options:\n      max: 0\n",
+        "rules:\n  - rule: complexity\n    scope: repository\n    include:\n      - \"[bad\"\n",
+        "rules:\n  - rule: complexity\n    scope: repository\n    options:\n      baselineFile: baseline-valid.json\n      exceptions:\n        - file: src/legacy.ts\n          symbol: legacyDispatch\n          max: 12\n",
+    ];
+    for yaml in bad_configs {
+        let cfg: NoMistakesConfig = serde_yaml::from_str(yaml).unwrap();
+        assert!(diagnostics_prepared(&root, &cfg, &[], None, &sources, None, false).is_err());
+    }
+    let bad_max: NoMistakesConfig = serde_yaml::from_str(bad_configs[2]).unwrap();
+    assert!(check_with_files(&root, &bad_max, &[]).is_err());
 }

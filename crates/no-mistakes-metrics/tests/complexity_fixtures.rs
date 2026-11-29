@@ -326,3 +326,58 @@ impl Marker for (i32, i32) {
     assert_eq!(by_name(&rust_shape_fns, "Boxed::mark"), 1);
     assert_eq!(by_name(&rust_shape_fns, "impl::mark"), 1);
 }
+
+#[test]
+fn ts_instance_field_initializers_are_isolated_and_optional_private_fields_count() {
+    let source = r#"
+function makeClass(flag: boolean) {
+  return class {
+    value = flag ? 1 : 0;
+    nested = { go(x: boolean) { return x ? 1 : 0; } };
+  };
+}
+function makeKeyed(flag: boolean) {
+  return class {
+    [flag ? "a" : "b"] = 1;
+  };
+}
+function makeStatic(flag: boolean) {
+  return class {
+    static value = flag ? 1 : 0;
+  };
+}
+class Secret {
+  #x = 1;
+  read(o?: Secret) {
+    return o?.#x ?? this.#x;
+  }
+}
+"#;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+
+    let off = collect_ts_complexity(
+        &parsed.program,
+        source,
+        "fields_and_private.ts",
+        ComplexityOptions {
+            count_optional_chaining: false,
+        },
+    );
+    assert_eq!(by_name(&off, "makeClass"), 1);
+    assert_eq!(by_name(&off, "makeClass::class@3::nested::go"), 2);
+    assert_eq!(by_name(&off, "makeKeyed"), 2);
+    assert_eq!(by_name(&off, "makeStatic"), 2);
+    assert_eq!(by_name(&off, "Secret::read"), 2);
+
+    let on = collect_ts_complexity(
+        &parsed.program,
+        source,
+        "fields_and_private.ts",
+        ComplexityOptions {
+            count_optional_chaining: true,
+        },
+    );
+    assert_eq!(by_name(&on, "Secret::read"), 3);
+}

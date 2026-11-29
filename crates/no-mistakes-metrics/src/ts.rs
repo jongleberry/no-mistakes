@@ -6,8 +6,9 @@ mod visit;
 use crate::model::{
     disambiguate_duplicate_names, ComplexityOptions, FunctionComplexity, LineIndex,
 };
-use oxc_ast::ast::Program;
-use oxc_ast_visit::Visit;
+use naming::{is_anonymous_callable, is_anonymous_class};
+use oxc_ast::ast::{Expression, Program};
+use oxc_ast_visit::{walk, Visit};
 
 pub(super) struct Frame {
     pub(super) name: String,
@@ -69,6 +70,30 @@ impl TsComplexityCollector<'_> {
                 end_line: frame.end_line,
                 complexity: frame.complexity,
             });
+        }
+    }
+
+    pub(super) fn with_isolated_frame(&mut self, walk_body: impl FnOnce(&mut Self)) {
+        let saved = std::mem::take(&mut self.stack);
+        walk_body(self);
+        self.stack = saved;
+    }
+
+    pub(super) fn walk_named_expression<'a>(
+        &mut self,
+        name: Option<String>,
+        expr: &Expression<'a>,
+    ) {
+        if is_anonymous_callable(expr) || is_anonymous_class(expr) {
+            self.pending_name = name;
+            walk::walk_expression(self, expr);
+            self.pending_name = None;
+        } else if let Some(scope) = name {
+            self.scope_stack.push(scope);
+            walk::walk_expression(self, expr);
+            self.scope_stack.pop();
+        } else {
+            walk::walk_expression(self, expr);
         }
     }
 }

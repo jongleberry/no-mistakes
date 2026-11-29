@@ -70,7 +70,13 @@ impl BaselineIndex {
         if let Some(doc) = file {
             validate_baseline_file(rule_id, doc)?;
             for entry in &doc.entries {
-                insert_unique(rule_id, &mut entries, entry.clone(), BaselineSource::File)?;
+                entries.insert(
+                    (entry.file.clone(), entry.symbol.clone()),
+                    IndexedBaselineEntry {
+                        entry: entry.clone(),
+                        source: BaselineSource::File,
+                    },
+                );
             }
         }
         for entry in exceptions {

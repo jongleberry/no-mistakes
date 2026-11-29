@@ -88,6 +88,17 @@ fn compile_options_validates_thresholds_and_exceptions() {
         ..Default::default()
     })
     .is_err());
+
+    assert!(CompiledComplexityOptions::compile(ComplexityRuleOptions {
+        exceptions: vec![BaselineEntry {
+            file: "src/a.ts".to_string(),
+            symbol: "f".to_string(),
+            max: 0,
+            reason: None,
+        }],
+        ..Default::default()
+    })
+    .is_err());
 }
 
 #[test]

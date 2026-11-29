@@ -66,6 +66,10 @@ fn validate_entry_checks_file_symbol_and_max() {
 
     for invalid in [
         BaselineEntry {
+            file: "../bad.ts".to_string(),
+            ..valid.clone()
+        },
+        BaselineEntry {
             file: "./src/app.ts".to_string(),
             ..valid.clone()
         },
@@ -90,6 +94,10 @@ fn parse_baseline_json_rejects_bad_version_and_duplicates() {
 
     let wrong_ver = r#"{"version":99,"entries":[]}"#;
     let err = parse_baseline_json("complexity", wrong_ver).unwrap_err();
+    assert!(err.is::<InvalidBaseline>());
+
+    let bad_entry = r#"{"version":1,"entries":[{"file":"a.ts","symbol":"f","max":0}]}"#;
+    let err = parse_baseline_json("complexity", bad_entry).unwrap_err();
     assert!(err.is::<InvalidBaseline>());
 }
 
@@ -124,6 +132,20 @@ fn baseline_index_combines_file_and_inline_and_rejects_collisions() {
 
     let collision = vec![file_doc.entries[0].clone()];
     assert!(BaselineIndex::build("complexity", Some(&file_doc), &collision).is_err());
+
+    let bad_doc = BaselineFile {
+        version: 99,
+        entries: Vec::new(),
+    };
+    assert!(BaselineIndex::build("complexity", Some(&bad_doc), &[]).is_err());
+
+    let bad_inline = vec![BaselineEntry {
+        file: "src/b.rs".to_string(),
+        symbol: "beta".to_string(),
+        max: 0,
+        reason: None,
+    }];
+    assert!(BaselineIndex::build("complexity", None, &bad_inline).is_err());
 }
 
 #[test]
@@ -188,4 +210,12 @@ fn read_baseline_file_loads_saved_fixtures_via_sources() {
     assert!(parse_baseline_json("complexity", "{not-json").is_err());
     assert!(!InvalidBaseline.to_string().is_empty());
     assert!(relative_baseline_path("complexity", "baselineFile", " a.json").is_err());
+    assert!(read_baseline_file(&root, "complexity", "../escape.json", &FsSources).is_err());
+    assert!(read_baseline_file(
+        &root.join("nonexistent-baseline-root"),
+        "complexity",
+        "baseline.json",
+        &FsSources,
+    )
+    .is_err());
 }

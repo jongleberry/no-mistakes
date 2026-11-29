@@ -1,31 +1,15 @@
 //! `oxc_ast_visit::Visit` implementation for TS/JS complexity counting.
 
-use super::naming::{is_anonymous_callable, is_anonymous_class, property_key_name};
+use super::naming::property_key_name;
 use super::TsComplexityCollector;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentOperator, BindingPattern,
     CallExpression, CatchClause, Class, ComputedMemberExpression, ConditionalExpression,
-    DoWhileStatement, Expression, ForInStatement, ForOfStatement, ForStatement, Function,
-    IfStatement, LogicalExpression, MethodDefinition, ObjectProperty, PropertyDefinition,
-    StaticMemberExpression, SwitchCase, VariableDeclarator, WhileStatement,
+    DoWhileStatement, ForInStatement, ForOfStatement, ForStatement, Function, IfStatement,
+    LogicalExpression, MethodDefinition, ObjectProperty, PrivateFieldExpression,
+    PropertyDefinition, StaticMemberExpression, SwitchCase, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
-
-impl TsComplexityCollector<'_> {
-    fn walk_named_expression<'a>(&mut self, name: Option<String>, expr: &Expression<'a>) {
-        if is_anonymous_callable(expr) || is_anonymous_class(expr) {
-            self.pending_name = name;
-            walk::walk_expression(self, expr);
-            self.pending_name = None;
-        } else if let Some(scope) = name {
-            self.scope_stack.push(scope);
-            walk::walk_expression(self, expr);
-            self.scope_stack.pop();
-        } else {
-            walk::walk_expression(self, expr);
-        }
-    }
-}
 
 impl<'a> Visit<'a> for TsComplexityCollector<'_> {
     fn visit_class(&mut self, it: &Class<'a>) {
@@ -66,7 +50,11 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
             return;
         };
         let key_name = property_key_name(&it.key, self.source);
-        self.walk_named_expression(key_name, value);
+        if it.r#static {
+            self.walk_named_expression(key_name, value);
+        } else {
+            self.with_isolated_frame(|this| this.walk_named_expression(key_name, value));
+        }
     }
 
     fn visit_method_definition(&mut self, it: &MethodDefinition<'a>) {
@@ -194,5 +182,12 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
             self.bump();
         }
         walk::walk_computed_member_expression(self, it);
+    }
+
+    fn visit_private_field_expression(&mut self, it: &PrivateFieldExpression<'a>) {
+        if self.options.count_optional_chaining && it.optional {
+            self.bump();
+        }
+        walk::walk_private_field_expression(self, it);
     }
 }

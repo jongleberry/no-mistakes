@@ -44,6 +44,7 @@ checks:
         - "crates/no-mistakes/tests/**/*.rs"
         - "crates/no-mistakes-napi/**/*.rs"
         - "crates/no-mistakes-metrics/**/*.rs"
+        - "crates/no-mistakes-metrics/**/*.snap"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "crates/no-mistakes-rule-kernel/**/*.rs"
         - "crates/no-mistakes-coverage/**/*.rs"

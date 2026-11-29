@@ -792,6 +792,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "enabled"
         },
         {
+          "file": "forward-nounset-order.sh",
+          "line": 14,
+          "message": "Array `helper_last` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${helper_last[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${helper_last[@]}\"",
+          "target": "helper_last"
+        },
+        {
+          "file": "forward-nounset-order.sh",
+          "line": 20,
+          "message": "Array `helper_then_noop` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${helper_then_noop[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${helper_then_noop[@]}\"",
+          "target": "helper_then_noop"
+        },
+        {
+          "file": "forward-nounset-order.sh",
+          "line": 23,
+          "message": "Array `noop_then_helper` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${noop_then_helper[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${noop_then_helper[@]}\"",
+          "target": "noop_then_helper"
+        },
+        {
           "file": "transitive.sh",
           "line": 5,
           "message": "Array `through_wrapper` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${through_wrapper[@]+...} to guard it and keep the original array selector.",
@@ -950,6 +974,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if [[ \"${modes[idx]}\" == yes ]]; then : \"${items[@]}\"; fi",
           "target": "unanalyzable"
+        },
+        {
+          "file": "readonly-function.sh",
+          "line": 16,
+          "message": "Array `quoted` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${quoted[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${quoted[@]}\"",
+          "target": "quoted"
         },
         {
           "file": "return-help.sh",

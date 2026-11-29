@@ -61,6 +61,7 @@ impl<'a> Flow<'a> {
                 let before = self.state.clone();
                 if enters_function {
                     self.state.nounset_effect = None;
+                    self.state.nounset_revision = 0;
                     self.state.clear_current_locals();
                     self.state.forget_nonempty_for_function(index, write_sets);
                 } else if matches!(self.incoming, And | Or) {

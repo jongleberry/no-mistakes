@@ -43,6 +43,7 @@ pub(super) struct State {
     pub active: bool,
     pub nocasematch: bool,
     pub nounset_effect: Option<bool>,
+    pub nounset_revision: usize,
     writes: Option<FxHashSet<String>>,
     empties: Option<FxHashSet<String>>,
     ci_empties: Option<FxHashSet<String>>,
@@ -66,6 +67,7 @@ impl State {
     pub fn set_nounset(&mut self, active: bool) {
         self.active = active;
         self.nounset_effect = Some(active);
+        self.nounset_revision = self.nounset_revision.saturating_add(1);
     }
 
     pub fn write(&mut self, name: &str, nonempty: bool) {

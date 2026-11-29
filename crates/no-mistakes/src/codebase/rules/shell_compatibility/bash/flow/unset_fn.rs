@@ -27,12 +27,13 @@ impl<'a> Flow<'a> {
                 if !conditional
                     && self.frames.is_empty()
                     && !self.live_functions.contains_key("readonly")
-                    && operands.iter().all(|word| is_fn_name(word.raw))
                 {
                     self.readonly_functions.extend(
                         operands
                             .iter()
-                            .filter_map(|word| self.live_functions.get_key_value(word.raw))
+                            .filter_map(|word| static_word(word))
+                            .filter(|name| is_fn_name(name))
+                            .filter_map(|name| self.live_functions.get_key_value(name.as_str()))
                             .map(|(&name, _)| name),
                     );
                 }
@@ -41,7 +42,6 @@ impl<'a> Flow<'a> {
         }
         self.forget_function_unset(words, conditional);
     }
-
     fn forget_function_unset(&mut self, words: &[&Word<'_>], conditional: bool) {
         let mut iter = words
             .iter()

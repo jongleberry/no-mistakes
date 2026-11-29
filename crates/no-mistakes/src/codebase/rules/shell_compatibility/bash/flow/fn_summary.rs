@@ -133,6 +133,7 @@ impl<'a> Flow<'a> {
                 .cloned()
                 .map(|mut call| {
                     call.end_index = close_index;
+                    call.end_nounset_revision = self.state.nounset_revision;
                     call
                 })
                 .collect();

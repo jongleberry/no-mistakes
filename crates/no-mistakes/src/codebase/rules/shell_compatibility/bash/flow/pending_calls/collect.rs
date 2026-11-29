@@ -45,6 +45,8 @@ impl Flow<'_> {
             call_index: index,
             end_index: index,
             nounset_effect: self.state.nounset_effect,
+            nounset_revision: self.state.nounset_revision,
+            end_nounset_revision: self.state.nounset_revision,
             shadowed_locals: self.state.may_locals.clone(),
         });
     }

@@ -3,7 +3,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "narrower": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -12,6 +12,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "migrations/001.sql:13: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.unreviewed_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX unreviewed_owner ON events (owner) WHERE active AND tier = 10;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 15,
+          "message": "migrations/001.sql:15: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.tier_premium has the same keys and a strictly narrower predicate than tier_active. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX tier_premium ON events (tier) INCLUDE (active, owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 16,
+          "message": "migrations/001.sql:16: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.upper_report_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX UPPER_REPORT_OWNER ON events (owner) WHERE active AND tier = 13; CREATE INDEX UPPER_REASON_OWNER ON events (owner) WHERE active AND tier = 14; -- redundant-index-allow: The second lookup needs a measured index.",
           "target": "narrower-partial-twin"
         },
         {
@@ -51,7 +67,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.unparsed_definition: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        }
+      ],
       "warnings": []
     }
   }

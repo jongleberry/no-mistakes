@@ -39,7 +39,7 @@ pub(super) fn csharp_string_start(source: &[u8], i: usize) -> Option<CsharpStrin
 }
 
 pub(super) fn mask_csharp_string(source: &[u8], masked: &mut [u8], string: CsharpString) -> usize {
-    let raw = string.quote_count >= 3;
+    let raw = !string.verbatim && string.quote_count >= 3;
     let delimiter_len = if raw { string.quote_count } else { 1 };
     let mut i = string.quote + delimiter_len;
     blank_range(masked, string.start, i);

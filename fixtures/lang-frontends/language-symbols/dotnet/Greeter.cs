@@ -6,6 +6,7 @@ static class Samples
 "
 class CSharpRawExampleOnly {}
 """;
+    const string Verbatim = @"""hello";
 }
 
 public class Greeter

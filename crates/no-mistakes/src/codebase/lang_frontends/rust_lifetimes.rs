@@ -1,29 +1,16 @@
-pub(crate) fn mask_rust_lifetimes(source: &str) -> String {
-    let chars: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len());
-    for (index, &ch) in chars.iter().enumerate() {
-        if ch == '\'' && is_rust_lifetime(&chars, index) {
-            out.push(' ');
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
+use ra_ap_rustc_lexer::{tokenize, FrontmatterAllowed, TokenKind};
 
-fn is_rust_lifetime(chars: &[char], index: usize) -> bool {
-    if !chars
-        .get(index + 1)
-        .is_some_and(|ch| unicode_ident::is_xid_start(*ch) || *ch == '_')
-    {
-        return false;
+pub(crate) fn mask_rust_lifetimes(source: &str) -> String {
+    let mut code = source.as_bytes().to_vec();
+    let mut start = 0;
+    for token in tokenize(source, FrontmatterAllowed::No) {
+        if matches!(
+            token.kind,
+            TokenKind::Lifetime { .. } | TokenKind::RawLifetime | TokenKind::UnknownPrefixLifetime
+        ) {
+            code[start] = b' ';
+        }
+        start += token.len as usize;
     }
-    let mut end = index + 2;
-    while chars
-        .get(end)
-        .is_some_and(|ch| unicode_ident::is_xid_continue(*ch))
-    {
-        end += 1;
-    }
-    chars.get(end) != Some(&'\'')
+    String::from_utf8(code).expect("Rust lifetime mask preserves UTF-8")
 }

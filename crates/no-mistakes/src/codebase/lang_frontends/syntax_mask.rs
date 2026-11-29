@@ -1,4 +1,4 @@
-use proc_macro2::{TokenStream, TokenTree};
+use ra_ap_rustc_lexer::{strip_shebang, tokenize, FrontmatterAllowed, TokenKind};
 use tree_sitter::{Language, Parser};
 
 fn mask(
@@ -69,24 +69,23 @@ pub(super) fn php(source: &str) -> String {
 }
 
 pub(super) fn rust(source: &str) -> String {
-    let Ok(tokens) = source.parse::<TokenStream>() else {
-        let text = super::strip::strip_comments_keep_strings_rust(source);
-        return super::strip::mask_strings(&super::mask_rust_lifetimes(&text));
-    };
     let mut code = source.as_bytes().to_vec();
-    mask_rust_tokens(tokens, &mut code);
-    let code = String::from_utf8(code).expect("Rust mask preserves UTF-8");
-    super::strip::strip_comments_keep_strings_rust(&code)
-}
-
-fn mask_rust_tokens(tokens: TokenStream, code: &mut [u8]) {
-    for token in tokens {
-        match token {
-            TokenTree::Literal(literal) => blank(&mut code[literal.span().byte_range()]),
-            TokenTree::Group(group) => mask_rust_tokens(group.stream(), code),
-            _ => {}
+    let mut start = strip_shebang(source).unwrap_or_default();
+    blank(&mut code[..start]);
+    for token in tokenize(&source[start..], FrontmatterAllowed::Yes) {
+        let end = start + token.len as usize;
+        if matches!(
+            token.kind,
+            TokenKind::LineComment { .. }
+                | TokenKind::BlockComment { .. }
+                | TokenKind::Frontmatter { .. }
+                | TokenKind::Literal { .. }
+        ) {
+            blank(&mut code[start..end]);
         }
+        start = end;
     }
+    String::from_utf8(code).expect("Rust mask preserves UTF-8")
 }
 
 fn blank(bytes: &mut [u8]) {

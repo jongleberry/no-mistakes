@@ -1,5 +1,6 @@
 use super::RULE_ID;
 use anyhow::{ensure, Result};
+use no_mistakes_metrics::duplication::MIN_GAP_SIMILARITY;
 use no_mistakes_rule_kernel::baseline::{relative_baseline_path, validate_entry, BaselineEntry};
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use serde::Deserialize;
@@ -25,8 +26,8 @@ impl DuplicationThreshold {
     fn validate(self) -> Result<Self> {
         ensure!(self.min_lines > 0, "duplication minLines must be positive");
         ensure!(
-            self.min_similarity > 0.0 && self.min_similarity <= 1.0,
-            "duplication minSimilarity must be in (0, 1]"
+            (MIN_GAP_SIMILARITY..=1.0).contains(&self.min_similarity),
+            "duplication minSimilarity must be between {MIN_GAP_SIMILARITY} and 1, inclusive"
         );
         Ok(self)
     }

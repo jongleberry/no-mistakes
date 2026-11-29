@@ -2,6 +2,7 @@
 export interface DuplicationFolderThreshold {
   paths: string[];
   minLines?: number;
+  /** Fraction from 0.5 to 1, inclusive. */
   minSimilarity?: number;
 }
 
@@ -25,6 +26,7 @@ export interface DuplicationBaseline {
 export interface DuplicationRuleOptions {
   minLines?: number;
   minTokens?: number;
+  /** Fraction from 0.5 to 1, inclusive. */
   minSimilarity?: number;
   maxGapLines?: number;
   thresholds?: DuplicationFolderThreshold[];

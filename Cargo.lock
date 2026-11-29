@@ -1539,6 +1539,7 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-rule-kernel",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

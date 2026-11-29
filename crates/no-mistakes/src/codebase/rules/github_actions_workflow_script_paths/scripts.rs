@@ -1,10 +1,12 @@
 mod cd;
 mod paths;
+mod syntax;
 mod visit;
 use crate::codebase::rules::github_actions_download_integrity::words;
 use cd::DirectoryHistory;
 pub(super) use paths::resolve_rel_path;
 use paths::{is_dynamic_word, unanalyzable};
+use syntax::{control_depth, known_shell, pipeline_groups, shell_base, syntax_abstention};
 const MAX_NESTED_DEPTH: usize = 4;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -107,11 +109,25 @@ fn scan_nested(
         ));
         return;
     }
+    let groups = pipeline_groups(&parsed.commands, state.last_pipe_in_parent);
+    let mut group_dirs = Vec::new();
     let mut history = DirectoryHistory::default();
     let mut dir_timeline = vec![(0usize, dir.clone())];
     let mut depth = 0i32;
     let mut conditional_cd = false;
     for (index, command) in parsed.commands.iter().enumerate() {
+        if let Some(end) = groups[index] {
+            group_dirs.push((end, dir.clone(), history.clone(), depth, conditional_cd));
+        }
+        if let Some((_, parent_dir, parent_history, parent_depth, parent_conditional)) =
+            group_dirs.pop_if(|group| group.0 == index)
+        {
+            dir = parent_dir;
+            history = parent_history;
+            depth = parent_depth;
+            conditional_cd = parent_conditional;
+            dir_timeline.push((command.anchor, dir.clone()));
+        }
         let (opens, closes) = control_depth(&command.words);
         depth += opens as i32;
         let Some((name, at)) = words::command_at(&command.words) else {
@@ -121,7 +137,10 @@ fn scan_nested(
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + state.line_offset;
         if matches!(name.as_str(), "cd" | "pushd" | "popd") {
-            if command.pipeline && (command.pipes_to_next || !state.last_pipe_in_parent) {
+            if command.pipeline
+                && groups[index].is_none()
+                && (command.pipes_to_next || !state.last_pipe_in_parent)
+            {
                 depth = (depth - closes as i32).max(0);
                 continue;
             }
@@ -160,41 +179,4 @@ fn scan_nested(
         visit::inspect_command(&name, command, at, &dir, state, hits);
     }
     visit::scan_substitutions(&parsed.substitutions, &dir_timeline, state, hits);
-}
-
-fn control_depth(words: &[words::Word]) -> (usize, usize) {
-    let mut opens = 0;
-    let mut closes = 0;
-    for word in words {
-        match word.text.as_str() {
-            "if" | "while" | "until" | "for" | "case" => opens += 1,
-            "fi" | "done" | "esac" => closes += 1,
-            _ => {}
-        }
-    }
-    (opens, closes)
-}
-
-fn shell_base(shell: &str) -> &str {
-    let token = shell.split_whitespace().next().unwrap_or(shell);
-    token.rsplit(['/', '\\']).next().unwrap_or(token)
-}
-
-fn known_shell(name: &str) -> bool {
-    matches!(
-        name,
-        "bash" | "sh" | "zsh" | "dash" | "ash" | "ksh" | "pwsh" | "powershell"
-    )
-}
-
-fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
-    if parsed.unterminated_heredoc {
-        return Some("an unterminated here-document");
-    }
-    if parsed.unterminated_quote {
-        return Some("an unterminated quote");
-    }
-    parsed
-        .unterminated_substitution
-        .then_some("an unterminated shell expansion")
 }

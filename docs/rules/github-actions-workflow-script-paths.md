@@ -32,8 +32,8 @@ configured `scriptDirs`:
   literal `cd` and directory stack commands in the same step. Directory changes
   in a pipeline stay in the pipeline unless the shell runs the last stage in
   the parent shell, as Zsh, KornShell, and Bash with `lastpipe` enabled do. The
-  check reports an uncertain
-  directory after stack rotation or when it cannot prove the target of a stack
+  check follows directory changes inside a brace group in its pipeline stage
+  and reports an uncertain directory after stack rotation or when it cannot prove the target of a stack
   removal. Substitutions used as directory operands run in the directory in
   effect before the change.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,

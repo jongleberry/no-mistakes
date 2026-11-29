@@ -1,5 +1,6 @@
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
 const SHELL_VAL_FLAGS: &[&str] = &["-o", "-O", "--rcfile"];
+const RUBY_VAL_FLAGS: &[&str] = &["-I", "-r", "-E"];
 const PERL_VAL_FLAGS: &[&str] = &["-I", "-M", "-m"];
 const PYTHON_VAL_FLAGS: &[&str] = &["-W", "-X", "--check-hash-based-pycs"];
 const SHELL_INLINE_FLAGS: &[&str] = &["-c", "--command"];
@@ -50,7 +51,7 @@ pub(super) fn interpreter_script_arg<'a>(
         "python" | "python3" => {
             first_script_arg(words, start, PYTHON_VAL_FLAGS, &["-c", "-m"]).map(ScriptArg::Path)
         }
-        "ruby" => first_script_arg(words, start, &["-I", "-r", "-E"], &["-e"]).map(ScriptArg::Path),
+        "ruby" => first_script_arg(words, start, RUBY_VAL_FLAGS, &["-e"]).map(ScriptArg::Path),
         "perl" => {
             first_script_arg(words, start, PERL_VAL_FLAGS, &["-e", "-E"]).map(ScriptArg::Path)
         }
@@ -169,6 +170,8 @@ fn first_script_arg<'a>(
                 && super::shell_cmd::clustered_value_option(text, "oO", None))
             || (value_flags == PYTHON_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "WX", Some("bBdEiIOPqRsSuvx")))
+            || (value_flags == RUBY_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "IrE", Some("acdlpsvwWy")))
             || (value_flags == PERL_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "IMm", Some("aclntuUvwWTX")))
         {

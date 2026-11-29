@@ -37,6 +37,14 @@ jobs:
           true | cd scripts
           ./scripts/lastpipe-disabled.sh
         shell: bash -O lastpipe +O lastpipe {0}
+      - run: |
+          true | { cd scripts; ./grouped.sh; }
+          ./scripts/after-group.sh
+      - run: |
+          { cd scripts; ./first-stage.sh; } | cat
+          ./scripts/after-first-stage.sh
+      - run: ruby -wI lib scripts/cluster.rb
+      - run: "bash -O lastpipe -c ': | cd scripts; ./nested-lastpipe.sh'"
   zsh:
     runs-on: ubuntu-latest
     steps:

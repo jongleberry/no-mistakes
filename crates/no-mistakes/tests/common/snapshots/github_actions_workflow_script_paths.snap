@@ -289,8 +289,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 41,
+          "message": ".github/workflows/pipeline.yml:41: job `bash` step 10 runs repository script `scripts/grouped.sh`, which is not covered by on.push.paths. Add `scripts/grouped.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { cd scripts; ./grouped.sh; }",
+          "target": "scripts/grouped.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 42,
+          "message": ".github/workflows/pipeline.yml:42: job `bash` step 10 runs repository script `scripts/after-group.sh`, which is not covered by on.push.paths. Add `scripts/after-group.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-group.sh",
+          "target": "scripts/after-group.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 44,
+          "message": ".github/workflows/pipeline.yml:44: job `bash` step 11 runs repository script `scripts/first-stage.sh`, which is not covered by on.push.paths. Add `scripts/first-stage.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "{ cd scripts; ./first-stage.sh; } | cat",
+          "target": "scripts/first-stage.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 45,
+          "message": ".github/workflows/pipeline.yml:45: job `bash` step 11 runs repository script `scripts/after-first-stage.sh`, which is not covered by on.push.paths. Add `scripts/after-first-stage.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-first-stage.sh",
+          "target": "scripts/after-first-stage.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 46,
-          "message": ".github/workflows/pipeline.yml:46: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "message": ".github/workflows/pipeline.yml:46: job `bash` step 12 runs repository script `scripts/cluster.rb`, which is not covered by on.push.paths. Add `scripts/cluster.rb` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: ruby -wI lib scripts/cluster.rb",
+          "target": "scripts/cluster.rb"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 47,
+          "message": ".github/workflows/pipeline.yml:47: job `bash` step 13 runs repository script `scripts/nested-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/nested-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: \"bash -O lastpipe -c ': | cd scripts; ./nested-lastpipe.sh'\"",
+          "target": "scripts/nested-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 54,
+          "message": ".github/workflows/pipeline.yml:54: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash zsh-last.sh",
           "target": "scripts/zsh-last.sh"

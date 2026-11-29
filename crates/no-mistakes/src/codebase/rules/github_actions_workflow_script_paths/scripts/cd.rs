@@ -2,7 +2,7 @@ use super::paths::{is_dynamic_word, resolve_rel_path};
 use super::WorkingDir;
 use crate::codebase::rules::github_actions_download_integrity::words::{Command, Word};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct DirectoryHistory {
     previous: Option<WorkingDir>,
     stack: Vec<WorkingDir>,

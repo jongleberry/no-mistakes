@@ -8,8 +8,8 @@ pub(super) fn collect(commands: &[Command<'_>]) -> (FxHashSet<String>, Arithmeti
     let mut isolated_depth = 0;
     let mut names = FxHashSet::default();
     for command in commands {
-        for word in &command.words {
-            dependencies.record(word);
+        if command.boundary != Boundary::CasePattern {
+            dependencies.record_command(&command.words);
         }
         match command.boundary {
             Boundary::Open {

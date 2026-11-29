@@ -1,4 +1,4 @@
-use super::super::super::lex::{assignment, Word};
+use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::single_word;
 use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
 use super::vars::{arith_body, collect_identifiers, is_arith_cmp, scan_arith_writes};
@@ -10,16 +10,38 @@ use crate::fx::{FxHashMap, FxHashSet};
 pub(in super::super) struct ArithmeticValues {
     references: FxHashMap<String, FxHashSet<String>>,
     writes: FxHashMap<String, FxHashSet<String>>,
+    appended: FxHashSet<String>,
 }
 
 impl ArithmeticValues {
-    pub fn record(&mut self, word: &Word<'_>) {
-        if word.redirect || word.array_literal.is_some() {
+    pub fn record_command(&mut self, words: &[Word<'_>]) {
+        let mut words = command_words(words).peekable();
+        while let Some(word) = words.next_if(|word| assignment(word.raw).is_some()) {
+            self.record(word);
+        }
+        if words.next().is_some_and(|head| {
+            matches!(
+                head.raw,
+                "declare" | "typeset" | "local" | "readonly" | "export"
+            )
+        }) {
+            for word in words {
+                self.record(word);
+            }
+        }
+    }
+
+    fn record(&mut self, word: &Word<'_>) {
+        if word.array_literal.is_some() {
             return;
         }
-        let Some((name, _)) = assignment(word.raw) else {
+        let Some((name, append)) = assignment(word.raw) else {
             return;
         };
+        if append {
+            self.appended.insert(name.to_owned());
+            return;
+        }
         let Some((_, rhs)) = word.raw.split_once('=') else {
             return;
         };
@@ -42,8 +64,10 @@ impl ArithmeticValues {
         }
     }
 
-    pub fn may_write(&self, referenced: &FxHashSet<String>) -> bool {
-        referenced.iter().any(|name| self.writes.contains_key(name))
+    pub fn blocks_correlation(&self, referenced: &FxHashSet<String>) -> bool {
+        referenced
+            .iter()
+            .any(|name| self.writes.contains_key(name) || self.appended.contains(name))
     }
 
     pub fn written_by(&self, words: &[Word<'_>], mut on_write: impl FnMut(&str)) {
@@ -54,7 +78,7 @@ impl ArithmeticValues {
         visit_arithmetic(words, &mut |_| {}, |expr, _| {
             collect_identifiers(expr, &mut refs)
         });
-        let arguments: Vec<_> = super::super::super::lex::command_words(words).collect();
+        let arguments: Vec<_> = command_words(words).collect();
         visit_variable_test_subscripts(&arguments, |expr| collect_identifiers(expr, &mut refs));
         self.expand_names(&mut refs);
         for name in refs {

@@ -32,7 +32,7 @@ impl Condition {
         let mut referenced = FxHashSet::default();
         vars::collect_vars(words, &mut referenced);
         let arithmetic = arithmetic_dependencies.expand_dependencies(words, &mut referenced);
-        if (arithmetic && arithmetic_dependencies.may_write(&referenced))
+        if (arithmetic && arithmetic_dependencies.blocks_correlation(&referenced))
             || predicates::has_volatile_var(&referenced)
         {
             return None;

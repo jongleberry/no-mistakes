@@ -12,6 +12,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "arithmetic-append.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-assignment-arguments.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `volatile_items` safety could not be proved under guarding condition; guard with ${volatile_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( volatile_flag )); then printf '%s\\n' \"${volatile_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-case-fallthrough.sh",
+          "line": 13,
+          "message": "Array `skipped` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${skipped[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"$((skip_write))\") printf '%s\\n' \"${skipped[@]}\" ;;",
+          "target": "skipped"
+        },
+        {
+          "file": "arithmetic-case-fallthrough.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `retested` safety could not be proved after arithmetic array write; guard with ${retested[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "\"$((test_write))\") printf '%s\\n' \"${retested[@]}\" ;;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "arithmetic-case-pattern.sh",
           "line": 6,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",

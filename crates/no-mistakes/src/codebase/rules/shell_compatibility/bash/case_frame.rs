@@ -37,9 +37,11 @@ impl Case {
             optional,
         }
     }
-
     pub fn touch_pattern_write(&mut self, name: &str) {
         self.before.mark_arith_write(name);
+        if let Some(carried) = self.carried.as_mut().filter(|_| self.carried_test_next) {
+            carried.mark_arith_write(name);
+        }
         self.literals.invalidate_subject_var(name);
     }
 

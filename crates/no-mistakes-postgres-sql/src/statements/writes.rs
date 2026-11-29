@@ -2,10 +2,12 @@ use crate::dml::writes::{names, width};
 use crate::{SqlWriteColumns, SqlWriteFact};
 use sqlparser::ast::Spanned;
 use sqlparser::ast::{
-    MergeAction, MergeInsertKind, MergeUpdateKind, OnConflictAction, OnInsert, Statement,
+    Assignment, MergeAction, MergeInsertKind, MergeUpdateKind, OnConflictAction, OnInsert,
+    Statement,
 };
 
 mod query;
+mod self_assignment;
 
 pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
     collect_statement(statement, out);
@@ -41,16 +43,19 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                 line,
                 column,
                 column_keys,
+                self_assignment_only: false,
             });
             if let Some(OnInsert::OnConflict(conflict)) = &insert.on {
                 if let OnConflictAction::DoUpdate(update) = &conflict.action {
-                    assignments(&table, &update.assignments, line, column, out);
+                    out.push(assignments(&table, &update.assignments, line, column));
                 }
             }
         }
         Statement::Update(update) => {
             if let Some(table) = names::table_with_joins_name(&update.table) {
-                assignments(&table, &update.assignments, line, column, out);
+                let mut write = assignments(&table, &update.assignments, line, column);
+                write.self_assignment_only = self_assignment::all(update);
+                out.push(write);
             }
         }
         Statement::Merge(merge) => {
@@ -61,7 +66,7 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                 match &clause.action {
                     MergeAction::Update(update) => match &update.kind {
                         MergeUpdateKind::Set(values) => {
-                            assignments(&table, values, line, column, out)
+                            out.push(assignments(&table, values, line, column))
                         }
                         MergeUpdateKind::Wildcard => out.push(SqlWriteFact {
                             table: table.clone(),
@@ -69,6 +74,7 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                             line,
                             column,
                             column_keys: None,
+                            self_assignment_only: false,
                         }),
                     },
                     MergeAction::Insert(insert) => {
@@ -99,6 +105,7 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
                             line,
                             column,
                             column_keys,
+                            self_assignment_only: false,
                         });
                     }
                     MergeAction::Delete { .. } | MergeAction::DoNothing { .. } => {}
@@ -109,14 +116,8 @@ fn collect_statement(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
     }
 }
 
-fn assignments(
-    table: &str,
-    values: &[sqlparser::ast::Assignment],
-    line: usize,
-    column: usize,
-    out: &mut Vec<SqlWriteFact>,
-) {
-    out.push(SqlWriteFact {
+fn assignments(table: &str, values: &[Assignment], line: usize, column: usize) -> SqlWriteFact {
+    SqlWriteFact {
         table: table.into(),
         columns: SqlWriteColumns::Named(
             values
@@ -132,7 +133,8 @@ fn assignments(
                 .flat_map(|value| names::assignment_column_keys(&value.target))
                 .collect(),
         ),
-    });
+        self_assignment_only: false,
+    }
 }
 
 fn column_key(name: &sqlparser::ast::ObjectName) -> String {

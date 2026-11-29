@@ -1,4 +1,4 @@
-use super::{iteration, CompiledOptions, RULE_ID};
+use super::{statement_shapes, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::postgres_sql_paths;
 use crate::codebase::ts_source::relative_slash_path;
@@ -101,13 +101,9 @@ pub(super) fn scan(
                     fragment_findings.push(fragment, site, source.as_deref(), finding);
                 }
             }
-            for (site, finding) in iteration::located_findings(
-                &rel,
-                statements,
-                &opts.shapes,
-                &opts.iteration,
-                line_at,
-            ) {
+            for (site, finding) in
+                statement_shapes::located_findings(&rel, statements, opts, line_at)
+            {
                 fragment_findings.push(fragment, site, source.as_deref(), finding);
             }
         }
@@ -123,7 +119,8 @@ pub(super) fn scan(
         for file in prepared.postgres_statements(path, profile)? {
             super::audit::observe_statements(opts, file);
             let rel = relative_slash_path(root, &file.path);
-            let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
+            let source =
+                no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
             super::audit::observe_source(opts, source.as_deref());
             for (index, finding) in super::functions::located_findings(
                 &rel,
@@ -178,9 +175,7 @@ pub(super) fn scan(
                 }
             }
             for (site, finding) in
-                iteration::located_findings(&rel, file, &opts.shapes, &opts.iteration, |line| {
-                    line.max(1)
-                })
+                statement_shapes::located_findings(&rel, file, opts, |line| line.max(1))
             {
                 fragment_findings.push_complete(
                     &mut findings,

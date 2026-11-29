@@ -37,7 +37,6 @@ pub use lifecycle::SqlLifecycleFacts;
 pub use lifecycle::{SqlBoundSourceLines, SqlFunctionBounds};
 #[doc(hidden)]
 pub use lifecycle::{SqlLifecycleBatch, SqlLifecycleStep, SqlViewReads};
-
 /// Statement facts for one SQL source (file or embedded call).
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct SqlStatementFileFacts {
@@ -116,8 +115,9 @@ pub struct SqlOnConflictFact {
     pub arbiter: SqlConflictArbiter,
     pub assignments: Vec<SqlAssignmentFact>,
     pub where_proof: SqlConflictWhereProof,
+    #[doc(hidden)]
+    pub copies_conflict_keys_only: bool,
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SqlOnConflictAction {
     DoNothing,

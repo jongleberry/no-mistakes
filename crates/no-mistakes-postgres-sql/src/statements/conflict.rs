@@ -1,4 +1,6 @@
 mod dependencies;
+mod key_copies;
+pub(super) use key_copies::copies_conflict_keys_only;
 
 use super::{SqlConflictArbiter, SqlConflictWhereProof};
 use crate::schema::relation_name;

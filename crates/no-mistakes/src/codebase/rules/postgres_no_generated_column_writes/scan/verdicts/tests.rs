@@ -34,6 +34,7 @@ fn judgment(order: Option<Vec<String>>, complete: bool, width: Option<usize>) ->
         line: 1,
         column: 1,
         column_keys: None,
+        self_assignment_only: false,
     });
     judge("generated-write", &statement, &|_, _| &catalogs)
 }
@@ -82,6 +83,7 @@ fn named_write_uses_the_column_key_or_folded_name() {
         line: 1,
         column: 1,
         column_keys: Some(vec!["created_at".to_string()]),
+        self_assignment_only: false,
     });
     let complete = catalogs(Some(vec!["id".to_string(), "created_at".to_string()]), true);
     let hit = judge("generated-write", &statement, &|_, _| &complete);

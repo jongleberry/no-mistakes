@@ -113,12 +113,12 @@ pub(super) fn extend_prefix(
                 Some(prefix)
             });
         } else if added.len() <= MAX_EMBEDDED_SQL_VARIANTS {
-            let base = trace.prefix.take().unwrap_or_default();
-            trace.alt_prefixes = added
-                .iter()
-                .filter(|f| base.len() + f.sql.len() <= MAX_PREFIX_BYTES)
-                .map(|f| format!("{base}{}", f.sql))
-                .collect();
+            if let Some(base) = trace.prefix.take() {
+                trace.alt_prefixes = added
+                    .iter()
+                    .filter_map(|fragment| relation_prefix(&base, &fragment.sql))
+                    .collect();
+            }
         }
         return;
     }

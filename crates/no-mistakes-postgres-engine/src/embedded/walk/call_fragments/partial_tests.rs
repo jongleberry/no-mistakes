@@ -112,6 +112,15 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
         .iter()
         .all(|context| context.len() <= 4096 && context.ends_with(" entries")));
 
+    let unknown_contexts: Vec<_> = fragments
+        .iter()
+        .filter(|fragment| fragment.sql.contains("/* unknown prefix */"))
+        .collect();
+    assert!(!unknown_contexts.is_empty());
+    assert!(unknown_contexts
+        .iter()
+        .all(|fragment| fragment.context_sql.is_none()));
+
     assert!(fragments.iter().any(|fragment| fragment.sql == "SELECT $1"));
     assert!(!fragments
         .iter()

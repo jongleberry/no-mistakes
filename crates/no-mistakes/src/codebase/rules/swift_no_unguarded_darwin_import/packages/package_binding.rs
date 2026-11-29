@@ -19,9 +19,7 @@ pub(super) fn is_shadowed(mut child: Node<'_>, binding: &str, source: &str) -> b
             "for_statement" if child.kind() == "statements" => scope
                 .child_by_field_name("item")
                 .is_some_and(|item| pattern_binds(item, binding, source)),
-            "if_statement" | "while_statement"
-                if child_of_kind(scope, "statements") == Some(child) =>
-            {
+            "if_statement" | "while_statement" if is_condition_body(scope, child) => {
                 fields_bind(scope, "bound_identifier", binding, source)
             }
             "switch_entry" if child.kind() != "switch_pattern" => {
@@ -44,6 +42,18 @@ pub(super) fn is_shadowed(mut child: Node<'_>, binding: &str, source: &str) -> b
         child = scope;
     }
     false
+}
+
+fn is_condition_body(scope: Node<'_>, child: Node<'_>) -> bool {
+    if child.kind() != "statements" {
+        return false;
+    }
+    let mut cursor = scope.walk();
+    let before_else = scope
+        .children(&mut cursor)
+        .take_while(|node| *node != child)
+        .all(|node| node.kind() != "else");
+    before_else
 }
 
 fn earlier_declaration(mut child: Node<'_>, binding: &str, source: &str) -> bool {

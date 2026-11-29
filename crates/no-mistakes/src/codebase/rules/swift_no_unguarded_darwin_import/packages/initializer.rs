@@ -75,7 +75,10 @@ fn package_arguments<'tree>(
     source: &str,
     contextual_init: bool,
 ) -> Option<Node<'tree>> {
-    let value = ungroup(value);
+    let mut value = ungroup(value);
+    while value.kind() == "as_expression" {
+        value = ungroup(value.child_by_field_name("expr")?);
+    }
     if !matches!(value.kind(), "call_expression" | "constructor_expression") {
         return None;
     }

@@ -34,7 +34,7 @@ pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
         return Vec::new();
     };
     let mut walker = Walker {
-        source: source.as_bytes(),
+        source,
         prefixes: Vec::new(),
         routes: Vec::new(),
     };
@@ -49,7 +49,7 @@ fn parse_elixir(source: &str) -> Option<Tree> {
 }
 
 struct Walker<'a> {
-    source: &'a [u8],
+    source: &'a str,
     prefixes: Vec<Option<String>>,
     routes: Vec<(String, String)>,
 }

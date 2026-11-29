@@ -1,8 +1,9 @@
 use tree_sitter::Node;
 
-pub(super) fn call_target_name<'a>(call: Node<'_>, source: &'a [u8]) -> Option<&'a str> {
-    let target = call.child_by_field_name("target")?;
-    (target.kind() == "identifier").then(|| node_text(target, source))?
+pub(super) fn call_target_name<'a>(call: Node<'_>, source: &'a str) -> Option<&'a str> {
+    call.child_by_field_name("target")
+        .filter(|target| target.kind() == "identifier")
+        .map(|target| node_text(target, source))
 }
 
 pub(super) fn child_of_kind<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
@@ -14,18 +15,17 @@ pub(super) fn child_of_kind<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> 
 }
 
 pub(super) fn is_unclosed_do_block(block: Node<'_>) -> bool {
-    let Some(last) = block.child(block.child_count().saturating_sub(1)) else {
-        return true;
-    };
-    last.kind() != "end" || last.is_missing()
+    block
+        .child(block.child_count().saturating_sub(1))
+        .is_none_or(|last| last.kind() != "end" || last.is_missing())
 }
 
-pub(super) fn first_arg_string(call: Node<'_>, source: &[u8]) -> Option<String> {
+pub(super) fn first_arg_string(call: Node<'_>, source: &str) -> Option<String> {
     let args = child_of_kind(call, "arguments")?;
     plain_string(args.named_child(0)?, source)
 }
 
-pub(super) fn bare_resources_args(call: Node<'_>, source: &[u8]) -> Option<(String, String)> {
+pub(super) fn bare_resources_args(call: Node<'_>, source: &str) -> Option<(String, String)> {
     let args = child_of_kind(call, "arguments")?;
     if args.named_child_count() != 2 {
         return None;
@@ -35,7 +35,7 @@ pub(super) fn bare_resources_args(call: Node<'_>, source: &[u8]) -> Option<(Stri
     Some((path, controller))
 }
 
-pub(super) fn verb_args(call: Node<'_>, source: &[u8]) -> Option<(String, String, String)> {
+pub(super) fn verb_args(call: Node<'_>, source: &str) -> Option<(String, String, String)> {
     let args = child_of_kind(call, "arguments")?;
     let path = plain_string(args.named_child(0)?, source)?;
     let controller = module_alias(args.named_child(1)?, source)?;
@@ -43,11 +43,12 @@ pub(super) fn verb_args(call: Node<'_>, source: &[u8]) -> Option<(String, String
     Some((path, controller, action))
 }
 
-fn plain_string(node: Node<'_>, source: &[u8]) -> Option<String> {
-    if node.kind() != "string" {
-        return None;
-    }
-    if node_text(node.child_by_field_name("quoted_start")?, source)? != "\"" {
+fn plain_string(node: Node<'_>, source: &str) -> Option<String> {
+    if node.kind() != "string"
+        || node
+            .child_by_field_name("quoted_start")
+            .is_none_or(|start| node_text(start, source) != "\"")
+    {
         return None;
     }
     let mut out = String::new();
@@ -56,32 +57,36 @@ fn plain_string(node: Node<'_>, source: &[u8]) -> Option<String> {
         if child.kind() != "quoted_content" {
             return None;
         }
-        out.push_str(node_text(child, source)?);
+        out.push_str(node_text(child, source));
     }
     (!out.is_empty()).then_some(out)
 }
 
-fn module_alias(node: Node<'_>, source: &[u8]) -> Option<String> {
+fn module_alias(node: Node<'_>, source: &str) -> Option<String> {
     if node.kind() != "alias" {
         return None;
     }
-    let text = node_text(node, source)?;
-    (!text.is_empty() && !text.contains(char::is_whitespace)).then(|| text.to_string())
+    let text = node_text(node, source);
+    (!text.contains(char::is_whitespace)).then(|| text.to_string())
 }
 
-fn simple_atom(node: Node<'_>, source: &[u8]) -> Option<String> {
+fn simple_atom(node: Node<'_>, source: &str) -> Option<String> {
     if node.kind() != "atom" {
         return None;
     }
-    let name = node_text(node, source)?.strip_prefix(':')?;
-    let first = name.chars().next()?;
-    let valid = (first.is_ascii_lowercase() || first == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let name = node_text(node, source).trim_start_matches(':');
+    let valid = name
+        .bytes()
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase() || first == b'_')
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_');
     valid.then(|| name.to_string())
 }
 
-fn node_text<'a>(node: Node<'_>, source: &'a [u8]) -> Option<&'a str> {
-    node.utf8_text(source).ok()
+fn node_text<'a>(node: Node<'_>, source: &'a str) -> &'a str {
+    &source[node.byte_range()]
 }
 
 pub(super) fn expand_resources(path: &str, controller: &str) -> Vec<(String, String)> {

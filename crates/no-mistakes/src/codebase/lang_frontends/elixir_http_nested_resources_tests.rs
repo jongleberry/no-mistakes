@@ -135,3 +135,34 @@ fn multiline_list_and_map_options_keep_resources_header_pending() {
         vec![("/visible".into(), "UserController.index".into())]
     );
 }
+
+#[test]
+fn non_route_argument_shapes_and_verb_blocks_are_ignored() {
+    let routes = extract_http_routes(
+        r#"
+    scope do
+      get "/no-scope-arg", C, :index
+    end
+    resources()
+    resources "/dyn-ctrl", controller
+    get()
+    get "", C, :index
+    get """
+    /heredoc
+    """, C, :index
+    get "/dyn-ctrl", controller, :index
+    get "/spaced", MyApp . UserController, :index
+    get "/dyn-act", C, action
+    get "/quoted-act", C, :"bad-action"
+    get "/bang-act", C, :show!
+    get "/with-block", C, :index do
+      :ok
+    end
+    get "/underscore", C, :_private_index
+"#,
+    );
+    assert_eq!(
+        routes,
+        vec![("/underscore".into(), "C._private_index".into())]
+    );
+}

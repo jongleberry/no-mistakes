@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/**]
+    options:
+      baselineFile: broken.json

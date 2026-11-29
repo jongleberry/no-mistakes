@@ -213,3 +213,83 @@ fn orphan_lcov_data_makes_otherwise_valid_coverage_unusable() {
     assert_eq!(invalid.advisories[0].file, file);
     insta::assert_snapshot!("orphan_lcov_data", invalid.advisories[0].message);
 }
+
+#[test]
+fn file_baseline_ties_anchor_on_the_earliest_occurrence() {
+    let file = "fixtures/metrics/crap/tied.rs";
+    let mut functions = collect_rust_complexity(&fixture("tied.rs"), file).unwrap();
+    assert_eq!(functions.len(), 2);
+    for function in &mut functions {
+        function.name = function.name.split('#').next().unwrap().to_owned();
+    }
+    let options = CompiledCrapOptions::compile(CrapRuleOptions {
+        baseline_file: Some("tied-baseline.json".to_owned()),
+        ..Default::default()
+    })
+    .unwrap();
+    let document = parse_baseline_json(RULE_ID, &fixture("tied-baseline.json")).unwrap();
+    let inline = BaselineIndex::build(RULE_ID, None, &document.entries).unwrap();
+    let saved = BaselineIndex::build(RULE_ID, Some(&document), &[]).unwrap();
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("tied.lcov").as_bytes());
+    for _ in 0..2 {
+        for (baseline, expected) in [(&inline, (file, 4)), (&saved, ("tied-baseline.json", 1))] {
+            let result = evaluate(EvaluateRequest {
+                files: &[FileComplexityInput {
+                    file: file.to_owned(),
+                    functions: functions.clone(),
+                    unanalyzable: Vec::new(),
+                }],
+                coverage: &coverage,
+                options: &options,
+                baseline,
+                unanalyzable: Unanalyzable::Report,
+                message: None,
+                includes: &|_| true,
+            });
+            assert_eq!(result.findings.len(), 1);
+            let finding = &result.findings[0];
+            assert_eq!((finding.file.as_str(), finding.line), expected);
+            assert_eq!(finding.target.as_deref(), Some("stale-baseline"));
+        }
+        functions.reverse();
+    }
+}
+
+#[test]
+fn attributed_lcov_diagnostics_leave_other_files_scorable() {
+    let inputs = [
+        ("fixtures/metrics/crap/ceiling.rs", "ceiling.rs"),
+        ("fixtures/metrics/crap/tied.rs", "tied.rs"),
+    ]
+    .map(|(file, source)| FileComplexityInput {
+        file: file.to_owned(),
+        functions: collect_rust_complexity(&fixture(source), file).unwrap(),
+        unanalyzable: Vec::new(),
+    });
+    let mut coverage = LineCoverage::new("/repository");
+    for shard in ["ceiling.lcov", "tied.lcov", "attributed-malformed.lcov"] {
+        coverage.add_lcov(fixture(shard).as_bytes());
+    }
+    let options = CompiledCrapOptions::compile(CrapRuleOptions {
+        max: Some(1),
+        ..Default::default()
+    })
+    .unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let result = evaluate(EvaluateRequest {
+        files: &inputs,
+        coverage: &coverage,
+        options: &options,
+        baseline: &baseline,
+        unanalyzable: Unanalyzable::Advise,
+        message: None,
+        includes: &|_| true,
+    });
+    assert!(result.findings.is_empty());
+    assert_eq!(result.advisories.len(), 1);
+    assert_eq!(
+        result.advisories[0].file,
+        "fixtures/metrics/crap/ceiling.rs"
+    );
+}

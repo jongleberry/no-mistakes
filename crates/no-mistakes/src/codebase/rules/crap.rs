@@ -19,6 +19,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod scope;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;
 use scope::Selection;
 
 pub const RULE_ID: &str = "crap";

@@ -1,0 +1,17 @@
+- version: 2
+  rules:
+    - rule: crap
+      scope: repository
+      options:
+        max: high
+- version: 2
+  rules:
+    - rule: crap
+      scope: repository
+      options:
+        max: 0
+- version: 2
+  rules:
+    - rule: crap
+      scope: repository
+      include: ['[']

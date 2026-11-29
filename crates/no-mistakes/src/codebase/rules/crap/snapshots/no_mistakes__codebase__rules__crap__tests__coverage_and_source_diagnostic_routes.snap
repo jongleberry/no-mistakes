@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes/src/codebase/rules/crap/tests.rs
+expression: "serde_json::to_string_pretty(&[default_findings, findings]).unwrap()"
+---
+[
+  [
+    {
+      "rule": "crap",
+      "file": "src/before.ts",
+      "line": 1,
+      "message": "function `before` has CRAP score 2.00 (complexity 2, 100.0% line coverage), above limit 1; add tests or simplify branching",
+      "target": "before"
+    },
+    {
+      "rule": "crap",
+      "file": "src/opaque.rs",
+      "line": 2,
+      "message": "cannot verify complexity: could not analyze Rust macro arguments on line 2, column 5; repair source syntax so this check can verify the file",
+      "target": "unanalyzable"
+    }
+  ],
+  [
+    {
+      "rule": "crap",
+      "file": "src/before.ts",
+      "line": 1,
+      "message": "Review this source.",
+      "target": "before"
+    },
+    {
+      "rule": "crap",
+      "file": "src/before.ts",
+      "line": 1,
+      "message": "Review this source.",
+      "target": "stale-baseline"
+    },
+    {
+      "rule": "crap",
+      "file": "src/opaque.rs",
+      "line": 2,
+      "message": "Review this source.",
+      "target": "unanalyzable"
+    }
+  ]
+]

@@ -176,3 +176,32 @@ fn standalone_crap_check_reports_the_fixture_function() {
     assert_eq!(findings[0].target.as_deref(), Some("deliveryFee"));
     assert_eq!(findings[0].line, 1);
 }
+
+#[test]
+fn diff_scope_requires_a_worktree_and_commit_refs() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture =
+        materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/project"));
+    let bare = tempfile::tempdir().unwrap();
+    Repository::init_bare(bare.path()).unwrap();
+    let error = changed_lines(bare.path(), "HEAD", &[bare.path().join("delivery.ts")])
+        .err()
+        .unwrap();
+    assert_eq!(error.to_string(), "CRAP diff scope requires a Git worktree");
+
+    let root = fixture.path();
+    git_init(root);
+    git_commit_all(root, "base");
+    let paths = [root.join("src/delivery.ts")];
+    let error = changed_lines(root, "HEAD:src/delivery.ts", &paths)
+        .err()
+        .unwrap();
+    assert!(error.downcast_ref::<git2::Error>().is_some(), "{error:#}");
+
+    let repo = Repository::open(root).unwrap();
+    let base = repo.head().unwrap().target().unwrap().to_string();
+    repo.set_head("refs/heads/unborn").unwrap();
+    let error = changed_lines(root, &base, &paths).err().unwrap();
+    let git_error = error.downcast_ref::<git2::Error>().unwrap();
+    assert_eq!(git_error.code(), git2::ErrorCode::UnbornBranch);
+}

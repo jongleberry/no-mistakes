@@ -63,9 +63,12 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                     ),
                     None => (None, &mut ref_unanalyzable),
                 };
-                for (name, line) in command.words.iter().flat_map(|w| w.refs.iter().copied()) {
-                    match state.arrays.get(name).copied() {
-                        Some(ArrayState::MaybeEmpty) if state.guarded_maybe.contains(name) => {
+                let mut expansion_state = None;
+                for word in &command.words {
+                    let reference_state = expansion_state.as_ref().unwrap_or(state);
+                    for (name, line) in word.refs.iter().copied() {
+                    match reference_state.arrays.get(name).copied() {
+                        Some(ArrayState::MaybeEmpty) if reference_state.guarded_maybe.contains(name) => {
                             warnings.push((
                                 line,
                                 format!(
@@ -81,7 +84,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                             }
                         }
                         _ => {
-                            if let Some(&reason) = state.unanalyzable.get(name) {
+                            if let Some(&reason) = reference_state.unanalyzable.get(name) {
                                 let cause = match reason {
                                     UnanalyzableReason::LoopWidening => "after loop widening",
                                     UnanalyzableReason::DynamicUnset => "after dynamic `unset`",
@@ -101,6 +104,12 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                             }
                         }
                     }
+                    }
+                    write_sets.arithmetic_dependencies.inline_written_by(word, |name| {
+                        expansion_state
+                            .get_or_insert_with(|| state.clone())
+                            .apply_arithmetic_write(name, |_| {});
+                    });
                 }
             }
             if command.boundary == Boundary::CasePattern {
@@ -111,7 +120,13 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                     }
                 };
                 condition::vars::collect_arithmetic_writes(&command.words, &mut write);
-                write_sets.arithmetic_dependencies.written_by(&command.words, write);
+                write_sets.arithmetic_dependencies.written_by(&command.words, |name| {
+                    state.apply_arithmetic_write(name, |name| {
+                        if let Some(frames::Frame::Case(case)) = frames.last_mut() {
+                            case.touch_pattern_write(name);
+                        }
+                    });
+                });
             } else {
                 remember_command(
                     &command.words,
@@ -121,8 +136,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                     frames,
                 );
                 write_sets.arithmetic_dependencies.written_by(&command.words, |name| {
-                    state.mark_arith_write(name);
-                    frames.invalidate(name);
+                    state.apply_arithmetic_write(name, |name| frames.invalidate(name));
                 });
             }
         });

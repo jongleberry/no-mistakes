@@ -92,8 +92,7 @@ impl WriteSets {
             summary
                 .arithmetic_dependencies
                 .written_by(&command.words, |name| {
-                    state.touch(name);
-                    cases.invalidate(name);
+                    state.apply_arithmetic_write(name, |name| cases.invalidate(name));
                 });
             if let Some(var) = loop_var {
                 state.touch(var);

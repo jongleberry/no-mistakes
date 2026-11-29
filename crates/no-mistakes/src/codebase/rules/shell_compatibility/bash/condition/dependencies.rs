@@ -25,8 +25,10 @@ impl ArithmeticValues {
                 "declare" | "typeset" | "local" | "readonly" | "export"
             )
         }) {
-            for word in words {
-                self.record(word);
+            for word in words.filter(|word| word.array_literal.is_none()) {
+                if let Some(value) = single_word(word.raw) {
+                    self.record_value(&value);
+                }
             }
         }
     }
@@ -35,14 +37,18 @@ impl ArithmeticValues {
         if word.array_literal.is_some() {
             return;
         }
-        let Some((name, append)) = assignment(word.raw) else {
+        self.record_value(word.raw);
+    }
+
+    fn record_value(&mut self, raw: &str) {
+        let Some((name, append)) = assignment(raw) else {
             return;
         };
         if append {
             self.appended.insert(name.to_owned());
             return;
         }
-        let Some((_, rhs)) = word.raw.split_once('=') else {
+        let Some((_, rhs)) = raw.split_once('=') else {
             return;
         };
         let Some(value) = single_word(rhs) else {
@@ -70,8 +76,8 @@ impl ArithmeticValues {
             .any(|name| self.writes.contains_key(name) || self.appended.contains(name))
     }
 
-    pub fn written_by(&self, words: &[Word<'_>], mut on_write: impl FnMut(&str)) {
-        if self.writes.is_empty() {
+    pub fn written_by(&self, words: &[Word<'_>], on_write: impl FnMut(Option<&str>)) {
+        if self.writes.is_empty() && self.appended.is_empty() {
             return;
         }
         let mut refs = FxHashSet::default();
@@ -80,11 +86,29 @@ impl ArithmeticValues {
         });
         let arguments: Vec<_> = command_words(words).collect();
         visit_variable_test_subscripts(&arguments, |expr| collect_identifiers(expr, &mut refs));
+        self.emit_writes(refs, on_write);
+    }
+
+    pub fn inline_written_by(&self, word: &Word<'_>, on_write: impl FnMut(Option<&str>)) {
+        if self.writes.is_empty() && self.appended.is_empty() {
+            return;
+        }
+        let mut refs = FxHashSet::default();
+        super::arith::scan_inline_arith_writes(word.raw, &mut |_| {}, |expr, _| {
+            collect_identifiers(expr, &mut refs);
+        });
+        self.emit_writes(refs, on_write);
+    }
+
+    fn emit_writes(&self, mut refs: FxHashSet<String>, mut on_write: impl FnMut(Option<&str>)) {
         self.expand_names(&mut refs);
+        if refs.iter().any(|name| self.appended.contains(name)) {
+            on_write(None);
+        }
         for name in refs {
             if let Some(writes) = self.writes.get(&name) {
                 for name in writes {
-                    on_write(name);
+                    on_write(Some(name));
                 }
             }
         }

@@ -13,8 +13,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "arithmetic-append.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `appended` safety could not be proved after arithmetic array write; guard with ${appended[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${appended[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-append.sh",
           "line": 9,
-          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
           "target": "unanalyzable"
@@ -57,6 +65,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if (( alias )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-expansion-order.sh",
+          "line": 5,
+          "message": "Array `before` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${before[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${before[@]}\" \"$((write_before))\"",
+          "target": "before"
+        },
+        {
+          "file": "arithmetic-expansion-order.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `after` safety could not be proved after arithmetic array write; guard with ${after[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"$((write_after))\" \"${after[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-declaration.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
           "target": "unanalyzable"
         },
         {

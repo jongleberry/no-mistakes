@@ -33,33 +33,35 @@ pub(super) fn from_argument(argument: Option<&Argument<'_>>) -> SqlIsolation {
     else {
         return SqlIsolation::Unknown;
     };
-    let mut level = None;
+    let mut level = SqlIsolation::Unknown;
     for property in &options.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
-            return SqlIsolation::Unknown;
+            level = SqlIsolation::Unknown;
+            continue;
         };
         let Some(key) = property.key.static_name().filter(|_| !property.computed) else {
-            return SqlIsolation::Unknown;
+            level = SqlIsolation::Unknown;
+            continue;
         };
         if key != "isolationLevel" {
             continue;
         }
         let Expression::StringLiteral(value) = unwrap_ts_wrappers(&property.value) else {
-            return SqlIsolation::Unknown;
+            level = SqlIsolation::Unknown;
+            continue;
         };
-        if level.is_some() || property.kind != PropertyKind::Init {
-            return SqlIsolation::Unknown;
+        if property.kind != PropertyKind::Init {
+            level = SqlIsolation::Unknown;
+            continue;
         }
-        level = Some(
-            match no_mistakes_ts_facts::ast::js_literal(value)
-                .to_ascii_lowercase()
-                .as_str()
-            {
-                "serializable" => SqlIsolation::Serializable,
-                "read committed" | "read uncommitted" | "repeatable read" => SqlIsolation::Other,
-                _ => SqlIsolation::Unknown,
-            },
-        );
+        level = match no_mistakes_ts_facts::ast::js_literal(value)
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "serializable" => SqlIsolation::Serializable,
+            "read committed" | "read uncommitted" | "repeatable read" => SqlIsolation::Other,
+            _ => SqlIsolation::Unknown,
+        };
     }
-    level.unwrap_or_default()
+    level
 }

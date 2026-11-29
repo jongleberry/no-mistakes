@@ -107,11 +107,16 @@ session defaults, including literal calls to `pg_catalog.set_config`, and
 restores the isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT`
 resolves within the same SQL text. For configured
 TypeScript executor factories it recognizes a literal `isolationLevel` property
-in the first options argument, or in the argument after a transaction callback.
+in the first options argument or after a transaction callback. A literal
+`isolationLevel` after a spread determines the setting. A subsequent spread
+can make it uncertain.
 A proven, awaited `SET TRANSACTION` call on the same transaction handle can
 establish isolation for later calls in that function. If the same handle can
 change isolation in multiple functions, calls with uncertain ordering follow
-`unanalyzable`. A bare `BEGIN` starts a new transaction with the session default.
+`unanalyzable`. A newly started transaction uses the session default unless
+it sets its own isolation level. A session-default change inside a batch takes
+effect for future transactions. A bare `BEGIN` inside that batch can promote
+its implicit transaction and retain the current isolation.
 In an active transaction, the current isolation level carries forward. A loop
 that can change the handle's isolation makes inherited isolation uncertain even
 for locks before the change, since those locks can run again. When the lock's

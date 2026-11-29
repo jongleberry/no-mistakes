@@ -21,6 +21,7 @@ pub struct SqlIsolationChanges {
     changes: Vec<(Location, State)>,
     effect: Option<SqlIsolation>,
     unlocated: bool,
+    batch: bool,
 }
 
 impl SqlIsolationChanges {
@@ -36,7 +37,10 @@ impl SqlIsolationChanges {
                 ..Self::default()
             };
         };
-        let mut result = Self::default();
+        let mut result = Self {
+            batch,
+            ..Self::default()
+        };
         let mut state = State::default();
         let mut savepoints = Vec::new();
         for (statement, &location) in statements.iter().zip(locations) {
@@ -48,7 +52,7 @@ impl SqlIsolationChanges {
                         state.start_session = Some(state.committed_session);
                         result.effect = state.active;
                     } else if state.active.is_none() {
-                        state.active = Some(level.unwrap_or(state.session));
+                        state.active = Some(level.unwrap_or_else(|| state.current_default(batch)));
                         state.active_from_session = level.is_none() && !state.ended_transaction;
                         state.start_session = Some(state.session);
                         if !state.active_from_session {
@@ -165,7 +169,7 @@ impl SqlIsolationChanges {
         });
         match index {
             0 => inherited.unwrap_or_default(),
-            _ => self.changes[index - 1].1.isolation(inherited),
+            _ => self.changes[index - 1].1.isolation(inherited, self.batch),
         }
     }
 }

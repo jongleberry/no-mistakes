@@ -1,0 +1,32 @@
+import { beginTransaction } from "@example/db";
+
+export async function literalWins(defaults: Record<string, unknown>) {
+  const tx = await beginTransaction({ ...defaults, isolationLevel: "serializable" });
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(1)");
+  await tx.commit();
+
+  await beginTransaction(async (tx) => {
+    // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    await tx.query("SELECT pg_advisory_xact_lock(2)");
+  }, { ...defaults, isolationLevel: "serializable" });
+}
+
+export async function spreadWins(defaults: Record<string, unknown>) {
+  const tx = await beginTransaction({ isolationLevel: "serializable", ...defaults });
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(3)");
+  await tx.commit();
+}
+
+export async function conditionalCatch(preflight: () => Promise<void>) {
+  const tx = await beginTransaction({ isolationLevel: "serializable" });
+  try {
+    await preflight();
+  } catch {
+    await tx.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+  }
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(4)");
+  await tx.commit();
+}

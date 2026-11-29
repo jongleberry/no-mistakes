@@ -27,7 +27,7 @@ impl<'a> ScopeVisitor<'a> {
         if let Some(param) = &clause.param {
             self.bind_param(&param.pattern, false);
         }
-        walk::walk_catch_clause(self, clause);
+        self.with_control_flow(|visitor| walk::walk_catch_clause(visitor, clause));
         self.pop_scope();
     }
 

@@ -48,15 +48,25 @@ impl State {
         self.active.is_some() && !self.implicit
     }
 
-    pub(super) fn isolation(self, inherited: Option<SqlIsolation>) -> SqlIsolation {
-        let before_begin = inherited
-            .filter(|_| !self.ended_transaction)
-            .map(|level| self.inherited_override.unwrap_or(level));
+    pub(super) fn current_default(self, batch: bool) -> SqlIsolation {
+        if batch && !self.ended_transaction {
+            self.committed_session
+        } else {
+            self.session
+        }
+    }
+
+    pub(super) fn isolation(self, inherited: Option<SqlIsolation>, batch: bool) -> SqlIsolation {
+        let before_begin = if !self.ended_transaction && (batch || inherited.is_some()) {
+            self.inherited_override.or(inherited)
+        } else {
+            None
+        };
         let effective = if self.active_from_session {
             before_begin.or(self.active)
         } else {
             self.active.or(before_begin)
         };
-        effective.unwrap_or(self.session)
+        effective.unwrap_or_else(|| self.current_default(batch))
     }
 }

@@ -74,7 +74,11 @@ pub(super) fn positional_words<'a>(
             words.push(word);
             indefinite.push(
                 state.consuming
-                    || state.scanning && (terminator || option || starts_with_expansion),
+                    || state.scanning
+                        && (terminator
+                            || option
+                            || starts_with_expansion
+                            || word.expansion_may_split),
             );
         }
         state = state.advance(word, command_dynamic, value_flags, terminator);

@@ -165,10 +165,10 @@ fn is_braced_variadic(expansion: &str) -> bool {
     else {
         return false;
     };
-    if body == "@" || body.starts_with("@:") {
+    if body.starts_with('@') {
         return true;
     }
-    let Some((name, operator)) = body.split_once("[@]") else {
+    let Some((name, _operator)) = body.split_once("[@]") else {
         return false;
     };
     let name = name.strip_prefix('!').unwrap_or(name);
@@ -176,5 +176,4 @@ fn is_braced_variadic(expansion: &str) -> bool {
         && name
             .bytes()
             .all(|ch| ch.is_ascii_alphanumeric() || ch == b'_')
-        && (operator.is_empty() || operator.starts_with(':'))
 }

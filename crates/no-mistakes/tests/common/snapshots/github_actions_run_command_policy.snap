@@ -197,6 +197,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/expand.yml",
+          "line": 49,
+          "message": ".github/workflows/expand.yml:49: job `check` step 43 passes dynamic expansion `${items[@]#x}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${items[@]#x}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 50,
+          "message": ".github/workflows/expand.yml:50: job `check` step 44 passes dynamic expansion `${@#x}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${@#x}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 51,
+          "message": ".github/workflows/expand.yml:51: job `check` step 45 cannot determine whether `prefix${ARGS}endpoint?x=1` is positional in `gh api` because expansion may change which arguments are options or option values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api prefix${ARGS}'endpoint?x=1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
           "line": 6,
           "message": ".github/workflows/expand.yml:6: job `check` step 1 passes dynamic expansion `${flag}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",

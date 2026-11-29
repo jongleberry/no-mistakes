@@ -46,3 +46,6 @@ jobs:
       - run: >-
           example-tool expression "${{ '}}' && 'marker' }}"
       - run: example-tool positional first "endpoint?tag=$VALUE" second
+      - run: example-tool write --option "${items[@]#x}" --dry-run
+      - run: example-tool write --option "${@#x}" --dry-run
+      - run: gh api prefix${ARGS}'endpoint?x=1'

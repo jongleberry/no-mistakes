@@ -15,7 +15,6 @@ mod statements;
 mod table_events;
 #[doc(hidden)]
 pub use recovery::recovery_failures;
-
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
     extract_located_migration_facts(sql, parsed, false)
@@ -78,7 +77,6 @@ pub fn extract_from_parsed_with_failures(
 pub(crate) use statements::policy_facts_with_locations;
 #[doc(hidden)]
 pub use statements::{policy_facts, SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
-
 fn extract_parsed_migration_facts(
     sql: &str,
     statements: &[Statement],
@@ -103,6 +101,9 @@ fn extract_parsed_migration_facts(
             .collect(),
         ..Default::default()
     };
+    if !procedural_body && failures.is_empty() {
+        statements::record_transactions(&mut facts, statements, tokens, statement_locations);
+    }
     statements::record_new(sql, &mut facts);
     let mut identifier_locations = identifiers::Locations::new(sql);
     facts

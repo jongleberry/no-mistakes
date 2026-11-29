@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: [sql/*.sql]
+      bannedStatements: []
+      singleStatementTransactions: true

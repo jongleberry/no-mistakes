@@ -3,6 +3,8 @@ use sqlparser::ast::{ObjectType, Statement};
 use sqlparser::tokenizer::Location;
 
 mod clauses;
+mod transactions;
+pub(super) use transactions::record_transactions;
 
 pub(super) fn record(
     line: usize,

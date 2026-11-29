@@ -73,6 +73,8 @@ pub struct SqlSchemaFileFacts {
     pub foreign_keys: Vec<SqlForeignKeyMetadata>,
     pub add_columns: Vec<SqlAddColumnMetadata>,
     pub unnamed_constraints: Vec<SqlUnnamedConstraint>,
+    /// Lines of explicit default transactions that contain one complete DML statement.
+    pub single_statement_transactions: Vec<usize>,
     pub statement_kinds: Vec<SqlStatementKind>,
     pub setting_uses: Vec<SqlSettingUse>,
     #[doc(hidden)]

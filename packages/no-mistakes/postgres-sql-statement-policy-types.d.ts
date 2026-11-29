@@ -12,6 +12,7 @@ export interface PostgresSqlStatementPolicyOptions {
   bannedSettings?: string[];
   /** Exact clause names to ban. Defaults to []. */
   bannedClauses?: PostgresSqlStatementPolicyClause[];
+  singleStatementTransactions?: boolean;
   importSpecifier?: string;
   executorNames?: string[];
   extraExecutorNames?: string[];

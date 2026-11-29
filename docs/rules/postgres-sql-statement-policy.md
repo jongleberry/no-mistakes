@@ -298,6 +298,38 @@ BEGIN;
 COMMIT;
 ```
 
+## Single-statement transactions
+
+Use a separate advisory application for standalone scripts so the transaction
+hint has its own severity.
+
+```yaml
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: ['db/jobs/**/*.sql']
+      bannedStatements: []
+      singleStatementTransactions: true
+```
+
+The option defaults to `false`. The advisory points to the opening
+`BEGIN` or `START TRANSACTION` when one parsed query, insert, update, or
+delete is followed by a plain `COMMIT` or `END`. It requires default
+transaction settings and a fully parsed SQL file. Transaction options,
+savepoints, chained commits, and rollbacks can change semantics.
+
+```sql
+BEGIN;
+UPDATE jobs SET claimed = true WHERE id = 42;
+COMMIT;
+```
+
+Run the update on its own when the wrapper has no separate purpose. Use the
+ordinary rule suppression directive on the opening statement for intentional
+exceptions.
+
 ## Why and when
 
 Statement kinds come from SQL statements, not comment banners or identifiers

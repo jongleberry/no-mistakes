@@ -102,12 +102,14 @@ fn kafka_extended_static_topics_from_saved_sources() {
             ],
             &[],
         ),
+        ("rust/included_record.rs", &["rust.included_record"], &[]),
         (
             "ruby/balanced.rb",
             &[
                 "ruby.computed_payload",
                 "ruby.forwarded",
                 "ruby.hash",
+                "ruby.interpolation",
                 "ruby.multiline",
             ],
             &["mail.#{tenant}"],

@@ -22,3 +22,5 @@ example = <<~EXAMPLE
   producer.send("ghost.heredoc")
 EXAMPLE
 # producer.send("ghost.comment")
+result = "#{producer.send('ruby.interpolation')}"
+result = "#{'producer.send("ghost.interpolated_example")'}"

@@ -5,11 +5,12 @@ use syn::visit::{self, Visit};
 use syn::{Expr, ExprCall, ExprLit, Lit, Macro, Token};
 
 pub(super) fn produce_topics(source: &str) -> Vec<String> {
-    let Ok(file) = syn::parse_file(source) else {
-        return Vec::new();
-    };
     let mut visitor = Records::default();
-    visitor.visit_file(&file);
+    if let Ok(file) = syn::parse_file(source) {
+        visitor.visit_file(&file);
+    } else if let Ok(expr) = syn::parse_str::<Expr>(source) {
+        visitor.visit_expr(&expr);
+    }
     visitor.topics
 }
 

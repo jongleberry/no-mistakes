@@ -41,6 +41,9 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
             | "regex" => {
                 blank(&mut code[node.byte_range()]);
             }
+            "interpolation" => {
+                code[node.byte_range()].copy_from_slice(&scan_source[node.byte_range()]);
+            }
             _ => {}
         }
         let mut cursor = node.walk();

@@ -18,7 +18,8 @@ pub(crate) fn parse_csharp_file_with_sources(
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let stripped = strip_comments_and_strings(&source);
     let kept = strip_comments_keep_strings(&source);
-    let declaration_lines = named_declarations(&stripped, csharp_declaration_regex());
+    let declarations_source = crate::codebase::rules::csharp_code_mask(&source);
+    let declaration_lines = named_declarations(&declarations_source, csharp_declaration_regex());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(DotnetFileFacts {
         path: path.to_path_buf(),

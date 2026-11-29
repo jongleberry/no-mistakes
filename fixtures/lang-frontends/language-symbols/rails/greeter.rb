@@ -19,3 +19,8 @@ end
 
 class Unused
 end
+
+example = "#{
+  class Interpolated
+  end
+}"

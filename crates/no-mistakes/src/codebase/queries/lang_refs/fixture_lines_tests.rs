@@ -6,7 +6,8 @@ fn symbol_lines_point_to_declarations_after_earlier_uses() {
     let root = fixture_root();
     for (file, name, line) in [
         ("python/greeter.py", "Greeter", 4),
-        ("rustpkg/greeter.rs", "Greeter", 6),
+        ("rustpkg/greeter.rs", "Greeter", 11),
+        ("rails/greeter.rb", "Interpolated", 24),
         ("go/greet.go", "Grouped", 14),
     ] {
         let report = symbols_value(&root, file, Vec::new());
@@ -26,6 +27,8 @@ fn symbol_lines_exclude_declaration_examples_in_multiline_strings() {
     for (file, name, ghost, line) in [
         ("php/Greeter.php", "App.Greeter", "PhpExampleOnly", 19),
         ("rails/greeter.rb", "Greeter", "RubyExampleOnly", 17),
+        ("dotnet/Greeter.cs", "Greeter", "CSharpRawExampleOnly", 11),
+        ("rustpkg/greeter.rs", "Greeter", "RustRawExampleOnly", 11),
         (
             "swift/Sources/App/Greeter.swift",
             "Greeter",

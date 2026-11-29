@@ -60,7 +60,7 @@ fn parse_rust_file(
     let module = src_root
         .as_ref()
         .and_then(|pkg| rust_module_from_path(pkg, path));
-    let symbols = super::strip::mask_strings(&super::mask_rust_lifetimes(&text));
+    let symbols = super::syntax_mask::rust(&source);
     let declaration_lines = named_declarations(&symbols, rust_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {

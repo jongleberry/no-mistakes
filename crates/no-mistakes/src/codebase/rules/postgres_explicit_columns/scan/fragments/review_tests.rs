@@ -12,6 +12,8 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         ("comma-join-subquery", Some("entries")),
         ("containing-join-output", Some("entries")),
         ("opening-join-parenthesis", Some("entries")),
+        ("hidden-join-through-unaliased", Some("entries")),
+        ("hidden-join-redundant-wrapper", Some("entries")),
         ("function-own-argument", Some("entries")),
         ("function-argument-in-join", Some("entries")),
         ("function-preceding-argument", Some("entries")),
@@ -21,7 +23,11 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         assert_eq!(stars.len(), 1, "{name}: {stars:?}");
         assert_eq!(stars[0].relation.as_deref(), expected, "{name}");
     }
-    for name in ["shadowed-table-function.sql", "derived-join.sql"] {
+    for name in [
+        "shadowed-table-function.sql",
+        "derived-join.sql",
+        "visible-join-redundant-wrapper.sql",
+    ] {
         let sql = std::fs::read_to_string(root.join(name)).unwrap();
         let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
         assert!(stars.is_empty(), "{name}: {stars:?}");

@@ -6,6 +6,10 @@ func raw() {
     consumer.SubscribeTopics([]string{`raw.go.consume`, `^ghost.*`}, nil)
     _ = Writer{Topic: `ghost.prefix` + suffix}
     _ = Writer{Topic: `ghost.slice`[offset:]}
+    _ = Writer{Topic: configuredTopic}
+    _ = Writer{Topic: ``}
+    _ = Writer{Metadata: struct{ Topic string }{Topic: "ghost.nested"}}
+    _ = Writer{Label: "escaped \"Topic: ghost.quoted\""}
     _ = Writer{Topic: `ghost.
 multiline`}
     _ = `consumer.SubscribeTopics([]string{

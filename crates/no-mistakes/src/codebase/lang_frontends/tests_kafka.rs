@@ -114,6 +114,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
                 "ruby.interpolation",
                 "ruby.multiline",
                 "ruby.nested_interpolation",
+                "ruby.symbol_hash",
                 "ruby.symbol_interpolation",
             ],
             &["mail.#{tenant}", "ruby.after_example"],

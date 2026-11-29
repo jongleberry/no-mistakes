@@ -4,6 +4,7 @@ producer.produce(
   topic: "ruby.multiline"
 )
 producer.produce({ topic: "ruby.hash" })
+producer.produce({ :topic => "ruby.symbol_hash" })
 producer.produce(payload, headers: { topic: "ghost.headers" })
 example = 'producer.produce(payload, topic: "ghost.example")'
 example = 'consumer.subscribe("ghost.subscribe")'

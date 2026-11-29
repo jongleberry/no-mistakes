@@ -5,6 +5,7 @@ use super::callbacks::CallbackWalk;
 use super::receivers::{classify_builtin_site, FileEnv};
 use super::reexports::{self, ResolvedApi};
 use super::scoped_candidates;
+use super::scoped_callbacks::{self, SynchronousCallbacks};
 use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
 };
@@ -22,6 +23,7 @@ pub(super) struct Lifetime<'a> {
 pub(super) fn lifetime<'a>(
     flow: &'a ValueFlowFacts,
     direct: Option<&ValueCall>,
+    synchronous_callbacks: &SynchronousCallbacks,
 ) -> Result<Lifetime<'a>, &'static str> {
     let Some(handle) =
         direct.and_then(|call| flow.scoped_handles.starts.get(&(call.offset, call.end)))
@@ -36,6 +38,7 @@ pub(super) fn lifetime<'a>(
         None if handle.using => handle.scope_end,
         None => return Err("transaction handle has no proven commit or rollback before this scope ends; await commit or rollback directly or use await using"),
     };
+    scoped_callbacks::validate_captures(handle, end, synchronous_callbacks)?;
     Ok(Lifetime {
         owner: handle.owner,
         start: handle.after_begin,
@@ -143,11 +146,16 @@ pub(super) fn check(
                         );
                     }
                 }
-            } else if site.target == ResolvedCallTarget::Unknown && !owned_method {
+            } else if site.target == ResolvedCallTarget::Unknown {
                 if same_execution {
-                    if let Some((call, builtin)) = call.and_then(|c| {
-                        classify_builtin_site(env, site, c, tx_owner, 0).map(|b| (c, b))
-                    }) {
+                    if let Some((call, builtin)) = call
+                        .filter(|c| {
+                            !env.scoped_handle_calls.contains(&(c.offset, c.end))
+                                && (!owned_method || !matches!(&c.callee,
+                                    ValueExpression::Member(_, method) if matches!(method.as_str(), "then" | "catch" | "finally")))
+                        })
+                        .and_then(|c| classify_builtin_site(env, site, c, tx_owner, 0).map(|b| (c, b)))
+                    {
                         walk.inspect_builtin(env, site, call, builtin, tx_owner);
                         drain_callbacks(
                             env,
@@ -159,11 +167,16 @@ pub(super) fn check(
                         continue;
                     }
                 }
-                candidates.entry(key).or_insert((site, None));
+                if !owned_method {
+                    candidates.entry(key).or_insert((site, None));
+                }
             } else if scoped_candidates::ambiguous_publisher(env, site) {
                 candidates.entry(key).or_insert((site, None));
             }
         }
     }
-    scoped_candidates::report(env, walk.diagnostics, candidates.into_values());
+    let visited = walk.visited.iter().map(|&(caller, _)| caller).collect::<FxHashSet<_>>();
+    scoped_candidates::report(env, walk.diagnostics, candidates.into_values().filter(|(site, api)| {
+        api.is_some() || !site.caller_id.is_some_and(|caller| visited.contains(&caller))
+    }));
 }

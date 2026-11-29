@@ -55,6 +55,12 @@ pub(super) enum Boundary {
 }
 
 pub(super) fn resolve_boundary(ctx: &Context<'_>, file: &Path, api: Api<'_>) -> Boundary {
+    if let Some(&index) = ctx.targets.transactions.get(&api) {
+        return Boundary::Callback(index);
+    }
+    if ctx.targets.begins.contains(&api) {
+        return Boundary::Begin;
+    }
     let callback = follow(ctx, file, api, |module, export| {
         ctx.targets.transactions.contains_key(&(module, export))
     });

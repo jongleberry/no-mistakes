@@ -79,7 +79,7 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         .map(|c| c.offset)
         .collect();
     let boundaries =
-        collect_boundaries(ctx, file, sites, &calls_by_key, &imports, flow, diagnostics);
+        collect_boundaries(ctx, file, sites, &calls_by_key, &imports, file_facts, diagnostics);
     let tx_callbacks = &boundaries.callbacks;
     let scoped_handle_calls = boundaries
         .handles

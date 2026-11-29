@@ -316,11 +316,17 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
 fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     let root = rules_path(RULE, "fixture", "scoped-handles");
     let opaque = rules_path(RULE, "fixture", "scoped-opaque");
+    let exits = rules_path(RULE, "fixture", "scoped-abrupt-exits");
     let barrel_begin = rules_path(RULE, "fixture", "scoped-barrel-begin");
     let reports = assert_saved_fixture_report(
         "queue_no_enqueue_in_transaction_scoped_handles",
         &[
             ("handles", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "abrupt_exits",
+                exits.clone(),
+                exits.join(".no-mistakes.yml"),
+            ),
             ("mixed_advise", root.clone(), root.join("advise.yml")),
             ("callback_only", root.clone(), root.join("baseline.yml")),
             (
@@ -332,6 +338,11 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
                 "scoped_barrel_begin",
                 barrel_begin.clone(),
                 barrel_begin.join(".no-mistakes.yml"),
+            ),
+            (
+                "exact_begin",
+                barrel_begin.clone(),
+                barrel_begin.join("exact-begin.yml"),
             ),
         ],
         &[],
@@ -357,6 +368,8 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     assert_eq!(
         locations,
         [
+            ("src/callback-review.ts", 6),
+            ("src/callback-review.ts", 9),
             ("src/explicit.ts", 7),
             ("src/reexported-handle.ts", 5),
             ("src/shadowed.ts", 10),
@@ -386,6 +399,7 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
         uncertain,
         [
             "src/ambiguous.ts",
+            "src/callback-review.ts",
             "src/conditional.ts",
             "src/edges.ts",
             "src/escape.ts",

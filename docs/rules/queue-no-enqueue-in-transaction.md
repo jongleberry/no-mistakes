@@ -62,9 +62,14 @@ same binding, in the same statement list as the declaration, ends the
 transaction after the close completes. An `await using` handle also ends at
 the end of its declaration scope.
 
+The rule checks synchronous built-in callbacks called inside the live scope,
+including callbacks on recognized handle result chains. Direct handle method
+calls in those callbacks are treated as operations on the owned handle.
+
 The rule applies the `unanalyzable` policy to unsupported begin shapes,
 handles that escape or are captured by another function, and closes it cannot
-prove, such as a conditional commit or a commit without `await`. Unresolved publisher targets
+prove, such as a conditional commit or a commit without `await`. A `break`,
+`continue`, or `throw` that can skip the close makes it conditional. Unresolved publisher targets
 while a handle is live follow the same policy.
 
 ### Unanalyzable calls

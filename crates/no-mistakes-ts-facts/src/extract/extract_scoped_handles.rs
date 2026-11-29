@@ -6,6 +6,9 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 
+#[path = "extract_scoped_handle_closes.rs"]
+mod closes;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScopedHandles {
     pub(super) enabled: bool,
@@ -24,6 +27,7 @@ pub struct ScopedHandle {
     pub uncertain: bool,
     pub close: Option<(u32, u32)>,
     pub method_calls: FxHashSet<(u32, u32)>,
+    pub captured_callers: FxHashSet<CallableId>,
 }
 
 impl ScopedHandles {
@@ -80,6 +84,7 @@ impl ImportCollector {
                         uncertain: scope == 0 && self.exported_functions.contains(id.name.as_str()),
                         close: None,
                         method_calls: FxHashSet::default(),
+                        captured_callers: FxHashSet::default(),
                     },
                 );
                 self.value_flow
@@ -90,30 +95,7 @@ impl ImportCollector {
                     .insert(id.name.to_string(), call_span);
             }
         }
-        let handles = &mut self.value_flow.scoped_handles;
-        let Some(bindings) = handles.bindings.get(&scope) else {
-            return;
-        };
-        for statement in statements {
-            let Statement::ExpressionStatement(statement) = statement else {
-                continue;
-            };
-            let Some((call, true)) = direct_call(&statement.expression) else {
-                continue;
-            };
-            let Some((id, true)) = static_method(call) else {
-                continue;
-            };
-            let Some(handle) = bindings
-                .get(id.name.as_str())
-                .and_then(|offset| handles.starts.get_mut(offset))
-            else {
-                continue;
-            };
-            if call.span.start >= handle.after_begin && handle.close.is_none() {
-                handle.close = Some((call.span.start, call.span.end));
-            }
-        }
+        closes::register(&mut self.value_flow.scoped_handles, scope, statements);
     }
 
     pub(super) fn scoped_handle_receiver(&mut self, call: &CallExpression<'_>) -> Option<u32> {
@@ -126,8 +108,11 @@ impl ImportCollector {
         let admitted_close = handle
             .close
             .is_some_and(|(start, end)| start == call.span.start || end <= call.span.start);
-        if handle.owner != owner || (closes && !admitted_close) {
+        if closes && (handle.owner != owner || !admitted_close) {
             handle.uncertain = true;
+        }
+        if handle.owner != owner {
+            handle.captured_callers.extend(owner);
         }
         handle.method_calls.insert((call.span.start, call.span.end));
         Some(id.span.start)

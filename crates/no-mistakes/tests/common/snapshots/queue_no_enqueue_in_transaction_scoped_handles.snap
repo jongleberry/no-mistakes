@@ -2,6 +2,91 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "abrupt_exits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/nested-callbacks.ts",
+          "import": "beginTransaction",
+          "line": 14,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested-callbacks.ts",
+          "import": "beginTransaction",
+          "line": 23,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested-callbacks.ts",
+          "import": "enqueue",
+          "line": 9,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "enqueue({ id: 'receipt' })",
+          "target": "@sample/jobs#enqueue"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 34,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 42,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 49,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "beginTransaction",
+          "line": 61,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receipt.ts",
+          "import": "enqueue",
+          "line": 27,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "enqueue({ ids })",
+          "target": "@sample/jobs#enqueue"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "callback_only": {
     "exitCode": 1,
     "report": {
@@ -27,6 +112,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await enqueue({ receiptId });",
+          "target": "@sample/jobs#enqueue"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exact_begin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/consumer.ts",
+          "import": "enqueue",
+          "line": 6,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await enqueue({ receiptId: \"inside\" });",
           "target": "@sample/jobs#enqueue"
         }
       ],
@@ -77,6 +184,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "queueClient.send({ receiptId: item });",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "<unknown>.map",
+          "line": 9,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "tx.rows().map(enqueue)",
+          "target": "@sample/jobs#enqueue"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "beginTransaction",
+          "line": 15,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "beginTransaction",
+          "line": 23,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "beginTransaction",
+          "line": 30,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "enqueue",
+          "line": 6,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const publish = () => enqueue({ receiptId: 'mapped' })",
+          "target": "@sample/jobs#enqueue"
         },
         {
           "file": "src/conditional.ts",
@@ -244,7 +396,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 44,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "Array.from(items, () => enqueue({ receiptId: \"from\" }));",
           "target": "@sample/jobs#enqueue"
@@ -253,7 +405,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 45,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "items.map(() => enqueue({ receiptId: \"map\" }));",
           "target": "@sample/jobs#enqueue"
@@ -271,7 +423,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 70,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "enqueue({ receiptId: \"before-await\" });",
           "target": "@sample/jobs#enqueue"
@@ -289,7 +441,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 88,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "JSON.stringify(items, () => enqueue({ receiptId: \"json\" }));",
           "target": "@sample/jobs#enqueue"
@@ -420,6 +572,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/callback-review.ts",
+          "import": "beginTransaction",
+          "line": 15,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "beginTransaction",
+          "line": 23,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "beginTransaction",
+          "line": 30,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const tx = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/conditional.ts",
           "import": "beginTransaction",
           "line": 4,
@@ -651,6 +830,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/callback-review.ts",
+          "import": "<unknown>.map",
+          "line": 9,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "tx.rows().map(enqueue)",
+          "target": "@sample/jobs#enqueue"
+        },
+        {
+          "file": "src/callback-review.ts",
+          "import": "enqueue",
+          "line": 6,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const publish = () => enqueue({ receiptId: 'mapped' })",
+          "target": "@sample/jobs#enqueue"
+        },
+        {
           "file": "src/callback.ts",
           "import": "enqueue",
           "line": 12,
@@ -699,7 +896,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 44,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "Array.from(items, () => enqueue({ receiptId: \"from\" }));",
           "target": "@sample/jobs#enqueue"
@@ -708,7 +905,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 45,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "items.map(() => enqueue({ receiptId: \"map\" }));",
           "target": "@sample/jobs#enqueue"
@@ -717,7 +914,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 70,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "enqueue({ receiptId: \"before-await\" });",
           "target": "@sample/jobs#enqueue"
@@ -726,7 +923,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "enqueue",
           "line": 88,
-          "message": "Move this enqueue after the transaction commits. Return the job data from the callback and enqueue it after the transaction call resolves.",
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "JSON.stringify(items, () => enqueue({ receiptId: \"json\" }));",
           "target": "@sample/jobs#enqueue"

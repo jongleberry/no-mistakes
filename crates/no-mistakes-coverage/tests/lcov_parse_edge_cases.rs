@@ -159,16 +159,16 @@ fn preserves_empty_sf_sections() {
 fn parses_lcov2_fn_fnl_and_fna_records() {
     let parsed = parse_fixture("lcov2_fn_fnl_fna.lcov");
     assert!(parsed.diagnostics.is_empty());
-    let fns = &parsed.report.files["src/lcov2.ts"].functions;
+    let coverage = &parsed.report.files["src/lcov2.ts"];
+    let fns = &coverage.functions;
     assert_eq!(fns["threeFieldFn"].line, Some(1));
     assert_eq!(fns["threeFieldFn"].end_line, Some(5));
     assert_eq!(fns["threeFieldFn"].hits, 2);
-    assert_eq!(fns["indexedFn"].line, Some(10));
-    assert_eq!(fns["indexedFn"].end_line, Some(15));
-    assert_eq!(fns["indexedFn"].hits, 4);
-    assert_eq!(fns["indexedNoEndFn"].line, Some(18));
-    assert_eq!(fns["indexedNoEndFn"].end_line, None);
-    assert_eq!(fns["indexedNoEndFn"].hits, 0);
+    let groups = &coverage.function_groups;
+    assert_eq!(groups[&10].end_line, Some(15));
+    assert_eq!(groups[&10].aliases["indexedFn"], 4);
+    assert_eq!(groups[&18].end_line, None);
+    assert_eq!(groups[&18].aliases["indexedNoEndFn"], 0);
     assert_eq!(fns["legacyFnlArrow"].line, Some(25));
     assert_eq!(fns["legacyFnlArrow"].hits, 6);
     assert_eq!(fns["aliasFn"].hits, 3);

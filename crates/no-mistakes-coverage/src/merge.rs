@@ -6,6 +6,8 @@ use crate::model::{CoverageReport, FileCoverage};
 ///
 /// Function start/end lines preserve the first-seen definition while filling
 /// missing metadata when an earlier record only saw `FNDA:` hits.
+/// Indexed records merge by start line and alias. The largest known end line
+/// survives so the range is independent of shard order.
 pub fn merge_file_coverage(target: &mut FileCoverage, incoming: &FileCoverage) {
     for (name, incoming_fn) in &incoming.functions {
         match target.functions.get_mut(name) {
@@ -21,6 +23,14 @@ pub fn merge_file_coverage(target: &mut FileCoverage, incoming: &FileCoverage) {
             None => {
                 target.functions.insert(name.clone(), incoming_fn.clone());
             }
+        }
+    }
+
+    for (&line, incoming_group) in &incoming.function_groups {
+        let group = target.function_groups.entry(line).or_default();
+        group.end_line = group.end_line.max(incoming_group.end_line);
+        for (alias, &hits) in &incoming_group.aliases {
+            group.add_alias_hits(alias, hits);
         }
     }
 

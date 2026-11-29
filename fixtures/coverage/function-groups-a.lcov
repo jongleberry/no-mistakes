@@ -1,0 +1,9 @@
+SF:src/templates.cpp
+FNL:0,10
+FNA:0,18446744073709551615,first<int, int>
+FNA:0,0,first<float, float>
+FNL:1,20
+FNA:1,0,second<long>
+FNF:2
+FNH:1
+end_of_record

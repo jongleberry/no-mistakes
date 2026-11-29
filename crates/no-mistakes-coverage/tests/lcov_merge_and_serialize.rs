@@ -252,3 +252,28 @@ fn to_lcov_preserves_function_end_lines_including_names_with_commas() {
         None
     );
 }
+
+#[test]
+fn indexed_aliases_merge_as_one_function_per_source_location() {
+    let a = parse_fixture_report("function-groups-a.lcov");
+    let b = parse_fixture_report("function-groups-b.lcov");
+    let merged = merge_reports([&a, &b]);
+    let file = &merged.files["src/templates.cpp"];
+
+    assert_eq!(file.functions_found(), 2);
+    assert_eq!(file.functions_hit(), 1);
+    let group = &file.function_groups[&10];
+    assert_eq!(group.end_line, Some(15));
+    assert_eq!(group.aliases["first<int, int>"], u64::MAX);
+    assert_eq!(group.aliases["first<float, float>"], 0);
+    assert_eq!(group.aliases["first<double, double>"], 3);
+    assert_eq!(file.function_groups[&20].aliases["second<long>"], 0);
+
+    let lcov = to_lcov(&merged);
+    assert!(lcov.contains("FNF:2\nFNH:1\n"));
+    let reparsed = parse_lcov_str(&lcov, &ParseOptions::default());
+    assert!(reparsed.diagnostics.is_empty());
+    assert_eq!(reparsed.report, merged);
+    assert_eq!(to_lcov(&merge_reports([&b, &a])), lcov);
+    insta::assert_snapshot!("merge_lcov2_function_groups", lcov);
+}

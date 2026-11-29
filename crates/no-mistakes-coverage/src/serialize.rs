@@ -35,6 +35,20 @@ pub fn to_lcov(report: &CoverageReport) -> String {
             let _ = writeln!(out, "FNDA:{},{name}", data.hits);
         }
 
+        for (index, (line, group)) in cov.function_groups.iter().enumerate() {
+            match group.end_line {
+                Some(end) => {
+                    let _ = writeln!(out, "FNL:{index},{line},{end}");
+                }
+                None => {
+                    let _ = writeln!(out, "FNL:{index},{line}");
+                }
+            }
+            for (alias, hits) in &group.aliases {
+                let _ = writeln!(out, "FNA:{index},{hits},{alias}");
+            }
+        }
+
         let _ = writeln!(out, "FNF:{}", cov.functions_found());
         let _ = writeln!(out, "FNH:{}", cov.functions_hit());
 

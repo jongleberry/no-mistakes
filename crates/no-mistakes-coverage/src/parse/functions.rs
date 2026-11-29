@@ -104,10 +104,15 @@ pub(super) fn parse_fna(rest: &str, active: &mut ActiveRecord) -> Result<(), &'s
         if let Some((hits_raw, name)) = after_index.split_once(',') {
             if let (Ok(index), Ok(hits)) = (index_raw.parse::<u32>(), hits_raw.parse::<u64>()) {
                 if !name.is_empty() {
-                    if let Some(&(start, end)) = active.fnl_index.get(&index) {
-                        record_fn_def(active, start, end, name);
+                    if name == EMPTY_REPORT_MARKER {
+                        active.empty_placeholder = true;
+                    } else if let Some(&(start, end)) = active.fnl_index.get(&index) {
+                        let group = active.coverage.function_groups.entry(start).or_default();
+                        group.end_line = group.end_line.max(end);
+                        group.add_alias_hits(name, hits);
+                    } else {
+                        record_fn_hits(active, hits, name);
                     }
-                    record_fn_hits(active, hits, name);
                     return Ok(());
                 }
             }

@@ -27,7 +27,11 @@ impl CoverageReport {
 /// Full-fidelity coverage metrics for a single source file.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileCoverage {
+    /// Legacy function records keyed by name.
     pub functions: BTreeMap<String, FunctionCoverage>,
+    /// Indexed LCOV function groups keyed by their source start line.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub function_groups: BTreeMap<u32, FunctionGroupCoverage>,
     pub branches: BTreeMap<BranchKey, u64>,
     pub lines: BTreeMap<u32, u64>,
 }
@@ -42,11 +46,16 @@ impl FileCoverage {
     }
 
     pub fn functions_found(&self) -> usize {
-        self.functions.len()
+        self.functions.len() + self.function_groups.len()
     }
 
     pub fn functions_hit(&self) -> usize {
         self.functions.values().filter(|f| f.hits > 0).count()
+            + self
+                .function_groups
+                .values()
+                .filter(|group| group.is_hit())
+                .count()
     }
 
     pub fn branches_found(&self) -> usize {
@@ -66,6 +75,25 @@ pub struct FunctionCoverage {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end_line: Option<u32>,
     pub hits: u64,
+}
+
+/// One indexed function and the execution counts of its aliases.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FunctionGroupCoverage {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_line: Option<u32>,
+    pub aliases: BTreeMap<String, u64>,
+}
+
+impl FunctionGroupCoverage {
+    pub(crate) fn add_alias_hits(&mut self, alias: &str, hits: u64) {
+        let count = self.aliases.entry(alias.to_string()).or_default();
+        *count = count.saturating_add(hits);
+    }
+
+    fn is_hit(&self) -> bool {
+        self.aliases.values().any(|&hits| hits > 0)
+    }
 }
 
 /// Opaque branch identifier supporting both numeric and non-numeric block/branch ids.

@@ -103,7 +103,9 @@ impl<'a> Flow<'a> {
                 (visited, budget),
             );
         }
-        if terminal_revision.map(|revision| (revision, own_effect)) != Some(previous_nounset) {
+        if terminal_revision.is_none_or(|revision| revision > previous_nounset.0)
+            || (own_effect == Some(true) && previous_nounset.1 != own_effect)
+        {
             if let Some(active) = own_effect {
                 self.state.set_nounset(active);
             }

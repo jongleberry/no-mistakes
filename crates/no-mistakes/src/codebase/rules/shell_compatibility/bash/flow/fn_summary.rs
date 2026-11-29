@@ -133,7 +133,11 @@ impl<'a> Flow<'a> {
                 .cloned()
                 .map(|mut call| {
                     call.end_index = close_index;
-                    call.end_nounset_revision = self.state.nounset_revision;
+                    call.end_nounset_revision = group
+                        .first_return_nounset_revision
+                        .map_or(self.state.nounset_revision, |revision| {
+                            revision.min(self.state.nounset_revision)
+                        });
                     call
                 })
                 .collect();

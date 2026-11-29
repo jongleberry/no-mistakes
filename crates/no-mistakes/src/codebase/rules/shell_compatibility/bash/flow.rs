@@ -32,7 +32,6 @@ pub(super) struct Flow<'a> {
     pending_cond: Option<Condition>,
     seen_functions: FxHashMap<&'a str, usize>,
     live_functions: FxHashMap<&'a str, usize>,
-    readonly_functions: FxHashSet<&'a str>,
     active_functions: FxHashMap<&'a str, usize>,
     redefined_functions: FxHashSet<&'a str>,
     deferred_expansions: FxHashMap<usize, DeferredExpansions<'a>>,
@@ -99,7 +98,7 @@ impl<'a> Flow<'a> {
             || outgoing == Boundary::Other
             || redirected
             || self.in_conditional_frame();
-        self.track_function_builtins(words, conditional_unset);
+        self.forget_function_unset(words, conditional_unset);
         self.record_pending_call(index, &command.words, words, conditional_unset, write_sets);
         let returning = words.first().is_some_and(|word| word.raw == "return")
             && (leave == Leave::Flow

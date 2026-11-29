@@ -157,8 +157,7 @@ populates a non-local array on every returning path establish that nonempty
 fact at the call site, and calls to an earlier function whose body
 unconditionally exits are treated as leaving paths. A same-file function that
 reuses a builtin name such as `exit` is that function, not the builtin, unless
-its body unconditionally exits. The builtin `unset -f name` drops that exit
-proof, including when `f` appears in a cluster such as `-nf`. Plain
+its body unconditionally exits. `unset -f name` drops that exit proof. Plain
 `unset name` drops it too unless `name` is a tracked array variable, because
 with no variable Bash removes the function. `unset -v` removes only a variable
 and keeps the proof. `set -u` and `set +u`

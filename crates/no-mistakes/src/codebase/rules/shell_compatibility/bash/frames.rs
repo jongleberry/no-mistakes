@@ -39,6 +39,7 @@ pub(super) struct Group<'a> {
     pub return_true: Option<FxHashSet<String>>,
     pub return_empty: Option<FxHashSet<String>>,
     pub return_nounset: Option<Option<bool>>,
+    pub first_return_nounset_revision: Option<usize>,
     pub escapes_loop: bool,
     pub saved_fns: Option<super::flow::FnSummaries<'a>>,
     pub unset_fns: FxHashMap<String, bool>,
@@ -75,6 +76,11 @@ impl Group<'_> {
         } else {
             self.return_empty = Some(empty);
         }
+        let revision = state.nounset_revision;
+        self.first_return_nounset_revision = Some(
+            self.first_return_nounset_revision
+                .map_or(revision, |previous| previous.min(revision)),
+        );
         self.return_nounset = Some(match self.return_nounset {
             Some(existing) => merge_nounset_effect(existing, state.nounset_effect),
             None => state.nounset_effect,

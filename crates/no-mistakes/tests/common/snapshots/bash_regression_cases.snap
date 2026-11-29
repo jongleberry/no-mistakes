@@ -816,6 +816,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "noop_then_helper"
         },
         {
+          "file": "forward-nounset-order.sh",
+          "line": 34,
+          "message": "Array `early_return` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${early_return[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${early_return[@]}\"",
+          "target": "early_return"
+        },
+        {
           "file": "transitive.sh",
           "line": 5,
           "message": "Array `through_wrapper` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${through_wrapper[@]+...} to guard it and keep the original array selector.",
@@ -936,14 +944,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "conditional-unset-shadow.sh",
-          "line": 10,
-          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
-          "target": "items"
-        },
-        {
           "file": "dynamic-operator.sh",
           "line": 10,
           "message": "Cannot prove bash array safety: array `negated` safety could not be proved under guarding condition; guard with ${negated[@]+...}",
@@ -984,14 +984,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "readonly-function.sh",
-          "line": 16,
-          "message": "Array `quoted` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${quoted[@]+...} to guard it and keep the original array selector.",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "printf '%s\\n' \"${quoted[@]}\"",
-          "target": "quoted"
-        },
-        {
           "file": "return-help.sh",
           "line": 6,
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
@@ -1030,14 +1022,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",
           "target": "unanalyzable"
-        },
-        {
-          "file": "unset-option-cluster.sh",
-          "line": 7,
-          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
-          "target": "items"
         },
         {
           "file": "volatile.sh",

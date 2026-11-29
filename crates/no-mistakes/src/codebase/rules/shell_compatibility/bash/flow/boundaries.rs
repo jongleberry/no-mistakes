@@ -83,6 +83,7 @@ impl<'a> Flow<'a> {
                     return_true: None,
                     return_empty: None,
                     return_nounset: None,
+                    first_return_nounset_revision: None,
                     escapes_loop: false,
                     saved_fns: None,
                     unset_fns: FxHashMap::default(),

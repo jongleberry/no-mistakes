@@ -17,7 +17,6 @@ impl Default for Flow<'_> {
             pending_cond: None,
             seen_functions: FxHashMap::default(),
             live_functions: FxHashMap::default(),
-            readonly_functions: FxHashSet::default(),
             active_functions: FxHashMap::default(),
             redefined_functions: FxHashSet::default(),
             fn_exits: FxHashSet::default(),

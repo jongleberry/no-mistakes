@@ -122,7 +122,13 @@ fn postgres_rust_sqlx_macros_and_aliases_check_json_snapshot() {
             ("src/queries.rs", 7),
             ("src/queries.rs", 8),
             ("src/queries.rs", 12),
+            ("src/self-import.rs", 5),
+            ("src/self-import.rs", 6),
+            ("src/self-import.rs", 7),
+            ("src/self-import.rs", 18),
+            ("src/self-import.rs", 19),
             ("src/shadow.rs", 8),
+            ("src/simple-import.rs", 5),
         ]
     );
     let advisories = report["advisories"].as_array().unwrap();

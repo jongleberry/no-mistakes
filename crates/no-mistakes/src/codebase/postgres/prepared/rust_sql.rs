@@ -1,6 +1,9 @@
 use super::super::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use std::path::Path;
-use syn::{spanned::Spanned, visit::Visit, Expr, ExprCall, ExprLit, ItemMod, Lit, Macro};
+use syn::{
+    ext::IdentExt, spanned::Spanned, visit::Visit, Expr, ExprCall, ExprClosure, ExprLit, ExprPath,
+    ImplItemFn, ItemFn, ItemMod, Lit, Macro, Path as RustPath, TraitItemFn,
+};
 
 mod bindings;
 mod callee;
@@ -15,8 +18,8 @@ pub(crate) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
 pub(super) fn calls(source: &str) -> syn::Result<Vec<EmbeddedSqlCall>> {
     let file = syn::parse_file(source)?;
     let mut collector = Collector {
-        bindings: bindings::Bindings::collect(&file),
-        module_root: true,
+        bindings: bindings::Bindings::collect(&file.items),
+        locals: Vec::new(),
         calls: Vec::new(),
     };
     collector.visit_file(&file);
@@ -25,11 +28,25 @@ pub(super) fn calls(source: &str) -> syn::Result<Vec<EmbeddedSqlCall>> {
 
 struct Collector {
     bindings: bindings::Bindings,
-    module_root: bool,
+    locals: Vec<bindings::Bindings>,
     calls: Vec<EmbeddedSqlCall>,
 }
 
 impl Collector {
+    fn resolve(&self, path: &RustPath, is_macro: bool) -> Option<String> {
+        let first = path.segments.first()?.ident.unraw().to_string();
+        if path.leading_colon.is_none() && self.locals.iter().any(|scope| scope.shadows(&first)) {
+            return None;
+        }
+        self.bindings.resolve(path, is_macro)
+    }
+
+    fn in_scope(&mut self, bindings: bindings::Bindings, visit: impl FnOnce(&mut Self)) {
+        self.locals.push(bindings);
+        visit(self);
+        self.locals.pop();
+    }
+
     fn record(&mut self, callee: String, site: &impl Spanned, literal: Option<&syn::LitStr>) {
         let span = site.span();
         let range = span.byte_range();
@@ -51,18 +68,52 @@ impl Collector {
 
 impl<'ast> Visit<'ast> for Collector {
     fn visit_item_mod(&mut self, module: &'ast ItemMod) {
-        let outer = std::mem::replace(&mut self.module_root, false);
+        let Some((_, items)) = &module.content else {
+            return;
+        };
+        let nested = self.bindings.nested(items);
+        let outer = std::mem::replace(&mut self.bindings, nested);
+        let locals = std::mem::take(&mut self.locals);
         syn::visit::visit_item_mod(self, module);
-        self.module_root = outer;
+        self.locals = locals;
+        self.bindings = outer;
+    }
+
+    fn visit_item_fn(&mut self, item: &'ast ItemFn) {
+        self.in_scope(
+            bindings::Bindings::function(&item.sig, &item.block),
+            |visitor| {
+                syn::visit::visit_item_fn(visitor, item);
+            },
+        );
+    }
+
+    fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
+        self.in_scope(
+            bindings::Bindings::function(&item.sig, &item.block),
+            |visitor| {
+                syn::visit::visit_impl_item_fn(visitor, item);
+            },
+        );
+    }
+
+    fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
+        if let Some(body) = &item.default {
+            self.in_scope(bindings::Bindings::function(&item.sig, body), |visitor| {
+                syn::visit::visit_trait_item_fn(visitor, item);
+            });
+        }
+    }
+
+    fn visit_expr_closure(&mut self, closure: &'ast ExprClosure) {
+        self.in_scope(bindings::Bindings::closure(closure), |visitor| {
+            syn::visit::visit_expr_closure(visitor, closure);
+        });
     }
 
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
         if let Some(path) = callee::path(&call.func) {
-            if let Some(executor) = self
-                .bindings
-                .resolve(path, self.module_root)
-                .filter(|name| function_name(name))
-            {
+            if let Some(executor) = self.resolve(path, false).filter(|name| function_name(name)) {
                 self.record(executor, call, call.args.first().and_then(sql_literal));
             }
         }
@@ -70,7 +121,7 @@ impl<'ast> Visit<'ast> for Collector {
     }
 
     fn visit_macro(&mut self, invocation: &'ast Macro) {
-        let Some(executor) = self.bindings.resolve(&invocation.path, self.module_root) else {
+        let Some(executor) = self.resolve(&invocation.path, true) else {
             return;
         };
         if let Some(sql) = macros::argument(&executor, invocation) {

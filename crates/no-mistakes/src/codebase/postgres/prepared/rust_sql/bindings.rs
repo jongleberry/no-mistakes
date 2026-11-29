@@ -1,7 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use syn::{
-    ext::IdentExt, visit::Visit, File, Ident, Item, ItemMod, ItemUse, PatIdent, Path, UseTree,
+    ext::IdentExt, visit::Visit, Block, ExprClosure, ImplItemFn, Item, ItemFn, ItemMod, ItemUse,
+    PatIdent, Path, Signature, TraitItemFn,
 };
+
+mod imports;
+use imports::walk;
 
 #[derive(Default)]
 pub(super) struct Bindings {
@@ -9,6 +13,7 @@ pub(super) struct Bindings {
     names: BTreeMap<String, usize>,
     blocked: BTreeSet<String>,
     glob: bool,
+    macro_names: BTreeSet<String>,
 }
 
 enum Import {
@@ -17,9 +22,9 @@ enum Import {
 }
 
 impl Bindings {
-    pub(super) fn collect(file: &File) -> Self {
+    pub(super) fn collect(items: &[Item]) -> Self {
         let mut bindings = Self::default();
-        for item in &file.items {
+        for item in items {
             if let Item::Use(import) = item {
                 walk(&import.tree, &mut Vec::new(), &mut |segments, local| {
                     let absolute = import.leading_colon.is_some();
@@ -34,11 +39,44 @@ impl Bindings {
                 });
             }
         }
-        bindings.visit_file(file);
+        for item in items {
+            bindings.visit_item(item);
+        }
         bindings
     }
 
-    pub(super) fn resolve(&self, path: &Path, module_root: bool) -> Option<String> {
+    pub(super) fn nested(&self, items: &[Item]) -> Self {
+        let mut bindings = Self::collect(items);
+        bindings
+            .macro_names
+            .extend(self.macro_names.iter().cloned());
+        bindings
+    }
+
+    pub(super) fn function(signature: &Signature, body: &Block) -> Self {
+        let mut bindings = Self::default();
+        bindings.visit_signature(signature);
+        bindings.visit_block(body);
+        bindings
+    }
+
+    pub(super) fn closure(closure: &ExprClosure) -> Self {
+        let mut bindings = Self::default();
+        for argument in &closure.inputs {
+            bindings.visit_pat(argument);
+        }
+        bindings.visit_expr(&closure.body);
+        bindings
+    }
+
+    pub(super) fn shadows(&self, name: &str) -> bool {
+        self.glob
+            || self.names.contains_key(name)
+            || self.blocked.contains(name)
+            || self.macro_names.contains(name)
+    }
+
+    pub(super) fn resolve(&self, path: &Path, is_macro: bool) -> Option<String> {
         let mut segments = path.segments.iter();
         let first = segments.next()?.ident.unraw().to_string();
         let second = segments.next();
@@ -50,11 +88,16 @@ impl Bindings {
                 .then_some(second?)
                 .map(|s| s.ident.unraw().to_string());
         }
-        if !module_root || self.glob || self.blocked.contains(&first) {
+        if self.glob
+            || self.blocked.contains(&first)
+            || (is_macro && second.is_none() && self.macro_names.contains(&first))
+        {
             return None;
         }
         let count = self.names.get(&first).copied().unwrap_or_default();
-        let external = !self.blocked.contains("sqlx") && !self.names.contains_key("sqlx");
+        let namespace = matches!(self.aliases.get("sqlx"), Some(Import::Namespace(_)));
+        let external = !self.blocked.contains("sqlx")
+            && self.names.get("sqlx").copied().unwrap_or(0) == usize::from(namespace);
         match (count, self.aliases.get(&first), second) {
             (0, _, Some(name)) if first == "sqlx" && external => {
                 Some(name.ident.unraw().to_string())
@@ -78,27 +121,24 @@ impl<'ast> Visit<'ast> for Bindings {
     }
 
     fn visit_item(&mut self, item: &'ast Item) {
-        let ident = match item {
-            Item::Const(item) => Some(&item.ident),
-            Item::Enum(item) => Some(&item.ident),
-            Item::ExternCrate(item) => {
-                Some(item.rename.as_ref().map_or(&item.ident, |(_, name)| name))
-            }
-            Item::Fn(item) => Some(&item.sig.ident),
-            Item::Macro(item) => item.ident.as_ref(),
-            Item::Static(item) => Some(&item.ident),
-            Item::Struct(item) => Some(&item.ident),
-            Item::Trait(item) => Some(&item.ident),
-            Item::TraitAlias(item) => Some(&item.ident),
-            Item::Type(item) => Some(&item.ident),
-            Item::Union(item) => Some(&item.ident),
-            _ => None,
-        };
-        if let Some(ident) = ident {
+        if let Some(ident) = value_item_name(item).or_else(|| type_item_name(item)) {
             self.blocked.insert(ident.unraw().to_string());
+        }
+        if let Item::Macro(item) = item {
+            if let Some(name) = &item.ident {
+                self.macro_names.insert(name.unraw().to_string());
+            }
         }
         syn::visit::visit_item(self, item);
     }
+
+    fn visit_item_fn(&mut self, _: &'ast ItemFn) {}
+
+    fn visit_impl_item_fn(&mut self, _: &'ast ImplItemFn) {}
+
+    fn visit_trait_item_fn(&mut self, _: &'ast TraitItemFn) {}
+
+    fn visit_expr_closure(&mut self, _: &'ast ExprClosure) {}
 
     fn visit_item_mod(&mut self, module: &'ast ItemMod) {
         self.blocked.insert(module.ident.unraw().to_string());
@@ -110,54 +150,24 @@ impl<'ast> Visit<'ast> for Bindings {
     }
 }
 
-fn walk(
-    tree: &UseTree,
-    prefix: &mut Vec<String>,
-    record: &mut impl FnMut(&[String], &str),
-) -> bool {
-    match tree {
-        UseTree::Path(path) => {
-            prefix.push(path.ident.unraw().to_string());
-            let glob = walk(&path.tree, prefix, record);
-            prefix.pop();
-            glob
-        }
-        UseTree::Name(name) => {
-            leaf(prefix, &name.ident, &name.ident, record);
-            false
-        }
-        UseTree::Rename(rename) => {
-            leaf(prefix, &rename.ident, &rename.rename, record);
-            false
-        }
-        UseTree::Group(group) => {
-            let mut glob = false;
-            for entry in &group.items {
-                glob |= walk(entry, prefix, record);
-            }
-            glob
-        }
-        UseTree::Glob(_) => true,
+fn value_item_name(item: &Item) -> Option<&syn::Ident> {
+    match item {
+        Item::Const(item) => Some(&item.ident),
+        Item::Fn(item) => Some(&item.sig.ident),
+        Item::Static(item) => Some(&item.ident),
+        _ => None,
     }
 }
 
-fn leaf(
-    prefix: &mut Vec<String>,
-    name: &Ident,
-    local: &Ident,
-    record: &mut impl FnMut(&[String], &str),
-) {
-    if name == "self" {
-        if local == "self" {
-            if let Some(name) = prefix.last() {
-                record(prefix, name);
-            }
-        } else {
-            record(prefix, &local.unraw().to_string());
-        }
-    } else {
-        prefix.push(name.unraw().to_string());
-        record(prefix, &local.unraw().to_string());
-        prefix.pop();
+fn type_item_name(item: &Item) -> Option<&syn::Ident> {
+    match item {
+        Item::Enum(item) => Some(&item.ident),
+        Item::ExternCrate(item) => Some(item.rename.as_ref().map_or(&item.ident, |(_, name)| name)),
+        Item::Struct(item) => Some(&item.ident),
+        Item::Trait(item) => Some(&item.ident),
+        Item::TraitAlias(item) => Some(&item.ident),
+        Item::Type(item) => Some(&item.ident),
+        Item::Union(item) => Some(&item.ident),
+        _ => None,
     }
 }

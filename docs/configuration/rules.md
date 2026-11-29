@@ -980,19 +980,22 @@ At low effort these rules skip Rust files. The extractor recognizes absolute
 SQLx paths and unambiguous `sqlx::` paths such as `sqlx::query("SELECT id FROM accounts LIMIT 10")` and
 `sqlx::query!("SELECT id FROM accounts LIMIT 10")`. A file's explicit
 `use sqlx as db` and `use sqlx::query as run` imports work in that module,
-including grouped imports. Configure the original function or macro name
+including grouped imports and `use sqlx::{self, …}`. Inline modules resolve
+their own imports. Configure the original function or macro name
 in `executorNames`. The inline `query_as!` variants read SQL after the
 output type. Other supported inline query macros read SQL first.
 
-The extractor skips relative names when a same-name binding or a glob
-import makes attribution ambiguous. It does not expand macros, follow
-re-exports across files, or read files named by the `query_file!` family.
+The extractor skips relative names when an import or a same-name binding
+in the containing function or module makes attribution ambiguous. A glob
+import can obscure all relative names in that scope. The extractor does not
+expand macros, follow re-exports across files, or read files named by the
+`query_file!` family.
 A confirmed call whose SQL argument cannot be recovered follows the rule's
 `unanalyzableSql` policy. Use an ordinary or raw Rust string literal.
 Findings on raw multiline literals point to the Rust line with the SQL token.
 Cooked multiline literals with escapes report at the opening literal line. Rust
-files rejected by the parser appear under incomplete analysis. Scope the rules to PostgreSQL calls when the application also uses SQLx with
-another backend.
+files rejected by the parser appear under incomplete analysis. Scope the rules
+to PostgreSQL calls when the application also uses SQLx with another backend.
 
 ### PostgreSQL executor selection
 

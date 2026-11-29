@@ -48,7 +48,13 @@ test("async check recognizes SQLx macros and explicit aliases", { skip: !compile
     "src/queries.rs:6",
     "src/queries.rs:7",
     "src/queries.rs:8",
+    "src/self-import.rs:18",
+    "src/self-import.rs:19",
+    "src/self-import.rs:5",
+    "src/self-import.rs:6",
+    "src/self-import.rs:7",
     "src/shadow.rs:8",
+    "src/simple-import.rs:5",
   ]);
   assert.deepEqual(
     report.advisories.map(({ rule, file, line }) => [rule, file, line]),

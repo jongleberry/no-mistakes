@@ -1,5 +1,8 @@
 use super::super::super::lex::{assignment, Word};
-use super::{super::frames::Group, Flow, Frame};
+use super::{
+    super::{frames::Group, state::ArrayState, write_sets::WriteSets},
+    Flow, Frame,
+};
 use crate::fx::FxHashSet;
 
 #[derive(Default)]
@@ -39,15 +42,15 @@ impl<'a> Flow<'a> {
             .or_else(|| self.isolated_function(name))
     }
 
-    pub(super) fn record_isolated_call(&mut self, words: &[&Word<'_>]) {
+    pub(super) fn record_isolated_call(&mut self, words: &[&Word<'_>], write_sets: &WriteSets) {
         if let Some(target) = words.iter().find(|word| assignment(word.raw).is_none()) {
             if self.isolated_function(target.raw).is_some() {
-                self.record_call_time_expansions(target.raw);
+                self.record_call_time_expansions(target.raw, write_sets);
             }
         }
     }
 
-    pub(super) fn record_call_time_expansions(&mut self, called: &str) {
+    pub(super) fn record_call_time_expansions(&mut self, called: &str, write_sets: &WriteSets) {
         let Some((name, index)) = self.diagnostic_function(called) else {
             return;
         };
@@ -60,7 +63,7 @@ impl<'a> Flow<'a> {
                 .callees
                 .insert((name, index, self.state.nounset_effect));
         } else {
-            self.emit_deferred_expansions(index, self.state.active);
+            self.emit_deferred_expansions(index, self.state.active, write_sets);
         }
     }
 
@@ -70,8 +73,8 @@ impl<'a> Flow<'a> {
             .retain(|_, offset| *offset < len);
     }
 
-    fn emit_deferred_expansions(&mut self, index: usize, active: bool) {
-        let mut pending = vec![(index, active)];
+    fn emit_deferred_expansions(&mut self, root: usize, active: bool, write_sets: &WriteSets) {
+        let mut pending = vec![(root, active)];
         let mut seen = FxHashSet::default();
         while let Some((index, active)) = pending.pop() {
             if !seen.insert((index, active)) {
@@ -79,7 +82,13 @@ impl<'a> Flow<'a> {
             }
             if let Some(expansions) = self.deferred_expansions.get(&index) {
                 if active {
-                    self.call_time_hits.extend(&expansions.hits);
+                    self.call_time_hits
+                        .extend(expansions.hits.iter().filter(|(name, _)| {
+                            index != root
+                                || self.state.arrays.get(*name) != Some(&ArrayState::Nonempty)
+                                || write_sets.touches(index).contains(*name)
+                                || write_sets.locals(index).contains(*name)
+                        }));
                     if !expansions.unanalyzable.is_empty() {
                         self.deferred_advisory_offsets
                             .entry(index)

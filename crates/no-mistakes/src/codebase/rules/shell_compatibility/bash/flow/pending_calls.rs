@@ -53,7 +53,7 @@ impl<'a> Flow<'a> {
         let own_nonempty = self.fn_nonempty.get(called).cloned();
         let own_effect = self.fn_nounset.get(called).copied();
         let own_idx = self.active_functions.get(called).copied();
-        self.record_call_time_expansions(called);
+        self.record_call_time_expansions(called, write_sets);
         for name in own_nonempty.iter().flatten() {
             if !blocked_nonempty.contains(name) {
                 self.state.set_known(name, ArrayState::Nonempty);

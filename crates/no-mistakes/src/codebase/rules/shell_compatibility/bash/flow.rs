@@ -114,7 +114,7 @@ impl<'a> Flow<'a> {
             analyze,
         );
         if write_sets.called_function(index).is_none() {
-            self.record_isolated_call(words);
+            self.record_isolated_call(words, write_sets);
         }
         self.update_pending(words, incoming, outgoing, compound, redirected, leave);
         None

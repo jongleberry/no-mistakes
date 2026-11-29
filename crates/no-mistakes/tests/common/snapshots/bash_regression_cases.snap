@@ -752,6 +752,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "caller-array-state.sh",
+          "line": 6,
+          "message": "Array `emptied` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${emptied[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "read_emptied() { printf '%s\\n' \"${emptied[@]}\"; }",
+          "target": "emptied"
+        },
+        {
+          "file": "caller-array-state.sh",
+          "line": 7,
+          "message": "Array `filled` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${filled[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "read_local() { local -a filled=(); printf '%s\\n' \"${filled[@]}\"; }",
+          "target": "filled"
+        },
+        {
+          "file": "caller-array-state.sh",
+          "line": 8,
+          "message": "Array `filled` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${filled[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "reset_filled() { filled=(); printf '%s\\n' \"${filled[@]}\"; }",
+          "target": "filled"
+        },
+        {
           "file": "converging-calls.sh",
           "line": 5,
           "message": "Array `reached` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${reached[@]+...} to guard it and keep the original array selector.",

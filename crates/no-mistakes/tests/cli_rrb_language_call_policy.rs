@@ -73,6 +73,10 @@ fn query_reached_per_item_language_call_policy() {
         ("dart/callbacks.dart", &[2]),
         ("csharp/Callbacks.cs", &[3]),
         ("rust/callbacks.rs", &[2, 6]),
+        ("kotlin/Defaults.kt", &[7]),
+        ("ruby/defaults.rb", &[7]),
+        ("swift/Defaults.swift", &[7]),
+        ("python/defaults.py", &[10]),
         ("python/callbacks.py", &[4, 6]),
         ("python/helper_bindings.py", &[27, 33]),
     ] {

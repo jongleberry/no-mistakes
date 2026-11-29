@@ -859,6 +859,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → read_row"
         },
         {
+          "file": "kotlin/Defaults.kt",
+          "import": "fetch",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via load → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)",
+          "target": "store: load → fetch → read_row"
+        },
+        {
           "file": "kotlin/Worker.kt",
           "import": "fetch",
           "line": 7,
@@ -904,6 +913,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "store: load → read_row"
         },
         {
+          "file": "python/defaults.py",
+          "import": "example.store.read_row",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `example.store.read_row` reaches `store` via define_inside_loop → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "def nested(row=example.store.read_row(item)):",
+          "target": "store: define_inside_loop → read_row"
+        },
+        {
           "file": "python/helper_bindings.py",
           "import": "proven",
           "line": 27,
@@ -938,6 +956,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "items.map { |item| example.store.read_row(item) }",
           "target": "store: callbacks → read_row"
+        },
+        {
+          "file": "ruby/defaults.rb",
+          "import": "fetch",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via load → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)",
+          "target": "store: load → fetch → read_row"
         },
         {
           "file": "ruby/worker.rb",
@@ -983,6 +1010,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "_ = items.map { item in example.store.read_row(item) }",
           "target": "store: load → read_row"
+        },
+        {
+          "file": "swift/Defaults.swift",
+          "import": "fetch",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `store` via load → fetch → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fetch(item)",
+          "target": "store: load → fetch → read_row"
         },
         {
           "file": "swift/Worker.swift",

@@ -27,11 +27,13 @@ fn signature(node: Node<'_>) -> Option<Node<'_>> {
         .or_else(|| child_kind(node, "function_signature"))
 }
 
+pub(super) fn parameter_list(node: Node<'_>) -> Option<Node<'_>> {
+    node.child_by_field_name("parameters")
+        .or_else(|| child_kind(node, "function_value_parameters"))
+}
+
 pub(super) fn parameters(node: Node<'_>) -> Vec<Node<'_>> {
-    let container = signature(node).unwrap_or(node);
-    let list = container
-        .child_by_field_name("parameters")
-        .or_else(|| child_kind(container, "function_value_parameters"));
+    let list = parameter_list(signature(node).unwrap_or(node));
     let mut names = Vec::new();
     for parameter in list
         .into_iter()

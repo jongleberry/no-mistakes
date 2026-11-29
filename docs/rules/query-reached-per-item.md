@@ -428,7 +428,9 @@ set also follow that policy when their arguments contain an identifiable
 function value. Python models callback positions in `map`, `filter`, and
 `reduce`. Bare helper proof requires a unique definition in the indexed
 scope. Rebinding and scopes with insufficient visibility evidence are
-unanalyzable.
+unanalyzable. In Kotlin, Ruby, and Swift, helper proof treats calls in defaults
+as potential calls at every invocation, including when the caller supplies an
+argument. Python defaults are analyzed at definition time.
 All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
 `typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
 stay on the TypeScript path.

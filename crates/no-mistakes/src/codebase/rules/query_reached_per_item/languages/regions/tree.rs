@@ -69,8 +69,19 @@ impl Walker<'_> {
                 bindings,
                 context,
             );
+            let parameters = syntax::parameter_list(node);
+            let mut cursor = node.walk();
+            let defaults: Vec<_> = node
+                .children_by_field_name("default_value", &mut cursor)
+                .collect();
             for child in children(node) {
-                self.walk(child, if child == body { function } else { context });
+                let scope =
+                    if child == body || Some(child) == parameters || defaults.contains(&child) {
+                        function
+                    } else {
+                        context
+                    };
+                self.walk(child, scope);
             }
             return;
         }

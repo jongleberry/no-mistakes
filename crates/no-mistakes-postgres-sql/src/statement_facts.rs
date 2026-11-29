@@ -31,6 +31,9 @@ pub use transformed::{
     SqlTransformedColumnClause, SqlTransformedColumnProbeFact, SqlTransformedColumnUseFact,
 };
 pub use writes::{SqlWriteColumns, SqlWriteFact};
+mod query_shapes;
+#[doc(hidden)]
+pub use query_shapes::{SqlQueryShape, SqlQueryShapeFact};
 mod lifecycle;
 pub use lifecycle::SqlLifecycleFacts;
 #[doc(hidden)]
@@ -88,6 +91,8 @@ pub struct SqlStatementFileFacts {
     pub limit_uses: Vec<SqlLimitFact>,
     /// Limited single-table queries ordered by plain columns: pages of a key walk.
     pub sweeps: Vec<SqlSweepFact>,
+    #[doc(hidden)]
+    pub query_shapes: Vec<SqlQueryShapeFact>,
     pub parse_failed: bool,
     /// Source-ordered failed statement starts from the existing recovery pass.
     pub parse_failures: Vec<super::types::SqlUnanalyzableStatement>,

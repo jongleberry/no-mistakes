@@ -259,6 +259,17 @@ writes a row version and can fire update triggers. Set the column you
 intend to change. An assignment such as `total_rows = total_rows + 1`
 changes the value and passes this check.
 
+`constant-materialized-cte` flags a `MATERIALIZED` CTE such as
+`WITH key AS MATERIALIZED (SELECT $1::uuid AS id)`. Refer to the bind
+directly. A materialized CTE that reads a relation or can filter rows
+passes this check.
+
+`count-boolean-expression` flags `COUNT` of a provably boolean SQL
+expression such as `COUNT(state = 'open')`. It counts both true and false
+values. Use `COUNT(*) FILTER (WHERE state = 'open')` to count true values.
+The check requires syntactic type evidence, so a bare column without a
+boolean cast passes, as does `COUNT(DISTINCT ...)`.
+
 The finding target is taken from the enabled `bannedShapes`.
 
 

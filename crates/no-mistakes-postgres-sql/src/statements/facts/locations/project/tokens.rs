@@ -42,6 +42,9 @@ pub(super) fn collect(
     for (i, fact) in facts.sweeps.iter().enumerate() {
         out.insert(Site::Sweep(i), fact.line, fact.column);
     }
+    for (i, fact) in facts.query_shapes.iter().enumerate() {
+        out.insert(Site::QueryShape(i), fact.line, fact.column);
+    }
     let mut writes = FxHashMap::default();
     for (i, fact) in facts.writes.iter().enumerate() {
         let occurrence = writes.entry(fact.line).or_insert(0usize);

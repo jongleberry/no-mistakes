@@ -27,6 +27,19 @@ fn postgres_sql_shape_policy_noop_upsert_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_sql_shape_policy_query_expressions_check_json_snapshot() {
+    let rule = "postgres-sql-shape-policy";
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_query_expressions",
+        &[(
+            "query_expressions",
+            rules_path(rule, "fixture", "query-expressions"),
+            rules_path(rule, "configs", "query-expressions.yml"),
+        )],
+    );
+}
+
+#[test]
 fn postgres_sql_shape_policy_check_json_snapshot() {
     let rule = "postgres-sql-shape-policy";
     // Output cases formerly asserted by the rule's unit tests.

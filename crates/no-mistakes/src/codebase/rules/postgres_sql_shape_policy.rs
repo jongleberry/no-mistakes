@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 mod audit;
 mod functions;
 mod iteration;
+mod query_expressions;
 mod scan;
 mod statement_shapes;
 

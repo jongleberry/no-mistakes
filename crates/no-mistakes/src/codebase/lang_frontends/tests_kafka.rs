@@ -96,6 +96,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
             "rust/raw.rs",
             &[
                 "raw.rust",
+                "raw.rust.generic",
                 "raw.rust.hash",
                 "raw.rust.macro",
                 "raw.rust.select",
@@ -125,6 +126,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
             &[],
         ),
         ("dart/interpolation.dart", &["mail.\\$1"], &[]),
+        ("dart/template_calls.dart", &["dart.template"], &[]),
         ("dart/raw-mask.dart", &["dart.after_raw_string"], &[]),
         ("php/string.php", &["php.real"], &[]),
         ("python/interpolation.py", &["python.interpolation"], &[]),

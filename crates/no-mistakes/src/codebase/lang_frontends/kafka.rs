@@ -93,16 +93,13 @@ pub(crate) fn extract_kafka_topics_for(
 }
 
 fn prepare_source(source: &str, file: KafkaFile) -> (String, String, Vec<String>) {
-    if let Some(scan) = super::kafka_named_produce::scan_source(source, file) {
+    let scan = if matches!(file, KafkaFile::Rust) {
+        Some(super::kafka_rust_records::scan(source))
+    } else {
+        super::kafka_named_produce::scan_source(source, file)
+    };
+    if let Some(scan) = scan {
         return (scan.source, scan.code, scan.produces);
-    }
-    if matches!(file, KafkaFile::Rust) {
-        let (stripped, code) = super::kafka_rust_records::mask_comments_and_literals(source);
-        return (
-            stripped,
-            code,
-            super::kafka_rust_records::produce_topics(source),
-        );
     }
     let stripped = file.strip(source);
     if matches!(file, KafkaFile::Shared) {

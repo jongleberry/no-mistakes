@@ -3,6 +3,7 @@ fn publish() {
     /* outer /* nested */ FutureRecord::to("ghost.comment"); */
     let r#type = FutureRecord::to(r"raw.rust");
     let _ = BaseRecord::to(r#"raw.rust.hash"#);
+    let _ = rdkafka::producer::FutureRecord::<str, str>::to("raw.rust.generic");
     let _ = r#"FutureRecord::to("ghost.string")"#;
     let _ = vec![FutureRecord::to(r"raw.rust.macro")];
     let _ = select! { ready() => { BaseRecord::to(r#"raw.rust.select"#) } };

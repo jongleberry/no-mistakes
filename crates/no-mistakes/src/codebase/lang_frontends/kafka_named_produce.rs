@@ -41,7 +41,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
             | "regex" => {
                 blank(&mut code[node.byte_range()]);
             }
-            "interpolation" => {
+            "interpolation" | "template_substitution" => {
                 code[node.byte_range()].copy_from_slice(&scan_source[node.byte_range()]);
             }
             _ => {}
@@ -56,7 +56,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
     })
 }
 
-fn blank(bytes: &mut [u8]) {
+pub(super) fn blank(bytes: &mut [u8]) {
     for byte in bytes {
         if !matches!(*byte, b'\n' | b'\r') {
             *byte = b' ';
@@ -91,12 +91,15 @@ fn dart_arguments<'tree>(node: Node<'tree>, source: &str) -> Option<Node<'tree>>
 
 fn collect_arguments(values: &mut Vec<String>, args: Node<'_>, source: &str, file: KafkaFile) {
     let mut cursor = args.walk();
-    let mut arguments = args
+    let arguments: Vec<_> = args
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra() && node.kind() != "block_argument")
-        .peekable();
-    while let Some(arg) = arguments.next() {
-        if matches!(arg.kind(), "hash" | "set_or_map_literal") && arguments.peek().is_none() {
+        .collect();
+    let last_positional = arguments.iter().rposition(|argument| {
+        !matches!(file, KafkaFile::Dart) || argument.kind() != "named_argument"
+    });
+    for (index, arg) in arguments.into_iter().enumerate() {
+        if matches!(arg.kind(), "hash" | "set_or_map_literal") && Some(index) == last_positional {
             let mut cursor = arg.walk();
             values.extend(
                 arg.named_children(&mut cursor)

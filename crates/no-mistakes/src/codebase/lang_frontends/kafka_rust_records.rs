@@ -1,147 +1,114 @@
-use proc_macro2::{Delimiter, Span, TokenStream, TokenTree};
-use syn::parse::Parser;
-use syn::punctuated::Punctuated;
-use syn::visit::{self, Visit};
-use syn::{Expr, ExprCall, ExprLit, Lit, Macro, Token};
+use super::kafka_named_produce::{blank, Scan};
+use tree_sitter::{Node, Parser};
 
-pub(super) fn produce_topics(source: &str) -> Vec<String> {
-    let mut visitor = Records::default();
-    if let Ok(file) = syn::parse_file(source) {
-        visitor.visit_file(&file);
-    } else if let Ok(expr) = syn::parse_str::<Expr>(source) {
-        visitor.visit_expr(&expr);
-    }
-    visitor.topics
-}
-
-#[derive(Default)]
-struct Records {
-    topics: Vec<String>,
-}
-
-impl<'ast> Visit<'ast> for Records {
-    fn visit_expr_call(&mut self, call: &'ast ExprCall) {
-        if let Some(topic) = record_topic(call) {
-            self.topics.push(topic);
+pub(super) fn scan(source: &str) -> Scan {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_rust::LANGUAGE.into())
+        .expect("compatible Rust grammar");
+    let tree = parser
+        .parse(source, None)
+        .expect("source parse is not cancelled");
+    let mut produces = Vec::new();
+    let mut scan_source = source.as_bytes().to_vec();
+    let mut code = source.as_bytes().to_vec();
+    let mut pending = vec![tree.root_node()];
+    while let Some(node) = pending.pop() {
+        match node.kind() {
+            "call_expression" => produces.extend(call_topic(node, source)),
+            "token_tree" => macro_topics(node, source, &mut produces),
+            "line_comment" | "block_comment" | "shebang" => {
+                blank(&mut scan_source[node.byte_range()]);
+                blank(&mut code[node.byte_range()]);
+                continue;
+            }
+            "string_literal" | "raw_string_literal" | "char_literal" => {
+                blank(&mut code[node.byte_range()]);
+                continue;
+            }
+            _ => {}
         }
-        visit::visit_expr_call(self, call);
+        let mut cursor = node.walk();
+        pending.extend(node.named_children(&mut cursor));
     }
-
-    fn visit_macro(&mut self, invocation: &'ast Macro) {
-        macro_topics(invocation.tokens.clone(), &mut self.topics);
+    Scan {
+        source: String::from_utf8(scan_source).expect("comment mask preserves UTF-8"),
+        code: String::from_utf8(code).expect("literal mask preserves UTF-8"),
+        produces,
     }
 }
 
-fn record_topic(call: &ExprCall) -> Option<String> {
-    let Expr::Path(callee) = call.func.as_ref() else {
-        return None;
-    };
-    let mut segments = callee.path.segments.iter().rev();
-    if segments.next()?.ident != "to" || !record_name(&segments.next()?.ident) {
+fn call_topic(call: Node<'_>, source: &str) -> Option<String> {
+    let mut function = call.child_by_field_name("function")?;
+    if function.kind() == "generic_function" {
+        function = function.child_by_field_name("function")?;
+    }
+    if function.kind() != "scoped_identifier"
+        || text(function.child_by_field_name("name")?, source) != "to"
+        || !record_name(function.child_by_field_name("path")?, source)
+    {
         return None;
     }
-    literal_topic(call.args.first()?)
+    let arguments = call.child_by_field_name("arguments")?;
+    let mut cursor = arguments.walk();
+    let first = arguments
+        .named_children(&mut cursor)
+        .find(|node| !node.is_extra())?;
+    literal_topic(first, source)
 }
 
-fn record_name(name: &proc_macro2::Ident) -> bool {
-    name == "FutureRecord" || name == "BaseRecord"
+fn record_name(mut node: Node<'_>, source: &str) -> bool {
+    if matches!(node.kind(), "generic_type" | "generic_type_with_turbofish") {
+        let Some(ty) = node.child_by_field_name("type") else {
+            return false;
+        };
+        node = ty;
+    }
+    let name = node.child_by_field_name("name").unwrap_or(node);
+    matches!(text(name, source), "FutureRecord" | "BaseRecord")
 }
 
-fn literal_topic(value: &Expr) -> Option<String> {
-    let Expr::Lit(ExprLit {
-        lit: Lit::Str(literal),
-        ..
-    }) = value
-    else {
+fn macro_topics(tree: Node<'_>, source: &str, topics: &mut Vec<String>) {
+    let mut cursor = tree.walk();
+    let tokens: Vec<_> = tree
+        .children(&mut cursor)
+        .filter(|node| !node.is_extra())
+        .collect();
+    for range in tokens.windows(4) {
+        let [record, separator, method, args] = range else {
+            continue;
+        };
+        if !record_name(*record, source)
+            || separator.kind() != "::"
+            || text(*method, source) != "to"
+            || args.kind() != "token_tree"
+        {
+            continue;
+        }
+        let mut cursor = args.walk();
+        let mut children = args.children(&mut cursor).filter(|node| !node.is_extra());
+        if let (Some(open), Some(value), Some(end)) =
+            (children.next(), children.next(), children.next())
+        {
+            if open.kind() == "(" && matches!(end.kind(), ")" | ",") {
+                topics.extend(literal_topic(value, source));
+            }
+        }
+    }
+}
+
+fn literal_topic(value: Node<'_>, source: &str) -> Option<String> {
+    if value.has_error() || !matches!(value.kind(), "string_literal" | "raw_string_literal") {
         return None;
-    };
-    let token = literal.token().to_string();
+    }
+    let token = text(value, source);
+    if !token.starts_with(['"', 'r']) {
+        return None;
+    }
     let body = token.split_once('"')?.1.rsplit_once('"')?.0;
     (!body.is_empty() && !body.contains(['\n', '\r'])).then(|| body.to_string())
 }
 
-fn macro_topics(tokens: TokenStream, topics: &mut Vec<String>) {
-    let tokens: Vec<_> = tokens.into_iter().collect();
-    for window in tokens.windows(5) {
-        if let Some(topic) = macro_record_topic(window) {
-            topics.push(topic);
-        }
-    }
-    for token in tokens {
-        if let TokenTree::Group(group) = token {
-            macro_topics(group.stream(), topics);
-        }
-    }
-}
-
-fn macro_record_topic(tokens: &[TokenTree]) -> Option<String> {
-    let [TokenTree::Ident(record), TokenTree::Punct(left), TokenTree::Punct(right), TokenTree::Ident(method), TokenTree::Group(arguments)] =
-        tokens
-    else {
-        return None;
-    };
-    if !record_name(record)
-        || left.as_char() != ':'
-        || left.spacing() != proc_macro2::Spacing::Joint
-        || right.as_char() != ':'
-        || method != "to"
-        || arguments.delimiter() != Delimiter::Parenthesis
-    {
-        return None;
-    }
-    let args = Punctuated::<Expr, Token![,]>::parse_terminated
-        .parse2(arguments.stream())
-        .ok()?;
-    literal_topic(args.first()?)
-}
-
-pub(super) fn mask_comments_and_literals(source: &str) -> (String, String) {
-    let Ok(tokens) = source.parse::<TokenStream>() else {
-        let stripped = super::strip::strip_comments_keep_strings_rust(source);
-        let code = super::strip::mask_strings(&stripped);
-        return (stripped, code);
-    };
-
-    let mut stripped = source.as_bytes().to_vec();
-    for byte in &mut stripped {
-        if !matches!(*byte, b'\n' | b'\r') {
-            *byte = b' ';
-        }
-    }
-    let mut code = stripped.clone();
-    restore_tokens(tokens, source, &mut stripped, &mut code);
-    (
-        String::from_utf8(stripped).expect("comment mask preserves UTF-8"),
-        String::from_utf8(code).expect("literal mask preserves UTF-8"),
-    )
-}
-
-fn restore_tokens(tokens: TokenStream, source: &str, stripped: &mut [u8], code: &mut [u8]) {
-    for token in tokens {
-        if let TokenTree::Group(group) = token {
-            restore_token(group.span_open(), source, stripped, code, false);
-            restore_tokens(group.stream(), source, stripped, code);
-            restore_token(group.span_close(), source, stripped, code, false);
-        } else {
-            restore_token(
-                token.span(),
-                source,
-                stripped,
-                code,
-                matches!(token, TokenTree::Literal(_)),
-            );
-        }
-    }
-}
-
-fn restore_token(span: Span, source: &str, stripped: &mut [u8], code: &mut [u8], literal: bool) {
-    let range = span.byte_range();
-    let text = &source[range.clone()];
-    if text.starts_with("//") || text.starts_with("/*") {
-        return;
-    }
-    stripped[range.clone()].copy_from_slice(text.as_bytes());
-    if !literal {
-        code[range].copy_from_slice(text.as_bytes());
-    }
+fn text<'a>(node: Node<'_>, source: &'a str) -> &'a str {
+    &source[node.byte_range()]
 }

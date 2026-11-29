@@ -404,3 +404,8 @@ it("does not treat a shell assignment as an executable path", () => {
   execSync("CONFIG=./config.json true", { shell: "/bin/bash" });
   expect(readFileSync("CONFIG=./config.json", "utf8")).toContain("value");
 });
+
+it("keeps Node's debugger subcommand after the option delimiter", () => {
+  spawnSync("node", ["--", "inspect", "worker.js"], { cwd: "scripts" });
+  expect(readFileSync("scripts/inspect", "utf8")).toContain("value");
+});

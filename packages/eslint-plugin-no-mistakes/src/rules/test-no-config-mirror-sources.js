@@ -85,6 +85,7 @@ function collectSources({
   helperCandidates,
   resolve,
   resolvePath,
+  unstablePath,
   promisifiedVars,
   parserBindings,
   context,
@@ -110,7 +111,7 @@ function collectSources({
       sources.push({
         node: call,
         stmt: sourceDeclarationLineNode(call),
-        pathKey: resolved.key,
+        pathKey: unstablePath(pathArg) ? null : resolved.key,
         pathVar: pathVariable(pathArg, context),
         callbackParam,
       });
@@ -135,7 +136,10 @@ function collectSources({
     sources.push({
       node: call,
       stmt: sourceDeclarationLineNode(call),
-      pathKey: resolved.key,
+      pathKey:
+        unstablePath(helper.pathExpr) || (usedArgument && unstablePath(argument))
+          ? null
+          : resolved.key,
       pathVar: pathVariable(readsArgumentPath ? argument : helper.pathExpr, context),
       callbackParam: null,
     });

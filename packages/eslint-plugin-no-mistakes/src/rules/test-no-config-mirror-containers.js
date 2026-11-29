@@ -35,7 +35,7 @@ function hasSharedUrlInput(input, context, resolve, allowedUse) {
     if (current?.type === "NewExpression") {
       return shared && isUnshadowedGlobal(unwrapExpression(current.callee), "URL", context);
     }
-    if (current?.type !== "CallExpression" || !resolve) return false;
+    if (current?.type !== "CallExpression") return false;
     const binding = resolve(current.callee);
     if (binding === "url.fileURLToPath") return visit(current.arguments[0]);
     return (

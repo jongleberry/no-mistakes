@@ -107,6 +107,23 @@ module.exports = rule(
       );
     }
 
+    const unstablePath = (node) =>
+      hasSharedUrlInput(node, context, resolve, usesUrlWithoutMutation);
+
+    function recordExemption(scope, arg, path, allowVariable = true) {
+      const variable = allowVariable ? pathVariable(arg, context) : null;
+      if (!unstablePath(arg)) {
+        recordScopePath(exemptPaths, scope, path, variable);
+      } else if (
+        variable &&
+        path?.kind === "repo" &&
+        !path.urlObject &&
+        stableConstInitializer(unwrapExpression(arg), context, new Set())
+      ) {
+        recordScopePath(exemptPaths, scope, null, variable);
+      }
+    }
+
     return {
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier" || !node.init) return;
@@ -137,23 +154,10 @@ module.exports = rule(
         if (classified) expectMap.set(classified.expectCall, classified);
         const scope = effectiveExemptionScope(node, context);
         const writeArg = writePathArgument(node, binding);
-        if (writeArg) {
-          const path = resolvePath(writeArg);
-          const variable = pathVariable(writeArg, context);
-          if (!hasSharedUrlInput(writeArg, context, resolve, usesUrlWithoutMutation)) {
-            recordScopePath(exemptPaths, scope, path, variable);
-          } else if (
-            path?.kind === "repo" &&
-            !path.urlObject &&
-            stableConstInitializer(unwrapExpression(writeArg), context, new Set())
-          ) {
-            recordScopePath(exemptPaths, scope, null, variable);
-          }
-        }
+        if (writeArg) recordExemption(scope, writeArg, resolvePath(writeArg));
         collectExecutedArguments(node, binding, context, executionText, (arg, cwd) => {
-          const resolved = resolveExecutedPath(arg, cwd);
-          const variable = cwd === undefined ? pathVariable(arg, context) : null;
-          if (resolved || variable) recordScopePath(exemptPaths, scope, resolved, variable);
+          if (!unstablePath(cwd))
+            recordExemption(scope, arg, resolveExecutedPath(arg, cwd), cwd === undefined);
         });
       },
       "Program:exit"() {
@@ -163,6 +167,7 @@ module.exports = rule(
           helperCandidates,
           resolve,
           resolvePath,
+          unstablePath,
           promisifiedVars,
           parserBindings,
           context,

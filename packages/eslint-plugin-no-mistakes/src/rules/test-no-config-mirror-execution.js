@@ -12,7 +12,7 @@ const {
   SCRIPT_INTERPRETERS,
   staticShellScript,
 } = require("./test-no-config-mirror-shell");
-const { hasOtherContainerUses, hasSharedUrlInput } = require("./test-no-config-mirror-containers");
+const { hasOtherContainerUses } = require("./test-no-config-mirror-containers");
 const { hasDirectorySeparator } = require("./test-no-config-mirror-path-identity");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
@@ -64,7 +64,6 @@ function optionValue(options, name) {
 function executionCwd(options, context) {
   if (options === null) return null;
   const value = optionValue(options, "cwd");
-  if (hasSharedUrlInput(value, context)) return null;
   return isOmitted(value, context) ? undefined : value;
 }
 
@@ -126,13 +125,7 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
     if (!exactArgumentVector(options, context, isFork)) return;
     if (isFork) {
       const script = scriptArgument("node", [cmd], (input) => executionText(input, true));
-      if (
-        script &&
-        !hasSharedUrlInput(script, context) &&
-        runsForkModule(options, executionText, context)
-      ) {
-        visit(script, cwd);
-      }
+      if (script && runsForkModule(options, executionText, context)) visit(script, cwd);
       return;
     }
     if (hasDirectorySeparator(executionText(cmd) ?? "", context.cwd)) visit(cmd, cwd);

@@ -128,3 +128,10 @@ it("does not equate separately converted URL paths across a mutation", () => {
   writeFileSync(fileURLToPath(url), "{}");
   expect(readFileSync(output, "utf8")).toBe("pinned");
 });
+
+it("does not reuse a file key when a URL read follows a mutation", () => {
+  writeFileSync(new URL("./config.json", import.meta.url), "{}");
+  const input = new URL("./config.json", import.meta.url);
+  input.pathname = "/repo/actual.json";
+  expect(readFileSync(input, "utf8")).toBe("pinned");
+});

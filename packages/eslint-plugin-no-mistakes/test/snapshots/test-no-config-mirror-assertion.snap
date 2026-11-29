@@ -749,6 +749,17 @@
           "messageId": "configMirror",
           "ruleId": "no-mistakes/test-no-config-mirror-assertion",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 69,
+          "endLine": 410,
+          "file": "executed.test.ts",
+          "line": 410,
+          "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
+          "messageId": "configMirror",
+          "ruleId": "no-mistakes/test-no-config-mirror-assertion",
+          "severity": 2
         }
       ],
       "name": "executed.test.ts",
@@ -1019,6 +1030,17 @@
           "endLine": 9,
           "file": "shell-file-url.test.ts",
           "line": 9,
+          "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
+          "messageId": "configMirror",
+          "ruleId": "no-mistakes/test-no-config-mirror-assertion",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 85,
+          "endLine": 24,
+          "file": "shell-file-url.test.ts",
+          "line": 24,
           "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
           "messageId": "configMirror",
           "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -1874,6 +1896,13 @@
     {
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
+      "file": "test-cases/eslint-snippets/fixture/test-no-config-mirror-assertion/executed.test.ts",
+      "line": 410,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
+    },
+    {
+      "code": "no-mistakes(test-no-config-mirror-assertion)",
+      "column": 3,
       "file": "test-cases/eslint-snippets/fixture/test-no-config-mirror-assertion/fixtures-and-written.test.ts",
       "line": 44,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
@@ -1995,6 +2024,13 @@
       "column": 3,
       "file": "test-cases/eslint-snippets/fixture/test-no-config-mirror-assertion/shell-file-url.test.ts",
       "line": 9,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
+    },
+    {
+      "code": "no-mistakes(test-no-config-mirror-assertion)",
+      "column": 3,
+      "file": "test-cases/eslint-snippets/fixture/test-no-config-mirror-assertion/shell-file-url.test.ts",
+      "line": 24,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     },
     {

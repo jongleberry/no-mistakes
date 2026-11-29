@@ -132,3 +132,23 @@ it("uses the default working directory when cwd is null", () => {
   execSync("node script.js", { cwd: null });
   expect(readFileSync("script.js", "utf8")).toContain("exit 0");
 });
+
+it("does not use a mutated argv initializer to exempt the original script", () => {
+  const argv = ["script.js"];
+  argv[0] = "other.js";
+  execFileSync("node", argv, { cwd: "scripts" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
+});
+
+it("keeps argv exemptions for an array with no other uses", () => {
+  const argv = ["script.js"];
+  execFileSync("node", argv, { cwd: "scripts" });
+  expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
+});
+
+it("does not exempt a path interpolated into an echo command", () => {
+  const script = "config.json";
+  const command = `echo ${script}`;
+  execSync(command);
+  expect(readFileSync(script, "utf8")).toContain("exit 0");
+});

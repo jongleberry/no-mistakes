@@ -32,3 +32,15 @@ it("uses a supplied destructured property before its default", () => {
   ({ value = value } = { value: "stub" });
   expect(value).toBe("stub");
 });
+
+it("does not prove that a getter preserves the defaulted read value", () => {
+  let value = readFileSync("config.json", "utf8");
+  let ignored: number;
+  ({ other: ignored, value = value } = {
+    get other() {
+      this.value = "stub";
+      return 0;
+    },
+  });
+  expect(value).toBe("stub");
+});

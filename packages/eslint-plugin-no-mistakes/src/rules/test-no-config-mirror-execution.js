@@ -24,13 +24,25 @@ function staticShellArguments(command) {
   return executable.includes("/") ? [executable] : [];
 }
 
+function hasOtherContainerUses(input, context, array = false) {
+  const node = unwrapExpression(input);
+  if (node?.type !== "Identifier") return false;
+  const binding = resolveVariable(node, context);
+  return binding?.references.some(
+    ({ init, identifier }) =>
+      !init &&
+      identifier !== node &&
+      !(
+        array &&
+        identifier.parent?.type === "SpreadElement" &&
+        identifier.parent.parent?.type === "ArrayExpression"
+      ),
+  );
+}
+
 function executionCwd(input, context) {
-  const argument = unwrapExpression(input);
-  if (argument?.type === "Identifier") {
-    const binding = resolveVariable(argument, context);
-    if (binding?.references.some((ref) => !ref.init && ref.identifier !== argument)) return null;
-  }
-  const node = unwrapContainer(argument, context);
+  if (hasOtherContainerUses(input, context)) return null;
+  const node = unwrapContainer(input, context);
   if (!node || isFunction(node)) return undefined;
   if (node.type !== "ObjectExpression") return null;
   if (node.properties.some((property) => property.type !== "Property" || property.computed))
@@ -41,13 +53,22 @@ function executionCwd(input, context) {
   return value?.type === "Literal" && value.value === null ? undefined : value;
 }
 
+function templateScriptArgument(template) {
+  const placeholder = "no-mistakes-script-argument";
+  if (template.expressions.length !== 1) return null;
+  const parts = template.quasis.map(({ value }) => value.cooked);
+  if (parts.some((part) => part === null || part.includes(placeholder))) return null;
+  const [script] = staticShellArguments(parts.join(placeholder));
+  return script === placeholder ? template.expressions[0] : null;
+}
+
 function collectExecutedArguments(node, binding, context, visit) {
   if (EXEC_ARGV_METHODS.has(binding)) {
     const [cmd, argv, options] = node.arguments;
     const argsNode = unwrapContainer(argv, context);
     const cwd = executionCwd(argsNode?.type === "ArrayExpression" ? options : argv, context);
     if (cmd?.type !== "SpreadElement") visit(cmd, cwd);
-    if (argsNode?.type === "ArrayExpression") {
+    if (argsNode?.type === "ArrayExpression" && !hasOtherContainerUses(argv, context, true)) {
       for (const el of argsNode.elements) {
         if (el?.type !== "SpreadElement") visit(el, cwd);
       }
@@ -60,7 +81,8 @@ function collectExecutedArguments(node, binding, context, visit) {
     if (command !== null) {
       for (const arg of staticShellArguments(command)) visit(arg, cwd);
     } else if (cmd?.type === "TemplateLiteral") {
-      for (const expr of cmd.expressions) visit(expr, cwd);
+      const script = templateScriptArgument(cmd);
+      if (script) visit(script, cwd);
     } else {
       visit(cmd, cwd);
     }

@@ -9,7 +9,7 @@ architectural class. The class decides who may merge it.
 | Breaking | A maintainer, after discussion |
 | Architectural | A maintainer, after discussion |
 | Maintenance | An orchestrator with merge authority, after review |
-| None (an ordinary fix or additive feature) | An orchestrator with merge authority, after review and consumer validation |
+| None (an ordinary fix or additive feature) | An orchestrator with merge authority, after review |
 
 ## Breaking
 
@@ -29,7 +29,8 @@ long as existing fields keep their meaning (see
 correctness fix that adds true-positive findings to an opt-in rule — even for
 repositories that already configure that rule — is an ordinary fix (`None`), not
 breaking, provided it stays within the rule's documented scope and keeps options
-and report fields unchanged. Consumer validation still applies before merge.
+and report fields unchanged. Consumer validation still applies before the
+release that ships it (see [Release](#release)).
 
 ## Architectural
 
@@ -45,3 +46,43 @@ A change to how the analyzer is built rather than what it reports:
 
 CI-only, test-only, docs-only, or dependency-only changes with no change to
 analyzer behavior.
+
+## Merge
+
+The no-mistakes orchestrator may merge a maintenance or ordinary pull request
+when both of these hold:
+
+- The code-reviewer bot approved the exact head commit. Merge with
+  `--match-head-commit` set to that commit.
+- The required checks, `Tests with coverage` and `AST analysis`, are green.
+
+Consumer validation does not gate a merge. Never merge with `--admin`. Stacked
+pull requests are merged by a maintainer.
+
+## Release
+
+The orchestrator validates each release before publishing it:
+
+1. Build a pre-release candidate from a `main` commit whose required checks
+   passed, and a control binary from the last release tag.
+2. Each of the two downstream consumer repositories runs both binaries against
+   its own code. Both validators run every candidate. For a feature request,
+   the requester's acceptance criteria are the bar.
+3. If either validator rejects the candidate, fix forward or revert, then build
+   a new candidate.
+4. Dispatch `release.yml` only while `main` is still at the commit both
+   validators approved, and only after a maintainer confirms the npm
+   trusted-publishing setup is current. A normal run builds from `main` and
+   publishes its own version commit on top, so if `main` has moved, build a new
+   candidate instead of dispatching.
+5. After the run, check that the published version commit's parent is the
+   approved commit and that it changes only version numbers. A
+   `resume_version` run creates no commit and republishes the commit its
+   `v<version>` tag already points to. Before dispatching a resume, confirm
+   that both validators approved that tagged commit, not only the current
+   `main`; if they did not, release a new version instead. See
+   [release stages](release.md) for when to resume.
+
+Changes to `release.yml`, signing, npm provenance, or publish tokens need a
+maintainer. See [release stages](release.md) for what the workflow does.
+

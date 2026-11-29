@@ -676,6 +676,8 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(catalog, /physicalPartition: \{ key: string; defaultOnly\?: boolean \}/);
   assert.match(types, /reportDuplicateColumnSets\?: boolean;/);
   assert.match(types, /commentReasonTokens\?: string\[\];/);
+  assert.match(types, /reportUnreferencedObjects\?: boolean;/);
+  assert.match(types, /reportWriteOnlyColumns\?: boolean;/);
   const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
   assert.ok(exports.includes('export type * from "./postgres-table-shape-types";'));
 });

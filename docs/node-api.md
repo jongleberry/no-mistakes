@@ -140,6 +140,7 @@ the runtime entrypoints and report fields are unchanged. See the
 `commentReasonTokens`, `matchDefaultOnlyRangePartition`, and `reportDuplicateColumnSets` in the config loaded by asynchronous `check()` and
 `analyzeProject()` check reports. The package exports `PostgresTableShapeOptions`
 and `PostgresTableShape` for consumers authoring these configurations.
+The options support `sqlInclude`, `reportUnreferencedObjects`, and `reportWriteOnlyColumns` for catalog usage checks.
 
 `queue-rate-limit-error-delay` runs through async `check({ root, config })` and
 `analyzeProject()` check reports with the same findings, advisories,

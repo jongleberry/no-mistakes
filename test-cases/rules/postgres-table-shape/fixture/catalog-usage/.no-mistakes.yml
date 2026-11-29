@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude:
+        - queries/*.sql
+      reportUnreferencedObjects: true
+      reportWriteOnlyColumns: true
+      allow:
+        - object: column:retired_jobs.legacy_id
+          reason: A legacy service manages this identifier.

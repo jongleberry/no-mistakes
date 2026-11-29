@@ -4,6 +4,12 @@ pub(super) fn configure(
     config: &NoMistakesConfig,
     plan: &mut crate::codebase::check_facts::CheckFactPlan,
 ) -> Result<()> {
+    plan.postgres_catalog_usage |= catalog_usage_requested(config);
+    plan.postgres_schema |= plan.postgres_catalog_usage;
+    if plan.postgres_catalog_usage {
+        plan.postgres_sql_include
+            .extend(sql_patterns(config, &["postgres-table-shape"])?);
+    }
     plan.postgres_lock_inventory |= config.rule_configured("postgres-lock-inventory")
         || config.rule_configured("postgres-lock-reason");
     if catalog_sql_requested(config) {
@@ -76,3 +82,19 @@ pub(crate) fn grouping_requested(config: &NoMistakesConfig) -> bool {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+
+pub(crate) fn catalog_usage_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-table-shape")
+        .iter()
+        .any(|rule| {
+            ["reportUnreferencedObjects", "reportWriteOnlyColumns"]
+                .into_iter()
+                .any(|option| {
+                    rule.options
+                        .get(option)
+                        .and_then(serde_yaml::Value::as_bool)
+                        == Some(true)
+                })
+        })
+}

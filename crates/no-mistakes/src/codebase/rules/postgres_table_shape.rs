@@ -9,6 +9,7 @@ mod check;
 pub(in crate::codebase::rules) mod compile;
 mod name;
 mod scan;
+mod usage;
 
 pub const RULE_ID: &str = "postgres-table-shape";
 
@@ -17,6 +18,9 @@ pub const RULE_ID: &str = "postgres-table-shape";
 pub(in crate::codebase::rules) struct Options {
     schema_catalog_path: String,
     shapes: Vec<ShapeOptions>,
+    sql_include: Vec<String>,
+    report_unreferenced_objects: bool,
+    report_write_only_columns: bool,
     banned_table_patterns: Vec<BannedOptions>,
     allow: Vec<AllowEntry>,
 }
@@ -68,18 +72,19 @@ struct BannedOptions {
 pub(crate) struct Compiled {
     schema_catalog_path: String,
     shapes: Vec<compile::Shape>,
+    usage: usage::Options,
     banned: Vec<compile::Banned>,
     allow: AllowList,
     message: Option<String>,
 }
 
-super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);
+super::prepared_rule_entrypoints!(super::check_prepared_sql_rule, compile_applications);
 
 pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
-    _files: &[PathBuf],
-    _sources: &crate::codebase::ts_source::SourceStore,
+    files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
@@ -90,7 +95,14 @@ pub(crate) fn check_with_files_sources_and_facts(
             continue;
         }
         let catalog = facts.postgres_schema_catalog(&compiled.schema_catalog_path)?;
-        findings.extend(scan::scan(compiled, catalog));
+        let usage = if compiled.usage.active() {
+            let selected =
+                super::selected_rule_files_with_sources(root, config, rule, files, sources)?;
+            usage::collect(root, &selected, &compiled.usage, catalog, facts)?
+        } else {
+            Vec::new()
+        };
+        findings.extend(scan::scan(compiled, catalog, usage));
     }
     super::sort_findings(&mut findings);
     Ok(findings)

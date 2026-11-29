@@ -71,6 +71,7 @@ pub(in crate::codebase::rules) fn compile(
     Ok(super::Compiled {
         schema_catalog_path: opts.schema_catalog_path.clone(),
         shapes,
+        usage: super::usage::Options::compile(opts)?,
         banned,
         allow: AllowList::compile(RULE_ID, opts.allow.clone())?,
         message,

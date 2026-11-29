@@ -9,7 +9,7 @@ use sqlparser::ast::{
 mod query;
 mod self_assignment;
 
-pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
+pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlWriteFact>) {
     collect_statement(statement, out);
     query::walk(statement, out);
 }

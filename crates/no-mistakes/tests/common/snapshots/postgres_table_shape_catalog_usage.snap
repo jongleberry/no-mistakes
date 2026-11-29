@@ -1,0 +1,70 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "usage": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:jobs.audit_note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.audit_note"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:jobs.legacy_name: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.legacy_name"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: enum:retired_state: enum has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "enum:retired_state"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:retired_name(): function has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "function:retired_name()"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:retired_jobs: table has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:retired_jobs"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "whole_row": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

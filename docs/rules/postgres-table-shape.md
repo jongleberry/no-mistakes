@@ -453,3 +453,20 @@ Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+
+## Catalog usage
+
+Use `sqlInclude` to select production SQL files, excluding schema and tests,
+then set `reportUnreferencedObjects` or `reportWriteOnlyColumns`. Use
+`severity: advisory` to review findings without failing the check.
+
+- `reportUnreferencedObjects` reports tables, columns, enum types, and SQL
+  function names absent from the selected standalone SQL. An enum reference
+  must be explicit, such as a cast. Trigger functions are attached through the
+  catalog and are excluded.
+- `reportWriteOnlyColumns` reports named writes with no observed read in the
+  selected SQL, catalog views, or static SQL routine bodies. An ambiguous
+  column name or a wildcard read is treated conservatively.
+
+Set an exact catalog-object entry in `allow` for a preserved audit column or
+an object whose caller lives outside the selected SQL scope.

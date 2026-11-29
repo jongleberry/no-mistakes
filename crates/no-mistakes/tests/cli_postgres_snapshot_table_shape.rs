@@ -161,3 +161,37 @@ fn postgres_table_shape_duplicate_column_sets_check_json_snapshot() {
     assert_eq!(advisories[0]["target"], "table:backfill_cursors");
     assert_eq!(report["duplicates"]["exitCode"], 0);
 }
+
+#[test]
+fn postgres_table_shape_catalog_usage_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "catalog-usage");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_catalog_usage",
+        &[
+            ("usage", root.clone(), root.join(".no-mistakes.yml")),
+            ("whole_row", root.clone(), root.join("row-queries.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let advisories = report["usage"]["report"]["advisories"].as_array().unwrap();
+    let targets: std::collections::BTreeSet<_> = advisories
+        .iter()
+        .map(|advisory| advisory["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        std::collections::BTreeSet::from([
+            "column:jobs.audit_note",
+            "column:jobs.legacy_name",
+            "enum:retired_state",
+            "function:retired_name()",
+            "table:retired_jobs",
+        ])
+    );
+    assert_eq!(report["usage"]["exitCode"], 0);
+    assert_eq!(
+        report["whole_row"]["report"]["advisories"],
+        serde_json::json!([])
+    );
+}

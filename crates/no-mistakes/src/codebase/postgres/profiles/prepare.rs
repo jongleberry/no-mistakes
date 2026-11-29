@@ -134,6 +134,8 @@ pub(crate) fn prepare_rule_sql_facts(
         postgres_duplicate_keyed_lookups: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups"),
         postgres_grouping: rule_ids.contains(&"postgres-grouping-not-aggregation")
             && super::plan::grouping_requested(config),
+        postgres_catalog_usage: rule_ids.contains(&"postgres-table-shape")
+            && super::plan::projections::catalog_usage_requested(config),
         postgres_index_probes: rule_ids.contains(&"postgres-required-predicates"),
         postgres_fragments: rule_ids.contains(&"postgres-sql-shape-policy"),
         postgres_sql_include: patterns,

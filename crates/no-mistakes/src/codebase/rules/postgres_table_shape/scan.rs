@@ -6,8 +6,11 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 mod duplicate_columns;
 mod partitions;
 
-pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
-    let mut findings = Vec::new();
+pub(super) fn scan(
+    compiled: Compiled,
+    catalog: &SchemaCatalog,
+    mut findings: Vec<RuleFinding>,
+) -> Vec<RuleFinding> {
     for table in catalog.logical_tables() {
         let object = CatalogObjectRef::Table(table.name.clone());
         for shape in &compiled.shapes {

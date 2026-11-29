@@ -94,7 +94,7 @@ fn parse_list(inner: &str) -> Option<Vec<String>> {
         .collect()
 }
 
-fn quoted(text: &str) -> Option<String> {
+pub(super) fn quoted(text: &str) -> Option<String> {
     let text = text.trim().trim_end_matches(',');
     let bytes = text.as_bytes();
     let quote = *bytes.first()?;
@@ -102,7 +102,7 @@ fn quoted(text: &str) -> Option<String> {
         return None;
     }
     let body = &text[1..text.len() - 1];
-    (!body.contains('\\')).then(|| body.to_string())
+    (!body.contains(['\\', char::from(quote)])).then(|| body.to_string())
 }
 
 pub(super) fn bare_form(path: &str, only: Option<&[String]>, except: Option<&[String]>) -> bool {

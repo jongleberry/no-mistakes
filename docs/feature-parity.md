@@ -929,8 +929,9 @@ and `$bus->dispatch($message)` lookups are non-edges. Static
 `Route::resource` / `Route::apiResource` forms with an `only` or `except`
 list (an options array or `->only([...])` / `->except([...])`, including
 after `->names([...])`), nested dotted names such as `photos.comments`,
-named `name:` / `controller:` arguments, and `Route::apiResources` maps
-emit one route fact per remaining standard action and omit excluded actions.
+named `name:` / `controller:` arguments (with optional `options:`), and
+`Route::apiResources` maps of complete literal-path/controller pairs emit one
+route fact per remaining standard action and omit excluded actions.
 `Route::apiResource` omits `create` and `edit`. Computed prefixes, computed
 names, nested routes using `->shallow()`, and `__DIR__` concatenation stay
 non-edges. A call that sets both

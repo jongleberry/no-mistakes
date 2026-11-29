@@ -117,19 +117,23 @@ impl<'a> Application<'a> {
         if self.layout.options.language == Language::Rust && self.graph.rust_test_facts.failed.contains(file) {
             return (Vec::new(), vec![self.unanalyzable(file, "could not parse Rust test correspondence source")]);
         }
+        let test_location = tests.get(file);
         let mut coverage = Vec::new();
         for test in self.graph.rust_test_facts.inline(file)
-            .iter().filter(|test| self.layout.inline_module(&test.name))
+            .iter().filter(|test| {
+                !test_location.is_some_and(|location| location.integration)
+                    && self.layout.inline_module(&test.name)
+            })
         {
             coverage.push(file.to_path_buf());
             if self.layout.options.checks(Check::Subject) && !test.uses_parent {
                 findings.push(self.finding(file, test.line, "inline test module must use its parent module", None));
             }
         }
-        let Some(test) = tests.get(file) else { return (coverage, findings) };
+        let Some(test) = test_location else { return (coverage, findings) };
         let node = NodeId::file(file);
         let expected = self.expected_sources(file, &node, test, tests);
-        coverage.extend(expected.iter().map(|source| (*source).clone()));
+        coverage.extend(expected.iter().map(|source| source.to_path_buf()));
         if expected.is_empty() && !test.integration && self.layout.options.checks(Check::Location)
             && self.layout.options.direction != Direction::SourceToTest
         {

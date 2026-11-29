@@ -69,3 +69,41 @@ pub mod qualified_match {
         }
     }
 }
+
+pub mod trait_bound {
+    pub trait Marker {}
+    impl Marker for u8 {}
+
+    #[cfg(test)]
+    mod checks {
+        #[test]
+        fn accepts_a_type_with_the_parent_trait() {
+            fn requires_marker<T: super::Marker>() {}
+            requires_marker::<u8>();
+        }
+    }
+}
+
+pub mod qualified_trait {
+    pub trait Marker {
+        const VALUE: u8;
+    }
+    impl Marker for u8 {
+        const VALUE: u8 = 1;
+    }
+
+    #[cfg(test)]
+    mod checks {
+        #[test]
+        fn uses_the_parent_trait() {
+            assert_eq!(<u8 as super::Marker>::VALUE, 1);
+        }
+    }
+}
+
+pub mod nested {
+    pub const VALUE: u8 = 1;
+
+    #[cfg(test)]
+    mod tests;
+}

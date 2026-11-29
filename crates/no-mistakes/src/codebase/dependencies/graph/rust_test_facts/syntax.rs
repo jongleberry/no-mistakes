@@ -60,7 +60,7 @@ impl<'ast> Visit<'ast> for Parsed {
             syn::Item::Type(item) => Some(&item.ident),
             _ => None,
         };
-        if let Some(name) = name {
+        if let Some(name) = name.filter(|_| self.block_depth == 0) {
             self.types
                 .push((self.scope.clone(), name.unraw().to_string()));
         }
@@ -74,23 +74,17 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_pat_struct(&mut self, pattern: &'ast syn::PatStruct) {
-        if pattern.qself.is_none() {
-            self.record_path(&pattern.path);
-        }
+        self.record_path(&pattern.path, pattern.qself.as_ref());
         visit::visit_pat_struct(self, pattern);
     }
 
     fn visit_pat_tuple_struct(&mut self, pattern: &'ast syn::PatTupleStruct) {
-        if pattern.qself.is_none() {
-            self.record_path(&pattern.path);
-        }
+        self.record_path(&pattern.path, pattern.qself.as_ref());
         visit::visit_pat_tuple_struct(self, pattern);
     }
 
     fn visit_expr_struct(&mut self, expression: &'ast syn::ExprStruct) {
-        if expression.qself.is_none() {
-            self.record_path(&expression.path);
-        }
+        self.record_path(&expression.path, expression.qself.as_ref());
         visit::visit_expr_struct(self, expression);
     }
 
@@ -158,29 +152,32 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_expr_path(&mut self, expression: &'ast syn::ExprPath) {
-        if expression.qself.is_none() {
-            self.record_path(&expression.path);
-        }
+        self.record_path(&expression.path, expression.qself.as_ref());
         visit::visit_expr_path(self, expression);
     }
 
+    fn visit_trait_bound(&mut self, bound: &'ast syn::TraitBound) {
+        self.record_path(&bound.path, None);
+        visit::visit_trait_bound(self, bound);
+    }
+
     fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
-        if ty.qself.is_none() {
-            self.record_path(&ty.path);
-        }
+        self.record_path(&ty.path, ty.qself.as_ref());
         visit::visit_type_path(self, ty);
     }
 }
 
 impl Parsed {
-    fn record_path(&mut self, path: &syn::Path) {
-        if path.segments.len() > 1 {
+    fn record_path(&mut self, path: &syn::Path, qualified: Option<&syn::QSelf>) {
+        let module_segments = qualified.map_or(path.segments.len(), |qualifier| qualifier.position);
+        if module_segments > 1 {
             self.paths.push(ScopedPath {
                 scope: self.scope.clone(),
                 absolute: path.leading_colon.is_some(),
                 segments: path
                     .segments
                     .iter()
+                    .take(module_segments)
                     .map(|segment| segment.ident.unraw().to_string())
                     .collect(),
             });

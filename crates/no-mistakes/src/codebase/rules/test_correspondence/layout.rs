@@ -19,6 +19,7 @@ pub(super) struct TestLocation {
     pub(super) integration: bool,
     pub(super) expected: Vec<PathBuf>,
     pub(super) attached_sources: Vec<PathBuf>,
+    pub(super) rust_child: bool,
 }
 
 impl<'a> Layout<'a> {
@@ -115,7 +116,7 @@ impl<'a> Layout<'a> {
             }
         }
         expected.retain(|path| path != file);
-        Some(TestLocation { integration, expected, attached_sources })
+        Some(TestLocation { integration, expected, attached_sources, rust_child: rust_parent.is_some() })
     }
 
     pub(super) fn auxiliary_integration(&self, file: &Path, package: &Path, explicit_test: bool) -> bool {

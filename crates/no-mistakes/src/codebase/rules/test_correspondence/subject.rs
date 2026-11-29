@@ -13,35 +13,49 @@ impl Application<'_> {
     }
 
     pub(super) fn expected_sources<'test>(
-        &self,
+        &'test self,
         file: &Path,
         node: &NodeId,
         test: &'test TestLocation,
         tests: &FxHashMap<&Path, TestLocation>,
-    ) -> Vec<&'test PathBuf> {
+    ) -> Vec<&'test Path> {
         let attached_to = |node: &NodeId| {
             self.graph.dependents_of_node(node).into_iter().flatten()
                 .filter_map(|(parent, kind)| (*kind == EdgeKind::RustMod).then_some(parent))
         };
         let rust_sidecar = self.layout.options.language == Language::Rust && !test.integration;
-        let eligible = |source: &&PathBuf| {
-            self.visible.contains(source.as_path())
+        let eligible = |source: &Path| {
+            self.visible.contains(source)
                 && self.package(file) == self.package(source)
-                && if self.inventory.contains(source.as_path()) {
-                    !tests.contains_key(source.as_path())
+                && if self.inventory.contains(source) {
+                    !tests.contains_key(source)
                 } else {
                     self.subject_candidate(source)
                 }
         };
-        let mut expected: Vec<_> = test.expected.iter().filter(eligible).filter(|source| {
+        let mut expected: Vec<_> = test.expected.iter().filter(|source| eligible(source)).filter(|source| {
             !rust_sidecar || attached_to(node).any(|parent| {
                 parent.as_file() == Some(source)
                     || attached_to(&NodeId::file(source)).any(|source_parent| source_parent == parent)
             })
-        }).collect();
+        }).map(PathBuf::as_path).collect();
         if expected.is_empty() {
-            expected.extend(test.attached_sources.iter().filter(eligible)
-                .filter(|source| attached_to(node).any(|parent| parent.as_file() == Some(source))));
+            expected.extend(test.attached_sources.iter().filter(|source| eligible(source))
+                .filter(|source| attached_to(node).any(|parent| parent.as_file() == Some(source))).map(PathBuf::as_path));
+        }
+        if expected.is_empty() && rust_sidecar && test.rust_child {
+            expected.extend(attached_to(node)
+                .filter_map(|parent| parent.as_file())
+                .filter(|source| eligible(source))
+                .filter(|source| {
+                    source.parent().zip(source.file_stem()).is_some_and(|(directory, stem)| {
+                        file.starts_with(if stem == "mod" {
+                            directory.to_path_buf()
+                        } else {
+                            directory.join(stem)
+                        })
+                    })
+                }));
         }
         expected
     }
@@ -51,7 +65,7 @@ impl Application<'_> {
         file: &Path,
         node: &NodeId,
         test: &TestLocation,
-        expected: &[&PathBuf],
+        expected: &[&Path],
         findings: &mut Vec<RuleFinding>,
     ) {
         if let Some(error) = self.graph.parse_error(file) {
@@ -69,9 +83,9 @@ impl Application<'_> {
             let destination = relative_slash_path(self.root, package);
             findings.push(self.finding(file, 1, &format!("test subject lives in another package; move the test to {destination}"), Some(target)));
         } else if (test.integration && local.is_empty())
-            || (!expected.is_empty() && expected.iter().all(|source| !local.contains(&source.as_path())))
+            || (!expected.is_empty() && expected.iter().all(|source| !local.contains(source)))
         {
-            findings.push(self.finding(file, 1, "test must use its corresponding source module", expected.first().map(|path| path.as_path())));
+            findings.push(self.finding(file, 1, "test must use its corresponding source module", expected.first().copied()));
         }
     }
 }

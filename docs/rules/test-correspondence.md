@@ -39,8 +39,9 @@ different module or only reference sources in another crate or package.
 A Rust scenario test counts toward its parent module. Cargo package manifests
 identify crate boundaries and explicitly configured target paths. Integration
 helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
-Rust subject resolution understands direct module paths, lexical aliases,
-and common assertion macros. References to another package whose library
+Rust subject resolution understands direct module paths, named imports and
+re-exports, and common assertion macros. Use a direct module path or named
+import when a glob re-export hides the subject of an associated path. References to another package whose library
 name is shared by multiple packages require an unambiguous path.
 The nearest `package.json` identifies TS/JS package
 boundaries. For TS/JS files outside a package, the analysis root acts as the

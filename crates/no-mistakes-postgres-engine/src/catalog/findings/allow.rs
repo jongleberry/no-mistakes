@@ -21,23 +21,14 @@ impl AllowList {
     ) -> Vec<T> {
         let path = slash_normalize(catalog_path);
         let mut used = vec![false; self.entries.len()];
-        for (entry, slot) in self.entries.iter().zip(&mut used) {
-            if consumed.iter().any(|object| object == &entry.object) {
-                *slot = true;
-            }
+        for object in consumed {
+            mark_used(&mut used, self.matching_entries([object]));
         }
         findings.retain(|finding_value| {
             let Some(target) = finding(finding_value).target.as_deref() else {
                 return true;
             };
-            let mut matched = false;
-            for (entry, slot) in self.entries.iter().zip(&mut used) {
-                if entry.object == target {
-                    *slot = true;
-                    matched = true;
-                }
-            }
-            !matched
+            !mark_used(&mut used, self.matching_entries([target]))
         });
         for (index, was_used) in used.into_iter().enumerate() {
             if was_used {
@@ -59,4 +50,15 @@ impl AllowList {
         }
         findings
     }
+}
+
+fn mark_used(used: &mut [bool], matches: impl Iterator<Item = bool>) -> bool {
+    let mut matched = false;
+    for (used, entry_matches) in used.iter_mut().zip(matches) {
+        if entry_matches {
+            *used = true;
+            matched = true;
+        }
+    }
+    matched
 }

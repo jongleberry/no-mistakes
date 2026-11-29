@@ -1,10 +1,12 @@
 mod allow;
+mod table_key;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
+use table_key::TableKey;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogObjectRef {
@@ -116,11 +118,30 @@ pub struct AllowEntry {
 pub struct AllowList {
     rule_id: String,
     entries: Vec<AllowEntry>,
+    table_keys: Vec<Option<TableKey>>,
 }
 
 impl AllowList {
     pub fn contains(&self, object: &str) -> bool {
-        self.entries.iter().any(|entry| entry.object == object)
+        self.matching_entries([object]).any(|matched| matched)
+    }
+
+    pub fn matching_entries<'a, const N: usize>(
+        &'a self,
+        objects: [&'a str; N],
+    ) -> impl Iterator<Item = bool> + 'a {
+        let keys = objects.map(TableKey::parse);
+        self.entries
+            .iter()
+            .zip(&self.table_keys)
+            .map(move |(entry, key)| {
+                objects.iter().zip(&keys).any(|(object, target_key)| {
+                    entry.object == *object
+                        || key
+                            .as_ref()
+                            .is_some_and(|key| target_key.as_ref() == Some(key))
+                })
+            })
     }
 
     pub fn entry_objects(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
@@ -132,6 +153,7 @@ impl AllowList {
 
     pub fn compile(rule_id: &str, entries: Vec<AllowEntry>) -> Result<Self> {
         let mut seen = BTreeSet::new();
+        let mut table_keys = Vec::with_capacity(entries.len());
         for entry in &entries {
             if entry.reason.trim().is_empty() {
                 bail!(
@@ -139,17 +161,19 @@ impl AllowList {
                     entry.object
                 );
             }
-            if entry.object.parse::<CatalogObjectRef>().is_err() {
+            let Ok(object) = entry.object.parse() else {
                 bail!(
                     "{rule_id} option allow: invalid object ref {}",
                     entry.object
                 );
-            }
+            };
+            table_keys.push(TableKey::from_object(object));
             if !seen.insert(entry.object.clone()) {
                 bail!("{rule_id} option allow: duplicate entry {}", entry.object);
             }
         }
         Ok(Self {
+            table_keys,
             rule_id: rule_id.to_string(),
             entries,
         })

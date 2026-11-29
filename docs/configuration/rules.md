@@ -121,9 +121,9 @@ single-export pattern, the rule reports nothing.
 rules:
   - rule: no-single-enqueue-in-loop
     options:
-      singleExportPattern: '^enqueue[A-Z]'
-      bulkExportPattern: '^enqueueBulk'
-      moduleGlobs: ['./queue/**']
+      singleExportPattern: "^enqueue[A-Z]"
+      bulkExportPattern: "^enqueueBulk"
+      moduleGlobs: ["./queue/**"]
 ```
 
 [`queue-rate-limit-error-delay`](../rules/queue-rate-limit-error-delay.md#options-and-defaults)
@@ -257,6 +257,12 @@ nonempty reason declares bounded fan-out per key; a caller-bounded equality or
 key array can then bound the statement without a unique constraint. This does
 not exempt other predicates or SQL-derived unbounded key sets. See
 [per-column bounds](../rules/postgres-bounded-statements.md#per-column-bounds).
+
+For catalog rules that accept `allow` entries with `table:`, `column:`, or
+`allow.column` selectors, the table portion follows PostgreSQL identifier
+identity. Preserve the schema qualification and column spelling shown in the
+catalog. For example, `public.orders` and `"public"."orders"` match the same
+table, while `public."Orders"` names a different table.
 
 `postgres-bounded-statements` accepts `options.maxDomainRows`, a non-negative
 integer that defaults to unset. When set, a lookup whose free unique-key
@@ -845,7 +851,7 @@ rules:
       rejectRestoreKeys: true
       allowHashFiles: true
       forbidBroadHashFiles: true
-      allowedHashFilesPatterns: ['generated/**']
+      allowedHashFilesPatterns: ["generated/**"]
       forbiddenPaths:
         - ~/.local/share/example-store
       forbiddenPathsMessage: Do not cache the package store; delete this cache step.

@@ -1,4 +1,5 @@
 <!-- cspell:ignore nonnulls -->
+
 # `postgres-polymorphic-target`
 
 ## Why and when
@@ -134,10 +135,12 @@ has no low implementation`) and runs the rule at `max`.
 `allow` defaults to an empty list. For an intentional exception such as an
 immutable audit log, put
 `allow: [{ column: audit_entries.subject_id, reason: immutable audit history preserves deleted subjects }]`
-in the rule's options. Use entries with an exact `table.column` (either the
-`_id` or `_type` column) and a nonempty `reason`. Duplicate entries, malformed
-`table.column` values, and empty reasons are configuration errors; unused
-entries are reported as stale so exceptions stay current.
+in the rule's options. Name either the `_id` or `_type` column and give a
+nonempty `reason`. The table portion uses PostgreSQL identifier identity, so
+`audit_entries` and `"audit_entries"` match the same table. Quoted mixed-case
+table names retain their case. Use the exact catalog spelling for the column.
+Duplicate entries, malformed values, and empty reasons are configuration
+errors. Unused entries are reported as stale.
 
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.

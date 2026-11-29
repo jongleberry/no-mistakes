@@ -1,5 +1,5 @@
-use super::{compile::Compiled, RULE_ID};
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use super::{RULE_ID, compile::Compiled};
+use crate::codebase::postgres::{CatalogObjectRef, CatalogTable, SchemaCatalog, catalog_finding};
 use crate::codebase::rules::allow_audit::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -17,7 +17,7 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog, path: &str) -> V
     let used = AllowUsage::new(allow_objects.len());
     let mut findings: Vec<RuleFinding> = tables
         .par_iter()
-        .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &allow_objects, &used))
+        .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &used))
         .collect();
     let normalized_path = path.replace('\\', "/");
     for index in used.unused() {
@@ -41,7 +41,6 @@ fn table_findings(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     path: &str,
-    allow_objects: &[&str],
     used: &AllowUsage,
 ) -> Vec<RuleFinding> {
     let column_names: BTreeSet<&str> = table
@@ -76,11 +75,7 @@ fn table_findings(
             column: column.name.clone(),
         }
         .to_string();
-        if used.suppress(
-            allow_objects
-                .iter()
-                .map(|object| *object == id_ref || *object == type_ref),
-        ) {
+        if used.suppress(compiled.allow.matching_entries([&id_ref, &type_ref])) {
             continue;
         }
         let object = CatalogObjectRef::Table(table.name.clone());

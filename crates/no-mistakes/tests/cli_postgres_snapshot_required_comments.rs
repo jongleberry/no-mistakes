@@ -74,6 +74,7 @@ fn postgres_required_comments_check_json_snapshot() {
             // are absent. Stale entry table:not_real remains, and table:events
             // remains.
             ("allow_stale", root.clone(), config("allow.yml")),
+            ("quoted_allow", root.clone(), config("quoted-allow.yml")),
             ("include_misses_catalog", root, config("include-misses.yml")),
             ("unsuppressed", fail, suppression_config.clone()),
             (

@@ -71,3 +71,14 @@ fn postgres_redundant_index_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_catalog_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/catalog-generation/all-rules");
+    let config = rules_path("postgres-redundant-index", "configs", "catalog.yml");
+    assert_saved_fixture(
+        "postgres_redundant_index_catalog",
+        &[("complete", root, config)],
+    );
+}

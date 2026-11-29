@@ -12,6 +12,7 @@ CREATE SCHEMA catalog_demo;
 SET search_path = catalog_demo, pg_catalog;
 
 CREATE TYPE invoice_state AS ENUM ('draft', 'sent', 'paid');
+CREATE TYPE index_payload AS (value integer);
 
 CREATE FUNCTION fn_touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -40,6 +41,8 @@ CREATE TABLE accounts (
   CONSTRAINT accounts_email_key UNIQUE (email)
 );
 COMMENT ON TABLE accounts IS 'People and organizations that own orders.';
+CREATE INDEX accounts_id_reverse_idx ON accounts (id DESC);
+CREATE INDEX accounts_email_tags_idx ON accounts (email) INCLUDE (tags);
 CREATE TABLE external_enum_keys (
   id shared.priority PRIMARY KEY
 );
@@ -60,6 +63,7 @@ CREATE TRIGGER trigger_accounts_no_delete BEFORE DELETE ON accounts
 -- postgres-required-comments: no table comment. postgres-column-requires-trigger: no touch trigger.
 CREATE TABLE orders (
   id uuid PRIMARY KEY,
+  payload index_payload NOT NULL,
   account_id uuid NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
   state invoice_state NOT NULL DEFAULT 'draft',
   states invoice_state[],
@@ -69,6 +73,9 @@ CREATE TABLE orders (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX orders_account_id_idx ON orders (account_id) WHERE state <> 'paid';
+CREATE INDEX orders_id_vacuous_idx ON orders (id)
+  WHERE account_id IS NOT NULL AND state <> 'paid';
+CREATE INDEX orders_id_payload_idx ON orders (id) WHERE payload IS NOT NULL;
 CREATE TRIGGER trigger_orders_no_delete BEFORE DELETE ON orders
   FOR EACH ROW EXECUTE FUNCTION fn_reject_order_delete();
 
@@ -78,6 +85,7 @@ CREATE TABLE order_lines (
   PRIMARY KEY (order_id, line_no)
 );
 COMMENT ON TABLE order_lines IS 'One row per order line.';
+CREATE INDEX order_lines_order_idx ON order_lines (order_id);
 
 -- postgres-finite-text-columns: a text column pinned to a closed set of values.
 -- postgres-status-with-lifecycle-timestamps: a status that duplicates its own timestamps.
@@ -91,6 +99,7 @@ CREATE TABLE invoices (
   CONSTRAINT invoices_line_fkey FOREIGN KEY (order_id, line_no)
     REFERENCES order_lines (order_id, line_no) ON DELETE CASCADE ON UPDATE RESTRICT
 );
+CREATE INDEX invoices_id_sent_idx ON invoices (id) WHERE sent_at IS NOT NULL;
 COMMENT ON TABLE invoices IS 'Billing documents.';
 
 -- postgres-table-shape: banned *_history table name.

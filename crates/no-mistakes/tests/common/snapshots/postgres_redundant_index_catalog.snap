@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "complete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1307,
+          "message": "order_lines.order_lines_order_idx: redundant index — its keys are a strict prefix of order_lines_pkey with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"order_lines\": {",
+          "target": "order_lines.order_lines_order_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 1416,
+          "message": "orders.orders_id_vacuous_idx: vacuous-partial-predicate — account_id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.orders_id_vacuous_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 41,
+          "message": "accounts.accounts_id_reverse_idx: redundant index — its key is covered by accounts_pkey with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"accounts\": {",
+          "target": "accounts.accounts_id_reverse_idx"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

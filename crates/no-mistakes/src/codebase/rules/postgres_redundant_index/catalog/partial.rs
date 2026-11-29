@@ -1,0 +1,57 @@
+use super::{usable, Diagnostic};
+use crate::codebase::postgres::CatalogTable;
+use no_mistakes_postgres_sql::bound_expr::conjuncts_of;
+use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
+use no_mistakes_postgres_sql::parse_postgres_expression;
+use sqlparser::ast::Expr;
+use std::collections::BTreeSet;
+
+pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagnostic> {
+    let nonnull: BTreeSet<_> = table
+        .columns
+        .iter()
+        .filter(|column| !column.nullable && known_non_row_type(&column.data_type))
+        .map(|column| column.name.as_str())
+        .collect();
+    let mut diagnostics = Vec::new();
+    for index in table.indexes.iter().filter(|index| usable(index)) {
+        let Some(predicate) = index.predicate.as_deref().and_then(parse_postgres_expression) else {
+            continue;
+        };
+        let mut conjuncts = Vec::new();
+        conjuncts_of(&predicate, &mut conjuncts);
+        let vacuous: BTreeSet<_> = conjuncts
+            .iter()
+            .filter_map(|expr| match expr {
+                Expr::IsNotNull(operand) => match unwrap_expr(operand) {
+                    Expr::Identifier(ident) => Some(ident_key(ident)),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .filter(|column| nonnull.contains(column.as_str()))
+            .collect();
+        let target = format!("{}.{}", table.name, index.name);
+        for column in vacuous {
+            diagnostics.push(Diagnostic {
+                line,
+                message: format!(
+                    "{target}: vacuous-partial-predicate — {column} is NOT NULL; remove its IS NOT NULL conjunct from the index predicate"
+                ),
+                target: target.clone(),
+            });
+        }
+    }
+    diagnostics
+}
+
+fn known_non_row_type(name: &str) -> bool {
+    name.ends_with("[]")
+        || matches!(
+            name,
+            "bigint" | "boolean" | "bytea" | "date" | "double precision" | "integer"
+                | "interval" | "json" | "jsonb" | "numeric" | "real" | "smallint" | "text"
+                | "time with time zone" | "time without time zone" | "timestamp with time zone"
+                | "timestamp without time zone" | "uuid"
+        )
+}

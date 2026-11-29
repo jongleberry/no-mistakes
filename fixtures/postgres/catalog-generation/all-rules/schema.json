@@ -142,6 +142,52 @@
           "unique": true,
           "valid": true
         },
+        "accounts_email_tags_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX accounts_email_tags_idx ON catalog_demo.accounts USING btree (email) INCLUDE (tags)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "email",
+              "descending": false,
+              "expression": "email",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "accounts_id_reverse_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX accounts_id_reverse_idx ON catalog_demo.accounts USING btree (id DESC)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "accounts_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -881,6 +927,29 @@
       },
       "hasDescendants": false,
       "indexes": {
+        "invoices_id_sent_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX invoices_id_sent_idx ON catalog_demo.invoices USING btree (id) WHERE (sent_at IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(sent_at IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "invoices_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -1359,6 +1428,29 @@
       },
       "hasDescendants": false,
       "indexes": {
+        "order_lines_order_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX order_lines_order_idx ON catalog_demo.order_lines USING btree (order_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "order_id",
+              "descending": false,
+              "expression": "order_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "order_lines_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -1417,7 +1509,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 2
+          "ordinalPosition": 3
         },
         "id": {
           "collation": null,
@@ -1430,6 +1522,16 @@
           "nullable": false,
           "ordinalPosition": 1
         },
+        "payload": {
+          "comment": null,
+          "dataType": "index_payload",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
         "state": {
           "collation": null,
           "comment": null,
@@ -1439,7 +1541,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3
+          "ordinalPosition": 4
         },
         "states": {
           "collation": null,
@@ -1450,7 +1552,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 4
+          "ordinalPosition": 5
         },
         "total_cents": {
           "collation": null,
@@ -1461,7 +1563,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 5
+          "ordinalPosition": 6
         },
         "total_dollars": {
           "collation": null,
@@ -1472,7 +1574,7 @@
           "generatedExpression": "((total_cents)::numeric / 100.0)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 6
+          "ordinalPosition": 7
         },
         "total_is_even": {
           "collation": null,
@@ -1483,7 +1585,7 @@
           "generatedExpression": "((total_cents % 2) = 0)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 8
         },
         "updated_at": {
           "collation": null,
@@ -1494,7 +1596,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 8
+          "ordinalPosition": 9
         }
       },
       "comment": null,
@@ -1535,6 +1637,52 @@
           ],
           "live": true,
           "predicate": "(state <> 'paid'::invoice_state)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "orders_id_payload_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX orders_id_payload_idx ON catalog_demo.orders USING btree (id) WHERE (payload IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(payload IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "orders_id_vacuous_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX orders_id_vacuous_idx ON catalog_demo.orders USING btree (id) WHERE ((account_id IS NOT NULL) AND (state <> 'paid'::invoice_state))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "((account_id IS NOT NULL) AND (state <> 'paid'::invoice_state))",
           "primary": false,
           "ready": true,
           "unique": false,

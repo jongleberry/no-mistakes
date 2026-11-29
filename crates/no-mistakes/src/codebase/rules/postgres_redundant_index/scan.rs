@@ -3,13 +3,12 @@ use super::redundancy::{describe_index, is_redundant_prefix, LiveIndex};
 use super::{sql_rel, CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-mod findings;
+use super::findings::{finding, stale_allowlist};
 use crate::codebase::postgres::{
     collect_prepared_schema_facts, SqlDropIndexMetadata, SqlSchemaFileFacts,
 };
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Context;
-use findings::{finding, stale_allowlist};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

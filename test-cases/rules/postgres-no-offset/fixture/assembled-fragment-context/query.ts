@@ -82,3 +82,11 @@ export function manySuffixPieces(filter: string) {
   );
   return query(q);
 }
+
+export function nestedCount(filter: string) {
+  return query(
+    "SELECT id FROM entries WHERE active " +
+      filter +
+      " AND EXISTS (SELECT 1 FROM entries HAVING count(*) > 0)"
+  );
+}

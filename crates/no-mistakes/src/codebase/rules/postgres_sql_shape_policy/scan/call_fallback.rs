@@ -35,7 +35,7 @@ pub(super) fn findings(
                 &shapes,
                 index,
                 line_at,
-                !fragment.synthetic_context,
+                !fragment.synthetic_context || select.sql_position != (1, 1),
             )
             .into_iter()
             .map(locate),

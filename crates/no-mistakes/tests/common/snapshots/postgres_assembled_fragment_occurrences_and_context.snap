@@ -66,6 +66,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "\" OFFSET 1\"",
           "target": "offset#3"
+        },
+        {
+          "file": "query.ts",
+          "line": 90,
+          "message": "query.ts:90: COUNT(*) compared with 0/1 counts every matching row to test existence; use EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries HAVING count(*) > 0)\"",
+          "target": "count-for-existence"
         }
       ],
       "warnings": []

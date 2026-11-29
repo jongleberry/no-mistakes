@@ -34,8 +34,8 @@ when the named subdirectory is absent.
 
 When an enclosing `Package.swift` is unreadable or its `platforms:` or
 `targets:` cannot be determined statically (for example, conditional compilation
-in the manifest, multiple top-level package initializers, mutated targets, or
-escaped target paths), matching imports are routed through
+in the manifest, multiple top-level package initializers, escaped target paths,
+or uses of `package.targets` that may expose mutable target objects), matching imports are routed through
 `options.unanalyzable`.
 
 Inside portable SwiftPM test targets, the rule reports plain and selective

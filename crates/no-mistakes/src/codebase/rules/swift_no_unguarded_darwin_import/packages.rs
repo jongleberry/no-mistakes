@@ -140,9 +140,9 @@ fn parse_manifest(package_root: &Path, source: &str) -> PackageState {
     } else {
         parse_platforms(body)
     };
-    if initializer.targets_mutated {
+    if initializer.targets_may_change {
         return PackageState::Uncertain(
-            "cannot statically determine mutated targets in Package.swift",
+            "cannot statically determine targets used outside the Package initializer",
         );
     }
     let (targets, targets_uncertain) =

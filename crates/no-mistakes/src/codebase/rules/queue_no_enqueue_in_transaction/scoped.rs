@@ -2,6 +2,7 @@ use super::analyze::{exact_target, site_key, CallKey};
 use super::analyze_callback::drain_callbacks;
 use super::builtins;
 use super::callbacks::CallbackWalk;
+use super::callbacks_deferred::CallbackContext;
 use super::receivers::{classify_builtin_site, FileEnv};
 use super::reexports::{self, ResolvedApi};
 use super::scoped_candidates;
@@ -87,21 +88,19 @@ pub(super) fn check(
         visited: FxHashSet::default(),
         worklist: Vec::new(),
         reported: FxHashSet::default(),
-        deferred: FxHashSet::default(),
-        promise_executors: FxHashSet::default(),
         defer_async: true,
         diagnostics,
     };
-    let mut cursors: FxHashMap<(CallableId, CallableId, u32, &str), usize> = FxHashMap::default();
     for lifetime in lifetimes {
         let tx_owner = lifetime.owner.unwrap_or(CallableId(u32::MAX));
+        let context = CallbackContext::ordinary(tx_owner);
         let start = sites.partition_point(|site| site.offset < lifetime.start);
         let end = sites.partition_point(|site| site.offset < lifetime.end);
         for site in &sites[start..end] {
             if site.invocation != InvocationKind::Call
                 || site
                     .caller_id
-                    .is_some_and(|caller| walk.visited.contains(&(caller, tx_owner)))
+                    .is_some_and(|caller| walk.visited_in_transaction(caller, tx_owner))
             {
                 continue;
             }
@@ -137,13 +136,12 @@ pub(super) fn check(
                     if let (Some(builtin), Some(call)) =
                         (builtins::global_target_callbacks(name), call)
                     {
-                        walk.inspect_builtin(env, site, call, builtin, tx_owner);
+                        walk.inspect_builtin(env, site, call, builtin, context);
                         drain_callbacks(
                             env,
                             calls_by_key,
                             sites_by_caller,
                             &mut walk,
-                            &mut cursors,
                         );
                     }
                 }
@@ -157,13 +155,12 @@ pub(super) fn check(
                         })
                         .and_then(|c| classify_builtin_site(env, site, c, tx_owner, 0).map(|b| (c, b)))
                     {
-                        walk.inspect_builtin(env, site, call, builtin, tx_owner);
+                        walk.inspect_builtin(env, site, call, builtin, context);
                         drain_callbacks(
                             env,
                             calls_by_key,
                             sites_by_caller,
                             &mut walk,
-                            &mut cursors,
                         );
                         continue;
                     }

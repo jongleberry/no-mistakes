@@ -1,5 +1,6 @@
 use super::builtins;
 use super::callbacks::CallbackWalk;
+use super::callbacks_deferred::CallbackContext;
 use super::options::Targets;
 use super::receivers::{invalidated_locals, structural_params, written_members, FileEnv};
 use super::reexports;
@@ -158,20 +159,16 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         diagnostics,
     );
     let mut walk = CallbackWalk {
-        visited: tx_callbacks.iter().copied().map(|cb| (cb, cb)).collect(),
-        worklist: tx_callbacks.iter().map(|&cb| (cb, cb)).collect(),
+        visited: tx_callbacks.iter().copied().map(|cb| (cb, CallbackContext::ordinary(cb))).collect(),
+        worklist: tx_callbacks.iter().map(|&cb| (cb, CallbackContext::ordinary(cb))).collect(),
         reported: FxHashSet::default(),
-        deferred: FxHashSet::default(),
-        promise_executors: FxHashSet::default(),
         defer_async: false,
         diagnostics,
     };
-    let mut cursors: FxHashMap<(CallableId, CallableId, u32, &str), usize> = FxHashMap::default();
     super::analyze_callback::drain_callbacks(
         &env,
         &calls_by_key,
         &sites_by_caller,
         &mut walk,
-        &mut cursors,
     );
 }

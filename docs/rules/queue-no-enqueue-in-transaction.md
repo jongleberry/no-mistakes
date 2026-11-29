@@ -56,7 +56,8 @@ The global `Promise` constructor runs its executor synchronously. The rule
 checks inline and statically resolved named executors for publishes. It
 applies `unanalyzable` to publishes
 after an `await` in an async executor, where settlement depends on when
-the executor calls `resolve` or `reject`.
+the executor calls `resolve` or `reject`. If another built-in calls the same
+function, the rule checks that invocation separately.
 
 ### Scoped transaction handles
 

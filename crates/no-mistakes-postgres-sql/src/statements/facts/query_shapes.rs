@@ -112,7 +112,11 @@ fn constant_materialized(cte: &Cte) -> bool {
 fn constant(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
         Expr::Value(_) => true,
-        Expr::Cast { expr, .. } => constant(expr),
+        Expr::Cast { expr, .. }
+        | Expr::UnaryOp {
+            op: UnaryOperator::Plus | UnaryOperator::Minus,
+            expr,
+        } => constant(expr),
         _ => false,
     }
 }
@@ -154,6 +158,10 @@ fn is_boolean(expr: &Expr) -> bool {
         | Expr::IsFalse(_)
         | Expr::IsNotTrue(_)
         | Expr::IsNotFalse(_)
+        | Expr::IsUnknown(_)
+        | Expr::IsNotUnknown(_)
+        | Expr::AnyOp { .. }
+        | Expr::AllOp { .. }
         | Expr::IsDistinctFrom(_, _)
         | Expr::IsNotDistinctFrom(_, _)
         | Expr::Between { .. }

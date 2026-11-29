@@ -16,3 +16,12 @@ SELECT count(DISTINCT state = 'active') FROM events;
 SELECT count(is_active) FROM events;
 SELECT count(*) FILTER (WHERE state = 'active') FROM events;
 SELECT reporting.count(state = 'active') FROM events;
+
+WITH signed AS MATERIALIZED (SELECT -1 AS negative, +1 AS positive)
+SELECT negative, positive FROM signed;
+WITH per_call AS MATERIALIZED (SELECT -random() AS sample)
+SELECT sample FROM per_call;
+SELECT count(is_active IS UNKNOWN) FROM events;
+SELECT count(is_active IS NOT UNKNOWN) FROM events;
+SELECT count(id = ANY($1::int[])) FROM events;
+SELECT count(id <> ALL($1::int[])) FROM events;

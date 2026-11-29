@@ -4,29 +4,61 @@ use tree_sitter::{Node, Parser};
 
 type CallArguments = for<'tree> fn(Node<'tree>, &str) -> Option<Node<'tree>>;
 
-pub(super) fn produce_topics(source: &str, file: KafkaFile) -> Vec<String> {
+pub(super) struct Scan {
+    pub(super) source: String,
+    pub(super) code: String,
+    pub(super) produces: Vec<String>,
+}
+
+pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
     let (language, arguments): (_, CallArguments) = match file {
         KafkaFile::Ruby => (tree_sitter_ruby::LANGUAGE, ruby_arguments),
         KafkaFile::Dart => (tree_sitter_dart::LANGUAGE, dart_arguments),
-        _ => return Vec::new(),
+        _ => return None,
     };
     let mut parser = Parser::new();
     parser
         .set_language(&language.into())
         .expect("compatible grammar");
-    let Some(tree) = parser.parse(source, None) else {
-        return Vec::new();
-    };
-    let mut values = Vec::new();
+    let tree = parser.parse(source, None)?;
+    let mut produces = Vec::new();
+    let mut scan_source = source.as_bytes().to_vec();
+    let mut code = source.as_bytes().to_vec();
     let mut pending = vec![tree.root_node()];
     while let Some(node) = pending.pop() {
         if let Some(args) = arguments(node, source) {
-            collect_arguments(&mut values, args, source, file);
+            collect_arguments(&mut produces, args, source, file);
+        }
+        match node.kind() {
+            "comment"
+            | "block_comment"
+            | "documentation_comment"
+            | "documentation_block_comment" => {
+                blank(&mut scan_source[node.byte_range()]);
+                blank(&mut code[node.byte_range()]);
+            }
+            "string" | "string_literal" | "string_array" | "heredoc_body" | "subshell"
+            | "regex" => {
+                blank(&mut code[node.byte_range()]);
+            }
+            _ => {}
         }
         let mut cursor = node.walk();
         pending.extend(node.named_children(&mut cursor));
     }
-    values
+    Some(Scan {
+        source: String::from_utf8(scan_source).expect("comment mask preserves UTF-8"),
+        code: String::from_utf8(code).expect("source mask preserves UTF-8"),
+        produces,
+    })
+}
+
+fn blank(bytes: &mut [u8]) {
+    for byte in bytes {
+        if !matches!(*byte, b'\n' | b'\r') {
+            *byte = b' ';
+        }
+    }
 }
 
 fn text<'a>(node: Node<'_>, source: &'a str) -> &'a str {
@@ -58,7 +90,7 @@ fn collect_arguments(values: &mut Vec<String>, args: Node<'_>, source: &str, fil
     let mut cursor = args.walk();
     let mut arguments = args
         .named_children(&mut cursor)
-        .filter(|node| !node.is_extra())
+        .filter(|node| !node.is_extra() && node.kind() != "block_argument")
         .peekable();
     while let Some(arg) = arguments.next() {
         if matches!(arg.kind(), "hash" | "set_or_map_literal") && arguments.peek().is_none() {
@@ -90,7 +122,9 @@ fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     };
     let key_text = text(key, source);
     let dart_string_key = matches!(file, KafkaFile::Dart) && key.kind() == "string_literal";
-    let topic_key = key_text == "topic"
+    let bare_topic = key_text == "topic"
+        && (!matches!(file, KafkaFile::Ruby) || key.kind() == "hash_key_symbol");
+    let topic_key = bare_topic
         || (dart_string_key
             && static_topic(key_text, file.dollar_scope()).as_deref() == Some("topic"));
     if !topic_key || value.has_error() || !matches!(value.kind(), "string" | "string_literal") {

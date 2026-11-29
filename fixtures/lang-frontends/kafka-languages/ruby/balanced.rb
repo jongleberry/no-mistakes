@@ -14,3 +14,11 @@ producer.produce(payload, topic: "ghost.#@tenant")
 example = 'producer.send("ghost.shared.send")'
 example = 'consumer.subscribe({ topic: "ghost.shared.named" })'
 example = 'consumer.subscribe(["ghost.shared.array"])'
+producer.produce({ topic: "ruby.forwarded" }, &callback)
+topic = :payload
+producer.produce({ topic => "ghost.dynamic_key" })
+example = %q{producer.send("ghost.percent")}
+example = <<~EXAMPLE
+  producer.send("ghost.heredoc")
+EXAMPLE
+# producer.send("ghost.comment")

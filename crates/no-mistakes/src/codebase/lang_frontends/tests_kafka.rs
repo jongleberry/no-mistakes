@@ -104,7 +104,12 @@ fn kafka_extended_static_topics_from_saved_sources() {
         ),
         (
             "ruby/balanced.rb",
-            &["ruby.computed_payload", "ruby.hash", "ruby.multiline"],
+            &[
+                "ruby.computed_payload",
+                "ruby.forwarded",
+                "ruby.hash",
+                "ruby.multiline",
+            ],
             &["mail.#{tenant}"],
         ),
         (
@@ -118,6 +123,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
             &[],
         ),
         ("dart/interpolation.dart", &["mail.\\$1"], &[]),
+        ("dart/raw-mask.dart", &["dart.after_raw_string"], &[]),
         ("php/string.php", &["php.real"], &[]),
     ] {
         let (producer_topics, consumer_topics) = topics("kafka-languages", file);

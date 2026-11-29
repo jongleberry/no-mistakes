@@ -79,18 +79,7 @@ pub(crate) fn extract_kafka_topics_for(
     // The Ruby grammar also ends block comments at longer names starting with "=end".
     let ruby_source = matches!(file, KafkaFile::Ruby).then(|| blank_ruby_block_comments(source));
     let source = ruby_source.as_deref().unwrap_or(source);
-    let mut produces = match file {
-        KafkaFile::Ruby | KafkaFile::Dart => {
-            super::kafka_named_produce::produce_topics(source, file)
-        }
-        KafkaFile::Rust => super::kafka_rust_records::produce_topics(source),
-        _ => Vec::new(),
-    };
-    let source = file.strip(source);
-    let code = match file {
-        KafkaFile::Rust => super::kafka_rust_records::mask_literals(&source),
-        _ => super::strip::mask_strings_with_backticks(&source, !matches!(file, KafkaFile::Go)),
-    };
+    let (source, code, mut produces) = prepare_source(source, file);
     produces.extend(extract_named(
         &source,
         &code,
@@ -102,6 +91,23 @@ pub(crate) fn extract_kafka_topics_for(
     dedup(&mut produces);
     dedup(&mut consumes);
     (produces, consumes)
+}
+
+fn prepare_source(source: &str, file: KafkaFile) -> (String, String, Vec<String>) {
+    if let Some(scan) = super::kafka_named_produce::scan_source(source, file) {
+        return (scan.source, scan.code, scan.produces);
+    }
+    let stripped = file.strip(source);
+    if matches!(file, KafkaFile::Rust) {
+        let code = super::kafka_rust_records::mask_literals(&stripped);
+        return (
+            stripped,
+            code,
+            super::kafka_rust_records::produce_topics(source),
+        );
+    }
+    let code = super::strip::mask_strings_with_backticks(&stripped, !matches!(file, KafkaFile::Go));
+    (stripped, code, Vec::new())
 }
 
 pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {

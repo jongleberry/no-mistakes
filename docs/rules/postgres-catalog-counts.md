@@ -30,10 +30,28 @@ The baseline JSON
 maps shape names to arrays of unique object keys. A shape absent from the
 baseline has a count of zero.
 
-```json
+```jsonc
+// db/catalog-counts.json
 {
   "leaseTables": ["notification_jobs"],
   "cursorTables": ["search_cursors"]
+}
+```
+
+```jsonc
+// db/schema.json
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "notification_jobs": {
+      "columns": {
+        "lease_token": { "dataType": "uuid" },
+        "lease_expires_at": { "dataType": "timestamp with time zone" }
+      }
+    },
+    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
+  }
 }
 ```
 
@@ -63,6 +81,24 @@ and the added object keys. Consolidate or remove the new object, or have the
 baseline owners review the increase. If the count decreases, remove the stale
 keys from the baseline. An equal count passes, including same-count
 replacements.
+
+This baseline has no cursor tables, but the catalog contains `search_cursors`.
+
+```jsonc
+// db/catalog-counts.json
+{}
+```
+
+```jsonc
+// db/schema.json
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "search_cursors": { "columns": { "id": { "dataType": "uuid" } } }
+  }
+}
+```
 
 ## Suppression
 

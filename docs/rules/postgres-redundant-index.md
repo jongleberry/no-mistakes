@@ -28,7 +28,10 @@ Unique shorter indexes are never redundant: the longer index enforces
 uniqueness on its full key, not the prefix. `INCLUDE` columns on the shorter
 index must already be present on the longer index (as keys or includes).
 Omitted btree `ASC` matches `ASC NULLS LAST`; omitted `DESC` matches
-`DESC NULLS FIRST`. Partial-index predicates compare after lowercasing
+`DESC NULLS FIRST`. A single-key prefix may also match by scanning the
+covering index backward. The scan reverses both direction and NULL placement,
+so `DESC NULLS FIRST` matches `ASC NULLS LAST` and `DESC NULLS LAST`
+requires `ASC NULLS FIRST` for a backward match. Partial-index predicates compare after lowercasing
 keywords and unquoted identifiers, leaving string literals and quoted
 identifiers unchanged.
 

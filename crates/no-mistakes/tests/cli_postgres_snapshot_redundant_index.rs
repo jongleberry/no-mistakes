@@ -16,6 +16,11 @@ fn postgres_redundant_index_check_json_snapshot() {
             // One finding, target events.idx_events__topic_id, message names
             // idx_events__topic_id__created_at.
             ("strict_prefix_btree", fixture("fail"), one.clone()),
+            (
+                "reverse_single_key_prefix",
+                fixture("reverse-order"),
+                one.clone(),
+            ),
             ("unique_shorter_index", fixture("pass"), one.clone()),
             ("same_line_directive", fixture("allow"), one.clone()),
             ("later_drop", fixture("dropped"), pair.clone()),

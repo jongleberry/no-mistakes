@@ -194,6 +194,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "reverse_single_key_prefix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "events.events_topic_desc: redundant index — its columns are a strict prefix of events_topic_created with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX events_topic_desc ON events (topic_id DESC);",
+          "target": "events.events_topic_desc"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "same_line_directive": {
     "exitCode": 0,
     "report": {

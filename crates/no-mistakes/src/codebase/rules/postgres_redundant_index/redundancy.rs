@@ -35,14 +35,16 @@ fn is_strict_column_prefix(
             .columns
             .iter()
             .zip(longer.columns.iter())
-            .all(|(left, right)| same_index_param(left, right))
+            .all(|(left, right)| compatible_index_param(left, right, shorter.columns.len() == 1))
 }
 
-fn same_index_param(left: &SqlIndexParam, right: &SqlIndexParam) -> bool {
+fn compatible_index_param(left: &SqlIndexParam, right: &SqlIndexParam, single_key: bool) -> bool {
+    let same_direction = btree_ordering(left) == btree_ordering(right);
+    let same_null_placement = btree_nulls(left) == btree_nulls(right);
     matches!((&left.name, &right.name), (Some(a), Some(b)) if a == b)
         && left.opclass == right.opclass
-        && btree_ordering(left) == btree_ordering(right)
-        && btree_nulls(left) == btree_nulls(right)
+        && ((same_direction && same_null_placement)
+            || (single_key && !same_direction && !same_null_placement))
 }
 
 fn btree_ordering(param: &SqlIndexParam) -> &str {

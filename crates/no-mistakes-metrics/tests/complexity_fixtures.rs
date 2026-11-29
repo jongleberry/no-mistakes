@@ -502,3 +502,16 @@ fn rust_opaque_macro_returns_an_analysis_error() {
     assert_eq!(error.span().start().line, 2);
     assert_eq!(error.to_string(), "could not analyze Rust macro arguments");
 }
+
+#[test]
+fn rust_opaque_macros_preserve_understood_functions() {
+    let report = no_mistakes_metrics::collect_rust_complexity_report(
+        &read_fixture("rust_opaque_macro.rs"),
+        "rust_opaque_macro.rs",
+    )
+    .unwrap();
+    assert_eq!(report.opaque_macro_lines, [2]);
+    assert_eq!(report.functions.len(), 1);
+    assert_eq!(report.functions[0].name, "understood");
+    assert_eq!(report.functions[0].complexity, 2);
+}

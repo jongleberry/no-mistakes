@@ -5,5 +5,8 @@ pub mod rust;
 pub mod ts;
 
 pub use model::{ComplexityOptions, FunctionComplexity};
-pub use rust::{collect_rust_complexity, collect_rust_complexity_from_file};
+pub use rust::{
+    collect_rust_complexity, collect_rust_complexity_from_file, collect_rust_complexity_report,
+    RustComplexityReport,
+};
 pub use ts::collect_ts_complexity;

@@ -8,13 +8,15 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
-use no_mistakes_metrics::collect_rust_complexity;
+use no_mistakes_metrics::collect_rust_complexity_report;
+mod rust_input;
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex, InvalidBaseline};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
 use no_mistakes_rules_quality::complexity::{evaluate, EvaluateRequest, FileComplexityInput};
 use rayon::prelude::*;
+use rust_input::rust_input;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -175,21 +177,10 @@ fn collect_single_file(
             });
         }
     };
-    match collect_rust_complexity(&source, &file) {
-        Ok(functions) => Ok(FileComplexityInput {
-            file,
-            functions,
-            unanalyzable: None,
-        }),
-        Err(error) => Ok(FileComplexityInput {
-            file,
-            functions: Vec::new(),
-            unanalyzable: Some(unanalyzable_source(
-                root,
-                path,
-                RULE_ID,
-                format!("failed to parse Rust source: {error}"),
-            )),
-        }),
-    }
+    Ok(rust_input(
+        root,
+        path,
+        file.clone(),
+        collect_rust_complexity_report(&source, &file).map_err(|error| error.to_string()),
+    ))
 }

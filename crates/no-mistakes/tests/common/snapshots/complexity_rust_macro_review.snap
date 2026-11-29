@@ -21,11 +21,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/opaque.rs",
-          "line": 1,
-          "message": "cannot verify complexity: failed to parse Rust source: could not analyze Rust macro arguments; repair source syntax so this check can verify the file",
+          "line": 2,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line(s) 2; repair source syntax so this check can verify the file",
           "rule": "complexity",
-          "sourceLine": "fn opaque(candidate: Option<bool>) {",
+          "sourceLine": "let _matched = matches!(candidate, Some(flag) if flag);",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/opaque.rs",
+          "line": 9,
+          "message": "function `understood` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn understood(ready: bool, count: usize) {",
+          "target": "understood"
         }
       ],
       "suppressed": [

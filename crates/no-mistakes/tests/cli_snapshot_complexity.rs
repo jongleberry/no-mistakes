@@ -108,6 +108,9 @@ fn complexity_rust_macro_review_matches_snapshot() {
         &["--include-suppressed"],
     );
     let report = &result["report"]["report"];
+    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
+        finding["file"] == "src/opaque.rs" && finding["target"] == "understood"
+    }));
     assert!(report["rules"]
         .as_array()
         .unwrap()

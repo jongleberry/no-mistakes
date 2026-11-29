@@ -40,9 +40,9 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
                 unanalyzable.message = message.to_owned();
             }
             diagnostics.unanalyzable(request.unanalyzable_policy, unanalyzable);
-            continue;
+        } else {
+            analyzed_files.insert(input.file.as_str());
         }
-        analyzed_files.insert(input.file.as_str());
         let threshold = request.options.threshold_for(&input.file);
         for func in &input.functions {
             observed

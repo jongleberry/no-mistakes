@@ -11,6 +11,7 @@ pub(super) struct Frame {
     pub(super) start_line: u32,
     pub(super) end_line: u32,
     pub(super) complexity: u32,
+    pub(super) incomplete: bool,
 }
 
 pub(super) struct RustComplexityCollector<'s> {
@@ -18,8 +19,8 @@ pub(super) struct RustComplexityCollector<'s> {
     pub(super) scope_stack: Vec<String>,
     pub(super) anon_namer: AnonymousNamer,
     pub(super) stack: Vec<Frame>,
-    pub(super) finished: Vec<FunctionComplexity>,
-    pub(super) opaque_macro: Option<syn::Error>,
+    pub(super) finished: Vec<(FunctionComplexity, bool)>,
+    pub(super) opaque_macros: Vec<syn::Error>,
 }
 
 impl RustComplexityCollector<'_> {
@@ -47,6 +48,7 @@ impl RustComplexityCollector<'_> {
             start_line: span.start().line as u32,
             end_line: span.end().line as u32,
             complexity: 1,
+            incomplete: false,
         });
     }
 
@@ -71,13 +73,16 @@ impl RustComplexityCollector<'_> {
 
     pub(super) fn exit(&mut self) {
         let frame = self.stack.pop().expect("balanced complexity frame");
-        self.finished.push(FunctionComplexity {
-            file: self.file.to_string(),
-            name: frame.name,
-            start_line: frame.start_line,
-            end_line: frame.end_line,
-            complexity: frame.complexity,
-        });
+        self.finished.push((
+            FunctionComplexity {
+                file: self.file.to_string(),
+                name: frame.name,
+                start_line: frame.start_line,
+                end_line: frame.end_line,
+                complexity: frame.complexity,
+            },
+            frame.incomplete,
+        ));
     }
 
     pub(super) fn with_isolated_frame(&mut self, walk_body: impl FnOnce(&mut Self)) {
@@ -117,21 +122,56 @@ pub fn collect_rust_complexity_from_file(
     ast: &File,
     file: &str,
 ) -> syn::Result<Vec<FunctionComplexity>> {
+    let (functions, opaque_macros) = collect(ast, file);
+    match opaque_macros.into_iter().next() {
+        Some(error) => Err(error),
+        None => Ok(functions),
+    }
+}
+
+/// Complete function scores and the source lines of opaque macro invocations.
+#[derive(Clone)]
+pub struct RustComplexityReport {
+    pub functions: Vec<FunctionComplexity>,
+    pub opaque_macro_lines: Vec<usize>,
+}
+
+pub fn collect_rust_complexity_report(
+    source: &str,
+    file: &str,
+) -> syn::Result<RustComplexityReport> {
+    let (functions, errors) = collect(&syn::parse_file(source)?, file);
+    let mut opaque_macro_lines = errors
+        .into_iter()
+        .map(|error| error.span().start().line)
+        .collect::<Vec<_>>();
+    opaque_macro_lines.sort_unstable();
+    opaque_macro_lines.dedup();
+    Ok(RustComplexityReport {
+        functions,
+        opaque_macro_lines,
+    })
+}
+
+fn collect(ast: &File, file: &str) -> (Vec<FunctionComplexity>, Vec<syn::Error>) {
     let mut collector = RustComplexityCollector {
         file,
         scope_stack: Vec::new(),
         anon_namer: AnonymousNamer::default(),
         stack: Vec::new(),
         finished: Vec::new(),
-        opaque_macro: None,
+        opaque_macros: Vec::new(),
     };
     collector.visit_file(ast);
-    if let Some(error) = collector.opaque_macro {
-        return Err(error);
-    }
-    collector.finished.sort_by(|a, b| {
+    collector.finished.sort_by(|(a, _), (b, _)| {
         (a.start_line, a.end_line, &a.name).cmp(&(b.start_line, b.end_line, &b.name))
     });
-    disambiguate_duplicate_names(&mut collector.finished);
-    Ok(collector.finished)
+    let (mut functions, incomplete): (Vec<_>, Vec<_>) = collector.finished.into_iter().unzip();
+    disambiguate_duplicate_names(&mut functions);
+    let complete = functions
+        .into_iter()
+        .zip(incomplete)
+        .filter_map(|(function, incomplete)| (!incomplete).then_some(function))
+        .collect();
+    (complete, collector.opaque_macros)
 }

@@ -58,8 +58,10 @@ through `options.unanalyzable` (`report`, `advise`, or `ignore`) without
 aborting analysis of valid files.
 
 Rust macro arguments that parse as comma-separated expressions contribute
-their decision points. Opaque macro syntax follows the rule's unanalyzable
-policy. Macro expansions are outside the analysis.
+their decision points, as do the value and count in a `vec!` repetition.
+Opaque macro arguments follow the rule's unanalyzable policy at their source
+location. Other functions in the file still receive scores. Macro expansions
+are outside the analysis.
 
 ## Options
 

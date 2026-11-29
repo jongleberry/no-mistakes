@@ -4,8 +4,10 @@ use crate::codebase::postgres::prepared::PreparedSqlFragment;
 use crate::codebase::postgres::{
     statements::SqlFactSite, CatalogTable, SchemaCatalog, SqlStatementFileFacts, SqlVerdictStatus,
 };
+use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
+use std::path::Path;
 
 mod advisory;
 mod locations;
@@ -14,12 +16,16 @@ pub(super) struct Checks<'a> {
     catalog: &'a SchemaCatalog,
     opts: &'a CompiledOptions,
     facts: &'a dyn SqlFactContext,
+    root: &'a Path,
+    sources: &'a SourceStore,
 }
 
 impl<'a> Checks<'a> {
     pub(super) fn new(
         opts: &'a CompiledOptions,
         facts: &'a dyn SqlFactContext,
+        root: &'a Path,
+        sources: &'a SourceStore,
     ) -> anyhow::Result<Option<Self>> {
         if !opts.shapes.disjoint_target_or && !opts.shapes.vacuous_not_null_or {
             return Ok(None);
@@ -31,6 +37,8 @@ impl<'a> Checks<'a> {
             catalog,
             opts,
             facts,
+            root,
+            sources,
         }))
     }
 
@@ -68,7 +76,7 @@ impl<'a> Checks<'a> {
                         self.advise(
                             file,
                             source,
-                            locations.advisory_line(source),
+                            &locations,
                             target,
                             SqlVerdictStatus::Abstain,
                             format!(
@@ -80,34 +88,42 @@ impl<'a> Checks<'a> {
                     continue;
                 };
                 let descendants = self.catalog.has_descendants(&predicate.table);
-                if self.opts.shapes.disjoint_target_or
-                    && descendants == Some(false)
-                    && different_foreign_targets(table, &predicate.equal_parameter_columns)
-                {
-                    findings.push((site.clone(), finding(
-                        file,
-                        locations.finding_line,
-                        "The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
-                        DISJOINT_TARGET_OR,
-                    )));
-                }
-                if self.opts.shapes.vacuous_not_null_or && !predicate.vacuous_columns.is_empty() {
-                    match descendants {
-                        Some(false) => self.advise_not_null_or(
+                let disjoint = self.opts.shapes.disjoint_target_or
+                    && !predicate.equal_parameter_columns.is_empty();
+                let vacuous =
+                    self.opts.shapes.vacuous_not_null_or && !predicate.vacuous_columns.is_empty();
+                if let Some(false) = descendants {
+                    if disjoint
+                        && different_foreign_targets(table, &predicate.equal_parameter_columns)
+                    {
+                        findings.push((site, finding(
+                            file,
+                            locations.finding_line,
+                            "The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
+                            DISJOINT_TARGET_OR,
+                        )));
+                    }
+                    if vacuous {
+                        self.advise_not_null_or(
                             file,
                             source,
-                            locations,
+                            &locations,
                             table,
                             &predicate.vacuous_columns,
-                        ),
-                        None => {
-                            if let Some(source) = source {
-                                self.advise(file, source, locations.advisory_line(source), VACUOUS_NOT_NULL_OR,
-                                    SqlVerdictStatus::Abstain,
-                                    format!("Could not verify whether {} has descendants in the schema catalog.", predicate.table));
-                            }
+                        );
+                    }
+                } else if descendants.is_none() {
+                    if let Some(source) = source {
+                        for target in [
+                            disjoint.then_some(DISJOINT_TARGET_OR),
+                            vacuous.then_some(VACUOUS_NOT_NULL_OR),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        {
+                            self.advise(file, source, &locations, target, SqlVerdictStatus::Abstain,
+                                format!("Could not verify whether {} has descendants in the schema catalog.", predicate.table));
                         }
-                        Some(true) => {}
                     }
                 }
             }

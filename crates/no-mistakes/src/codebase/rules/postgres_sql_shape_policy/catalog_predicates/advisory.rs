@@ -2,13 +2,15 @@ use super::{
     locations::CatalogSite, non_row_type, CatalogTable, Checks, RULE_ID, VACUOUS_NOT_NULL_OR,
 };
 use crate::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_rule_kernel::source_access::read_language_source;
 
 impl Checks<'_> {
     pub(super) fn advise_not_null_or(
         &self,
         file: &str,
         source: Option<&str>,
-        location: CatalogSite,
+        location: &CatalogSite<'_>,
         table: &CatalogTable,
         columns: &[String],
     ) {
@@ -37,14 +39,7 @@ impl Checks<'_> {
                     table.name, entry.data_type,
                 ))
             };
-            self.advise(
-                file,
-                source,
-                location.advisory_line(source),
-                VACUOUS_NOT_NULL_OR,
-                status,
-                message,
-            );
+            self.advise(file, source, location, VACUOUS_NOT_NULL_OR, status, message);
         }
     }
 
@@ -52,11 +47,25 @@ impl Checks<'_> {
         &self,
         file: &str,
         source: &str,
-        line: usize,
+        location: &CatalogSite<'_>,
         subcheck: &str,
         status: SqlVerdictStatus,
         message: String,
     ) {
+        let owner_line = location.owner_directive_line(source);
+        let physical_source = location
+            .advisory_path
+            .filter(|_| owner_line.is_none())
+            .and_then(|path| {
+                read_language_source(self.sources, path)
+                    .map(|source| (relative_slash_path(self.root, path), source))
+            });
+        let (file, source) = physical_source
+            .as_ref()
+            .map_or((file, source), |(file, source)| {
+                (file.as_str(), source.as_ref())
+            });
+        let line = owner_line.unwrap_or_else(|| location.line());
         let mut starts =
             std::iter::once(0).chain(source.match_indices('\n').map(|(offset, _)| offset + 1));
         let start = starts.nth(line.saturating_sub(1)).unwrap_or(source.len());

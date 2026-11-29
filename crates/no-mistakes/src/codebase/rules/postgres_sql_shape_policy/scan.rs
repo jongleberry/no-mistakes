@@ -15,7 +15,7 @@ pub(super) fn scan(
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
-    let catalog_checks = super::catalog_predicates::Checks::new(opts, facts)?;
+    let catalog_checks = super::catalog_predicates::Checks::new(opts, facts, root, sources)?;
     let prepared = facts.prepared();
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);

@@ -1,15 +1,17 @@
 use super::{PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts, RULE_ID};
 use crate::codebase::ts_source::{byte_offset_to_line, matching_disable_directive};
+use std::path::Path;
 
-pub(super) struct CatalogSite {
+pub(super) struct CatalogSite<'a> {
     pub finding_line: usize,
-    pub advisory_line: usize,
+    advisory_line: usize,
+    pub advisory_path: Option<&'a Path>,
     owner_line: Option<u32>,
 }
 
-impl CatalogSite {
+impl<'a> CatalogSite<'a> {
     pub(super) fn new(
-        statements: &SqlStatementFileFacts,
+        statements: &'a SqlStatementFileFacts,
         fragment: Option<&PreparedSqlFragment>,
         site: &SqlFactSite,
         sql_line: usize,
@@ -20,14 +22,17 @@ impl CatalogSite {
                 .line
                 .saturating_add(sql_line as u32)
                 .saturating_sub(1) as usize;
-            let advisory_line = source
-                .zip(fragment.physical_sites.get(site))
-                .map_or(finding_line, |(source, offset)| {
-                    byte_offset_to_line(source, *offset) as usize
-                });
+            let offset = fragment
+                .enumerated
+                .then(|| fragment.physical_sites.get(site))
+                .flatten();
+            let advisory_line = source.zip(offset).map_or(finding_line, |(source, offset)| {
+                byte_offset_to_line(source, *offset) as usize
+            });
             return Self {
                 finding_line,
                 advisory_line,
+                advisory_path: None,
                 owner_line: Some(fragment.original_line),
             };
         }
@@ -35,30 +40,32 @@ impl CatalogSite {
             return Self {
                 finding_line: sql_line,
                 advisory_line: sql_line,
+                advisory_path: None,
                 owner_line: None,
             };
         };
-        let advisory_line = locations
-            .position(site.clone())
-            .filter(|position| {
-                position
-                    .source_path
-                    .as_ref()
-                    .is_none_or(|path| path == &statements.path)
-            })
-            .map_or(locations.original_call_line as usize, |position| {
-                position.source_line
-            });
+        let position = locations.position(site.clone());
+        let advisory_line = position.map_or(locations.original_call_line as usize, |position| {
+            position.source_line
+        });
+        let advisory_path = position
+            .and_then(|position| position.source_path.as_deref())
+            .filter(|path| *path != statements.path);
         Self {
             finding_line: sql_line,
             advisory_line,
+            advisory_path,
             owner_line: Some(locations.original_call_line),
         }
     }
 
-    pub(super) fn advisory_line(&self, source: &str) -> usize {
+    pub(super) fn owner_directive_line(&self, source: &str) -> Option<usize> {
         self.owner_line
             .filter(|line| matching_disable_directive(source, Some(*line), RULE_ID).is_some())
-            .map_or(self.advisory_line, |line| line as usize)
+            .map(|line| line as usize)
+    }
+
+    pub(super) fn line(&self) -> usize {
+        self.advisory_line
     }
 }

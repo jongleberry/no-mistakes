@@ -18,3 +18,4 @@ SELECT network FROM labels WHERE network IS NULL OR network = $1;
 SELECT "Code" FROM public."QuotedRows" WHERE "Code" IS NULL OR "Code" = $1;
 SELECT id FROM absent_events WHERE user_id = $1 OR item_id = $1;
 SELECT domain_code FROM labels WHERE domain_code IS NULL OR domain_code = $1;
+SELECT id FROM unknown_inheritance_events WHERE user_id = $1 OR item_id = $1;

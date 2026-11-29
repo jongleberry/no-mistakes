@@ -14,3 +14,8 @@ export function suppressed() {
   query(sql`SELECT amount FROM labels
     WHERE amount IS NULL OR amount = $1`)
 }
+
+export function unsuppressed() {
+  query(sql`SELECT recorded_at FROM labels
+    WHERE recorded_at IS NULL OR recorded_at = $1`)
+}

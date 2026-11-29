@@ -371,3 +371,12 @@ Remove the impossible arm from the first query.
 ```sql
 SELECT id FROM events WHERE item_id = $1;
 ```
+
+### UNION ALL per item
+
+Enable `union-arm-per-item` in `bannedShapes` to flag a TypeScript
+`for…of` over a runtime parameter when the loop appends a SQL
+`UNION ALL` arm to an outer builder that reaches a configured executor.
+Bind the items once with `= ANY($1)` for a shared filter, or use
+`unnest($1) CROSS JOIN LATERAL` when each item needs its own subquery.
+A single query with an array bind needs no append loop.

@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    include: [src/queries.ts]
+    options:
+      importSpecifier: "@example/db"
+      bannedShapes: [union-arm-per-item]
+      unanalyzableSql: ignore

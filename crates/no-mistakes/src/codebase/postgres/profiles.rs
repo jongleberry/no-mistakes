@@ -60,6 +60,7 @@ struct EmbeddedSqlRuleOptions {
     test_globs: Vec<String>,
     helper_roots: Vec<String>,
     checks: serde_json::Value,
+    banned_shapes: Vec<String>,
     exclude: Vec<String>,
 }
 

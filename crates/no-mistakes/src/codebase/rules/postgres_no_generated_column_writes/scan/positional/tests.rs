@@ -140,6 +140,7 @@ fn embedded_file(calls: Vec<EmbeddedSqlCall>) -> EmbeddedSqlFileFacts {
         fragment_variants: Vec::new(),
         fragment_sites: Vec::new(),
         call_fragments: Default::default(),
+        runtime_loop_appends: Vec::new(),
         param_append_fragments: Vec::new(),
         matched_factory_names: Vec::new(),
         matched_type_names: Vec::new(),

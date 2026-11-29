@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "union_per_item": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 7,
+          "message": "src/queries.ts:7: A loop adds one UNION ALL arm per item. Bind the items once with = ANY($1), or use unnest($1) with CROSS JOIN LATERAL.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)",
+          "target": "union-arm-per-item"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -11,6 +11,7 @@ pub(super) const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
 pub(super) const DISJOINT_TARGET_OR: &str = "disjoint-target-or";
 pub(super) const VACUOUS_NOT_NULL_OR: &str = "vacuous-not-null-or";
 pub(super) const UPSERT_OVERWRITES_ALL: &str = "upsert-overwrites-all";
+pub(super) const UNION_ARM_PER_ITEM: &str = "union-arm-per-item";
 pub(super) const BANNED_FUNCTION_CALL: &str = "banned-function-call";
 pub(super) const NOOP_UPSERT: &str = "noop-upsert";
 pub(super) const SELF_ASSIGNMENT_UPDATE: &str = "self-assignment-update";
@@ -30,6 +31,7 @@ pub(crate) struct BannedShapes {
     pub(super) disjoint_target_or: bool,
     pub(super) vacuous_not_null_or: bool,
     pub(super) upsert_overwrites_all: bool,
+    pub(super) union_arm_per_item: bool,
 }
 
 impl BannedShapes {
@@ -58,6 +60,8 @@ impl BannedShapes {
             VACUOUS_NOT_NULL_OR
         } else if self.upsert_overwrites_all {
             UPSERT_OVERWRITES_ALL
+        } else if self.union_arm_per_item {
+            UNION_ARM_PER_ITEM
         } else {
             BANNED_FUNCTION_CALL
         }
@@ -98,6 +102,8 @@ pub(super) fn banned_shapes(values: &[String]) -> Result<BannedShapes> {
             shapes.vacuous_not_null_or = true;
         } else if shape.eq_ignore_ascii_case(UPSERT_OVERWRITES_ALL) {
             shapes.upsert_overwrites_all = true;
+        } else if shape.eq_ignore_ascii_case(UNION_ARM_PER_ITEM) {
+            shapes.union_arm_per_item = true;
         } else {
             anyhow::bail!("{RULE_ID}: unknown bannedShapes value `{shape}`");
         }

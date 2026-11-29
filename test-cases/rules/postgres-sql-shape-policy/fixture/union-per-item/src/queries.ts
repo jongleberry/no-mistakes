@@ -1,0 +1,57 @@
+import { query } from '@example/db'
+import sql from 'sql-template-strings'
+
+export function perItem(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  return query(statement)
+}
+
+export function oneStatementPerItem(ids: string[]) {
+  for (const id of ids) {
+    const statement = sql`SELECT owner_id FROM tasks WHERE false`
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+    query(statement)
+  }
+}
+
+export function fixedSize() {
+  const ids = ['first', 'second']
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  return query(statement)
+}
+
+export function unusedBuilder(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  return query(sql`SELECT 1`)
+}
+
+export function arrayBind(ids: string[]) {
+  return query(sql`SELECT owner_id FROM tasks WHERE owner_id = ANY(${ids})`)
+}
+
+export function suppression(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    // no-mistakes-disable-next-line postgres-sql-shape-policy
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  return query(statement)
+}
+
+export function resetEachTime(ids: string[]) {
+  let statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement = sql`SELECT owner_id FROM tasks WHERE false`
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+    query(statement)
+  }
+}

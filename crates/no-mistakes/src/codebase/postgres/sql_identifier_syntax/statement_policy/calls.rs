@@ -23,6 +23,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         fragment_sites: Vec::new(),
         fragment_variants: Vec::new(),
         call_fragments: Default::default(),
+        runtime_loop_appends: Vec::new(),
         param_append_fragments: Vec::new(),
         matched_factory_names: Vec::new(),
         matched_type_names: Vec::new(),

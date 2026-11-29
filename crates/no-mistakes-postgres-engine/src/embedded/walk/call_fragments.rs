@@ -22,6 +22,8 @@ pub(super) struct CallFragmentState {
     builders: FxHashMap<(usize, String), BuilderTrace>,
     function_returns: FxHashMap<(u32, String), BuilderTrace>,
     pub(super) call_fragments: FxHashMap<(u32, u32), Vec<CallSqlFragment>>,
+    pub(super) runtime_for_of_scopes: Vec<(usize, usize)>,
+    pub(super) runtime_loop_appends: Vec<CallSqlFragment>,
     pub(super) param_appends: Vec<CallSqlFragment>,
 }
 
@@ -166,6 +168,20 @@ impl ScopeVisitor<'_> {
         }
         if added.is_empty() {
             return;
+        }
+        if self
+            .call_fragment_state
+            .runtime_for_of_scopes
+            .last()
+            .is_some_and(|(loop_scope, outer_depth)| {
+                scope_index < *loop_scope && decl_depth.1 <= *outer_depth
+            })
+            && !self.append_crosses_function(receiver)
+            && self.call_fragment_state.builders.contains_key(&key)
+        {
+            self.call_fragment_state
+                .runtime_loop_appends
+                .extend(added.iter().cloned());
         }
         if !binding.initialized {
             self.call_fragment_state.param_appends.extend(added);

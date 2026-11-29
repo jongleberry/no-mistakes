@@ -77,6 +77,7 @@ pub fn extract_with_scopes(
         fragment_variants: collected.fragment_variants,
         fragment_sites: collected.fragment_sites,
         call_fragments: collected.call_fragments,
+        runtime_loop_appends: collected.runtime_loop_appends,
         param_append_fragments: collected.param_append_fragments,
         pending_relative: PendingRelativeScope {
             candidates: std::mem::take(&mut scoped.candidates),

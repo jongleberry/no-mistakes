@@ -179,6 +179,7 @@ pub(crate) fn collect_calls<'a>(
         fragment_variants: visitor.fragment_variants,
         fragment_sites: visitor.fragment_sites,
         call_fragments: visitor.call_fragment_state.call_fragments,
+        runtime_loop_appends: visitor.call_fragment_state.runtime_loop_appends,
         param_append_fragments: visitor.call_fragment_state.param_appends,
         pending_calls: visitor.pending_calls,
         diagnostic_member_sequences,

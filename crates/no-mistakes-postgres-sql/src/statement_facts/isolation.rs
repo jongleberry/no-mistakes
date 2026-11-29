@@ -21,6 +21,7 @@ pub struct SqlIsolationChanges {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 struct State {
     active: Option<SqlIsolation>,
+    inherited_override: Option<SqlIsolation>,
     session: SqlIsolation,
     start_session: Option<SqlIsolation>,
     ended_transaction: bool,
@@ -38,6 +39,7 @@ impl SqlIsolationChanges {
             match statement {
                 Statement::StartTransaction { modes, .. } if state.active.is_none() => {
                     state.active = Some(mode(modes).unwrap_or(state.session));
+                    state.inherited_override = None;
                     state.start_session = Some(state.session);
                     result.effect = Some(SqlIsolation::Unknown);
                 }
@@ -47,7 +49,11 @@ impl SqlIsolationChanges {
                     };
                     match setting {
                         Setting::Current(level) => {
-                            state.active = Some(level);
+                            if state.active.is_some() {
+                                state.active = Some(level);
+                            } else if !state.ended_transaction {
+                                state.inherited_override = Some(level);
+                            }
                             result.effect = Some(level);
                         }
                         Setting::Session(level) => state.session = level,
@@ -98,6 +104,7 @@ impl SqlIsolationChanges {
 impl State {
     fn finish(&mut self, chain: bool) {
         self.ended_transaction = true;
+        self.inherited_override = None;
         if chain {
             self.start_session = Some(self.session);
         } else {
@@ -108,7 +115,9 @@ impl State {
 
     fn isolation(self, inherited: Option<SqlIsolation>) -> SqlIsolation {
         self.active
-            .or(inherited.filter(|_| !self.ended_transaction))
+            .or(inherited
+                .filter(|_| !self.ended_transaction)
+                .map(|level| self.inherited_override.unwrap_or(level)))
             .unwrap_or(self.session)
     }
 }

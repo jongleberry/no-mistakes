@@ -36,3 +36,14 @@ BEGIN;
 -- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
 SELECT id FROM jobs WHERE id = $1 FOR UPDATE;
 COMMIT;
+
+SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN ISOLATION LEVEL SERIALIZABLE;
+-- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
+SELECT id FROM jobs WHERE id = $1 FOR UPDATE;
+COMMIT;
+
+SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+-- lock-reason: category: ux; prevents: repeated conflict responses; writer: request retry
+SELECT id FROM jobs WHERE id = $1 FOR UPDATE;

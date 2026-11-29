@@ -6,8 +6,8 @@ mod visit;
 use crate::model::{
     disambiguate_duplicate_names, AnonymousNamer, ComplexityOptions, FunctionComplexity, LineIndex,
 };
-use naming::{is_anonymous_callable, is_anonymous_class};
-use oxc_ast::ast::{Expression, Program};
+use naming::{is_anonymous_callable, is_anonymous_class, property_key_name};
+use oxc_ast::ast::{Decorator, Expression, Program, PropertyKey};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) struct Frame {
@@ -104,6 +104,28 @@ impl TsComplexityCollector<'_> {
             self.scope_stack.pop();
         } else {
             walk::walk_expression(self, expr);
+        }
+    }
+
+    pub(super) fn walk_class_field<'a>(
+        &mut self,
+        decorators: &[Decorator<'a>],
+        key: &PropertyKey<'a>,
+        value: Option<&Expression<'a>>,
+        is_static: bool,
+    ) {
+        for decorator in decorators {
+            walk::walk_decorator(self, decorator);
+        }
+        walk::walk_property_key(self, key);
+        let Some(value) = value else {
+            return;
+        };
+        let key_name = property_key_name(key, self.source);
+        if is_static {
+            self.walk_named_expression(key_name, value);
+        } else {
+            self.with_isolated_frame(|this| this.walk_named_expression(key_name, value));
         }
     }
 }

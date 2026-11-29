@@ -3,12 +3,12 @@
 use super::naming::property_key_name;
 use super::TsComplexityCollector;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, AssignmentOperator, BindingPattern,
-    CallExpression, CatchClause, Class, ComputedMemberExpression, ConditionalExpression,
-    DoWhileStatement, ForInStatement, ForOfStatement, ForStatement, Function, IfStatement,
-    LogicalExpression, MethodDefinition, ObjectProperty, PrivateFieldExpression,
-    PropertyDefinition, StaticMemberExpression, SwitchCase, TSNamespaceDeclaration,
-    VariableDeclarator, WhileStatement,
+    AccessorProperty, ArrowFunctionExpression, AssignmentExpression, AssignmentOperator,
+    BindingPattern, CallExpression, CatchClause, Class, ComputedMemberExpression,
+    ConditionalExpression, DoWhileStatement, ForInStatement, ForOfStatement, ForStatement,
+    Function, IfStatement, LogicalExpression, MethodDefinition, ObjectProperty,
+    PrivateFieldExpression, PropertyDefinition, StaticMemberExpression, SwitchCase,
+    TSNamespaceDeclaration, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -50,17 +50,11 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
     }
 
     fn visit_property_definition(&mut self, it: &PropertyDefinition<'a>) {
-        walk::walk_decorators(self, &it.decorators);
-        walk::walk_property_key(self, &it.key);
-        let Some(value) = it.value.as_ref() else {
-            return;
-        };
-        let key_name = property_key_name(&it.key, self.source);
-        if it.r#static {
-            self.walk_named_expression(key_name, value);
-        } else {
-            self.with_isolated_frame(|this| this.walk_named_expression(key_name, value));
-        }
+        self.walk_class_field(&it.decorators, &it.key, it.value.as_ref(), it.r#static);
+    }
+
+    fn visit_accessor_property(&mut self, it: &AccessorProperty<'a>) {
+        self.walk_class_field(&it.decorators, &it.key, it.value.as_ref(), it.r#static);
     }
 
     fn visit_method_definition(&mut self, it: &MethodDefinition<'a>) {

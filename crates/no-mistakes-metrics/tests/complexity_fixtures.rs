@@ -337,6 +337,8 @@ fn ts_instance_field_initializers_are_isolated_and_optional_private_fields_count
 function makeClass(flag: boolean) {
   return class {
     value = flag ? 1 : 0;
+    accessor computed = flag ? 1 : 0;
+    accessor handler = (x: boolean) => (x ? 1 : 0);
     nested = { go(x: boolean) { return x ? 1 : 0; } };
   };
 }
@@ -388,6 +390,7 @@ namespace Dotted.Deep {
         },
     );
     assert_eq!(by_name(&off, "makeClass"), 1);
+    assert_eq!(by_name(&off, "makeClass::class#1::handler"), 2);
     assert_eq!(by_name(&off, "makeClass::class#1::nested::go"), 2);
     assert_eq!(by_name(&off, "makeKeyed"), 2);
     assert_eq!(by_name(&off, "makeStatic"), 2);

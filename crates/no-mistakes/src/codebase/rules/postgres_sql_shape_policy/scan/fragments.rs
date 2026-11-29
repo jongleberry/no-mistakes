@@ -102,7 +102,7 @@ impl Findings {
                 )
                 .is_some()
             });
-        if fragment.enumerated {
+        if fragment.enumerated || offset.is_some() {
             if let Some(source) = source {
                 let line = if disabled_host {
                     fragment.original_line as usize

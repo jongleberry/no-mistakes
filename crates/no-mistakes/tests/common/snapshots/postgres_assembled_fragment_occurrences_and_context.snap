@@ -109,6 +109,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "query.ts",
+          "line": 160,
+          "message": "query.ts:160: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "` AND lower(note) = '${\"x\"}' AND lower(note) = '${\"y\"}'`);",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 160,
+          "message": "query.ts:160: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "` AND lower(note) = '${\"x\"}' AND lower(note) = '${\"y\"}'`);",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 166,
+          "message": "query.ts:166: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(' AND lower(note) = \\'x\\'\\n AND lower(note) = \\'y\\'');",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 166,
+          "message": "query.ts:166: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(' AND lower(note) = \\'x\\'\\n AND lower(note) = \\'y\\'');",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
           "line": 20,
           "message": "query.ts:20: uuidv7() is banned in WHERE",
           "rule": "postgres-sql-shape-policy",

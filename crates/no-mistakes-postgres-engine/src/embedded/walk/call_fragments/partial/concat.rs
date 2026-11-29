@@ -105,7 +105,7 @@ pub(super) fn collect_addition<'a>(
             for fragment in &mut out[first..] {
                 fragment.assembly = CallSqlFragmentAssembly::TrailingPiece;
                 fragment.preceding_tokens = preceding;
-                fragment.source_origins = literal_origins(leaf, visitor.source, &fragment.sql);
+                fragment.source_origins = literal_origins(visitor, leaf, &fragment.sql);
             }
         }
     }

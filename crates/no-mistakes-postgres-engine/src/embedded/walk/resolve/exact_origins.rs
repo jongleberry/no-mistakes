@@ -62,7 +62,7 @@ pub(super) fn binding(
     offsets.into()
 }
 
-fn matching_origins(
+pub(in crate::embedded::walk) fn matching_origins(
     visitor: &ScopeVisitor<'_>,
     argument: &Expression<'_>,
     sql: &str,

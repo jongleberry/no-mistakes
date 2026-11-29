@@ -60,6 +60,7 @@ fn collect(
     let expr = unwrap_ts_wrappers(expr);
     let span = expr.span();
     let line = byte_offset_to_line(visitor.source, span.start as usize);
+    let first = out.len();
     match expr {
         Expression::ConditionalExpression(cond) => {
             collect(
@@ -193,6 +194,7 @@ fn collect(
             }
         }
     }
+    fragment::fill_literal_origins(visitor, expr, &mut out[first..]);
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

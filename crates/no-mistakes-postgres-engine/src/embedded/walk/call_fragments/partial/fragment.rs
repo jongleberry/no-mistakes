@@ -40,9 +40,23 @@ pub(super) fn preceding_tokens(context: Option<&str>, alternatives: &[String]) -
     }
 }
 
+pub(super) fn fill_literal_origins(
+    visitor: &super::super::super::ScopeVisitor<'_>,
+    expression: &oxc_ast::ast::Expression<'_>,
+    fragments: &mut [CallSqlFragment],
+) {
+    use oxc_span::GetSpan;
+    let span = expression.span();
+    for fragment in fragments.iter_mut().filter(|fragment| {
+        fragment.span == (span.start, span.end) && fragment.source_origins.is_empty()
+    }) {
+        fragment.source_origins = literal_origins(visitor, expression, &fragment.sql);
+    }
+}
+
 pub(super) fn literal_origins(
+    visitor: &super::super::super::ScopeVisitor<'_>,
     leaf: &oxc_ast::ast::Expression<'_>,
-    source: &str,
     sql: &str,
 ) -> crate::embedded::SqlByteOrigins {
     use oxc_ast::ast::Expression;
@@ -50,11 +64,14 @@ pub(super) fn literal_origins(
         Expression::StringLiteral(_) => true,
         Expression::TemplateLiteral(template) => template.expressions.is_empty(),
         Expression::TaggedTemplateExpression(tagged) => tagged.quasi.expressions.is_empty(),
-        _ => false,
+        _ => return Default::default(),
     };
     if complete_literal && crate::embedded::unpublished_sql_text(leaf).as_deref() == Some(sql) {
-        crate::embedded::source_positions::origins::expression(leaf, source, sql).into()
-    } else {
-        Default::default()
+        return crate::embedded::source_positions::origins::expression(leaf, visitor.source, sql)
+            .into();
     }
+    super::super::super::resolve::exact_origins::matching_origins(visitor, leaf, sql)
+        .filter(|origins| origins.len() == sql.len())
+        .map(crate::embedded::SqlByteOrigins::from)
+        .unwrap_or_default()
 }

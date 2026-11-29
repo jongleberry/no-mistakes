@@ -154,3 +154,15 @@ export function carriageReturnEndsComment(filter: string) {
 export function recoveredFunctionBeforeMalformedStatement(filter: string) {
   return query("SELECT id FROM entries WHERE active " + filter + " AND lower(note) IS NULL; SELECT * FROM ");
 }
+
+export function staticTemplateSubstitutions(filter: string) {
+  return query("SELECT id FROM entries WHERE active " + filter +
+    ` AND lower(note) = '${"x"}' AND lower(note) = '${"y"}'`);
+}
+
+export function escapedStandaloneAppend(filter: string) {
+  const q = sql`SELECT id FROM entries WHERE active`;
+  q.append(filter);
+  q.append(' AND lower(note) = \'x\'\n AND lower(note) = \'y\'');
+  return query(q);
+}

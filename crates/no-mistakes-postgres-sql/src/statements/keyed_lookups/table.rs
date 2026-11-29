@@ -37,7 +37,11 @@ pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Optio
     else {
         return None;
     };
-    let SetExpr::Values(values) = subquery.body.as_ref() else {
+    let mut body = subquery.body.as_ref();
+    while let SetExpr::Query(query) = body {
+        body = query.body.as_ref();
+    }
+    let SetExpr::Values(values) = body else {
         return None;
     };
     Some((values.rows.first()?.len(), alias.as_ref()))

@@ -160,24 +160,7 @@ fn is_known_aggregate(function: &Function) -> bool {
 }
 
 fn known_aggregate_name(name: &sqlparser::ast::Ident) -> bool {
-    matches!(
-        ident_key(name).as_str(),
-        "min"
-            | "max"
-            | "sum"
-            | "avg"
-            | "count"
-            | "corr"
-            | "stddev_pop"
-            | "var_pop"
-            | "array_agg"
-            | "string_agg"
-            | "bit_and"
-            | "bit_or"
-            | "bit_xor"
-            | "bool_and"
-            | "bool_or"
-            | "json_agg"
-            | "jsonb_agg"
-    )
+    super::builtins::AGGREGATE_NAMES
+        .binary_search(&ident_key(name).as_str())
+        .is_ok()
 }

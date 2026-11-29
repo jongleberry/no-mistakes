@@ -493,3 +493,29 @@ ORDER BY wrapped;
 SELECT to_jsonb(v.*) AS payload, (SELECT 1), (SELECT 1 + 2)
 FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id
 ORDER BY payload;
+
+SELECT to_jsonb(v)
+FROM view_people v
+JOIN ((VALUES (1))) n(dummy) ON v.id = 1;
+
+SELECT to_jsonb(v)
+FROM view_people v
+JOIN ((VALUES (1))) n(v) ON v.id = 1;
+
+SELECT jsonb_agg(to_jsonb(v.*) ORDER BY to_jsonb(v.*))
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+
+SELECT jsonb_agg(to_jsonb(v.*) ORDER BY v.display_name)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id
+CROSS JOIN LATERAL (VALUES (1) ORDER BY column1) local;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id
+CROSS JOIN LATERAL ((VALUES (1)) ORDER BY column1) local;
+
+SELECT to_jsonb(v.*)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id
+CROSS JOIN LATERAL (VALUES (1) ORDER BY v.display_name) local;

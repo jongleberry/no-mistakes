@@ -1,5 +1,5 @@
 use crate::fx::FxHashSet;
-use crate::idents::{object_name_identity, unwrap_expr, visit_child_exprs};
+use crate::idents::{object_name_identity, unwrap_expr, visit_child_exprs, visit_shallow_exprs};
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectName,
 };
@@ -10,6 +10,14 @@ pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>
         if whole_row(function).is_some() {
             out.insert(std::ptr::from_ref(expr));
         }
+        for args in [&function.parameters, &function.args] {
+            if let FunctionArguments::List(list) = args {
+                visit_shallow_exprs(&list.clauses, &mut |child| projection_functions(child, out));
+            }
+        }
+        visit_shallow_exprs(&function.within_group, &mut |child| {
+            projection_functions(child, out)
+        });
     }
     visit_child_exprs(expr, &mut |child| projection_functions(child, out));
 }

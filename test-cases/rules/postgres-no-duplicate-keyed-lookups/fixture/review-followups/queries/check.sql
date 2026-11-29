@@ -353,3 +353,19 @@ FROM accounts o
 LEFT JOIN accounts a ON a.id = o.id
 LEFT JOIN accounts b ON b.id = o.id
 WHERE false;
+
+SELECT pg_catalog.stddev_samp(CASE WHEN o.enabled IS FALSE THEN
+    (SELECT a.n FROM accounts a WHERE a.id = o.account_id)
+    + (SELECT b.n FROM accounts b WHERE b.id = o.account_id)
+    ELSE 0 END)
+FROM orders o
+GROUP BY ROLLUP(o.enabled, o.account_id)
+HAVING o.enabled IS TRUE;
+
+SELECT pg_catalog.abs(CASE WHEN o.enabled IS FALSE THEN
+    (SELECT a.n FROM accounts a WHERE a.id = o.account_id)
+    + (SELECT b.n FROM accounts b WHERE b.id = o.account_id)
+    ELSE 0 END)
+FROM orders o
+GROUP BY ROLLUP(o.enabled, o.account_id)
+HAVING o.enabled IS TRUE;

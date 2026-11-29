@@ -48,7 +48,7 @@ impl QueryFrame {
             cte_names,
             pending_ctes,
             sort_names,
-            set_output_only: matches!(body, SetExpr::SetOperation { .. }),
+            set_output_only: matches!(body, SetExpr::SetOperation { .. } | SetExpr::Values(_)),
             wrapped_outputs,
             direct_select: query.body.as_select().map(std::ptr::from_ref),
             wrapped_body: match query.body.as_ref() {

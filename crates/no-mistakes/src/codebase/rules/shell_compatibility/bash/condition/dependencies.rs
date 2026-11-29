@@ -1,5 +1,6 @@
 use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::{has_expansion, single_word};
+use super::super::case_unset::extract_single_var;
 use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
 use super::vars::{arith_body, collect_arithmetic_reads, is_arith_cmp, scan_arith_writes};
 use crate::codebase::command_lex::heredoc::unquote;
@@ -130,6 +131,7 @@ impl ArithmeticValues {
         referenced: &mut FxHashSet<String>,
     ) -> bool {
         let mut arithmetic = FxHashSet::default();
+        let mut opaque_operand = false;
         for (index, word) in words.iter().enumerate() {
             if let Some(expr) = arith_body(word.raw) {
                 collect_arithmetic_reads(expr, &mut arithmetic);
@@ -141,6 +143,8 @@ impl ArithmeticValues {
                 .into_iter()
                 .flatten()
                 {
+                    opaque_operand |=
+                        has_expansion(operand.raw) && extract_single_var(operand.raw).is_none();
                     let value = literal_word(operand.raw);
                     collect_arithmetic_reads(
                         value.as_deref().unwrap_or(operand.raw),
@@ -158,7 +162,7 @@ impl ArithmeticValues {
             collect_arithmetic_reads(subscript, &mut arithmetic);
         });
         self.expand_names(&mut arithmetic);
-        let blocks_correlation = self.blocks_correlation(&arithmetic);
+        let blocks_correlation = opaque_operand || self.blocks_correlation(&arithmetic);
         referenced.extend(arithmetic);
         blocks_correlation
     }

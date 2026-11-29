@@ -165,6 +165,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "arithmetic-quoted-comparison.sh",
+          "line": 18,
+          "message": "Cannot prove bash array safety: array `concatenated` safety could not be proved under guarding condition; guard with ${concatenated[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ de\"$suffix\" -gt 0 ]]; then printf '%s\\n' \"${concatenated[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-quoted-comparison.sh",
           "line": 6,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",

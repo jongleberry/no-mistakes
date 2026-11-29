@@ -8,6 +8,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "src/cases.ts",
+          "line": 162,
+          "message": "src/cases.ts:162: postgres-explicit-columns has unresolved SQL for returning-star: unresolved interpolated relation for RETURNING * in SQL fragment, unresolved relation `set` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query('UPDATE \"entries\"' + suffix + \" SET status = 'archived' RETURNING *\");",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
           "line": 32,
           "message": "src/cases.ts:32: postgres-explicit-columns has unresolved SQL for returning-star: unresolved interpolated relation for RETURNING * in SQL fragment, unresolved relation `set` for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
@@ -66,6 +74,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/cases.ts:140: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "((entries e JOIN narrow_tags t ON (1, '') IN (SELECT e.*)) j",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 166,
+          "message": "src/cases.ts:166: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query('UPDATE \"entries\" SET status = ' + value + \" RETURNING *\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 170,
+          "message": "src/cases.ts:170: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query('UPDATE \"entries\" SET status = \"status\"' + suffix + \" RETURNING *\");",
           "target": "entries"
         },
         {

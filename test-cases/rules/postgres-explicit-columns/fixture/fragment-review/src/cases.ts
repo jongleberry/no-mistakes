@@ -157,3 +157,15 @@ export function separateQuotedDottedCte(extra: SQLStatement) {
   q.append(extra);
   return query(q);
 }
+
+export function quotedTargetContinuation(suffix: string) {
+  return query('UPDATE "entries"' + suffix + " SET status = 'archived' RETURNING *");
+}
+
+export function quotedTargetRetained(value: string) {
+  return query('UPDATE "entries" SET status = ' + value + " RETURNING *");
+}
+
+export function quotedValueRetained(suffix: string) {
+  return query('UPDATE "entries" SET status = "status"' + suffix + " RETURNING *");
+}

@@ -1,3 +1,6 @@
+mod relation;
+
+use self::relation::strip_relation_identifier;
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::{resolve::compose, ScopeVisitor};
 use crate::embedded::{placeholders, tags, CallSqlFragment};
@@ -89,17 +92,6 @@ pub(super) fn collect_addition<'a>(
                 push_clean(out, piece, leaf_line, leaf_span, effective_ctx, append_site);
             }
         }
-    }
-}
-
-fn strip_relation_identifier(c: &mut String) {
-    let ident_len = c
-        .bytes()
-        .rev()
-        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
-        .count();
-    if ident_len > 0 && sentinel::in_relation_slot(c, c.len() - ident_len) {
-        c.truncate(c.len() - ident_len);
     }
 }
 

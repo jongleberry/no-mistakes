@@ -5,6 +5,7 @@ mod args;
 mod dynamic_match;
 mod evaluate;
 mod flag_match;
+mod flag_paths;
 mod positional;
 mod sequence;
 

@@ -11,3 +11,7 @@ jobs:
       - run: example-tool write prefix${fields} --dry-run
       - run: gh api "${flag}" 'repos/example/project?per_page=5'
       - run: gh api --prefix${fields}'?query'
+      - run: example-tool write "--o${tail}" --option --option --dry-run
+      - run: example-tool write "--o${tail}" --option --option --dry-run --dry-run
+      - run: gh api --header="key=${VALUE}?parameter" repos/example/project
+      - run: example-tool positional first "-${name}" second

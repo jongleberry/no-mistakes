@@ -97,8 +97,11 @@ pub(super) fn collect(
                         name: test.name.clone(),
                         line: test.line,
                         uses_parent: test.paths.iter().any(|path| {
-                            resolve_use(path, file, owner, &modules, &crate_names)
-                                == Some(file.as_path())
+                            resolve_use(path, file, owner, &modules, &crate_names).is_some_and(
+                                |target| {
+                                    target.file == file.as_path() && target.inline == test.parent
+                                },
+                            )
                         }),
                     })
                     .collect(),
@@ -106,10 +109,10 @@ pub(super) fn collect(
         }
         for path in &parsed.paths {
             if let Some(target) = resolve_use(path, file, owner, &modules, &crate_names) {
-                if file.as_path() != target {
+                if file.as_path() != target.file {
                     edges.push((
                         NodeId::file_in(interner, file),
-                        NodeId::file_in(interner, target),
+                        NodeId::file_in(interner, target.file),
                         EdgeKind::RustUse,
                     ));
                 }

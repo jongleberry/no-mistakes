@@ -121,15 +121,25 @@ impl<'a> Application<'a> {
         }
         let Some(test) = tests.get(file) else { return (coverage, findings) };
         let node = NodeId::file(file);
-        let dependents = self.graph.dependents_of_node(&node);
-        let expected: Vec<_> = test.expected.iter().filter(|source| {
+        let attached_to = |node: &NodeId| {
+            self.graph.dependents_of_node(node).into_iter().flatten()
+                .filter_map(|(parent, kind)| (*kind == EdgeKind::RustMod).then_some(parent))
+        };
+        let rust_sidecar = self.layout.options.language == Language::Rust && !test.integration;
+        let eligible = |source: &&PathBuf| {
             self.inventory.contains(source.as_path()) && !tests.contains_key(source.as_path())
                 && self.package(file) == self.package(source)
-                && (self.layout.options.language != Language::Rust || test.integration
-                    || dependents.into_iter().flatten().any(|(from, kind)| {
-                        *kind == EdgeKind::RustMod && from.as_file() == Some(source)
-                    }))
+        };
+        let mut expected: Vec<_> = test.expected.iter().filter(eligible).filter(|source| {
+            !rust_sidecar || attached_to(&node).any(|parent| {
+                parent.as_file() == Some(source)
+                    || attached_to(&NodeId::file(source)).any(|source_parent| source_parent == parent)
+            })
         }).collect();
+        if expected.is_empty() {
+            expected.extend(test.attached_sources.iter().filter(eligible)
+                .filter(|source| attached_to(&node).any(|parent| parent.as_file() == Some(source))));
+        }
         coverage.extend(expected.iter().map(|source| (*source).clone()));
         if expected.is_empty() && !test.integration && self.layout.options.checks(Check::Location)
             && self.layout.options.direction != Direction::SourceToTest

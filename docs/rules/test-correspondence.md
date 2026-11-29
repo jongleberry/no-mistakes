@@ -18,6 +18,17 @@ rules:
       direction: test-to-source
 ```
 
+## Why and when
+
+Use this rule when test placement should keep the tests that exercise a module
+with the code and build boundary that own it.
+
+## What it catches
+
+The location check reports tests without a matching source and can also report
+sources without tests. The subject check reports tests that reference a
+different module or only reference sources in another crate or package.
+
 ## Layouts
 
 | Language | Default layouts |
@@ -30,11 +41,16 @@ identify crate boundaries. The nearest `package.json` identifies TS/JS package
 boundaries. For TS/JS files outside a package, the analysis root acts as the
 package boundary.
 
-## Example
+## Valid example
 
 `src/button.test.ts` sits next to `src/button.ts` and imports it.
 
 ```ts
+// packages/ui/src/button.ts
+export function renderButton(label: string) {
+  return label;
+}
+// packages/ui/src/button.test.ts
 import { renderButton } from "./button";
 import { expect, test } from "vitest";
 
@@ -49,6 +65,20 @@ test("renders the label", () => {
 `src/button.ts` file beside it, the subject check reports the test. A test whose
 only resolved source lives in another package receives a finding that names
 that package.
+
+```ts
+// packages/ui/src/button.ts
+export const button = "Save";
+// packages/ui/src/card.ts
+export const card = "Summary";
+// packages/ui/src/button.test.ts
+import { card } from "./card";
+import { expect, test } from "vitest";
+
+test("shows the summary", () => {
+  expect(card).toBe("Summary");
+});
+```
 
 ## Fix
 
@@ -82,3 +112,9 @@ alias uses its original Vitest options and findings.
 Use `// no-mistakes-disable-file test-correspondence` for an intentional
 file-level exception or `// no-mistakes-disable-next-line test-correspondence`
 immediately before the reported line.
+
+## Related rules
+
+[`require-test-per-subdir`](require-test-per-subdir.md) checks test presence at
+the directory level. [`vitest-test-correspondence`](vitest-test-correspondence.md)
+retains the original Vitest configuration and findings.

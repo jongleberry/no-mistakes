@@ -20,3 +20,7 @@ mod tests {
     #[test]
     fn includes_child() { assert_eq!(child::VALUE, 1); }
 }
+
+mod widget;
+#[cfg(test)]
+mod widget_tests;

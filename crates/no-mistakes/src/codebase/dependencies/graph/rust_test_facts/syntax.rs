@@ -9,6 +9,7 @@ pub(super) struct Parsed {
     pub(super) modules: Vec<Module>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
+    pub(super) types: Vec<(Vec<String>, String)>,
     scope: Vec<String>,
 }
 
@@ -24,6 +25,7 @@ pub(super) struct Module {
 }
 
 pub(super) struct Inline {
+    pub(super) parent: Vec<String>,
     pub(super) name: String,
     pub(super) line: usize,
     pub(super) paths: Vec<ScopedPath>,
@@ -37,6 +39,28 @@ pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
 }
 
 impl<'ast> Visit<'ast> for Parsed {
+    fn visit_item(&mut self, item: &'ast syn::Item) {
+        let name = match item {
+            syn::Item::Struct(item) => Some(&item.ident),
+            syn::Item::Enum(item) => Some(&item.ident),
+            syn::Item::Union(item) => Some(&item.ident),
+            syn::Item::Trait(item) => Some(&item.ident),
+            syn::Item::Type(item) => Some(&item.ident),
+            _ => None,
+        };
+        if let Some(name) = name {
+            self.types.push((self.scope.clone(), name.to_string()));
+        }
+        visit::visit_item(self, item);
+    }
+
+    fn visit_expr_struct(&mut self, expression: &'ast syn::ExprStruct) {
+        if expression.qself.is_none() {
+            self.record_path(&expression.path);
+        }
+        visit::visit_expr_struct(self, expression);
+    }
+
     fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {
         let name = module.ident.to_string();
         if module.content.is_none() {
@@ -66,6 +90,7 @@ impl<'ast> Visit<'ast> for Parsed {
             visit::visit_item_mod(self, module);
             if module.attrs.iter().any(cfg_test) {
                 self.inline.push(Inline {
+                    parent: self.scope[..self.scope.len() - 1].to_vec(),
                     name,
                     line: module.span().start().line,
                     paths: self.paths.split_off(start),

@@ -445,7 +445,7 @@ fn test_correspondence_documents_configuration_and_check_surfaces() {
     assert!(rule_ids_from_source(&root).contains(rule));
     let page = read(&root.join(format!("docs/rules/{rule}.md")));
     for section in [
-        "## Example",
+        "## Valid example",
         "## Counterexample",
         "## Fix",
         "## Options",

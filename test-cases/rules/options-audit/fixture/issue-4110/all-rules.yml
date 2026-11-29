@@ -172,6 +172,7 @@ rules:
   - {rule: vitest-default-excludes, scope: repository, options: {bogusOption: true}}
   - {rule: vitest-project-mapping, scope: repository, options: {bogusOption: true}}
   - {rule: vitest-project-policy, scope: repository, options: {bogusOption: true}}
+  - {rule: test-correspondence, scope: repository, options: {bogusOption: true}}
   - {rule: vitest-test-correspondence, scope: repository, options: {bogusOption: true}}
   - {rule: workflow-topology-policy, scope: repository, options: {bogusOption: true}}
   - {rule: workspace-package-cycles, scope: repository, options: {bogusOption: true}}

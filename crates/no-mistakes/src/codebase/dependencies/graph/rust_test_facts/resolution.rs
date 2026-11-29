@@ -9,7 +9,7 @@ pub(super) fn resolve_use<'a>(
     owner: &Path,
     modules: &Modules<'a>,
     crate_names: &FxHashMap<&str, Vec<&Path>>,
-) -> Option<&'a Path> {
+) -> Option<Module<'a>> {
     let (head, rest) = path.segments.split_first()?;
     let current = Module {
         file,

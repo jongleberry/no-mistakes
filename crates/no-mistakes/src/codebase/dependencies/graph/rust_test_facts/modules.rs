@@ -100,7 +100,11 @@ impl<'a> Modules<'a> {
         None
     }
 
-    pub(super) fn resolve(&self, mut module: Module<'a>, segments: &[String]) -> Option<&'a Path> {
+    pub(super) fn resolve(
+        &self,
+        mut module: Module<'a>,
+        segments: &[String],
+    ) -> Option<Module<'a>> {
         for (position, segment) in segments.iter().enumerate() {
             if let Some(target) = self
                 .children
@@ -116,10 +120,17 @@ impl<'a> Modules<'a> {
             }) {
                 module.inline.push(segment.clone());
             } else {
-                return (position == segments.len() - 1).then_some(module.file);
+                let resolved = position == segments.len() - 1
+                    || self.inventory.get(module.file).is_some_and(|parsed| {
+                        parsed
+                            .types
+                            .iter()
+                            .any(|(scope, name)| *scope == module.inline && name == segment)
+                    });
+                return resolved.then_some(module);
             }
         }
-        Some(module.file)
+        Some(module)
     }
 }
 
@@ -164,6 +175,10 @@ fn root_source(file: &Path, owner: &Path) -> bool {
         || file
             .parent()
             .is_some_and(|directory| directory == owner.join("src/bin"))
+        || (file.ends_with("main.rs")
+            && file
+                .strip_prefix(owner.join("src/bin"))
+                .is_ok_and(|path| path.components().count() == 2))
 }
 
 fn module_file<'a>(path: &Path, files: &'a PathSet) -> Option<&'a Path> {

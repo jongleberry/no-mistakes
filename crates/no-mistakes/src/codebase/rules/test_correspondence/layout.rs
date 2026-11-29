@@ -18,6 +18,7 @@ pub(super) struct Layout<'a> {
 pub(super) struct TestLocation {
     pub(super) integration: bool,
     pub(super) expected: Vec<PathBuf>,
+    pub(super) attached_sources: Vec<PathBuf>,
 }
 
 impl<'a> Layout<'a> {
@@ -99,16 +100,17 @@ impl<'a> Layout<'a> {
                 }
             }
         }
+        let mut attached_sources = Vec::new();
         if self.options.language == Language::Rust && !integration {
             if let Some(owner_dir) = rust_parent.or_else(|| named.map(|_| directory)) {
                 if let Some(parent_stem) = owner_dir.file_name().and_then(|name| name.to_str()) {
-                    self.add_sources(owner_dir.parent()?, parent_stem, &mut expected);
+                    self.add_sources(owner_dir.parent()?, parent_stem, &mut attached_sources);
                 }
-                expected.extend([owner_dir.join("lib.rs"), owner_dir.join("main.rs")]);
+                attached_sources.extend([owner_dir.join("lib.rs"), owner_dir.join("main.rs")]);
             }
         }
         expected.retain(|path| path != file);
-        Some(TestLocation { integration, expected })
+        Some(TestLocation { integration, expected, attached_sources })
     }
 
     fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {

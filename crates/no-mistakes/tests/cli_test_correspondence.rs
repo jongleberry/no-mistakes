@@ -17,6 +17,7 @@ fn test_correspondence_check_json_snapshot() {
     let findings = report["layouts"]["report"]["rules"].as_array().unwrap();
     for file in [
         "rust/app/src/broken.rs",
+        "rust/app/src/inline_self.rs",
         "rust/app/src/double_super_tests.rs",
         "rust/app/src/nested_wrong_tests.rs",
         "rust/app/src/orphan_tests.rs",
@@ -40,6 +41,9 @@ fn test_correspondence_check_json_snapshot() {
         "rust/app/src/inline.rs",
         "rust/app/src/inline_qualified.rs",
         "rust/app/src/lib_tests.rs",
+        "rust/app/src/inline_struct.rs",
+        "rust/app/src/widget_tests.rs",
+        "rust/binary/src/bin/worker/tests.rs",
         "rust/binary/src/lib.rs",
         "rust/binary/src/tests.rs",
         "rust/app/src/scenario/boundary_tests.rs",

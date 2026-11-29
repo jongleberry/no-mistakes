@@ -62,6 +62,18 @@ expression: pretty_json(&parsed)
       "record_path": "./",
       "kind": "invalid_path",
       "message": "path is empty after normalization"
+    },
+    {
+      "line": 25,
+      "record_path": "./C:/a.ts",
+      "kind": "invalid_path",
+      "message": "path uses a foreign OS absolute root"
+    },
+    {
+      "line": 28,
+      "record_path": "a/../C:/a.ts",
+      "kind": "invalid_path",
+      "message": "path uses a foreign OS absolute root"
     }
   ]
 }

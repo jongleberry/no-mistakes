@@ -82,7 +82,7 @@ fn rejects_unsafe_and_outside_root_paths_scoped_to_their_record() {
     let parsed = parse_lcov_bytes(&read_fixture_bytes("path_security.lcov"), &options);
     assert_eq!(parsed.report.len(), 1);
     assert_eq!(parsed.report.files["src/safe.ts"].lines[&10], 2);
-    assert_eq!(parsed.diagnostics.len(), 8);
+    assert_eq!(parsed.diagnostics.len(), 10);
     assert!(parsed
         .diagnostics
         .iter()

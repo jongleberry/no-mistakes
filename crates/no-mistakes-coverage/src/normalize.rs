@@ -117,7 +117,7 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
         return if cleaned.text.is_empty() {
             Err(PathNormalizeError::Empty)
         } else {
-            Ok(cleaned.text)
+            ensure_relative_result(cleaned.text)
         };
     }
 

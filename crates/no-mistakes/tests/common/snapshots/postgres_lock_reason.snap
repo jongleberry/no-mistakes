@@ -659,6 +659,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/settings-mutations.sql",
+          "line": 135,
+          "message": "sql/settings-mutations.sql:135: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(18);",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
           "line": 20,
           "message": "sql/settings-mutations.sql:20: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
           "rule": "postgres-lock-reason",

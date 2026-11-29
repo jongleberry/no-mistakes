@@ -124,3 +124,22 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(17);
 COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+EXPLAIN ANALYZE
+SELECT pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+EXPLAIN (ANALYZE false)
+SELECT pg_catalog.set_config('default_transaction_isolation', 'read committed', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(18);
+COMMIT;
+
+EXPLAIN (ANALYZE true)
+SELECT pg_catalog.set_config('default_transaction_isolation', 'read committed', false);
+EXPLAIN
+SELECT pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(19);
+COMMIT;

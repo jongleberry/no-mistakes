@@ -103,8 +103,9 @@ such as repeated HTTP 409 responses. The rule reports these locks under
 
 The isolation check recognizes `BEGIN ISOLATION LEVEL` and `SET TRANSACTION
 ISOLATION LEVEL` within one SQL file or recovered executor call. It also tracks
-session defaults, including literal calls to `pg_catalog.set_config`. An unqualified
-`set_config` call, unresolved setting name, or update to `pg_settings` can make the
+session defaults, including literal calls to `pg_catalog.set_config` inside
+executing `EXPLAIN ANALYZE` statements. An unqualified `set_config` call,
+unresolved setting name, or update to `pg_settings` can make the
 default uncertain. The check restores the isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT`
 resolves within the same SQL text. For configured
 TypeScript executor factories it recognizes a literal `isolationLevel` property

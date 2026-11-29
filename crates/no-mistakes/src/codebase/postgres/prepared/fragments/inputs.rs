@@ -62,6 +62,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
     }
     out.retain(|fragment| !executed.contains(fragment));
     let mut by_fragment = crate::fx::FxHashMap::<_, usize>::default();
+    let mut closed_prefixes = crate::fx::FxHashMap::default();
     for (span, call) in file.call_spans.iter().zip(&file.calls) {
         let Some(fragments) = file.call_fragments.get(span) else {
             continue;
@@ -92,7 +93,12 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             let inline_suffix = fragment.append_site.is_none()
                 && fragment.span.0 > span.0
                 && fragment.span.1 <= span.1;
-            if fragment.deferred_append || !follows_prefix && !inline_suffix {
+            if fragment.deferred_append
+                || !follows_prefix && !inline_suffix
+                || !*closed_prefixes
+                    .entry(known_context.as_str())
+                    .or_insert_with(|| has_closed_tokens(known_context))
+            {
                 continue;
             }
             let index = *by_fragment
@@ -119,4 +125,16 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
         }
     }
     out
+}
+
+fn has_closed_tokens(prefix: &str) -> bool {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Whitespace};
+    crate::codebase::postgres::parse::operator_boundary::tokenize(&PostgreSqlDialect {}, prefix)
+        .is_ok_and(|tokens| {
+            !matches!(
+                tokens.last(),
+                Some(Token::Whitespace(Whitespace::SingleLineComment { .. }))
+            )
+        })
 }

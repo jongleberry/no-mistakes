@@ -34,3 +34,26 @@ export function repeatedPredicates(filter: string) {
       " AND (id NOT IN (SELECT id FROM archived_entries) OR id NOT IN (SELECT id FROM ignored_entries))"
   );
 }
+
+export function quotedOffset(value: string) {
+  return query(
+    "SELECT id FROM entries WHERE note = '" +
+      value +
+      " OFFSET 10" +
+      "'"
+  );
+}
+
+export function dollarQuotedOffset(value: string) {
+  return query(
+    "SELECT id FROM entries WHERE note = $$" +
+      value +
+      " OFFSET 20" +
+      "$$"
+  );
+}
+
+export function commentedOffset(value: string) {
+  query("SELECT id FROM entries /* " + value + " OFFSET 30" + " */");
+  return query("SELECT id FROM entries -- " + value + " OFFSET 40");
+}

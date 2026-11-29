@@ -258,6 +258,24 @@ fn swift_no_unguarded_darwin_import_json_matches_snapshot() {
 }
 
 #[test]
+fn swift_darwin_import_manifest_edge_cases_match_snapshot() {
+    let reports = assert_saved_fixture_report(
+        "swift_darwin_import_manifest_edge_cases",
+        &[c(
+            "manifest_edge_cases",
+            "swift-no-unguarded-darwin-import/manifest-edge-cases",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let case = &reports["manifest_edge_cases"];
+    assert_eq!(case["exitCode"], 1);
+    let findings = case["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 38, "{findings:?}");
+}
+
+#[test]
 fn swift_apple_module_imports_json_matches_snapshot() {
     use super::check_json_snapshot::assert_saved_fixture_report;
 

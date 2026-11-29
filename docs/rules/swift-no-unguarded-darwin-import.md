@@ -1,6 +1,6 @@
 # `swift-no-unguarded-darwin-import`
 
-<!-- cspell:ignore getpagesize macCatalyst -->
+<!-- cspell:ignore getpagesize macCatalyst srcs -->
 
 ## Why and when
 
@@ -27,11 +27,16 @@ entries in a portable `Package.swift`. It skips:
 - Xcode and XcodeGen app projects that have no `Package.swift`.
 
 A `platforms:` list only sets deployment floors, so it never exempts a package.
+With no explicit test target path, the rule looks in the first existing directory
+among `Tests`, `Sources`, `Source`, `src`, and `srcs`. For a single test target
+and Swift tools version 5.9 or later, the directory itself can hold the target
+when the named subdirectory is absent.
 
 When an enclosing `Package.swift` is unreadable or its `platforms:` or
 `targets:` cannot be determined statically (for example, conditional compilation
-in the manifest or dynamic helper expressions), matching imports are routed
-through `options.unanalyzable` instead of reported as definite findings.
+in the manifest, multiple top-level package initializers, escaped target paths,
+or uses of `package.targets` that may expose mutable target objects), matching imports are routed through
+`options.unanalyzable`.
 
 Inside portable SwiftPM test targets, the rule reports plain and selective
 imports of configured modules. It points to the `import` keyword when the
@@ -41,7 +46,8 @@ Comments and import-shaped text in strings and regex literals are ignored.
 A `canImport(Module)` guard proves an import of that same module. An `os(...)`
 guard proves the branch excludes Linux when it names a recognized Apple or
 non-Linux platform (`macOS`, `iOS`, `tvOS`, `watchOS`, `visionOS`, `Windows`,
-`FreeBSD`, and similar). Conjunctions (`&&`) combining a proven guard with
+`FreeBSD`, and similar). Both `!os(Linux)` and `!(os(Linux))` prove the branch
+excludes Linux. Conjunctions (`&&`) combining a proven guard with
 other predicates—such as `#if os(iOS) && !targetEnvironment(macCatalyst)` or
 `#if os(macOS) && canImport(AppKit)`—and disjunctions (`||`) where every branch
 proves the guard—such as `#if (os(iOS) || os(macOS)) && !targetEnvironment(macCatalyst)`—are

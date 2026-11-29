@@ -2,8 +2,11 @@ use crate::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod initializer;
 mod manifest;
+mod platforms;
 mod targets;
+use platforms::{parse_platforms, Platforms};
 use targets::{parse_targets, ParsedTarget};
 
 pub(super) enum FileScope {
@@ -28,12 +31,6 @@ enum PackageState {
         targets: Vec<ParsedTarget>,
         targets_uncertain: bool,
     },
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Platforms {
-    Portable,
-    Uncertain,
 }
 
 impl PackageIndex {
@@ -133,63 +130,26 @@ fn parse_manifest(package_root: &Path, source: &str) -> PackageState {
             "cannot statically determine targets or platforms in a conditional Package.swift",
         );
     }
-    let Some((open, close)) = manifest::find_package_call(source) else {
+    let Some(initializer) = initializer::parse(source) else {
         return PackageState::Uncertain("cannot statically parse Package.swift");
     };
+    let (open, close) = initializer.argument_bounds;
     let body = &source[open + 1..close];
     let platforms = if manifest::mutates_field_outside(source, open, close, "platforms") {
         Platforms::Uncertain
     } else {
         parse_platforms(body)
     };
-    let mut targets_uncertain = manifest::mutates_field_outside(source, open, close, "targets");
-    let (targets, parsed_uncertain) = parse_targets(package_root, body);
-    targets_uncertain |= parsed_uncertain;
+    if initializer.targets_may_change {
+        return PackageState::Uncertain(
+            "cannot statically determine targets used outside the Package initializer",
+        );
+    }
+    let (targets, targets_uncertain) =
+        parse_targets(package_root, body, initializer.supports_single_target_root);
     PackageState::Parsed {
         platforms,
         targets,
         targets_uncertain,
-    }
-}
-
-fn parse_platforms(body: &str) -> Platforms {
-    let Some(expr) = manifest::top_level_label_value(body, "platforms") else {
-        return Platforms::Portable;
-    };
-    let Some(items_body) = manifest::array_body(expr) else {
-        return Platforms::Uncertain;
-    };
-    let items = manifest::split_top_level_items(items_body);
-    if items.is_empty() {
-        return Platforms::Portable;
-    }
-    for item in items {
-        if !is_known_platform(item) {
-            return Platforms::Uncertain;
-        }
-    }
-    Platforms::Portable
-}
-
-fn is_known_platform(item: &str) -> bool {
-    let Some((name, args)) = manifest::call_name_and_args(item) else {
-        return false;
-    };
-    match name {
-        "macOS" | "iOS" | "tvOS" | "watchOS" | "visionOS" | "macCatalyst" | "driverKit"
-        | "linux" | "windows" | "android" | "openbsd" | "freebsd" | "wasi" => true,
-        "custom" => manifest::split_top_level_items(args)
-            .into_iter()
-            .next()
-            .and_then(manifest::static_string_literal)
-            .is_some_and(|platform| {
-                matches!(
-                    platform.to_ascii_lowercase().as_str(),
-                    "macos" | "ios" | "tvos" | "watchos" | "visionos" | "maccatalyst"
-                        | "driverkit" | "osx" | "xros" | "linux" | "windows" | "android"
-                        | "openbsd" | "freebsd" | "wasi" | "cygwin" | "haiku"
-                )
-            }),
-        _ => false,
     }
 }

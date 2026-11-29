@@ -31,9 +31,25 @@ fn swift_darwin_imports_report_unreadable_selected_sources() {
 }
 
 #[test]
+fn empty_named_test_directory_prevents_package_root_fallback() {
+    let fixture = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/swift-no-unguarded-darwin-import"),
+    );
+    let root = fixture.join("scope-empty-named-test");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
+    let files = [
+        root.join("Package.swift"),
+        root.join("Tests/Other/Imports.swift"),
+    ];
+    assert!(check_with_files(&root, &config, &files).unwrap().is_empty());
+}
+
+#[test]
 fn condition_parser_proves_negated_linux_and_leaves_other_negations_unproven() {
     assert_eq!(parse_condition(" !os(Linux)\n"), Proof::All);
-    assert_eq!(parse_condition(" !( os(Linux) )\n"), Proof::None);
+    assert_eq!(parse_condition(" !( os(Linux) )\n"), Proof::All);
     assert_eq!(parse_condition(" !DEBUG\n"), Proof::None);
     assert_eq!(parse_condition(" !os(macOS)\n"), Proof::None);
 }
@@ -248,7 +264,7 @@ fn package_manifest_classifier_handles_nested_packages_plugins_and_dynamic_field
                     name: "Outer",
                     platforms,
                     myplatforms: [.iOS(.v17)],
-                    platforms: [, .linux(.v1)],
+                    platforms: [.linux(.v1),],
                     targets: [
                         .plugin(name: "GenPlugin"),
                         .testTarget(name: "OuterTests")

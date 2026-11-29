@@ -4,7 +4,7 @@ pub(super) fn parse_condition(tail: &str) -> Proof<'_> {
     let text = extract_condition(tail);
     let mut parser = Parser { text, pos: 0 };
     match parser.parse_or() {
-        Some(proof) if parser.at_end() => proof,
+        Some(condition) if parser.at_end() => condition.proof,
         _ => Proof::None,
     }
 }
@@ -43,6 +43,20 @@ fn extract_condition(tail: &str) -> &str {
     &tail[..end]
 }
 
+struct Condition<'a> {
+    proof: Proof<'a>,
+    linux_only: bool,
+}
+
+impl<'a> From<Proof<'a>> for Condition<'a> {
+    fn from(proof: Proof<'a>) -> Self {
+        Self {
+            proof,
+            linux_only: false,
+        }
+    }
+}
+
 struct Parser<'a> {
     text: &'a str,
     pos: usize,
@@ -52,16 +66,13 @@ impl<'a> Parser<'a> {
     fn rest(&self) -> &'a str {
         &self.text[self.pos..]
     }
-
     fn skip_ws(&mut self) {
         self.pos += self.rest().len() - self.rest().trim_start_matches(is_cond_ws).len();
     }
-
     fn at_end(&mut self) -> bool {
         self.skip_ws();
         self.pos == self.text.len()
     }
-
     fn eat(&mut self, token: &str) -> bool {
         self.skip_ws();
         if self.rest().starts_with(token) {
@@ -72,33 +83,31 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_or(&mut self) -> Option<Proof<'a>> {
+    fn parse_or(&mut self) -> Option<Condition<'a>> {
         let mut lhs = self.parse_and()?;
         while self.eat("||") {
-            lhs = lhs.or(self.parse_and()?);
+            lhs = lhs.proof.or(self.parse_and()?.proof).into();
         }
         Some(lhs)
     }
 
-    fn parse_and(&mut self) -> Option<Proof<'a>> {
+    fn parse_and(&mut self) -> Option<Condition<'a>> {
         let mut lhs = self.parse_unary()?;
         while self.eat("&&") {
-            lhs = lhs.and(self.parse_unary()?);
+            lhs = lhs.proof.and(self.parse_unary()?.proof).into();
         }
         Some(lhs)
     }
 
-    fn parse_unary(&mut self) -> Option<Proof<'a>> {
+    fn parse_unary(&mut self) -> Option<Condition<'a>> {
         if self.eat("!") {
-            self.skip_ws();
-            let start = self.pos;
-            let _ = self.parse_unary()?;
-            let operand = self.text[start..self.pos].trim_matches(is_cond_ws);
-            let excludes_linux = operand
-                .strip_prefix("os(")
-                .and_then(|rest| rest.strip_suffix(')'))
-                .is_some_and(|arg| arg.trim_matches(is_cond_ws).trim_matches('`') == "Linux");
-            return Some(if excludes_linux { Proof::All } else { Proof::None });
+            let operand = self.parse_unary()?;
+            let proof = if operand.linux_only {
+                Proof::All
+            } else {
+                Proof::None
+            };
+            return Some(proof.into());
         }
         if self.eat("(") {
             let inner = self.parse_or()?;
@@ -107,18 +116,22 @@ impl<'a> Parser<'a> {
         self.parse_atom()
     }
 
-    fn parse_atom(&mut self) -> Option<Proof<'a>> {
+    fn parse_atom(&mut self) -> Option<Condition<'a>> {
         self.skip_ws();
         let name = self.read_ident()?;
         self.skip_ws();
         if !self.rest().starts_with('(') {
-            return Some(Proof::None);
+            return Some(Proof::None.into());
         }
         let args = self.read_paren_args()?;
-        Some(match name {
+        let proof = match name {
             "canImport" => can_import_proof(args),
             "os" => os_proof(args),
             _ => Proof::None,
+        };
+        Some(Condition {
+            proof,
+            linux_only: name == "os" && args.trim_matches('`') == "Linux",
         })
     }
 

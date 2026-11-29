@@ -1,25 +1,5 @@
 use crate::codebase::swift::scanner::{find_matching_delimiter, read_quoted_string, Scanner};
 
-pub(super) fn find_package_call(source: &str) -> Option<(usize, usize)> {
-    let mut scanner = Scanner::new(source);
-    while let Some(index) = scanner.next_code_index() {
-        let Some(after) = source[index..].strip_prefix("Package") else {
-            continue;
-        };
-        let prev = source[..index].chars().next_back();
-        if prev.is_some_and(|ch| ch == '.' || is_ident_char(ch))
-            || after.chars().next().is_some_and(is_ident_char)
-        {
-            continue;
-        }
-        let open = next_code_char(source, index + "Package".len())?;
-        if open.1 == '(' {
-            return find_matching_delimiter(source, open.0, '(', ')').map(|c| (open.0, c));
-        }
-    }
-    None
-}
-
 pub(super) fn has_conditional_directive(source: &str) -> bool {
     let mut scanner = Scanner::new(source);
     while let Some(index) = scanner.next_code_index() {
@@ -152,7 +132,7 @@ pub(super) fn static_string_literal(expr: &str) -> Option<String> {
     let (value, end) = (expr.starts_with('"') && !expr.starts_with("\"\"\""))
         .then(|| read_quoted_string(expr, 0))
         .flatten()?;
-    (trim_code(&expr[end..]).is_none() && !value.contains("\\(") && !value.contains('\n'))
+    (trim_code(&expr[end..]).is_none() && !value.contains('\\') && !value.contains('\n'))
         .then_some(value)
 }
 

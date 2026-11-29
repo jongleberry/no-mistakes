@@ -35,8 +35,17 @@ fn postgres_python_psycopg_check_json_snapshot() {
                 13
             ),
             ("postgres-no-offset", "src/queries.py", 22),
+            ("postgres-no-offset", "src/queries.py", 30),
+            ("postgres-no-offset", "src/queries.py", 32),
+            ("postgres-no-offset", "src/queries.py", 33),
+            ("postgres-no-offset", "src/queries.py", 42),
+            ("postgres-no-offset", "src/queries.py", 43),
         ]
     );
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert!(incomplete.iter().any(|entry| {
+        entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/invalid.py"
+    }));
     let advice = report["advisories"].as_array().unwrap();
     assert_eq!(advice.len(), 1);
     assert_eq!(advice[0]["rule"], "postgres-no-offset");

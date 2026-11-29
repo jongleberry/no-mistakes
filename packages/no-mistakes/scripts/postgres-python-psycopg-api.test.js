@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { join } = require("node:path");
+const { join, resolve } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
@@ -15,7 +15,14 @@ test(
     const report = await pending;
     assert.deepEqual(
       report.rules.map(({ file, line }) => [file, line]).sort((a, b) => a[1] - b[1]),
-      [7, 8, 9, 13, 22].map((line) => ["src/queries.py", line]),
+      [7, 8, 9, 13, 22, 30, 32, 33, 42, 43].map((line) => ["src/queries.py", line]),
+    );
+    assert.ok(
+      report.incomplete.some(
+        ({ consumer, file }) =>
+          consumer === "postgres-no-offset" &&
+          resolve(root, file) === join(root, "src", "invalid.py"),
+      ),
     );
     assert.deepEqual(
       report.advisories.map(({ rule, file, line }) => [rule, file, line]),

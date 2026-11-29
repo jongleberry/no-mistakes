@@ -16,6 +16,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: unexpected EOF while parsing at byte offset 145"
+        },
+        {
+          "consumer": "postgres-explicit-columns",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: unexpected EOF while parsing at byte offset 145"
+        },
+        {
+          "consumer": "postgres-no-offset",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: unexpected EOF while parsing at byte offset 145"
+        },
+        {
+          "consumer": "postgres-no-transformed-uuid-predicates",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: unexpected EOF while parsing at byte offset 145"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -35,6 +57,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "db.connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 2\").fetchall()",
           "target": "offset#2"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 30,
+          "message": "src/queries.py:30: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connection.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 5\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 32,
+          "message": "src/queries.py:32: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 6\")",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 33,
+          "message": "src/queries.py:33: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connection.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 7\")",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 42,
+          "message": "src/queries.py:42: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connection.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 9\"),",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 43,
+          "message": "src/queries.py:43: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "rows=connection.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 10\"),",
+          "target": "offset#7"
         },
         {
           "file": "src/queries.py",

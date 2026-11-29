@@ -48,8 +48,10 @@ pub(super) fn collect(
                     sources
                         .read_source_path(path)
                         .map(|source| match extension {
-                            Some("py") => Ok(super::python_sql::extract(&source)),
-                            _ => super::rust_sql::calls(&source),
+                            Some("py") => super::python_sql::extract(&source)
+                                .map_err(|error| format!("could not analyze Python SQL: {error}")),
+                            _ => super::rust_sql::calls(&source)
+                                .map_err(|error| format!("could not analyze Rust SQL: {error}")),
                         })
                 });
                 let calls = calls.as_ref().map(|parsed| match parsed {
@@ -63,7 +65,7 @@ pub(super) fn collect(
                                 .get(profile)
                                 .map(Vec::as_slice)
                                 .unwrap_or_default(),
-                            format!("could not analyze Rust SQL: {error}"),
+                            error.clone(),
                         );
                         &[]
                     }

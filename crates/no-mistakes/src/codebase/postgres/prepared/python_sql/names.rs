@@ -7,6 +7,7 @@ pub(super) enum Binding {
     Connect,
     Connection,
     Cursor,
+    Transaction,
 }
 
 pub(super) fn assign(
@@ -67,12 +68,14 @@ pub(super) fn resolve(expression: &Expr, names: &BTreeMap<String, Binding>) -> O
             let Expr::Attribute(attr) = call.func.as_ref() else {
                 return None;
             };
-            if attr.attr.as_str() == "cursor"
-                && matches!(resolve(&attr.value, names), Some(Binding::Connection))
-            {
-                return Some(Binding::Cursor);
+            if !matches!(resolve(&attr.value, names), Some(Binding::Connection)) {
+                return None;
             }
-            None
+            match attr.attr.as_str() {
+                "cursor" => Some(Binding::Cursor),
+                "transaction" => Some(Binding::Transaction),
+                _ => None,
+            }
         }
         _ => None,
     }

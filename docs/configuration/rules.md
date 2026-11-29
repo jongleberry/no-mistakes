@@ -1006,9 +1006,9 @@ to PostgreSQL calls when the application also uses SQLx with another backend.
 Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
 `include` matching the Python sources. Use `effort: max` for the statement
 checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
-imports, direct `connect` calls, simple assignments, and connection or cursor
-context managers in the same straight-line scope. Import the driver in the
-function when inspecting a function body. Calls on arbitrary parameters,
+imports, direct `connect` calls, simple and annotated assignments, and connection,
+cursor, or transaction context managers in the same straight-line scope. Import
+the driver inside each function or method. Calls on arbitrary parameters,
 module-global imports used from a function, and receivers reassigned to an
 unknown value have no executor proof.
 
@@ -1016,7 +1016,9 @@ Pass a literal SQL string as the only argument or as `query=`. Triple-quoted
 plain strings retain physical line reporting. Dynamic SQL, multiline escape
 sequences without a direct source map, and calls with Psycopg bind arguments
 follow the rule's `unanalyzableSql` policy. The frontend does not translate
-Psycopg bind markers or infer driver types across function boundaries.
+Psycopg bind markers or infer driver types across function boundaries. Python
+files rejected by the parser appear under incomplete analysis alongside findings
+from the other files.
 
 ### PostgreSQL executor selection
 

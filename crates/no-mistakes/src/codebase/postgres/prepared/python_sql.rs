@@ -1,5 +1,8 @@
 use super::super::{EmbeddedSqlCall, EmbeddedSqlOptions};
-use rustpython_parser::{ast::Stmt, Parse};
+use rustpython_parser::{
+    ast::{Expr, Stmt},
+    Parse, ParseError,
+};
 use std::{collections::BTreeMap, path::Path};
 
 mod calls;
@@ -12,16 +15,14 @@ pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
         && profile.executor_names.iter().any(|name| name == "execute")
 }
 
-pub(super) fn extract(source: &str) -> Vec<EmbeddedSqlCall> {
-    let Ok(body) = rustpython_parser::ast::Suite::parse(source, "<source>") else {
-        return Vec::new();
-    };
+pub(super) fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, ParseError> {
+    let body = rustpython_parser::ast::Suite::parse(source, "<source>")?;
     let mut collector = Collector {
         source,
         calls: Vec::new(),
     };
     collector.statements(&body, &mut BTreeMap::new());
-    collector.calls
+    Ok(collector.calls)
 }
 
 struct Collector<'a> {
@@ -51,6 +52,13 @@ impl Collector<'_> {
                         names::assign(names, target, binding);
                     }
                 }
+                Stmt::AnnAssign(assign) => {
+                    let binding = assign.value.as_ref().and_then(|value| {
+                        self.expression(value, names);
+                        names::resolve(value, names)
+                    });
+                    names::assign(names, &assign.target, binding);
+                }
                 Stmt::Expr(statement) => self.expression(&statement.value, names),
                 Stmt::Return(statement) => {
                     if let Some(value) = &statement.value {
@@ -62,7 +70,10 @@ impl Collector<'_> {
                     for item in &statement.items {
                         self.expression(&item.context_expr, names);
                         let binding = names::resolve(&item.context_expr, names);
-                        if !matches!(binding, Some(Binding::Connection | Binding::Cursor)) {
+                        if !matches!(
+                            binding,
+                            Some(Binding::Connection | Binding::Cursor | Binding::Transaction)
+                        ) {
                             names.clear();
                         }
                         if let Some(target) = &item.optional_vars {
@@ -71,6 +82,10 @@ impl Collector<'_> {
                     }
                     self.statements(&statement.body, names);
                     names.clear();
+                }
+                Stmt::ClassDef(class) => {
+                    names.remove(class.name.as_str());
+                    self.statements(&class.body, &mut BTreeMap::new());
                 }
                 Stmt::FunctionDef(function) => {
                     names.remove(function.name.as_str());
@@ -87,13 +102,22 @@ impl Collector<'_> {
         }
     }
 
-    fn expression(
-        &mut self,
-        expression: &rustpython_parser::ast::Expr,
-        names: &BTreeMap<String, Binding>,
-    ) {
-        if let Some(call) = calls::executed_call(self.source, expression, names) {
-            self.calls.push(call);
+    fn expression(&mut self, expression: &Expr, names: &BTreeMap<String, Binding>) {
+        match expression {
+            Expr::Call(call) => {
+                self.expression(&call.func, names);
+                for argument in &call.args {
+                    self.expression(argument, names);
+                }
+                for keyword in &call.keywords {
+                    self.expression(&keyword.value, names);
+                }
+                if let Some(call) = calls::executed_call(self.source, call, names) {
+                    self.calls.push(call);
+                }
+            }
+            Expr::Attribute(attribute) => self.expression(&attribute.value, names),
+            _ => {}
         }
     }
 }

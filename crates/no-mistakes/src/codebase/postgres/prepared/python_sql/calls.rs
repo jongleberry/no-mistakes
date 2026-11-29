@@ -7,17 +7,14 @@ use std::collections::BTreeMap;
 
 pub(super) fn executed_call(
     source: &str,
-    expression: &Expr,
+    call: &ExprCall,
     names: &BTreeMap<String, Binding>,
 ) -> Option<EmbeddedSqlCall> {
-    let Expr::Call(call) = expression else {
-        return None;
-    };
     let Expr::Attribute(attr) = call.func.as_ref() else {
         return None;
     };
     if attr.attr.as_str() != "execute" {
-        return executed_call(source, &attr.value, names);
+        return None;
     }
     if !matches!(
         resolve(&attr.value, names),

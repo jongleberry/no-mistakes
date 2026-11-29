@@ -123,8 +123,10 @@ Unique shorter indexes remain meaningful and are not flagged.
 
 Set `detectRepeatedDefinitions: true` to review repeated top-level index
 or function definitions across selected migration files. The check compares
-index names and function signatures in migration order. An explicit drop
-allows a later definition. Review an intentional `CREATE OR REPLACE` and
+index names and function signatures in migration order. Equivalent PostgreSQL
+argument spellings such as `int[]`, `integer[]`, and `_int4` share a signature.
+An explicit drop allows a later definition. Cascading view and extension drops
+interrupt the comparison because dependent definitions may have been removed. Review an intentional `CREATE OR REPLACE` and
 record the reason next to its disable directive. Files that change
 `search_path` or contain unrecognized schema statements interrupt the
 comparison because object identity may have changed.

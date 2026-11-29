@@ -1,6 +1,9 @@
 use crate::idents::ident_key;
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
-use sqlparser::ast::{ArgMode, DataType, ObjectName, ObjectType, OperateFunctionArg, Statement};
+use sqlparser::ast::{
+    ArgMode, ArrayElemTypeDef, DataType, ObjectName, ObjectType, OperateFunctionArg,
+    ReferentialAction, Statement, TimezoneInfo,
+};
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     match statement {
@@ -61,6 +64,16 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             ..
         } => out.extend(names.iter().filter_map(parts).map(Event::DropTable)),
         Statement::Drop {
+            object_type: ObjectType::View,
+            cascade: true,
+            ..
+        } => out.push(Event::Reset),
+        Statement::DropExtension(drop)
+            if drop.cascade_or_restrict == Some(ReferentialAction::Cascade) =>
+        {
+            out.push(Event::Reset);
+        }
+        Statement::Drop {
             object_type:
                 ObjectType::Schema | ObjectType::Table | ObjectType::MaterializedView | ObjectType::Type,
             ..
@@ -104,7 +117,73 @@ fn canonical_type(data_type: &DataType) -> String {
         Float8 | DoublePrecision => "DOUBLE PRECISION",
         Dec(_) | Decimal(_) | Numeric(_) => "NUMERIC",
         CharVarying(_) | CharacterVarying(_) | Varchar(_) => "VARCHAR",
+        Char(_) | Character(_) => "BPCHAR",
+        Timestamp(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "TIMESTAMPTZ",
+        Timestamp(_, _) => "TIMESTAMP",
+        Time(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "TIMETZ",
+        Time(_, _) => "TIME",
+        Array(
+            ArrayElemTypeDef::SquareBracket(inner, _) | ArrayElemTypeDef::Qualified(inner, _),
+        ) => {
+            let element = canonical_type(inner);
+            return if element.ends_with("[]") {
+                element
+            } else {
+                format!("{element}[]")
+            };
+        }
+        Custom(name, _) => {
+            return catalog_alias(name).map_or_else(|| data_type.to_string(), str::to_owned);
+        }
         _ => return data_type.to_string(),
     }
     .into()
+}
+
+fn catalog_alias(name: &ObjectName) -> Option<&'static str> {
+    let names = parts(name)?;
+    let name = match names.as_slice() {
+        [name] => name,
+        [schema, name] if schema == "pg_catalog" => name,
+        _ => return None,
+    };
+    Some(match name.as_str() {
+        "_int2" => "SMALLINT[]",
+        "_int4" => "INTEGER[]",
+        "_int8" => "BIGINT[]",
+        "_bool" => "BOOLEAN[]",
+        "_float4" => "REAL[]",
+        "_float8" => "DOUBLE PRECISION[]",
+        "_numeric" => "NUMERIC[]",
+        "_varchar" => "VARCHAR[]",
+        "_bpchar" => "BPCHAR[]",
+        "_timestamp" => "TIMESTAMP[]",
+        "_timestamptz" => "TIMESTAMPTZ[]",
+        "_time" => "TIME[]",
+        "_timetz" => "TIMETZ[]",
+        "bpchar" => "BPCHAR",
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Event;
+
+    #[test]
+    fn cascading_view_and_extension_drops_reset_definition_tracking() {
+        let sql = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0003.sql"
+        ));
+        let facts = crate::migration::extract_migration_facts(sql);
+        assert_eq!(
+            facts
+                .definition_events
+                .iter()
+                .filter(|event| matches!(event, Event::Reset))
+                .count(),
+            2
+        );
+    }
 }

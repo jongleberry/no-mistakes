@@ -10,6 +10,12 @@ CREATE FUNCTION fresh_event(int) RETURNS integer LANGUAGE sql AS $$ SELECT $1 + 
 DROP MATERIALIZED VIEW event_summary;
 CREATE MATERIALIZED VIEW event_summary AS SELECT id FROM events;
 CREATE INDEX event_summary_id ON event_summary (id);
+CREATE FUNCTION array_repeat(int[3][]) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE FUNCTION array_repeat(_int4) RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;
+CREATE FUNCTION array_repeat(bigint[]) RETURNS integer LANGUAGE sql AS $$ SELECT 4 $$;
+DROP FUNCTION array_rebuild(int[]);
+CREATE FUNCTION array_rebuild(pg_catalog._int4) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE FUNCTION time_repeat(timestamp with time zone, character) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
 ALTER SCHEMA reporting RENAME TO archived_reporting;
 CREATE SCHEMA reporting;
 CREATE FUNCTION reporting.event_count() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;

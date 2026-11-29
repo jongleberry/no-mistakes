@@ -21,6 +21,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/0002.sql",
+          "line": 13,
+          "message": "function \"array_repeat\"(INTEGER[]) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION array_repeat(int[3][]) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 14,
+          "message": "function \"array_repeat\"(INTEGER[]) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION array_repeat(_int4) RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 18,
+          "message": "function \"time_repeat\"(TIMESTAMPTZ, BPCHAR) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION time_repeat(timestamp with time zone, character) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
           "line": 5,
           "message": "function \"lookup_event\"(INTEGER) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",

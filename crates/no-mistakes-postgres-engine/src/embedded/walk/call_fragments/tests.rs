@@ -80,7 +80,14 @@ fn nested_identifier_appends_do_not_extend_the_outer_query() {
     let source = include_str!("../../../../../../test-cases/rules/postgres-no-offset/fixture/assembled-fragment-context/query.ts");
     let options = EmbeddedSqlOptions::configured("@example/db", &[]);
     let facts = extract_embedded_sql_from_source(Path::new("src/query.ts"), source, &options);
-    let fragments = &facts.call_fragments[facts.call_spans.last().unwrap()];
+    let function = source.find("export function deferredIdentifier").unwrap();
+    let query = function + source[function..].find("query(q)").unwrap();
+    let span = facts
+        .call_spans
+        .iter()
+        .find(|&&(start, _)| start as usize == query)
+        .unwrap();
+    let fragments = &facts.call_fragments[span];
     assert!(fragments.iter().any(|fragment| fragment.sql == "entries"));
     assert!(fragments.iter().all(|fragment| {
         !fragment.sql.starts_with("SELECT id FROM retired_entries")

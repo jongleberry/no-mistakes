@@ -146,3 +146,11 @@ export function continuedLineComment(filter: string) {
 export function escapedTemplate(filter: string) {
   return query("SELECT id FROM entries WHERE active " + filter + ` AND lower(note) = 'x'\n AND lower(note) = 'y'`);
 }
+
+export function carriageReturnEndsComment(filter: string) {
+  return query("SELECT id FROM entries -- " + filter + "note\r OFFSET 4");
+}
+
+export function recoveredFunctionBeforeMalformedStatement(filter: string) {
+  return query("SELECT id FROM entries WHERE active " + filter + " AND lower(note) IS NULL; SELECT * FROM ");
+}

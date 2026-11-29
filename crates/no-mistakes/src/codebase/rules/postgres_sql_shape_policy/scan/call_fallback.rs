@@ -10,9 +10,6 @@ pub(super) fn findings(
     source: Option<&str>,
 ) -> Vec<LocatedRuleFinding> {
     let statements = &fragment.statements;
-    if statements.parse_failed {
-        return Vec::new();
-    }
     let shapes = super::super::BannedShapes {
         not_in_subquery: opts.shapes.not_in_subquery,
         count_for_existence: opts.shapes.count_for_existence,
@@ -39,31 +36,31 @@ pub(super) fn findings(
             source_offset,
         }
     };
-    let mut output = Vec::new();
-    for (index, select) in statements.selects.iter().enumerate() {
-        output.extend(
-            super::super::select_findings::located_findings_with_count_scope(
-                rel,
-                select,
-                &shapes,
-                index,
-                line_at,
-                !fragment.synthetic_context || select.sql_position != (1, 1),
-            )
-            .into_iter()
-            .map(locate),
-        );
+    let mut output: Vec<_> = super::super::functions::located_findings(
+        rel,
+        statements,
+        &shapes,
+        &opts.banned_functions,
+        line_at,
+    )
+    .into_iter()
+    .map(|(index, finding)| locate((SqlFactSite::Function(index), finding)))
+    .collect();
+    if !statements.parse_failed {
+        for (index, select) in statements.selects.iter().enumerate() {
+            output.extend(
+                super::super::select_findings::located_findings_with_count_scope(
+                    rel,
+                    select,
+                    &shapes,
+                    index,
+                    line_at,
+                    !fragment.synthetic_context || select.sql_position != (1, 1),
+                )
+                .into_iter()
+                .map(locate),
+            );
+        }
     }
-    output.extend(
-        super::super::functions::located_findings(
-            rel,
-            statements,
-            &shapes,
-            &opts.banned_functions,
-            line_at,
-        )
-        .into_iter()
-        .map(|(index, finding)| locate((SqlFactSite::Function(index), finding))),
-    );
     output
 }

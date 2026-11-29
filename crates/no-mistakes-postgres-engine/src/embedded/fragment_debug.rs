@@ -69,7 +69,7 @@ impl CallSqlPrefixEnd {
     pub fn active_sql_start(self, sql: &str) -> Option<usize> {
         match self {
             Self::TokenBoundary => Some(0),
-            Self::LineComment => sql.find('\n'),
+            Self::LineComment => sql.find(['\r', '\n']),
             Self::Unclosed => None,
         }
     }

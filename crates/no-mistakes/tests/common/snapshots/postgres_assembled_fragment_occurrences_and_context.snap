@@ -93,6 +93,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "query.ts",
+          "line": 151,
+          "message": "query.ts:151: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries -- \" + filter + \"note\\r OFFSET 4\");",
+          "target": "offset#8"
+        },
+        {
+          "file": "query.ts",
+          "line": 155,
+          "message": "query.ts:155: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + \" AND lower(note) IS NULL; SELECT * FROM \");",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
           "line": 20,
           "message": "query.ts:20: uuidv7() is banned in WHERE",
           "rule": "postgres-sql-shape-policy",

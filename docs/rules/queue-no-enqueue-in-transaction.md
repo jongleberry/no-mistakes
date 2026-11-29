@@ -39,7 +39,8 @@ belongs only to the transaction whose parameter the call uses. Built-in static m
 objects when not shadowed) and standard `Array`, `String`, `Map`, `Set`, `Promise`, `Number`,
 `Date`, and `RegExp` prototype methods on locals are known not to publish.
 A method on `this.field` is in that set only when the field's annotation is one
-of those built-in values; an untyped or structural `this.queue.push` is
+of those built-in values and any initializer can be proved to produce that
+kind of value. An untyped or structural `this.queue.push` is
 unanalyzable. Passing a leaf built-in such as `Math.abs` as a callback is
 clean, and passing a callback-invoking built-in such as `Promise.try` is
 unanalyzable. Callbacks passed to built-in methods such as `rows.map(...)`, `flatMap(...)`,

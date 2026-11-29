@@ -30,11 +30,14 @@ pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, Valu
         else {
             continue;
         };
-        record(
-            &mut recorded,
-            &name,
-            names.type_kind(&annotation.type_annotation),
-        );
+        let kind = names.type_kind(&annotation.type_annotation).filter(|kind| {
+            property.value.as_ref().is_none_or(|initializer| {
+                names.value_kind(initializer.get_inner_expression(), 0).is_some_and(|value| {
+                    std::mem::discriminant(kind) == std::mem::discriminant(&value)
+                })
+            })
+        });
+        record(&mut recorded, &name, kind);
     }
     recorded
         .into_iter()

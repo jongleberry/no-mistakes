@@ -357,6 +357,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/settings-mutations.sql",
+          "line": 108,
+          "message": "sql/settings-mutations.sql:108: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(15);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/settings-mutations.sql",
           "line": 12,
           "message": "sql/settings-mutations.sql:12: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -680,6 +688,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "SELECT pg_advisory_xact_lock(1);",
           "target": "advisory-lock"
+        },
+        {
+          "file": "src/awaited-arguments.ts",
+          "line": 7,
+          "message": "src/awaited-arguments.ts:7: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT $1::text FROM jobs FOR UPDATE\", [",
+          "target": "for-update"
         },
         {
           "file": "src/begin.ts",

@@ -45,6 +45,8 @@ pub(super) fn collect(
         let effect = transactions.effect(call, versions, unresolved);
         prepared_calls.push((call, versions, unresolved, effect));
     }
+    // An executor runs after calls evaluated inside its arguments.
+    prepared_calls.sort_by_key(|(call, ..)| call.execution_range.1);
     for (call, versions, unresolved, effect) in prepared_calls {
         let inherited = transactions.record(call, effect);
         if unresolved {

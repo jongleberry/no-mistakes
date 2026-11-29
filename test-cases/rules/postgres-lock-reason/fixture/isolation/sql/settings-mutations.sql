@@ -99,3 +99,11 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(14);
 COMMIT;
+
+SET default_transaction_isolation TO 'serializable';
+SELECT DISTINCT ON (generate_series(1, 0))
+    pg_catalog.set_config('default_transaction_isolation', 'read committed', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(15);
+COMMIT;

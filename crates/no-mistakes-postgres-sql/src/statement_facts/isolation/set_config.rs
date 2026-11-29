@@ -1,8 +1,8 @@
 use super::{settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use sqlparser::ast::{
-    visit_expressions, Expr, Function, FunctionArg, FunctionArguments, GroupByExpr, ObjectNamePart,
-    Query, SelectItem, Value,
+    visit_expressions, Distinct, Expr, Function, FunctionArg, FunctionArguments, GroupByExpr,
+    ObjectNamePart, Query, SelectItem, Value,
 };
 use std::ops::ControlFlow;
 
@@ -31,6 +31,7 @@ fn unconditional_call(query: &Query) -> Option<&Function> {
     let ungrouped = matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
         if keys.is_empty() && modifiers.is_empty());
     if !ungrouped
+        || matches!(select.distinct, Some(Distinct::On(_)))
         || !select.from.is_empty()
         || select.selection.is_some()
         || select.prewhere.is_some()

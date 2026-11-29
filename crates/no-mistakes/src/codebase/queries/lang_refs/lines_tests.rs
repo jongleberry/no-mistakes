@@ -78,6 +78,6 @@ fn quoted_import_lines_keep_string_specifiers_and_unicode_bounds_names() {
 #[test]
 fn qualified_strings_precede_bare_name_locations() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lang-frontends/language-symbols/lines/php_qualified_string.php");
+        .join("../../fixtures/lang-reference-lines/php_qualified_string.php");
     assert_eq!(reference_line(&store(&path), &path, "App.Greeter"), 3);
 }

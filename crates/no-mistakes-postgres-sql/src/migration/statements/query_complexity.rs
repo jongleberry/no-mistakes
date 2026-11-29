@@ -1,6 +1,7 @@
 use crate::types::{SqlComplexQuery, SqlQueryComplexity};
 use sqlparser::ast::{
-    CteAsMaterialized, Query, SetExpr, SetOperator, Statement, TableFactor, Visit, Visitor,
+    CteAsMaterialized, Distinct, Query, SetExpr, SetOperator, Statement, TableFactor, Visit,
+    Visitor,
 };
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Whitespace};
 use std::collections::BTreeSet;
@@ -44,7 +45,9 @@ impl Visitor for Complexity {
 impl Complexity {
     fn set_expression(&mut self, expression: &SetExpr) {
         match expression {
-            SetExpr::Select(select) if select.distinct.is_some() => {
+            SetExpr::Select(select)
+                if matches!(select.distinct, Some(Distinct::Distinct | Distinct::On(_))) =>
+            {
                 self.0.insert(SqlQueryComplexity::Distinct);
             }
             SetExpr::SetOperation {
@@ -74,8 +77,11 @@ pub fn collect(
             let location = locations
                 .and_then(|locations| locations.get(index))
                 .copied();
-            let line = crate::migration::locating::Locations::new(tokens)
-                .statement_line(statement, location);
+            let line = match location {
+                Some(start) if start.line > 0 => start.line as usize,
+                _ => crate::migration::locating::Locations::new(tokens)
+                    .statement_line(statement, None),
+            };
             extract(line, statement, tokens)
         })
         .collect()

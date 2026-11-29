@@ -127,3 +127,16 @@ fn postgres_explicit_columns_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_explicit_columns", &cases);
 }
+
+#[test]
+fn postgres_explicit_columns_expression_fragments_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_expression_fragments",
+        &[(
+            "expression_fragments",
+            rules_path(rule, "fixture", "fragment-expressions"),
+            rules_path(rule, "configs", "fragment-checks-ignore.yml"),
+        )],
+    );
+}

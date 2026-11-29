@@ -1,8 +1,6 @@
 use super::{extend_outer, FragmentStar, Rel, Scope};
+use no_mistakes_postgres_sql::idents::visit_child_exprs;
 use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, InTarget};
-
-mod children;
-use children::visit_children;
 
 pub(super) fn walk_subqueries(expr: &Expr, scope: Scope<'_>, out: &mut Vec<FragmentStar>) {
     match expr {
@@ -13,7 +11,7 @@ pub(super) fn walk_subqueries(expr: &Expr, scope: Scope<'_>, out: &mut Vec<Fragm
             walk_in_target(target, scope, out, &mut |e, s, o| walk_subqueries(e, s, o));
         }
         Expr::Function(func) => walk_function_subqueries(func, scope, out),
-        _ => visit_children(expr, &mut |child| walk_subqueries(child, scope, out)),
+        _ => visit_child_exprs(expr, &mut |child| walk_subqueries(child, scope, out)),
     }
 }
 
@@ -47,7 +45,15 @@ pub(super) fn walk_expr_stars(
             }
             for when in conditions {
                 walk_expr_stars(&when.condition, rels, scope, returning, None, line, out);
-                walk_expr_stars(&when.result, rels, scope, returning, enclosing_fn, line, out);
+                walk_expr_stars(
+                    &when.result,
+                    rels,
+                    scope,
+                    returning,
+                    enclosing_fn,
+                    line,
+                    out,
+                );
             }
             if let Some(other) = else_result {
                 walk_expr_stars(other, rels, scope, returning, enclosing_fn, line, out);
@@ -74,7 +80,7 @@ pub(super) fn walk_expr_stars(
                 walk_expr_stars(e, rels, scope, returning, None, line, o);
             });
         }
-        _ => visit_children(expr, &mut |child| {
+        _ => visit_child_exprs(expr, &mut |child| {
             walk_expr_stars(child, rels, scope, returning, None, line, out);
         }),
     }

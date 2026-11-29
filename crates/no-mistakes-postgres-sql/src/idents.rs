@@ -24,7 +24,8 @@ pub fn unwrap_expr(expr: &Expr) -> &Expr {
     }
 }
 
-pub(crate) fn visit_child_exprs(expr: &Expr, visit: &mut impl FnMut(&Expr)) {
+#[doc(hidden)]
+pub fn visit_child_exprs(expr: &Expr, visit: &mut impl FnMut(&Expr)) {
     // Expression-named argument labels are syntax, not column references.
     if let Expr::Function(function) = expr {
         for args in [&function.parameters, &function.args] {

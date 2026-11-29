@@ -49,7 +49,8 @@ checked like `SELECT * FROM accounts` when that relation is configured.
 The same check applies when `TABLE accounts` is an arm of a supported set
 operation, such as `SELECT id FROM safe UNION ALL TABLE accounts`. This
 also covers TABLE arms inside UPDATE and DELETE subqueries; an EXISTS arm
-remains exempt from explicit-column stars.
+remains exempt from explicit-column stars. SQL fragment checks also inspect
+subqueries nested in expressions such as `SUBSTRING`, `TRIM`, and `COLLATE`.
 
 The rule reads star projections from the statement pass and column counts from
 the schema catalog. It reports a star when the catalog table has more than

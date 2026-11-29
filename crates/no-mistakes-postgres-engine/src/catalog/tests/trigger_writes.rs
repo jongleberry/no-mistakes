@@ -99,3 +99,17 @@ fn reports_non_table_insert_target() {
         Some("trigger function touch(): INSERT target is not a named table")
     );
 }
+
+#[test]
+fn reports_non_table_merge_targets() {
+    use super::super::{trigger_body_kinds::visit_body, trigger_writes::Writes};
+    use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
+
+    let sql = include_str!("../../../../../fixtures/postgres/catalog/trigger-non-table-merge.sql");
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    assert_eq!(statements.len(), 2);
+    for statement in &statements {
+        let writes = visit_body(std::slice::from_ref(statement), Writes::default());
+        assert_eq!(writes.err(), Some("MERGE target is not a named table"));
+    }
+}

@@ -141,8 +141,11 @@ impl Visitor for Writes {
                 }
             }
             Statement::Merge(merge) => {
-                let sqlparser::ast::TableFactor::Table { name, .. } = &merge.table else {
-                    return ControlFlow::Continue(());
+                let sqlparser::ast::TableFactor::Table {
+                    name, args: None, ..
+                } = &merge.table
+                else {
+                    return ControlFlow::Break("MERGE target is not a named table");
                 };
                 let table = object_name_identity(name);
                 for clause in &merge.clauses {

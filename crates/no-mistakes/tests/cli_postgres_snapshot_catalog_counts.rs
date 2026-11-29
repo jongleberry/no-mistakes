@@ -67,10 +67,17 @@ fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
         &[
             ("counts", root.clone(), root.join(".no-mistakes.yml")),
             ("schemaless", root.clone(), root.join("schemaless.yml")),
+            ("catalog-only", root.clone(), root.join("catalog-only.yml")),
         ],
         &[],
         &[],
     );
+    let scoped = report["catalog-only"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(scoped.len(), 1);
+    assert_eq!(scoped[0]["target"], "sqlInclude");
+    assert_eq!(scoped[0]["file"], "catalog-only.yml");
     let qualified = report["schemaless"]["report"]["rules"].as_array().unwrap();
     assert_eq!(qualified.len(), 1);
     assert_eq!(qualified[0]["target"], "crossWrites");

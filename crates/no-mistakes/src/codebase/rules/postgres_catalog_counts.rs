@@ -61,7 +61,23 @@ pub(crate) fn check_with_files_sources_and_facts(
         let sql = if let Some(options) = &configured.sql {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, files, sources)?;
-            collect_prepared_schema_facts(root, &files, options, facts)?
+            let sql = collect_prepared_schema_facts(root, &files, options, facts)?;
+            if sql.is_empty() {
+                let anchor = super::config_diagnostic::ConfigAnchor::resolve(
+                    root,
+                    config,
+                    Some(sources),
+                    rule,
+                );
+                return Ok(vec![anchor.emit(
+                    RULE_ID,
+                    anchor.option_line("sqlInclude"),
+                    "SQL selectors matched no SQL files under this rule's include and exclude filters. Widen the rule-level include to cover files matched by sqlInclude, or adjust sqlInclude and exclude so their scopes overlap.".to_string(),
+                    None,
+                    Some("sqlInclude".to_string()),
+                )]);
+            }
+            sql
         } else {
             Vec::new()
         };

@@ -4,7 +4,7 @@ mod qualified;
 use super::{embedding, Audit, Scope};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use bare::{bare_read, record_bare_row_read};
-use sqlparser::ast::{Expr, Function, SelectItem};
+use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArguments, SelectItem};
 
 impl Audit {
     pub(super) fn candidate(&self, qualifier: &str) -> Option<usize> {
@@ -40,6 +40,17 @@ impl Audit {
 
     pub(super) fn inspect_function(&mut self, expr: *const Expr, function: &Function) {
         use embedding::RowArgument;
+        if let FunctionArguments::List(args) = &function.args {
+            for arg in &args.args {
+                if let FunctionArg::ExprNamed {
+                    name: name @ Expr::Identifier(_),
+                    ..
+                } = arg
+                {
+                    self.row_refs.insert(std::ptr::from_ref(name));
+                }
+            }
+        }
         let mut embedded_wildcard = None;
         if self.projection_calls.remove(&expr) {
             match embedding::whole_row(function) {
@@ -86,7 +97,7 @@ impl Audit {
         }
         let qualifier = relation_part_key(name);
         for position in (0..self.selects.len()).rev() {
-            let scope = &mut self.selects[position];
+            let scope = &self.selects[position];
             if scope.known_columns.contains(name) {
                 return;
             }
@@ -96,6 +107,17 @@ impl Audit {
                         &mut self.candidates[index],
                         bare_read(&self.selects, index, name.to_owned()),
                     );
+                } else if let Some(output) = scope.join_outputs.get(&qualifier) {
+                    for &index in &output.candidates {
+                        record_bare_row_read(
+                            &mut self.candidates[index],
+                            bare::joined_bare_read(
+                                &self.selects[position..],
+                                index,
+                                name.to_owned(),
+                            ),
+                        );
+                    }
                 }
                 return;
             }
@@ -103,7 +125,9 @@ impl Audit {
                 if let Some(index) = scope.sole_candidate() {
                     self.candidates[index].other_use = true;
                 } else if !scope.candidates.is_empty() {
-                    scope.unqualified_columns.insert(name.to_owned());
+                    self.selects[position]
+                        .unqualified_columns
+                        .insert(name.to_owned());
                 }
                 return;
             }

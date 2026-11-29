@@ -2,6 +2,14 @@ use super::Scope;
 use crate::statement_facts::{SqlBareViewRowRead, SqlBareViewRowScope};
 
 pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
+    read(scopes, index, name, false)
+}
+
+pub(super) fn joined_bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
+    read(scopes, index, name, true)
+}
+
+fn read(scopes: &[Scope], index: usize, name: String, include_joins: bool) -> SqlBareViewRowRead {
     let scopes = scopes
         .iter()
         .rev()
@@ -10,9 +18,23 @@ pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBare
                 view_input: false,
                 known_peer_column: scope.known_columns.contains(&name),
                 peers: Vec::new(),
-                opaque_peer: scope.inputs > scope.known_inputs + scope.physical_inputs.len(),
+                opaque_peer: false,
             };
-            for input in &scope.physical_inputs {
+            let joins = scope
+                .join_outputs
+                .iter()
+                .filter(|(name, _)| include_joins && scope.bindings.contains_key(*name));
+            level.opaque_peer = scope.inputs
+                > scope.known_inputs + scope.physical_inputs.len() + joins.clone().count();
+            for (_, output) in joins.clone() {
+                level.known_peer_column |= output.known_columns.contains(&name);
+                level.opaque_peer |= output.opaque_input;
+            }
+            let physical = scope
+                .physical_inputs
+                .iter()
+                .chain(joins.flat_map(|(_, output)| &output.physical_inputs));
+            for input in physical {
                 if input.candidate == Some(index) {
                     level.view_input = true;
                 } else if input.renamed {

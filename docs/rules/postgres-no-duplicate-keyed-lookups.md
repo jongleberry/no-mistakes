@@ -37,7 +37,8 @@ FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
 A column projection, filter, sort, or lookup on a different view column
 reports the relation. Read the base relations to fetch individual columns
 and preserve the view's relevant expressions, joins, grouping, and required
-predicates.
+predicates. If the rewrite cannot preserve the view's access checks, keep the
+view and use a rule suppression that records the permission boundary.
 
 ```sql
 SELECT n.id, p.display_name

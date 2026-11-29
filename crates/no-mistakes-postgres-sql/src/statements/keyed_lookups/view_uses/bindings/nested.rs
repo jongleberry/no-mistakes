@@ -1,5 +1,13 @@
-use super::{ident_key, relation_part_key, Bindings, JoinOutput};
-use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
+use super::{ident_key, relation_part_key, Bindings, FxHashSet, PhysicalInput};
+use sqlparser::ast::{Expr, TableAlias, TableFactor, TableWithJoins};
+
+pub(in super::super) struct JoinOutput {
+    pub(in super::super) physical_inputs: Vec<PhysicalInput>,
+    pub(in super::super) opaque_input: bool,
+    pub(in super::super) candidates: Vec<usize>,
+    pub(in super::super) known_columns: FxHashSet<String>,
+    pub(in super::super) renamed: bool,
+}
 
 impl Bindings<'_> {
     pub(super) fn register_nested(
@@ -8,6 +16,7 @@ impl Bindings<'_> {
         join: &TableWithJoins,
         alias: Option<&TableAlias>,
         candidate: bool,
+        selection: Option<(&Expr, bool)>,
     ) {
         if let Some(alias) = alias {
             let outer = std::mem::take(&mut self.scope);
@@ -42,10 +51,30 @@ impl Bindings<'_> {
                     .collect()
             };
             let renamed = renamed || inner.join_outputs.values().any(|output| output.renamed);
+            let physical_inputs = inner
+                .physical_inputs
+                .iter()
+                .chain(
+                    inner
+                        .join_outputs
+                        .values()
+                        .flat_map(|output| &output.physical_inputs),
+                )
+                .cloned()
+                .collect();
+            let opaque_input = renamed
+                || inner.inputs
+                    > inner.known_inputs + inner.physical_inputs.len() + inner.join_outputs.len()
+                || inner
+                    .join_outputs
+                    .values()
+                    .any(|output| output.opaque_input);
             self.scope.join_outputs.insert(
                 qualifier.clone(),
                 JoinOutput {
                     candidates,
+                    physical_inputs,
+                    opaque_input,
                     known_columns,
                     renamed,
                 },
@@ -56,7 +85,8 @@ impl Bindings<'_> {
             self.scope.inputs += 1;
             self.scope.bindings.insert(qualifier, None);
         } else {
-            self.join_chain(join, candidate, false, None);
+            let sole = join.joins.is_empty() && selection.is_some_and(|(_, sole)| sole);
+            self.join_chain(join, candidate, sole, selection.map(|(expr, _)| expr));
         }
     }
 }

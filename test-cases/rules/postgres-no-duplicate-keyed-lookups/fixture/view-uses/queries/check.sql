@@ -386,3 +386,110 @@ JOIN view_people display_name ON display_name.id = n.owner_id;
 SELECT to_jsonb(v)
 FROM ordinary_people a(owner_id, v)
 JOIN view_people v ON v.id = a.owner_id;
+
+SELECT wrap(v => to_jsonb(v.*))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT wrap(v => to_jsonb(v.*), extra => v.display_name)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*)
+FROM (view_people v CROSS JOIN (VALUES (1)) n(dummy))
+WHERE v.id = 1;
+
+SELECT to_jsonb(v.*)
+FROM (view_people v CROSS JOIN (VALUES (1)) n(dummy))
+WHERE v.id = 1 AND v.enabled;
+
+SELECT j
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+
+SELECT j
+FROM (
+    (VALUES (1, 'scalar')) n(owner_id, j)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+
+SELECT j.payload
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+
+SELECT j
+FROM (
+    (view_people v JOIN (VALUES (1)) n(id) USING (id)) AS inner_join
+    CROSS JOIN (VALUES ('extra')) AS x(extra)
+) j;
+
+SELECT j
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j(j, id, display_name, enabled, payload);
+
+SELECT to_jsonb(v.*), j
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+JOIN view_summary peer ON peer.id = n.owner_id
+CROSS JOIN LATERAL (SELECT 'scalar' AS j) t;
+
+SELECT to_jsonb(v.*), v
+FROM (
+    (VALUES (1)) n(id)
+    JOIN view_people v USING (id)
+);
+
+SELECT to_jsonb(v.*), v
+FROM view_people v
+JOIN (VALUES (1)) n ON v.id = n.column1;
+
+SELECT to_jsonb(v.*), v
+FROM view_people v
+JOIN ((SELECT 1 AS id) UNION ALL (SELECT 2)) n ON v.id = n.id;
+
+SELECT to_jsonb(v.*), v
+FROM view_people v
+JOIN (SELECT * FROM (VALUES (1)) AS x(id)) n ON v.id = n.id;
+
+SELECT to_jsonb(v.*), v
+FROM view_people v JOIN (SELECT 1 + 2 AS id, 42) n ON v.id = n.id;
+
+SELECT to_jsonb(v.*), pg_column_size(v.*)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;
+
+SELECT (TABLE public.view_ids);
+SELECT (WITH local AS (VALUES (1)) TABLE local);
+
+SELECT to_jsonb("case".*), CASE WHEN true THEN 1 END
+FROM (VALUES (1)) n(owner_id) JOIN view_people AS "case" ON "case".id = n.owner_id
+ORDER BY "case";
+
+SELECT to_jsonb("array".*), ARRAY[1, 2]
+FROM (VALUES (1)) n(owner_id) JOIN view_people AS "array" ON "array".id = n.owner_id
+ORDER BY "array";
+
+SELECT to_jsonb("row".*), (1, 2)
+FROM (VALUES (1)) n(owner_id) JOIN view_people AS "row" ON "row".id = n.owner_id
+ORDER BY "row";
+
+SELECT to_jsonb(float4.*), CAST(1 AS real)
+FROM (VALUES (1)) n(owner_id) JOIN view_people AS float4 ON float4.id = n.owner_id
+ORDER BY float4;
+
+SELECT to_jsonb(v.*), ((SELECT 1 AS wrapped))
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id
+ORDER BY wrapped;
+
+SELECT to_jsonb(v.*) AS payload, (SELECT 1), (SELECT 1 + 2)
+FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id
+ORDER BY payload;

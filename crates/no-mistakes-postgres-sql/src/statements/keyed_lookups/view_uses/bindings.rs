@@ -4,6 +4,7 @@ mod nested;
 use super::{key, Candidate};
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use nested::JoinOutput;
 use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor, TableWithJoins};
 
 #[derive(Default)]
@@ -20,15 +21,10 @@ pub(super) struct Scope {
     pub(super) known_columns: FxHashSet<String>,
 }
 
+#[derive(Clone)]
 pub(super) struct PhysicalInput {
     pub(super) candidate: Option<usize>,
     pub(super) relation: String,
-    pub(super) renamed: bool,
-}
-
-pub(super) struct JoinOutput {
-    pub(super) candidates: Vec<usize>,
-    pub(super) known_columns: FxHashSet<String>,
     pub(super) renamed: bool,
 }
 
@@ -136,7 +132,13 @@ impl<'a> Bindings<'a> {
                 table_with_joins,
                 alias,
             } => {
-                self.register_nested(factor, table_with_joins, alias.as_ref(), candidate);
+                self.register_nested(
+                    factor,
+                    table_with_joins,
+                    alias.as_ref(),
+                    candidate,
+                    selection,
+                );
                 return;
             }
             _ => None,

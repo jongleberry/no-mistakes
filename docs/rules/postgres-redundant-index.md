@@ -126,13 +126,16 @@ or function definitions across selected migration files. The check compares
 index names and function signatures in migration order. Equivalent PostgreSQL
 argument spellings such as `int[]`, `integer[]`, and `_int4` share a signature.
 An explicit drop allows a later definition. Cascading view and extension drops
-interrupt the comparison because dependent definitions may have been removed. Review an intentional `CREATE OR REPLACE` and
+interrupt the comparison because dependent definitions may have been removed.
+Executable `DO` blocks and `EXECUTE` statements also interrupt the comparison
+because their effects may depend on runtime state. Review an intentional `CREATE OR REPLACE` and
 record the reason next to its disable directive. Files that change
 `search_path` or contain unrecognized schema statements interrupt the
 comparison because object identity may have changed.
 
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to
-`redundant-index-allow`; `allowedIndexes` defaults to an empty list. Entries use
+`redundant-index-allow`; `allowedIndexes` defaults to an empty list, and
+`detectRepeatedDefinitions` defaults to `false`. Entries use
 `table.index`, including schema qualifiers; stale entries are findings.
 `schemaCatalogPath` is unset by default. `adviseNarrowerPartialTwins` defaults
 to `false`, and `narrowerPartialTwinReasons` defaults to an empty map.

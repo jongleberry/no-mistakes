@@ -45,10 +45,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/0002.sql",
+          "line": 19,
+          "message": "function \"catalog_types\"(INTEGER, TEXT, DOUBLE PRECISION, REAL) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION catalog_types(pg_catalog.int4, pg_catalog.text, float, float(24)) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
           "line": 5,
           "message": "function \"lookup_event\"(INTEGER) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION lookup_event(integer) RETURNS integer LANGUAGE sql AS $$ SELECT $1 + 1 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0005.sql",
+          "line": 1,
+          "message": "function \"pending_control\"() was already created in migrations/0004.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION pending_control() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0006.sql",
+          "line": 1,
+          "message": "function \"post_barrier_control\"() was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION post_barrier_control() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
         }
       ],

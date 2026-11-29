@@ -113,3 +113,14 @@ fn keyword_position(
         })
         .map_or(anchor, |token| token.span.start)
 }
+
+pub(crate) fn qualified_relation(name: &sqlparser::ast::ObjectName) -> String {
+    name.0
+        .iter()
+        .filter_map(|part| match part {
+            sqlparser::ast::ObjectNamePart::Identifier(ident) => Some(ident.value.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(".")
+}

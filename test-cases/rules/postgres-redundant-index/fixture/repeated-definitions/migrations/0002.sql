@@ -16,6 +16,7 @@ CREATE FUNCTION array_repeat(bigint[]) RETURNS integer LANGUAGE sql AS $$ SELECT
 DROP FUNCTION array_rebuild(int[]);
 CREATE FUNCTION array_rebuild(pg_catalog._int4) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
 CREATE FUNCTION time_repeat(timestamp with time zone, character) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE FUNCTION catalog_types(pg_catalog.int4, pg_catalog.text, float, float(24)) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
 ALTER SCHEMA reporting RENAME TO archived_reporting;
 CREATE SCHEMA reporting;
 CREATE FUNCTION reporting.event_count() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;

@@ -1,6 +1,6 @@
 use super::schema::relation_name;
 use super::types::SqlSchemaFileFacts;
-use sqlparser::ast::{ObjectName, ObjectNamePart, ObjectType, Statement};
+use sqlparser::ast::{ObjectName, ObjectType, Statement};
 mod constraints;
 mod definitions;
 mod dynamic;
@@ -8,6 +8,7 @@ mod dynamic_merge;
 mod identifiers;
 mod indexes;
 mod locating;
+pub(super) use locating::qualified_relation;
 pub(crate) use locating::statement_keyword_position;
 mod predicate;
 mod recovery;
@@ -79,7 +80,11 @@ fn extract_parsed_migration_facts(
         tokens,
         statement_locations,
     ));
-    statements::record_migration_policy(sql, &mut facts, transactions);
+    let mut barriers = definitions::Barriers::new(statements::record_migration_policy(
+        sql,
+        &mut facts,
+        transactions,
+    ));
     let mut identifier_locations = identifiers::Locations::new(sql);
     facts
         .declared_identifiers
@@ -91,15 +96,16 @@ fn extract_parsed_migration_facts(
         facts
             .declared_identifiers
             .extend(identifiers::collect(&mut identifier_locations, statement));
-        let line = locations.statement_line(
+        let position = locations.statement_position(
             statement,
             statement_locations
                 .and_then(|locs| locs.get(ordinal))
                 .copied(),
         );
+        let line = position.line.max(1) as usize;
         statements::record(line, statement, tokens, procedural_body, &mut facts);
         if !procedural_body {
-            definitions::record(statement, line, &mut facts.definition_events);
+            barriers.record(statement, position, &mut facts.definition_events);
         }
         table_events::record(statement, &mut table_positions, &mut facts.table_events);
         match statement {
@@ -145,6 +151,9 @@ fn extract_parsed_migration_facts(
             _ => {}
         }
     }
+    if !procedural_body {
+        barriers.finish(&mut facts.definition_events);
+    }
     dynamic_merge::append(sql, &mut facts);
     if let Some(ddl) = &mut facts.ddl_projection {
         ddl.unanalyzable_statements.sort_by_key(|item| item.line);
@@ -157,17 +166,6 @@ fn extract_parsed_migration_facts(
 
 pub(super) fn relation(name: &ObjectName) -> String {
     relation_name(name)
-}
-
-pub(super) fn qualified_relation(name: &ObjectName) -> String {
-    name.0
-        .iter()
-        .filter_map(|part| match part {
-            ObjectNamePart::Identifier(ident) => Some(ident.value.as_str()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join(".")
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

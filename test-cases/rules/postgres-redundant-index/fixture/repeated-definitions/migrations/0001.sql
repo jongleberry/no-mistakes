@@ -13,3 +13,5 @@ CREATE FUNCTION reporting.event_count() RETURNS integer LANGUAGE sql AS $$ SELEC
 CREATE FUNCTION array_repeat(integer[]) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE FUNCTION array_rebuild(integer[]) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE FUNCTION time_repeat(timestamptz, char) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+
+CREATE FUNCTION catalog_types(integer, text, double precision, real) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;

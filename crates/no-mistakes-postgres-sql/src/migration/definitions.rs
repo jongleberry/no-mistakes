@@ -1,9 +1,13 @@
 use crate::idents::ident_key;
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
-    ArgMode, ArrayElemTypeDef, DataType, ObjectName, ObjectType, OperateFunctionArg,
-    ReferentialAction, Statement, TimezoneInfo,
+    ArgMode, ObjectName, ObjectType, OperateFunctionArg, ReferentialAction, Statement,
 };
+
+mod barriers;
+mod signature;
+pub(super) use barriers::Barriers;
+use signature::canonical_type;
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     match statement {
@@ -82,7 +86,8 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         | Statement::AlterSchema(_)
         | Statement::AlterFunction(_)
         | Statement::AlterIndex { .. }
-        | Statement::Rollback { .. } => out.push(Event::Reset),
+        | Statement::Rollback { .. }
+        | Statement::Execute { .. } => out.push(Event::Reset),
         _ => {}
     }
 }
@@ -104,66 +109,6 @@ fn function_identity(name: Vec<String>, args: &[OperateFunctionArg]) -> SqlMigra
                 .collect(),
         ),
     }
-}
-
-fn canonical_type(data_type: &DataType) -> String {
-    use DataType::*;
-    match data_type {
-        Int(_) | Int4(_) | Integer(_) => "INTEGER",
-        Int2(_) | SmallInt(_) => "SMALLINT",
-        Int8(_) | BigInt(_) => "BIGINT",
-        Bool | Boolean => "BOOLEAN",
-        Float4 | Real => "REAL",
-        Float8 | DoublePrecision => "DOUBLE PRECISION",
-        Dec(_) | Decimal(_) | Numeric(_) => "NUMERIC",
-        CharVarying(_) | CharacterVarying(_) | Varchar(_) => "VARCHAR",
-        Char(_) | Character(_) => "BPCHAR",
-        Timestamp(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "TIMESTAMPTZ",
-        Timestamp(_, _) => "TIMESTAMP",
-        Time(_, TimezoneInfo::WithTimeZone | TimezoneInfo::Tz) => "TIMETZ",
-        Time(_, _) => "TIME",
-        Array(
-            ArrayElemTypeDef::SquareBracket(inner, _) | ArrayElemTypeDef::Qualified(inner, _),
-        ) => {
-            let element = canonical_type(inner);
-            return if element.ends_with("[]") {
-                element
-            } else {
-                format!("{element}[]")
-            };
-        }
-        Custom(name, _) => {
-            return catalog_alias(name).map_or_else(|| data_type.to_string(), str::to_owned);
-        }
-        _ => return data_type.to_string(),
-    }
-    .into()
-}
-
-fn catalog_alias(name: &ObjectName) -> Option<&'static str> {
-    let names = parts(name)?;
-    let name = match names.as_slice() {
-        [name] => name,
-        [schema, name] if schema == "pg_catalog" => name,
-        _ => return None,
-    };
-    Some(match name.as_str() {
-        "_int2" => "SMALLINT[]",
-        "_int4" => "INTEGER[]",
-        "_int8" => "BIGINT[]",
-        "_bool" => "BOOLEAN[]",
-        "_float4" => "REAL[]",
-        "_float8" => "DOUBLE PRECISION[]",
-        "_numeric" => "NUMERIC[]",
-        "_varchar" => "VARCHAR[]",
-        "_bpchar" => "BPCHAR[]",
-        "_timestamp" => "TIMESTAMP[]",
-        "_timestamptz" => "TIMESTAMPTZ[]",
-        "_time" => "TIME[]",
-        "_timetz" => "TIMETZ[]",
-        "bpchar" => "BPCHAR",
-        _ => return None,
-    })
 }
 
 #[cfg(test)]

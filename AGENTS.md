@@ -159,7 +159,7 @@ in that PR.
   `check_json_snapshot` for a saved fixture. ESLint plugin fixture diagnostics
   use Vitest `toMatchFileSnapshot`. Review that diff like code. Regenerate only
   with `INSTA_UPDATE=1` or `vitest run -u`.
-- Classify each PR per [change classes](docs/development/change-classes.md) (merge and release rules).
+- Classify each PR per [change classes](docs/development/change-classes.md).
 
 ## Agent Best Practices
 

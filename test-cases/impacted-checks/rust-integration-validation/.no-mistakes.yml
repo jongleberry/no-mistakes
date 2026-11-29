@@ -7,6 +7,7 @@ checks:
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "crates/no-mistakes-rule-kernel/**/*.rs"
         - "crates/no-mistakes-coverage/**/*.rs"
+        - "crates/no-mistakes-coverage/**/*.snap"
         - "fixtures/coverage/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml

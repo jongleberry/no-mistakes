@@ -566,9 +566,9 @@
       {
         "column": 1,
         "endColumn": 59,
-        "endLine": 26,
+        "endLine": 27,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 26,
+        "line": 27,
         "message": "[advisory] Testing Library 'getByRole' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
         "messageId": "throwing-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -589,17 +589,6 @@
       {
         "column": 1,
         "endColumn": 53,
-        "endLine": 14,
-        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 14,
-        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/test-no-unfailable-assertion",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 70,
         "endLine": 15,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
         "line": 15,
@@ -610,7 +599,7 @@
       },
       {
         "column": 1,
-        "endColumn": 61,
+        "endColumn": 70,
         "endLine": 16,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
         "line": 16,
@@ -621,7 +610,7 @@
       },
       {
         "column": 1,
-        "endColumn": 65,
+        "endColumn": 61,
         "endLine": 17,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
         "line": 17,
@@ -632,10 +621,10 @@
       },
       {
         "column": 1,
-        "endColumn": 57,
-        "endLine": 19,
+        "endColumn": 65,
+        "endLine": 18,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 19,
+        "line": 18,
         "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -643,7 +632,7 @@
       },
       {
         "column": 1,
-        "endColumn": 61,
+        "endColumn": 57,
         "endLine": 20,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
         "line": 20,
@@ -654,10 +643,21 @@
       },
       {
         "column": 1,
-        "endColumn": 45,
-        "endLine": 22,
+        "endColumn": 61,
+        "endLine": 21,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 22,
+        "line": 21,
+        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 45,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
+        "line": 23,
         "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -666,9 +666,9 @@
       {
         "column": 1,
         "endColumn": 59,
-        "endLine": 26,
+        "endLine": 27,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 26,
+        "line": 27,
         "message": "[advisory] Testing Library 'getByRole' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
         "messageId": "throwing-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -677,9 +677,9 @@
       {
         "column": 1,
         "endColumn": 64,
-        "endLine": 28,
+        "endLine": 29,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 28,
+        "line": 29,
         "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -688,9 +688,9 @@
       {
         "column": 1,
         "endColumn": 50,
-        "endLine": 30,
+        "endLine": 31,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 30,
+        "line": 31,
         "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -699,17 +699,6 @@
       {
         "column": 1,
         "endColumn": 62,
-        "endLine": 32,
-        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 32,
-        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/test-no-unfailable-assertion",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 71,
         "endLine": 33,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
         "line": 33,
@@ -720,10 +709,43 @@
       },
       {
         "column": 1,
-        "endColumn": 62,
-        "endLine": 36,
+        "endColumn": 71,
+        "endLine": 34,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
-        "line": 36,
+        "line": 34,
+        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 62,
+        "endLine": 37,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
+        "line": 37,
+        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 61,
+        "endLine": 39,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
+        "line": 39,
+        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 62,
+        "endLine": 40,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/local-helpers.test.ts",
+        "line": 40,
         "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -750,6 +772,55 @@
       }
     ],
     "name": "noUncheckedIndexedAccess reports in-bounds tuple and allows array/record",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "query-like-data.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 5,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/query-like-data.test.ts",
+        "line": 5,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 6,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/query-like-data.test.ts",
+        "line": 6,
+        "message": "Assertion cannot fail: the checked value's type is always truthy. Assert on a concrete property or outcome instead.",
+        "messageId": "truthy-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "query-like data (typed)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "query-like-data.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 6,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/query-like-data.test.ts",
+        "line": 6,
+        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "query-like data (untyped)",
     "options": null,
     "rule": "test-no-unfailable-assertion"
   },

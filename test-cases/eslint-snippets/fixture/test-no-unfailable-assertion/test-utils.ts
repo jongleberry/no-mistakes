@@ -19,3 +19,6 @@ export function setup() {
 export function makeExpect() {
   return baseExpect;
 }
+
+export const customExpect = baseExpect;
+export default baseExpect;

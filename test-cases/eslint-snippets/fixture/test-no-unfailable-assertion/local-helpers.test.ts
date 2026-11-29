@@ -1,6 +1,7 @@
 import { screen as directScreen } from "@testing-library/react";
 import { expect as baseExpect } from "vitest";
-import {
+import defaultExpect, {
+  customExpect,
   customRender,
   expect as localExpect,
   getByRole,
@@ -34,3 +35,7 @@ testUtils.makeExpect()(directScreen.getByRole("button")).toBeDefined();
 wrappedExpect({ present: true }).toBeDefined();
 const extendedLocal = localExpect.extend({});
 extendedLocal(directScreen.getByRole("button")).toBeDefined();
+
+customExpect(directScreen.getByRole("button")).toBeDefined();
+defaultExpect(directScreen.getByRole("button")).toBeDefined();
+customExpect(undefined).toBeDefined();

@@ -62,6 +62,8 @@ describe(rule, () => {
       { name: "truthy-by-type (untyped)", file: "truthy-by-type.test.ts", typed: false },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
       { name: "throwing-query (untyped)", file: "throwing-query.test.ts", typed: false },
+      { name: "query-like data (typed)", file: "query-like-data.test.ts", typed: true },
+      { name: "query-like data (untyped)", file: "query-like-data.test.ts", typed: false },
       { name: "local query and expect helpers", file: "local-helpers.test.ts", typed: false },
       {
         name: "local helper advisory disabled",
@@ -134,10 +136,15 @@ describe(rule, () => {
     expect(
       byName["severities promotes throwing-query to error"][0].message.startsWith("[advisory] "),
     ).toBe(false);
+    expect(byName["query-like data (typed)"].map((f) => f.messageId)).toEqual([
+      "defined-by-type",
+      "truthy-by-type",
+    ]);
+    expect(byName["query-like data (untyped)"].map((f) => f.messageId)).toEqual(["unanalyzable"]);
     expect(byName["local query and expect helpers"].map((f) => f.messageId)).toEqual([
       ...Array(7).fill("unanalyzable"),
       "throwing-query",
-      ...Array(5).fill("unanalyzable"),
+      ...Array(7).fill("unanalyzable"),
     ]);
     expect(byName["local helper advisory disabled"].map((f) => f.messageId)).toEqual([
       "throwing-query",
@@ -322,7 +329,7 @@ describe(rule, () => {
     const countFor = (name) => diagnostics.filter((item) => item.file.endsWith(name)).length;
     expect(countFor("same-value.test.ts")).toBe(13);
     expect(countFor("throwing-query.test.ts")).toBe(28);
-    expect(countFor("local-helpers.test.ts")).toBe(13);
+    expect(countFor("local-helpers.test.ts")).toBe(15);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);
     expect(countFor("suppressed-file.test.ts")).toBe(0);
   });

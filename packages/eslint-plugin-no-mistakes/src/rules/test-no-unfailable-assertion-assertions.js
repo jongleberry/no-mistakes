@@ -51,7 +51,7 @@ function relativeExport(node, context) {
 
 function unresolvedExpect(node, context) {
   const callee = unwrap(node);
-  if (relativeExport(callee, context) === "expect") return true;
+  if (relativeExport(callee, context)) return true;
   if (callee?.type === "MemberExpression" && memberName(callee) === "soft")
     return unresolvedExpect(callee.object, context);
   if (callee?.type === "CallExpression") {

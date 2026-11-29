@@ -6,6 +6,8 @@ const { literalString } = require("./module-mock-helpers");
 const { immutableConstDef, relativeExport } = require("./test-no-unfailable-assertion-assertions");
 
 const THROWING_QUERY_PATTERN = /^(?:get|find)(?:All)?By[A-Z]/;
+const STANDARD_THROWING_QUERY_PATTERN =
+  /^(?:get|find)(?:All)?By(?:Role|LabelText|PlaceholderText|Text|DisplayValue|AltText|Title|TestId)$/;
 
 function testingLibraryExport(node, context, allowRelative) {
   if (allowRelative) return relativeExport(node, context);
@@ -41,7 +43,8 @@ function destructuredPropertyName(pattern, localName) {
 function throwingQueryCallee(callee, context, allowRelative) {
   const current = unwrap(callee);
   const direct = testingLibraryExport(current, context, allowRelative);
-  if (direct && THROWING_QUERY_PATTERN.test(direct)) return direct;
+  const directPattern = allowRelative ? STANDARD_THROWING_QUERY_PATTERN : THROWING_QUERY_PATTERN;
+  if (direct && directPattern.test(direct)) return direct;
   if (current.type === "MemberExpression") {
     const name = memberName(current);
     return name &&

@@ -124,6 +124,28 @@ module.exports = rule(
       }
     }
 
+    function typeMessage(assertion) {
+      if (!assertion.knownExpect || !typeCtx?.strictNullChecks) return null;
+      if (assertion.asyncModifier === "resolves") return null;
+      const definedCheck = isDefinedCheck(assertion) && isEnabled("defined-by-type");
+      const truthyCheck = isTruthyCheck(assertion) && isEnabled("truthy-by-type");
+      if (
+        (!definedCheck && !truthyCheck) ||
+        isUncheckedIndexedAccess(assertion.actual, context, typeCtx)
+      )
+        return null;
+
+      const type = getExpressionType(assertion.actual, typeCtx, false);
+      if (!type) return null;
+      if (definedCheck && excludesUndefined(type, typeCtx.checker, typeCtx.ts)) {
+        return "defined-by-type";
+      }
+      if (truthyCheck && isAlwaysTruthy(type, typeCtx.checker, typeCtx.ts)) {
+        return "truthy-by-type";
+      }
+      return null;
+    }
+
     return {
       CallExpression(node) {
         const assertion = parseAssertion(node, context, isEnabled("unanalyzable"));
@@ -141,50 +163,29 @@ module.exports = rule(
 
         if (assertion.asyncModifier === "rejects") return;
 
-        if (isThrowingQueryMatcher(assertion)) {
-          const query = throwingQueryName(assertion.actual, context);
-          if (query && assertion.knownExpect && isEnabled("throwing-query")) {
-            reportedAssertions.add(node);
-            const fix = createThrowingQueryFix(node, assertion, query, context, jestDomCache);
-            report(node, "throwing-query", { query }, fix);
-            return;
-          }
-          if (
-            isEnabled("unanalyzable") &&
-            ((!assertion.knownExpect && query) ||
-              throwingQueryName(assertion.actual, context, true))
-          ) {
-            reportedAssertions.add(node);
-            report(node, "unanalyzable");
-            return;
-          }
+        const queryMatcher = isThrowingQueryMatcher(assertion);
+        const query = queryMatcher ? throwingQueryName(assertion.actual, context) : null;
+        if (query && assertion.knownExpect && isEnabled("throwing-query")) {
+          reportedAssertions.add(node);
+          const fix = createThrowingQueryFix(node, assertion, query, context, jestDomCache);
+          report(node, "throwing-query", { query }, fix);
+          return;
         }
 
-        if (!assertion.knownExpect) return;
-
-        const definedCheck = isDefinedCheck(assertion);
-        const truthyCheck = isTruthyCheck(assertion);
-        if ((!definedCheck && !truthyCheck) || !typeCtx || !typeCtx.strictNullChecks) return;
-        if (assertion.asyncModifier === "resolves") return;
-        if (isUncheckedIndexedAccess(assertion.actual, context, typeCtx)) return;
-
-        const type = getExpressionType(assertion.actual, typeCtx, false);
-        if (!type) return;
+        const diagnostic = typeMessage(assertion);
+        if (diagnostic) {
+          reportedAssertions.add(node);
+          report(node, diagnostic);
+          return;
+        }
 
         if (
-          definedCheck &&
-          isEnabled("defined-by-type") &&
-          excludesUndefined(type, typeCtx.checker, typeCtx.ts)
+          queryMatcher &&
+          isEnabled("unanalyzable") &&
+          ((!assertion.knownExpect && query) || throwingQueryName(assertion.actual, context, true))
         ) {
           reportedAssertions.add(node);
-          report(node, "defined-by-type");
-        } else if (
-          truthyCheck &&
-          isEnabled("truthy-by-type") &&
-          isAlwaysTruthy(type, typeCtx.checker, typeCtx.ts)
-        ) {
-          reportedAssertions.add(node);
-          report(node, "truthy-by-type");
+          report(node, "unanalyzable");
         }
       },
       ExpressionStatement(node) {

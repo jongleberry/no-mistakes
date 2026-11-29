@@ -1,0 +1,24 @@
+import { beginTransaction } from "@example/db";
+
+export async function ignoreLateSet() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query(
+    "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE; COMMIT; SET TRANSACTION ISOLATION LEVEL READ COMMITTED",
+  );
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(1)");
+}
+
+export async function inheritedAfterNestedSet() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+
+  async function tighten() {
+    await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+  }
+
+  await tighten();
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(2)");
+  await tx.commit();
+}

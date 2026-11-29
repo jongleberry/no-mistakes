@@ -108,12 +108,13 @@ session defaults and restores the isolation recorded at a savepoint when
 TypeScript executor factories it recognizes a literal `isolationLevel` property
 in the first options argument, or in the argument after a transaction callback.
 A proven, awaited `SET TRANSACTION` call on the same transaction handle can
-establish isolation for later calls in that function. A bare `BEGIN` starts a
-new transaction with the session default. In an active transaction, the
-current isolation level carries forward. A loop that can change
-the handle's isolation makes inherited isolation uncertain even for locks before
-the change, since those locks can run again. When the lock's isolation cannot
-be determined locally, `unanalyzable` governs the diagnostic.
+establish isolation for later calls in that function. If the same handle can
+change isolation in multiple functions, calls with uncertain ordering follow
+`unanalyzable`. A bare `BEGIN` starts a new transaction with the session default.
+In an active transaction, the current isolation level carries forward. A loop
+that can change the handle's isolation makes inherited isolation uncertain even
+for locks before the change, since those locks can run again. When the lock's
+isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
 
 ## Valid example
 

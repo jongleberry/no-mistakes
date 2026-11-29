@@ -61,6 +61,8 @@ impl SqlIsolationChanges {
                                 state.active_from_session = false;
                             } else if !state.ended_transaction {
                                 state.inherited_override = Some(level);
+                            } else {
+                                continue;
                             }
                             result.effect = Some(level);
                         }

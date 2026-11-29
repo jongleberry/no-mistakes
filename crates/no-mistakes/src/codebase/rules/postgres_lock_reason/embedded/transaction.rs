@@ -21,7 +21,7 @@ impl Isolation {
         versions: &[SqlStatementFileFacts],
         unresolved: bool,
     ) -> Option<SqlIsolation> {
-        let id = transaction_id(call)?;
+        let id = call.transaction_id?;
         let effect = effect(call, versions, unresolved)?;
         self.effects
             .entry(id)
@@ -49,15 +49,12 @@ impl Isolation {
         let current = self
             .current
             .entry((id, call.execution_scope))
-            .or_insert(if unknown {
-                SqlIsolation::Unknown
-            } else {
-                call.transaction_isolation
-            });
-        let inherited = if call.execution_loop.is_some_and(|start| {
-            self.loop_effects
-                .contains(&(id, call.execution_scope, start))
-        }) {
+            .or_insert(call.transaction_isolation);
+        let inherited = if unknown
+            || call.execution_loop.is_some_and(|start| {
+                self.loop_effects
+                    .contains(&(id, call.execution_scope, start))
+            }) {
             SqlIsolation::Unknown
         } else {
             *current

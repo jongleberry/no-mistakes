@@ -40,9 +40,10 @@ objects when not shadowed) and standard `Array`, `String`, `Map`, `Set`, `Promis
 `Date`, and `RegExp` prototype methods on locals are known not to publish.
 A method on `this.field` is in that set only when the field's annotation is one
 of those built-in values and any initializer can be proved to produce that
-kind of value. An identifier initializer leaves the field unproven because
-the binding's type can hide an overridden method. An untyped or structural
-`this.queue.push` is unanalyzable. Passing a leaf built-in such as `Math.abs` as a callback is
+kind of value. An initializer that depends on a binding, a local factory's
+return type, or a member's annotation leaves the field unproven. Array literals
+and unshadowed built-in factories supply independent evidence. An untyped or
+structural `this.queue.push` is unanalyzable. Passing a leaf built-in such as `Math.abs` as a callback is
 clean, and passing a callback-invoking built-in such as `Promise.try` is
 unanalyzable. Callbacks passed to built-in methods such as `rows.map(...)`, `flatMap(...)`,
 `filter(...)`, `reduce(...)`, `forEach(...)`, `Array.from(...)`, and `.then(...)`

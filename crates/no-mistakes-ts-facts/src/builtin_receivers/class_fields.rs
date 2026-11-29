@@ -2,6 +2,7 @@
 //! `this.field` is that value only in instance methods, their arrows, and
 //! instance field initializers. Nested functions and static methods rebind `this`.
 use super::names::{Names, ValueKind};
+use super::proof::Evidence;
 use super::values;
 use crate::fx::FxHashMap;
 use oxc_ast::ast::*;
@@ -32,13 +33,11 @@ pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, Valu
         };
         let kind = names.type_kind(&annotation.type_annotation).filter(|kind| {
             property.value.as_ref().is_none_or(|initializer| {
-                let initializer = initializer.get_inner_expression();
-                if matches!(initializer, Expression::Identifier(_)) {
-                    return false;
-                }
-                names.value_kind(initializer, 0).is_some_and(|value| {
-                    std::mem::discriminant(kind) == std::mem::discriminant(&value)
-                })
+                names
+                    .value_kind_with_evidence(initializer, 0, Evidence::Runtime)
+                    .is_some_and(|value| {
+                        std::mem::discriminant(kind) == std::mem::discriminant(&value)
+                    })
             })
         });
         record(&mut recorded, &name, kind);

@@ -1,4 +1,5 @@
 use super::names::{Names, ValueKind};
+use super::proof::Evidence;
 use super::tables::{FACTORIES, PRESERVING};
 mod array_lengths;
 mod preserved;
@@ -60,6 +61,7 @@ pub(super) fn call_result(
     names: &Names,
     call: &CallExpression<'_>,
     depth: u8,
+    evidence: Evidence,
 ) -> Option<ValueKind> {
     if depth > 8 {
         return None;
@@ -67,7 +69,9 @@ pub(super) fn call_result(
     let Expression::StaticMemberExpression(member) = call.callee.without_parentheses() else {
         if let Expression::Identifier(id) = call.callee.without_parentheses() {
             if !names.global(&id.name) {
-                return names.function_result(id.name.as_str());
+                return (evidence == Evidence::AllowTypes)
+                    .then(|| names.function_result(id.name.as_str()))
+                    .flatten();
             }
             return match id.name.as_str() {
                 "String" => Some(ValueKind::String),
@@ -92,7 +96,7 @@ pub(super) fn call_result(
                     .arguments
                     .first()
                     .and_then(Argument::as_expression)
-                    .and_then(|arg| names.value_kind(arg, depth + 1))
+                    .and_then(|arg| names.value_kind_with_evidence(arg, depth + 1, evidence))
                 {
                     result = ValueKind::Array {
                         element: None,
@@ -104,11 +108,22 @@ pub(super) fn call_result(
             return Some(result);
         }
     }
-    if method == "toISOString" && super::dates::receiver(names, &member.object) {
-        return Some(ValueKind::String);
+    if method == "toISOString" {
+        let date_receiver = if evidence == Evidence::Runtime {
+            let object = member.object.get_inner_expression();
+            matches!(object, Expression::NewExpression(_)) && super::dates::receiver(names, object)
+        } else {
+            super::dates::receiver(names, &member.object)
+        };
+        if date_receiver {
+            return Some(ValueKind::String);
+        }
     }
-    let receiver = names.value_kind(&member.object, depth + 1)?;
-    if !PRESERVING.contains(&method) || !names.builtin(&member.object, Some(method), depth + 1) {
+    let receiver = names.value_kind_with_evidence(&member.object, depth + 1, evidence)?;
+    if !PRESERVING.contains(&method)
+        || (evidence == Evidence::AllowTypes
+            && !names.builtin(&member.object, Some(method), depth + 1))
+    {
         return None;
     }
     preserved_result(receiver, method, call)

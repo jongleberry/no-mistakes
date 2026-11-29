@@ -72,22 +72,33 @@ fn hex_val(byte: u8) -> Option<u8> {
     }
 }
 
+fn repeated_repo_tail(segments: &[&str], work_idx: usize) -> Option<String> {
+    (work_idx + 3 < segments.len() && segments[work_idx + 1] == segments[work_idx + 2])
+        .then(|| segments[work_idx + 3..].join("/"))
+}
+
 pub(super) fn strip_ci_work_segments(rest: &str) -> Option<String> {
     let trimmed = rest.strip_prefix('/').unwrap_or(rest);
     let segments: Vec<&str> = trimmed.split('/').filter(|s| !s.is_empty()).collect();
-    let work_idx = match segments.as_slice() {
+    if matches!(
+        segments.as_slice(),
         [root, _, work, ..]
             if (*root == "home" || *root == "Users" || *root == "mnt")
-                && (*work == "work" || *work == "_work") =>
-        {
-            2
+                && (*work == "work" || *work == "_work")
+    ) {
+        if let Some(tail) = repeated_repo_tail(&segments, 2) {
+            return Some(tail);
         }
-        [_, "_work", ..] | ["a", "work", ..] => 1,
-        ["_work", ..] | ["a", ..] => 0,
-        _ => return None,
-    };
-    if work_idx + 3 < segments.len() && segments[work_idx + 1] == segments[work_idx + 2] {
-        return Some(segments[work_idx + 3..].join("/"));
+    }
+    if matches!(segments.as_slice(), [_, "_work", ..] | ["a", "work", ..]) {
+        if let Some(tail) = repeated_repo_tail(&segments, 1) {
+            return Some(tail);
+        }
+    }
+    if matches!(segments.as_slice(), ["_work", ..] | ["a", ..]) {
+        if let Some(tail) = repeated_repo_tail(&segments, 0) {
+            return Some(tail);
+        }
     }
     None
 }

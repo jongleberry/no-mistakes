@@ -246,6 +246,14 @@ fn covers_direct_path_normalization_variants_and_errors() {
         normalize_path("/Users/runner/work/repo/repo/src/mac.ts", &default_opts),
         Ok("src/mac.ts".to_string())
     );
+    assert_eq!(
+        normalize_path(r"D:\a\work\work\src\a.ts", &default_opts),
+        Ok("src/a.ts".to_string())
+    );
+    assert_eq!(
+        normalize_path(r"D:\a\_work\_work\src\b.ts", &default_opts),
+        Ok("src/b.ts".to_string())
+    );
 
     let parsed_bypass = parse_lcov_bytes(
         &read_fixture_bytes("path_security_ci_work_bypass.lcov"),

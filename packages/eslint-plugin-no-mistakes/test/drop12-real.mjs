@@ -29,6 +29,11 @@ export function realDrop12(installed, parserInstalled = true) {
     mkdirSync(plugin, { recursive: true });
     cpSync(resolve(packageRoot, "src"), resolve(plugin, "src"), { recursive: true });
     cpSync(resolve(packageRoot, "package.json"), resolve(plugin, "package.json"));
+    symlinkSync(
+      dirname(require.resolve("shell-quote/package.json")),
+      resolve(isolated, "node_modules/shell-quote"),
+      "junction",
+    );
     const probe = resolve(isolated, "peer-probe.cjs");
     cpSync(resolve(fixtures, "aggregate-spreads/peer-probe.cjs"), probe);
     if (installed) {
@@ -103,6 +108,7 @@ export function realDrop12(installed, parserInstalled = true) {
         },
       );
       assert.equal(result.status, 1, result.stderr || result.stdout);
+      assert.ok(result.stdout.startsWith("{"), result.stdout);
       assert.deepEqual(
         JSON.parse(result.stdout)
           .diagnostics.map((item) => [

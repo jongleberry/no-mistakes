@@ -302,3 +302,15 @@ SELECT sum(CASE WHEN o.enabled IS FALSE THEN
     + (SELECT b.n FROM accounts b WHERE b.id = o.account_id)
     ELSE 0 END)
 FROM orders o GROUP BY o.enabled HAVING o.enabled IS TRUE;
+
+SELECT
+   (SELECT count(xmltable.*)
+    FROM XMLTABLE('/r' PASSING ('<r/>'::xml)
+                  COLUMNS n integer PATH '1')),
+   (SELECT count(json_table.*)
+    FROM JSON_TABLE('[1]'::jsonb, '$[*]' COLUMNS (n integer PATH '$'))),
+   a.name, b.tier
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false;

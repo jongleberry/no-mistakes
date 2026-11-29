@@ -47,6 +47,7 @@ struct QueryFrame {
     cte_names: FxHashSet<String>,
     pending_ctes: FxHashMap<*const Query, String>,
     sort_names: FxHashSet<*const Expr>,
+    set_output_only: bool,
     direct_select: Option<*const Select>,
     scalar: bool,
     scope_depth: usize,
@@ -80,6 +81,9 @@ impl Visitor for Audit {
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         let scalar = self.scalar_queries.remove(&std::ptr::from_ref(query));
+        if scalar {
+            query_frame::mark_scalar_body(&query.body, &mut self.scalar_queries);
+        }
         self.queries
             .push(QueryFrame::new(query, scalar, self.selects.len()));
         ControlFlow::Continue(())

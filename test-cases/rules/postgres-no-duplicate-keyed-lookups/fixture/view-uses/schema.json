@@ -12,6 +12,20 @@
       "materialized": true,
       "definition": "SELECT id, display_name, enabled FROM ordinary_people",
       "indexes": {}
+    },
+    "app.qualified_people": {
+      "materialized": false,
+      "definition": "SELECT id, display_name, enabled FROM ordinary_people",
+      "indexes": {}
+    }
+  },
+  "tables": {
+    "other.qualified_people": {
+      "columns": {
+        "id": {
+          "dataType": "bigint"
+        }
+      }
     }
   }
 }

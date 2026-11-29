@@ -65,14 +65,15 @@ impl Audit {
     }
 
     pub(super) fn inspect_bare_identifier(&mut self, name: &str, expr: *const Expr) {
-        let is_output_alias = self
-            .queries
-            .last()
-            .is_some_and(|query| query.retained_scope && query.sort_names.contains(&expr))
-            && self
-                .selects
-                .last()
-                .is_some_and(|scope| scope.output_aliases.contains(name));
+        let is_output_alias = self.queries.last().is_some_and(|query| {
+            query.sort_names.contains(&expr)
+                && (query.set_output_only
+                    || query.retained_scope
+                        && self
+                            .selects
+                            .last()
+                            .is_some_and(|scope| scope.output_aliases.contains(name)))
+        });
         if is_output_alias {
             return;
         }

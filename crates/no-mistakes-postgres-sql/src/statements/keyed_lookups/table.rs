@@ -52,6 +52,8 @@ pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
             name.0.last()?.as_ident().map(crate::idents::ident_key)
         }
         TableFactor::UNNEST { .. } => Some("unnest".into()),
+        TableFactor::XmlTable { .. } => Some("xmltable".into()),
+        TableFactor::JsonTable { .. } => Some("json_table".into()),
         _ => None,
     }
 }

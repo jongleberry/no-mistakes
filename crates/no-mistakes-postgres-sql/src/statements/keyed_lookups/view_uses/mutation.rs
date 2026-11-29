@@ -15,6 +15,14 @@ impl Audit {
         let scope = collect(statement, &is_cte, &mut self.candidates, &mut self.id_refs);
         self.statement_scopes.push(scope.is_some());
         if let Some((scope, returning)) = scope {
+            if let Statement::Update(update) = statement {
+                for assignment in &update.assignments {
+                    super::embedding::projection_functions(
+                        &assignment.value,
+                        &mut self.projection_calls,
+                    );
+                }
+            }
             for item in returning {
                 self.inspect_projection(item, &scope);
             }

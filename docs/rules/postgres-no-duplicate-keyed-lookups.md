@@ -35,8 +35,9 @@ FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
 ```
 
 A column projection, filter, sort, or lookup on a different view column
-reports the relation. Join the base table with the predicates imposed by the
-view to fetch individual columns.
+reports the relation. Read the base relations to fetch individual columns
+and preserve the view's relevant expressions, joins, grouping, and required
+predicates.
 
 ```sql
 SELECT n.id, p.display_name

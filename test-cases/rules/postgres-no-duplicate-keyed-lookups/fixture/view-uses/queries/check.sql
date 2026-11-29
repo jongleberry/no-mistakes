@@ -179,3 +179,39 @@ FROM notes n JOIN view_people unnest ON unnest.id = n.owner_id;
 
 SELECT (SELECT to_jsonb(unnest.*) FROM (VALUES (1)) n2(dummy))
 FROM notes n JOIN view_people unnest ON unnest.id = n.owner_id;
+
+SELECT to_jsonb(v), CASE WHEN true THEN 1 ELSE 0 END
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY "case";
+
+SELECT to_jsonb(v), CASE WHEN true THEN 'a' ELSE lower('B') END
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY lower;
+
+SELECT (
+    SELECT NULL::text
+    UNION
+    (SELECT v.display_name FROM view_people v WHERE v.id = 1)
+    LIMIT 1
+);
+
+SELECT to_jsonb(app.qualified_people.*)
+FROM app.qualified_people
+JOIN other.qualified_people ON other.qualified_people.id = 1;
+
+SELECT to_jsonb(app.qualified_people.*)
+FROM other.qualified_people
+JOIN app.qualified_people ON app.qualified_people.id = other.qualified_people.id;
+
+UPDATE notes n
+SET display_name = to_jsonb(v)::text
+FROM view_people v
+WHERE v.id = n.owner_id;
+
+SELECT to_jsonb(v),
+       (SELECT 1 AS display_name UNION ALL SELECT 2
+        ORDER BY display_name LIMIT 1)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;

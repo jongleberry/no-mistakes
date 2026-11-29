@@ -165,7 +165,8 @@ at least one project with a `postgres` block inherits that block:
   `extraExecutorNames`, `excludeExecutorNames`,
   `executorFactoryNames` from `factoryNames`, `executorTypeNames` from
   `typeNames`, `trustedSqlTags`, `schemaCatalogPath`, `unanalyzableSql`, and
-  `sqlInclude`.
+  `sqlInclude`. The `postgres-no-duplicate-keyed-lookups` rule inherits the
+  project catalog only when its `options` include `views`.
 
 `include`, `exclude`, `options.include`, `options.exclude`, and
 `options.sqlInclude` may only narrow. Excludes are added and are not checked.

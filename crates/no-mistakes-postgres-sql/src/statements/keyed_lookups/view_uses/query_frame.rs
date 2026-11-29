@@ -1,7 +1,7 @@
 use super::QueryFrame;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, OrderByKind, Query};
+use sqlparser::ast::{Expr, OrderByKind, Query, SetExpr};
 
 impl QueryFrame {
     pub(super) fn new(query: &Query, scalar: bool, scope_depth: usize) -> Self {
@@ -33,10 +33,27 @@ impl QueryFrame {
             cte_names,
             pending_ctes,
             sort_names,
+            set_output_only: matches!(query.body.as_ref(), SetExpr::SetOperation { .. }),
             direct_select: query.body.as_select().map(std::ptr::from_ref),
             scalar,
             scope_depth,
             retained_scope: false,
+        }
+    }
+}
+
+pub(super) fn mark_scalar_body(body: &SetExpr, scalar_queries: &mut FxHashSet<*const Query>) {
+    let mut bodies = vec![body];
+    while let Some(body) = bodies.pop() {
+        match body {
+            SetExpr::Query(query) => {
+                scalar_queries.insert(std::ptr::from_ref(query.as_ref()));
+            }
+            SetExpr::SetOperation { left, right, .. } => {
+                bodies.push(left);
+                bodies.push(right);
+            }
+            _ => {}
         }
     }
 }

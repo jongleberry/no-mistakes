@@ -180,12 +180,34 @@ mod tests;
 /// The output name PostgreSQL gives an unaliased select item: a column keeps its name and a
 /// function call takes the function's (`random()` is `random`, through a cast too).
 pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
-    match expr {
-        Expr::Nested(inner) => implicit_output_label(inner),
-        Expr::Cast { expr, .. } => implicit_output_label(expr),
-        Expr::Function(function) => object_name_ident(&function.name).map(ident_key),
-        Expr::Identifier(ident) => Some(ident_key(ident)),
-        Expr::CompoundIdentifier(parts) => parts.last().map(ident_key),
+    output_label(expr).map(|(name, _)| name)
+}
+
+fn output_label(expr: &Expr) -> Option<(String, bool)> {
+    match unwrap_expr(expr) {
+        Expr::Cast { expr, .. } => output_label(expr).filter(|(_, strong)| *strong),
+        Expr::Function(function) => {
+            object_name_ident(&function.name).map(|name| (ident_key(name), true))
+        }
+        Expr::Identifier(ident) => Some((ident_key(ident), true)),
+        Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),
+        Expr::Case { else_result, .. } => {
+            let Some(fallback) = else_result.as_deref() else {
+                return Some(("case".into(), false));
+            };
+            let (name, strong) = output_label(fallback)?;
+            Some(if strong {
+                (name, true)
+            } else {
+                ("case".into(), false)
+            })
+        }
+        Expr::Value(_) | Expr::BinaryOp { .. } | Expr::UnaryOp { .. } => {
+            Some(("?column?".into(), false))
+        }
+        Expr::Array(_) => Some(("array".into(), true)),
+        Expr::Tuple(_) => Some(("row".into(), true)),
+        Expr::Exists { .. } => Some(("exists".into(), true)),
         _ => None,
     }
 }

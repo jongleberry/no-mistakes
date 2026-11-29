@@ -162,9 +162,10 @@ impl<'a> Bindings<'a> {
                     Some(JoinConstraint::On(expr)) => Some((expr, false)),
                     _ => None,
                 };
+                let qualifiers = key::relation_qualifiers(name, alias, &qualifier);
                 let mut keyed = key::using_id(constraint);
                 for (expr, sole) in on.into_iter().chain(selection) {
-                    keyed |= key::record_id_keys(expr, &qualifier, sole, self.id_refs);
+                    keyed |= key::record_id_keys(expr, &qualifiers, sole, self.id_refs);
                 }
                 let index = self.candidates.len();
                 self.candidates.push(Candidate {

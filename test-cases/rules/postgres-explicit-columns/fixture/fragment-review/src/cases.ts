@@ -123,3 +123,14 @@ export function commaJoinSubquery(extra: SQLStatement) {
   q.append(extra);
   return query(q);
 }
+
+export function containingJoinOutput(extra: SQLStatement) {
+  const q = sql`SELECT 1 FROM entries j
+    WHERE EXISTS (
+      SELECT 1 FROM (
+        narrow_tags s JOIN narrow_tags n ON (1, '') IN (SELECT j.*)
+      ) j
+    ) AND`;
+  q.append(extra);
+  return query(q);
+}

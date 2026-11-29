@@ -1,6 +1,7 @@
 use super::context::{extract_context_from_tokens, parse_parenthesized_join};
 use super::readers::{prev_code_index, read_qualified_name_backwards};
 use super::{is_kw, FragmentContext, OuterScope};
+mod join_output;
 mod resolution;
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 pub(super) use resolution::{is_known_cte_or_derived, resolve_qualified_relations};
@@ -39,6 +40,7 @@ fn collect_ancestors(
     outer: &FragmentContext,
     inner: &mut FragmentContext,
 ) {
+    let mut hidden_output = None;
     while let Some(open) = enclosing_open_paren(tokens, cursor) {
         let close = matching_close_paren(tokens, open);
         let mut parent_ctes = FragmentContext::default();
@@ -50,11 +52,19 @@ fn collect_ancestors(
         if let Some(prefix) = function_scope_prefix(slice, &parent, tokens[cursor].span.start) {
             parent = local_context(prefix, join);
         }
-        inner.outer_scopes.push(parent.into());
+        inner.outer_scopes.push(join_output::visible(
+            parent.into(),
+            hidden_output.as_deref(),
+        ));
+        hidden_output = if join {
+            join_output::alias_after(tokens, close)
+        } else {
+            None
+        };
         cursor = open;
     }
     let root = function_scope_prefix(tokens, outer, tokens[cursor].span.start);
-    inner.outer_scopes.push(match root {
+    let scope = match root {
         Some(prefix) => local_context(prefix, false).into(),
         None => OuterScope {
             relations: outer.from_relations.clone(),
@@ -62,7 +72,10 @@ fn collect_ancestors(
             mutation_target: outer.mutation_target.clone(),
             derived_aliases: outer.derived_aliases.clone(),
         },
-    });
+    };
+    inner
+        .outer_scopes
+        .push(join_output::visible(scope, hidden_output.as_deref()));
 }
 
 fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {
@@ -85,17 +98,6 @@ fn function_scope_prefix<'a>(
         .find(|(_, args)| args.start <= child && child < args.end)?;
     let end = tokens.partition_point(|token| token.span.start < *start);
     Some(&tokens[..end])
-}
-
-impl From<FragmentContext> for OuterScope {
-    fn from(context: FragmentContext) -> Self {
-        Self {
-            relations: context.from_relations,
-            join_aliases: context.join_aliases,
-            mutation_target: context.mutation_target,
-            derived_aliases: context.derived_aliases,
-        }
-    }
 }
 
 fn is_join_parenthesis(tokens: &[TokenWithSpan], open: usize, inner: &[TokenWithSpan]) -> bool {

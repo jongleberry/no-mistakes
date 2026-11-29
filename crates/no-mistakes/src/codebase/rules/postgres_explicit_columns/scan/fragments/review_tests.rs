@@ -10,6 +10,7 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         ("hidden-complete-join", None),
         ("on-join-subquery", Some("entries")),
         ("comma-join-subquery", Some("entries")),
+        ("containing-join-output", Some("entries")),
         ("function-own-argument", Some("entries")),
         ("function-preceding-argument", Some("entries")),
     ] {

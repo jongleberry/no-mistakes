@@ -174,6 +174,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
                 root.clone(),
                 root.join("insert-row-queries.yml"),
             ),
+            ("merge", root.clone(), root.join("merge-queries.yml")),
             ("natural", root.clone(), root.join("natural-queries.yml")),
             ("table", root.clone(), root.join("table-queries.yml")),
             ("whole_row", root.clone(), root.join("row-queries.yml")),
@@ -189,6 +190,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
     assert_eq!(
         targets,
         std::collections::BTreeSet::from([
+            "column:cached_jobs.stale_value",
             "column:jobs.audit_note",
             "column:jobs.composed",
             "column:jobs.copy_import",
@@ -200,7 +202,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
         ])
     );
     assert_eq!(report["usage"]["exitCode"], 0);
-    for case in ["insert_row", "natural", "table", "whole_row"] {
+    for case in ["insert_row", "merge", "natural", "table", "whole_row"] {
         assert_eq!(report[case]["report"]["advisories"], serde_json::json!([]));
     }
 }

@@ -14,6 +14,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "merge": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "natural": {
     "exitCode": 0,
     "report": {
@@ -42,6 +54,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 0,
     "report": {
       "advisories": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:cached_jobs.stale_value: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:cached_jobs.stale_value"
+        },
         {
           "file": "schema.json",
           "line": 1,

@@ -1,7 +1,7 @@
 use crate::idents::{ident_key, object_name_identity};
 use sqlparser::ast::{
-    DataType, Expr, FunctionArguments, ObjectName, Query, SelectItem, SetExpr, Statement,
-    TableFactor, Visit, Visitor,
+    DataType, Expr, FunctionArguments, ObjectName, OutputClause, Query, SelectItem, SetExpr,
+    Statement, TableFactor, Visit, Visitor,
 };
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -32,11 +32,12 @@ impl SqlCatalogUsage {
                     | Statement::Delete(_)
                     | Statement::Merge(_)
                     | Statement::Copy { .. }
+                    | Statement::Truncate(_)
             ) {
-                let _ = statement.visit(&mut usage);
+                usage.merge(&Self::from_statement(statement));
             }
         }
-        usage.finish()
+        usage
     }
 
     pub fn collect_with_routines(statements: &[Statement]) -> Option<Self> {
@@ -60,9 +61,15 @@ impl SqlCatalogUsage {
         }
         let mut usage = Self::default();
         for item in located {
-            let _ = item.statement.visit(&mut usage);
+            usage.merge(&Self::from_statement(&item.statement));
         }
-        Some(usage.finish())
+        Some(usage)
+    }
+
+    fn from_statement(statement: &Statement) -> Self {
+        let mut usage = Self::default();
+        let _ = statement.visit(&mut usage);
+        usage.finish()
     }
 
     fn finish(mut self) -> Self {
@@ -110,13 +117,17 @@ impl Visitor for SqlCatalogUsage {
         let returning = match statement {
             Statement::Insert(value) => {
                 self.relation_names.extend(details::insert_qualifier(value));
-                &value.returning
+                value.returning.as_deref()
             }
-            Statement::Update(value) => &value.returning,
-            Statement::Delete(value) => &value.returning,
-            _ => return ControlFlow::Continue(()),
+            Statement::Update(value) => value.returning.as_deref(),
+            Statement::Delete(value) => value.returning.as_deref(),
+            Statement::Merge(value) => match &value.output {
+                Some(OutputClause::Returning { select_items, .. }) => Some(select_items.as_slice()),
+                _ => None,
+            },
+            _ => None,
         };
-        self.has_wildcard |= returning.as_deref().is_some_and(wildcards);
+        self.has_wildcard |= returning.is_some_and(wildcards);
         ControlFlow::Continue(())
     }
 

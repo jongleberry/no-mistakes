@@ -12,6 +12,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "arithmetic-ansi-c-dependency.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( expr )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-ansi-c-dependency.sh",
+          "line": 12,
+          "message": "Cannot prove bash array safety: array `other` safety could not be proved under guarding condition; guard with ${other[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( alias )); then printf '%s\\n' \"${other[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
           "file": "arithmetic-append.sh",
           "line": 14,
           "message": "Cannot prove bash array safety: array `appended` safety could not be proved after arithmetic array write; guard with ${appended[@]+...}",
@@ -50,6 +66,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "\"$((test_write))\") printf '%s\\n' \"${retested[@]}\" ;;",
           "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-case-literal.sh",
+          "line": 8,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\" \"${other[@]}\"",
+          "target": "items"
+        },
+        {
+          "file": "arithmetic-case-literal.sh",
+          "line": 8,
+          "message": "Array `other` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${other[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\" \"${other[@]}\"",
+          "target": "other"
         },
         {
           "file": "arithmetic-case-pattern.sh",

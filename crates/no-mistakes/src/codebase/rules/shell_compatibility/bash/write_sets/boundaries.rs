@@ -22,13 +22,15 @@ impl WriteSets {
                     state.touch(name);
                     cases.invalidate_pattern_var(name);
                 };
-                condition::vars::collect_arithmetic_writes(&command.words, &mut write);
-                self.arithmetic_dependencies
-                    .written_by(&command.words, |name| {
-                        state.apply_arithmetic_write(name, |name| {
-                            cases.invalidate_pattern_var(name)
+                condition::vars::collect_expansion_writes(&command.words, &mut write);
+                for word in &command.words {
+                    self.arithmetic_dependencies
+                        .inline_written_by(word, |name| {
+                            state.apply_arithmetic_write(name, |name| {
+                                cases.invalidate_pattern_var(name)
+                            });
                         });
-                    });
+                }
                 let cmd = state.into_writes();
                 let dynamic =
                     command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));

@@ -119,14 +119,16 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                         case.touch_pattern_write(name);
                     }
                 };
-                condition::vars::collect_arithmetic_writes(&command.words, &mut write);
-                write_sets.arithmetic_dependencies.written_by(&command.words, |name| {
-                    state.apply_arithmetic_write(name, |name| {
-                        if let Some(frames::Frame::Case(case)) = frames.last_mut() {
-                            case.touch_pattern_write(name);
-                        }
+                condition::vars::collect_expansion_writes(&command.words, &mut write);
+                for word in &command.words {
+                    write_sets.arithmetic_dependencies.inline_written_by(word, |name| {
+                        state.apply_arithmetic_write(name, |name| {
+                            if let Some(frames::Frame::Case(case)) = frames.last_mut() {
+                                case.touch_pattern_write(name);
+                            }
+                        });
                     });
-                });
+                }
             } else {
                 remember_command(
                     &command.words,

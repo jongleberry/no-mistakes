@@ -17,6 +17,15 @@ pub(in super::super) fn collect_arithmetic_writes(
     super::arithmetic_words::visit_arithmetic(words, &mut on_write, scan_arith_writes);
 }
 
+pub(in super::super) fn collect_expansion_writes(
+    words: &[Word<'_>],
+    mut on_write: impl FnMut(&str),
+) {
+    for word in words {
+        super::arith::scan_inline_arith_writes(word.raw, &mut on_write, scan_arith_writes);
+    }
+}
+
 pub(in super::super) fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(&str)) {
     let bytes = expr.as_bytes();
     let ends = bracket_ends(bytes);

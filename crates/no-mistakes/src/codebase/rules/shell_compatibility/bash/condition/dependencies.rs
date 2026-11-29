@@ -2,6 +2,7 @@ use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::single_word;
 use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
 use super::vars::{arith_body, collect_identifiers, is_arith_cmp, scan_arith_writes};
+use crate::codebase::command_lex::heredoc::unquote;
 use crate::fx::{FxHashMap, FxHashSet};
 
 // A name can have different values on different paths. Union literal candidates
@@ -26,7 +27,7 @@ impl ArithmeticValues {
             )
         }) {
             for word in words.filter(|word| word.array_literal.is_none()) {
-                if let Some(value) = single_word(word.raw) {
+                if let Some(value) = literal_word(word.raw) {
                     self.record_value(&value, true);
                 }
             }
@@ -55,7 +56,7 @@ impl ArithmeticValues {
         let value = if decoded {
             rhs
         } else {
-            let Some(value) = single_word(rhs) else {
+            let Some(value) = literal_word(rhs) else {
                 return;
             };
             decoded_value = value;
@@ -170,5 +171,18 @@ impl ArithmeticValues {
                 }
             }
         }
+    }
+}
+
+fn literal_word(raw: &str) -> Option<String> {
+    if raw.contains("$'") {
+        unquote(raw).map(|mut value| {
+            if let Some(nul) = value.find('\0') {
+                value.truncate(nul);
+            }
+            value
+        })
+    } else {
+        single_word(raw)
     }
 }

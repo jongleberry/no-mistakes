@@ -4,7 +4,7 @@ use std::ops::Range;
 pub(in crate::codebase::rules) struct Word {
     pub(in crate::codebase::rules) text: String,
     pub(in crate::codebase::rules) line: usize,
-    /// An unquoted expansion may add fields and change following option slots.
+    /// An expansion may yield zero or multiple fields and change option slots.
     pub(in crate::codebase::rules) expansion_may_split: bool,
     pub(in crate::codebase::rules) quoted_expansion: Option<(usize, usize)>,
     /// The first simple reference outside quotes, as (byte offset, byte length).

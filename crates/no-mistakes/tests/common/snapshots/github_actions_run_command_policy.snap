@@ -94,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/expand.yml",
           "line": 23,
-          "message": ".github/workflows/expand.yml:23: job `check` step 18 passes dynamic expansion `second` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "message": ".github/workflows/expand.yml:23: job `check` step 18 passes dynamic expansion `--o${tail}` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- run: example-tool positional first \"--o${tail}\" harmless second",
           "target": "unanalyzable"
@@ -138,6 +138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- run: example-tool correlated first -- --marker last",
           "target": "example-tool correlated"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 36,
+          "message": ".github/workflows/expand.yml:36: job `check` step 31 passes dynamic expansion `$@` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool positional first --option \"$@\" second",
+          "target": "unanalyzable"
         },
         {
           "file": ".github/workflows/expand.yml",

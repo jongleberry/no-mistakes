@@ -100,7 +100,7 @@ pub(super) fn match_command<'a>(
 
 fn splitting_at<'a>(mut words: impl Iterator<Item = &'a Word>) -> Option<(String, usize)> {
     words
-        .find(|word| is_word_splitting_expansion(word))
+        .find(|word| word.expansion_may_split)
         .map(|word| (word.text.clone(), word.line))
 }
 
@@ -143,12 +143,4 @@ pub(super) fn split_hit(inv: &ParsedInvocation<'_>, flags: bool) -> Option<(Stri
     } else {
         inv.splitting_word.clone()
     }
-}
-
-fn is_word_splitting_expansion(word: &Word) -> bool {
-    word.expansion_may_split
-        || word.text.contains("$@")
-        || word.text.contains("$*")
-        || word.text.contains("[@]}")
-        || word.text.contains("[*]}")
 }

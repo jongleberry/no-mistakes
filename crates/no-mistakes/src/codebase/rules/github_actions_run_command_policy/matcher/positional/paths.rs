@@ -1,6 +1,6 @@
+use super::super::dynamic_match::dynamic_word_could_start_with;
 use super::{could_be_value_flag, dynamic_word_could_match_literal, fixed_scalar_option};
 use super::{is_expanded_word, is_option_token, possible_terminator, takes_value, ArgMatch, Word};
-use crate::codebase::rules::github_actions_run_command_policy::matcher::is_word_splitting_expansion;
 
 #[derive(Clone, Copy)]
 enum Phase {
@@ -20,7 +20,11 @@ pub(super) fn match_possible_sequence(
     let mut current = vec![[false; 3]; tokens.len()];
     let mut next = current.clone();
     current[0][Phase::Scanning as usize] = true;
+    let mut first_expansion = None;
     for &word in args {
+        if is_expanded_word(word) {
+            first_expansion.get_or_insert(word);
+        }
         next.fill([false; 3]);
         let edges = transitions(word, command_dynamic, value_flags);
         for (prefix, phases) in current.iter().enumerate() {
@@ -43,9 +47,10 @@ pub(super) fn match_possible_sequence(
                         prefix
                     };
                     if advanced == tokens.len() {
+                        let cause = first_expansion.unwrap_or(word);
                         return ArgMatch::DynamicValue {
-                            token: word.text.clone(),
-                            line: word.line,
+                            token: cause.text.clone(),
+                            line: cause.line,
                         };
                     }
                     next[advanced][destination as usize] = true;
@@ -65,7 +70,7 @@ fn transitions(
 ) -> [Vec<(Phase, bool)>; 3] {
     use Phase::{Consuming, Ended, Scanning};
 
-    let split = is_word_splitting_expansion(word);
+    let split = word.expansion_may_split;
     let scanning = if word.text == "--" {
         vec![(Ended, false)]
     } else if takes_value(&word.text, value_flags) {
@@ -73,7 +78,13 @@ fn transitions(
     } else if !is_expanded_word(word) {
         vec![(Scanning, !is_option_token(&word.text))]
     } else {
-        let mut outcomes = vec![(Scanning, false)];
+        let mut outcomes = Vec::new();
+        if split
+            || dynamic_word_could_start_with(word, command_dynamic, "-")
+            || fixed_scalar_option(word)
+        {
+            outcomes.push((Scanning, false));
+        }
         if !fixed_scalar_option(word) {
             outcomes.push((Scanning, true));
         }

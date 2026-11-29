@@ -31,3 +31,7 @@ jobs:
       - run: example-tool short -XGET
       - run: example-tool correlated first "$MODE" --marker --option middle last
       - run: example-tool correlated first -- --marker last
+      - run: example-tool write --option "prefix$*" --dry-run
+      - run: example-tool write --option '$@' --dry-run
+      - run: example-tool positional first --option "$@" second
+      - run: example-tool positional first "fixed${suffix}" second

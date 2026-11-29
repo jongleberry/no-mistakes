@@ -53,13 +53,11 @@ impl<'a> ImportResolver<'a> {
         self.visible.as_ref().map(ResolverVisible::lookup)
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
     #[doc(hidden)]
     pub fn cache_enabled(&self) -> bool {
         self.cache_enabled
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
     #[doc(hidden)]
     pub fn cache_len(&self) -> usize {
         self.cache.len()

@@ -39,15 +39,15 @@ fn actual_single_sql_checks_bypass_full_scope_and_reuse_strict_subset_classifica
             Some(&6),
             "each source is classified once: {config}"
         );
-        assert_eq!(
-            work.get("postgres.embedded.collections"),
-            Some(&walks),
-            "{config}"
+        assert_embedded_collections_opt(
+            work.get("postgres.embedded.collections").copied(),
+            walks,
+            config,
         );
-        assert_eq!(
-            full_work.get("postgres.embedded.collections"),
-            Some(&6),
-            "{config}"
+        assert_embedded_collections_opt(
+            full_work.get("postgres.embedded.collections").copied(),
+            6,
+            config,
         );
         assert_eq!(work.get("check.fact_collections"), Some(&1), "{config}");
         assert_eq!(
@@ -94,8 +94,12 @@ fn noncanonical_single_inventories_keep_broad_collection_and_findings() {
         collect_single(&root, unsorted, plan)
     });
     let work = observer.snapshot().work;
-    assert_eq!(full_walks, 6);
-    assert_eq!(work.get("postgres.embedded.collections"), Some(&6));
+    assert_embedded_collections(full_walks, 6, "noncanonical full");
+    assert_embedded_collections_opt(
+        work.get("postgres.embedded.collections").copied(),
+        6,
+        "noncanonical actual",
+    );
     assert_eq!(
         work.get("sql_scope.single_delegations")
             .copied()

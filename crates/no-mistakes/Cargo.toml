@@ -18,7 +18,7 @@ crate-type = ["rlib"]
 [features]
 default = ["mermaid-validation"]
 mermaid-validation = ["dep:merman-analysis"]
-test-support = ["no-mistakes-ts-facts/parse-count"]
+test-support = []
 test-instrumentation = [
   "no-mistakes-invocation/test-instrumentation",
   "no-mistakes-postgres-engine/test-instrumentation",
@@ -119,14 +119,8 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [dev-dependencies]
-assert_cmd = "2"
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"
-no-mistakes-postgres-engine = { workspace = true, features = ["test-instrumentation"] }
-no-mistakes-postgres-sql = { workspace = true, features = ["test-instrumentation"] }
-no-mistakes-ts-facts = { workspace = true, features = ["parse-count"] }
-no-mistakes-ts-analysis = { workspace = true, features = ["test-instrumentation"] }
-predicates = { version = "3", default-features = false }
 
 [[bench]]
 name = "sql_source_positions"

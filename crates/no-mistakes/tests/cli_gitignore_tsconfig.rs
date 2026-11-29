@@ -1,4 +1,4 @@
-use assert_cmd::Command;
+use std::process::Command;
 
 fn fixture() -> tempfile::TempDir {
     let fixture = crate::gitignore_fixture::materialize("prepared-tsconfig");
@@ -25,8 +25,13 @@ fn dependencies(root: &std::path::Path, explicit: bool) -> serde_json::Value {
     if explicit {
         command.arg("--tsconfig").arg("tsconfig.json");
     }
-    let output = command.assert().success().get_output().stdout.clone();
-    serde_json::from_slice(&output).unwrap()
+    let output = command.output().unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
 }
 
 #[test]

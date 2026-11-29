@@ -1,7 +1,9 @@
+#[cfg(feature = "test-instrumentation")]
 use super::catalog_membership_work::WORK;
 use super::*;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use crate::codebase::workspaces::IndexedWorkspaceMap;
+#[cfg(feature = "test-instrumentation")]
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -97,19 +99,23 @@ fn coverage_consumer_normalizes_once_and_short_circuits_overlapping_configs() {
     let (paths, sources) = inputs(&root);
     let mut config = crate::config::v2::load_v2_config(&root, None).unwrap();
     config.rules[0].include = vec!["src/**/*.ts".into()];
+    #[cfg(feature = "test-instrumentation")]
     WORK.with(|work| work.set((0, 0)));
     let findings = crate::codebase::rules::tsconfig_file_coverage::check_with_files_and_sources(
         &root, &config, &paths, &sources,
     )
     .unwrap();
-    let (normalizations, checks) = WORK.with(Cell::get);
-    // The previous map-then-flatten path normalizes and checks every config × file.
-    assert_eq!(normalizations, paths.len());
-    assert!(
-        checks < 4 * paths.len(),
-        "{checks} checks for {} files",
-        paths.len()
-    );
+    #[cfg(feature = "test-instrumentation")]
+    {
+        let (normalizations, checks) = WORK.with(Cell::get);
+        // The previous map-then-flatten path normalizes and checks every config × file.
+        assert_eq!(normalizations, paths.len());
+        assert!(
+            checks < 4 * paths.len(),
+            "{checks} checks for {} files",
+            paths.len()
+        );
+    }
     let files = findings
         .iter()
         .map(|finding| finding.file.as_str())

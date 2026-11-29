@@ -128,9 +128,25 @@ test("unit-test modules are split across three compile shards", () => {
   assert.match(sqlBuildRs, /nm_shard_all/);
   assert.match(sqlBuildRs, /NM_POSTGRES_SQL_TEST_SHARD must be postgres-source/);
   assert.doesNotMatch(sqlBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/);
-  const invBuildRs = readFileSync(join(root, "crates/no-mistakes-invocation/build.rs"), "utf8");
-  assert.match(invBuildRs, /nm_shard_all/);
-  assert.doesNotMatch(invBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/);
+  for (const crateName of [
+    "no-mistakes-invocation",
+    "no-mistakes-postgres-engine",
+    "no-mistakes-ts-analysis",
+    "no-mistakes-ts-facts",
+  ]) {
+    const crateBuildRs = readFileSync(join(root, "crates", crateName, "build.rs"), "utf8");
+    assert.match(crateBuildRs, /nm_shard_all/, crateName);
+    assert.match(crateBuildRs, /rerun-if-changed=build\.rs/, crateName);
+    assert.doesNotMatch(crateBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/, crateName);
+  }
+  const mainCargoToml = readFileSync(join(root, "crates/no-mistakes/Cargo.toml"), "utf8");
+  const devDepsMatch = mainCargoToml.match(/\[dev-dependencies\]([\s\S]*?)(?:\n\[|$)/);
+  assert.ok(devDepsMatch, "crates/no-mistakes/Cargo.toml must have [dev-dependencies]");
+  assert.doesNotMatch(
+    devDepsMatch[1],
+    /^\s*no-mistakes-/m,
+    "crates/no-mistakes [dev-dependencies] must not re-declare workspace crates with extra features",
+  );
 });
 
 test("nested test modules inherit the parent shard", () => {

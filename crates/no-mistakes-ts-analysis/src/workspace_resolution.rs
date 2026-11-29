@@ -9,7 +9,6 @@ include!("workspace_resolution/package_model.rs");
 include!("workspace_resolution/exports.rs");
 include!("workspace_resolution/path.rs");
 
-#[cfg(any(test, feature = "test-instrumentation"))]
 #[doc(hidden)]
 pub mod test_helpers;
 

@@ -74,7 +74,6 @@ impl PathInterner {
         }
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
     #[doc(hidden)]
     pub fn interned_str_count(&self) -> usize {
         self.strings.len()

@@ -8,5 +8,6 @@ fn main() {
     // Always compile every unit-test module here and stay independent of
     // `NM_TEST_SHARD` so Cargo reuses this crate's `rlib` across all three
     // `no-mistakes` standalone shards without recompiling.
+    println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rustc-cfg=nm_shard_all");
 }

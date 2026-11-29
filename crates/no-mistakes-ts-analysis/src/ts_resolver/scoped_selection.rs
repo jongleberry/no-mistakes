@@ -21,7 +21,7 @@ impl<'a> ScopedImportResolver<'a> {
         }
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
+    #[doc(hidden)]
     pub fn importer_selection_build_count(&self) -> usize {
         self.importer_selections
             .builds

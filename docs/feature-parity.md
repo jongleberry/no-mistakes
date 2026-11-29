@@ -765,6 +765,8 @@ queue edge.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes before matching topics. Raw Rust and Dart literals preserve
 their backslashes. The scanner abstains when it cannot decode a literal.
+Ruby producers use the last proven topic in keyword order. A later unresolved
+keyword splat makes the topic uncertain.
 The virtual job identity is `<cluster>:<topic>` when a configured logical
 cluster or broker namespace is present and non-empty, and the bare topic
 otherwise. The queue name falls back to `default` when no cluster is set; that

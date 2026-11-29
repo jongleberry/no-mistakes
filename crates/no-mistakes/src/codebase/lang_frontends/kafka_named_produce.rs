@@ -1,5 +1,5 @@
 use super::kafka::KafkaFile;
-use super::kafka_string_literals;
+use super::{kafka_ruby_keywords, kafka_string_literals};
 use tree_sitter::{Node, Parser};
 
 type CallArguments = for<'tree> fn(Node<'tree>, &str) -> Option<Node<'tree>>;
@@ -122,25 +122,18 @@ fn collect_arguments(values: &mut Vec<String>, args: Node<'_>, source: &str, fil
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra() && node.kind() != "block_argument")
         .collect();
-    let last_positional = arguments.iter().rposition(|argument| {
-        !matches!(file, KafkaFile::Dart) || argument.kind() != "named_argument"
-    });
+    if matches!(file, KafkaFile::Ruby) {
+        values.extend(kafka_ruby_keywords::topic(&arguments, source));
+        return;
+    }
+    let last_positional = arguments
+        .iter()
+        .rposition(|argument| argument.kind() != "named_argument");
     for (index, arg) in arguments.into_iter().enumerate() {
-        let hash = match arg.kind() {
-            "hash" | "set_or_map_literal" if Some(index) == last_positional => Some(arg),
-            "hash_splat_argument" if matches!(file, KafkaFile::Ruby) => {
-                let mut cursor = arg.walk();
-                let literal = arg
-                    .named_children(&mut cursor)
-                    .find(|node| !node.is_extra());
-                literal.filter(|node| node.kind() == "hash")
-            }
-            _ => None,
-        };
-        if let Some(hash) = hash {
-            let mut cursor = hash.walk();
+        if arg.kind() == "set_or_map_literal" && Some(index) == last_positional {
+            let mut cursor = arg.walk();
             values.extend(
-                hash.named_children(&mut cursor)
+                arg.named_children(&mut cursor)
                     .filter_map(|pair| topic(pair, source, file)),
             );
         } else if let Some(topic) = topic(arg, source, file) {
@@ -151,7 +144,7 @@ fn collect_arguments(values: &mut Vec<String>, args: Node<'_>, source: &str, fil
 
 fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     let (key, value) = match node.kind() {
-        "pair" | "map_element" => (
+        "map_element" => (
             node.child_by_field_name("key")?,
             node.child_by_field_name("value")?,
         ),
@@ -164,16 +157,10 @@ fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
         }
         _ => return None,
     };
-    let key_text = text(key, source);
-    let dart_string_key = matches!(file, KafkaFile::Dart) && key.kind() == "string_literal";
-    let bare_topic =
-        key_text == "topic" && (key.kind() == "hash_key_symbol" || node.kind() == "named_argument");
-    let ruby_symbol_key = key.kind() == "simple_symbol" && key_text == ":topic";
-    let topic_key = bare_topic
-        || ruby_symbol_key
-        || (dart_string_key
+    let topic_key = (node.kind() == "named_argument" && text(key, source) == "topic")
+        || (key.kind() == "string_literal"
             && kafka_string_literals::topic(key, source, file).as_deref() == Some("topic"));
-    if !topic_key || value.has_error() || !matches!(value.kind(), "string" | "string_literal") {
+    if !topic_key || value.kind() != "string_literal" {
         return None;
     }
     kafka_string_literals::topic(value, source, file)

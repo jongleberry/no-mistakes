@@ -160,3 +160,20 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
         assert_eq!(consumes, ["orders"], "{file}");
     }
 }
+
+#[test]
+fn kafka_ruby_producer_uses_only_the_final_provable_topic() {
+    let input = source("kafka-languages/regressions", "ruby/keyword-order.rb");
+    let (produces, consumes) = extract_kafka_topics_for(&input, KafkaFile::Ruby);
+    assert_eq!(
+        produces,
+        [
+            "ruby.explicit_last",
+            "ruby.literal_last",
+            "ruby.nested_last",
+            "ruby.other_keyword",
+            "ruby.quoted_last",
+        ]
+    );
+    assert!(consumes.is_empty());
+}

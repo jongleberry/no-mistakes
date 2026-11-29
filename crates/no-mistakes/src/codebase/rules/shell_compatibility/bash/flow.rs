@@ -1,7 +1,10 @@
 use super::super::lex::Boundary;
 use super::{
-    condition::Condition, frames::{Frame, PendingCall}, guard::{loop_levels, Guard, Leave},
-    state::{ArrayState, State}, write_sets::{Command, WriteSets},
+    condition::Condition,
+    frames::{Frame, PendingCall},
+    guard::{loop_levels, Guard, Leave},
+    state::{ArrayState, State},
+    write_sets::{Command, WriteSets},
 };
 use crate::fx::{FxHashMap, FxHashSet};
 

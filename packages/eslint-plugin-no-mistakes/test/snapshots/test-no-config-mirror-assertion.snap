@@ -1416,6 +1416,13 @@
       "rule": "test-no-config-mirror-assertion"
     },
     {
+      "file": "writable-global.test.ts",
+      "findings": [],
+      "name": "writable-global.test.ts",
+      "options": null,
+      "rule": "test-no-config-mirror-assertion"
+    },
+    {
       "file": "write-flow.test.ts",
       "findings": [
         {

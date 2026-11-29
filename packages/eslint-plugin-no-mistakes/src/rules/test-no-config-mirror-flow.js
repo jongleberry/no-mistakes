@@ -81,10 +81,10 @@ function analyzeSourceUsage({
     else escapedGroups.add(block);
   };
 
-  const traceVariable = (variable, taintedWrites) => {
+  const traceVariable = (variable, taintedWrites, sourceNode) => {
     if (!variable || visitedVars.has(variable)) return;
     if (!isPurelyTaintedVariable(variable, taintedWrites, context)) {
-      return markEscape(variable.defs[0].node);
+      return markEscape(variable.defs[0]?.node ?? sourceNode);
     }
     visitedVars.add(variable);
     for (const ref of variable.references) {
@@ -104,7 +104,7 @@ function analyzeSourceUsage({
     }
     if (parent.type === "VariableDeclarator" && parent.init === wrapped) {
       const writes = new Set([parent.init]);
-      for (const v of patternVariables(parent.id, context)) traceVariable(v, writes);
+      for (const v of patternVariables(parent.id, context)) traceVariable(v, writes, wrapped);
       return;
     }
     if (
@@ -113,7 +113,7 @@ function analyzeSourceUsage({
       parent.operator === "="
     ) {
       const writes = new Set([parent.right]);
-      for (const v of patternVariables(parent.left, context)) traceVariable(v, writes);
+      for (const v of patternVariables(parent.left, context)) traceVariable(v, writes, wrapped);
       return;
     }
     if (
@@ -134,7 +134,8 @@ function analyzeSourceUsage({
     if (call && memberPropertyName(member) === "then") {
       const cb = unwrapExpression(call.arguments[0]);
       if (isFunction(cb) && cb.params[0]) {
-        for (const v of patternVariables(cb.params[0], context)) traceVariable(v, new Set());
+        for (const v of patternVariables(cb.params[0], context))
+          traceVariable(v, new Set(), cb.params[0]);
         return;
       }
     }
@@ -169,7 +170,8 @@ function analyzeSourceUsage({
   }
 
   if (source.callbackParam) {
-    for (const v of patternVariables(source.callbackParam, context)) traceVariable(v, new Set());
+    for (const v of patternVariables(source.callbackParam, context))
+      traceVariable(v, new Set(), source.callbackParam);
   } else {
     traceExpression(source.node);
   }

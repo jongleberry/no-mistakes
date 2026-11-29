@@ -32,6 +32,7 @@ const defaultFiles = [
   "executed.test.ts",
   "shell-file-url.test.ts",
   "write-flow.test.ts",
+  "writable-global.test.ts",
   "path-binding.test.ts",
   "fixtures-and-written.test.ts",
   "custom-fixture-dirs.test.ts",

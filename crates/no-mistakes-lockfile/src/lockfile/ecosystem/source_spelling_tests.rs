@@ -81,5 +81,7 @@ fn uv_accepts_implicit_pep440_spellings() {
         "",
         ResolutionKind::Registry,
     );
+    expect(&packages, "sample-pre-post", "1.2a..post1", "", ResolutionKind::Registry);
+    expect(&packages, "sample-post-dev", "1.2post..dev1", "", ResolutionKind::Registry);
     assert!(packages_for_diff(PackageManager::Uv, &fixture("uv", "spelling-post.lock")).is_err());
 }

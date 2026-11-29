@@ -23,3 +23,11 @@ version = "1.0-post1"
 [[package]]
 name = "sample-dot"
 version = "1.2a."
+
+[[package]]
+name = "sample-pre-post"
+version = "1.2a..post1"
+
+[[package]]
+name = "sample-post-dev"
+version = "1.2post..dev1"

@@ -39,7 +39,11 @@ fn canonical_digest(algo: &str, digest: &str) -> Option<String> {
         }
     }
     if !digest.is_empty() && digest.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Some(digest.to_string());
+        return Some(if algo == "sha256" {
+            digest.to_ascii_lowercase()
+        } else {
+            digest.to_string()
+        });
     }
     None
 }

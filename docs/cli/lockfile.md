@@ -76,7 +76,7 @@ contributes no packages.
 are not packages. `Gemfile.lock` reads specs indented four spaces. A package-shaped line at another indent is malformed, and deeper
 lines are dependencies. An unrecognized line at column zero ends the current section. A package version must start with a number and may include a prerelease or platform suffix. A `GIT` revision contributes to its fingerprint along with any `glob`
 selector and enabled submodules. A matching `CHECKSUMS` entry supplies its fingerprint. A lone `sha256`
-digest stays bare. Base64 and URL-safe base64 sha256 values are stored as lowercase hex, and any other algorithm-tagged list is stored as sorted `algo=digest` pairs. A `PATH` entry uses its `remote` value and any `glob` selector as the
+digest stays bare. Hexadecimal, base64 and URL-safe base64 sha256 values are stored as lowercase hex, and any other algorithm-tagged list is stored as sorted `algo=digest` pairs. A `PATH` entry uses its `remote` value and any `glob` selector as the
 directory fingerprint. `PLUGIN SOURCE` specs use the plugin remote as their
 fingerprint. `composer.lock` reads `packages` and `packages-dev`. A present `dist` or `source` object requires `type` and `url`. A null development section contributes no packages.
 Distribution references take precedence over checksums. An unpinned archive

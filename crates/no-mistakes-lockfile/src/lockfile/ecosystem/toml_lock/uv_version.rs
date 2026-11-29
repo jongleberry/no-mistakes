@@ -78,11 +78,7 @@ fn take_tag(bytes: &[u8], index: &mut usize, labels: &[&[u8]]) {
     };
     *index += label.len();
     if matches!(bytes.get(*index), Some(b'.' | b'_' | b'-')) {
-        let separator = *index;
         *index += 1;
-        if !digits(bytes, index) && bytes.get(*index).is_some() {
-            *index = separator;
-        }
     }
     digits(bytes, index);
 }

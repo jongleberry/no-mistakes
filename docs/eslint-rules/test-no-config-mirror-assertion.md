@@ -141,8 +141,9 @@ For example, `execSync('node "scripts/check service.js"')` exempts the quoted
 script path. Convert a `URL` to a filesystem string with `fileURLToPath`
 before interpolating it into a shell command. For argument-vector calls, the rule recognizes an explicit
 executable path, the module passed to a `fork` with default or empty Node flags,
-or the script position for `node`, `bash`, or `sh`. These calls must use direct arguments with shell mode
-disabled for the rule to establish exact path boundaries. A known child `cwd`
+or the script position for `node`, `bash`, or `sh`. `spawn` and `execFile`
+need direct arguments with shell mode disabled to establish exact path
+boundaries. Node ignores the `shell` option for `fork`. A known child `cwd`
 anchors relative script paths.
 An omitted `cwd`, literal `null`, or the global `undefined` value uses the lint
 working directory. An unproved child directory leaves the mirror finding in

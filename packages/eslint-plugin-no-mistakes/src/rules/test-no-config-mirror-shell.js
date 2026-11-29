@@ -11,7 +11,9 @@ function scriptArgument(interpreter, args, textOf) {
   const path = textOf(argument);
   if (interpreter === "node" && path === "inspect") return null;
   if (!path || path === "-" || path.startsWith("~")) return null;
-  return first === "--" || !path.startsWith("-") ? argument : null;
+  if (first === "--") return argument;
+  if (path.startsWith("-") || (interpreter !== "node" && path.startsWith("+"))) return null;
+  return argument;
 }
 
 function staticShellScript(command) {

@@ -379,3 +379,23 @@ it("allows nonbreaking spaces in double-quoted paths", () => {
   execSync('node "scripts/check\u00a0service.js"', { shell: "/bin/bash" });
   expect(readFileSync("scripts/check\u00a0service.js", "utf8")).toContain("value");
 });
+
+it("honors the Node module argument when fork ignores shell", () => {
+  fork("worker.js", [], { cwd: "scripts", execArgv: [], shell: true });
+  expect(readFileSync("scripts/worker.js", "utf8")).toContain("value");
+});
+
+it("does not treat a Bash option as an executable path", () => {
+  execSync("bash +x scripts/check.sh", { cwd: "scripts" });
+  expect(readFileSync("scripts/+x", "utf8")).toContain("value");
+});
+
+it("allows a literal plus-prefixed filename after the shell delimiter", () => {
+  execSync("bash -- +x", { cwd: "scripts" });
+  expect(readFileSync("scripts/+x", "utf8")).toContain("value");
+});
+
+it("allows a literal plus-prefixed filename with Node", () => {
+  execSync("node +x", { cwd: "scripts" });
+  expect(readFileSync("scripts/+x", "utf8")).toContain("value");
+});

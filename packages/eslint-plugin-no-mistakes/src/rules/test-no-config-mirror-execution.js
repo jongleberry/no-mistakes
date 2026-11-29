@@ -96,9 +96,10 @@ function executionCwd(options, context) {
   return isOmitted(value, context) ? undefined : value;
 }
 
-function exactArgumentVector(options, context) {
+function exactArgumentVector(options, context, isFork) {
   if (options === null) return false;
-  return ["shell", "windowsVerbatimArguments"].every((name) => {
+  const flags = isFork ? ["windowsVerbatimArguments"] : ["shell", "windowsVerbatimArguments"];
+  return flags.every((name) => {
     const option = optionValue(options, name);
     return isOmitted(option, context) || (option.type === "Literal" && option.value === false);
   });
@@ -149,8 +150,9 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
       binding === "child_process.execFile" || binding === "child_process.execFileSync",
     );
     const cwd = executionCwd(options, context);
-    if (!exactArgumentVector(options, context)) return;
-    if (binding === "child_process.fork") {
+    const isFork = binding === "child_process.fork";
+    if (!exactArgumentVector(options, context, isFork)) return;
+    if (isFork) {
       const script = scriptArgument("node", [cmd], (input) => executionText(input, true));
       if (
         script &&

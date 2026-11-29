@@ -136,7 +136,8 @@ fn inspect_site(
                 if call.spread_at.is_some_and(|spread| spread <= slot) {
                     return true;
                 }
-                let Some(argument) = call.arguments.get(slot) else {
+                let Some(argument) = super::super::callbacks::callback_argument(env, call, slot)
+                else {
                     continue;
                 };
                 if callback_publishes(env, argument, pending) {

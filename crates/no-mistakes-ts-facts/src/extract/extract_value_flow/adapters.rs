@@ -19,7 +19,7 @@ impl ImportCollector {
                     argument
                         .as_expression()
                         .map_or(ValueExpression::Unknown, |expression| {
-                            self.call_argument_value(expression)
+                            self.value_expression(expression)
                         })
                 })
                 .collect(),
@@ -29,7 +29,7 @@ impl ImportCollector {
         )
     }
     pub(super) fn adapted_value_call(
-        &self,
+        &mut self,
         call: &CallExpression<'_>,
     ) -> (
         ValueExpression,
@@ -135,6 +135,7 @@ impl ImportCollector {
                 };
             }
         }
+        self.note_callback_arguments(call);
         let (arguments, spread) = self.value_arguments(&call.arguments);
         (
             self.value_expression(&call.callee),

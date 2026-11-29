@@ -35,7 +35,14 @@ pub(super) fn callback_publishes<'a>(
                 }
                 if let Some(callback) = env.local_callable(*scope, name) {
                     pending.push(callback);
-                } else if let Some(bound) = env.local_bindings.get(&key) {
+                } else if let Some(bound) = env
+                    .file_facts
+                    .value_flow
+                    .callback_bindings
+                    .get(scope)
+                    .and_then(|bindings| bindings.get(name))
+                    .or_else(|| env.local_bindings.get(&key).copied())
+                {
                     arguments.push(bound);
                 }
             }
@@ -60,22 +67,29 @@ fn immutable_member<'a>(
     receiver: &'a ValueExpression,
     member: &str,
 ) -> Option<&'a ValueExpression> {
-    let ValueExpression::Named {
-        name,
-        scope: Some(scope),
-        ..
-    } = receiver
-    else {
-        return None;
-    };
-    let receiver = (*scope, name.as_str());
-    if env.invalidated_locals.contains(&receiver) || env.has_member_write(*scope, name, member) {
-        return None;
+    let mut receiver = receiver;
+    let mut seen = FxHashSet::default();
+    loop {
+        let ValueExpression::Named {
+            name,
+            scope: Some(scope),
+            ..
+        } = receiver
+        else {
+            return None;
+        };
+        let key = (*scope, name.as_str());
+        if !seen.insert(key)
+            || env.invalidated_locals.contains(&key)
+            || env.has_member_write(*scope, name, member)
+        {
+            return None;
+        }
+        match env.local_bindings.get(&key).copied()? {
+            ValueExpression::Object(fields, _) => return fields.get(member),
+            bound => receiver = bound,
+        }
     }
-    let ValueExpression::Object(fields, _) = env.local_bindings.get(&receiver)? else {
-        return None;
-    };
-    fields.get(member)
 }
 
 pub(super) fn unresolved_import_reaches_publisher(

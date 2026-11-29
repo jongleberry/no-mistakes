@@ -4,7 +4,9 @@ use super::callbacks::CallbackWalk;
 use super::callbacks_deferred::CallbackContext;
 use super::receivers::{classify_builtin_site, is_callback_param_handle, FileEnv};
 use super::reexports::{self, ResolvedApi};
-use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall, ValueExpression};
+use crate::codebase::dependencies::extract::{
+    CallableId, InvocationKind, ValueCall, ValueExpression,
+};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, ResolvedCallSite, ResolvedCallTarget,
 };
@@ -103,9 +105,9 @@ fn check_callback_site(
         && !is_callback_param_handle(call, context.tx_owner, &env.callback_params)
         && !is_promise_settler(env, site, call, context)
     {
-        if walk.defer_async && call.is_some_and(|call| {
-            env.scoped_handle_calls.contains(&(call.offset, call.end))
-        }) {
+        if walk.defer_async
+            && call.is_some_and(|call| env.scoped_handle_calls.contains(&(call.offset, call.end)))
+        {
             return;
         }
         if let Some((call, builtin)) = call.and_then(|c| {
@@ -117,11 +119,14 @@ fn check_callback_site(
                 "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit");
         }
     } else if walk.defer_async
-        && !walk.site_is_deferred(env, site, context)
         && !call.is_some_and(|call| call.bound)
         && publishes_through_local_helper()
     {
-        walk.report_unanalyzable(env, site, super::scoped_candidates::UNRESOLVED);
+        if walk.site_is_deferred(env, site, context) {
+            walk.report_deferred(env, site);
+        } else {
+            walk.report_unanalyzable(env, site, super::scoped_candidates::UNRESOLVED);
+        }
     }
 }
 

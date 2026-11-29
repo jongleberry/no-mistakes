@@ -111,3 +111,34 @@ function formatMemberBatch(items: { id: string }[]) {
 function queueSpreadBatch(items: { id: string }[]) {
   Array.from(items, ...([enqueue] as const))
 }
+
+
+function queueAliasedChoice(items: { id: string }[], publish: boolean) {
+  const callback = publish ? enqueue : formatReceipt
+  items.forEach(callback)
+}
+
+export async function saveAliasedChoice(id: string, publish: boolean) {
+  const tx = await beginTransaction()
+  queueAliasedChoice([{ id }], publish)
+  await tx.commit()
+}
+
+function queueViaMemberAlias(items: { id: string }[]) {
+  const callbacks = { send: enqueue }
+  const alias = callbacks
+  items.forEach(alias.send)
+}
+
+function formatViaMemberAlias(items: { id: string }[]) {
+  const callbacks = { send: formatReceipt }
+  const alias = callbacks
+  items.forEach(alias.send)
+}
+
+export async function saveMemberAlias(id: string) {
+  const tx = await beginTransaction()
+  queueViaMemberAlias([{ id }])
+  formatViaMemberAlias([{ id }])
+  await tx.commit()
+}

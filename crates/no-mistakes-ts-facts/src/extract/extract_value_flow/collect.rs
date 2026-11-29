@@ -15,6 +15,8 @@ pub(super) fn expression_is_literal(expression: Option<&Expression<'_>>) -> bool
 mod binding_patterns;
 #[path = "builtin_const_bindings.rs"]
 mod builtin_const_bindings;
+#[path = "callback_alternatives.rs"]
+mod callback_alternatives;
 #[path = "contextual_callbacks.rs"]
 mod contextual_callbacks;
 #[path = "for_of_value_binding.rs"]
@@ -59,6 +61,7 @@ impl ImportCollector {
             }
             if immutable {
                 self.note_text_binding_origin(&declarator.id, init, declarator.span.start, &value);
+                self.note_callback_binding(declarator, init);
             }
             self.record_value_pattern(&declarator.id, value, declarator.span.start, immutable);
             if immutable {

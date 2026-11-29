@@ -64,7 +64,8 @@ function, the rule checks that invocation separately.
 A local helper called while a handle is live follows the `unanalyzable`
 policy if its call chain reaches a configured publisher. The finding points
 to the helper invocation inside the handle scope, including a publisher
-reached through a deferred callback whose timing cannot be proved.
+reached through a deferred callback passed to a recognized built-in method or
+global function.
 
 Bind the result of a direct call to a configured begin API to one local
 `const`, `let`, or `await using` variable. Await the begin call if it returns

@@ -19,7 +19,12 @@ pub(super) struct CallbackWalk<'a> {
 }
 
 impl CallbackWalk<'_> {
-    pub(super) fn report_publish(&mut self, env: &FileEnv<'_>, site: &ResolvedCallSite, api: Api<'_>) {
+    pub(super) fn report_publish(
+        &mut self,
+        env: &FileEnv<'_>,
+        site: &ResolvedCallSite,
+        api: Api<'_>,
+    ) {
         let item = if self.defer_async {
             scoped_finding(env.ctx, site, api)
         } else {
@@ -64,7 +69,7 @@ impl CallbackWalk<'_> {
                     "built-in call inside transaction callback has a spread argument at or before its callback slot; pass arguments positionally so callbacks can be checked");
                 return;
             }
-            if let Some(arg) = call.arguments.get(index) {
+            if let Some(arg) = callback_argument(env, call, index) {
                 self.inspect_arg(env, site, arg, builtin.slot, context, 0);
             }
         }
@@ -90,11 +95,14 @@ impl CallbackWalk<'_> {
                         "built-in callback inside transaction is a generator function, whose execution timing cannot be proved; use a regular or async inline callback");
                     return;
                 }
-                let callback = (*cb, CallbackContext {
-                    tx_owner: context.tx_owner,
-                    promise_executor: slot == CallbackSlot::PromiseExecutor,
-                    deferred: self.site_is_deferred(env, site, context),
-                });
+                let callback = (
+                    *cb,
+                    CallbackContext {
+                        tx_owner: context.tx_owner,
+                        promise_executor: slot == CallbackSlot::PromiseExecutor,
+                        deferred: self.site_is_deferred(env, site, context),
+                    },
+                );
                 if self.visited.insert(callback) {
                     self.worklist.push(callback);
                 }
@@ -149,13 +157,25 @@ impl CallbackWalk<'_> {
             }
             return;
         }
-        if let ValueExpression::Named { name, scope: Some(scope), .. } = arg {
+        if let ValueExpression::Named {
+            name,
+            scope: Some(scope),
+            ..
+        } = arg
+        {
             if env.invalidated_locals.contains(&(*scope, name.as_str())) {
                 self.emit_unprovable(env, site);
                 return;
             }
             if let Some(cb) = env.local_callable(*scope, name) {
-                self.inspect_arg(env, site, &ValueExpression::Callable(cb), slot, context, depth + 1);
+                self.inspect_arg(
+                    env,
+                    site,
+                    &ValueExpression::Callable(cb),
+                    slot,
+                    context,
+                    depth + 1,
+                );
                 return;
             }
             if let Some(bound) = env.local_bindings.get(&(*scope, name.as_str())) {
@@ -174,4 +194,16 @@ impl CallbackWalk<'_> {
         self.report_unanalyzable(env, site,
             "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit");
     }
+}
+
+pub(super) fn callback_argument<'a>(
+    env: &FileEnv<'a>,
+    call: &'a ValueCall,
+    index: usize,
+) -> Option<&'a ValueExpression> {
+    env.file_facts
+        .value_flow
+        .callback_arguments
+        .get(&(call.offset, call.end, index))
+        .or_else(|| call.arguments.get(index))
 }

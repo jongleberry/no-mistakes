@@ -648,7 +648,10 @@ Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
 `DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, and
 `new HttpRequestMessage(HttpMethod.Get, "/users")` literals emit `http` edges
 to the file that already stores the matching route, and `client-call` edges in
-`server edges`. Interpolated `$"..."` URLs stay non-edges.
+`server edges`. The client call may include explicit type arguments, such as
+`GetFromJsonAsync<Report>("/reports")`. Standalone optional route parameters
+such as `{id?}` may be omitted, and catch-all parameters such as `{**path}`
+match the remaining path. Interpolated `$"..."` URLs stay non-edges.
 
 ```csharp
 app.MapGet("/users", UserHandlers.ListUsers);

@@ -2,6 +2,9 @@ use regex::Regex;
 
 #[path = "http_client_regex.rs"]
 mod regexes;
+#[path = "http_route_pattern.rs"]
+mod route_pattern;
+pub(crate) use route_pattern::normalize_route_pattern;
 
 pub(crate) fn extract_python(source: &str, masked: &str) -> Vec<String> {
     let mut positions = source.char_indices().zip(masked.chars());
@@ -13,10 +16,20 @@ pub(crate) fn extract_python(source: &str, masked: &str) -> Vec<String> {
 }
 
 pub(crate) fn extract_go(source: &str) -> Vec<String> {
-    let mut paths = paths_from(source, &[regexes::go_get(), regexes::go_request()]);
+    let strings: Vec<_> = regexes::go_context_tokens()
+        .find_iter(source)
+        .filter(|token| token.len() > 1 && token.as_str().starts_with(['"', '\'', '`']))
+        .collect();
+    let in_code = |offset| {
+        let following = strings.partition_point(|token| token.start() <= offset);
+        following == 0 || strings[following - 1].end() <= offset
+    };
+    let mut paths =
+        paths_from_matching(source, &[regexes::go_get(), regexes::go_request()], in_code);
     paths.extend(
         regexes::go_request_with_context()
             .find_iter(source)
+            .filter(|call| in_code(call.start()))
             .filter_map(|call| {
                 let arguments = after_context_argument(&source[call.end()..])?;
                 let method_and_url = regexes::go_method_and_url().captures(arguments)?;
@@ -134,30 +147,6 @@ fn loopback_host(host: Option<url::Host<&str>>) -> bool {
         Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
         _ => false,
     }
-}
-
-pub(crate) fn normalize_route_pattern(raw: &str) -> String {
-    let path = raw.split(['?', '#']).next().unwrap_or(raw);
-    let path = if path.len() > 1 {
-        path.trim_end_matches('/')
-    } else {
-        path
-    };
-    let mut normalized = String::new();
-    for segment in path.trim_start_matches('/').split('/') {
-        normalized.push('/');
-        if let Some(parameter) = segment
-            .strip_prefix('{')
-            .and_then(|part| part.strip_suffix('}'))
-        {
-            let name = parameter.split(':').next().unwrap_or(parameter);
-            normalized.push(':');
-            normalized.push_str(name);
-        } else {
-            normalized.push_str(segment);
-        }
-    }
-    normalized
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

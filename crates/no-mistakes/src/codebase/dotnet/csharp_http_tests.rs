@@ -55,3 +55,36 @@ var unused = "not a \"route\"";
         vec![("/users".into(), "ListUsers".into())]
     );
 }
+
+#[test]
+fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
+    use crate::codebase::lang_frontends::{extract_dotnet, normalize_route_pattern};
+    use crate::codebase::ts_routes::matcher;
+
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/lang-frontends/http-client-boundaries/Reports.cs"
+    ));
+    let clients = extract_dotnet(source);
+    assert_eq!(
+        clients,
+        [
+            "/files",
+            "/files/monthly/report.csv",
+            "/reports",
+            "/reports/42"
+        ]
+    );
+    let routes: Vec<_> = super::extract_http_routes(source)
+        .into_iter()
+        .map(|(route, _)| normalize_route_pattern(&route))
+        .collect();
+    assert_eq!(routes, ["/files/**", "/reports/:id?"]);
+    for (path, pattern) in clients
+        .iter()
+        .zip(routes.iter().flat_map(|pattern| [pattern; 2]))
+    {
+        assert!(matcher::matches(path, pattern), "{path} and {pattern}");
+    }
+    assert!(!matcher::matches("/reports/42/extra", &routes[1]));
+}

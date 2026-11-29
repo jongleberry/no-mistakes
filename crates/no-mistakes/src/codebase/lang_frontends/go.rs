@@ -1,5 +1,5 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
-use super::strip::strip_comments_keep_strings;
+use super::strip::strip_comments_keep_strings_go;
 #[path = "go_declarations.rs"]
 mod declarations;
 #[path = "go_http.rs"]
@@ -35,7 +35,7 @@ fn parse_go_file(
     sources: &SourceStore,
 ) -> Option<LangFileFacts> {
     let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings(&source);
+    let text = strip_comments_keep_strings_go(&source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, modules);
     let module = go_import_path(path, roots, manifests);

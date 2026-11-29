@@ -7,6 +7,7 @@
 /// Segment comparison:
 /// - If `defined_pattern` segment starts with `:` → matches any single non-empty segment
 ///   (including `:param` substituted references)
+/// - Trailing `:param?` segments can be omitted
 /// - If `defined_pattern` segment is `*` → matches one non-empty segment, or one or more
 ///   remaining segments when it is the final pattern segment
 /// - If `defined_pattern` segment is `**` → matches zero or more remaining segments
@@ -44,7 +45,8 @@ fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
         ([], []) => true,
         (["**"], []) => true,
         (_, []) => false,
-        ([], [next, rest @ ..]) => *next == "**" && rest.is_empty(),
+        ([], ["**"]) => true,
+        ([], remaining) | ([""], remaining) if remaining.iter().all(|seg| is_optional(seg)) => true,
         ([ref_head, ref_rest @ ..], defined)
             if (*ref_head == "**" || *ref_head == "*") && ref_rest.is_empty() =>
         {
@@ -84,6 +86,10 @@ fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
         }
         _ => false,
     }
+}
+
+fn is_optional(segment: &str) -> bool {
+    segment.starts_with(':') && segment.ends_with('?')
 }
 
 fn is_dynamic_definition_segment(segment: &str) -> bool {

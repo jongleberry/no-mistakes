@@ -54,7 +54,7 @@ pub(super) fn resets_default(reset: &Reset) -> bool {
     }
 }
 
-fn named_level(value: &str) -> SqlIsolation {
+pub(super) fn named_level(value: &str) -> SqlIsolation {
     if value.eq_ignore_ascii_case("serializable") {
         SqlIsolation::Serializable
     } else if ["read committed", "read uncommitted", "repeatable read"]

@@ -26,6 +26,7 @@ pub(super) struct ScopeCollector {
     transaction_parameters: Vec<(String, String, Span)>,
     factory_shadows: HashMap<String, Vec<Span>>,
     callback_candidates: Vec<callback_transactions::Candidate>,
+    resource_isolation: Vec<(u32, isolation::Initializer)>,
     undeclared: HashMap<String, super::super::UndeclaredExecutorType>,
     provisional_factories: HashMap<String, Vec<u32>>,
     provisional_types: HashMap<String, Vec<u32>>,
@@ -60,13 +61,24 @@ impl ScopeCollector {
             .or_default()
             .push(span);
         if self.track_resource_transactions {
-            self.found
-                .transaction_isolation
-                .insert(span.start, isolation::from_initializer(init));
+            if let Some(initializer) = isolation::from_initializer(init) {
+                self.resource_isolation.push((span.start, initializer));
+            }
         }
     }
 
     pub(super) fn finish_callback_transactions(&mut self) {
+        for (binding, initializer) in self.resource_isolation.drain(..) {
+            if !callback_transactions::is_shadowed(
+                &initializer.factory,
+                initializer.call_start,
+                &self.factory_shadows,
+            ) {
+                self.found
+                    .transaction_isolation
+                    .insert(binding, initializer.isolation);
+            }
+        }
         callback_transactions::finalize(
             std::mem::take(&mut self.callback_candidates),
             &self.factories,

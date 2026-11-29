@@ -53,11 +53,7 @@ pub(super) fn finalize(
 ) {
     for candidate in candidates {
         if !factories.contains(&candidate.factory)
-            || shadows.get(&candidate.factory).is_some_and(|spans| {
-                spans.iter().any(|span| {
-                    span.start <= candidate.call_start && candidate.call_start < span.end
-                })
-            })
+            || is_shadowed(&candidate.factory, candidate.call_start, shadows)
         {
             continue;
         }
@@ -70,6 +66,12 @@ pub(super) fn finalize(
             .transaction_isolation
             .insert(candidate.binding_start, candidate.isolation);
     }
+}
+
+pub(super) fn is_shadowed(factory: &str, at: u32, shadows: &HashMap<String, Vec<Span>>) -> bool {
+    shadows
+        .get(factory)
+        .is_some_and(|spans| spans.iter().any(|span| span.start <= at && at < span.end))
 }
 
 pub(super) fn record_parameter_shadows(

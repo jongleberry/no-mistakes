@@ -1,0 +1,93 @@
+use super::{settings::named_level, SqlIsolation};
+use crate::idents::{function_arg_expr, unwrap_expr};
+use sqlparser::ast::{
+    visit_expressions, Expr, Function, FunctionArg, FunctionArguments, ObjectNamePart, Query,
+    SelectItem, Value,
+};
+use std::ops::ControlFlow;
+
+pub(super) fn default_isolation(query: &Query) -> Option<SqlIsolation> {
+    if let Some(function) = unconditional_call(query) {
+        if let Some(arguments) = isolation_arguments(function) {
+            return Some(literal_level(arguments).unwrap_or_default());
+        }
+    }
+    visit_expressions(query, |expr| match expr {
+        Expr::Function(function) if isolation_arguments(function).is_some() => {
+            ControlFlow::Break(SqlIsolation::Unknown)
+        }
+        _ => ControlFlow::Continue(()),
+    })
+    .break_value()
+}
+
+fn unconditional_call(query: &Query) -> Option<&Function> {
+    let select = query.body.as_select()?;
+    if !select.from.is_empty()
+        || select.selection.is_some()
+        || select.prewhere.is_some()
+        || select.having.is_some()
+        || query.order_by.is_some()
+        || query.limit_clause.is_some()
+        || query.fetch.is_some()
+        || query.with.is_some()
+    {
+        return None;
+    }
+    let [SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. }] =
+        select.projection.as_slice()
+    else {
+        return None;
+    };
+    match unwrap_expr(expr) {
+        Expr::Function(function) => Some(function),
+        _ => None,
+    }
+}
+
+fn literal_level(arguments: &[FunctionArg]) -> Option<SqlIsolation> {
+    let [value, local] = arguments else {
+        return None;
+    };
+    let Expr::Value(value) = unwrap_expr(function_arg_expr(value)?) else {
+        return None;
+    };
+    let Expr::Value(local) = unwrap_expr(function_arg_expr(local)?) else {
+        return None;
+    };
+    match (&value.value, &local.value) {
+        (Value::SingleQuotedString(level), Value::Boolean(false)) => Some(named_level(level)),
+        _ => None,
+    }
+}
+
+fn isolation_arguments(function: &Function) -> Option<&[FunctionArg]> {
+    let [schema, name] = function.name.0.as_slice() else {
+        return None;
+    };
+    if !identifies(schema, "pg_catalog") || !identifies(name, "set_config") {
+        return None;
+    }
+    let FunctionArguments::List(list) = &function.args else {
+        return None;
+    };
+    let (name, arguments) = list.args.split_first()?;
+    let Expr::Value(name) = unwrap_expr(function_arg_expr(name)?) else {
+        return None;
+    };
+    let Value::SingleQuotedString(name) = &name.value else {
+        return None;
+    };
+    name.eq_ignore_ascii_case("default_transaction_isolation")
+        .then_some(arguments)
+}
+
+fn identifies(part: &ObjectNamePart, expected: &str) -> bool {
+    part.as_ident().is_some_and(|name| {
+        if name.quote_style.is_some() {
+            name.value == expected
+        } else {
+            name.value.eq_ignore_ascii_case(expected)
+        }
+    })
+}

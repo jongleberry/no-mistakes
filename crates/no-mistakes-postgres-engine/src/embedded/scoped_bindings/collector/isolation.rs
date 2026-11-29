@@ -2,15 +2,28 @@ use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKind};
 
-pub(super) fn from_initializer(init: &Expression<'_>) -> SqlIsolation {
+pub(super) struct Initializer {
+    pub(super) factory: String,
+    pub(super) call_start: u32,
+    pub(super) isolation: SqlIsolation,
+}
+
+pub(super) fn from_initializer(init: &Expression<'_>) -> Option<Initializer> {
     let mut init = unwrap_ts_wrappers(init);
     if let Expression::AwaitExpression(awaited) = init {
         init = unwrap_ts_wrappers(&awaited.argument);
     }
-    match init {
-        Expression::CallExpression(call) => from_argument(call.arguments.first()),
-        _ => SqlIsolation::Unknown,
-    }
+    let Expression::CallExpression(call) = init else {
+        return None;
+    };
+    let Expression::Identifier(factory) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    Some(Initializer {
+        factory: factory.name.to_string(),
+        call_start: call.span.start,
+        isolation: from_argument(call.arguments.first()),
+    })
 }
 
 pub(super) fn from_argument(argument: Option<&Argument<'_>>) -> SqlIsolation {

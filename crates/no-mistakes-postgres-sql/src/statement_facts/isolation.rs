@@ -1,3 +1,4 @@
+mod set_config;
 mod settings;
 mod state;
 use settings::{mode, resets_default, setting, Setting};
@@ -68,6 +69,12 @@ impl SqlIsolationChanges {
                         }
                         Setting::Session(level) => state.session = level,
                     }
+                }
+                Statement::Query(query) => {
+                    let Some(level) = set_config::default_isolation(query) else {
+                        continue;
+                    };
+                    state.session = level;
                 }
                 Statement::Reset(reset) if resets_default(&reset.reset) => {
                     state.session = SqlIsolation::Unknown;
@@ -159,6 +166,7 @@ fn changes_isolation(statement: &Statement) -> bool {
             object_type: DiscardObject::ALL,
         } => true,
         Statement::Set(set) => setting(set).is_some(),
+        Statement::Query(query) => set_config::default_isolation(query).is_some(),
         Statement::Reset(reset) => resets_default(&reset.reset),
         _ => false,
     }

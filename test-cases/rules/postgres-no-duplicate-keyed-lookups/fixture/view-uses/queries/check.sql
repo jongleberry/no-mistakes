@@ -645,3 +645,46 @@ JOIN view_people v ON v.id = n.owner_id;
 SELECT jsonb_agg(to_jsonb(v.*) ORDER BY n.owner_id)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(display_name), to_jsonb(display_name.*)
+FROM view_summary s
+JOIN view_ids display_name ON display_name.id = s.id;
+
+SELECT j.display_name, j.display_name
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+
+SELECT *
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+) j;
+
+SELECT p.display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+CROSS JOIN LATERAL (SELECT v.*) p;
+
+SELECT (v.*)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb((v.*))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+WITH view_ids(id) AS (VALUES (1))
+SELECT (TABLE view_ids LIMIT 1);
+
+SELECT (TABLE public.view_ids LIMIT 1);
+SELECT (SELECT * FROM (VALUES (1)) v(value), (SELECT) empty_row);
+SELECT (SELECT * FROM (VALUES (1)) v(value) CROSS JOIN (SELECT) empty_row);
+SELECT (SELECT * FROM (SELECT 1 AS number) q);
+SELECT '127.0.0.1'::inet;
+
+SELECT to_jsonb(v.id)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;

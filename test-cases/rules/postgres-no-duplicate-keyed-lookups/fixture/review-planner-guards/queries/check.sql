@@ -179,3 +179,30 @@ WITH RECURSIVE source_rows AS MATERIALIZED (
     RETURNING s.id
 )
 SELECT * FROM changes LIMIT 0;
+
+SELECT *, count(*) FROM (VALUES (1, 2)) v(a, b) GROUP BY 1, 2;
+SELECT v.*, count(*) FROM (VALUES (1, 2)) v(a, b)
+CROSS JOIN (VALUES (3)) q(c) GROUP BY 1, 2;
+SELECT *, count(*) FROM (VALUES (1, 2)) v(a, b), (VALUES (3)) q(c)
+GROUP BY 1, 2, 3;
+
+SELECT (SELECT count(a.*) FROM (accounts a CROSS JOIN (VALUES (1)) v(n))),
+       a.id, b.id
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false;
+
+SELECT pg_catalog.first_value((
+    SELECT pg_catalog.count(*) FILTER (
+        WHERE postgres.public.scope_accounts.id > 0
+    )
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM public.scope_accounts;
+
+SELECT pg_catalog.first_value((
+    SELECT pg_catalog.count(*) FILTER (
+        WHERE (postgres.public.scope_accounts.*) IS NOT NULL
+    )
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM public.scope_accounts;

@@ -154,6 +154,10 @@ fn postgres_no_duplicate_keyed_lookups_rejects_invalid_options_with_exit_2() {
         ("views-conflicting.yml", "both plain and materialized"),
         ("views-invalid-regex.yml", "views.namePattern"),
         ("views-invalid-relation.yml", "invalid relation name"),
+        (
+            "views-empty-relation.yml",
+            "relation name must not be empty",
+        ),
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .args([

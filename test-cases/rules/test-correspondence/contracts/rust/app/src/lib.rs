@@ -1,0 +1,21 @@
+pub const ENABLED: bool = true;
+
+#[cfg(feature = "alternate")]
+#[path = "alternate.rs"]
+mod feature_api;
+
+#[cfg(not(feature = "alternate"))]
+mod feature_api;
+
+#[cfg(test)]
+mod feature_api_tests;
+
+#[cfg(test)]
+mod checks {
+    use super::{self as subject, ENABLED};
+
+    #[test]
+    fn configured_inline_name() { assert_eq!(subject::ENABLED, ENABLED); }
+}
+
+mod catalog;

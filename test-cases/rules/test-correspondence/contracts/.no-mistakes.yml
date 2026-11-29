@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["rust/**"]
+    options:
+      language: rust
+      direction: test-to-source
+      inlineTestModules: [checks]
+      integrationDirectories: [integration]
+  - rule: test-correspondence
+    scope: repository
+    include: ["ts/**"]
+    options:
+      direction: test-to-source

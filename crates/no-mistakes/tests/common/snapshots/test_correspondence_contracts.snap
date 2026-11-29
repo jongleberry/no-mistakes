@@ -1,0 +1,49 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "analysis": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust/app/integration/missing.rs",
+          "line": 1,
+          "message": "rust/app/integration/missing.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]"
+        },
+        {
+          "file": "rust/app/src/feature_api_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/feature_api_tests.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use crate::feature_api::VALUE;",
+          "target": "rust/app/src/feature_api.rs"
+        },
+        {
+          "file": "ts/ready.test.ts",
+          "line": 1,
+          "message": "ts/ready.test.ts: could not analyze test subject: parsing ts/ready.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 6, end: 7 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "rule": "test-correspondence",
+          "sourceLine": "const =",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid-directory": {
+    "exitCode": 2,
+    "stderr": "error: invalid-directory.yml:5: invalid options for rule `test-correspondence`: test directories must be nonempty relative paths: ../suite\n"
+  },
+  "invalid-pattern": {
+    "exitCode": 2,
+    "stderr": "error: invalid-pattern.yml:5: invalid options for rule `test-correspondence`: testNamePatterns entries must be file-name patterns with one '*' stem: **.test.ts\n"
+  }
+}

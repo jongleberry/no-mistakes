@@ -1,6 +1,9 @@
 use crate::check_json_case::case;
 use crate::check_json_snapshot::assert_saved_fixture_report;
 
+#[path = "cli_test_correspondence_contracts.rs"]
+mod contracts;
+
 #[test]
 fn test_correspondence_check_json_snapshot() {
     let report = assert_saved_fixture_report(

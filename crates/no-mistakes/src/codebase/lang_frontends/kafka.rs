@@ -1,7 +1,6 @@
-use super::kafka_literals::code_captures;
+use super::kafka_match::CodePattern;
 use super::kafka_topic_text::DollarScope;
 use crate::codebase::ts_source::SourceStore;
-use regex::Regex;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -130,11 +129,12 @@ fn dedup(values: &mut Vec<String>) {
     values.dedup();
 }
 
-fn extract_named(source: &str, code: &str, re: &Regex, scope: DollarScope) -> Vec<String> {
-    let mut values: Vec<String> = code_captures(re, source, code)
-        .filter_map(|cap| {
+fn extract_named(source: &str, code: &str, re: &CodePattern, scope: DollarScope) -> Vec<String> {
+    let mut values: Vec<String> = re
+        .captures(source, code)
+        .filter_map(|(offset, cap)| {
             let matched = cap.iter().skip(1).flatten().next()?;
-            let (start, end) = (matched.start(), matched.end());
+            let (start, end) = (offset + matched.start(), offset + matched.end());
             super::kafka_topic_text::closed_literal(source, start, end, matched.as_str(), scope)
         })
         .collect();
@@ -145,7 +145,7 @@ fn extract_named(source: &str, code: &str, re: &Regex, scope: DollarScope) -> Ve
 
 fn extract_kafka_consumes(source: &str, code: &str, dollar_scope: DollarScope) -> Vec<String> {
     let mut values = extract_named(source, code, kafka_consume_re(), dollar_scope);
-    for cap in code_captures(kafka_consume_array_re(), source, code) {
+    for (_, cap) in kafka_consume_array_re().captures(source, code) {
         let borrowed = cap.get(1).is_some();
         let block = cap.get(2).map(|m| m.as_str()).unwrap_or("");
         for element in block.split(',') {
@@ -165,24 +165,27 @@ fn extract_kafka_consumes(source: &str, code: &str, dollar_scope: DollarScope) -
     values
 }
 
-fn kafka_produce_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
+fn kafka_produce_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(
-            r#"(?:\.|#)send\(\s*(?:\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']|["']([^"'\r\n]+)["'])"#,
+        CodePattern::new(
+            r"(?:\.|#)\s*send\s*\(",
+            r#"\s*(?:\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']|["']([^"'\r\n]+)["'])"#,
         )
-        .expect("produce")
     })
 }
 
-fn kafka_consume_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
+fn kafka_consume_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#"subscribe\(\s*\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']"#).expect("consume")
+        CodePattern::new(
+            r"subscribe\s*\(",
+            r#"\s*\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']"#,
+        )
     })
 }
 
-fn kafka_consume_array_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"subscribe\(\s*(&)?\s*\[([^\]]*)\]"#).expect("consume array"))
+fn kafka_consume_array_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| CodePattern::new(r"subscribe\s*\(", r#"\s*(&)?\s*\[([^\]]*)\]"#))
 }

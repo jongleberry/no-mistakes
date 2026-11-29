@@ -11,9 +11,11 @@ pub(super) struct Scan {
 }
 
 pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
-    let (language, arguments): (_, CallArguments) = match file {
-        KafkaFile::Ruby => (tree_sitter_ruby::LANGUAGE, ruby_arguments),
-        KafkaFile::Dart => (tree_sitter_dart::LANGUAGE, dart_arguments),
+    let (language, arguments): (_, Option<CallArguments>) = match file {
+        KafkaFile::Ruby => (tree_sitter_ruby::LANGUAGE, Some(ruby_arguments)),
+        KafkaFile::Dart => (tree_sitter_dart::LANGUAGE, Some(dart_arguments)),
+        KafkaFile::Php if source.contains("<?") => (tree_sitter_php::LANGUAGE_PHP, None),
+        KafkaFile::Php => (tree_sitter_php::LANGUAGE_PHP_ONLY, None),
         _ => return None,
     };
     let mut parser = Parser::new();
@@ -26,7 +28,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
     let mut code = source.as_bytes().to_vec();
     let mut pending = vec![tree.root_node()];
     while let Some(node) = pending.pop() {
-        if let Some(args) = arguments(node, source) {
+        if let Some(args) = arguments.and_then(|lookup| lookup(node, source)) {
             collect_arguments(&mut produces, args, source, file);
         }
         match node.kind() {
@@ -37,8 +39,16 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
                 blank(&mut scan_source[node.byte_range()]);
                 blank(&mut code[node.byte_range()]);
             }
-            "string" | "string_literal" | "string_array" | "heredoc_body" | "subshell"
-            | "regex" | "delimited_symbol" | "symbol_array" => {
+            "heredoc_body" if !matches!(file, KafkaFile::Php) => {
+                blank(&mut code[node.byte_range()]);
+            }
+            "string" | "string_literal" | "string_array" | "subshell" | "regex"
+            | "delimited_symbol" | "symbol_array" => {
+                blank(&mut code[node.byte_range()]);
+            }
+            "string_content" | "escape_sequence" | "nowdoc" | "text"
+                if matches!(file, KafkaFile::Php) =>
+            {
                 blank(&mut code[node.byte_range()]);
             }
             "interpolation" | "template_substitution" => {

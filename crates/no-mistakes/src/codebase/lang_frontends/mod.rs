@@ -11,6 +11,7 @@ mod jvm;
 mod kafka;
 mod kafka_go_record;
 mod kafka_literals;
+mod kafka_match;
 mod kafka_named_produce;
 mod kafka_rust_records;
 mod kafka_topic_text;

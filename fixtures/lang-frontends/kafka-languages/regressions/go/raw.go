@@ -8,5 +8,7 @@ func raw() {
     _ = Writer{Topic: `ghost.slice`[offset:]}
     _ = Writer{Topic: `ghost.
 multiline`}
-    _ = `consumer.SubscribeTopics([]string{"ghost"}, nil)`
+    _ = `consumer.SubscribeTopics([]string{
+consumer.SubscribeTopics([]string{
+consumer.SubscribeTopics([]string{"ghost"}, nil)`
 }

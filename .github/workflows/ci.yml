@@ -3030,6 +3030,7 @@ jobs:
 
       - name: Run ast-grep scan
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        id: fixture-baseline
         timeout-minutes: 2
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -3051,14 +3052,17 @@ jobs:
               git fetch --no-tags --depth=1 origin "$BASE_SHA"
             fi
             baseline_args=(--base "$BASE_SHA")
+          else
+            BASE_SHA=""
           fi
+          printf 'base-sha=%s\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
           ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg
           python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
 
       - name: Verify test correspondence baseline
         timeout-minutes: 2
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.fixture-baseline.outputs.base-sha }}
         run: |
           set -euo pipefail
           if [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then

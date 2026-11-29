@@ -1,5 +1,6 @@
 /// The innermost SQL clause containing a syntactic function call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub enum SqlFunctionClause {
     Where,
     JoinOn,

@@ -8,19 +8,9 @@ use std::ops::ControlFlow;
 mod clause;
 mod clauses;
 mod cte;
+mod fact;
 pub use clause::SqlFunctionClause;
-
-/// One function expression, excluding column and alias identifiers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlFunctionCallFact {
-    pub name_parts: Vec<String>,
-    pub line: usize,
-    pub column: usize,
-    /// None for calls outside the supported clauses, including FROM and GROUP BY.
-    pub clause: Option<SqlFunctionClause>,
-    #[doc(hidden)]
-    pub in_cte: bool,
-}
+pub use fact::SqlFunctionCallFact;
 
 pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>) {
     collect_projected(statement, out, false);
@@ -171,11 +161,13 @@ fn record(
     if let Some(name_parts) = parts {
         let start = name.span().start;
         out.push(SqlFunctionCallFact {
-            name_parts,
-            line: start.line.max(1) as usize,
-            column: start.column.max(1) as usize,
-            clause,
             in_cte,
+            ..SqlFunctionCallFact::new(
+                name_parts,
+                start.line.max(1) as usize,
+                start.column.max(1) as usize,
+                clause,
+            )
         });
     }
 }

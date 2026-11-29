@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      shapes:
+        - name: invalid
+          tablePattern: '.'
+          matchColumns: [' ']

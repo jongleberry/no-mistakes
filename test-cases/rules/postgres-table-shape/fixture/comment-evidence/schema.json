@@ -1,0 +1,29 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "work_accepted": {
+      "comment": "Owned by the worker pool. owner:worker",
+      "columns": {
+        "lease_token": { "dataType": "uuid" },
+        "lease_expires_at": { "dataType": "timestamp with time zone" }
+      }
+    },
+    "work_missing": {
+      "columns": {
+        "lease_token": { "dataType": "uuid" },
+        "lease_expires_at": { "dataType": "timestamp with time zone" }
+      }
+    },
+    "work_unrelated": {
+      "columns": { "lease_token": { "dataType": "uuid" } }
+    },
+    "legacy_cursors": {
+      "columns": { "cursor": { "dataType": "uuid" } }
+    },
+    "pending_cursors": {
+      "comment": "owner:scheduler-next",
+      "columns": { "cursor": { "dataType": "uuid" } }
+    }
+  }
+}

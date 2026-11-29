@@ -61,8 +61,31 @@ table per target. Without a check, the next table is built a different way.
 
 The rule reads tables, columns, foreign keys, primary keys, triggers, and enum
 names from the schema catalog. Every table and partitioned table is checked
-against every shape whose `tablePattern` matches. A table may match several
-shapes.
+against every shape whose `tablePattern` matches. Set `matchColumns` to apply
+the shape only when all listed column names already exist. A table may match
+several shapes.
+
+Use `commentReasonTokens` to require evidence in the catalog's table comment.
+A matching table passes when its comment contains any configured token as a
+case-sensitive, whitespace-delimited word. For example, `Owner: worker`
+does not match the single token `owner:worker`, but `Batch owner:worker` does.
+Use a reasoned `allow` entry for an intentional exception.
+
+```yaml
+shapes:
+  - name: worker-lease
+    tablePattern: '.'
+    matchColumns: [lease_token, lease_expires_at]
+    commentReasonTokens: ['owner:worker']
+  - name: persistent-cursor
+    tablePattern: '_cursors$'
+    commentReasonTokens: ['owner:scheduler']
+```
+
+Here a table with both lease columns needs a comment such as
+`COMMENT ON TABLE jobs IS 'owner:worker';`. A table with one lease column
+is outside the first shape. A cursor table without a comment or matching
+allow entry produces a finding.
 
 A named required column must exist. Each mismatched property is its own
 finding: type (case-insensitive), nullability, a sole-column foreign key,
@@ -107,6 +130,8 @@ has exactly one of `name` or `namePattern`. `references: []` is an error.
 `onDelete` is `cascade`, `restrict`, `set null`, `set default`, or `no action`.
 `primaryKeyTypes` defaults to `[]`; an empty string in the list is an error.
 `forbiddenColumns` and `requiredTriggers` default to `[]`.
+`matchColumns` and `commentReasonTokens` default to `[]`. Match column names
+must contain a character other than whitespace. Reason tokens must be nonempty and contain no whitespace.
 `bannedTablePatterns` defaults to `[]`; an empty message or invalid regex is
 an error. `allow` defaults to `[]`.
 

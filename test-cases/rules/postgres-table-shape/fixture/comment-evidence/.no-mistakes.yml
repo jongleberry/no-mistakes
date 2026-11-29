@@ -1,0 +1,16 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      shapes:
+        - name: lease
+          tablePattern: '^work_'
+          matchColumns: [lease_token, lease_expires_at]
+          commentReasonTokens: ['owner:worker', 'owner:scheduler']
+        - name: cursor
+          tablePattern: '_cursors$'
+          commentReasonTokens: ['owner:scheduler']
+      allow:
+        - object: table:legacy_cursors
+          reason: Legacy processor is being retired

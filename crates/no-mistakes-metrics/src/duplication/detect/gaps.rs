@@ -6,18 +6,16 @@ pub(super) fn joined_candidates(clones: &[CpdClone], max_gap_lines: usize) -> Ve
     ordered.sort_by_key(|&candidate| order_key(candidate));
 
     let mut joined = Vec::new();
-    let mut chain = None;
-    for candidate in ordered {
-        if let Some(previous) = chain.take() {
-            let mut pair = merge_gapped_clones(vec![previous, candidate.clone()], max_gap_lines);
-            if pair.len() == 1 {
-                let merged = pair.pop().expect("a merged pair has one candidate");
-                joined.push(merged.clone());
-                chain = Some(merged);
-                continue;
+    for (index, &first) in ordered.iter().enumerate() {
+        let mut chain = first.clone();
+        for &candidate in &ordered[index + 1..] {
+            let mut pair = merge_gapped_clones(vec![chain, candidate.clone()], max_gap_lines);
+            if pair.len() != 1 {
+                break;
             }
+            chain = pair.pop().expect("a merged pair has one candidate");
+            joined.push(chain.clone());
         }
-        chain = Some(candidate.clone());
     }
     joined
 }

@@ -167,3 +167,16 @@ fn retains_qualifying_intermediate_gap_joins() {
             && (0.5..0.95).contains(&matched.similarity)
     }));
 }
+
+#[test]
+fn gap_joins_can_start_at_a_later_segment() {
+    let matches = compare("suffix-send.ts", "suffix-refund.ts", &[], 16);
+    let qualifies = |matched: &&no_mistakes_metrics::duplication::CloneMatch| {
+        matched.first.matched_lines >= 8
+            && matched.second.matched_lines >= 8
+            && matched.similarity >= 0.95
+    };
+    let eligible = matches.iter().filter(qualifies).collect::<Vec<_>>();
+    assert!(!eligible.is_empty(), "{matches:#?}");
+    assert!(eligible.iter().all(|matched| matched.first.start_line > 1));
+}

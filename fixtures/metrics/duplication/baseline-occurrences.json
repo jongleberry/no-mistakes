@@ -1,0 +1,8 @@
+{
+  "baseline": {
+    "version": 1,
+    "entries": [{ "file": "a.ts", "symbol": "b.ts#same:same", "max": 5 }]
+  },
+  "firstFileStarts": [10, 20],
+  "secondFileStart": 5
+}

@@ -16,11 +16,43 @@ pub fn evaluate(
     baseline: &BaselineIndex,
     message: Option<&str>,
 ) -> Vec<(RuleFinding, [CloneSpan; 2])> {
+    findings_for_matches(eligible_matches(sources, options), baseline, message)
+}
+
+fn findings_for_matches(
+    mut matches: Vec<CloneMatch>,
+    baseline: &BaselineIndex,
+    message: Option<&str>,
+) -> Vec<(RuleFinding, [CloneSpan; 2])> {
+    matches.sort_by(|left, right| {
+        (
+            &left.first.file,
+            &left.second.file,
+            left.first.start_offset,
+            left.second.start_offset,
+        )
+            .cmp(&(
+                &right.first.file,
+                &right.second.file,
+                right.first.start_offset,
+                right.second.start_offset,
+            ))
+    });
+    let mut occurrences = BTreeMap::new();
     let mut findings = Vec::new();
-    for matched in eligible_matches(sources, options) {
+    for matched in matches {
         let first = matched.first;
         let second = matched.second;
-        let symbol = key(&first, &second);
+        let fingerprint = key(&first, &second);
+        let ordinal = occurrences
+            .entry((first.file.clone(), fingerprint.clone()))
+            .or_insert(0usize);
+        *ordinal += 1;
+        let symbol = if *ordinal == 1 {
+            fingerprint
+        } else {
+            format!("{fingerprint}#{}", *ordinal)
+        };
         if baseline
             .get(&first.file, &symbol)
             .is_some_and(|saved| first.matched_lines.max(second.matched_lines) <= saved.entry.max)
@@ -92,3 +124,6 @@ fn eligible_matches(
 fn contains(outer: &CloneSpan, inner: &CloneSpan) -> bool {
     outer.start_offset <= inner.start_offset && outer.end_offset >= inner.end_offset
 }
+
+#[cfg(test)]
+mod tests;

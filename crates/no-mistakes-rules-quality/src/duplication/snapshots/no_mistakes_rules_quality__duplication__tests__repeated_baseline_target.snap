@@ -1,0 +1,11 @@
+---
+source: crates/no-mistakes-rules-quality/src/duplication/tests.rs
+expression: "serde_json::to_string_pretty(&findings[0].0).unwrap()"
+---
+{
+  "rule": "duplication",
+  "file": "a.ts",
+  "line": 20,
+  "message": "duplicated code also appears at b.ts:5–9 (25 matching tokens, 100.0% similarity); extract a shared helper",
+  "target": "b.ts#same:same#2"
+}

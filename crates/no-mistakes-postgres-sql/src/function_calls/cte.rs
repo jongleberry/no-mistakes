@@ -8,6 +8,13 @@ pub(super) struct Scopes {
 }
 
 impl Scopes {
+    pub(super) fn for_expression(in_cte: bool) -> Self {
+        Self {
+            depth: usize::from(in_cte),
+            ..Self::default()
+        }
+    }
+
     pub(super) fn active(&self) -> bool {
         self.depth > 0
     }

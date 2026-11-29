@@ -56,6 +56,7 @@ pub(super) fn collect_expression(
     expression: &Expr,
     out: &mut Vec<SqlFunctionCallFact>,
     clause: Option<SqlFunctionClause>,
+    in_cte: bool,
 ) {
     let _ = expression.visit(&mut Calls {
         out,
@@ -63,7 +64,7 @@ pub(super) fn collect_expression(
         current: clause,
         contexts: Vec::new(),
         synthetic_select: false,
-        ctes: cte::Scopes::default(),
+        ctes: cte::Scopes::for_expression(in_cte),
     });
 }
 

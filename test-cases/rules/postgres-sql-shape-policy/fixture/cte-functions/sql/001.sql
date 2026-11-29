@@ -7,3 +7,10 @@ SELECT bounds.lower_id, clock_timestamp() FROM bounds, nested;
 
 SELECT random() AS sample FROM events WHERE random() > 0.5;
 SELECT clock_timestamp();
+
+WITH written AS (
+  INSERT INTO events(id) VALUES (1)
+  ON CONFLICT (id) WHERE clock_timestamp() IS NOT NULL DO NOTHING
+)
+INSERT INTO events(id) VALUES (2)
+ON CONFLICT (id) WHERE clock_timestamp() IS NOT NULL DO NOTHING;

@@ -61,7 +61,7 @@ shapeOptions:
 A string entry bans every call and retains the existing diagnostic. An object
 without `clauses` also bans every call. The optional `clauses` list accepts
 `where`, `join-on`, `having`, `select-list`, `order-by`, `values`, `set`,
-`default`, and `returning`. Calls inherit the innermost clause: a subquery's
+`default`, `returning`, and `cte`. Calls inherit the innermost clause: a subquery's
 WHERE overrides an outer SELECT list, and nested function arguments and CASE
 expressions keep their containing clause. Column defaults in CREATE TABLE and
 ALTER TABLE SET DEFAULT use `default`. ON CONFLICT assignments use `set`, its
@@ -71,7 +71,10 @@ and MERGE WHEN conditions use
 window PARTITION BY or frame expressions stay unscoped. Genuine nested SELECT
 clauses and window ORDER BY expressions retain their clauses.
 
-Scoped findings name the clause, for example `uuidv7() is banned in WHERE`.
+The `cte` selector matches any call inside a CTE body, including calls in
+nested queries and in recovered ON CONFLICT predicates. A CTE match reports
+`clock_timestamp() is banned in a CTE`. If the innermost clause also matches,
+the finding names that clause, for example `uuidv7() is banned in WHERE`.
 An optional `hint` appends `; <hint>` to the finding. Function names must be
 nonempty and unique after PostgreSQL identifier decoding. An empty clause list,
 unknown or duplicate clause, or blank hint is a configuration error. This policy

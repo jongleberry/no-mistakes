@@ -14,3 +14,18 @@ pub struct SqlDuplicateKeyedLookupFact {
     /// 1-based SQL column of the duplicate lookup.
     pub column: usize,
 }
+
+/// A relation read from a join or a scalar subquery, before catalog classification.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlViewUseFact {
+    /// Canonical relation identity.
+    pub relation: String,
+    /// Whole-row embedding is the only use of the view and the lookup uses its ID.
+    pub whole_row_on_id: bool,
+    /// Unqualified columns whose binding needs catalog evidence.
+    pub unqualified_columns: Vec<String>,
+    /// One-based source line.
+    pub line: usize,
+    /// One-based SQL column.
+    pub column: usize,
+}

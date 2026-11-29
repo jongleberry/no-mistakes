@@ -24,6 +24,7 @@ pub enum SqlFactSite {
     JsonWrite(usize),
     DuplicateKeyedLookup(usize),
     DuplicateKeyedLookupFirst(usize),
+    ViewUse(usize),
     Grouping(usize, usize),
     WriteColumn(usize, String),
     Insert(usize),

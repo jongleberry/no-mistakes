@@ -1,0 +1,68 @@
+SELECT n.id, to_jsonb(v)
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
+
+SELECT n.id, (SELECT row_to_json(v) FROM view_people v WHERE v.id = n.owner_id)
+FROM notes n;
+
+SELECT n.id, (SELECT pg_catalog.to_json(v) FROM view_people v WHERE n.owner_id = v.id)
+FROM notes n;
+
+SELECT n.id, v.display_name
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
+
+SELECT n.id, (SELECT display_name FROM view_people v WHERE v.id = n.owner_id)
+FROM notes n;
+
+SELECT n.id, to_jsonb(v)
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id
+WHERE v.enabled;
+
+SELECT n.id, to_jsonb(v)
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id
+ORDER BY v.display_name;
+
+SELECT n.id, to_jsonb(v)
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id AND v.enabled;
+
+SELECT n.id, to_jsonb(v)
+FROM notes n LEFT JOIN view_people v ON v.manager = n.owner_id;
+
+SELECT n.id, v.display_name
+FROM notes n LEFT JOIN view_summary v ON v.id = n.owner_id
+WHERE v.enabled ORDER BY v.display_name;
+
+SELECT n.id, v.display_name
+FROM notes n LEFT JOIN view_missing v ON v.id = n.owner_id;
+
+SELECT n.id, v.display_name
+FROM notes n LEFT JOIN ordinary_people v ON v.id = n.owner_id;
+
+SELECT n.id, v.display_name
+FROM notes n LEFT JOIN explicit_plain v ON v.id = n.owner_id;
+
+SELECT n.id, v.display_name
+FROM notes n LEFT JOIN explicit_materialized v ON v.id = n.owner_id;
+
+WITH view_people AS (SELECT 1 AS id, 'local' AS display_name)
+SELECT n.id, v.display_name
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
+
+SELECT n.id, to_jsonb(v)
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id
+WHERE enabled;
+
+SELECT n.id, to_jsonb(v) AS v
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id
+ORDER BY v;
+
+SELECT (SELECT to_jsonb(v) FROM view_people v WHERE v.id = $1);
+
+UPDATE notes n SET display_name = v.display_name
+FROM view_people v WHERE v.id = n.owner_id;
+
+UPDATE notes n SET display_name = 'archived'
+FROM view_people v WHERE v.id = n.owner_id
+RETURNING to_jsonb(v);
+
+DELETE FROM notes n USING view_people v WHERE v.id = n.owner_id
+RETURNING v.display_name;

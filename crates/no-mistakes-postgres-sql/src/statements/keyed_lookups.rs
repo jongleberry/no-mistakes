@@ -13,9 +13,11 @@ mod scope;
 mod select_exprs;
 mod subquery;
 mod table;
+mod view_uses;
 mod windows;
 
-use crate::statement_facts::SqlDuplicateKeyedLookupFact;
+use super::StatementPolicySources;
+use crate::statement_facts::{SqlDuplicateKeyedLookupFact, SqlViewUseFact};
 use history::LookupHistory;
 use nested::{walk_nested_queries, walk_nested_with_context};
 use query::walk_query;
@@ -23,7 +25,24 @@ use scope::ScopeStack;
 use select_exprs::walk_select;
 use sqlparser::ast::{CopySource, Expr, SelectItem, SetExpr, Statement};
 
-pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlDuplicateKeyedLookupFact>) {
+#[derive(Default)]
+pub(super) struct KeyedLookupFacts {
+    pub(super) duplicates: Vec<SqlDuplicateKeyedLookupFact>,
+    pub(super) view_uses: Vec<SqlViewUseFact>,
+}
+
+impl KeyedLookupFacts {
+    pub(super) fn collect(&mut self, statement: &Statement, options: &StatementPolicySources<'_>) {
+        if options.collect_duplicate_keyed_lookups {
+            collect(statement, &mut self.duplicates);
+        }
+        if options.collect_view_uses {
+            view_uses::collect(statement, &mut self.view_uses);
+        }
+    }
+}
+
+fn collect(statement: &Statement, out: &mut Vec<SqlDuplicateKeyedLookupFact>) {
     let mut scopes = ScopeStack::default();
     walk_statement(statement, &mut scopes, out);
 }

@@ -1,0 +1,81 @@
+use super::{embedding, Audit, Scope};
+use crate::idents::{object_name_identity, relation_part_key};
+use sqlparser::ast::SelectItem;
+
+impl Audit {
+    pub(super) fn candidate(&self, qualifier: &str) -> Option<usize> {
+        self.selects
+            .iter()
+            .rev()
+            .find_map(|scope| scope.bindings.get(qualifier))
+            .copied()
+            .flatten()
+    }
+
+    pub(super) fn disallow(&mut self, qualifier: &str) {
+        if let Some(index) = self.candidate(qualifier) {
+            self.candidates[index].other_use = true;
+        }
+    }
+
+    pub(super) fn inspect_bare_identifier(&mut self, name: &str) {
+        let is_output_alias = self
+            .queries
+            .last()
+            .is_some_and(|query| query.retained_scope)
+            && self
+                .selects
+                .last()
+                .is_some_and(|scope| scope.output_aliases.contains(name));
+        if is_output_alias {
+            return;
+        }
+        if let Some(index) = self.candidate(&relation_part_key(name)) {
+            self.candidates[index].other_use = true;
+        } else if let Some(scope) = self.selects.iter_mut().rev().find(|scope| scope.inputs > 0) {
+            if let Some(index) = scope.sole_candidate() {
+                self.candidates[index].other_use = true;
+            } else if !scope.candidates.is_empty() {
+                scope.unqualified_columns.insert(name.to_owned());
+            }
+        }
+    }
+
+    pub(super) fn finish_select(&mut self) {
+        let Some(scope) = self.selects.pop() else {
+            return;
+        };
+        let columns: Vec<_> = scope.unqualified_columns.into_iter().collect();
+        for index in scope.candidates {
+            self.candidates[index]
+                .unqualified_columns
+                .clone_from(&columns);
+        }
+    }
+
+    pub(super) fn inspect_projection(&mut self, item: &SelectItem, scope: &Scope) {
+        use sqlparser::ast::SelectItemQualifiedWildcardKind as Qualified;
+        match item {
+            SelectItem::Wildcard(_) => {
+                for index in scope.bindings.values().flatten() {
+                    self.candidates[*index].other_use = true;
+                }
+            }
+            SelectItem::QualifiedWildcard(Qualified::ObjectName(name), _) => {
+                let qualifier = object_name_identity(name);
+                if let Some(index) = scope
+                    .bindings
+                    .get(&qualifier)
+                    .copied()
+                    .unwrap_or_else(|| self.candidate(&qualifier))
+                {
+                    self.candidates[index].other_use = true;
+                }
+            }
+            SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
+                embedding::projection_functions(expr, &mut self.projection_calls);
+            }
+            _ => {}
+        }
+    }
+}

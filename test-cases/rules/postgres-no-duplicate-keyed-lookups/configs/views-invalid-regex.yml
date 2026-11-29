@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/**/*.sql"]
+      views:
+        plain: [view_people]
+        namePattern: "["

@@ -20,7 +20,7 @@ pub use grouping::SqlGroupingQuery;
 pub use insert::SqlInsertFact;
 pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlSweepFact};
 pub use json_writes::SqlJsonWriteFact;
-pub use keyed_lookups::SqlDuplicateKeyedLookupFact;
+pub use keyed_lookups::{SqlDuplicateKeyedLookupFact, SqlViewUseFact};
 #[doc(hidden)]
 pub use locations::SqlLocationDemand;
 pub use locations::{SqlFactPosition, SqlFactSite, SqlVariantLocations};
@@ -67,6 +67,7 @@ pub struct SqlStatementFileFacts {
     pub writes: Vec<SqlWriteFact>,
     pub json_writes: Vec<SqlJsonWriteFact>,
     pub duplicate_keyed_lookups: Vec<SqlDuplicateKeyedLookupFact>,
+    pub view_uses: Vec<SqlViewUseFact>,
     #[doc(hidden)]
     pub grouping_queries: Vec<SqlGroupingQuery>,
     pub inserts: Vec<SqlInsertFact>,

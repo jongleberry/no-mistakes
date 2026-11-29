@@ -153,6 +153,7 @@ pub(super) fn collect(
                                 collect_json_writes: plan.postgres_json_writes,
                                 collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
                                 collect_lookup_steps: false,
+                                collect_view_uses: plan.postgres_view_uses,
                                 collect_grouping: plan.postgres_grouping,
                                 statement_complete: statement_complete.as_deref(),
                                 collect_index_probes: plan.postgres_index_probes,

@@ -99,6 +99,11 @@ fn postgres_no_duplicate_keyed_lookups_check_json_snapshot() {
             "review-planner-guards",
             "enabled-sql.yml",
         ),
+        ("view_uses", "view-uses", "views.yml"),
+        ("view_uses_advise", "view-uses", "views-advise.yml"),
+        ("view_uses_ignored_kind", "view-uses", "views-ignore.yml"),
+        ("view_uses_project", "view-uses", "views-project.yml"),
+        ("view_uses_explicit", "view-uses", "views-explicit.yml"),
         ("distinct_and_clean", "pass", "enabled-sql.yml"),
         ("disabled_by_config", "scalar-subqueries", "disabled.yml"),
         (
@@ -140,6 +145,10 @@ fn postgres_no_duplicate_keyed_lookups_rejects_invalid_options_with_exit_2() {
         ("invalid-both-executors.yml", "extraExecutorNames"),
         ("invalid-glob.yml", "sqlInclude"),
         ("invalid-unanalyzable.yml", "unanalyzableSql"),
+        ("views-invalid.yml", "option views"),
+        ("views-conflicting.yml", "both plain and materialized"),
+        ("views-invalid-regex.yml", "views.namePattern"),
+        ("views-invalid-relation.yml", "invalid relation name"),
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .args([
@@ -170,4 +179,19 @@ fn postgres_no_duplicate_keyed_lookups_rejects_invalid_options_with_exit_2() {
             "{config}: expected `{expected}` in output, got:\n{combined}"
         );
     }
+}
+
+#[test]
+fn postgres_no_duplicate_keyed_lookups_embedded_view_verdicts_check_json_snapshot() {
+    let rule = "postgres-no-duplicate-keyed-lookups";
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_no_duplicate_keyed_lookups_view_verdicts",
+        &[(
+            "embedded_views",
+            rules_path(rule, "fixture", "view-uses"),
+            rules_path(rule, "configs", "views-embedded.yml"),
+        )],
+        &[],
+        &["--include-sql-verdicts"],
+    );
 }

@@ -51,6 +51,25 @@ impl NativeSqlAdvice {
         line: usize,
         reason: &str,
     ) {
+        self.record_subcheck(
+            facts,
+            rule,
+            profile,
+            file,
+            line,
+            ("native-sql-parse", reason),
+        );
+    }
+
+    pub(super) fn record_subcheck(
+        &self,
+        facts: &dyn SqlFactContext,
+        rule: &str,
+        profile: &EmbeddedSqlOptions,
+        file: &str,
+        line: usize,
+        (subcheck, reason): (&str, &str),
+    ) {
         let index = line.saturating_sub(1).min(self.starts.len() - 1);
         let start = self.starts[index];
         let end = self.starts.get(index + 1).copied().unwrap_or(self.length);
@@ -58,7 +77,7 @@ impl NativeSqlAdvice {
             profile: profile.clone(),
             rule: rule.into(),
             application: None,
-            subcheck: "native-sql-parse".into(),
+            subcheck: subcheck.into(),
             file: file.into(),
             span: (start as u32, end as u32),
             status: SqlVerdictStatus::Abstain,

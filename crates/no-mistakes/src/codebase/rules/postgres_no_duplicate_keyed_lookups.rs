@@ -10,6 +10,8 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod scan;
+mod view_report;
+mod views;
 
 pub const RULE_ID: &str = "postgres-no-duplicate-keyed-lookups";
 
@@ -29,6 +31,8 @@ pub(crate) struct Options {
     pub(crate) executor_option_properties: Vec<String>,
     pub(crate) trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
     pub(crate) unanalyzable_sql: String,
+    schema_catalog_path: String,
+    views: Option<views::Options>,
 }
 
 pub(in crate::codebase::rules) struct CompiledOptions {
@@ -38,6 +42,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     pub(super) embedded: EmbeddedSqlOptions,
     pub(super) fail_unanalyzable: bool,
     pub(super) advise_unanalyzable: bool,
+    view_classification: Option<views::Classification>,
 }
 
 impl CompiledOptions {
@@ -82,8 +87,13 @@ pub(crate) fn check_with_files_sources_and_facts(
                     })
                     .collect();
                 let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
-                let mut findings =
-                    scan::scan(root, &compiled, &files, &view as &dyn SqlFactContext, sources)?;
+                let mut findings = scan::scan(
+                    root,
+                    &compiled,
+                    &files,
+                    &view as &dyn SqlFactContext,
+                    sources,
+                )?;
                 if let Some(message) = &rule.message {
                     for located in &mut findings.0 {
                         located.finding.message = format!("{message}: {}", located.finding.message);
@@ -112,6 +122,10 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     Ok(CompiledOptions {
         include,
         exclude,
+        view_classification: views::Classification::compile(
+            opts.views.as_ref(),
+            &opts.schema_catalog_path,
+        )?,
         schema: PostgresSchemaOptions { sql_include },
         embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
             .with_extra_executor_names(opts.extra_executor_names.as_deref())

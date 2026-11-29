@@ -39,6 +39,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-bounded-statements",
     "postgres-json-relation-ids",
     "postgres-grouping-not-aggregation",
+    "postgres-no-duplicate-keyed-lookups",
 ];
 
 #[derive(Default, Deserialize)]

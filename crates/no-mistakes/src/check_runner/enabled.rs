@@ -124,6 +124,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         postgres_lock_inventory: false,
         postgres_json_writes: false,
         postgres_duplicate_keyed_lookups: false,
+        postgres_view_uses: false,
         postgres_grouping: false,
         postgres_body_bounds: false,
         postgres_index_probes: false,

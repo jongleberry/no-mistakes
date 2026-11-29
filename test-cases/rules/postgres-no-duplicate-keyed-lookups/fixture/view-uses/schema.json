@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "views": {
+    "view_people": {
+      "materialized": false,
+      "definition": "SELECT id, display_name, enabled FROM ordinary_people",
+      "indexes": {}
+    },
+    "view_summary": {
+      "materialized": true,
+      "definition": "SELECT id, display_name, enabled FROM ordinary_people",
+      "indexes": {}
+    }
+  }
+}

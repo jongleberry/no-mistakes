@@ -15,6 +15,35 @@ Enable this rule on query-heavy services and reporting SQL where queries evolve
 over time by tacking on extra `LEFT JOIN` clauses or inline scalar subqueries
 for additional columns from an already-fetched relation.
 
+## Optional whole-row view reads
+
+Configure a complete `schemaCatalogPath` or explicit `views.plain` and
+`views.materialized` lists to check plain view joins and scalar subqueries.
+The catalog takes precedence over the lists. Tables and materialized views
+can project, filter, and sort columns as usual.
+
+For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
+`row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.
+
+```sql
+SELECT n.id, to_jsonb(v)
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
+```
+
+A column projection, filter, sort, or lookup on a different view column
+reports the relation. Join the base table with the predicates imposed by the
+view to fetch individual columns.
+
+```sql
+SELECT n.id, p.display_name
+FROM notes n LEFT JOIN people p ON p.id = n.owner_id AND p.deleted_at IS NULL;
+```
+
+Use `views.namePattern` to identify candidate names whose view kind may be
+missing from the catalog and the explicit lists. Such candidates follow the
+`unanalyzable` policy. A pattern on its own is a configuration error.
+Existing rule suppressions apply to view lookups.
+
 ## What it catches
 
 Within a single `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, or `WITH` /

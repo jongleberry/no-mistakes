@@ -24,6 +24,9 @@ pub(super) fn collect(
     for (i, fact) in facts.json_writes.iter().enumerate() {
         out.insert(Site::JsonWrite(i), fact.line, fact.column_position);
     }
+    for (i, fact) in facts.view_uses.iter().enumerate() {
+        out.insert(Site::ViewUse(i), fact.line, fact.column);
+    }
     for (i, fact) in facts.duplicate_keyed_lookups.iter().enumerate() {
         out.insert(Site::DuplicateKeyedLookup(i), fact.line, fact.column);
         out.insert(

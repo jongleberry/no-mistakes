@@ -3,11 +3,21 @@ import type { Unanalyzable } from "./traversal-types";
 /** Legacy SQL policy spelling for postgres-no-duplicate-keyed-lookups. */
 export type PostgresNoDuplicateKeyedLookupsUnanalyzableSql = "fail" | "ignore" | "advise";
 
+/** Explicit view types and an optional pattern for unresolved candidates. */
+export interface PostgresNoDuplicateKeyedLookupsViews {
+  plain?: string[];
+  materialized?: string[];
+  namePattern?: string;
+}
+
 /** Options for the opt-in postgres-no-duplicate-keyed-lookups rule. */
 export interface PostgresNoDuplicateKeyedLookupsOptions {
   include?: string[];
   exclude?: string[];
   sqlInclude?: string[];
+  /** Complete schema catalog used to distinguish plain views from materialized views. */
+  schemaCatalogPath?: string;
+  views?: PostgresNoDuplicateKeyedLookupsViews;
   importSpecifier?: string;
   /** Replaces query/read/write; mutually exclusive with extraExecutorNames. */
   executorNames?: string[];

@@ -1,0 +1,17 @@
+projects:
+  database:
+    root: .
+    include: ["queries/**"]
+    postgres:
+      executors:
+        importSpecifier: "@example/db"
+      sqlInclude: ["queries/**/*.sql"]
+      schemaCatalogPath: schema.json
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    projects: [database]
+    options:
+      views:
+        namePattern: "^view_"
+        plain: [explicit_plain]
+        materialized: [explicit_materialized]

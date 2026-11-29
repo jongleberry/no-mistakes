@@ -11,7 +11,13 @@ test("Duplicate keyed lookups rule exports its named option contract", () => {
     types,
     /export type PostgresNoDuplicateKeyedLookupsUnanalyzableSql = "fail" \| "ignore" \| "advise";/,
   );
+  assert.match(types, /export interface PostgresNoDuplicateKeyedLookupsViews/);
   for (const field of [
+    "schemaCatalogPath?: string;",
+    "views?: PostgresNoDuplicateKeyedLookupsViews;",
+    "plain?: string[];",
+    "materialized?: string[];",
+    "namePattern?: string;",
     "include?: string[];",
     "exclude?: string[];",
     "sqlInclude?: string[];",

@@ -31,7 +31,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - SHOULD NOT use `COUNT(*) > 0` or `GROUP BY` to test existence or dedupe; use `EXISTS`.
 - SHOULD NOT cast or wrap an indexed column in a predicate (UUIDs, timestamps); compare the raw column to a bound.
 - SHOULD NOT keep a predicate arm that cannot match when removing it leaves the result unchanged (`OR FALSE`, or `col IS NULL` on a `NOT NULL` column that no outer join or grouping set (`ROLLUP`, `CUBE`, `GROUPING SETS`) null-extends). Leave an intentional empty predicate such as `AND FALSE`; removing it returns rows.
-- SHOULD NOT bound a nearest-neighbor query with `LIMIT k` unless k is a tunable with a hard maximum or the caller's contract fixes k; an unbounded or ever-growing k scans an ever-larger share of the index.
+- SHOULD NOT let k in a nearest-neighbor `LIMIT k` grow without a hard maximum (for example, retrying with a larger k until enough filtered rows match, or taking k from the client) unless the caller's contract fixes k; an ever-growing k scans an ever-larger share of the index.
 - SHOULD NOT cap or truncate stored product data only to make a query cheap, since the data is silently lost; cap the number of filter terms in the request instead. A cap the product itself defines is fine.
 - SHOULD NOT add `MATERIALIZED` CTEs, `LATERAL`, `UNION`, `DISTINCT`, or candidate pools unless `EXPLAIN ANALYZE` at realistic size beats the plain query.
 - SHOULD NOT upsert by overwriting every column; it resets an existing row to the inserter's values. Use `DO UPDATE SET` on the columns you own, or `DO NOTHING` then read the row.

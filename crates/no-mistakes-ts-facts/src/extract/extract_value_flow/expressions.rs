@@ -118,6 +118,12 @@ impl ImportCollector {
                     std::sync::Arc::new(self.call_argument_value(&value.right)),
                 )
             }
+            Expression::SequenceExpression(sequence) => sequence
+                .expressions
+                .last()
+                .map_or(ValueExpression::Unknown, |last| {
+                    self.call_argument_value(last)
+                }),
             _ => self.value_expression(expression),
         }
     }

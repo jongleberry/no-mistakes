@@ -90,7 +90,7 @@ function formatAliasedBatch(items: { id: string }[]) {
 
 
 function queueCallbackChoice(items: { id: string }[], publish: boolean) {
-  items.forEach(publish ? enqueue : formatReceipt)
+  items.forEach((void 0, publish ? enqueue : formatReceipt))
 }
 
 function queueAfterMicrotask(id: string) {

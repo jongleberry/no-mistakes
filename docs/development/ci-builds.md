@@ -2,15 +2,21 @@
 
 ## Job sizing rule
 
-"Never serialize parallel work."
+Protect CI's critical path. Combine jobs or steps when sharing setup
+or reducing runner queue time saves time and the slowest required chain
+stays the same length or gets shorter. Report the measured effect on that
+chain.
+
+[PR #3981](https://github.com/jongleberry/no-mistakes/pull/3981) illustrates the
+boundary. Its first version ran formerly parallel shards in sequence on the
+required path. The final change reverted that consolidation.
 
 The `github-actions-authoring` skill's `references/job-sizing.md` defines the
 pull-request targets of under 15 minutes wall time and under 30% setup per shard.
 
-Two setup-dominated, sub-2-minute policy checks are exceptions because
-their runner queue wait and setup exceeded their check runtime and neither sits
-on any PR critical path (baseline 30-run non-cancelled PR medians: 15m04s
-non-Rust, 49m44s Rust):
+These consolidations shared setup or avoided runner queues while keeping the
+slowest required chain intact (baseline 30-run non-cancelled PR medians:
+15m04s non-Rust, 49m44s Rust):
 
 - `JavaScript policy` (`quality-js`): previously 4 `ubuntu-slim` jobs at 52s
   median each (~38s checkout/pnpm setup for 2s–18s checks, plus 2m19s median

@@ -36,3 +36,29 @@ pub(super) fn visit_arithmetic(
         super::arith::scan_inline_arith_writes(word.raw, on_write, &mut scan);
     }
 }
+
+pub(super) fn visit_variable_test_subscripts(words: &[&Word<'_>], mut visit: impl FnMut(&str)) {
+    let words = if words.first().is_some_and(|word| word.raw == "!") {
+        &words[1..]
+    } else {
+        words
+    };
+    if !words
+        .first()
+        .is_some_and(|word| matches!(word.raw, "[[" | "[" | "test"))
+    {
+        return;
+    }
+    for pair in words.windows(2) {
+        let operator = pair[0].raw;
+        if matches!(operator, "-v" | "-R")
+            || matches!(single_word(operator).as_deref(), Some("-v" | "-R"))
+        {
+            if let Some(value) = single_word(pair[1].raw) {
+                if let Some(subscript) = super::arith::indexed_subscript(&value) {
+                    visit(subscript);
+                }
+            }
+        }
+    }
+}

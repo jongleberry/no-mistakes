@@ -20,7 +20,10 @@ pub(super) fn scan_subscript_writes(
         }
     }
     let Some(first) = cmd.next() else { return };
-    if matches!(first.raw, "declare" | "typeset" | "local" | "readonly" | "export") {
+    if matches!(
+        first.raw,
+        "declare" | "typeset" | "local" | "readonly" | "export"
+    ) {
         for word in cmd {
             let unquoted = single_word(word.raw);
             let raw = unquoted.as_deref().unwrap_or(word.raw);
@@ -67,7 +70,7 @@ fn assignment_subscript(raw: &str) -> Option<&str> {
         .flatten()
 }
 
-fn indexed_subscript(raw: &str) -> Option<&str> {
+pub(super) fn indexed_subscript(raw: &str) -> Option<&str> {
     let (name, sub) = raw.strip_suffix(']')?.split_once('[')?;
     (identifier(name) && !sub.is_empty()).then_some(sub)
 }

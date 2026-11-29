@@ -39,7 +39,7 @@ impl Case {
     }
 
     pub fn touch_pattern_write(&mut self, name: &str) {
-        self.before.touch(name);
+        self.before.mark_arith_write(name);
         self.literals.invalidate_subject_var(name);
     }
 

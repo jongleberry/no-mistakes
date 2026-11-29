@@ -17,10 +17,13 @@ impl WriteSets {
         match command.boundary {
             Boundary::CasePattern => {
                 let mut state = State::collect_writes();
-                condition::vars::collect_arithmetic_writes(&command.words, |name| {
+                let mut write = |name: &str| {
                     state.touch(name);
                     cases.invalidate_pattern_var(name);
-                });
+                };
+                condition::vars::collect_arithmetic_writes(&command.words, &mut write);
+                self.arithmetic_dependencies
+                    .written_by(&command.words, write);
                 let cmd = state.into_writes();
                 let dynamic =
                     command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));

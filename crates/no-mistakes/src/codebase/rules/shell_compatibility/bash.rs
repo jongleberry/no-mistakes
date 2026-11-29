@@ -104,12 +104,14 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                 }
             }
             if command.boundary == Boundary::CasePattern {
-                condition::vars::collect_arithmetic_writes(&command.words, |name| {
+                let mut write = |name: &str| {
                     state.mark_arith_write(name);
                     if let Some(frames::Frame::Case(case)) = frames.last_mut() {
                         case.touch_pattern_write(name);
                     }
-                });
+                };
+                condition::vars::collect_arithmetic_writes(&command.words, &mut write);
+                write_sets.arithmetic_dependencies.written_by(&command.words, write);
             } else {
                 remember_command(
                     &command.words,

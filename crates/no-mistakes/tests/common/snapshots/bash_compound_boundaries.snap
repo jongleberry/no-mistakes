@@ -12,11 +12,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "arithmetic-case-pattern.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "arithmetic-dependency.sh",
           "line": 9,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if (( alias )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-variable-test.sh",
+          "line": 9,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if [[ -v table[index] ]]; then printf '%s\\n' \"${items[@]}\"; fi",
           "target": "unanalyzable"
         },
         {

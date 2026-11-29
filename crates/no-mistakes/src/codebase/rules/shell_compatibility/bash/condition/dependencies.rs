@@ -1,6 +1,6 @@
 use super::super::super::lex::{assignment, Word};
 use super::super::assign::single_word;
-use super::arithmetic_words::visit_arithmetic;
+use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
 use super::vars::{arith_body, collect_identifiers, is_arith_cmp, scan_arith_writes};
 use crate::fx::{FxHashMap, FxHashSet};
 
@@ -54,6 +54,8 @@ impl ArithmeticValues {
         visit_arithmetic(words, &mut |_| {}, |expr, _| {
             collect_identifiers(expr, &mut refs)
         });
+        let arguments: Vec<_> = super::super::super::lex::command_words(words).collect();
+        visit_variable_test_subscripts(&arguments, |expr| collect_identifiers(expr, &mut refs));
         self.expand_names(&mut refs);
         for name in refs {
             if let Some(writes) = self.writes.get(&name) {
@@ -87,6 +89,10 @@ impl ArithmeticValues {
                 arithmetic = true;
             }
         }
+        visit_variable_test_subscripts(words, |subscript| {
+            collect_identifiers(subscript, referenced);
+            arithmetic = true;
+        });
         if arithmetic {
             self.expand_names(referenced);
         }

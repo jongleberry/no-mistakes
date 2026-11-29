@@ -34,10 +34,12 @@ same-key primary or unique constraint. The covering index must preserve
 NULL placement in its forward or backward scan and cover the smaller
 index's included columns. Catalog findings identify the index in
 `schema.json`. Use `allowedIndexes` for catalog findings, including
+`schema.json`. Use `allowedIndexes` for catalog findings, including
 index-specific analysis failures. An unused entry is unverified when catalog
 analysis is incomplete. Expression keys and keys with unsupported ordering,
 operator classes, or collations report as unanalyzable. Migration directives
-apply to SQL-file mode.
+suppress SQL-file findings and may suppress a narrower-partial-twin advisory
+when its creator is identified in the configured migration files.
 
 `vacuous-partial-predicate` reports an `IS NOT NULL` conjunct on a catalog
 column declared `NOT NULL` with a known non-row type. For example, given
@@ -112,6 +114,8 @@ Unique shorter indexes remain meaningful and are not flagged.
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to
 `redundant-index-allow`; `allowedIndexes` defaults to an empty list. Entries use
 `table.index`, including schema qualifiers; stale entries are findings.
+`schemaCatalogPath` is unset by default. `adviseNarrowerPartialTwins` defaults
+to `false`, and `narrowerPartialTwinReasons` defaults to an empty map.
 
 ## Valid example
 
@@ -236,7 +240,9 @@ it was skipped.
 
 For a uniquely identified creator in `sqlInclude`, put
 `-- redundant-index-allow: <measured reason>` on the creator line or
-on a comment-only line directly above it. Use the configured `allowDirective`
+on a comment-only line directly above it. If a line creates several indexes,
+a trailing reason applies to the last index and a reason directly above
+applies to the first. Use the configured `allowDirective`
 name when it differs. For generated indexes whose creator cannot be identified
 in the selected SQL files, provide the reason in `narrowerPartialTwinReasons`,
 keyed by the catalog table and index name, for example `events.trial_owner`.

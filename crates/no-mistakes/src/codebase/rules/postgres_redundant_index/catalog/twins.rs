@@ -1,23 +1,24 @@
+mod creators;
 mod reasons;
 
 use super::super::{sql_rel, CompiledOptions, RULE_ID};
 use super::{usable, SchemaCatalog};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{
-    collect_prepared_schema_facts, CatalogIndexInfo, EmbeddedSqlOptions, SqlObligationVerdict,
+    normalize_catalog_identifier, CatalogIndexInfo, EmbeddedSqlOptions, SqlObligationVerdict,
     SqlVerdictStatus,
 };
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_sql::{bound_expr, parse_postgres_expression, parse_postgres_sql};
 use sqlparser::ast::Statement;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 const CHECK: &str = "narrower-partial-twin";
 
 struct Partial<'a> {
     index: &'a CatalogIndexInfo,
-    key: (Vec<String>, Vec<String>),
+    key: (Vec<String>, BTreeSet<String>),
     conjuncts: BTreeSet<String>,
 }
 
@@ -56,27 +57,7 @@ impl Context<'_> {
         catalog_path: &str,
         catalog: &SchemaCatalog,
     ) -> anyhow::Result<()> {
-        let mut creators = BTreeMap::<_, Vec<_>>::new();
-        if !self.options.schema.sql_include.is_empty() {
-            for file in collect_prepared_schema_facts(
-                self.root,
-                self.files,
-                &self.options.schema,
-                self.facts,
-            )? {
-                for index in &file.indexes {
-                    let Some((table, name)) =
-                        catalog.relation(&index.table_name).zip(index.name.as_ref())
-                    else {
-                        continue;
-                    };
-                    creators
-                        .entry((table.name.clone(), name.clone()))
-                        .or_default()
-                        .push((&file.path, index.line));
-                }
-            }
-        }
+        let creators = creators::collect(&self, catalog)?;
         for table in catalog.tables() {
             let mut indexes = Vec::new();
             for index in &table.indexes {
@@ -129,15 +110,18 @@ impl Context<'_> {
                 {
                     continue;
                 }
-                let creator = creators.get(&key).and_then(|sites| match sites.as_slice() {
-                    [(path, line)] => Some((*path, *line)),
-                    _ => None,
-                });
+                let creator_key = (key.0.clone(), normalize_catalog_identifier(&key.1));
+                let creator = creators
+                    .get(&creator_key)
+                    .and_then(|sites| match sites.as_slice() {
+                        [creator] => Some(*creator),
+                        _ => None,
+                    });
                 let (file, line, source) = match creator {
-                    Some((path, line)) => (
-                        sql_rel(self.root, path),
-                        line,
-                        self.sources.read_source_path(path)?,
+                    Some(creator) => (
+                        sql_rel(self.root, creator.path),
+                        creator.line,
+                        self.sources.read_source_path(creator.path)?,
                     ),
                     None => (
                         catalog_path.into(),
@@ -146,9 +130,9 @@ impl Context<'_> {
                             .read_source_path(&self.root.join(catalog_path))?,
                     ),
                 };
-                if creator.is_some()
-                    && reasons::has_reason(&source, line, &self.options.allow_directive)
-                {
+                if creator.is_some_and(|creator| {
+                    reasons::has_reason(&source, creator, &self.options.allow_directive)
+                }) {
                     continue;
                 }
                 self.report(

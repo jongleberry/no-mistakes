@@ -318,6 +318,98 @@
           "ready": true,
           "unique": false,
           "valid": true
+        },
+        "tier_active": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX tier_active ON public.events USING btree (tier) INCLUDE (owner, active) WHERE active",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "tier",
+              "descending": false,
+              "expression": "tier",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "active",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "tier_premium": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX tier_premium ON public.events USING btree (tier) INCLUDE (active, owner) WHERE (active AND (tier = 2))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "tier",
+              "descending": false,
+              "expression": "tier",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 2))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "upper_report_owner": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX upper_report_owner ON public.events USING btree (owner) WHERE (active AND (tier = 13))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 13))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "upper_reason_owner": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX upper_reason_owner ON public.events USING btree (owner) WHERE (active AND (tier = 14))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 14))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
         }
       },
       "physicalPartition": null,

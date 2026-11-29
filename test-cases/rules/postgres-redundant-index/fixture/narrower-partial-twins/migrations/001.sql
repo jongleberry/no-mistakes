@@ -11,3 +11,6 @@ CREATE INDEX collated_owner ON events (owner COLLATE "C") WHERE active AND tier 
 CREATE INDEX inactive_owner ON events (owner) WHERE NOT active AND tier = 8;
 CREATE INDEX retained_owner ON events (owner) WHERE active AND tier = 9; -- redundant-index-allow: The measured owner lookup needs this index.
 CREATE INDEX unreviewed_owner ON events (owner) WHERE active AND tier = 10;
+CREATE INDEX tier_active ON events (tier) INCLUDE (owner, active) WHERE active;
+CREATE INDEX tier_premium ON events (tier) INCLUDE (active, owner) WHERE active AND tier = 2;
+CREATE INDEX UPPER_REPORT_OWNER ON events (owner) WHERE active AND tier = 13; CREATE INDEX UPPER_REASON_OWNER ON events (owner) WHERE active AND tier = 14; -- redundant-index-allow: The second lookup needs a measured index.

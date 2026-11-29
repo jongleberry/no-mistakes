@@ -1,10 +1,12 @@
+use super::creators::Creator;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
 
-pub(super) fn has_reason(source: &str, line: usize, directive: &str) -> bool {
+pub(super) fn has_reason(source: &str, creator: Creator<'_>, directive: &str) -> bool {
     let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, source).tokenize_with_location() else {
         return false;
     };
+    let line = creator.line;
     let preceding = line.saturating_sub(1) as u64;
     let preceding_has_sql = tokens.iter().any(|token| {
         !matches!(token.token, Token::Whitespace(_))
@@ -13,7 +15,8 @@ pub(super) fn has_reason(source: &str, line: usize, directive: &str) -> bool {
     });
     tokens.iter().any(|token| {
         let token_line = token.span.start.line;
-        (token_line == line as u64 || (token_line == preceding && !preceding_has_sql))
+        ((creator.last_on_line && token_line == line as u64)
+            || (creator.first_on_line && token_line == preceding && !preceding_has_sql))
             && matches!(&token.token,
                 Token::Whitespace(Whitespace::SingleLineComment { comment, prefix }) if prefix == "--"
                     && comment.trim().strip_prefix(directive)

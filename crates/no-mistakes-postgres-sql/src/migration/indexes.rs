@@ -1,6 +1,6 @@
 use super::{leading_index_column, qualified_relation};
-use crate::order_by_ascending;
 use crate::types::{SqlCreateIndexMetadata, SqlDropIndexMetadata, SqlIndexParam};
+use crate::{idents::object_name_key, order_by_ascending};
 use sqlparser::ast::{ColumnOption, IndexColumn, IndexType, ObjectName, TableConstraint};
 
 pub(super) fn from_create_index(
@@ -8,7 +8,7 @@ pub(super) fn from_create_index(
     source_order: usize,
     index: &sqlparser::ast::CreateIndex,
 ) -> SqlCreateIndexMetadata {
-    let name = index.name.as_ref().map(qualified_relation);
+    let name = index.name.as_ref().map(object_name_key);
     let columns = index_params(&index.columns);
     let leading_column = columns.first().and_then(|column| column.name.clone());
     SqlCreateIndexMetadata {
@@ -42,7 +42,7 @@ pub(super) fn from_drop_index(
     source_order: usize,
     names: &[ObjectName],
 ) -> Vec<SqlDropIndexMetadata> {
-    drop_names(names, line, source_order)
+    drop_names(names, line, source_order, object_name_key)
 }
 
 pub(super) fn from_drop_table(
@@ -50,14 +50,19 @@ pub(super) fn from_drop_table(
     source_order: usize,
     names: &[ObjectName],
 ) -> Vec<SqlDropIndexMetadata> {
-    drop_names(names, line, source_order)
+    drop_names(names, line, source_order, qualified_relation)
 }
 
-fn drop_names(names: &[ObjectName], line: usize, source_order: usize) -> Vec<SqlDropIndexMetadata> {
+fn drop_names(
+    names: &[ObjectName],
+    line: usize,
+    source_order: usize,
+    name_key: fn(&ObjectName) -> String,
+) -> Vec<SqlDropIndexMetadata> {
     names
         .iter()
         .map(|name| SqlDropIndexMetadata {
-            name: qualified_relation(name),
+            name: name_key(name),
             line,
             source_order,
         })

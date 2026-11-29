@@ -196,3 +196,6 @@ fn eager_deps_excludes_lazy_imports_and_follows_reexports() {
         vec![ids.id(&l_local), ids.id(&l_named), ids.id(&l_star)]
     );
 }
+
+#[path = "eager_reexport_chain_tests.rs"]
+mod eager_reexport_chain_tests;

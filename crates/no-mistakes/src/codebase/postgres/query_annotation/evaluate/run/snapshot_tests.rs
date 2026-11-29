@@ -138,3 +138,6 @@ fn promote_reused_handles_foreign_env_and_static_dep_snapshots() {
     snapshot.promote_reused(&mut evaluator, &mut unpromotable, 1);
     assert!(unpromotable.contains(&target_id));
 }
+
+#[path = "snapshot_reexport_tests.rs"]
+mod snapshot_reexport_tests;

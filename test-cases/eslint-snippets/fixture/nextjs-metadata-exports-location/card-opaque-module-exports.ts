@@ -7,3 +7,5 @@ module.exports = ({ title: "Card" } as const);
 module.exports = "Card";
 // no-mistakes-disable-next-line nextjs-metadata-exports-location -- checked statically in the build
 module.exports = buildExports();
+module.exports = `Card`;
+module.exports = `Card ${metadataOptions}`;

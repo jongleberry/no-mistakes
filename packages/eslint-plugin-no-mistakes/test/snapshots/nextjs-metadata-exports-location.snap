@@ -291,6 +291,17 @@
           "messageId": "location",
           "ruleId": "no-mistakes/nextjs-metadata-exports-location",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 43,
+          "endLine": 11,
+          "file": "app/components/opaque.ts",
+          "line": 11,
+          "message": "Could not resolve whether this CommonJS assignment exports metadata or generateMetadata. Use a static property name.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
         }
       ],
       "kind": "invalid",

@@ -159,7 +159,11 @@ module.exports = Object.assign(
           }
           if (!isModuleExports(left, context)) return;
           const value = unwrapExpression(node.right);
-          if (value.type === "Literal") return;
+          if (
+            value.type === "Literal" ||
+            (value.type === "TemplateLiteral" && value.expressions.length === 0)
+          )
+            return;
           if (value.type !== "ObjectExpression") {
             report(node, "unanalyzable");
             return;

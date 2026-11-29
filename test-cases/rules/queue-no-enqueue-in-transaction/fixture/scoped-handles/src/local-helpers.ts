@@ -37,6 +37,9 @@ export async function saveReceipt(id: string) {
   formatBatch([label])
   queueCallbackChoice([{ id: label }], label === "queue")
   queueAfterMicrotask(label)
+  queueMemberBatch([{ id: label }])
+  formatMemberBatch([{ id: label }])
+  queueSpreadBatch([{ id: label }])
   await tx.commit()
   await queueReceipt(label)
 }
@@ -92,4 +95,19 @@ function queueCallbackChoice(items: { id: string }[], publish: boolean) {
 
 function queueAfterMicrotask(id: string) {
   return Promise.resolve().then(() => enqueue({ id }))
+}
+
+
+function queueMemberBatch(items: { id: string }[]) {
+  const callbacks = { send: enqueue, format: formatReceipt }
+  items.forEach(callbacks.send)
+}
+
+function formatMemberBatch(items: { id: string }[]) {
+  const callbacks = { send: enqueue, format: formatReceipt }
+  items.forEach(callbacks.format)
+}
+
+function queueSpreadBatch(items: { id: string }[]) {
+  Array.from(items, ...([enqueue] as const))
 }

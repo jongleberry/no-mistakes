@@ -175,7 +175,7 @@ pub(super) fn check(
                     candidates.entry(key).or_insert((site, None));
                 }
             } else if (same_execution
-                && helpers::calls_publisher(
+                && helpers::may_call_publisher(
                     env,
                     site,
                     sites_by_caller,

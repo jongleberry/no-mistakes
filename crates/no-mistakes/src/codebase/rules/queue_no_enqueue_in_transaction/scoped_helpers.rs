@@ -32,7 +32,7 @@ fn local_node(file: &Path, node: &NodeId) -> Option<CallableId> {
     }
 }
 
-pub(in super::super) fn calls_publisher(
+pub(in super::super) fn may_call_publisher(
     env: &FileEnv<'_>,
     site: &ResolvedCallSite,
     sites_by_caller: &FxHashMap<CallableId, Vec<&ResolvedCallSite>>,
@@ -134,7 +134,7 @@ fn inspect_site(
         if let Some(builtin) = builtin {
             for &slot in builtin.callbacks {
                 if call.spread_at.is_some_and(|spread| spread <= slot) {
-                    break;
+                    return true;
                 }
                 let Some(argument) = call.arguments.get(slot) else {
                     continue;

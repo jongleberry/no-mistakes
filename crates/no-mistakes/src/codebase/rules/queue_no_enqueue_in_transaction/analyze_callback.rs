@@ -34,7 +34,7 @@ pub(super) fn drain_callbacks<'a>(
             });
             *cursor += 1;
             check_callback_site(env, site, call, context, walk, || {
-                super::scoped::helpers::calls_publisher(
+                super::scoped::helpers::may_call_publisher(
                     env,
                     site,
                     sites_by_caller,

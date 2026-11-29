@@ -27,7 +27,7 @@ pub enum ValueExpression {
         std::sync::Arc<ValueExpression>,
         std::sync::Arc<ValueExpression>,
     ),
-    /// Both arms of a conditional array element. Flow values stay Unknown.
+    /// Both arms of a conditional call argument or array element.
     Either(
         std::sync::Arc<ValueExpression>,
         std::sync::Arc<ValueExpression>,

@@ -5,9 +5,12 @@ pub(super) fn callback_publishes<'a>(
     argument: &'a ValueExpression,
     pending: &mut Vec<CallableId>,
 ) -> bool {
-    let mut aliases = FxHashSet::default();
+    let mut visited = FxHashSet::default();
     let mut arguments = vec![argument];
     while let Some(argument) = arguments.pop() {
+        if !visited.insert(std::ptr::from_ref(argument)) {
+            continue;
+        }
         match reexports::resolve_imported_expr(env, argument) {
             Some(ResolvedApi::Target(..)) => return true,
             Some(ResolvedApi::Unanalyzable) => {
@@ -27,13 +30,18 @@ pub(super) fn callback_publishes<'a>(
                 ..
             } => {
                 let key = (*scope, name.as_str());
-                if !aliases.insert(key) || env.invalidated_locals.contains(&key) {
+                if env.invalidated_locals.contains(&key) {
                     continue;
                 }
                 if let Some(callback) = env.local_callable(*scope, name) {
                     pending.push(callback);
                 } else if let Some(bound) = env.local_bindings.get(&key) {
                     arguments.push(bound);
+                }
+            }
+            ValueExpression::Member(receiver, member) => {
+                if let Some(value) = immutable_member(env, receiver, member) {
+                    arguments.push(value);
                 }
             }
             ValueExpression::Either(left, right)
@@ -45,6 +53,29 @@ pub(super) fn callback_publishes<'a>(
         }
     }
     false
+}
+
+fn immutable_member<'a>(
+    env: &FileEnv<'a>,
+    receiver: &'a ValueExpression,
+    member: &str,
+) -> Option<&'a ValueExpression> {
+    let ValueExpression::Named {
+        name,
+        scope: Some(scope),
+        ..
+    } = receiver
+    else {
+        return None;
+    };
+    let receiver = (*scope, name.as_str());
+    if env.invalidated_locals.contains(&receiver) || env.has_member_write(*scope, name, member) {
+        return None;
+    }
+    let ValueExpression::Object(fields, _) = env.local_bindings.get(&receiver)? else {
+        return None;
+    };
+    fields.get(member)
 }
 
 pub(super) fn unresolved_import_reaches_publisher(

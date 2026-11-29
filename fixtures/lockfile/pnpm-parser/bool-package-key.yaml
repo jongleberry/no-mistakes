@@ -1,0 +1,3 @@
+packages:
+  true:
+    resolution: {integrity: sha512-bool}

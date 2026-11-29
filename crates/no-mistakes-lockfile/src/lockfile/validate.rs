@@ -156,6 +156,6 @@ fn validate_bun(content: &str) -> Result<(), LockfileValidationError> {
     }
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "validate_tests.rs"]
 mod tests;

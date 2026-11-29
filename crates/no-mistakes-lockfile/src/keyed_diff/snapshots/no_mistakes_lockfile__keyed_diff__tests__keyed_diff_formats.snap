@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/codebase/keyed_diff/tests.rs
+source: crates/no-mistakes-lockfile/src/keyed_diff/tests.rs
 expression: rendered
 ---
 {

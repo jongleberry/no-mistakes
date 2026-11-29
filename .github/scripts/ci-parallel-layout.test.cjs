@@ -157,6 +157,7 @@ test("required names and every full test family remain in the aggregate", () => 
     "standalone-build",
     "standalone-shards",
     "standalone-pr",
+    "lockfile-tests",
     "timeout-policy-browser-tests",
   ])
     assert.ok(job("tests-gate").includes(name), name);

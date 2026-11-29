@@ -1,12 +1,8 @@
 use super::*;
-use std::path::PathBuf;
+use crate::test_support::fixture_text;
 
 fn fixture(name: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/lockfile/npm")
-        .join(name);
-    std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("failed to read {}: {}", path.display(), e))
+    fixture_text(format!("test-cases/lockfile/npm/{name}"))
 }
 
 #[test]

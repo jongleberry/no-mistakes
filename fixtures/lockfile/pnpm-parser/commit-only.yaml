@@ -1,0 +1,4 @@
+
+packages:
+  mypkg@1.0.0:
+    resolution: {commit: abc123def}

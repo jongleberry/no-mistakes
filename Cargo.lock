@@ -1372,6 +1372,7 @@ name = "no-mistakes-lockfile"
 version = "0.109.124"
 dependencies = [
  "anyhow",
+ "insta",
  "no-mistakes-invocation",
  "regex",
  "roxmltree",

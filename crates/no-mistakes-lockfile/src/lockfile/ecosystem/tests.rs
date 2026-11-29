@@ -3,14 +3,10 @@ use super::super::{
     detect_manager, diff, packages_for_diff, parse_lockfile, PackageManager, ResolutionKind,
     ResolvedPackage,
 };
-use std::path::PathBuf;
+use crate::test_support::fixture_text;
 
 fn fixture(dir: &str, name: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/lockfile")
-        .join(dir)
-        .join(name);
-    std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("read {}: {err}", path.display()))
+    fixture_text(format!("test-cases/lockfile/{dir}/{name}"))
 }
 
 fn expect(

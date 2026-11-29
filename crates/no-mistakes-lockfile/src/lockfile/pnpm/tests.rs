@@ -1,24 +1,18 @@
 use super::resolution::resolution_info;
 use super::*;
 use crate::lockfile::ResolutionKind;
-use std::path::PathBuf;
+use crate::test_support::{fixture_path, fixture_text};
 
 mod v12;
 
 fn fixture(name: &str) -> String {
-    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let semantic_path = manifest_dir
-        .join("../../fixtures/test-plan/pnpm-impact")
-        .join(name);
-    let path = if semantic_path.exists() {
-        semantic_path
+    let impact_path = format!("fixtures/test-plan/pnpm-impact/{name}");
+    let path = if fixture_path(&impact_path).exists() {
+        impact_path
     } else {
-        manifest_dir
-            .join("../../test-cases/lockfile/pnpm")
-            .join(name)
+        format!("test-cases/lockfile/pnpm/{name}")
     };
-    std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("failed to read {}: {}", path.display(), e))
+    fixture_text(path)
 }
 
 #[test]

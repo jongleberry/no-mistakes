@@ -4,6 +4,7 @@ const rustJobs = new Set([
   "standalone-build",
   "standalone-shards",
   "standalone-pr",
+  "lockfile-tests",
 ]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
 const windowsJobs = new Set([

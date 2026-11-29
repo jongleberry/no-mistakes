@@ -1,8 +1,6 @@
 use super::{ResolutionKind, ResolvedPackage};
 
 mod classic;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-use classic::extract_classic_name;
 use classic::parse_classic_inner;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,5 +106,5 @@ fn extract_yarn_name(key: &str) -> String {
     first.to_string()
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 mod tests;

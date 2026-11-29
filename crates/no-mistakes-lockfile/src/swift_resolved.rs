@@ -120,6 +120,6 @@ pub fn diff_resolved_pins(before: &[SwiftResolvedPin], after: &[SwiftResolvedPin
     ids
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 #[path = "swift_resolved_tests.rs"]
 mod resolved_tests;

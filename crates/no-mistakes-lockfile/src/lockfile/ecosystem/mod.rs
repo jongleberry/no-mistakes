@@ -11,11 +11,11 @@ pub(crate) use gomod::{parse as parse_gomod, parse_checked as parse_gomod_checke
 pub(crate) use pipfile::{parse as parse_pipfile, parse_checked as parse_pipfile_checked};
 pub(crate) use toml_lock::{parse as parse_toml, parse_checked as parse_toml_checked, TomlKind};
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 mod edge_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 mod source_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 mod tests;
 
 fn source_fingerprint(pin: &str, selector: &str, value: Option<&str>) -> String {

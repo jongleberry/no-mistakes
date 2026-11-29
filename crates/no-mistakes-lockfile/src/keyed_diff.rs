@@ -154,5 +154,5 @@ pub fn diff_entries<K: Ord + AsRef<str>, V: PartialEq>(
     changes
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 mod tests;

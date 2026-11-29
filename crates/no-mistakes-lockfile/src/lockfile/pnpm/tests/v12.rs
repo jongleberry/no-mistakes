@@ -4,29 +4,21 @@ use super::super::{
 };
 use crate::lockfile::{diff, ResolutionKind};
 use crate::pnpm_lock::parse_pnpm_lock;
+use crate::test_support::fixture_text;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
 
 fn validate_for_planning(content: &str) -> Result<(), PnpmValidationError> {
     prepare_documents(content).map(|_| ())
 }
 
 fn issue_lock(name: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/rules/pnpm12-issue-1035")
-        .join(name)
-        .join("pnpm-lock.yaml");
-    std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("failed to read {}: {error}", path.display()))
+    fixture_text(format!(
+        "fixtures/rules/pnpm12-issue-1035/{name}/pnpm-lock.yaml"
+    ))
 }
 
 fn v12(name: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lockfile/pnpm12")
-        .join(name)
-        .join("pnpm-lock.yaml");
-    std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("failed to read {}: {error}", path.display()))
+    fixture_text(format!("fixtures/lockfile/pnpm12/{name}/pnpm-lock.yaml"))
 }
 
 fn package_names(content: &str) -> BTreeSet<String> {

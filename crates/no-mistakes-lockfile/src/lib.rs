@@ -4,3 +4,6 @@ pub mod keyed_diff;
 pub mod lockfile;
 pub mod pnpm_lock;
 pub mod swift_resolved;
+
+#[cfg(test)]
+mod test_support;

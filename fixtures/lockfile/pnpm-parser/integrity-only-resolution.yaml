@@ -1,0 +1,4 @@
+
+packages:
+  normal-pkg@1.0.0:
+    resolution: {integrity: sha512-xyz}

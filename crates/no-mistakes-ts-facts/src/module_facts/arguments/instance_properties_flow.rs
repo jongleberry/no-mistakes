@@ -19,7 +19,7 @@ pub(crate) fn is_call_derived_construct(semantic: &Semantic<'_>, callee: &Expres
         else {
             return false;
         };
-        if !seen.insert(symbol) {
+        if !seen.insert(symbol) || semantic.scoping().symbol_is_mutated(symbol) {
             return false;
         }
         let AstKind::VariableDeclarator(decl) = semantic

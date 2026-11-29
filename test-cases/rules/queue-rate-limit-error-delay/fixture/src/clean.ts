@@ -48,3 +48,15 @@ export function cleanGroupAndCustomCases(retryAfterMs: number): never {
   }
   throw new LocalRateLimitError();
 }
+
+
+export function reassignedFactoryAlias(): never {
+  const Root = makeRateLimitConstructor();
+  let Alias: ErrorConstructor = Root;
+  Alias = TypeError;
+  throw new Alias();
+}
+
+function makeRateLimitConstructor(): ErrorConstructor {
+  return Error;
+}

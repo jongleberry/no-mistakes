@@ -63,3 +63,31 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
         .iter()
         .any(|fragment| fragment.sql == "SELECT * FROM entries"));
 }
+
+#[test]
+fn closed_relation_fragments_respect_the_prefix_budget() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/embedded/relation-prefix-budget.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let file = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("@example/db", &["query".into()]),
+    );
+    for marker in ["single", "multiple", "fluent", "exact"] {
+        let sql = format!("RETURNING * /* {marker} */");
+        let observed: Vec<_> = file
+            .call_fragments
+            .values()
+            .flatten()
+            .filter(|fragment| fragment.sql.trim() == sql)
+            .map(|fragment| fragment.context_sql.as_deref().map(str::len))
+            .collect();
+        assert!(!observed.is_empty(), "{marker}");
+        let expected = (marker == "exact").then_some(4096);
+        assert!(
+            observed.into_iter().all(|context| context == expected),
+            "{marker}"
+        );
+    }
+}

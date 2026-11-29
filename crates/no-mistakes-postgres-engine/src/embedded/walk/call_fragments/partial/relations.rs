@@ -1,3 +1,4 @@
+use super::super::trace::{relation_prefix, relation_prefixes};
 use super::partial_atom;
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::ScopeVisitor;
@@ -151,32 +152,23 @@ fn apply_relation_append(
                     expanded.sql.push_str(rel);
                     trace.fragments.push(expanded);
                 }
-                if rels.len() == 1 {
-                    if let Some(prefix) = &mut trace.prefix {
-                        prefix.push_str(&rels[0]);
-                    }
-                    trace.alt_prefixes.clear();
-                } else {
-                    trace.prefix = None;
-                    trace.alt_prefixes = rels.iter().map(|rel| format!("{context}{rel}")).collect();
-                }
+                (trace.prefix, trace.alt_prefixes) = relation_prefixes(context, rels);
                 return;
             }
         }
     }
     if !straight_line {
         for relation in rels {
-            let prefix = format!("{context}{relation}");
-            if prefix.len() <= super::super::MAX_PREFIX_BYTES
-                && trace.alt_prefixes.len() < crate::embedded::MAX_EMBEDDED_SQL_VARIANTS
-                && !trace.alt_prefixes.contains(&prefix)
-            {
-                trace.alt_prefixes.push(prefix);
+            if let Some(prefix) = relation_prefix(context, relation) {
+                if trace.alt_prefixes.len() < crate::embedded::MAX_EMBEDDED_SQL_VARIANTS
+                    && !trace.alt_prefixes.contains(&prefix)
+                {
+                    trace.alt_prefixes.push(prefix);
+                }
             }
         }
-    } else if rels.len() > 1 {
-        trace.prefix = None;
-        trace.alt_prefixes = rels.iter().map(|rel| format!("{context}{rel}")).collect();
+    } else {
+        (trace.prefix, trace.alt_prefixes) = relation_prefixes(context, rels);
     }
     for rel in rels {
         trace.fragments.push(CallSqlFragment {

@@ -71,6 +71,27 @@ impl BuilderTrace {
     }
 }
 
+pub(super) fn relation_prefix(context: &str, relation: &str) -> Option<String> {
+    (context.len() + relation.len() <= MAX_PREFIX_BYTES).then(|| format!("{context}{relation}"))
+}
+
+pub(super) fn relation_prefixes(
+    context: &str,
+    relations: &[String],
+) -> (Option<String>, Vec<String>) {
+    if let [relation] = relations {
+        (relation_prefix(context, relation), Vec::new())
+    } else {
+        (
+            None,
+            relations
+                .iter()
+                .filter_map(|relation| relation_prefix(context, relation))
+                .collect(),
+        )
+    }
+}
+
 pub(super) fn extend_prefix(
     trace: &mut BuilderTrace,
     added: &[CallSqlFragment],

@@ -1,6 +1,7 @@
 use super::super::calls::chain;
 use super::super::ScopeVisitor;
 use super::partial::closed_relation_names;
+use super::trace::relation_prefixes;
 use super::BuilderTrace;
 use crate::embedded::helpers::sentinel;
 use crate::embedded::{first_call_argument, placeholders, CallSqlFragment};
@@ -74,13 +75,7 @@ pub(super) fn inline_append_fragments(
                             append_site: Some(link.span.start),
                         });
                     }
-                    if rels.len() == 1 {
-                        state.prefix = Some(format!("{ctx}{}", rels[0]));
-                        state.alt_prefixes.clear();
-                    } else {
-                        state.alt_prefixes = rels.iter().map(|rel| format!("{ctx}{rel}")).collect();
-                        state.prefix = None;
-                    }
+                    (state.prefix, state.alt_prefixes) = relation_prefixes(ctx, &rels);
                     continue;
                 }
             }

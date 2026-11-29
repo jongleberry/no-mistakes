@@ -197,6 +197,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "import Darwin"
         },
         {
+          "file": "typed-ambiguity/Tests/ClockTests/Imports.swift",
+          "line": 1,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically parse Package.swift). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "typed-dynamic-initializer/Tests/ClockTests/Imports.swift",
+          "line": 1,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically parse Package.swift). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "typed-initializer/Tests/ClockTests/Imports.swift",
+          "line": 1,
+          "message": "Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin"
+        },
+        {
           "file": "version-metadata/Tests/Imports.swift",
           "line": 1,
           "message": "Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",

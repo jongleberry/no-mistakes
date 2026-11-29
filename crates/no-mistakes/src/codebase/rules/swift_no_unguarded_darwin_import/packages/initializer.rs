@@ -1,5 +1,7 @@
 use tree_sitter::{Node, Parser};
 
+#[path = "package_annotation.rs"]
+mod package_annotation;
 #[path = "package_binding.rs"]
 mod package_binding;
 #[path = "target_mutation.rs"]
@@ -38,9 +40,20 @@ fn package_initializer<'a, 'tree>(
         .named_children(&mut cursor)
         .filter(|node| node.kind() == "property_declaration")
     {
+        let annotation = package_annotation::package_type(declaration, source);
+        let contextual_init = annotation.is_some_and(|node| node.kind() == "user_type");
         let mut cursor = declaration.walk();
-        for value in declaration.children_by_field_name("value", &mut cursor) {
-            let Some(args) = package_arguments(value, source) else {
+        let mut values = declaration
+            .children_by_field_name("value", &mut cursor)
+            .peekable();
+        if annotation.is_some() && values.peek().is_none() {
+            return None;
+        }
+        for value in values {
+            let Some(args) = package_arguments(value, source, contextual_init) else {
+                if annotation.is_some() {
+                    return None;
+                }
                 continue;
             };
             let mut names_cursor = declaration.walk();
@@ -57,7 +70,11 @@ fn package_initializer<'a, 'tree>(
     (!args.has_error()).then_some((args, binding))
 }
 
-fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tree>> {
+fn package_arguments<'tree>(
+    value: Node<'tree>,
+    source: &str,
+    contextual_init: bool,
+) -> Option<Node<'tree>> {
     let value = ungroup(value);
     if !matches!(value.kind(), "call_expression" | "constructor_expression") {
         return None;
@@ -66,7 +83,10 @@ fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tr
     let mut children = value
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra());
-    if !is_package_constructor(children.next()?, source) {
+    let callee = ungroup(children.next()?);
+    if !is_package_constructor(callee, source)
+        && !(contextual_init && package_annotation::is_implicit_init(callee, source))
+    {
         return None;
     }
     let suffix = children.next()?;

@@ -149,6 +149,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "arithmetic-let-ansi-c.sh",
+          "line": 10,
+          "message": "Cannot prove bash array safety: array `leading` safety could not be proved after arithmetic array write; guard with ${leading[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${leading[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-let-ansi-c.sh",
+          "line": 14,
+          "message": "Cannot prove bash array safety: array `middle` safety could not be proved after arithmetic array write; guard with ${middle[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${middle[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-let-ansi-c.sh",
+          "line": 18,
+          "message": "Cannot prove bash array safety: array `trailing` safety could not be proved after arithmetic array write; guard with ${trailing[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${trailing[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "arithmetic-let-ansi-c.sh",
           "line": 6,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",

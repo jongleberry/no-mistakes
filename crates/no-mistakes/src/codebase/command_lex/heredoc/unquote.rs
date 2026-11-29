@@ -26,16 +26,36 @@ enum Quote {
 }
 
 pub(crate) fn unquote(raw: &str) -> Option<String> {
+    decode(raw, false)
+}
+
+pub(crate) fn unquote_bash_word(raw: &str) -> Option<String> {
+    decode(raw, true)
+}
+
+fn decode(raw: &str, truncate_ansi_component: bool) -> Option<String> {
     let mut bytes = raw.bytes().peekable();
     let mut delimiter = Vec::new();
     let mut quote = Quote::Unquoted;
+    let mut discarded_ansi_tail = false;
     while let Some(byte) = bytes.next() {
         match (quote, byte) {
-            (Quote::Unquoted, b'$') if bytes.next_if_eq(&b'\'').is_some() => quote = Quote::Ansi,
+            (Quote::Unquoted, b'$') if bytes.next_if_eq(&b'\'').is_some() => {
+                quote = Quote::Ansi;
+                discarded_ansi_tail = false;
+            }
             (Quote::Unquoted, b'\'') => quote = Quote::Single,
             (Quote::Unquoted, b'"') => quote = Quote::Double,
             (Quote::Single | Quote::Ansi, b'\'') | (Quote::Double, b'"') => quote = Quote::Unquoted,
-            (Quote::Ansi, b'\\') => append_ansi_escape(&mut bytes, &mut delimiter)?,
+            (Quote::Ansi, b'\\') => {
+                let start = delimiter.len();
+                append_ansi_escape(&mut bytes, &mut delimiter)?;
+                discarded_ansi_tail |= truncate_ansi_component && delimiter[start..].contains(&0);
+                if discarded_ansi_tail {
+                    delimiter.truncate(start);
+                }
+            }
+            (Quote::Ansi, _) if discarded_ansi_tail => {}
             (Quote::Unquoted, b'\\') => append_escaped_byte(bytes.next()?, &mut delimiter),
             (Quote::Double, b'\\') => {
                 match bytes.next_if(|byte| matches!(byte, b'$' | b'`' | b'"' | b'\\' | b'\n')) {

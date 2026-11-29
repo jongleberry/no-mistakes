@@ -3,7 +3,7 @@ use super::super::assign::{has_expansion, single_word};
 use super::super::case_unset::extract_single_var;
 use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
 use super::vars::{arith_body, collect_arithmetic_reads, is_arith_cmp, scan_arith_writes};
-use crate::codebase::command_lex::heredoc::unquote;
+use crate::codebase::command_lex::heredoc::unquote_bash_word;
 use crate::fx::{FxHashMap, FxHashSet};
 
 // A name can have different values on different paths. Union literal candidates
@@ -182,12 +182,7 @@ impl ArithmeticValues {
 
 pub(super) fn literal_word(raw: &str) -> Option<String> {
     if raw.contains("$'") {
-        unquote(raw).map(|mut value| {
-            if let Some(nul) = value.find('\0') {
-                value.truncate(nul);
-            }
-            value
-        })
+        unquote_bash_word(raw)
     } else {
         single_word(raw)
     }

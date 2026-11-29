@@ -14,3 +14,8 @@ items=()
 value=$((expr)) items=() copy=("${items[@]}")
 items=()
 printf >"/dev/null/$((expr))" '%s\n' "${items[@]}"
+items=()
+items=$((expr))
+printf '%s\n' "${items[@]}"
+items=()
+items=$((expr)) copy=("${items[@]}")

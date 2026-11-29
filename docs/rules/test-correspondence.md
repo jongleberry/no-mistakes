@@ -1,0 +1,83 @@
+# `test-correspondence`
+
+Keep tests with their source module and within the source module's crate or package. The location check maps test names and directories to source paths. The subject check uses resolved dependencies and Rust syntax facts to verify that a test actually references its corresponding module.
+
+```yaml
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["packages/ui/**"]
+    options:
+      language: typescript
+  - rule: test-correspondence
+    scope: repository
+    include: ["crates/widget/**"]
+    options:
+      language: rust
+      direction: test-to-source
+```
+
+## Layouts
+
+| Language | Default layouts |
+| --- | --- |
+| TypeScript and JavaScript | `foo.test.ts` and `foo.spec.ts` next to `foo.ts`, or under a mirrored `__tests__/` directory. The same suffixes apply to TS and JS module extensions. |
+| Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
+
+A Rust scenario test counts toward its parent module. Cargo package manifests
+identify crate boundaries. The nearest `package.json` identifies TS/JS package
+boundaries. For TS/JS files outside a package, the analysis root acts as the
+package boundary.
+
+## Example
+
+`src/button.test.ts` sits next to `src/button.ts` and imports it.
+
+```ts
+import { renderButton } from "./button";
+import { expect, test } from "vitest";
+
+test("renders the label", () => {
+  expect(renderButton("Save")).toContain("Save");
+});
+```
+
+## Counterexample
+
+`src/button.test.ts` imports `./card` and exercises the card. Even with a
+`src/button.ts` file beside it, the subject check reports the test. A test whose
+only resolved source lives in another package receives a finding that names
+that package.
+
+## Fix
+
+Import and exercise the module named by the test. If the card is the intended
+subject, rename the test to `card.test.ts` and move it into the card's package.
+For a Rust sibling test, attach it to the source with `#[cfg(test)]` and
+`#[path = "foo_tests.rs"] mod tests;`, then use the parent module from the test.
+
+## Options
+
+Configure each language and scope in a separate rule application. Use the
+standard `include`, `exclude`, `projects`, and `scope` selectors to choose files.
+
+| Option | Meaning |
+| --- | --- |
+| `language` | `typescript` (default), `javascript` (same profile), or `rust`. |
+| `testNamePatterns` | Replaces the profile's filename patterns. Each pattern has one `*` that captures the source stem. |
+| `testDirectories` | Replaces the profile's test-directory markers. |
+| `stemSuffixesToStrip` | Tries source stems with each listed trailing qualifier removed. |
+| `integrationDirectories` | Replaces the package-relative directories that get subject checking with a location exemption. |
+| `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |
+| `direction` | `both` (default), `test-to-source`, or `source-to-test` for location. |
+| `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
+
+The existing [`vitest-test-correspondence`](vitest-test-correspondence.md)
+alias uses its original Vitest options and findings.
+
+## Suppression
+
+Use `// no-mistakes-disable-file test-correspondence` for an intentional
+file-level exception or `// no-mistakes-disable-next-line test-correspondence`
+immediately before the reported line.

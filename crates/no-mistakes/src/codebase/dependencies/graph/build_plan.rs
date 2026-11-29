@@ -52,6 +52,8 @@ pub struct GraphBuildPlan {
     pub swift: bool,
     pub terraform: bool,
     pub language_frontends: bool,
+    #[doc(hidden)]
+    pub rust_test_facts: bool,
     /// Opt-in tRPC procedure virtual nodes. Absent from `all()`.
     pub trpc: bool,
 }
@@ -94,6 +96,7 @@ impl GraphBuildPlan {
             swift: true,
             terraform: true,
             language_frontends: true,
+            rust_test_facts: false,
             trpc: false,
         }
     }
@@ -183,6 +186,7 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::TerraformModuleRef)
                 || allowed.contains(&EdgeKind::TerraformOutputRef),
             language_frontends: allowed_requests_language_frontends(allowed),
+            rust_test_facts: false,
             trpc: allowed.contains(&EdgeKind::TrpcCall)
                 || allowed.contains(&EdgeKind::TrpcProcedure),
         }

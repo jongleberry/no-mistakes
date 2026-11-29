@@ -278,3 +278,5 @@ For two caller-prepared local trees, use `changes diff --base-root before
 <framework> --changes changes.json`; inspect completeness, unclassified paths,
 and fallback reasons. Configure categories and ID rules explicitly. See
 [semantic routing](tests.md#keyed-changes-from-local-trees).
+
+Use configured `check` with `test-correspondence` to verify test location and subject within the source package or crate.

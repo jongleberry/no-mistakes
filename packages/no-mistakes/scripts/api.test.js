@@ -974,3 +974,15 @@ test("CRAP exports its options and scopes", () => {
     /export type \* from "\.\/crap-types";/,
   );
 });
+
+test("test correspondence exports its configuration types", () => {
+  const declarations = readFileSync(join(packageRoot, "test-correspondence-types.d.ts"), "utf8");
+  assert.match(declarations, /export interface TestCorrespondenceOptions \{/);
+  assert.match(declarations, /language\?: TestCorrespondenceLanguage;/);
+  assert.match(declarations, /direction\?: TestCorrespondenceDirection;/);
+  assert.match(declarations, /checks\?: TestCorrespondenceCheck\[\];/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/test-correspondence-types";/,
+  );
+});

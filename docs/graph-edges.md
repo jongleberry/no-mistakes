@@ -930,3 +930,5 @@ resolver:
   (see [`postgres-sql-fragment-escape`](rules/postgres-sql-fragment-escape.md)).
 - `Ambiguous` — multiple import statements for the same `(importer, specifier)`
   produced conflicting `ImportTarget` outcomes within one graph build.
+
+When Rust [`test-correspondence`](rules/test-correspondence.md) runs, the shared check graph projects parsed module declarations and resolved uses into `rust-mod` and `rust-use` edges. The rule uses those edges to check module attachments and test subjects.

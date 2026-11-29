@@ -1,0 +1,48 @@
+use crate::check_json_case::case;
+use crate::check_json_snapshot::assert_saved_fixture_report;
+
+#[test]
+fn test_correspondence_check_json_snapshot() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence",
+        &[case(
+            "layouts",
+            "test-cases/rules/test-correspondence/fixture",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    assert_eq!(report["layouts"]["exitCode"], 1, "{report}");
+    let findings = report["layouts"]["report"]["rules"].as_array().unwrap();
+    for file in [
+        "rust/app/src/orphan_tests.rs",
+        "rust/app/src/wrong_tests.rs",
+        "rust/app/tests/foreign.rs",
+        "ts/app/src/foreign.test.ts",
+        "ts/app/src/orphan.test.ts",
+        "ts/app/src/wrong.test.ts",
+    ] {
+        assert!(
+            findings.iter().any(|finding| finding["file"] == file),
+            "{file}: {report}"
+        );
+    }
+    for file in [
+        "custom/specifications/spec-grid.edge.mjs",
+        "rust/app/src/child/tests.rs",
+        "rust/app/src/inline.rs",
+        "rust/app/src/scenario/boundary_tests.rs",
+        "rust/app/src/sibling_tests.rs",
+        "rust/app/tests/public_api.rs",
+        "ts/app/__tests__/panel.test.ts",
+        "ts/app/src/button.test.ts",
+        "ts/app/src/input.spec.ts",
+        "ts/app/src/suppressed.test.ts",
+    ] {
+        assert!(
+            findings.iter().all(|finding| finding["file"] != file),
+            "{file}: {report}"
+        );
+    }
+}

@@ -1,0 +1,137 @@
+use super::options::{Language, Options};
+use std::path::{Path, PathBuf};
+
+const JS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
+const JS_TEST_NAMES: &[&str] = &[
+    "*.test.ts", "*.spec.ts", "*.test.tsx", "*.spec.tsx", "*.test.mts", "*.spec.mts",
+    "*.test.cts", "*.spec.cts", "*.test.js", "*.spec.js", "*.test.jsx", "*.spec.jsx",
+    "*.test.mjs", "*.spec.mjs", "*.test.cjs", "*.spec.cjs",
+];
+
+pub(super) struct Layout<'a> {
+    pub(super) options: &'a Options,
+    patterns: Vec<&'a str>,
+    directories: Vec<&'a str>,
+    integration_directories: Vec<&'a str>,
+}
+
+pub(super) struct TestLocation {
+    pub(super) integration: bool,
+    pub(super) expected: Vec<PathBuf>,
+}
+
+impl<'a> Layout<'a> {
+    pub(super) fn new(options: &'a Options) -> Self {
+        let (patterns, directories, integration_directories): (&[_], &[_], &[_]) =
+            match options.language {
+                Language::TypeScript => (JS_TEST_NAMES, &["__tests__"], &[]),
+                Language::Rust => (&["*_tests.rs"], &["tests"], &["tests"]),
+            };
+        Self {
+            options,
+            patterns: configured(&options.test_name_patterns, patterns),
+            directories: configured(&options.test_directories, directories),
+            integration_directories: configured(&options.integration_directories, integration_directories),
+        }
+    }
+
+    pub(super) fn inline_module(&self, name: &str) -> bool {
+        self.options.language == Language::Rust
+            && self.options.inline_test_modules.as_ref().map_or(name == "tests", |modules| {
+                modules.iter().any(|module| module == name)
+            })
+    }
+
+    pub(super) fn handles(&self, path: &Path) -> bool {
+        let extension = path.extension().and_then(|extension| extension.to_str());
+        match self.options.language {
+            Language::TypeScript => extension.is_some_and(|ext| JS_EXTENSIONS.contains(&ext))
+                && !path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
+                    [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| name.ends_with(suffix))
+                }),
+            Language::Rust => extension == Some("rs"),
+        }
+    }
+
+    pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
+        let name = file.file_name()?.to_str()?;
+        let directory = file.parent()?;
+        let integration = self.integration_directories.iter().any(|dir| {
+            file.starts_with(package.join(dir))
+        });
+        let mirrored = self.directories.iter().find_map(|dir| {
+            remove_directory(package, directory, Path::new(dir))
+        });
+        let named = self.patterns.iter().find_map(|pattern| {
+            let (prefix, suffix) = pattern.split_once('*')?;
+            let stem = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
+            (!stem.is_empty()).then_some(stem)
+        });
+        let rust_child = self.options.language == Language::Rust
+            && self.directories.iter().any(|dir| file.file_stem().is_some_and(|stem| stem == *dir));
+        if !integration && named.is_none() && mirrored.is_none() && !rust_child {
+            return None;
+        }
+        let mut expected = Vec::new();
+        if let Some(stem) = named.or_else(|| file.file_stem()?.to_str()) {
+            let source_directory = mirrored.as_deref().unwrap_or(directory);
+            let stems = std::iter::once(stem).chain(
+                self.options.stem_suffixes_to_strip.iter().flatten().filter_map(|suffix| {
+                    stem.strip_suffix(suffix).filter(|value| !value.is_empty())
+                }),
+            );
+            for stem in stems {
+                self.add_sources(source_directory, stem, &mut expected);
+            }
+            if self.options.language == Language::TypeScript && mirrored.is_some() {
+                if let Ok(relative) = source_directory.strip_prefix(package) {
+                    self.add_sources(&package.join("src").join(relative), stem, &mut expected);
+                }
+            }
+        }
+        if self.options.language == Language::Rust && !integration {
+            if let Some(parent_stem) = directory.file_name().and_then(|name| name.to_str()) {
+                if named.is_some() || rust_child {
+                    self.add_sources(directory.parent()?, parent_stem, &mut expected);
+                }
+            }
+        }
+        expected.retain(|path| path != file);
+        Some(TestLocation { integration, expected })
+    }
+
+    fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {
+        match self.options.language {
+            Language::TypeScript => {
+                for ext in JS_EXTENSIONS {
+                    expected.push(directory.join(format!("{stem}.{ext}")));
+                    expected.push(directory.join(stem).join(format!("index.{ext}")));
+                }
+            }
+            Language::Rust => {
+                expected.push(directory.join(format!("{stem}.rs")));
+                expected.push(directory.join(stem).join("mod.rs"));
+            }
+        }
+    }
+}
+
+fn configured<'a>(value: &'a Option<Vec<String>>, defaults: &[&'a str]) -> Vec<&'a str> {
+    value.as_ref().map_or_else(|| defaults.to_vec(), |values| {
+        values.iter().map(String::as_str).collect()
+    })
+}
+
+fn remove_directory(package: &Path, directory: &Path, marker: &Path) -> Option<PathBuf> {
+    let relative = directory.strip_prefix(package).ok()?;
+    for ancestor in relative.ancestors() {
+        if ancestor.ends_with(marker) {
+            let mut base = ancestor.to_path_buf();
+            for _ in marker.components() {
+                base.pop();
+            }
+            return Some(package.join(base).join(relative.strip_prefix(ancestor).ok()?));
+        }
+    }
+    None
+}

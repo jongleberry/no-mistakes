@@ -67,6 +67,10 @@ fn graph_plan_with_forbidden(
 ) -> Option<GraphBuildPlan> {
     let mut plan = GraphBuildPlan::default();
     let mut needed = false;
+    if let Some(test_plan) = super::super::test_correspondence::graph_plan(config) {
+        plan.include(test_plan);
+        needed = true;
+    }
     if let Some(export_plan) = super::super::production_exports_test_only::graph_plan(config) {
         plan.include(export_plan);
         needed = true;
@@ -145,6 +149,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || required_entrypoint_reachability::graph_plan(config).is_some()
         || config.rule_configured(FORBIDDEN_DEPENDENCIES)
         || config.rule_configured(super::super::NO_CROSS_PACKAGE_RELATIVE_IMPORTS)
+        || config.rule_configured(super::super::TEST_CORRESPONDENCE)
         || config.rule_configured(FORBIDDEN_CALLS)
         || config.rule_configured(super::super::test_no_live_repository_scan::RULE_ID)
         || config.rule_configured(UNCONSTRUCTED_ERROR_CLASS)

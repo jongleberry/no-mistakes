@@ -1,0 +1,99 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "layouts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust/app/src/orphan_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/orphan_tests.rs: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]"
+        },
+        {
+          "file": "rust/app/src/uncovered.rs",
+          "line": 1,
+          "message": "rust/app/src/uncovered.rs: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "pub const VALUE: u8 = 1;"
+        },
+        {
+          "file": "rust/app/src/wrong_tests.rs",
+          "line": 1,
+          "message": "rust/app/src/wrong_tests.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use crate::sibling::VALUE;",
+          "target": "rust/app/src/wrong.rs"
+        },
+        {
+          "file": "rust/app/tests/foreign.rs",
+          "line": 1,
+          "message": "rust/app/tests/foreign.rs: test subject lives in another package; move the test to rust/other",
+          "rule": "test-correspondence",
+          "sourceLine": "use example_other::VALUE;",
+          "target": "rust/other/src/lib.rs"
+        },
+        {
+          "file": "rust/other/src/lib.rs",
+          "line": 1,
+          "message": "rust/other/src/lib.rs: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "pub const VALUE: u8 = 1;"
+        },
+        {
+          "file": "ts/app/src/foreign.test.ts",
+          "line": 1,
+          "message": "ts/app/src/foreign.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "import { foreign } from \"../../other/foreign\";"
+        },
+        {
+          "file": "ts/app/src/foreign.test.ts",
+          "line": 1,
+          "message": "ts/app/src/foreign.test.ts: test subject lives in another package; move the test to ts/other",
+          "rule": "test-correspondence",
+          "sourceLine": "import { foreign } from \"../../other/foreign\";",
+          "target": "ts/other/foreign.ts"
+        },
+        {
+          "file": "ts/app/src/orphan.test.ts",
+          "line": 1,
+          "message": "ts/app/src/orphan.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        },
+        {
+          "file": "ts/app/src/uncovered.ts",
+          "line": 1,
+          "message": "ts/app/src/uncovered.ts: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "export const uncovered = 1;"
+        },
+        {
+          "file": "ts/app/src/wrong.test.ts",
+          "line": 1,
+          "message": "ts/app/src/wrong.test.ts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import { input } from \"./input\";",
+          "target": "ts/app/src/wrong.ts"
+        },
+        {
+          "file": "ts/other/foreign.ts",
+          "line": 1,
+          "message": "ts/other/foreign.ts: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "export const foreign = 1;"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

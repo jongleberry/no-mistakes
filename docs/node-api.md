@@ -1426,3 +1426,5 @@ When `lint-rule-enforcement` reports an unproven `no-var` prerequisite
 that caused `vitest-default-excludes` to abstain, the finding's
 `FindingCause.kind` is `lint-prerequisite` and `callee` is the dependent
 analyzer ID.
+
+The [`test-correspondence`](rules/test-correspondence.md) rule reads its YAML configuration via async `check()` (`checkJson`) and `analyzeProject()` check queries. The exported `TestCorrespondenceOptions` type describes the options under the YAML rule application.

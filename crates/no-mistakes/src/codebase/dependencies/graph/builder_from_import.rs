@@ -10,6 +10,7 @@ impl DepGraph {
         session.record_work("graph.builds", 1);
         let graph = Self {
             root,
+            rust_test_facts: Default::default(),
             edges: EdgeIndex::from_edges_and_nodes(edges, nodes),
             callable_nodes_by_file: fx_map(),
             callable_export_resolutions: fx_map(),

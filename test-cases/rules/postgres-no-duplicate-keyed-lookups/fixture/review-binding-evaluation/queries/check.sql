@@ -58,3 +58,14 @@ SELECT CASE WHEN o.enabled
     ELSE app.normalize((SELECT a.name FROM accounts a WHERE a.id = o.account_id))
 END
 FROM orders o;
+
+SELECT
+  (SELECT 1
+   FROM (accounts z
+         CROSS JOIN LATERAL (SELECT row_to_json(z.*)) v) j
+   LIMIT 1),
+  a.id, b.id
+FROM accounts o
+LEFT JOIN accounts a ON a.id = o.id
+LEFT JOIN accounts b ON b.id = o.id
+WHERE false;

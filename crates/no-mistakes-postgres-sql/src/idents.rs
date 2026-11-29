@@ -185,9 +185,13 @@ pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
 
 pub(super) fn output_label(expr: &Expr) -> Option<(String, bool)> {
     match unwrap_expr(expr) {
-        Expr::Cast { expr, .. } => output_label(expr).filter(|(_, strong)| *strong),
+        Expr::Cast {
+            expr, data_type, ..
+        } => output_label(expr)
+            .filter(|(_, strong)| *strong)
+            .or_else(|| super::output_label::type_label(data_type).map(|name| (name, false))),
         Expr::Function(function) => {
-            object_name_ident(&function.name).map(|name| (ident_key(name), true))
+            super::output_label::function_label(function).map(|name| (name, true))
         }
         Expr::Identifier(ident) => Some((ident_key(ident), true)),
         Expr::CompoundIdentifier(parts) => parts.last().map(|ident| (ident_key(ident), true)),

@@ -10,6 +10,7 @@ use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor, TableWi
 pub(super) struct Scope {
     pub(super) unqualified_columns: std::collections::BTreeSet<String>,
     pub(super) candidates: Vec<usize>,
+    pub(super) join_outputs: FxHashMap<String, Vec<usize>>,
     pub(super) nested_joins: FxHashMap<*const TableFactor, Scope>,
     pub(super) physical_inputs: Vec<(Option<usize>, String)>,
     pub(super) bindings: FxHashMap<String, Option<usize>>,

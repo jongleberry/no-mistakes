@@ -186,7 +186,7 @@ impl Visitor for Audit {
                     .join(".");
                 self.disallow(&qualifier);
             }
-            Expr::QualifiedWildcard(name, _) => self.disallow(&object_name_identity(name)),
+            Expr::QualifiedWildcard(name, _) => self.disallow_wildcard(&object_name_identity(name)),
             Expr::Identifier(name) => self.inspect_bare_identifier(&ident_key(name), ptr),
             _ => {}
         }

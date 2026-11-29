@@ -6,6 +6,9 @@ use sqlparser::ast::{CaseWhen, Expr};
 
 impl Nested<'_> {
     pub(super) fn walk_case_inputs(&mut self, expr: &Expr) {
+        if self.earlier_aggregates_visited && self.earlier_windows_visited {
+            return;
+        }
         visit_eager_functions(expr, &mut |eager| {
             let Expr::Function(function) = eager else {
                 return;

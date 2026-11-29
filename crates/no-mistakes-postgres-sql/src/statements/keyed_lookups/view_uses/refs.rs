@@ -30,6 +30,28 @@ impl Audit {
         }
     }
 
+    pub(super) fn disallow_wildcard(&mut self, qualifier: &str) {
+        if let Some(scope) = self
+            .selects
+            .iter()
+            .rev()
+            .find(|scope| scope.bindings.contains_key(qualifier))
+        {
+            Self::mark_wildcard(&mut self.candidates, scope, qualifier);
+        }
+    }
+
+    fn mark_wildcard(candidates: &mut [super::Candidate], scope: &Scope, qualifier: &str) {
+        if let Some(index) = scope.bindings.get(qualifier).copied().flatten() {
+            candidates[index].other_use = true;
+        }
+        if let Some(indexes) = scope.join_outputs.get(qualifier) {
+            for &index in indexes {
+                candidates[index].other_use = true;
+            }
+        }
+    }
+
     pub(super) fn inspect_function(&mut self, expr: *const Expr, function: &Function) {
         use embedding::RowArgument;
         let mut embedded_wildcard = None;
@@ -57,7 +79,7 @@ impl Audit {
         }
         for name in embedding::qualified_wildcard_args(function) {
             if embedded_wildcard != Some(std::ptr::from_ref(name)) {
-                self.disallow(&object_name_identity(name));
+                self.disallow_wildcard(&object_name_identity(name));
             }
         }
     }
@@ -119,19 +141,20 @@ impl Audit {
         use sqlparser::ast::SelectItemQualifiedWildcardKind as Qualified;
         match item {
             SelectItem::Wildcard(_) => {
-                for index in scope.bindings.values().flatten() {
+                for index in scope
+                    .candidates
+                    .iter()
+                    .chain(scope.join_outputs.values().flatten())
+                {
                     self.candidates[*index].other_use = true;
                 }
             }
             SelectItem::QualifiedWildcard(Qualified::ObjectName(name), _) => {
                 let qualifier = object_name_identity(name);
-                if let Some(index) = scope
-                    .bindings
-                    .get(&qualifier)
-                    .copied()
-                    .unwrap_or_else(|| self.candidate(&qualifier))
-                {
-                    self.candidates[index].other_use = true;
+                if scope.bindings.contains_key(&qualifier) {
+                    Self::mark_wildcard(&mut self.candidates, scope, &qualifier);
+                } else {
+                    self.disallow_wildcard(&qualifier);
                 }
             }
             SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {

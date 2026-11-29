@@ -12,14 +12,18 @@ pub(super) struct WildcardOwners {
 
 impl WildcardOwners {
     pub(super) fn enter_select(&mut self, select: &Select) {
+        self.enter_chains(&select.from);
+    }
+
+    pub(super) fn enter_chains(&mut self, chains: &[TableWithJoins]) {
         let mut qualifiers = FxHashSet::default();
-        for factor in &select.from {
-            register_chain(factor, &mut qualifiers);
+        for chain in chains {
+            register_chain(chain, &mut qualifiers);
         }
         self.local.push(qualifiers);
     }
 
-    pub(super) fn leave_select(&mut self) {
+    pub(super) fn leave_scope(&mut self) {
         self.local.pop();
     }
 

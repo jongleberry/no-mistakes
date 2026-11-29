@@ -85,6 +85,17 @@ fn independent_key(key: &Expr, qualifiers: &[String]) -> bool {
             op: sqlparser::ast::UnaryOperator::Plus | sqlparser::ast::UnaryOperator::Minus,
             expr,
         } => independent_key(expr, qualifiers),
+        Expr::BinaryOp {
+            left,
+            op:
+                BinaryOperator::Plus
+                | BinaryOperator::Minus
+                | BinaryOperator::Multiply
+                | BinaryOperator::Divide
+                | BinaryOperator::Modulo
+                | BinaryOperator::PGExp,
+            right,
+        } => independent_key(left, qualifiers) && independent_key(right, qualifiers),
         Expr::Value(key) => !matches!(key.value, sqlparser::ast::Value::Null),
         _ => false,
     }

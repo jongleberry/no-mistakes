@@ -4,7 +4,7 @@ use super::super::expr_norm::function::pure_name;
 use super::super::select_item_expr;
 use crate::idents::unwrap_expr;
 use sqlparser::ast::{
-    visit_expressions, Distinct, Expr, GroupByExpr, Query, Select, Visit, Visitor,
+    visit_expressions, Distinct, Expr, GroupByExpr, Query, Select, TableFactor, Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -86,7 +86,7 @@ impl Visitor for AggregateOwners {
             .pop()
             .is_some_and(|query| query.retaining_select)
         {
-            self.wildcard_owners.leave_select();
+            self.wildcard_owners.leave_scope();
         }
         ControlFlow::Continue(())
     }
@@ -104,7 +104,26 @@ impl Visitor for AggregateOwners {
         {
             query.retaining_select = true;
         } else {
-            self.wildcard_owners.leave_select();
+            self.wildcard_owners.leave_scope();
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        if let TableFactor::NestedJoin {
+            table_with_joins,
+            alias: Some(_),
+        } = factor
+        {
+            self.wildcard_owners
+                .enter_chains(std::slice::from_ref(table_with_joins));
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        if matches!(factor, TableFactor::NestedJoin { alias: Some(_), .. }) {
+            self.wildcard_owners.leave_scope();
         }
         ControlFlow::Continue(())
     }

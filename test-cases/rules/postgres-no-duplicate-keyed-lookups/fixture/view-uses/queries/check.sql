@@ -298,3 +298,54 @@ SELECT (
 );
 
 TABLE view_ids;
+
+SELECT to_jsonb(v.*), 'x'::text, '1'::integer
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY text, int4;
+
+SELECT to_jsonb(v.*), (VALUES (1))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY column1;
+
+SELECT (SELECT to_jsonb(v.*) FROM view_people v WHERE v.id = (1 + 1));
+SELECT (SELECT to_jsonb(v.*) FROM view_people v WHERE v.id = (2 ^ 1));
+SELECT (SELECT to_jsonb(v.*) FROM view_people v WHERE v.id = (1 + v.id));
+
+SELECT j.*
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+SELECT j.payload
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+
+SELECT (SELECT to_jsonb(v) FROM explicit_plain v WHERE v.id = 1);
+SELECT (SELECT to_jsonb(v.*) FROM explicit_plain v WHERE v.id = 1);
+
+SELECT to_jsonb(v.*),
+       NULL::smallint, NULL::bigint, NULL::decimal, NULL::float(8),
+       NULL::double precision, NULL::bool, NULL::char,
+       NULL::varchar, NULL::time, NULL::timetz, NULL::timestamp,
+       NULL::timestamptz, NULL::interval, NULL::date, NULL::uuid,
+       NULL::json, NULL::jsonb, NULL::bytea, NULL::text[], NULL::pg_catalog.name,
+       n.owner_id::int
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY int2, int8, numeric, float4, float8, bool, bpchar, varchar,
+         time, timetz, timestamp, timestamptz, interval, date, uuid, jsonb,
+         bytea, text, name, owner_id;
+
+SELECT (SELECT to_jsonb(display_name) FROM view_people display_name WHERE display_name.id = 1);
+SELECT (SELECT to_jsonb(display_name.*) FROM view_people display_name WHERE display_name.id = 1);
+
+SELECT to_jsonb(v.*), (WITH named AS (SELECT 1) VALUES (1))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY column1;

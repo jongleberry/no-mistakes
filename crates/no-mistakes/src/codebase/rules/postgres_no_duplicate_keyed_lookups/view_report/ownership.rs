@@ -129,7 +129,7 @@ fn bare_owner(
             None => unknown = true,
         }
     }
-    (!unknown).then_some(RowOwner::ViewRow)
+    (!unknown && own_column == Some(false)).then_some(RowOwner::ViewRow)
 }
 
 fn relation_owns_column(catalog: &SchemaCatalog, relation: &str, name: &str) -> Option<bool> {

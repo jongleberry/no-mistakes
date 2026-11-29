@@ -114,7 +114,7 @@ fn visit_early_functions(expr: &Expr, phase: Phase, visit: &mut impl FnMut(&Expr
                 self.blocked_depth += 1;
                 return ControlFlow::Continue(());
             }
-            if self.depth == 0 {
+            if self.depth == 0 || self.depth == 1 && self.from_free_subquery {
                 collect_pruned_children(expr, &mut self.blocked_roots);
             }
             if self.runs_early(expr) {

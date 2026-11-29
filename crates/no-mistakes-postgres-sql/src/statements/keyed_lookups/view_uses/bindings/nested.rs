@@ -13,13 +13,19 @@ impl Bindings<'_> {
             let outer = std::mem::take(&mut self.scope);
             self.join_chain(join, candidate, false, None);
             let inner = std::mem::replace(&mut self.scope, outer);
+            let alias = relation_part_key(&ident_key(&alias.name));
+            let indexes = inner
+                .candidates
+                .iter()
+                .chain(inner.join_outputs.values().flatten())
+                .copied()
+                .collect();
+            self.scope.join_outputs.insert(alias.clone(), indexes);
             self.scope
                 .nested_joins
                 .insert(std::ptr::from_ref(factor), inner);
             self.scope.inputs += 1;
-            self.scope
-                .bindings
-                .insert(relation_part_key(&ident_key(&alias.name)), None);
+            self.scope.bindings.insert(alias, None);
         } else {
             self.join_chain(join, candidate, false, None);
         }

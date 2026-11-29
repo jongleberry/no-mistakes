@@ -30,12 +30,13 @@ pub const RULE_IDS: &[&str] = &[
 #[serde(default, rename_all = "camelCase")]
 struct ScopeOptions {
     use_schema_catalog: bool,
+    schema_catalog_path: String,
+    advise_narrower_partial_twins: bool,
     sql_include: Vec<String>,
     sql_include_locked: bool,
     include: Vec<String>,
     exclude: Vec<String>,
 }
-
 pub fn diagnostics(
     root: &Path,
     config: &NoMistakesConfig,
@@ -44,7 +45,6 @@ pub fn diagnostics(
 ) -> Result<AnalysisDiagnostics> {
     diagnostics_for_ids(root, config, files, facts, RULE_IDS, false)
 }
-
 pub(crate) fn diagnostics_for_rule(
     root: &Path,
     config: &NoMistakesConfig,
@@ -83,8 +83,10 @@ fn diagnostics_for_ids(
                 continue;
             }
             let options: ScopeOptions = rule.try_rule_options()?;
-            if *rule_id == super::postgres_redundant_index::RULE_ID
-                && options.use_schema_catalog
+            let catalog_mode = *rule_id == super::postgres_redundant_index::RULE_ID
+                && options.use_schema_catalog;
+            if catalog_mode
+                && (!options.advise_narrower_partial_twins || options.sql_include.is_empty())
             {
                 continue;
             }

@@ -70,7 +70,7 @@ fn scan_script_in_shell(
         last_pipe_in_parent: shell.is_some_and(|shell| {
             super::shell_cmd::last_pipe_in_parent(
                 shell_base(shell),
-                shell.split_whitespace().skip(1),
+                syntax::shell_invocation_options(shell),
             )
         }),
     };

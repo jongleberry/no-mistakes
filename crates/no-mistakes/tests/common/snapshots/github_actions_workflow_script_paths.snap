@@ -265,6 +265,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 106,
+          "message": ".github/workflows/pipeline.yml:106: job `bash` step 27 runs repository script `scripts/shell-operands.sh`, which is not covered by on.push.paths. Add `scripts/shell-operands.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash shell-operands.sh",
+          "target": "scripts/shell-operands.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 109,
+          "message": ".github/workflows/pipeline.yml:109: job `bash` step 28 runs repository script `scripts/nested-braces.sh`, which is not covered by on.push.paths. Add `scripts/nested-braces.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { { cd scripts; }; ./nested-braces.sh; }",
+          "target": "scripts/nested-braces.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 11,
           "message": ".github/workflows/pipeline.yml:11: job `bash` step 1 runs repository script `scripts/after-continuation.sh`, which is not covered by on.push.paths. Add `scripts/after-continuation.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
@@ -274,7 +290,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/pipeline.yml",
           "line": 110,
-          "message": ".github/workflows/pipeline.yml:110: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "message": ".github/workflows/pipeline.yml:110: job `bash` step 28 runs repository script `scripts/after-nested-braces.sh`, which is not covered by on.push.paths. Add `scripts/after-nested-braces.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/after-nested-braces.sh",
+          "target": "scripts/after-nested-braces.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 117,
+          "message": ".github/workflows/pipeline.yml:117: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash zsh-last.sh",
           "target": "scripts/zsh-last.sh"

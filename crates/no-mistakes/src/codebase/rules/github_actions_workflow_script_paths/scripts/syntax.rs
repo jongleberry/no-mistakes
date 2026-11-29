@@ -19,6 +19,13 @@ pub(super) fn shell_base(shell: &str) -> &str {
     token.rsplit(['/', '\\']).next().unwrap_or(token)
 }
 
+pub(super) fn shell_invocation_options(shell: &str) -> impl Iterator<Item = &str> {
+    shell
+        .split_whitespace()
+        .skip(1)
+        .take_while(|arg| arg.trim_matches(['\'', '"']) != "{0}")
+}
+
 fn known_shell(name: &str) -> bool {
     matches!(
         name,
@@ -42,20 +49,21 @@ pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Option<(usize,
     let mut starts = Vec::new();
     let mut groups = vec![None; commands.len()];
     for (index, command) in commands.iter().enumerate() {
-        let Some(lead) = command.words.first() else {
-            continue;
-        };
-        match lead.text.as_str() {
-            "{" => starts.push(index),
-            "}" => {
-                if let Some(start) = starts.pop() {
-                    let receives_pipe = start > 0 && commands[start - 1].pipes_to_next;
-                    if command.pipes_to_next || receives_pipe {
-                        groups[start] = Some((index, !command.pipes_to_next));
+        for (slot, word) in command.words.iter().enumerate() {
+            match word.text.as_str() {
+                "{" => {
+                    let receives_pipe = slot == 0 && index > 0 && commands[index - 1].pipes_to_next;
+                    starts.push((index, receives_pipe));
+                }
+                "}" => {
+                    if let Some((start, receives_pipe)) = starts.pop() {
+                        if command.pipes_to_next || receives_pipe {
+                            groups[start] = Some((index, !command.pipes_to_next));
+                        }
                     }
                 }
+                _ => break,
             }
-            _ => {}
         }
     }
     groups

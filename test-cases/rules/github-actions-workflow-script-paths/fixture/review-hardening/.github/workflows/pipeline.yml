@@ -101,6 +101,13 @@ jobs:
           pushd || true
           cd -
           bash scripts/empty-pushd.sh
+      - run: |
+          true | cd scripts
+          bash shell-operands.sh
+        shell: bash -O lastpipe {0} +O lastpipe
+      - run: |
+          true | { { cd scripts; }; ./nested-braces.sh; }
+          ./scripts/after-nested-braces.sh
   zsh:
     runs-on: ubuntu-latest
     steps:

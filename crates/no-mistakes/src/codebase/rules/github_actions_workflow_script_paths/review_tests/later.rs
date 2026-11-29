@@ -48,12 +48,17 @@ fn mid_segment_expansion_can_still_name_a_script_dir() {
             .any(|hit| matches!(hit.kind, ScriptHitKind::Unanalyzable { .. })),
         "{hits:?}"
     );
-    let outside = scan_script(
+    let prefixed = scan_script(
         "node \"other/${FILE}.sh\"\n",
         WorkingDir::Known(String::new()),
         &dirs(),
     );
-    assert!(outside.is_empty(), "{outside:?}");
+    assert!(
+        prefixed
+            .iter()
+            .any(|hit| matches!(hit.kind, ScriptHitKind::Unanalyzable { .. })),
+        "{prefixed:?}"
+    );
 }
 
 #[test]
@@ -106,12 +111,15 @@ fn composite_depth_limit_stays_unanalyzable_without_blocking_a_shallower_path() 
         ..Default::default()
     };
     let findings = super::super::check(&root, &config).unwrap();
-    assert!(
-        findings
-            .iter()
-            .any(|f| f.message.contains("more than 4 levels")),
-        "{findings:?}"
-    );
+    let depth_diagnostics: Vec<_> = findings
+        .iter()
+        .filter(|f| f.message.contains("more than 4 levels"))
+        .collect();
+    assert_eq!(depth_diagnostics.len(), 1, "{findings:?}");
+    assert!(depth_diagnostics[0]
+        .message
+        .contains("only-deep/action.yml"));
+
     assert!(
         findings
             .iter()

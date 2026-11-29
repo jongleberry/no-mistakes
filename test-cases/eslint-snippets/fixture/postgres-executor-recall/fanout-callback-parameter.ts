@@ -23,3 +23,11 @@ function mapUnrelated(items: string[], update: (id: string) => unknown) {
 await mapUnrelated(ids, write);
 
 await runBatch(["bounded"], write);
+
+declare const args: [string[], (id: string) => unknown];
+await runBatch(...args);
+
+declare const moduleName: string;
+const { write: dynamicWrite } = require(moduleName);
+await runBatch(ids, dynamicWrite);
+await Promise.all(ids.map((id) => dynamicWrite(id)));

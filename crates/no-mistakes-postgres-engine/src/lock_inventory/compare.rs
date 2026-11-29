@@ -1,8 +1,10 @@
-use super::super::{LockInventoryBaseline, LockInventoryReport, LockInventoryUnanalyzedDelta};
-use super::identity;
+use super::{
+    LockInventoryBaseline, LockInventoryBaselineSite, LockInventoryReport,
+    LockInventoryUnanalyzedDelta,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(in crate::codebase::rules::postgres_lock_inventory) fn compare(
+pub fn compare_baseline(
     report: &mut LockInventoryReport,
     baseline: Option<&LockInventoryBaseline>,
 ) {
@@ -10,7 +12,7 @@ pub(in crate::codebase::rules::postgres_lock_inventory) fn compare(
     let previous: BTreeMap<_, _> = baseline
         .into_iter()
         .flat_map(|baseline| &baseline.sites)
-        .map(|site| (identity(site), site))
+        .map(|site| (baseline_site_identity(site), site))
         .collect();
     let mut current = BTreeSet::new();
     for site in &report.sites {
@@ -48,12 +50,14 @@ fn compare_unanalyzed(report: &mut LockInventoryReport, baseline: Option<&LockIn
     if !report.baseline_unanalyzed {
         if report.unanalyzed.is_empty() {
             for ((file, reason), baseline_count) in previous {
-                report.unanalyzed_removed.push(LockInventoryUnanalyzedDelta {
-                    file: file.into(),
-                    reason: reason.into(),
-                    baseline_count,
-                    current_count: 0,
-                });
+                report
+                    .unanalyzed_removed
+                    .push(LockInventoryUnanalyzedDelta {
+                        file: file.into(),
+                        reason: reason.into(),
+                        baseline_count,
+                        current_count: 0,
+                    });
             }
         }
         return;
@@ -80,12 +84,18 @@ fn compare_unanalyzed(report: &mut LockInventoryReport, baseline: Option<&LockIn
                 current_count,
             });
         } else if current_count < baseline_count {
-            report.unanalyzed_removed.push(LockInventoryUnanalyzedDelta {
-                file: file.into(),
-                reason: reason.into(),
-                baseline_count,
-                current_count,
-            });
+            report
+                .unanalyzed_removed
+                .push(LockInventoryUnanalyzedDelta {
+                    file: file.into(),
+                    reason: reason.into(),
+                    baseline_count,
+                    current_count,
+                });
         }
     }
+}
+
+pub fn baseline_site_identity(site: &LockInventoryBaselineSite) -> (&str, &str, &str) {
+    (&site.file, &site.category, &site.key)
 }

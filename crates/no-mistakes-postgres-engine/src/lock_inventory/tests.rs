@@ -1,0 +1,117 @@
+use super::*;
+use crate::embedded_dml::embedded_call_facts_with_policy;
+use crate::statements::{extract_sql_statement_facts_with_policy, StatementPolicySources};
+use crate::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+use no_mistakes_postgres_sql::statement_facts::SqlLocationDemand;
+
+fn report(scenario: &str, file: &str) -> LockInventoryReport {
+    let fixture = crate::test_support::fixture_root("postgres-lock-inventory-core");
+    let sql = std::fs::read_to_string(fixture.join(scenario).join(file)).unwrap();
+    let facts = extract_sql_statement_facts_with_policy(
+        &sql,
+        false,
+        None,
+        SqlLocationDemand::None,
+        StatementPolicySources {
+            collect_lock_inventory: true,
+            ..Default::default()
+        },
+        false,
+    );
+    let mut row = FileInventory::default();
+    let helpers = LockHelperNames::new(["reserveJob".into()].into());
+    record_sql_statement(&mut row, &facts, &helpers);
+    build_report("baseline.json", false, vec![(file.to_owned(), row)])
+}
+
+fn baseline(report: &LockInventoryReport) -> LockInventoryBaseline {
+    LockInventoryBaseline {
+        sites: report
+            .sites
+            .iter()
+            .map(|site| LockInventoryBaselineSite {
+                file: site.file.clone(),
+                category: site.category.clone(),
+                key: site.key.clone(),
+            })
+            .collect(),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn sql_helper_keys_fold_unquoted_names_and_retain_quoted_case() {
+    let before = report("before", "helpers.sql");
+    let after = report("moved", "helpers.sql");
+    assert_eq!(before.sites.len(), 2);
+    assert_ne!(before.sites[0].key, before.sites[1].key);
+    assert_eq!(before.sites, after.sites);
+}
+
+#[test]
+fn stored_routine_body_stays_unresolved_while_top_level_lock_is_counted() {
+    let before = report("before", "locks.sql");
+    let mut routine = report("stored-routine", "locks.sql");
+    assert_eq!(routine.sites.len(), 1);
+    assert_eq!(
+        (routine.sites[0].category.as_str(), routine.sites[0].line),
+        ("for-share", 1)
+    );
+    assert_eq!(
+        routine.unanalyzed,
+        vec![UnanalyzedLockSite {
+            file: "locks.sql".into(),
+            line: 2,
+            reason: "stored routine body could not be resolved".into(),
+        }]
+    );
+
+    assert!(!before.sites.is_empty());
+    compare_baseline(&mut routine, Some(&baseline(&before)));
+    assert_eq!(routine.added, routine.sites);
+    assert!(routine.removed.is_empty());
+}
+
+#[test]
+fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
+    let file = "queries.ts";
+    let path = crate::test_support::fixture_root("postgres-lock-inventory-core")
+        .join("variants")
+        .join(file);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_exact_constant_origins();
+    let embedded = extract_embedded_sql_from_source(&path, &source, &options);
+    let statements = embedded_call_facts_with_policy(
+        &embedded,
+        false,
+        false,
+        SqlLocationDemand::None,
+        StatementPolicySources {
+            collect_lock_inventory: true,
+            ..Default::default()
+        },
+    );
+    let mut row = FileInventory::default();
+    let helpers = LockHelperNames::new(Default::default());
+    record_embedded_calls(&mut row, &embedded.calls, &statements, &helpers);
+    let report = build_report("baseline.json", false, vec![(file.into(), row)]);
+
+    assert_eq!(
+        report.counts,
+        std::collections::BTreeMap::from([("for-share".into(), 1)])
+    );
+    assert_eq!(report.sites[0].line, 6);
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| (gap.file.as_str(), gap.line, gap.reason.as_str()))
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            (file, 11, "executor SQL alternatives are incomplete"),
+            (file, 15, "executor SQL could not be resolved"),
+        ]
+    );
+}

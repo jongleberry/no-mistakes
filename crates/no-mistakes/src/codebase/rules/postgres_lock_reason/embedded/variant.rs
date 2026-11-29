@@ -2,7 +2,7 @@ use super::EmbeddedCtx;
 mod helper;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
-use crate::codebase::rules::postgres_lock_inventory::embedded::Positions;
+use no_mistakes_postgres_engine::lock_inventory::Positions;
 use crate::codebase::rules::postgres_lock_reason::comment::ReasonStatus;
 use crate::codebase::rules::postgres_lock_reason::comments_index::CommentIndex;
 use crate::codebase::rules::postgres_lock_reason::findings::{

@@ -1,9 +1,9 @@
-use super::scan::FileInventory;
-use super::{CompiledOptions, LockInventoryReport, LockInventorySite, UnanalyzedLockSite};
+use super::{FileInventory, LockInventoryReport, LockInventorySite, UnanalyzedLockSite};
 use std::collections::BTreeMap;
 
-pub(super) fn build(
-    options: &CompiledOptions,
+pub fn build_report(
+    baseline_file: &str,
+    baseline_unanalyzed: bool,
     mut rows: Vec<(String, FileInventory)>,
 ) -> LockInventoryReport {
     rows.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
@@ -13,8 +13,8 @@ pub(super) fn build(
         unanalyzed: Vec::new(),
         unanalyzed_by_reason: BTreeMap::new(),
         unanalyzed_by_directory: BTreeMap::new(),
-        baseline_file: options.baseline_file.clone(),
-        baseline_unanalyzed: options.baseline_unanalyzed,
+        baseline_file: baseline_file.to_owned(),
+        baseline_unanalyzed,
         added: Vec::new(),
         removed: Vec::new(),
         unanalyzed_added: Vec::new(),

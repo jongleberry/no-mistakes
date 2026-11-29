@@ -1,6 +1,6 @@
 use super::{merge_local_ts_reason, VariantContext};
 use crate::codebase::postgres::{statements::SqlFactSite, SqlStatementFileFacts};
-use crate::codebase::rules::postgres_lock_inventory::embedded::Positions;
+use no_mistakes_postgres_engine::lock_inventory::Positions;
 use crate::codebase::rules::postgres_lock_reason::{
     findings::{matches_sql_helper, push_reason_finding},
     options::CompiledOptions,

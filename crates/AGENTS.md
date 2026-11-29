@@ -5,7 +5,7 @@
 - `no-mistakes-invocation` — locking, deadlines, watchdogs, process trees, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfile parsers, `pnpm_lock`, `swift_resolved`, validation, `keyed_diff` (`no-mistakes-invocation` dep).
 - `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/DML/lock/bound facts, identifiers (no `no-mistakes` dep).
-- `no-mistakes-postgres-engine` — embedded SQL, schema catalog, ON CONFLICT, view bounds, options/verdicts (`SourceAccess`, `hooks`).
+- `no-mistakes-postgres-engine` — embedded SQL, schema catalog, ON CONFLICT, view bounds, lock inventory reports, options/verdicts (`SourceAccess`, `hooks`).
 - `no-mistakes-rule-kernel` — findings, contexts, suppression, source access, diagnostics, path matching, validators.
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).

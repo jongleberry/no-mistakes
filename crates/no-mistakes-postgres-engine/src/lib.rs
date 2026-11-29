@@ -9,6 +9,7 @@ pub mod fx {
     pub use no_mistakes_ts_facts::fx::*;
 }
 pub mod hooks;
+pub mod lock_inventory;
 pub mod on_conflict;
 pub mod options;
 pub mod statements;

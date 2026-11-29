@@ -30,6 +30,12 @@ checks:
         - crates/no-mistakes/tests/lockfile-contract.cjs
       command: [node, --test, crates/no-mistakes/tests/lockfile-contract.cjs]
       fileArgs: none
+    - name: rust-postgres-engine-validation
+      include:
+        - "crates/no-mistakes-postgres-engine/**"
+        - "crates/no-mistakes/fixtures/postgres-lock-inventory-core/**"
+      command: [cargo, test, --locked, -p, no-mistakes-postgres-engine]
+      fileArgs: none
     - name: rust-postgres-rules-validation
       include:
         - "crates/no-mistakes-postgres-rules/**"

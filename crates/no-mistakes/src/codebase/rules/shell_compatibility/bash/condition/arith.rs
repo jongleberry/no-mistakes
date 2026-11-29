@@ -128,6 +128,9 @@ pub(super) fn scan_inline_arith_writes(
                             i = close + 1;
                         }
                     }
+                    if let Some(expr) = super::substring::expression(raw, i) {
+                        scan(expr, on_write);
+                    }
                     if !has_prefix
                         && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
                             || bytes.get(i..i + 2) == Some(b":="))
@@ -157,43 +160,4 @@ fn matching_arith_end(body: &str) -> Option<usize> {
         index += 1;
     }
     None
-}
-
-pub(super) fn collect_substring_vars(raw: &str, mut i: usize, on_ident: &mut dyn FnMut(&str)) {
-    let bytes = raw.as_bytes();
-    if bytes.get(i) != Some(&b':')
-        || matches!(bytes.get(i + 1), None | Some(b'-' | b'=' | b'+' | b'?'))
-    {
-        return;
-    }
-    i += 1;
-    let start = i;
-    let mut depth = 1usize;
-    while i < bytes.len() && depth > 0 {
-        if bytes[i] == b'{' {
-            depth += 1;
-        } else if bytes[i] == b'}' {
-            depth -= 1;
-        }
-        if depth > 0 {
-            i += 1;
-        }
-    }
-    if depth != 0 {
-        return;
-    }
-    let expr = &raw[start..i];
-    let ebytes = expr.as_bytes();
-    let mut j = 0;
-    while j < ebytes.len() {
-        if ebytes[j] == b'_' || ebytes[j].is_ascii_alphabetic() {
-            let s = j;
-            while j < ebytes.len() && (ebytes[j] == b'_' || ebytes[j].is_ascii_alphanumeric()) {
-                j += 1;
-            }
-            on_ident(&expr[s..j]);
-        } else {
-            j += 1;
-        }
-    }
 }

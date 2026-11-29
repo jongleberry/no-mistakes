@@ -6,6 +6,7 @@ mod arithmetic_words;
 mod dependencies;
 pub(super) use dependencies::ArithmeticValues;
 mod predicates;
+mod substring;
 pub(super) mod vars;
 
 #[derive(Clone, PartialEq, Eq)]

@@ -27,7 +27,7 @@ impl ArithmeticValues {
         }) {
             for word in words.filter(|word| word.array_literal.is_none()) {
                 if let Some(value) = single_word(word.raw) {
-                    self.record_value(&value);
+                    self.record_value(&value, true);
                 }
             }
         }
@@ -37,10 +37,10 @@ impl ArithmeticValues {
         if word.array_literal.is_some() {
             return;
         }
-        self.record_value(word.raw);
+        self.record_value(word.raw, false);
     }
 
-    fn record_value(&mut self, raw: &str) {
+    fn record_value(&mut self, raw: &str, decoded: bool) {
         let Some((name, append)) = assignment(raw) else {
             return;
         };
@@ -51,17 +51,24 @@ impl ArithmeticValues {
         let Some((_, rhs)) = raw.split_once('=') else {
             return;
         };
-        let Some(value) = single_word(rhs) else {
-            return;
+        let decoded_value;
+        let value = if decoded {
+            rhs
+        } else {
+            let Some(value) = single_word(rhs) else {
+                return;
+            };
+            decoded_value = value;
+            &decoded_value
         };
         let mut referenced = FxHashSet::default();
-        collect_identifiers(&value, &mut referenced);
+        collect_identifiers(value, &mut referenced);
         if !referenced.is_empty() {
             self.references
                 .entry(name.to_owned())
                 .or_default()
                 .extend(referenced);
-            scan_arith_writes(&value, &mut |written| {
+            scan_arith_writes(value, &mut |written| {
                 self.writes
                     .entry(name.to_owned())
                     .or_default()

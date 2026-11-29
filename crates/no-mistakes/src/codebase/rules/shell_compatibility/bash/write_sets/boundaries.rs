@@ -1,3 +1,4 @@
+use super::super::case_unset::CaseUnsetCtx;
 use super::super::condition;
 use super::super::state::CollectedWrites;
 use super::scope::{
@@ -62,6 +63,9 @@ impl WriteSets {
                 true
             }
             Boundary::Close { .. } => {
+                if !command.words.is_empty() {
+                    self.record_redirection_writes(index, command, stack, cases);
+                }
                 if let Some(writes) = stack.pop() {
                     if let Scope::Group {
                         enters_function,
@@ -91,6 +95,29 @@ impl WriteSets {
             }
             _ => false,
         }
+    }
+
+    fn record_redirection_writes(
+        &mut self,
+        index: usize,
+        command: &Command<'_>,
+        stack: &mut [Writes<'_>],
+        cases: &mut WriteCaseStack,
+    ) {
+        let mut state = State::collect_writes();
+        condition::vars::collect_arithmetic_writes(&command.words, |name| {
+            state.touch(name);
+            cases.invalidate(name);
+        });
+        self.arithmetic_dependencies
+            .written_by(&command.words, |name| {
+                state.apply_arithmetic_write(name, |name| cases.invalidate(name));
+            });
+        let cmd = state.into_writes();
+        let dynamic = command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));
+        let pos = if dynamic { usize::MAX } else { index };
+        record_global_writes(self, stack, &cmd, (index, pos, dynamic));
+        extend_scope_writes(stack, cmd);
     }
 
     fn record_global_function<'a>(

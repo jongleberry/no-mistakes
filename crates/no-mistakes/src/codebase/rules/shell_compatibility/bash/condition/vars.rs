@@ -156,9 +156,9 @@ fn collect_dollar_vars(raw: &str, vars: &mut FxHashSet<String>) {
                     }
                     vars.insert(raw[start..i].to_owned());
                     if braced {
-                        super::arith::collect_substring_vars(raw, i, &mut |n| {
-                            vars.insert(n.to_owned());
-                        });
+                        if let Some(expr) = super::substring::expression(raw, i) {
+                            collect_identifiers(expr, vars);
+                        }
                     }
                 }
             }

@@ -3,8 +3,9 @@ use super::readers::{prev_code_index, read_qualified_name_backwards};
 use super::{is_kw, FragmentContext, OuterScope};
 mod join_output;
 mod resolution;
-use no_mistakes_postgres_sql::idents::relation_suffix_key;
-pub(super) use resolution::{is_known_cte_or_derived, resolve_qualified_relations};
+pub(super) use resolution::{
+    is_cte_relation, is_known_cte_or_derived, resolve_qualified_relations,
+};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 
@@ -67,6 +68,7 @@ fn collect_ancestors(
     let scope = match root {
         Some(prefix) => local_context(prefix, false).into(),
         None => OuterScope {
+            ctes: outer.ctes.clone(),
             relations: outer.from_relations.clone(),
             join_aliases: outer.join_aliases.clone(),
             mutation_target: outer.mutation_target.clone(),
@@ -76,6 +78,7 @@ fn collect_ancestors(
     inner
         .outer_scopes
         .push(join_output::visible(scope, hidden_output.as_deref()));
+    join_output::inherit_ctes(&mut inner.outer_scopes);
 }
 
 fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {
@@ -191,8 +194,4 @@ pub(super) fn enclosing_function(tokens: &[TokenWithSpan], star_index: usize) ->
         }
     }
     None
-}
-
-pub(super) fn is_cte_relation(ctx: &FragmentContext, rel: &str) -> bool {
-    relation_suffix_key(rel) == rel && ctx.ctes.iter().any(|name| name == rel)
 }

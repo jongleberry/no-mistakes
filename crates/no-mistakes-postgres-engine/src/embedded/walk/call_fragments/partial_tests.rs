@@ -83,6 +83,18 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
         ["DELETE FROM entries", "DELETE FROM narrow_tags"]
     );
 
+    let mut mixed_contexts: Vec<_> = fragments
+        .iter()
+        .filter(|fragment| fragment.sql.trim() == "RETURNING * /* mixed prefixes */")
+        .filter_map(|fragment| fragment.context_sql.as_deref())
+        .collect();
+    mixed_contexts.sort_unstable();
+    mixed_contexts.dedup();
+    assert_eq!(
+        mixed_contexts,
+        ["DELETE FROM entries", "DELETE FROM narrow_tagsentries"]
+    );
+
     assert!(fragments.iter().any(|fragment| fragment.sql == "SELECT $1"));
     assert!(!fragments
         .iter()

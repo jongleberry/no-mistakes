@@ -20,6 +20,7 @@ use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_par
 
 #[derive(Debug, Default)]
 pub(super) struct OuterScope {
+    pub(super) ctes: Vec<String>,
     pub(super) mutation_target: Option<(String, Option<String>)>,
     pub(super) relations: Vec<(String, Option<String>)>,
     pub(super) join_aliases: Vec<(String, String)>,

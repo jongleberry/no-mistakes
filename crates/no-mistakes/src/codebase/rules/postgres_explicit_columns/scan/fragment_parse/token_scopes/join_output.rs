@@ -22,10 +22,19 @@ pub(super) fn visible(mut scope: OuterScope, hidden: Option<&str>) -> OuterScope
 impl From<FragmentContext> for OuterScope {
     fn from(context: FragmentContext) -> Self {
         Self {
+            ctes: context.ctes,
             relations: context.from_relations,
             join_aliases: context.join_aliases,
             mutation_target: context.mutation_target,
             derived_aliases: context.derived_aliases,
         }
+    }
+}
+
+pub(super) fn inherit_ctes(scopes: &mut [OuterScope]) {
+    let mut ctes = Vec::new();
+    for scope in scopes.iter_mut().rev() {
+        scope.ctes.append(&mut ctes);
+        ctes.clone_from(&scope.ctes);
     }
 }

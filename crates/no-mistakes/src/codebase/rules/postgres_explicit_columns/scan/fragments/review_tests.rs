@@ -40,6 +40,20 @@ fn incomplete_fragments_preserve_join_members_and_quoted_helper_names() {
     relations.sort_unstable();
     assert_eq!(relations, ["entries", "narrow_tags"]);
 
+    for (name, expected) in [
+        ("inner-cte-outer-join.sql", &["entries", "narrow_tags"][..]),
+        ("actual-cte-outer-join.sql", &["narrow_tags"][..]),
+    ] {
+        let sql = std::fs::read_to_string(root.join(name)).unwrap();
+        let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
+        let mut relations: Vec<_> = stars
+            .iter()
+            .filter_map(|star| star.relation.as_deref())
+            .collect();
+        relations.sort_unstable();
+        assert_eq!(relations, expected, "{name}");
+    }
+
     let sql = std::fs::read_to_string(root.join("quoted-helper.sql")).unwrap();
     let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
     assert_eq!(stars.len(), 1, "{stars:?}");

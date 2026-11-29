@@ -169,3 +169,35 @@ export function quotedTargetRetained(value: string) {
 export function quotedValueRetained(suffix: string) {
   return query('UPDATE "entries" SET status = "status"' + suffix + " RETURNING * /* quoted value */");
 }
+
+export function baseBeforeRelationAppend(
+  enabled: boolean,
+  narrow: ((typeof TARGETS_NARROW))[number],
+  wide: Target,
+  extra: SQLStatement,
+) {
+  const q = sql`DELETE FROM `;
+  if (enabled) q.append(narrow);
+  q.append(wide);
+  q.append(" RETURNING * /* mixed prefixes */");
+  q.append(extra);
+  return query(q);
+}
+
+export function innerCteLeavesOuterJoinPhysical(extra: SQLStatement) {
+  const q = sql`SELECT 1 FROM (narrow_tags JOIN entries ON true) j
+    WHERE (
+      WITH entries AS (SELECT 1)
+      SELECT ROW(j.*) IS NOT NULL
+    ) AND`;
+  q.append(extra);
+  return query(q);
+}
+
+export function outerJoinActuallyBindsCte(extra: SQLStatement) {
+  const q = sql`WITH entries AS (SELECT 1) SELECT 1
+    FROM (narrow_tags JOIN entries ON true) j
+    WHERE (SELECT ROW(j.*) IS NOT NULL) AND`;
+  q.append(extra);
+  return query(q);
+}

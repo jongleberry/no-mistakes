@@ -1,3 +1,5 @@
+mod alternatives;
+
 use super::super::trace::{relation_prefix, relation_prefixes};
 use super::partial_atom;
 use crate::embedded::helpers::sentinel;
@@ -129,9 +131,10 @@ pub(in super::super) fn try_relation_append(
         .entry(key.clone())
         .or_default();
     if straight_line && !trace.alt_prefixes.is_empty() {
-        return false;
+        alternatives::extend(trace, context, &rels, append_start, line);
+    } else {
+        apply_relation_append(trace, context, &rels, straight_line, append_start, line);
     }
-    apply_relation_append(trace, context, &rels, straight_line, append_start, line);
     true
 }
 

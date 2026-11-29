@@ -111,8 +111,8 @@ fn push_qualified(
         resolve_qualified_relations(ctx, name, returning)
     });
     if !resolved.is_empty() {
-        for (relation, physical) in resolved {
-            if physical || !is_cte_relation(ctx, &relation) {
+        for (relation, physical, is_cte) in resolved {
+            if !is_cte {
                 out.push(FragmentStar {
                     returning,
                     physical_target: physical,
@@ -178,7 +178,7 @@ fn push_bare(
         return;
     }
     for (t, _) in &ctx.from_relations {
-        if is_cte_relation(ctx, t) {
+        if is_cte_relation(&ctx.ctes, t) {
             continue;
         }
         out.push(FragmentStar {

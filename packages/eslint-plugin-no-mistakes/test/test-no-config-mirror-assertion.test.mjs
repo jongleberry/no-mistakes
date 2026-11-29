@@ -24,6 +24,8 @@ const defaultFiles = [
   "cross-file.test.ts",
   "mixed-module.test.ts",
   "executed.test.ts",
+  "write-flow.test.ts",
+  "path-binding.test.ts",
   "fixtures-and-written.test.ts",
   "custom-fixture-dirs.test.ts",
   "suppressions.test.ts",
@@ -105,6 +107,24 @@ it("snapshots config-mirror assertion diagnostics in ESLint and Oxlint", async (
   await expect(
     snapshotDocument({ eslint: snapshotCases([...eslintDefault, ...optionCases]), oxlint }),
   ).toMatchFileSnapshot("snapshots/test-no-config-mirror-assertion.snap");
+});
+
+it("uses the same identity for paths relative to cwd and to the test file", async () => {
+  const file = "path-identity.test.ts";
+  const eslint = pluginFindings(fixture(`${rule}/${file}`), rule, undefined, file);
+  const result = spawnSync(
+    process.execPath,
+    [resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"), "--format", "json", file],
+    { cwd: root, encoding: "utf8" },
+  );
+  expect(result.stderr).toBe("");
+  expect(result.status).toBe(1);
+  const oxlint = oxlintFindings(JSON.parse(result.stdout).diagnostics);
+  expect(eslint.map(({ line }) => line)).toEqual([12]);
+  expect(oxlint.map(({ line }) => line)).toEqual([12]);
+  await expect(snapshotDocument({ eslint, oxlint })).toMatchFileSnapshot(
+    "snapshots/test-no-config-mirror-path-identity.snap",
+  );
 });
 
 it("exports the rule for opt-in use", () => {

@@ -21,6 +21,9 @@
   "scripts": {
     "test": "vitest run --coverage"
   },
+  "dependencies": {
+    "shell-quote": "^1.12.0"
+  },
   "devDependencies": {
     "@typescript-eslint/parser": "^8.74.0",
     "@vitest/coverage-v8": "^5.1.1",

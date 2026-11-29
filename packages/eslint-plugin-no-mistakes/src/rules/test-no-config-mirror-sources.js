@@ -74,7 +74,10 @@ function readHelperInfo(fn, resolve, promisifiedVars, configuredParsers, context
   if (expr?.type !== "CallExpression") return null;
   const readInfo = isReadCall(expr, resolve, promisifiedVars, context);
   if (!readInfo || readInfo.isCallback) return null;
-  return { paramName: fn.params[0]?.name ?? null, pathExpr: expr.arguments[0] };
+  return {
+    param: fn.params[0] ? resolveVariable(fn.params[0], context) : null,
+    pathExpr: expr.arguments[0],
+  };
 }
 
 function collectSources({
@@ -117,14 +120,14 @@ function collectSources({
     const helper =
       callee?.type === "Identifier" ? readHelpers.get(resolveVariable(callee, context)) : null;
     if (!helper) continue;
-    const env = helper.paramName ? new Map([[helper.paramName, call.arguments[0]]]) : null;
+    const env = helper.param ? new Map([[helper.param, call.arguments[0]]]) : null;
     const resolved = resolvePath(helper.pathExpr, env);
     if (resolved?.kind !== "repo") continue;
     sources.push({
       node: call,
       stmt: sourceDeclarationLineNode(call),
       pathKey: resolved.key,
-      pathVar: helper.paramName ? pathVariable(call.arguments[0], context) : null,
+      pathVar: helper.param ? pathVariable(call.arguments[0], context) : null,
       callbackParam: null,
     });
   }

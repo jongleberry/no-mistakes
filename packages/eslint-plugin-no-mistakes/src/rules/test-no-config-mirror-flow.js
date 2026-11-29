@@ -28,10 +28,20 @@ function patternVariables(pattern, context, out = []) {
   return out;
 }
 
-function writeSourceExpression(reference) {
-  const parent = reference.identifier.parent;
-  if (parent.type === "AssignmentExpression") return parent.right;
-  return parent.type === "VariableDeclarator" ? parent.init : null;
+const PATTERN_WRAPPERS = new Set([
+  "ArrayPattern",
+  "AssignmentPattern",
+  "ObjectPattern",
+  "Property",
+  "RestElement",
+]);
+
+function assignedExpression(reference) {
+  let node = reference.identifier;
+  while (PATTERN_WRAPPERS.has(node.parent?.type)) node = node.parent;
+  if (node.parent?.type === "AssignmentExpression" && node.parent.left === node)
+    return node.parent.right;
+  return node.parent?.type === "VariableDeclarator" ? node.parent.init : null;
 }
 
 function isEmptyLiteral(node, context) {
@@ -52,7 +62,7 @@ function isPurelyTaintedVariable(variable, taintedWrites, context) {
   }
   for (const ref of variable.references) {
     if (!ref.isWrite()) continue;
-    const assigned = writeSourceExpression(ref);
+    const assigned = assignedExpression(ref);
     const emptyInit = assigned && ref.init && isEmptyLiteral(assigned, context);
     if (assigned && !taintedWrites.has(assigned) && !emptyInit) {
       return false;

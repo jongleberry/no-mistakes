@@ -127,6 +127,16 @@ Choose one of:
 3. **Assert a cross-file invariant** against a second source of truth instead
    of hardcoding literals from one config file.
 
+A test can read a file it wrote through an equivalent path. The rule resolves
+working-directory paths and test-file-relative paths to the same identity.
+A read helper follows the binding used by the path expression, including when a
+parameter has the same name as another binding.
+
+A static shell command passed to `exec` or `execSync` can exempt its script.
+For example, `execSync('node "scripts/check service.js"')` exempts the quoted
+script path. Commands with shell substitutions or operators require a direct
+argument-vector call such as `execFileSync` for the rule to prove the exemption.
+
 ## Options
 
 The rule is disabled by default in both presets. Configure it with `"warn"` for

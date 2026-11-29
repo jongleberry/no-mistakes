@@ -3,7 +3,7 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { bindingResolver, isFilesystemMock } = require("./test-no-fixed-temp-paths-bindings");
 const {
   createPathResolver,
@@ -97,7 +97,8 @@ module.exports = rule(
         if (
           init?.type === "CallExpression" &&
           resolve(init.callee) === "util.promisify" &&
-          resolve(init.arguments[0]) === "fs.readFile"
+          resolve(init.arguments[0]) === "fs.readFile" &&
+          !isReassigned(node.id, context)
         ) {
           promisifiedVars.add(resolveVariable(node.id, context));
         } else if (isFunction(init)) {

@@ -36,13 +36,18 @@ function isImportMetaProp(node, prop) {
   );
 }
 
-function normalizePathResult(anchor, rawSegments, fixtureDirs) {
+function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
   const joined = rawSegments.join("/").replace(/\\/g, "/");
   if (anchor === "cwd" && TEMP_PREFIXES.test(joined)) return { kind: "temp" };
   const normalized = posix.normalize(joined);
   const segments = normalized.split("/").filter((s) => s && s !== ".");
   if (segments.some((segment) => fixtureDirs.has(segment))) return { kind: "fixture" };
-  return { kind: "repo", anchor, key: `${anchor}:${normalized}` };
+  const key = /^[A-Za-z]:\//.test(normalized)
+    ? normalized
+    : posix.isAbsolute(normalized)
+      ? normalized
+      : posix.join(anchors[anchor], normalized);
+  return { kind: "repo", anchor, key, normalized };
 }
 
 function isTempAnchor(node, resolve) {
@@ -68,22 +73,34 @@ function constInitOf(node, context, seen) {
 }
 
 function createPathResolver(context, resolve, fixtureDirs) {
+  const cwd = context.cwd.replace(/\\/g, "/");
+  const filename = context.filename.replace(/\\/g, "/");
+  const absolute = (base, path) =>
+    /^[A-Za-z]:\//.test(path) || posix.isAbsolute(path)
+      ? posix.normalize(path)
+      : posix.join(base, path);
+  const anchors = { cwd, fileDir: posix.dirname(absolute(cwd, filename)) };
+  const normalize = (anchor, segments) =>
+    normalizePathResult(anchor, segments, fixtureDirs, anchors);
   function resolveStringArg(input, env, seen) {
     const node = unwrapExpression(input);
     const direct = literalString(node);
     if (direct !== null) return direct;
     if (node?.type !== "Identifier") return null;
-    if (env?.has(node.name)) return resolveStringArg(env.get(node.name), null, seen);
+    const parameter = env && resolveVariable(node, context);
+    if (env?.has(parameter)) return resolveStringArg(env.get(parameter), null, seen);
     const init = constInitOf(node, context, seen);
     return init ? resolveStringArg(init, env, seen) : null;
   }
 
   function resolvePath(input, env = null, seen = new Set()) {
+    if (typeof input === "string") return normalize("cwd", [input]);
     const node = unwrapExpression(input);
     if (!node) return null;
     if (isTempAnchor(node, resolve)) return { kind: "temp" };
     if (node.type === "Identifier") {
-      if (env?.has(node.name)) return resolvePath(env.get(node.name), null, seen);
+      const parameter = env && resolveVariable(node, context);
+      if (env?.has(parameter)) return resolvePath(env.get(parameter), null, seen);
       if (isUnshadowedGlobal(node, "__dirname", context)) {
         return { kind: "anchor", anchor: "fileDir", raw: [] };
       }
@@ -91,7 +108,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
       return init ? resolvePath(init, env, seen) : null;
     }
     const lit = literalString(node);
-    if (lit !== null) return normalizePathResult("cwd", [lit], fixtureDirs);
+    if (lit !== null) return normalize("cwd", [lit]);
     if (isImportMetaProp(node, "dirname")) return { kind: "anchor", anchor: "fileDir", raw: [] };
     if (
       node.type === "NewExpression" &&
@@ -99,7 +116,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
     ) {
       const rel = literalString(node.arguments[0]);
       if (rel !== null && isImportMetaProp(unwrapExpression(node.arguments[1]), "url")) {
-        return normalizePathResult("fileDir", [rel], fixtureDirs);
+        return normalize("fileDir", [rel]);
       }
     }
     return node.type === "CallExpression" ? resolveCallPath(node, env, seen) : null;
@@ -139,11 +156,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
     const target = resolvePath(inner, env, seen);
     if (target?.kind === "temp") return { kind: "temp" };
     if (target?.kind !== "repo") return null;
-    return normalizePathResult(
-      target.anchor,
-      [target.key.slice(target.anchor.length + 1), ".."],
-      fixtureDirs,
-    );
+    return normalize(target.anchor, [target.normalized, ".."]);
   }
 
   function resolveJoinedPath(args, env, seen) {
@@ -161,16 +174,12 @@ function createPathResolver(context, resolve, fixtureDirs) {
       if (resolved.kind === "temp" || resolved.kind === "fixture") return resolved;
       if (i === 0) {
         anchor = resolved.anchor;
-        parts.push(
-          ...(resolved.kind === "anchor"
-            ? resolved.raw
-            : [resolved.key.slice(resolved.anchor.length + 1)]),
-        );
+        parts.push(...(resolved.kind === "anchor" ? resolved.raw : [resolved.normalized]));
       } else {
-        parts.push(resolved.key.slice(resolved.anchor.length + 1));
+        parts.push(resolved.normalized);
       }
     }
-    return normalizePathResult(anchor, parts, fixtureDirs);
+    return normalize(anchor, parts);
   }
 
   return resolvePath;

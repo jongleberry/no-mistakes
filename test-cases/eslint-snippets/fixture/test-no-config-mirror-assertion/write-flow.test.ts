@@ -1,0 +1,22 @@
+import { readFile, readFileSync } from "node:fs";
+import { promisify } from "node:util";
+import { expect, it } from "vitest";
+
+let read = promisify(readFile);
+read = async () => "stub";
+
+it("uses a replacement reader", async () => {
+  expect(await read("config.json")).toBe("stub");
+});
+
+it("overwrites a config value through a destructuring assignment", () => {
+  let value = readFileSync("config.json", "utf8");
+  ({ value } = { value: "stub" });
+  expect(value).toBe("stub");
+});
+
+it("still follows a config read assigned through a destructuring pattern", () => {
+  let value: string;
+  ({ value } = JSON.parse(readFileSync("config.json", "utf8")));
+  expect(value).toBe("pinned");
+});

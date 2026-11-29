@@ -1,4 +1,4 @@
-import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, exec, execSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -36,4 +36,25 @@ describe("suite with beforeAll execution", () => {
     const text = readFileSync(scriptPath, "utf8");
     expect(text).toContain("set -e");
   });
+});
+
+it("executes the script named by a static shell command", () => {
+  exec("node script.js", () => {});
+  expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
+});
+
+it("executes a quoted script path", () => {
+  const cmd = 'node "scripts/check service.js"';
+  execSync(cmd);
+  expect(readFileSync("scripts/check service.js", "utf8")).toContain("process.exitCode");
+});
+
+it("does not exempt a script mentioned by a compound shell command", () => {
+  execSync("true || node script.js");
+  expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
+});
+
+it("does not exempt a path printed by another program", () => {
+  execSync("echo script.js");
+  expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
 });

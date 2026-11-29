@@ -1,3 +1,4 @@
+import { readFileSync as realRead } from "node:fs";
 import { expect, it } from "vitest";
 import { readFileSync as customRead } from "./custom-fs";
 
@@ -14,8 +15,11 @@ it("ignores shadowed readFileSync and unrelated imports", () => {
 });
 
 it("ignores shadowed expect parameter", () => {
-  function check(expect: (value: string) => { toContain: (needle: string) => void }) {
-    expect("hello").toContain("hello");
+  function check(
+    expect: (value: string) => { toContain: (needle: string) => void },
+    text: string,
+  ) {
+    expect(text).toContain("hello");
   }
-  check((v) => ({ toContain: () => v }));
+  check((v) => ({ toContain: () => v }), realRead("config.json", "utf8"));
 });

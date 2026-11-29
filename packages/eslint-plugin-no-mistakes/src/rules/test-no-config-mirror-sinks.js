@@ -1,5 +1,6 @@
 "use strict";
 
+const { parse: parseShell } = require("shell-quote");
 const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName, stableConstInitializer } = require("./async-target-bindings");
 const { literalString } = require("./logical-call");
@@ -99,6 +100,17 @@ function writePathArgument(node, binding) {
   return node.arguments[index] ?? null;
 }
 
+function staticShellArguments(command) {
+  if (/[$`~\r\n]/.test(command)) return [];
+  const words = parseShell(command);
+  if (!words.every((word) => typeof word === "string")) return [];
+  const [executable, script] = words;
+  if (!executable) return [];
+  if (/^(?:node|bash|sh)$/.test(executable) && script && !script.startsWith("-"))
+    return [executable, script];
+  return [executable];
+}
+
 function collectExecutedArguments(node, binding, context, visit) {
   if (EXEC_ARGV_METHODS.has(binding)) {
     const [cmd, argv] = node.arguments;
@@ -110,8 +122,11 @@ function collectExecutedArguments(node, binding, context, visit) {
       }
     }
   } else if (EXEC_SHELL_METHODS.has(binding)) {
-    const cmd = unwrapExpression(node.arguments[0]);
-    if (cmd?.type === "TemplateLiteral") {
+    const cmd = unwrapContainer(node.arguments[0], context);
+    const command = literalString(cmd);
+    if (command !== null) {
+      for (const arg of staticShellArguments(command)) visit(arg);
+    } else if (cmd?.type === "TemplateLiteral") {
       for (const expr of cmd.expressions) visit(expr);
     } else {
       visit(cmd);

@@ -51,9 +51,7 @@ pub(super) fn visit_variable_test_subscripts(words: &[&Word<'_>], mut visit: imp
     }
     for pair in words.windows(2) {
         let operator = pair[0].raw;
-        if matches!(operator, "-v" | "-R")
-            || matches!(single_word(operator).as_deref(), Some("-v" | "-R"))
-        {
+        if operator == "-v" || matches!(single_word(operator).as_deref(), Some("-v")) {
             if let Some(value) = single_word(pair[1].raw) {
                 if let Some(subscript) = super::arith::indexed_subscript(&value) {
                     visit(subscript);

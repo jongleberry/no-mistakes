@@ -1,7 +1,7 @@
 use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::single_word;
 use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
-use super::vars::{arith_body, collect_identifiers, is_arith_cmp, scan_arith_writes};
+use super::vars::{arith_body, collect_arithmetic_reads, is_arith_cmp, scan_arith_writes};
 use crate::codebase::command_lex::heredoc::unquote;
 use crate::fx::{FxHashMap, FxHashSet};
 
@@ -63,22 +63,22 @@ impl ArithmeticValues {
             &decoded_value
         };
         let mut referenced = FxHashSet::default();
-        collect_identifiers(value, &mut referenced);
+        collect_arithmetic_reads(value, &mut referenced);
         if !referenced.is_empty() {
             self.references
                 .entry(name.to_owned())
                 .or_default()
                 .extend(referenced);
-            scan_arith_writes(value, &mut |written| {
-                self.writes
-                    .entry(name.to_owned())
-                    .or_default()
-                    .insert(written.to_owned());
-            });
         }
+        scan_arith_writes(value, &mut |written| {
+            self.writes
+                .entry(name.to_owned())
+                .or_default()
+                .insert(written.to_owned());
+        });
     }
 
-    pub fn blocks_correlation(&self, referenced: &FxHashSet<String>) -> bool {
+    fn blocks_correlation(&self, referenced: &FxHashSet<String>) -> bool {
         referenced
             .iter()
             .any(|name| self.writes.contains_key(name) || self.appended.contains(name))
@@ -90,10 +90,12 @@ impl ArithmeticValues {
         }
         let mut refs = FxHashSet::default();
         visit_arithmetic(words, &mut |_| {}, |expr, _| {
-            collect_identifiers(expr, &mut refs)
+            collect_arithmetic_reads(expr, &mut refs)
         });
         let arguments: Vec<_> = command_words(words).collect();
-        visit_variable_test_subscripts(&arguments, |expr| collect_identifiers(expr, &mut refs));
+        visit_variable_test_subscripts(&arguments, |expr| {
+            collect_arithmetic_reads(expr, &mut refs)
+        });
         self.emit_writes(refs, on_write);
     }
 
@@ -103,7 +105,7 @@ impl ArithmeticValues {
         }
         let mut refs = FxHashSet::default();
         super::arith::scan_inline_arith_writes(word.raw, &mut |_| {}, |expr, _| {
-            collect_identifiers(expr, &mut refs);
+            collect_arithmetic_reads(expr, &mut refs);
         });
         self.emit_writes(refs, on_write);
     }
@@ -127,11 +129,10 @@ impl ArithmeticValues {
         words: &[&Word<'_>],
         referenced: &mut FxHashSet<String>,
     ) -> bool {
-        let mut arithmetic = false;
+        let mut arithmetic = FxHashSet::default();
         for (index, word) in words.iter().enumerate() {
             if let Some(expr) = arith_body(word.raw) {
-                collect_identifiers(expr, referenced);
-                arithmetic = true;
+                collect_arithmetic_reads(expr, &mut arithmetic);
             } else if is_arith_cmp(word.raw) {
                 for operand in [
                     index.checked_sub(1).and_then(|i| words.get(i)),
@@ -140,25 +141,22 @@ impl ArithmeticValues {
                 .into_iter()
                 .flatten()
                 {
-                    collect_identifiers(operand.raw, referenced);
+                    collect_arithmetic_reads(operand.raw, &mut arithmetic);
                 }
-                arithmetic = true;
             }
         }
         for word in words {
             super::arith::scan_inline_arith_writes(word.raw, &mut |_| {}, |subscript, _| {
-                collect_identifiers(subscript, referenced);
-                arithmetic = true;
+                collect_arithmetic_reads(subscript, &mut arithmetic);
             });
         }
         visit_variable_test_subscripts(words, |subscript| {
-            collect_identifiers(subscript, referenced);
-            arithmetic = true;
+            collect_arithmetic_reads(subscript, &mut arithmetic);
         });
-        if arithmetic {
-            self.expand_names(referenced);
-        }
-        arithmetic
+        self.expand_names(&mut arithmetic);
+        let blocks_correlation = self.blocks_correlation(&arithmetic);
+        referenced.extend(arithmetic);
+        blocks_correlation
     }
     fn expand_names(&self, referenced: &mut FxHashSet<String>) {
         let mut pending: Vec<_> = referenced.iter().cloned().collect();

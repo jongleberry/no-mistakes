@@ -32,10 +32,9 @@ impl Condition {
         let tokens = words.iter().map(|word| word.raw.to_owned()).collect();
         let mut referenced = FxHashSet::default();
         vars::collect_vars(words, &mut referenced);
-        let arithmetic = arithmetic_dependencies.expand_dependencies(words, &mut referenced);
-        if (arithmetic && arithmetic_dependencies.blocks_correlation(&referenced))
-            || predicates::has_volatile_var(&referenced)
-        {
+        let blocks_correlation =
+            arithmetic_dependencies.expand_dependencies(words, &mut referenced);
+        if blocks_correlation || predicates::has_volatile_var(&referenced) {
             return None;
         }
         Some(Self {

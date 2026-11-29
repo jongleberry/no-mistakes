@@ -111,7 +111,16 @@ pub(super) fn collect_vars(words: &[&Word<'_>], vars: &mut FxHashSet<String>) {
 }
 
 pub(in super::super) fn collect_identifiers(expr: &str, vars: &mut FxHashSet<String>) {
+    collect_names(expr, vars, false);
+}
+
+pub(super) fn collect_arithmetic_reads(expr: &str, vars: &mut FxHashSet<String>) {
+    collect_names(expr, vars, true);
+}
+
+fn collect_names(expr: &str, vars: &mut FxHashSet<String>, reads_only: bool) {
     let bytes = expr.as_bytes();
+    let ends = reads_only.then(|| bracket_ends(bytes));
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'_' || bytes[i].is_ascii_alphabetic() {
@@ -119,11 +128,23 @@ pub(in super::super) fn collect_identifiers(expr: &str, vars: &mut FxHashSet<Str
             while i < bytes.len() && (bytes[i] == b'_' || bytes[i].is_ascii_alphanumeric()) {
                 i += 1;
             }
-            vars.insert(expr[start..i].to_owned());
+            if ends
+                .as_ref()
+                .is_none_or(|ends| !is_assignment_target(bytes, i, ends))
+            {
+                vars.insert(expr[start..i].to_owned());
+            }
         } else {
             i += 1;
         }
     }
+}
+
+fn is_assignment_target(bytes: &[u8], end: usize, brackets: &FxHashMap<usize, usize>) -> bool {
+    let next = bytes.len() - bytes[end..].trim_ascii_start().len();
+    let tail = &bytes[brackets.get(&next).copied().unwrap_or(next)..];
+    let tail = tail.trim_ascii_start();
+    tail.starts_with(b"=") && !tail.starts_with(b"==")
 }
 
 fn collect_dollar_vars(raw: &str, vars: &mut FxHashSet<String>) {

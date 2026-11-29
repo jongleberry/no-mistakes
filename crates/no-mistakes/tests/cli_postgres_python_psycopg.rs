@@ -47,6 +47,17 @@ fn postgres_python_psycopg_check_json_snapshot() {
             .chain([78, 89, 90, 100, 101, 104])
             .map(|line| ("postgres-no-offset", "src/queries.py", line)),
     );
+    for (file, lines) in [
+        ("src/for_block.py", [5, 9, 17].as_slice()),
+        ("src/if_block.py", [5, 9, 15].as_slice()),
+        ("src/match_block.py", [7, 11].as_slice()),
+        ("src/try_block.py", [5, 9, 13, 17, 26].as_slice()),
+        ("src/while_block.py", [5, 9].as_slice()),
+        ("src/with_block.py", [6, 13].as_slice()),
+    ] {
+        expected.extend(lines.iter().map(|&line| ("postgres-no-offset", file, line)));
+    }
+    expected.sort_unstable_by_key(|(_, file, line)| (*file, *line));
     assert_eq!(findings, expected);
     let incomplete = report["incomplete"].as_array().unwrap();
     assert_eq!(incomplete.len(), 4);

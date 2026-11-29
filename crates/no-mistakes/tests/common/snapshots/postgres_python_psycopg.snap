@@ -43,6 +43,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/for_block.py",
+          "line": 17,
+          "message": "src/for_block.py:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 52\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/for_block.py",
+          "line": 5,
+          "message": "src/for_block.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 50\")",
+          "target": "offset"
+        },
+        {
+          "file": "src/for_block.py",
+          "line": 9,
+          "message": "src/for_block.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 51\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/if_block.py",
+          "line": 15,
+          "message": "src/if_block.py:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 42\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/if_block.py",
+          "line": 5,
+          "message": "src/if_block.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 40\")",
+          "target": "offset"
+        },
+        {
+          "file": "src/if_block.py",
+          "line": 9,
+          "message": "src/if_block.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 41\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/match_block.py",
+          "line": 11,
+          "message": "src/match_block.py:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 56\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/match_block.py",
+          "line": 7,
+          "message": "src/match_block.py:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 55\")",
+          "target": "offset"
+        },
+        {
           "file": "src/python312.py",
           "line": 5,
           "message": "src/python312.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -313,6 +377,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "(row for row in connection.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 33\"))",
           "target": "offset#26"
+        },
+        {
+          "file": "src/try_block.py",
+          "line": 13,
+          "message": "src/try_block.py:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 45\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/try_block.py",
+          "line": 17,
+          "message": "src/try_block.py:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 46\")",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/try_block.py",
+          "line": 26,
+          "message": "src/try_block.py:26: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 47\")",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/try_block.py",
+          "line": 5,
+          "message": "src/try_block.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 43\")",
+          "target": "offset"
+        },
+        {
+          "file": "src/try_block.py",
+          "line": 9,
+          "message": "src/try_block.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 44\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/while_block.py",
+          "line": 5,
+          "message": "src/while_block.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 53\")",
+          "target": "offset"
+        },
+        {
+          "file": "src/while_block.py",
+          "line": 9,
+          "message": "src/while_block.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 54\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/with_block.py",
+          "line": 13,
+          "message": "src/with_block.py:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 49\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/with_block.py",
+          "line": 6,
+          "message": "src/with_block.py:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 48\")",
+          "target": "offset"
         }
       ],
       "warnings": []

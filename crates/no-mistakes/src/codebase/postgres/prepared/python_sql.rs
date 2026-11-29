@@ -4,6 +4,7 @@ use ruff_python_parser::{parse_module, ParseError};
 use std::path::Path;
 
 mod calls;
+mod compounds;
 mod expressions;
 mod names;
 use names::{Binding, Scope};
@@ -87,6 +88,15 @@ impl Collector<'_> {
                     }
                     names.remove(function.name.as_str());
                     self.statements(&function.body, &mut Scope::new());
+                }
+                Stmt::If(_)
+                | Stmt::Try(_)
+                | Stmt::With(_)
+                | Stmt::For(_)
+                | Stmt::While(_)
+                | Stmt::Match(_) => {
+                    compounds::visit(self, statement);
+                    names.clear();
                 }
                 Stmt::Pass(_) => {}
                 // An unsupported statement might rebind any tracked name.

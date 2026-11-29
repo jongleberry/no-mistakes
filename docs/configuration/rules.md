@@ -1015,6 +1015,10 @@ scope. Import the driver inside each function or method to analyze its body. Cal
 module-global imports used from a function, and receivers reassigned to an
 unknown value have no executor proof.
 
+The analyzer visits function and class definitions inside `if`, `try`, `with`,
+`for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
+body and derives proof from imports and assignments inside it.
+
 Pass a literal SQL string as the only argument or as `query=`. Triple-quoted
 plain strings retain physical line reporting. Dynamic SQL, multiline escape
 sequences without a direct source map, and calls with Psycopg bind arguments

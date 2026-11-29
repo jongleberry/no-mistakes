@@ -19,12 +19,18 @@ test(
         .sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]),
       [
         ["src/python312.py", 5],
+        ...[5, 9, 17].map((line) => ["src/for_block.py", line]),
+        ...[5, 9, 15].map((line) => ["src/if_block.py", line]),
+        ...[7, 11].map((line) => ["src/match_block.py", line]),
+        ...[5, 9, 13, 17, 26].map((line) => ["src/try_block.py", line]),
+        ...[5, 9].map((line) => ["src/while_block.py", line]),
+        ...[6, 13].map((line) => ["src/with_block.py", line]),
         ["src/python312.py", 6],
         ...[
           7, 8, 9, 13, 22, 30, 32, 33, 42, 43, 52, 53, 54, 55, 56, 57, 58, 61, 62, 63, 64, 65, 66,
           67, 68, 69, 78, 89, 90, 100, 101, 104,
         ].map((line) => ["src/queries.py", line]),
-      ],
+      ].sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]),
     );
     assert.ok(
       report.incomplete.some(

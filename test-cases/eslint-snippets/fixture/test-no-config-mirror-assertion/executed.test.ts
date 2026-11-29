@@ -241,3 +241,37 @@ it("does not exempt a verbatim Windows argv element with ambiguous boundaries", 
   });
   expect(readFileSync("scripts/check.js extra", "utf8")).toContain("value");
 });
+
+it("keeps the default cwd for a stable named execFile callback", () => {
+  function done() {}
+  execFile("node", ["script.js"], done);
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});
+
+it("does not assume an overwritten callback is still a function", () => {
+  function done() {}
+  done = {} as typeof done;
+  execFile("node", ["script.js"], done);
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});
+
+it("does not exempt a module when fork evaluates code instead", () => {
+  fork("worker.js", [], { cwd: "scripts", execArgv: ["-e", "process.exit(0)"] });
+  expect(readFileSync("scripts/worker.js", "utf8")).toContain("exit 0");
+});
+
+it("exempts a fork module when explicitly using Node with empty execution arguments", () => {
+  fork("worker.js", [], { cwd: "scripts", execPath: process.execPath, execArgv: [] });
+  expect(readFileSync("scripts/worker.js", "utf8")).toContain("exit 0");
+});
+
+it("does not exempt a fork module passed to a different executable", () => {
+  fork("worker.js", [], { cwd: "scripts", execPath: "/usr/bin/echo" });
+  expect(readFileSync("scripts/worker.js", "utf8")).toContain("exit 0");
+});
+
+it("does not assume spawn accepts a named callback instead of options", () => {
+  function done() {}
+  spawnSync("node", ["script.js"], done);
+  expect(readFileSync("script.js", "utf8")).toContain("exit 0");
+});

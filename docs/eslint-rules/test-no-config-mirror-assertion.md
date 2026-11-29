@@ -136,8 +136,8 @@ parameter has the same name as another binding.
 A static shell command passed to `exec` or `execSync` can exempt its script.
 For example, `execSync('node "scripts/check service.js"')` exempts the quoted
 script path. For argument-vector calls, the rule recognizes an explicit
-executable path, the module passed to `fork`, or the script position for
-`node`, `bash`, or `sh`. These calls must use direct arguments with shell mode
+executable path, the module passed to a `fork` with default or empty Node flags,
+or the script position for `node`, `bash`, or `sh`. These calls must use direct arguments with shell mode
 disabled for the rule to establish exact path boundaries. A known child `cwd`
 anchors relative script paths.
 An omitted `cwd`, literal `null`, or the global `undefined` value uses the lint

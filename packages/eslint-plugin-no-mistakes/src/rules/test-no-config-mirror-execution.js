@@ -66,10 +66,21 @@ function isOmitted(node, context) {
   );
 }
 
-function executionOptions(input, context) {
-  if (hasOtherContainerUses(input, context)) return null;
+function isExecutionCallback(node, context) {
+  if (isFunction(node)) return true;
+  if (node?.type !== "Identifier") return false;
+  const variable = resolveVariable(node, context);
+  return (
+    variable?.defs.length === 1 &&
+    variable.defs[0].node.type === "FunctionDeclaration" &&
+    !variable.references.some((reference) => reference.isWrite() && !reference.init)
+  );
+}
+
+function executionOptions(input, context, allowCallback) {
   const node = unwrapContainer(input, context);
-  if (isOmitted(node, context) || isFunction(node)) return [];
+  if (isOmitted(node, context) || (allowCallback && isExecutionCallback(node, context))) return [];
+  if (hasOtherContainerUses(input, context)) return null;
   if (node.type !== "ObjectExpression") return null;
   return node.properties.every(
     (property) => property.type === "Property" && property.kind === "init" && !property.computed,
@@ -118,6 +129,20 @@ function argvInterpreter(executable, executionText, context) {
   return SCRIPT_INTERPRETERS.has(name) ? name : null;
 }
 
+function runsForkModule(options, executionText, context) {
+  const executable = unwrapContainer(optionValue(options, "execPath"), context);
+  const args = optionValue(options, "execArgv");
+  const argv = unwrapContainer(args, context);
+  return (
+    (isOmitted(executable, context) ||
+      argvInterpreter(executable, executionText, context) === "node") &&
+    (isOmitted(argv, context) ||
+      (argv.type === "ArrayExpression" &&
+        !argv.elements.length &&
+        !hasOtherContainerUses(args, context, true)))
+  );
+}
+
 function collectExecutedArguments(node, binding, context, executionText, visit) {
   if (EXEC_ARGV_METHODS.has(binding)) {
     const [cmd, argv, optionsArgument] = node.arguments;
@@ -125,11 +150,14 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
     const options = executionOptions(
       argsNode?.type === "ArrayExpression" || isOmitted(argsNode, context) ? optionsArgument : argv,
       context,
+      binding === "child_process.execFile" || binding === "child_process.execFileSync",
     );
     const cwd = executionCwd(options, context);
     if (!exactArgumentVector(options, context)) return;
     if (binding === "child_process.fork") {
-      if (cmd?.type !== "SpreadElement") visit(cmd, cwd);
+      if (cmd?.type !== "SpreadElement" && runsForkModule(options, executionText, context)) {
+        visit(cmd, cwd);
+      }
       return;
     }
     if (hasDirectorySeparator(executionText(cmd) ?? "", context.cwd)) visit(cmd, cwd);
@@ -143,7 +171,7 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
       if (script) visit(script, cwd);
     }
   } else if (EXEC_SHELL_METHODS.has(binding)) {
-    const cwd = executionCwd(executionOptions(node.arguments[1], context), context);
+    const cwd = executionCwd(executionOptions(node.arguments[1], context, true), context);
     if (cwd === null) return;
     const cmd = unwrapContainer(node.arguments[0], context);
     if (cmd?.type === "TemplateLiteral" && cmd.expressions.length) {

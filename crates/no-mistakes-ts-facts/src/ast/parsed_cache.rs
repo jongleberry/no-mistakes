@@ -174,9 +174,17 @@ impl ParsedProgramCache {
     ) -> Result<Rc<CachedProgram>, String> {
         let path = self.intern_path(crate::path_norm::normalize_path(path));
         let key = (Arc::clone(&path), mode);
-        if let Some(cached) = self.entries.borrow().get(&key) {
-            return cached.clone();
-        }
+        let previous = self.entries.borrow().get(&key).cloned();
+        let source = match previous {
+            Some(Ok(cached))
+                if super::token_demand::requested(&path)
+                    && cached.borrow_dependent().tokens.is_none() =>
+            {
+                Arc::clone(&cached.borrow_owner().source)
+            }
+            Some(cached) => return cached,
+            None => source,
+        };
         on_parse();
         let cached = parse_program(&path, source, mode).map(Rc::new);
         self.entries.borrow_mut().insert(key, cached.clone());

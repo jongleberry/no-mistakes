@@ -59,6 +59,7 @@ fn detects_consistent_renames_and_honors_suppression_boundaries() {
         20,
         2,
     );
+    assert!(!split.is_empty());
     assert!(split.iter().all(|clone| [&clone.first, &clone.second]
         .iter()
         .all(|span| span.file != "send.ts" || span.start_line > 4 || span.end_line < 4)));
@@ -138,7 +139,9 @@ fn suppressed_blank_line_splits_token_stream() {
     assert!(compare(first, second, &[], 20).iter().any(|matched| {
         matched.first.file == first && matched.first.start_line < 4 && matched.first.end_line > 4
     }));
-    assert!(compare(first, second, &[(4, 4)], 20).iter().all(|matched| {
+    let split = compare(first, second, &[(4, 4)], 20);
+    assert!(!split.is_empty());
+    assert!(split.iter().all(|matched| {
         matched.first.file != first || matched.first.start_line > 4 || matched.first.end_line < 4
     }));
 }

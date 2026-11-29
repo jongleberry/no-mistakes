@@ -1,8 +1,14 @@
 use super::{chunks::located_chunks, keyword_of, parse_with_sources};
 use crate::types::SqlUnanalyzableStatement;
+use sqlparser::ast::{CreateFunctionBody, Spanned, Statement};
+use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
+use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::BTreeSet;
+
+mod literals;
+use literals::Body;
 
 pub fn statement_lines(
     tokens: &[TokenWithSpan],
@@ -11,16 +17,16 @@ pub fn statement_lines(
     let mut wrappers = BTreeSet::new();
     let mut lines = Vec::new();
     for chunk in located_chunks(tokens) {
-        let Some((start, body, body_line, procedural)) = routine_body(chunk) else {
+        let Some((start, body, procedural)) = routine_body(chunk) else {
             continue;
         };
         wrappers.insert((start.line as usize, start.column as usize));
         lines.extend(
-            parse_with_sources(body, procedural, false, procedural)
+            parse_with_sources(&body.sql, procedural, false, procedural)
                 .into_iter()
                 .filter_map(|item| item.recovery_failure)
                 .filter(|failure| failure.statement_unanalyzable)
-                .map(|failure| body_line + failure.line.saturating_sub(1)),
+                .map(|failure| body.source_line(failure.line, failure.column)),
         );
     }
     lines.extend(
@@ -36,67 +42,53 @@ pub fn statement_lines(
     lines
 }
 
-fn routine_body(
-    tokens: &[TokenWithSpan],
-) -> Option<(sqlparser::tokenizer::Location, &str, usize, bool)> {
-    let mut code = tokens
+fn routine_body(tokens: &[TokenWithSpan]) -> Option<(sqlparser::tokenizer::Location, Body, bool)> {
+    let significant = tokens
         .iter()
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
-        .peekable();
-    let start = code.next()?;
-    if keyword_of(&start.token) != Some(Keyword::CREATE) {
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
+    let start = significant.clone().next()?.span.start;
+    let kind = routine_kind(significant.clone())?;
+    let mut code: Vec<_> = significant.cloned().collect();
+    let procedure = keyword_of(&code[kind].token) == Some(Keyword::PROCEDURE);
+    if procedure {
+        code[kind].token = Token::make_keyword("FUNCTION");
+    }
+    let bodies = literals::combine(&mut code);
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code);
+    let Statement::CreateFunction(function) = parser.parse_statement().ok()? else {
+        return None;
+    };
+    if parser.peek_token().token != Token::EOF || procedure && function.return_type.is_some() {
         return None;
     }
-    let mut kind = keyword_of(&code.next()?.token)?;
-    if kind == Keyword::OR {
-        if keyword_of(&code.next()?.token) != Some(Keyword::REPLACE) {
-            return None;
-        }
-        kind = keyword_of(&code.next()?.token)?;
-    }
-    if !matches!(kind, Keyword::FUNCTION | Keyword::PROCEDURE) {
-        return None;
-    }
-    let mut depth = 0usize;
-    let mut body = None;
-    let mut language = None;
-    while let Some(token) = code.next() {
-        match &token.token {
-            Token::LParen => depth += 1,
-            Token::RParen => depth = depth.saturating_sub(1),
-            _ if depth > 0 => {}
-            Token::Word(word) if word.quote_style.is_none() && word.keyword == Keyword::AS => {
-                body = match code.peek()? {
-                    TokenWithSpan {
-                        token: Token::DollarQuotedString(value),
-                        span,
-                    } => Some((value.value.as_str(), span.start.line as usize)),
-                    TokenWithSpan {
-                        token: Token::SingleQuotedString(value),
-                        span,
-                    } => Some((value.as_str(), span.start.line as usize)),
-                    _ => None,
-                };
-            }
-            Token::Word(word)
-                if word.quote_style.is_none() && word.keyword == Keyword::LANGUAGE =>
-            {
-                if let Token::Word(name) = &code.peek()?.token {
-                    language = Some(if name.quote_style.is_some() {
-                        name.value.clone()
-                    } else {
-                        name.value.to_ascii_lowercase()
-                    });
-                }
-            }
-            _ => {}
-        }
-    }
-    let (body, line) = body?;
-    let procedural = match language.as_deref()? {
+    let language = crate::idents::ident_key(function.language.as_ref()?);
+    let procedural = match language.as_str() {
         "plpgsql" => true,
         "sql" => false,
         _ => return None,
     };
-    Some((start.span.start, body, line, procedural))
+    let CreateFunctionBody::AsBeforeOptions {
+        body,
+        link_symbol: None,
+    } = function.function_body?
+    else {
+        return None;
+    };
+    let location = body.span().start;
+    let body = bodies.into_iter().find(|body| body.start == location)?;
+    Some((start, body, procedural))
+}
+
+fn routine_kind<'a>(mut tokens: impl Iterator<Item = &'a TokenWithSpan>) -> Option<usize> {
+    let mut keyword = || keyword_of(&tokens.next()?.token);
+    if keyword() != Some(Keyword::CREATE) {
+        return None;
+    }
+    match keyword()? {
+        Keyword::FUNCTION | Keyword::PROCEDURE => Some(1),
+        Keyword::OR if keyword() == Some(Keyword::REPLACE) => {
+            matches!(keyword(), Some(Keyword::FUNCTION | Keyword::PROCEDURE)).then_some(3)
+        }
+        _ => None,
+    }
 }

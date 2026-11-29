@@ -1,5 +1,7 @@
 use tree_sitter::{Node, Parser};
 
+#[path = "package_binding.rs"]
+mod package_binding;
 #[path = "target_mutation.rs"]
 mod target_mutation;
 #[path = "tools_version.rs"]

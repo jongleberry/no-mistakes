@@ -1,3 +1,4 @@
+use super::package_binding::{is_binding_name, is_shadowed};
 use super::{grouped_value, identifier, member};
 use tree_sitter::Node;
 
@@ -14,6 +15,7 @@ pub(super) fn targets_may_change(
             if node.kind() == "simple_identifier"
                 && identifier(node, source) == Some(binding)
                 && reference_may_change_targets(node, source)
+                && !is_shadowed(node, binding, source)
             {
                 return true;
             }
@@ -54,7 +56,7 @@ fn reference_may_change_targets(reference: Node<'_>, source: &str) -> bool {
             _ => true,
         };
     }
-    parent.child_by_field_name("name") != Some(expression)
+    !is_binding_name(parent, expression)
         && !matches!(
             parent.kind(),
             "pattern" | "navigation_suffix" | "value_argument_label" | "identifier"

@@ -59,8 +59,9 @@ pub struct CheckFactPlan {
     pub integration: bool,
     #[doc(hidden)]
     pub integration_paths: super::FamilyPathScope,
-    pub integration_runner_configs:
-        Option<Arc<crate::integration_tests::PreparedIntegrationRunnerConfigs>>,
+    pub integration_runner_configs: Option<
+        Arc<crate::codebase::testing_analysis::integration::PreparedIntegrationRunnerConfigs>,
+    >,
     pub dynamic_imports: bool,
     pub nextjs_caching: bool,
     pub nextjs_caching_low: bool,

@@ -11,7 +11,9 @@ impl AnalysisSession {
         config: &crate::config::v2::NoMistakesConfig,
     ) {
         self.check_outcomes.integration_discovery.get_or_init(|| {
-            crate::integration_tests::config::test_discovery_scope(root, files, config)
+            (crate::codebase::testing_analysis::hooks().integration_test_discovery_scope)(
+                root, files, config,
+            )
         });
     }
 

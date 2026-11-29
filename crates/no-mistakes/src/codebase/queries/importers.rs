@@ -2,8 +2,7 @@ use super::render::{render, resolve_format, to_json, Report};
 use super::reverse::{build_reverse_analysis, build_reverse_index_from_prepared};
 use super::shared::{rel_str, resolve_target, ReversePrepared, Target};
 use crate::cli::Format;
-use crate::tests::impact::generate_impact_plan_with_prepared;
-use crate::tests::ImpactArgs;
+use crate::codebase::testing_analysis::{self, ReverseQueryTestImpactInput};
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
@@ -69,38 +68,17 @@ fn test_impact(
     super::diagnostics::QueryDiagnostics,
 )> {
     let config = target.config(None)?;
-    let prepared_impact = crate::tests::build_test_impact_graph_for_reverse_query_with_prepared(
-        crate::tests::ReverseQueryImpactRequest {
+    let (tests, facts) =
+        (testing_analysis::hooks().reverse_query_test_impact)(ReverseQueryTestImpactInput {
             root: &target.root,
+            abs_file: &target.abs_file,
             tsconfig_path: args.tsconfig.as_deref(),
             config: config.as_ref(),
-            config_path: None,
             visible: &target.visible_paths,
             sources: &target.sources,
             session: &target.session,
             ordinary_graph_files: &ordinary_reverse.graph_files,
-        },
-    );
-    let prepared_impact = prepared_impact?;
-    let (impact_graph, facts) = prepared_impact.into_parts();
-    let plan = generate_impact_plan_with_prepared(
-        &ImpactArgs {
-            entrypoints: vec![target.abs_file.display().to_string()],
-            // Pass an empty structured symbol so a literal `#` in the path is not
-            // parsed as a `file#symbol` entrypoint.
-            entrypoint_symbols: vec![Some(String::new())],
-            include_symbols: false,
-            root: target.root.clone(),
-            config: None,
-            tsconfig: args.tsconfig.clone(),
-            format: None,
-            json: false,
-        },
-        &target.root,
-        &config,
-        impact_graph,
-    );
-    let plan = plan?;
+        })?;
     // The impact planner consumes its graph. Build the ordinary projection
     // afterwards so the large graph and SymbolIndex are not live together.
     let ordinary_index = build_reverse_index_from_prepared(target, ordinary_reverse, &facts);
@@ -109,11 +87,6 @@ fn test_impact(
         &facts,
         &target.root,
     );
-    let tests: Vec<String> = plan
-        .selected_tests
-        .into_iter()
-        .map(|test| test.test_file)
-        .collect();
     Ok((
         TestImpact {
             count: tests.len(),

@@ -69,8 +69,9 @@ fn collect_file_facts_from_source(
                             ts.symbols = Some(Arc::clone(symbols));
                         }
                         let integration_runner_config =
-                            plan.integration_runner_configs.as_ref().and_then(|plan| {
-                                plan.parse_error(
+                            plan.integration_runner_configs.as_ref().and_then(|runner| {
+                                (crate::codebase::testing_analysis::hooks().runner_parse_error)(
+                                    runner,
                                     path,
                                     format!("failed to parse {}: {parse_error}", path.display()),
                                 )

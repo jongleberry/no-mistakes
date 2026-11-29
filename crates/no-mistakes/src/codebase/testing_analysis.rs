@@ -1,17 +1,22 @@
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::check_facts::{CheckFileFacts, FamilyPathScope};
 use crate::codebase::dependencies::extract::ExportedBinding;
-use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId, TsFactLookup};
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphFiles, NodeId, TsFactLookup};
 use crate::codebase::ts_resolver::TsConfig;
+use crate::codebase::ts_source::facts::TsFactMap;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use oxc_ast::ast::Program;
 use oxc_semantic::Semantic;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 mod catalog;
 pub(crate) mod discovered_tests;
 pub mod dynamic_imports;
+#[doc(hidden)]
+pub mod integration;
 pub mod matcher_properties;
 pub mod plan;
 mod prepared_projects;
@@ -67,6 +72,42 @@ type AssertionOwnershipEdges = fn(
     &DepGraph,
     &dyn TsFactLookup,
 ) -> anyhow::Result<Vec<(NodeId, NodeId, EdgeKind)>>;
+type RunnerParseProgram = fn(
+    &integration::PreparedIntegrationRunnerConfigs,
+    &Path,
+    &Program<'_>,
+    &str,
+) -> Option<integration::RunnerConfigFileFacts>;
+type RunnerParseError = fn(
+    &integration::PreparedIntegrationRunnerConfigs,
+    &Path,
+    String,
+) -> Option<integration::RunnerConfigFileFacts>;
+type RunnerParsePath = fn(
+    &integration::PreparedIntegrationRunnerConfigs,
+    &AnalysisSession,
+    &Path,
+) -> Option<integration::RunnerConfigFileFacts>;
+type RunnerWithRequestCache = fn(
+    &integration::PreparedIntegrationRunnerConfigs,
+    Option<integration::RunnerConfigFactPlan>,
+    Option<Arc<SourceStore>>,
+    &mut dyn FnMut(),
+) -> HashMap<PathBuf, CheckFileFacts>;
+
+pub(crate) struct ReverseQueryTestImpactInput<'a> {
+    pub(crate) root: &'a Path,
+    pub(crate) abs_file: &'a Path,
+    pub(crate) tsconfig_path: Option<&'a Path>,
+    pub(crate) config: &'a NoMistakesConfig,
+    pub(crate) visible: &'a VisiblePathSnapshot,
+    pub(crate) sources: &'a Arc<SourceStore>,
+    pub(crate) session: &'a Arc<AnalysisSession>,
+    pub(crate) ordinary_graph_files: &'a GraphFiles,
+}
+
+type ReverseQueryTestImpact =
+    fn(ReverseQueryTestImpactInput<'_>) -> anyhow::Result<(Vec<String>, TsFactMap)>;
 
 pub struct Hooks {
     pub(crate) prepare_framework_catalog:
@@ -88,6 +129,16 @@ pub struct Hooks {
     pub vitest_policy_diagnostics: VitestPolicyDiagnostics,
     pub assertion_owner_rule_id: &'static str,
     pub assertion_ownership_edges: AssertionOwnershipEdges,
+    pub(crate) integration_test_discovery_scope:
+        fn(&Path, &[PathBuf], &NoMistakesConfig) -> FamilyPathScope,
+    pub(crate) analyze_integration_program:
+        fn(&Path, &Program<'_>, &str, bool) -> integration::FileAnalysis,
+    pub(crate) runner_parse_program: RunnerParseProgram,
+    pub(crate) runner_parse_error: RunnerParseError,
+    pub(crate) runner_parse_path_for_facts: RunnerParsePath,
+    pub(crate) runner_warm_parse_all: fn(&integration::PreparedIntegrationRunnerConfigs),
+    pub(crate) runner_with_request_cache: RunnerWithRequestCache,
+    pub(crate) reverse_query_test_impact: ReverseQueryTestImpact,
 }
 
 static HOOKS: OnceLock<&'static Hooks> = OnceLock::new();

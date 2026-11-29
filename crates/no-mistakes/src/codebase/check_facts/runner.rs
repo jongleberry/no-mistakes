@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) type RunnerConfigFacts = std::collections::BTreeMap<
     PathBuf,
-    crate::integration_tests::runner_config::RunnerConfigFileFacts,
+    crate::codebase::testing_analysis::integration::RunnerConfigFileFacts,
 >;
 
 pub(crate) fn collect_prepared_runner_facts(
@@ -61,9 +61,10 @@ pub(crate) fn collect_prepared_runner_facts(
                 if configs.contains_key(path) {
                     continue;
                 }
-                if let Some(config) =
-                    runner_plan.parse_path_for_facts_with_session(session.session, path)
-                {
+                if let Some(config) = (crate::codebase::testing_analysis::hooks()
+                    .runner_parse_path_for_facts)(
+                    runner_plan, session.session, path
+                ) {
                     configs.insert(path.clone(), config);
                 }
             }
@@ -76,7 +77,7 @@ pub(crate) fn collect_prepared_runner_facts(
             FileIdMap::with_inventory(std::sync::Arc::clone(sources.inventory())),
         );
     };
-    let fact_plan = crate::integration_tests::runner_config::RunnerConfigFactPlan {
+    let fact_plan = crate::codebase::testing_analysis::integration::RunnerConfigFactPlan {
         integration_discovery: session.discovery.clone(),
         root: root.to_path_buf(),
         primary_files: files
@@ -93,11 +94,16 @@ pub(crate) fn collect_prepared_runner_facts(
         graph_plan: graph_plan.clone(),
         playwright: playwright.cloned(),
     };
-    let (collected, mut helper_facts) = runner_plan.with_request_cache_and_sources(
+    let mut collected = None;
+    let mut helper_facts = (crate::codebase::testing_analysis::hooks().runner_with_request_cache)(
+        runner_plan,
         Some(fact_plan),
         Some(std::sync::Arc::clone(&sources)),
-        collect,
+        &mut || {
+            collected = Some(collect());
+        },
     );
+    let collected = collected.expect("runner-config cache callback runs once");
     for (path, helper) in &mut helper_facts {
         if !helper.fact_extraction_panicked
             && plan.production_import_paths.contains(path)

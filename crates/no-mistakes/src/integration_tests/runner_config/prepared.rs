@@ -40,17 +40,6 @@ pub fn prepare_runner_configs_with_catalog(
 }
 
 impl PreparedIntegrationRunnerConfigs {
-    /// Selected runner configuration paths borrowed by the owning CLI request.
-    #[doc(hidden)]
-    pub fn paths(&self) -> impl Iterator<Item = &PathBuf> {
-        self.specs.iter().map(|spec| &spec.path)
-    }
-
-    pub(crate) fn contains(&self, path: &Path) -> bool {
-        let path = crate::codebase::ts_resolver::normalize_path(path);
-        self.specs.iter().any(|spec| spec.path == path)
-    }
-
     pub(crate) fn parse_program(
         &self,
         path: &Path,

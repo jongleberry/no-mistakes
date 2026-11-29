@@ -5,7 +5,7 @@ use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(in crate::impacted_checks) fn generic_checks(
+pub(in crate::tests::impacted_checks) fn generic_checks(
     config: &NoMistakesConfig,
     changed_files: &[String],
     missing: &BTreeSet<String>,
@@ -67,7 +67,9 @@ fn build_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
     Ok(Some(builder.build()?))
 }
 
-pub(in crate::impacted_checks) fn dedupe_checks(checks: Vec<CheckCommand>) -> Vec<CheckCommand> {
+pub(in crate::tests::impacted_checks) fn dedupe_checks(
+    checks: Vec<CheckCommand>,
+) -> Vec<CheckCommand> {
     let mut by_command: BTreeMap<Vec<String>, CheckCommand> = BTreeMap::new();
     for mut check in checks {
         match by_command.get_mut(&check.command) {
@@ -86,7 +88,7 @@ pub(in crate::impacted_checks) fn dedupe_checks(checks: Vec<CheckCommand>) -> Ve
     unique
 }
 
-pub(in crate::impacted_checks) fn dedupe_warnings(warnings: Vec<Warning>) -> Vec<Warning> {
+pub(in crate::tests::impacted_checks) fn dedupe_warnings(warnings: Vec<Warning>) -> Vec<Warning> {
     let mut seen = BTreeSet::new();
     let mut unique: Vec<Warning> = warnings
         .into_iter()

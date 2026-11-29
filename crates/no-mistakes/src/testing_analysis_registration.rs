@@ -4,7 +4,10 @@ use crate::codebase::rules::{
     test_reliability, vitest_default_excludes, vitest_project_policy,
 };
 use crate::codebase::test_discovery::traversal;
-use crate::codebase::testing_analysis::{self, Hooks};
+use crate::codebase::testing_analysis::{
+    self, integration::PreparedIntegrationRunnerConfigs, Hooks,
+};
+use crate::integration_tests;
 
 static TESTING_HOOKS: Hooks = Hooks {
     prepare_framework_catalog: traversal::prepare_tsconfig_catalog_with_framework_projects,
@@ -25,6 +28,19 @@ static TESTING_HOOKS: Hooks = Hooks {
     vitest_policy_diagnostics: vitest_project_policy::diagnostics_with_files_and_sources,
     assertion_owner_rule_id: coverage_producer_assertion_owner::RULE_ID,
     assertion_ownership_edges: coverage_producer_assertion_owner::ownership_edges,
+    integration_test_discovery_scope: integration_tests::config::test_discovery_scope,
+    analyze_integration_program: integration_tests::analysis::analyze_program_with_test_discovery,
+    runner_parse_program: PreparedIntegrationRunnerConfigs::parse_program,
+    runner_parse_error: PreparedIntegrationRunnerConfigs::parse_error,
+    runner_parse_path_for_facts:
+        PreparedIntegrationRunnerConfigs::parse_path_for_facts_with_session,
+    runner_warm_parse_all: |runner| {
+        let _ = runner.parse_all();
+    },
+    runner_with_request_cache: |runner, plan, sources, run| {
+        runner.with_request_cache_and_sources(plan, sources, run).1
+    },
+    reverse_query_test_impact: crate::tests::run_reverse_query_test_impact,
 };
 
 ctor::declarative::ctor! {

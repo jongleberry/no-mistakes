@@ -142,6 +142,7 @@ fn discriminant_column(body: &str) -> Option<Guard> {
         name,
         alias,
         args: None,
+        sample: None,
         ..
     } = &from.relation
     else {
@@ -160,7 +161,8 @@ fn discriminant_column(body: &str) -> Option<Guard> {
         return None;
     }
     let qualifier = match alias {
-        Some(alias) => ident_key(&alias.name),
+        Some(alias) if alias.columns.is_empty() => ident_key(&alias.name),
+        Some(_) => return None,
         None => ident_key(name.0.last()?.as_ident()?),
     };
     if qualifier == "new" {

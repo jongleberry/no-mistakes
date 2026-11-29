@@ -34,6 +34,12 @@
         "group_guard": {
           "definition": "CREATE TRIGGER group_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.group_guard()"
         },
+        "sample_guard": {
+          "definition": "CREATE TRIGGER sample_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.sample_guard()"
+        },
+        "alias_guard": {
+          "definition": "CREATE TRIGGER alias_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.alias_guard()"
+        },
         "fetch_guard": {
           "definition": "CREATE TRIGGER fetch_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.fetch_guard()"
         }
@@ -74,6 +80,12 @@
     },
     "group_guard()": {
       "definition": "CREATE FUNCTION public.group_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) GROUP BY ()) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "sample_guard()": {
+      "definition": "CREATE FUNCTION public.sample_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p TABLESAMPLE BERNOULLI (0) WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue'))) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "alias_guard()": {
+      "definition": "CREATE FUNCTION public.alias_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p(kind, id) WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue'))) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
     },
     "fetch_guard()": {
       "definition": "CREATE FUNCTION public.fetch_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) FETCH FIRST 0 ROWS ONLY) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"

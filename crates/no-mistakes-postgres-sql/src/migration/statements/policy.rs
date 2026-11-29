@@ -105,7 +105,6 @@ fn direct(
         }
         settings::collect(statement, &code, &mut facts.setting_uses);
     }
-    atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     // Keep the historical statement and setting projections when COPY has data.
     if let Cow::Owned(normalized) = normalized {
         let tokens = tokenize_raw_unicode(&normalized);
@@ -115,6 +114,9 @@ fn direct(
                 let start = statement_start(&code, procedural)?;
                 extension_version(&code[start..])
             }));
+        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
+    } else {
+        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     }
     do_positions
 }

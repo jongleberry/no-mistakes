@@ -256,6 +256,7 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
             ("migrations/003_policy_children.sql", 10, "ROLLBACK"),
             ("migrations/004_procedural_atomic.sql", 5, "ALTER TABLE"),
             ("migrations/004_procedural_atomic.sql", 6, "ROLLBACK"),
+            ("migrations/005_copy_atomic.sql", 9, "ALTER TABLE"),
             ("src/runner.ts", 4, "unanalyzable-sql"),
             ("src/runner.ts", 7, "COMMIT"),
             ("src/runner.ts", 8, "COMMIT"),

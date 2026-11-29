@@ -20,6 +20,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - SHOULD NOT make statement shape depend on row count (one `UNION ALL` arm or one bind list per item); each distinct text gets its own plan and `pg_stat_statements` entry, and a long list can hit the bind-parameter limit. Pass an array (`= ANY($1)`, `unnest`).
 - SHOULD NOT look up the same row more than once in one statement through separate joins or scalar subqueries keyed by the same expression; each extra lookup adds another probe per output row. Join it once and project every field from that row.
 - SHOULD NOT join or subquery a view that contains joins or subqueries only to read one or two base-table columns; the view's joins and subqueries still run for every output row. Join the base table with its required predicates.
+- SHOULD NOT filter, sort, page, or count on columns of a view that cannot be flattened (it has a top-level `WITH` or a plain `UNION`); pick ids from base tables, then read the view by id.
 - MUST NOT use `NOT IN (SELECT …)`; NULLs silently drop rows. Use `NOT EXISTS`.
 - SHOULD NOT put volatile functions (`random()`, `clock_timestamp()`) in predicates unless per-row evaluation is intended; they are evaluated per row.
 - MUST NOT write non-idempotent `INSERT`s on retried paths; use `ON CONFLICT` on a key the retry repeats, not a freshly generated one.
@@ -30,6 +31,8 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - SHOULD NOT use `COUNT(*) > 0` or `GROUP BY` to test existence or dedupe; use `EXISTS`.
 - SHOULD NOT cast or wrap an indexed column in a predicate (UUIDs, timestamps); compare the raw column to a bound.
 - SHOULD NOT keep a predicate arm that cannot match when removing it leaves the result unchanged (`OR FALSE`, or `col IS NULL` on a `NOT NULL` column that no outer join or grouping set (`ROLLUP`, `CUBE`, `GROUPING SETS`) null-extends). Leave an intentional empty predicate such as `AND FALSE`; removing it returns rows.
+- SHOULD NOT bound a nearest-neighbor query with `LIMIT k` unless k is a tunable with a hard maximum.
+- SHOULD NOT cap stored product data to make a query cheap; cap the number of filter terms in the request instead.
 - SHOULD NOT add `MATERIALIZED` CTEs, `LATERAL`, `UNION`, `DISTINCT`, or candidate pools unless `EXPLAIN ANALYZE` at realistic size beats the plain query.
 - SHOULD NOT upsert by overwriting every column; it resets an existing row to the inserter's values. Use `DO UPDATE SET` on the columns you own, or `DO NOTHING` then read the row.
 - SHOULD NOT upsert with `DO UPDATE SET k = EXCLUDED.k` on the conflict key only to get `RETURNING`; it writes a row version on every call. Use `DO NOTHING`, then read the row.

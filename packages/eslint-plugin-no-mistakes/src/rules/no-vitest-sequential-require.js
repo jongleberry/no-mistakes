@@ -8,6 +8,7 @@ const { isUnresolved, moduleLoad } = require("./module-load");
 const {
   bindingRoot,
   hasLaterWrite,
+  isUnshadowedNamespace,
   patternTests,
   staticName,
 } = require("./no-vitest-sequential-ast");
@@ -35,22 +36,27 @@ function reassignedVitestRequire(callee, context, seen = new Set()) {
   return requireSource(loaded, context) === "vitest" && (member === null || TEST_NAMES.has(member));
 }
 
-function reassignedDestructuredRunner(root, context, seen = new Set()) {
+function reassignedDestructuredRunner(root, context, namespaces, seen = new Set()) {
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (!def || seen.has(variable) || def.type !== "Variable") return false;
   if (def.node?.id?.type === "Identifier" && def.node.parent?.kind === "const" && def.node.init) {
     seen.add(variable);
-    return reassignedDestructuredRunner(bindingRoot(def.node.init), context, seen);
+    return reassignedDestructuredRunner(bindingRoot(def.node.init), context, namespaces, seen);
   }
   if (def.node?.id?.type !== "ObjectPattern") return false;
   const selected = patternTests(def.node.id).some(
     (entry) => !entry.dynamic && entry.local.name === root.name,
   );
   if (!selected) return false;
-  if (hasLaterWrite(variable) && requireSource(def.node.init, context) === "vitest") return true;
   const init = unwrapExpression(def.node.init);
+  if (
+    hasLaterWrite(variable) &&
+    (requireSource(init, context) === "vitest" ||
+      (init?.type === "Identifier" && isUnshadowedNamespace(init, context, namespaces)))
+  )
+    return true;
   return (
     def.node?.parent?.kind === "const" &&
     init?.type === "Identifier" &&
@@ -70,12 +76,12 @@ function dynamicLetRequire(root, context) {
   );
 }
 
-function unstableBinding(root, context, seen = new Set()) {
+function unstableBinding(root, context, namespaces, seen = new Set()) {
   if (!root) return false;
   if (
     reassignedVitestRequire(root, context) ||
     dynamicLetRequire(root, context) ||
-    reassignedDestructuredRunner(root, context)
+    reassignedDestructuredRunner(root, context, namespaces)
   ) {
     return true;
   }
@@ -83,7 +89,7 @@ function unstableBinding(root, context, seen = new Set()) {
   if (!init) return false;
   const value = unwrapSequence(init);
   if (value !== init && isUnresolved(moduleLoad(value, context))) return true;
-  return unstableBinding(bindingRoot(value), context, seen);
+  return unstableBinding(bindingRoot(value), context, namespaces, seen);
 }
 
 function unknownComputedExport(root, context) {
@@ -155,10 +161,10 @@ function importEqualsNamespace(root, context) {
   );
 }
 
-function rejectedRunner(root, context) {
+function rejectedRunner(root, context, namespaces) {
   return (
     importEqualsNamespace(root, context) ||
-    reassignedDestructuredRunner(root, context) ||
+    reassignedDestructuredRunner(root, context, namespaces) ||
     renamedNonRunner(root, context) ||
     reassignedVitestRequire(root, context) ||
     unknownComputedExport(root, context)

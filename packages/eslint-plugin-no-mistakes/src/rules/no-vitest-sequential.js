@@ -14,7 +14,14 @@ const {
   recordVitestImport,
   unresolvedSequential,
 } = require("./no-vitest-sequential-loads");
-const { isUnshadowedNamespace, moduleScope, staticName } = require("./no-vitest-sequential-ast");
+const {
+  chainInfo,
+  constInit,
+  hasSequentialMember,
+  isUnshadowedNamespace,
+  moduleScope,
+  staticName,
+} = require("./no-vitest-sequential-ast");
 const { forwardedCallee, rejectedRunner } = require("./no-vitest-sequential-require");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
@@ -23,58 +30,12 @@ const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
 const isTestFile = (filename) => TEST_FILE_PATTERN.test(filename.replace(/\\/g, "/"));
 
-function constInit(node, context, seen) {
-  if (!context || node?.type !== "Identifier" || !moduleScope(node, context)) return null;
-  const variable = resolveVariable(node, context);
-  if (!variable || seen.has(variable)) return null;
-  const def = variable.defs.length === 1 ? variable.defs[0] : null;
-  if (def?.type !== "Variable" || def.node?.parent?.kind !== "const" || !def.node.init) return null;
-  if (def.node.id.type !== "Identifier") return null;
-  seen.add(variable);
-  return def.node.init;
-}
-
-function chainInfo(node, context, seen = new Set()) {
-  let current = unwrap(node);
-  const init = constInit(current, context, seen);
-  if (init) current = unwrap(init);
-  if (current?.type === "MemberExpression") {
-    const forwarded = staticName(current.property, current.computed);
-    if (forwarded === "call" || forwarded === "apply") {
-      current = unwrap(current.object);
-      const init = constInit(current, context, seen);
-      if (init) current = unwrap(init);
-    }
-  }
-  const names = [];
-  let vitestExport;
-  while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
-    if (current.type === "CallExpression") {
-      if (context && requireResolution(current, context)?.source === "vitest")
-        vitestExport = names.at(-1) ?? null;
-      current = unwrap(current.callee);
-      continue;
-    }
-    names.push(staticName(current.property, current.computed));
-    current = unwrap(current.object);
-    const init = constInit(current, context, seen);
-    if (init) current = unwrap(init);
-  }
-  return {
-    names,
-    root: current?.type === "Identifier" ? current : null,
-    vitestExport,
-  };
-}
-
-const hasSequentialMember = (node) => chainInfo(node, null).names.includes("sequential");
-
-function unresolvedRegistration(node, context) {
+function unresolvedRegistration(node, context, namespaces) {
   const sequential =
     hasSequentialMember(node.callee) ||
     chainInfo(node.callee, context).names.includes("sequential") ||
     hasSequentialOption(node);
-  return sequential && unresolvedSequential(forwardedCallee(node.callee), context);
+  return sequential && unresolvedSequential(forwardedCallee(node.callee), context, namespaces);
 }
 
 function acceptsRunner(root, context, namespaces) {
@@ -86,7 +47,7 @@ function acceptsRunner(root, context, namespaces) {
   if (def.type === "Variable" && requireResolution(def.node?.init, context)?.source === null) {
     return false;
   }
-  if (rejectedRunner(root, context)) return false;
+  if (rejectedRunner(root, context, namespaces)) return false;
   if (def.parent?.importKind === "type" || def.node?.importKind === "type") return false;
   if (def.type !== "ImportBinding") return !isUnshadowedNamespace(root, context, namespaces);
   if (def.node?.type === "ImportNamespaceSpecifier") return namespaces.has(root.name);
@@ -164,8 +125,12 @@ module.exports = Object.assign(
       const visitCall = (node) => {
         if (!isSequentialCall(node, context, state.roots, state.namespaces)) {
           const inner = unwrap(node.callee);
-          if (inner?.type === "CallExpression" && unresolvedRegistration(inner, context)) return;
-          if (unresolvedRegistration(node, context) && !suppressed(node)) {
+          if (
+            inner?.type === "CallExpression" &&
+            unresolvedRegistration(inner, context, state.namespaces)
+          )
+            return;
+          if (unresolvedRegistration(node, context, state.namespaces) && !suppressed(node)) {
             reportUnanalyzable(context, node.callee, "this call");
           }
           return;
@@ -194,7 +159,7 @@ module.exports = Object.assign(
           if (
             !state.usesVitest &&
             (chainInfo(node.callee, context).vitestExport !== undefined ||
-              unresolvedRegistration(node, context))
+              unresolvedRegistration(node, context, state.namespaces))
           ) {
             state.usesVitest = true;
           }

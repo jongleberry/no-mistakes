@@ -111,9 +111,9 @@ function recordRequire(declaration, state, context) {
   }
 }
 
-function unresolvedSequential(callee, context) {
+function unresolvedSequential(callee, context, namespaces) {
   const root = bindingRoot(callee);
-  return unresolvedSequentialLoad(callee, context) || unstableBinding(root, context);
+  return unresolvedSequentialLoad(callee, context) || unstableBinding(root, context, namespaces);
 }
 
 function destructuredFromNamespace(init, context, namespaces) {

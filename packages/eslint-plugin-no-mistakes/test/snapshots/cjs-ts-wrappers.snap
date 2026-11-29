@@ -678,6 +678,24 @@
       "options": null
     },
     {
+      "file": "block-runner-alias.test.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 19,
+          "endLine": 5,
+          "file": "block-runner-alias.test.ts",
+          "line": 5,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "destructured-let.test.ts",
       "findings": [
         {
@@ -688,6 +706,24 @@
           "line": 3,
           "message": "Use parallel tests instead of .sequential.",
           "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "written-destructured-alias.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 4,
+          "file": "written-destructured-alias.test.ts",
+          "line": 4,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
           "ruleId": "no-mistakes/no-vitest-sequential",
           "severity": 2
         }

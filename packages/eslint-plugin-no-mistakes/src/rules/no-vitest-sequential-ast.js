@@ -1,7 +1,7 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { requireSource } = require("./async-target-sources");
+const { requireResolution, requireSource } = require("./async-target-sources");
 const { literalString } = require("./logical-call");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const TEST_NAMES = new Set(["test", "it", "describe"]);
@@ -45,7 +45,10 @@ function bindingRoot(node) {
 }
 
 function moduleScope(identifier, context) {
-  const scope = resolveVariable(identifier, context)?.scope;
+  return isModuleExecutionScope(resolveVariable(identifier, context)?.scope);
+}
+
+function isModuleExecutionScope(scope) {
   const kind = scope?.type;
   return (
     kind === "module" ||
@@ -85,9 +88,58 @@ function namespaceVariable(def, variable, context, namespaces, seen = new Set())
   return Boolean(nextDef && namespaceVariable(nextDef, next, context, namespaces, seen));
 }
 
+function constInit(node, context, seen) {
+  if (!context || node?.type !== "Identifier") return null;
+  const variable = resolveVariable(node, context);
+  if (!isModuleExecutionScope(variable?.scope?.variableScope) || seen.has(variable)) return null;
+  const def = variable.defs.length === 1 ? variable.defs[0] : null;
+  if (def?.type !== "Variable" || def.node?.parent?.kind !== "const" || !def.node.init) return null;
+  if (def.node.id.type !== "Identifier") return null;
+  seen.add(variable);
+  return def.node.init;
+}
+
+function chainInfo(node, context, seen = new Set()) {
+  let current = unwrapSequence(node);
+  const init = constInit(current, context, seen);
+  if (init) current = unwrapSequence(init);
+  if (current?.type === "MemberExpression") {
+    const forwarded = staticName(current.property, current.computed);
+    if (forwarded === "call" || forwarded === "apply") {
+      current = unwrapSequence(current.object);
+      const init = constInit(current, context, seen);
+      if (init) current = unwrapSequence(init);
+    }
+  }
+  const names = [];
+  let vitestExport;
+  while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
+    if (current.type === "CallExpression") {
+      if (context && requireResolution(current, context)?.source === "vitest")
+        vitestExport = names.at(-1) ?? null;
+      current = unwrapSequence(current.callee);
+      continue;
+    }
+    names.push(staticName(current.property, current.computed));
+    current = unwrapSequence(current.object);
+    const init = constInit(current, context, seen);
+    if (init) current = unwrapSequence(init);
+  }
+  return {
+    names,
+    root: current?.type === "Identifier" ? current : null,
+    vitestExport,
+  };
+}
+
+const hasSequentialMember = (node) => chainInfo(node, null).names.includes("sequential");
+
 module.exports = {
   bindingRoot,
   hasLaterWrite,
+  chainInfo,
+  constInit,
+  hasSequentialMember,
   isUnshadowedNamespace,
   moduleScope,
   patternTests,

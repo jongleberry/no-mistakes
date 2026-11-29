@@ -19,7 +19,9 @@ const groups = [
     rule: "no-vitest-sequential",
     dir: "sequential",
     invalid: [
+      "block-runner-alias.test.ts",
       "destructured-let.test.ts",
+      "written-destructured-alias.test.ts",
       "double-import-equals.test.ts",
       "helper.js",
       "inline-expect-eligibility.js",

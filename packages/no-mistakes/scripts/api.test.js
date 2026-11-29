@@ -347,6 +347,7 @@ test("bounded statement options export key fan-out contracts", () => {
   assert.match(types, /export interface PostgresBoundedStatementsOptions/);
   assert.match(types, /export interface PostgresColumnBound \{\s*reason: string;/);
   assert.match(types, /export type PostgresViewBoundMode = "bounded" \| "unbounded";/);
+  assert.match(types, /bounded fan-out\. \*\/\s*export interface PostgresColumnBound \{/);
   assert.match(types, /export interface PostgresColumnBoundEvidence \{/);
   assert.match(types, /proof\?: PostgresColumnBoundEvidence;/);
   assert.match(types, /reportUnverifiedColumnBounds\?: boolean;/);

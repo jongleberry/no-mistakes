@@ -20,6 +20,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "applications": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "advisory-applications.yml",
+          "line": 10,
+          "message": "advisory-applications.yml:10: postgres-bounded-statements application \"queue-bounds\" (#0) reports an advisory violation for column-bounds-evidence: 1 columnBounds entries rely on their written reason: jobs.queue_id",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "columnBounds:",
+          "target": "column-bounds-evidence"
+        },
+        {
+          "file": "advisory-applications.yml",
+          "line": 21,
+          "message": "advisory-applications.yml:21: postgres-bounded-statements application \"account-bounds\" (#1) reports an advisory violation for column-bounds-evidence: 1 columnBounds entries rely on their written reason: jobs.account_id",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "columnBounds:",
+          "target": "column-bounds-evidence"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "unvalidated": {
     "exitCode": 1,
     "report": {
@@ -45,7 +74,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".no-mistakes.yml",
           "line": 9,
-          "message": ".no-mistakes.yml:9: postgres-bounded-statements reports an advisory violation for column-bounds-evidence: 1 columnBounds entries rely on their written reason: jobs.queue_id",
+          "message": ".no-mistakes.yml:9: postgres-bounded-statements application #0 reports an advisory violation for column-bounds-evidence: 1 columnBounds entries rely on their written reason: jobs.queue_id",
           "rule": "postgres-bounded-statements",
           "sourceLine": "columnBounds:",
           "target": "column-bounds-evidence"

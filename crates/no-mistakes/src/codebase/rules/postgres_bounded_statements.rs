@@ -1,9 +1,9 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{
     AllowEntry, AllowList, EmbeddedSqlOptions, PostgresSchemaOptions, SqlBoundKind,
 };
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -21,6 +21,14 @@ use std::collections::BTreeMap;
 use view_bounds::ViewBoundMode;
 
 pub const RULE_ID: &str = "postgres-bounded-statements";
+
+pub(in crate::codebase) fn application_advice_requested(options: &serde_yaml::Value) -> bool {
+    body_advice_requested(options)
+        || options
+            .get("reportUnverifiedColumnBounds")
+            .and_then(serde_yaml::Value::as_bool)
+            == Some(true)
+}
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

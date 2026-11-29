@@ -1,0 +1,23 @@
+rules:
+  - rule: postgres-bounded-statements
+    name: queue-bounds
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [unused/*.sql]
+      reportUnverifiedColumnBounds: true
+      columnBounds:
+        jobs.queue_id:
+          reason: Queue configuration limits pending jobs.
+  - rule: postgres-bounded-statements
+    name: account-bounds
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [unused/*.sql]
+      reportUnverifiedColumnBounds: true
+      columnBounds:
+        jobs.account_id:
+          reason: Account configuration limits pending jobs.

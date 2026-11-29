@@ -12,12 +12,13 @@ export type PostgresLegacyUnanalyzableSql = "fail" | "advise" | "ignore";
 
 export type PostgresViewBoundMode = "bounded" | "unbounded";
 
-/** An application assertion that each selected key has bounded fan-out. */
+/** Catalog evidence verified for a column bound. */
 export interface PostgresColumnBoundEvidence {
   kind: "unique-index" | "check" | "trigger-cap";
   name: string;
 }
 
+/** An application assertion that each selected key has bounded fan-out. */
 export interface PostgresColumnBound {
   reason: string;
   proof?: PostgresColumnBoundEvidence;

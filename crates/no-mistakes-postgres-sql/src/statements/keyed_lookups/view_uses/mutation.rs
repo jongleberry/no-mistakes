@@ -1,7 +1,10 @@
 use super::bindings::{Bindings, Scope};
 use super::{Audit, Candidate};
 use crate::fx::FxHashSet;
-use sqlparser::ast::{Expr, FromTable, OutputClause, SelectItem, Statement, UpdateTableFromKind};
+use sqlparser::ast::{
+    Assignment, Expr, FromTable, MergeAction, MergeInsertKind, MergeUpdateKind, OutputClause,
+    SelectItem, Statement, UpdateTableFromKind,
+};
 
 impl Audit {
     pub(super) fn enter_statement(&mut self, statement: &Statement) {
@@ -15,14 +18,9 @@ impl Audit {
         let scope = collect(statement, &is_cte, &mut self.candidates, &mut self.id_refs);
         self.statement_scopes.push(scope.is_some());
         if let Some((scope, returning)) = scope {
-            if let Statement::Update(update) = statement {
-                for assignment in &update.assignments {
-                    super::embedding::projection_functions(
-                        &assignment.value,
-                        &mut self.projection_calls,
-                    );
-                }
-            }
+            visit_action_values(statement, |value| {
+                super::embedding::projection_functions(value, &mut self.projection_calls);
+            });
             for item in returning {
                 self.inspect_projection(item, &scope);
             }
@@ -78,4 +76,36 @@ fn collect<'a>(
         _ => return None,
     };
     Some((bindings.finish(), returning.unwrap_or_default()))
+}
+
+fn visit_action_values(statement: &Statement, mut visit: impl FnMut(&Expr)) {
+    match statement {
+        Statement::Update(update) => visit_assignment_values(&update.assignments, &mut visit),
+        Statement::Merge(merge) => {
+            for clause in &merge.clauses {
+                match &clause.action {
+                    MergeAction::Update(update) => {
+                        if let MergeUpdateKind::Set(values) = &update.kind {
+                            visit_assignment_values(values, &mut visit);
+                        }
+                    }
+                    MergeAction::Insert(insert) => {
+                        if let MergeInsertKind::Values(values) = &insert.kind {
+                            for value in values.rows.iter().flat_map(|row| row.iter()) {
+                                visit(value);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn visit_assignment_values(assignments: &[Assignment], visit: &mut impl FnMut(&Expr)) {
+    for assignment in assignments {
+        visit(&assignment.value);
+    }
 }

@@ -171,6 +171,7 @@ pub(super) fn walk_select(
                 guards.guard_only(),
                 empty_input,
                 Some(&windows),
+                Some(&after_having),
             );
         };
         if rejects_groups && inspection.after_having() {

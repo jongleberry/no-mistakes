@@ -17,7 +17,7 @@ pub(super) fn walk_nested_queries(
     scopes: &mut ScopeStack,
     out: &mut Vec<SqlDuplicateKeyedLookupFact>,
 ) {
-    walk_nested_with_context(node, scopes, out, LookupHistory::new(), false, None);
+    walk_nested_with_context(node, scopes, out, LookupHistory::new(), false, None, None);
 }
 
 pub(super) fn walk_nested_with_context(
@@ -27,6 +27,7 @@ pub(super) fn walk_nested_with_context(
     guards: LookupHistory,
     empty_input: bool,
     windows: Option<&WindowPlan>,
+    window_guards: Option<&LookupHistory>,
 ) {
     Nested {
         query_depth: 0,
@@ -36,6 +37,7 @@ pub(super) fn walk_nested_with_context(
         guards,
         empty_input,
         windows,
+        window_guards,
         earlier_aggregates_visited: false,
         earlier_windows_visited: false,
     }
@@ -50,6 +52,7 @@ struct Nested<'a> {
     guards: LookupHistory,
     empty_input: bool,
     windows: Option<&'a WindowPlan>,
+    window_guards: Option<&'a LookupHistory>,
     earlier_aggregates_visited: bool,
     earlier_windows_visited: bool,
 }
@@ -144,6 +147,7 @@ impl Nested<'_> {
             guards,
             empty_input: self.empty_input,
             windows: self.windows,
+            window_guards: self.window_guards,
             earlier_aggregates_visited: self.earlier_aggregates_visited,
             earlier_windows_visited: self.earlier_windows_visited,
         }

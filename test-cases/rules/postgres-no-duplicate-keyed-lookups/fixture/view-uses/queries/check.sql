@@ -240,3 +240,20 @@ FROM alias_columns n JOIN view_people v ON v.id = n.owner_id;
 
 SELECT to_jsonb(v.*), v
 FROM no_alias_columns n JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM view_people v
+JOIN (SELECT 1 AS v) n ON v.id = 1;
+
+SELECT to_jsonb(v.*)
+FROM view_people v
+JOIN (SELECT 1 AS id) n(v) ON v.id = 1;
+
+MERGE INTO notes n
+USING view_people v ON v.id = n.owner_id
+WHEN MATCHED THEN UPDATE SET display_name = to_jsonb(v)::text
+WHEN NOT MATCHED THEN INSERT (owner_id, display_name) VALUES (1, row_to_json(v)::text);
+
+MERGE INTO notes n
+USING view_people v ON v.id = n.owner_id
+WHEN MATCHED THEN UPDATE SET display_name = v.display_name;

@@ -318,8 +318,30 @@ WHERE false;
 SELECT pg_catalog.first_value((
   SELECT pg_catalog.percentile_cont(o.p)
   WITHIN GROUP (ORDER BY (
-    (SELECT a.id FROM accounts a WHERE a.id = 1) +
-    (SELECT b.id FROM accounts b WHERE b.id = 1)
+    (SELECT a.id FROM accounts a WHERE a.id = $1) +
+    (SELECT b.id FROM accounts b WHERE b.id = $1)
   ))
 )) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
 FROM (VALUES (0.5::double precision)) AS o(p);
+
+SELECT COALESCE(
+  o.v,
+  pg_catalog.lag((
+    SELECT CASE WHEN o.v IS NOT NULL THEN
+      (SELECT a.id FROM accounts a WHERE a.id = $1)
+      + (SELECT b.id FROM accounts b WHERE b.id = $1)
+    END
+  )) OVER (ORDER BY o.n)
+)
+FROM (VALUES (1, 1), (2, NULL::integer)) AS o(n, v);
+
+SELECT COALESCE(
+  o.v,
+  (
+    SELECT CASE WHEN o.v IS NOT NULL THEN
+      (SELECT a.id FROM accounts a WHERE a.id = $1)
+      + (SELECT b.id FROM accounts b WHERE b.id = $1)
+    END
+  )
+)
+FROM (VALUES (1, 1), (2, NULL::integer)) AS o(n, v);

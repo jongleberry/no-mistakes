@@ -302,3 +302,45 @@ fn explain_write_plans_share_sources_and_preserve_native_projection_scopes() {
 }
 
 mod explain_write_rollback;
+
+#[test]
+fn view_use_only_preparation_omits_incomplete_recovered_statements() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+            "../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-use-recovery",
+        ),
+    );
+    let sql = root.join("queries.sql");
+    let source = std::fs::read_to_string(&sql).unwrap();
+    let parsed = crate::codebase::postgres::parse::PreparedSql::new(&source);
+    let recovered = crate::codebase::postgres::parse::parse_postgres_sql_lenient_with_sources(
+        &source,
+        parsed.normalized(),
+    );
+    assert!(recovered.iter().any(
+        |item| !item.complete && matches!(item.statement, sqlparser::ast::Statement::Update(_))
+    ));
+    let sources = crate::codebase::rules::source_store_for_files(std::slice::from_ref(&sql));
+    let prepared = prepare(
+        &root,
+        std::slice::from_ref(&sql),
+        &sources,
+        &CheckFactPlan {
+            postgres_dml: true,
+            postgres_view_uses: true,
+            postgres_sql_include: vec!["**/*.sql".into()],
+            ..Default::default()
+        },
+        &CheckFactMap::default(),
+    );
+    let [fact] = prepared.statements(&sql, None).unwrap() else {
+        panic!("expected one prepared SQL file");
+    };
+    assert_eq!(
+        fact.view_uses
+            .iter()
+            .map(|usage| usage.relation.as_str())
+            .collect::<Vec<_>>(),
+        ["notes", "complete_view"]
+    );
+}

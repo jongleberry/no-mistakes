@@ -1,3 +1,4 @@
+mod derived;
 mod nested;
 
 use super::{key, Candidate};
@@ -129,16 +130,9 @@ impl<'a> Bindings<'a> {
             _ => None,
         };
         self.scope.inputs += 1;
-        if let Some((width, alias)) = super::super::table::derived_values_shape(factor) {
+        if let Some(columns) = derived::columns(factor) {
             self.scope.known_inputs += 1;
-            self.scope.known_columns.extend((0..width).map(|index| {
-                alias
-                    .and_then(|alias| alias.columns.get(index))
-                    .map_or_else(
-                        || format!("column{}", index + 1),
-                        |column| ident_key(&column.name),
-                    )
-            }));
+            self.scope.known_columns.extend(columns);
         }
         let alias = super::super::table::factor_alias(factor);
         let Some(qualifier) = super::super::table::factor_qualifier(factor) else {

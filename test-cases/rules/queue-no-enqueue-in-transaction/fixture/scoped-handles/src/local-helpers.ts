@@ -1,5 +1,7 @@
 import { beginTransaction } from '@sample/transactions'
 import { enqueue } from '@sample/jobs'
+import { enqueue as enqueueViaBarrel } from './local-helper-jobs'
+import { formatReceipt } from './local-helper-utils'
 
 async function publishReceipt(id: string) {
   await enqueue({ id })
@@ -19,6 +21,8 @@ export async function saveReceipt(id: string) {
   await queueReceipt(label)
   await queueChoice(label)
   queueBatch([label])
+  await queueFromBarrel(label)
+  labelFromBarrel(label)
   await tx.commit()
   await queueReceipt(label)
 }
@@ -29,4 +33,12 @@ async function queueChoice(id: string, custom?: typeof enqueue) {
 
 function queueBatch(ids: string[]) {
   ids.forEach(id => { void enqueue({ id }) })
+}
+
+async function queueFromBarrel(id: string) {
+  await enqueueViaBarrel({ id })
+}
+
+function labelFromBarrel(id: string) {
+  return formatReceipt(id)
 }

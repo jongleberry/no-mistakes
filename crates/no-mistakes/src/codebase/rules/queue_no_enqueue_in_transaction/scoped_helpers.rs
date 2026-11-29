@@ -1,4 +1,4 @@
-use super::{builtins, classify_builtin_site, reexports, site_key, FileEnv, ResolvedApi};
+use super::{FileEnv, ResolvedApi, builtins, classify_builtin_site, reexports, site_key};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
@@ -73,18 +73,35 @@ fn inspect_site(
             ..
         } = candidate.target
         {
-            if matches!(
-                reexports::follow_export(env.ctx, env.file, specifier, export_path, &|m, e| {
-                    env.ctx.targets.publishers.contains(&(m, e))
-                }),
-                ResolvedApi::Target(..)
+            let publisher = match reexports::follow_export(
+                env.ctx,
+                env.file,
+                specifier,
+                export_path,
+                &|m, e| env.ctx.targets.publishers.contains(&(m, e)),
             ) {
+                ResolvedApi::Target(..) => true,
+                ResolvedApi::Unanalyzable => reexports::reaches_module(
+                    env.ctx,
+                    env.file,
+                    specifier,
+                    Some(export_path),
+                    &env.ctx.targets.publisher_modules,
+                ),
+                ResolvedApi::Other => false,
+            };
+            if publisher {
                 return true;
             }
         }
         pending.extend(local_node(env, candidate.node));
     }
     if let Some(call) = call {
+        if matches!(site.target, ResolvedCallTarget::Unknown)
+            && unresolved_import_reaches_publisher(env, &call.callee)
+        {
+            return true;
+        }
         let builtin = match &site.target {
             ResolvedCallTarget::Global { name } => builtins::global_target_callbacks(name),
             ResolvedCallTarget::Unknown => classify_builtin_site(env, site, call, owner, 0),
@@ -112,4 +129,27 @@ fn inspect_site(
     site.alternatives
         .iter()
         .any(|alt| inspect_site(env, alt, call, owner, pending))
+}
+
+fn unresolved_import_reaches_publisher(env: &FileEnv<'_>, expr: &ValueExpression) -> bool {
+    let mut receiver = expr;
+    while let ValueExpression::Member(inner, _) = receiver {
+        receiver = inner;
+    }
+    let ValueExpression::Named {
+        name,
+        scope: None | Some(0),
+        ..
+    } = receiver
+    else {
+        return false;
+    };
+    env.imports.get(name.as_str()).is_some_and(|binding| {
+        reexports::binding_reaches_module(
+            env.ctx,
+            env.file,
+            binding,
+            &env.ctx.targets.publisher_modules,
+        )
+    })
 }

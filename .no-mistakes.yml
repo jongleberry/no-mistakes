@@ -30,6 +30,14 @@ checks:
         - crates/no-mistakes/tests/lockfile-contract.cjs
       command: [node, --test, crates/no-mistakes/tests/lockfile-contract.cjs]
       fileArgs: none
+    - name: rust-postgres-rules-validation
+      include:
+        - "crates/no-mistakes-postgres-rules/**"
+        - "test-cases/rules/postgres-constraint-validate/fixture/**"
+        - "test-cases/rules/postgres-require-named-constraints/fixture/**"
+        - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
+      command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:

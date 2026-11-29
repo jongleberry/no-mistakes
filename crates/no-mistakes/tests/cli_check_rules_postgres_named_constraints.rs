@@ -13,57 +13,11 @@ fn fixture(scenario: &str) -> PathBuf {
     )
 }
 
-fn check_fixture_config(root: &PathBuf) -> Output {
-    Command::new(bin())
-        .args(["check", "--root"])
-        .arg(root)
-        .arg("--config")
-        .arg(root.join(".no-mistakes.yml"))
-        .output()
-        .unwrap()
-}
-
 fn stdout(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
 const RULE: &str = "postgres-require-named-constraints";
-
-#[test]
-fn postgres_require_named_constraints_fails_for_unnamed_fk() {
-    let root = fixture("fail-fk");
-    let out = check_fixture_config(&root);
-    let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
-    assert!(body.contains(RULE), "{body}");
-    assert!(body.contains("FOREIGN KEY"), "{body}");
-}
-
-#[test]
-fn postgres_require_named_constraints_fails_for_unnamed_check() {
-    let root = fixture("fail-check");
-    let out = check_fixture_config(&root);
-    let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
-    assert!(body.contains(RULE), "{body}");
-    assert!(body.contains("CHECK"), "{body}");
-}
-
-#[test]
-fn postgres_require_named_constraints_fails_inside_do_block() {
-    let root = fixture("fail-do-block");
-    let out = check_fixture_config(&root);
-    let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
-    assert!(body.contains(RULE), "{body}");
-}
-
-#[test]
-fn postgres_require_named_constraints_passes_named() {
-    let root = fixture("pass");
-    let out = check_fixture_config(&root);
-    assert!(out.status.success(), "exit non-zero: {}", stdout(&out));
-}
 
 #[test]
 fn postgres_require_named_constraints_json_has_rule_id() {

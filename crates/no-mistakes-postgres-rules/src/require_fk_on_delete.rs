@@ -1,23 +1,14 @@
-use super::{sql_rel, CompiledOptions, RULE_ID};
+use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::collect_prepared_schema_facts;
-use crate::codebase::ts_source::SourceStore;
-use anyhow::Context;
-use std::path::{Path, PathBuf};
+use no_mistakes_rule_kernel::paths::relative_slash_path;
+use std::path::Path;
 
-pub(super) fn scan(
-    root: &Path,
-    opts: &CompiledOptions,
-    files: &[PathBuf],
-    _sources: &SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
-) -> anyhow::Result<Vec<RuleFinding>> {
-    let facts = collect_prepared_schema_facts(root, files, &opts.schema, facts)
-        .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
-    let facts: Vec<_> = facts.into_iter().map(|file| file.ddl_facts()).collect();
+pub const RULE_ID: &str = "postgres-require-fk-on-delete";
+
+pub fn evaluate(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    for file in &facts {
-        let rel = sql_rel(root, &file.path);
+    for file in facts.iter().map(|file| file.ddl_facts()) {
+        let rel = relative_slash_path(root, &file.path);
         for fk in &file.foreign_keys {
             if !missing_explicit_on_delete(fk.delete_action.as_deref()) {
                 continue;
@@ -41,7 +32,7 @@ pub(super) fn scan(
             });
         }
     }
-    Ok(findings)
+    findings
 }
 
 fn missing_explicit_on_delete(action: Option<&str>) -> bool {

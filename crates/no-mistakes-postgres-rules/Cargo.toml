@@ -1,0 +1,16 @@
+[package]
+name = "no-mistakes-postgres-rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "PostgreSQL rule evaluators over prepared SQL facts for no-mistakes"
+repository.workspace = true
+documentation = "https://github.com/jongleberry/no-mistakes"
+
+[lints]
+workspace = true
+
+[dependencies]
+no-mistakes-postgres-sql.workspace = true
+no-mistakes-rule-kernel.workspace = true

@@ -1,0 +1,2 @@
+ALTER TABLE children VALIDATE CONSTRAINT child_ready;
+ALTER TABLE parents VALIDATE CONSTRAINT child_pending;

@@ -1,9 +1,11 @@
 use super::RuleFinding;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::PostgresSchemaOptions;
+use crate::codebase::postgres::{
+    collect_prepared_schema_facts, PostgresSchemaOptions, SqlSchemaFileFacts,
+};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -32,18 +34,16 @@ pub(crate) fn run_simple_schema_rule(
     sources: &SourceStore,
     facts: &CheckFactMap,
     rule_id: &str,
-    scan: impl Fn(
-        &Path,
-        &CompiledOptions,
-        &[PathBuf],
-        &SourceStore,
-        &CheckFactMap,
-    ) -> Result<Vec<RuleFinding>>,
+    evaluate: impl Fn(&Path, &[&SqlSchemaFileFacts]) -> Vec<RuleFinding>,
 ) -> Result<Vec<RuleFinding>> {
     super::run_prepared_file_rule(
         super::PreparedRuleContext::new(root, config, all_files, sources, facts),
         rule_id,
         |rule| Ok(compile_options(&rule.try_rule_options()?)),
-        scan,
+        |root, opts, files, _, facts| {
+            let facts = collect_prepared_schema_facts(root, files, &opts.schema, facts)
+                .with_context(|| format!("{rule_id} failed to collect PostgreSQL facts"))?;
+            Ok(evaluate(root, &facts))
+        },
     )
 }

@@ -13,65 +13,11 @@ fn fixture(scenario: &str) -> PathBuf {
     )
 }
 
-fn check_fixture_config(root: &PathBuf) -> Output {
-    Command::new(bin())
-        .args(["check", "--root"])
-        .arg(root)
-        .arg("--config")
-        .arg(root.join(".no-mistakes.yml"))
-        .output()
-        .unwrap()
-}
-
 fn stdout(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
 const RULE: &str = "postgres-require-fk-on-delete";
-
-#[test]
-fn postgres_require_fk_on_delete_fails_when_omitted() {
-    let root = fixture("fail");
-    let out = check_fixture_config(&root);
-    let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
-    assert!(body.contains(RULE), "{body}");
-    assert!(body.contains("ON DELETE"), "{body}");
-}
-
-#[test]
-fn postgres_require_fk_on_delete_fails_for_no_action() {
-    let root = fixture("fail-no-action");
-    let out = check_fixture_config(&root);
-    let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
-    assert!(body.contains(RULE), "{body}");
-}
-
-#[test]
-fn postgres_require_fk_on_delete_fails_for_alter_table() {
-    let root = fixture("fail-alter");
-    let out = check_fixture_config(&root);
-    let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
-    assert!(body.contains(RULE), "{body}");
-}
-
-#[test]
-fn postgres_require_fk_on_delete_fails_inside_do_block() {
-    let root = fixture("fail-do-block");
-    let out = check_fixture_config(&root);
-    let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
-    assert!(body.contains(RULE), "{body}");
-}
-
-#[test]
-fn postgres_require_fk_on_delete_passes_explicit_actions() {
-    let root = fixture("pass");
-    let out = check_fixture_config(&root);
-    assert!(out.status.success(), "exit non-zero: {}", stdout(&out));
-}
 
 #[test]
 fn postgres_require_fk_on_delete_json_has_rule_id() {

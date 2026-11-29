@@ -1311,6 +1311,7 @@ dependencies = [
  "no-mistakes-invocation",
  "no-mistakes-lockfile",
  "no-mistakes-postgres-engine",
+ "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-analysis",
@@ -1433,6 +1434,14 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "sqlparser",
+]
+
+[[package]]
+name = "no-mistakes-postgres-rules"
+version = "0.109.124"
+dependencies = [
+ "no-mistakes-postgres-sql",
+ "no-mistakes-rule-kernel",
 ]
 
 [[package]]

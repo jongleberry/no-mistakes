@@ -1,25 +1,16 @@
-use super::{sql_rel, CompiledOptions, RULE_ID};
+use no_mistakes_postgres_sql::{SqlNamedConstraint, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::{collect_prepared_schema_facts, SqlNamedConstraint};
-use crate::codebase::ts_source::SourceStore;
-use anyhow::Context;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-pub(super) fn scan(
-    root: &Path,
-    opts: &CompiledOptions,
-    files: &[PathBuf],
-    _sources: &SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
-) -> anyhow::Result<Vec<RuleFinding>> {
-    let facts = collect_prepared_schema_facts(root, files, &opts.schema, facts)
-        .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
-    let facts: Vec<_> = facts.into_iter().map(|file| file.ddl_facts()).collect();
+pub const RULE_ID: &str = "postgres-constraint-validate";
+
+pub fn evaluate(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Vec<RuleFinding> {
     let mut not_valid = BTreeMap::<String, (String, usize)>::new();
     let mut validated = BTreeMap::<String, (String, usize)>::new();
-    for file in &facts {
-        let rel = sql_rel(root, &file.path);
+    for file in facts.iter().map(|file| file.ddl_facts()) {
+        let rel = relative_slash_path(root, &file.path);
         collect_named(&file.not_valid_constraints, &rel, &mut not_valid);
         collect_named(&file.validated_constraints, &rel, &mut validated);
     }
@@ -52,7 +43,7 @@ pub(super) fn scan(
             key,
         ));
     }
-    Ok(findings)
+    findings
 }
 
 fn collect_named(

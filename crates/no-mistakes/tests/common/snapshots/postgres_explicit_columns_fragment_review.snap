@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 166,
           "message": "src/cases.ts:166: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
           "rule": "postgres-explicit-columns",
-          "sourceLine": "return query('UPDATE \"entries\" SET status = ' + value + \" RETURNING *\");",
+          "sourceLine": "return query('UPDATE \"entries\" SET status = ' + value + \" RETURNING * /* quoted relation */\");",
           "target": "entries"
         },
         {
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 170,
           "message": "src/cases.ts:170: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
           "rule": "postgres-explicit-columns",
-          "sourceLine": "return query('UPDATE \"entries\" SET status = \"status\"' + suffix + \" RETURNING *\");",
+          "sourceLine": "return query('UPDATE \"entries\" SET status = \"status\"' + suffix + \" RETURNING * /* quoted value */\");",
           "target": "entries"
         },
         {

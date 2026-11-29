@@ -31,7 +31,13 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
             .count(),
         2
     );
-    assert!(return_contexts.contains(&"UPDATE "));
+    assert_eq!(
+        return_contexts
+            .iter()
+            .filter(|context| **context == "UPDATE ")
+            .count(),
+        2
+    );
     for sql in ["RETURNING *", "RETURNING * /* fluent */"] {
         let wildcard_fragments: Vec<_> = fragments
             .iter()
@@ -43,6 +49,25 @@ fn fragment_builder_provenance_covers_closed_appends_and_opaque_parts() {
                 .iter()
                 .all(|fragment| fragment.context_sql.is_none()),
             "{sql}: {wildcard_fragments:?}"
+        );
+    }
+
+    for (suffix, expected_context) in [
+        (
+            "RETURNING * /* quoted relation */",
+            r#"UPDATE "entries" SET status ="#,
+        ),
+        (
+            "RETURNING * /* quoted value */",
+            r#"UPDATE "entries" SET status = "status""#,
+        ),
+    ] {
+        assert!(
+            fragments.iter().any(|fragment| {
+                fragment.sql.trim() == suffix
+                    && fragment.context_sql.as_deref().map(str::trim_end) == Some(expected_context)
+            }),
+            "{suffix}: {fragments:?}"
         );
     }
 

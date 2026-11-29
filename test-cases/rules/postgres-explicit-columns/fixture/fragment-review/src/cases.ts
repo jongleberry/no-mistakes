@@ -163,9 +163,9 @@ export function quotedTargetContinuation(suffix: string) {
 }
 
 export function quotedTargetRetained(value: string) {
-  return query('UPDATE "entries" SET status = ' + value + " RETURNING *");
+  return query('UPDATE "entries" SET status = ' + value + " RETURNING * /* quoted relation */");
 }
 
 export function quotedValueRetained(suffix: string) {
-  return query('UPDATE "entries" SET status = "status"' + suffix + " RETURNING *");
+  return query('UPDATE "entries" SET status = "status"' + suffix + " RETURNING * /* quoted value */");
 }

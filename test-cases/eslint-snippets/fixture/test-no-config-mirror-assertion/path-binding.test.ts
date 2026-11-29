@@ -32,3 +32,15 @@ it("matches a write to the actual resolved absolute path", () => {
   const text = readFileSync(resolve("/workspace/config", "/child.json"), "utf8");
   expect(text).toBe("value");
 });
+
+it("does not exempt a helper's unrelated path when its argument was written", () => {
+  const output = "generated.json";
+  writeFileSync(output, "generated");
+  expect(load(output)).toContain("pinned");
+});
+
+it("exempts a helper that reads the actual written argument path", () => {
+  const output = "generated.json";
+  writeFileSync(output, "generated");
+  expect(loadDirect(output)).toBe("generated");
+});

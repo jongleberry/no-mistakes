@@ -15,14 +15,13 @@ const EXEC_ARGV_METHODS = new Set([
 const EXEC_SHELL_METHODS = new Set(["child_process.exec", "child_process.execSync"]);
 
 function staticShellArguments(command) {
-  if (/[$`~\r\n]/.test(command)) return [];
+  if (/[$`\r\n]/.test(command)) return [];
   const words = parseShell(command);
   if (!words.every((word) => typeof word === "string")) return [];
   const [executable, script] = words;
-  if (!executable) return [];
-  if (/^(?:node|bash|sh)$/.test(executable) && script && !script.startsWith("-"))
-    return [executable, script];
-  return [executable];
+  if (!executable || executable.startsWith("~")) return [];
+  if (/^(?:node|bash|sh)$/.test(executable) && script && !/^[-~]/.test(script)) return [script];
+  return executable.includes("/") ? [executable] : [];
 }
 
 function shellCwd(input, context) {

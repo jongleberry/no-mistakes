@@ -88,7 +88,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
     if (direct !== null) return direct;
     if (node?.type !== "Identifier") return null;
     const parameter = env && resolveVariable(node, context);
-    if (env?.has(parameter)) return resolveStringArg(env.get(parameter), null, seen);
+    if (env && parameter === env.parameter) return resolveStringArg(env.readArgument(), null, seen);
     const init = constInitOf(node, context, seen);
     return init ? resolveStringArg(init, env, seen) : null;
   }
@@ -100,7 +100,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
     if (isTempAnchor(node, resolve)) return { kind: "temp" };
     if (node.type === "Identifier") {
       const parameter = env && resolveVariable(node, context);
-      if (env?.has(parameter)) return resolvePath(env.get(parameter), null, seen);
+      if (env && parameter === env.parameter) return resolvePath(env.readArgument(), null, seen);
       if (isUnshadowedGlobal(node, "__dirname", context)) {
         return { kind: "anchor", anchor: "fileDir" };
       }

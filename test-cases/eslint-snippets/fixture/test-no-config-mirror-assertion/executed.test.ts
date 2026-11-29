@@ -76,3 +76,13 @@ it("preserves the finding when options may supply a child working directory", ()
   execSync("node script.js", { ...childOptions });
   expect(readFileSync("script.js", "utf8")).toContain("process.exitCode");
 });
+
+it("allows a literal tilde inside the executable path", () => {
+  execSync("./scripts/check~legacy.sh");
+  expect(readFileSync("./scripts/check~legacy.sh", "utf8")).toContain("exit 0");
+});
+
+it("does not assume a PATH command lives in the test cwd", () => {
+  execSync("node script.js");
+  expect(readFileSync("node", "utf8")).toContain("exit 0");
+});

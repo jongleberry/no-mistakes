@@ -120,14 +120,23 @@ function collectSources({
     const helper =
       callee?.type === "Identifier" ? readHelpers.get(resolveVariable(callee, context)) : null;
     if (!helper) continue;
-    const env = helper.param ? new Map([[helper.param, call.arguments[0]]]) : null;
+    let usedArgument = false;
+    const argument = call.arguments[0];
+    const env = helper.param && {
+      parameter: helper.param,
+      readArgument() {
+        usedArgument = true;
+        return argument;
+      },
+    };
     const resolved = resolvePath(helper.pathExpr, env);
     if (resolved?.kind !== "repo") continue;
+    const readsArgumentPath = usedArgument && resolvePath(argument)?.key === resolved.key;
     sources.push({
       node: call,
       stmt: sourceDeclarationLineNode(call),
       pathKey: resolved.key,
-      pathVar: helper.param ? pathVariable(call.arguments[0], context) : null,
+      pathVar: pathVariable(readsArgumentPath ? argument : helper.pathExpr, context),
       callbackParam: null,
     });
   }

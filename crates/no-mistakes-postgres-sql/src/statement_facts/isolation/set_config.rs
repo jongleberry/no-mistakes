@@ -45,6 +45,7 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
             Some(SqlIsolation::Unknown)
         }
         Statement::Execute { parameters, .. } => possible_default_isolation(parameters),
+        Statement::Call(function) => possible_default_isolation(&function.args),
         Statement::Insert(_)
         | Statement::Update(_)
         | Statement::Delete(_)

@@ -1,14 +1,24 @@
-use crate::idents::{ident_key, object_name_ident, object_name_identity, unwrap_expr};
+use crate::idents::{ident_key, object_name_ident, unwrap_expr};
 use sqlparser::ast::{AssignmentTarget, BinaryOperator, Expr, TableFactor, Update, Value};
 
 pub(super) fn may_change_default(update: &Update) -> bool {
     let TableFactor::Table { name, .. } = &update.table.relation else {
         return false;
     };
-    if !matches!(
-        object_name_identity(name).as_str(),
-        "pg_settings" | "pg_catalog.pg_settings"
-    ) {
+    let name_parts = match name.0.as_slice() {
+        [database, rest @ ..] if name.0.len() == 3 && database.as_ident().is_some() => rest,
+        parts => parts,
+    };
+    let matches_name = |part: &sqlparser::ast::ObjectNamePart, expected| {
+        part.as_ident()
+            .is_some_and(|name| ident_key(name) == expected)
+    };
+    let catalog_settings = match name_parts {
+        [table] => matches_name(table, "pg_settings"),
+        [schema, table] => matches_name(schema, "pg_catalog") && matches_name(table, "pg_settings"),
+        _ => false,
+    };
+    if !catalog_settings {
         return false;
     }
     let assigns_setting = update.assignments.iter().any(|assignment| {

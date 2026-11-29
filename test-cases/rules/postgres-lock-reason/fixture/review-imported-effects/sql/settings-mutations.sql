@@ -58,3 +58,28 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(26);
 COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+CALL pg_temp.keep_setting(pg_catalog.set_config(E'default_transaction_isolation', 'serializable', false));
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(27);
+COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+UPDATE postgres.pg_catalog.pg_settings SET setting = 'serializable'
+WHERE name = lower('DEFAULT_TRANSACTION_ISOLATION')
+  AND name LIKE 'default_transaction_isolation';
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(28);
+COMMIT;
+
+CREATE TEMP TABLE pg_settings (name text, setting text);
+SET default_transaction_isolation TO 'read committed';
+UPDATE pg_temp.pg_settings SET setting = 'serializable'
+WHERE name = 'default_transaction_isolation';
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(29);
+COMMIT;

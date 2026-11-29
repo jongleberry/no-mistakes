@@ -104,3 +104,13 @@ export function triggerUnresolvedCallee(dynamicPkg: {
   }
   throw new dynamicPkg.GroupRateLimitError();
 }
+
+
+export function triggerDynamicFinalizerWrite(key: string): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 5000 });
+  try {
+    throw error;
+  } finally {
+    delete (error as unknown as Record<string, unknown>)[key];
+  }
+}

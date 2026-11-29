@@ -127,7 +127,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "queues-check: producers.ts:53 debounce-ttl was not judged because deduplication options are not statically known",
         "queues-check: producers.ts:54 debounce-ttl was not judged because deduplication options are not statically known",
         "queues-check: producers.ts:55 debounce-ttl was not judged because deduplication options are not statically known",
-        "queues-check: producers.ts:58 debounce-ttl was not judged because deduplication options are not statically known"
+        "queues-check: producers.ts:58 debounce-ttl was not judged because deduplication options are not statically known",
+        "queues-check: producers.ts:61 debounce-ttl was not judged because deduplication options are not statically known"
       ]
     }
   }

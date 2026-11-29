@@ -58,4 +58,7 @@ export async function enqueueCases(
   await eventsQueue.add("spread-getter-mutation", {}, {
     deduplication: { id: "q", ...{ get ttl() { this.mode = "throttle"; return 500; }, mode: "debounce" }, ttl: 1000 },
   });
+  await eventsQueue.add("mode-getter", {}, {
+    deduplication: { id: "mode-getter", get mode() { return dynamicMode; }, ttl: 1000 },
+  });
 }

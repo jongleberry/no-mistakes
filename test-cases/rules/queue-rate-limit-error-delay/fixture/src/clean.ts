@@ -60,3 +60,10 @@ export function reassignedFactoryAlias(): never {
 function makeRateLimitConstructor(): ErrorConstructor {
   return Error;
 }
+
+
+declare const UninitializedConstructor: ErrorConstructor;
+
+export function throwFromExternalConstructor(): never {
+  throw new UninitializedConstructor();
+}

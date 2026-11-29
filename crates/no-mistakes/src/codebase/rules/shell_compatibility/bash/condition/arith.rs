@@ -19,13 +19,8 @@ pub(super) fn scan_subscript_writes(
             break;
         }
     }
-    let Some(first) = cmd.next() else {
-        return;
-    };
-    if matches!(
-        first.raw,
-        "declare" | "typeset" | "local" | "readonly" | "export"
-    ) {
+    let Some(first) = cmd.next() else { return };
+    if matches!(first.raw, "declare" | "typeset" | "local" | "readonly" | "export") {
         for word in cmd {
             let unquoted = single_word(word.raw);
             let raw = unquoted.as_deref().unwrap_or(word.raw);
@@ -38,6 +33,7 @@ pub(super) fn scan_subscript_writes(
             if let Some(unquoted) = single_word(word.raw) {
                 if let Some(sub) = indexed_subscript(&unquoted) {
                     scan(sub, on_write);
+                    scan_inline_arith_writes(sub, on_write, &mut scan);
                 }
             }
         }

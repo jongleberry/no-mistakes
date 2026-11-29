@@ -10,6 +10,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 #[derive(Clone)]
 pub(in super::super) struct FnSummaries<'a> {
     pub(super) seen: FxHashMap<&'a str, usize>,
+    pub(super) live: FxHashMap<&'a str, usize>,
     pub(super) redefined: FxHashSet<&'a str>,
     pub(super) active: FxHashMap<&'a str, usize>,
     pub(super) exits: FxHashSet<&'a str>,
@@ -27,6 +28,7 @@ impl<'a> Flow<'a> {
     pub(super) fn snapshot_fns(&self) -> FnSummaries<'a> {
         FnSummaries {
             seen: self.seen_functions.clone(),
+            live: self.live_functions.clone(),
             redefined: self.redefined_functions.clone(),
             active: self.active_functions.clone(),
             exits: self.fn_exits.clone(),
@@ -43,6 +45,7 @@ impl<'a> Flow<'a> {
 
     pub(super) fn restore_fns(&mut self, saved: FnSummaries<'a>) {
         self.seen_functions = saved.seen;
+        self.live_functions = saved.live;
         self.redefined_functions = saved.redefined;
         self.active_functions = saved.active;
         self.fn_exits = saved.exits;

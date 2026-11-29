@@ -53,6 +53,7 @@ impl<'a> Flow<'a> {
                             ),
                         ));
                     }
+                    self.live_functions.insert(name, index);
                     brace_body.then_some(name)
                 } else {
                     None

@@ -1,4 +1,5 @@
 use super::super::super::lex::{command_words, skip_ansi_quote_bytes, Word};
+use super::super::assign::single_word;
 use crate::fx::FxHashSet;
 
 fn arith_body(raw: &str) -> Option<&str> {
@@ -32,13 +33,8 @@ pub(in super::super) fn collect_arithmetic_writes(
             }
         } else if first.raw == "let" {
             for arg in cmd {
-                let raw = arg
-                    .raw
-                    .strip_prefix('"')
-                    .and_then(|s| s.strip_suffix('"'))
-                    .or_else(|| arg.raw.strip_prefix('\'')?.strip_suffix('\''))
-                    .unwrap_or(arg.raw);
-                scan_arith_writes(raw, &mut on_write);
+                let raw = single_word(arg.raw);
+                scan_arith_writes(raw.as_deref().unwrap_or(arg.raw), &mut on_write);
             }
         }
     }
@@ -114,9 +110,10 @@ fn has_arith_write_after(bytes: &[u8], i: usize) -> bool {
 pub(super) fn collect_vars(words: &[&Word<'_>], vars: &mut FxHashSet<String>) {
     let in_cond = words.iter().any(|w| w.raw == "[[");
     let mut prev = "";
+    let mut prev_var_test = false;
     for (idx, word) in words.iter().enumerate() {
         let raw = word.raw;
-        if matches!(prev, "-v" | "-R") {
+        if prev_var_test {
             collect_identifiers(raw, vars);
         }
         if let Some(expr) = arith_body(raw) {
@@ -130,6 +127,8 @@ pub(super) fn collect_vars(words: &[&Word<'_>], vars: &mut FxHashSet<String>) {
             }
         }
         prev = raw;
+        prev_var_test = matches!(raw, "-v" | "-R")
+            || (!in_cond && matches!(single_word(raw).as_deref(), Some("-v" | "-R")));
     }
 }
 

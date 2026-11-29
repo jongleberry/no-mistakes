@@ -109,7 +109,7 @@ impl<'a> Flow<'a> {
     ) {
         self.observe_statement(Leave::None);
         let guard = (!redirected && outgoing == Boundary::End)
-            .then(|| Guard::parse(rest, &self.seen_functions))
+            .then(|| Guard::parse(rest, &self.live_functions))
             .flatten();
         self.frames.push(Frame::If(Box::new(Branch::new(
             index,
@@ -166,7 +166,7 @@ impl<'a> Flow<'a> {
         }
         let infinite = !redirected
             && outgoing == Boundary::End
-            && is_infinite_loop(keyword, rest, &self.seen_functions);
+            && is_infinite_loop(keyword, rest, &self.live_functions);
         let for_assigns_var = keyword == "for";
         let always_enters = infinite || (for_assigns_var && for_has_literal_item(rest));
         let kind = LoopKind {

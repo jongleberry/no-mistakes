@@ -24,6 +24,7 @@ pub(super) struct Flow<'a> {
     pending: Option<Guard<'a>>,
     pending_cond: Option<Condition>,
     seen_functions: FxHashMap<&'a str, usize>,
+    live_functions: FxHashMap<&'a str, usize>,
     active_functions: FxHashMap<&'a str, usize>,
     redefined_functions: FxHashSet<&'a str>,
     fn_exits: FxHashSet<&'a str>,
@@ -72,7 +73,7 @@ impl<'a> Flow<'a> {
         }
         let incoming = self.incoming;
         if let Some(Frame::If(branch)) = self.frames.last_mut() {
-            branch.condition_command(words, outgoing, redirected, &self.seen_functions);
+            branch.condition_command(words, outgoing, redirected, &self.live_functions);
         }
         let leave = self.compute_leave(words, command.scope, outgoing, redirected);
         if !compound {
@@ -125,7 +126,7 @@ impl<'a> Flow<'a> {
                 scope,
                 &self.frames,
                 &self.fn_exits,
-                &self.seen_functions,
+                &self.live_functions,
             )
         } else {
             Leave::None
@@ -149,6 +150,7 @@ impl<'a> Flow<'a> {
         } else if !redirected
             && matches!(outgoing, Boundary::End | Boundary::CaseArm(_))
             && matches!(head, Some("break" | "continue"))
+            && !head.is_some_and(|name| self.live_functions.contains_key(name))
         {
             let levels = loop_levels(words);
             if levels == Some(0) && head == Some("break") {
@@ -175,14 +177,14 @@ impl<'a> Flow<'a> {
         }
         let eligible = incoming == Boundary::End && !compound && !redirected;
         self.pending = eligible
-            .then(|| Guard::parse(words, &self.seen_functions))
+            .then(|| Guard::parse(words, &self.live_functions))
             .flatten()
             .filter(|guard| {
                 matches!(outgoing, Boundary::And | Boundary::Or)
                     && guard.when_empty == (outgoing == Boundary::And)
             });
         self.pending_cond = (eligible && outgoing == Boundary::And)
-            .then(|| Condition::from_words(words, &self.seen_functions))
+            .then(|| Condition::from_words(words, &self.live_functions))
             .flatten();
         self.incoming = outgoing;
     }

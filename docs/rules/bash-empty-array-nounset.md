@@ -219,15 +219,17 @@ rule's `unanalyzable` policy (`advise` by default, or `report` / `ignore` via
   condition (`if` / `elif` / `else`, `&&` / `||`, or a `case` arm) that may
   exclude the empty paths, the expansion is reported through `unanalyzable`
   rather than as a definite finding.
-- **Dynamic `unset` operands**: `unset` with a dynamic target (such as
-  `unset "$name"`) clears nonempty guarantees on tracked arrays and widens them
-  to `unanalyzable` until the array is refilled or guarded. When the `unset`
-  operand is a variable reached only through literal-only `case` arms matching
-  that variable (or a direct copy or Bash case transform such as
-  `normalized="${name,,}"` with `case "$normalized" in alpha|beta|gamma_dir)`),
-  the rule resolves the `unset` to that finite set of names so unrelated arrays
-  stay proved. Other derived expressions (such as `"${target}_suffix"` or
-  parameter trimming) remain dynamic `unset` targets.
+- **Dynamic `unset`, `eval`, and name-reference declarations**: `unset` with a
+  dynamic target (such as `unset "$name"`), `eval`, and name-reference
+  declarations (`declare -n`, `typeset -n`, `local -n`) clear nonempty
+  guarantees on tracked arrays and widen them to `unanalyzable` until the array
+  is refilled or guarded. When the `unset` operand is a variable reached only
+  through literal-only `case` arms matching that variable (or a direct copy or
+  Bash case transform such as `normalized="${name,,}"` with
+  `case "$normalized" in alpha|beta|gamma_dir)`), the rule resolves the `unset`
+  to that finite set of names so unrelated arrays stay proved. Other derived
+  expressions (such as `"${target}_suffix"` or parameter trimming) remain
+  dynamic `unset` targets.
 - **Unmatched loop terminators**: an unmatched `done` without an enclosing loop
   emits an `unanalyzable` diagnostic rather than popping another frame.
 
@@ -248,7 +250,8 @@ delimiters. It keeps combined output redirects and adjacent file descriptor
 prefixes in the same command. It follows the direct length guards above
 within their lexical scope. A direct call to an earlier function definition
 can invalidate facts about tracked arrays written by that function. Calls
-through dynamic names and sourced files are outside the analysis.
+through dynamic names, sourced files, and indirect writes through a name
+reference declared before a guard are outside the analysis.
 
 ## Suppression
 

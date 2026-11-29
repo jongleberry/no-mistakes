@@ -13,6 +13,11 @@ impl State {
 
     pub fn record_dynamic_scalar(&mut self) {
         self.dynamic_scalar = true;
+        for state in self.arrays.values_mut() {
+            if *state == ArrayState::Empty {
+                *state = ArrayState::MaybeEmpty;
+            }
+        }
         self.conditional.clear();
         self.derived_from.clear();
     }

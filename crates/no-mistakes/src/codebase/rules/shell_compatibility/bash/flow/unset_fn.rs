@@ -106,6 +106,9 @@ impl<'a> Flow<'a> {
         }
         let keep_enable =
             conditional && self.fn_may_enable_nounset(name, &mut crate::fx::FxHashSet::default());
+        if !conditional {
+            self.live_functions.remove(name);
+        }
         self.clear_function_inner(name, keep_enable);
     }
 

@@ -34,6 +34,10 @@ pub(super) fn remember_command<'a>(
         }
         "shopt" => remember_shopt(command.skip(1), state),
         "unset" => forget_unset(command.skip(1), state, case_ctx),
+        "eval" => {
+            state.record_dynamic_unset();
+            state.record_dynamic_scalar();
+        }
         "export" | "readonly" => remember_export(command, state, case_ctx),
         "declare" | "typeset" | "local" => {
             remember_declare(first.raw == "local", in_function, command, state, case_ctx);
@@ -125,7 +129,7 @@ fn remember_declare<'w, 'a: 'w>(
     state: &mut State,
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
-    let (mut array, mut global, mut display) = (false, false, false);
+    let (mut array, mut global, mut display, mut nameref) = (false, false, false, false);
     command.next();
     while let Some((enable, flags)) = command.peek().and_then(|word| flag(word.raw)) {
         if flags.contains(['a', 'A']) {
@@ -134,11 +138,18 @@ fn remember_declare<'w, 'a: 'w>(
         if flags.contains('g') {
             global = enable;
         }
+        if flags.contains('n') {
+            nameref = enable;
+        }
         display |= enable && flags.contains(['p', 'f', 'F']);
         command.next();
     }
     if display {
         return;
+    }
+    if nameref {
+        state.record_dynamic_unset();
+        state.record_dynamic_scalar();
     }
     let is_local = local_kw || (in_function && !global);
     command.next_if(|word| word.raw == "--");

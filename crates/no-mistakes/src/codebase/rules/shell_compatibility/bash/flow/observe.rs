@@ -69,6 +69,7 @@ impl<'a> Flow<'a> {
                 outgoing == Boundary::End
                     && !redirected
                     && !is_callback
+                    && !called.is_some_and(|name| self.fn_redirected.contains(name))
                     && !leave.is_leaving()
                     && !cond
                         .vars()

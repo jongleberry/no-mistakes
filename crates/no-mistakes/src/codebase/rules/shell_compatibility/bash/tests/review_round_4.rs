@@ -112,3 +112,42 @@ fn review_round_4_branch_and_region_coverage() {
     let _ = analyze("set -u\nw=$( { :; }\\x )\n");
     let _ = analyze("set -u\n: \"${a[0\"\n");
 }
+
+#[test]
+fn review_round_5_subscript_quoted_test_shadows_dynamic_read_eval_nameref_and_continuations() {
+    let res = analyze("set -u\nflag=''\nitems=()\nif [[ $flag == 1 ]]; then items=(x); else items=(); fi\nread 'sink[${flag:=1}]' <<< x\nif [[ $flag == 1 ]]; then\n  : \"${items[@]}\"\nfi\n");
+    assert_eq!(res.unanalyzable.len(), 1);
+
+    let res = analyze("set -u\nunset flag\nitems=()\nif [ '-v' flag ]; then items=(ready); else items=(); fi\nflag=yes\nif [ '-v' flag ]; then : \"${items[@]}\"; fi\n");
+    assert_eq!(res.unanalyzable.len(), 1);
+
+    let res = analyze("set -u\nbreak() { :; }\na=()\nfor x in one; do\n  break\n  a=(ok)\ndone\nprintf '%s\\n' \"${a[@]}\"\n");
+    assert!(res.findings.is_empty() && res.unanalyzable.is_empty());
+
+    let res = analyze("set -u\nfill() { items=(ready); } >/dev/null/no-file\nflag=yes\nitems=()\n[[ $flag == yes ]] && fill\n[[ $flag == yes ]] && : \"${items[@]}\"\n");
+    assert_eq!(res.unanalyzable.len(), 1);
+
+    let res = analyze("exit() { :; }\nunset -f exit\nset -u\nitems=()\n[[ ${#items[@]} -eq 0 ]] && exit\nprintf '%s\\n' \"${items[@]}\"\n");
+    assert!(res.findings.is_empty() && res.unanalyzable.is_empty());
+
+    let res = analyze("exit() { :; }\nfalse && unset -f exit\nset -u\nitems=()\n[[ ${#items[@]} -eq 0 ]] && exit\nprintf '%s\\n' \"${items[@]}\"\n");
+    assert_eq!(res.findings, vec![("items", 6)]);
+
+    let res = analyze("set -u\ngate=()\nbad=()\ntarget=gate\nread \"$target\" <<< ready\nif [[ ${#gate[@]} -gt 0 ]]; then : \"${bad[@]}\"; fi\n");
+    assert_eq!(res.unanalyzable.len(), 1);
+
+    let res = analyze("set -u\ngate=()\ntarget=gate\nread \"$target\" <<< ready\nbad=()\nif [[ ${#gate[@]} -gt 0 ]]; then : \"${bad[@]}\"; fi\n");
+    assert_eq!(res.findings, vec![("bad", 6)]);
+
+    let res = analyze("set -u\nshopt -s nocasematch\nunused() { shopt -u nocasematch; }\nITEMS=(ready)\nkey=ITEMS\nclear_items() {\n  case \"$key\" in items) unset \"$key\" ;; esac\n}\nclear_items\n: \"${ITEMS[@]}\"\n");
+    assert_eq!(res.findings, vec![("ITEMS", 10)]);
+
+    let res = analyze("set -u\nitems=()\n{ items=(ok); } \\\n  && :\nprintf '%s\\n' \"${items[@]}\"\n");
+    assert!(res.findings.is_empty() && res.unanalyzable.is_empty());
+
+    let res = analyze("set -u\narr=()\n[[ ${#arr[@]} -eq 0 ]] && exit 1\neval 'arr=()'\n: \"${arr[@]}\"\n");
+    assert_eq!(res.unanalyzable.len(), 1);
+
+    let res = analyze("set -u\narr=()\n[[ ${#arr[@]} -eq 0 ]] && exit 1\ndeclare -n ref=arr\nref=()\n: \"${arr[@]}\"\n");
+    assert_eq!(res.unanalyzable.len(), 1);
+}

@@ -6,7 +6,7 @@ use super::Command;
 use crate::fx::FxHashMap;
 
 enum CaseSlot {
-    FnBarrier(FxHashMap<String, (String, bool)>),
+    FnBarrier(FxHashMap<String, (String, bool)>, bool),
     Case {
         literals: CaseLiterals,
         exhaustive: bool,
@@ -23,13 +23,14 @@ pub(super) struct WriteCaseStack {
 impl WriteCaseStack {
     pub fn open_function(&mut self) {
         let saved = std::mem::take(&mut self.derived);
-        self.slots.push(CaseSlot::FnBarrier(saved));
+        self.slots.push(CaseSlot::FnBarrier(saved, self.nocasematch));
     }
 
     pub fn close_function(&mut self) {
         while let Some(slot) = self.slots.pop() {
-            if let CaseSlot::FnBarrier(saved) = slot {
+            if let CaseSlot::FnBarrier(saved, nocasematch) = slot {
                 self.derived = saved;
+                self.nocasematch = nocasematch;
                 return;
             }
         }
@@ -92,7 +93,7 @@ impl CaseUnsetCtx for WriteCaseStack {
     fn resolve(&self, var: &str) -> Option<ResolvedUnset> {
         for slot in self.slots.iter().rev() {
             match slot {
-                CaseSlot::FnBarrier(_) => return None,
+                CaseSlot::FnBarrier(..) => return None,
                 CaseSlot::Case { literals, .. } => {
                     if let Some(resolved) = literals.resolve(var) {
                         return Some(resolved);
@@ -106,7 +107,7 @@ impl CaseUnsetCtx for WriteCaseStack {
     fn invalidate(&mut self, var: &str) {
         for slot in self.slots.iter_mut().rev() {
             match slot {
-                CaseSlot::FnBarrier(_) => return,
+                CaseSlot::FnBarrier(..) => return,
                 CaseSlot::Case { literals, .. } => literals.invalidate_var(var),
             }
         }

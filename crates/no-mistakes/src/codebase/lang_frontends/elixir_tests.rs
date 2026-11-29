@@ -164,7 +164,7 @@ fn elixir_test_tree_is_relative_to_configured_app() {
 fn elixir_preserves_test_http_clients_and_comment_terminated_resources() {
     let root = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/lang-frontends/elixir-http-boundaries"),
+            .join("../../test-cases/lang-frontends/elixir-http-boundaries/fixture"),
     );
     let router = root.join("lib/router.ex");
     let test = root.join("test/reports_test.exs");

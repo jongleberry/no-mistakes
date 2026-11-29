@@ -1,5 +1,6 @@
 use super::{calls, names, Collector, Scope};
-use rustpython_parser::ast::{Arguments, Comprehension, Expr, ExprCall};
+use ruff_python_ast::visitor::{self, Visitor};
+use ruff_python_ast::{Comprehension, Expr, ExprCall, ExprIf, Parameters};
 
 impl Collector<'_> {
     pub(super) fn expression(&mut self, node: &Expr, names: &mut Scope) {
@@ -8,7 +9,7 @@ impl Collector<'_> {
             names,
             assigned: false,
         }
-        .visit(node);
+        .visit_expr(node);
     }
 }
 
@@ -18,111 +19,78 @@ struct Expressions<'walk, 'source> {
     assigned: bool,
 }
 
-impl Expressions<'_, '_> {
-    fn visit(&mut self, node: &Expr) {
+impl<'ast> Visitor<'ast> for Expressions<'_, '_> {
+    fn visit_expr(&mut self, node: &'ast Expr) {
         match node {
-            Expr::BoolOp(node) => self.each(&node.values),
-            Expr::NamedExpr(node) => {
-                self.visit(&node.value);
+            Expr::Named(node) => {
+                self.visit_expr(&node.value);
                 names::hide_target(self.names, &node.target);
                 self.assigned = true;
             }
-            Expr::BinOp(node) => self.each([node.left.as_ref(), node.right.as_ref()]),
-            Expr::UnaryOp(node) => self.visit(&node.operand),
-            Expr::Lambda(node) => self.lambda(&node.args, &node.body),
-            Expr::IfExp(node) => {
-                self.visit(&node.test);
-                let mut alternative = self.names.clone();
-                self.visit(&node.body);
-                let mut branch = Expressions {
-                    collector: self.collector,
-                    names: &mut alternative,
-                    assigned: false,
-                };
-                branch.visit(&node.orelse);
-                self.assigned |= branch.assigned;
-                self.names
-                    .retain(|name, proof| alternative.get(name) == Some(proof));
-            }
-            Expr::Dict(node) => {
-                for (key, value) in node.keys.iter().zip(&node.values) {
-                    self.each(key);
-                    self.visit(value);
-                }
-            }
-            Expr::Set(node) => self.each(&node.elts),
-            Expr::ListComp(node) => self.comprehension(&node.generators, [node.elt.as_ref()]),
-            Expr::SetComp(node) => self.comprehension(&node.generators, [node.elt.as_ref()]),
-            Expr::DictComp(node) => {
-                self.comprehension(&node.generators, [node.key.as_ref(), node.value.as_ref()])
-            }
-            Expr::GeneratorExp(node) => self.comprehension(&node.generators, [node.elt.as_ref()]),
-            Expr::Await(node) => self.visit(&node.value),
-            Expr::Yield(node) => self.each(node.value.as_deref()),
-            Expr::YieldFrom(node) => self.visit(&node.value),
-            Expr::Compare(node) => {
-                self.visit(&node.left);
-                self.each(&node.comparators);
-            }
-            Expr::Call(call) => self.call(call),
-            Expr::FormattedValue(node) => {
-                self.visit(&node.value);
-                self.each(node.format_spec.as_deref());
-            }
-            Expr::JoinedStr(node) => self.each(&node.values),
-            Expr::Attribute(node) => self.visit(&node.value),
-            Expr::Subscript(node) => self.each([node.value.as_ref(), node.slice.as_ref()]),
-            Expr::Starred(node) => self.visit(&node.value),
-            Expr::List(node) => self.each(&node.elts),
-            Expr::Tuple(node) => self.each(&node.elts),
-            Expr::Slice(node) => self.each(
-                [
-                    node.lower.as_deref(),
-                    node.upper.as_deref(),
-                    node.step.as_deref(),
-                ]
-                .into_iter()
-                .flatten(),
+            Expr::Lambda(node) => self.lambda(node.parameters.as_deref(), &node.body),
+            Expr::If(node) => self.conditional(node),
+            Expr::ListComp(node) => self.comprehension(&node.generators, [&*node.elt]),
+            Expr::SetComp(node) => self.comprehension(&node.generators, [&*node.elt]),
+            Expr::DictComp(node) => self.comprehension(
+                &node.generators,
+                node.key.as_deref().into_iter().chain([&*node.value]),
             ),
-            Expr::Constant(_) | Expr::Name(_) => {}
+            Expr::Generator(node) => self.comprehension(&node.generators, [&*node.elt]),
+            Expr::Call(call) => self.call(call),
+            _ => visitor::walk_expr(self, node),
         }
     }
+}
 
-    fn each<'expr>(&mut self, nodes: impl IntoIterator<Item = &'expr Expr>) {
-        for node in nodes {
-            self.visit(node);
-        }
+impl Expressions<'_, '_> {
+    fn conditional(&mut self, node: &ExprIf) {
+        self.visit_expr(&node.test);
+        let mut alternative = self.names.clone();
+        self.visit_expr(&node.body);
+        let mut branch = Expressions {
+            collector: self.collector,
+            names: &mut alternative,
+            assigned: false,
+        };
+        branch.visit_expr(&node.orelse);
+        self.assigned |= branch.assigned;
+        self.names
+            .retain(|name, proof| alternative.get(name) == Some(proof));
     }
 
     fn call(&mut self, call: &ExprCall) {
         let executed = calls::executed_call(self.collector.source, call, self.names);
-        self.visit(&call.func);
-        self.each(&call.args);
-        self.each(call.keywords.iter().map(|keyword| &keyword.value));
+        self.visit_expr(&call.func);
+        for argument in call.arguments.iter_source_order() {
+            self.visit_expr(argument.value());
+        }
         self.collector.calls.extend(executed);
     }
 
-    fn lambda(&mut self, arguments: &Arguments, body: &Expr) {
-        let positional = arguments
-            .posonlyargs
-            .iter()
-            .chain(&arguments.args)
-            .chain(&arguments.kwonlyargs);
-        for argument in positional.clone() {
-            self.each(argument.default.as_deref());
-        }
-        let mut scoped = self.names.clone();
-        for argument in positional
-            .map(|argument| &argument.def)
-            .chain(arguments.vararg.as_deref())
-            .chain(arguments.kwarg.as_deref())
-        {
-            scoped.remove(argument.arg.as_str());
-        }
+    fn lambda(&mut self, parameters: Option<&Parameters>, body: &Expr) {
+        let mut scoped = if let Some(parameters) = parameters {
+            for default in parameters
+                .iter_non_variadic_params()
+                .filter_map(|param| param.default())
+            {
+                self.visit_expr(default);
+            }
+            let mut scoped = self.names.clone();
+            for parameter in parameters.iter() {
+                scoped.remove(parameter.name().as_str());
+            }
+            scoped
+        } else {
+            self.names.clone()
+        };
         self.collector.expression(body, &mut scoped);
     }
 
-    fn comprehension<const N: usize>(&mut self, generators: &[Comprehension], result: [&Expr; N]) {
+    fn comprehension<'expr>(
+        &mut self,
+        generators: &[Comprehension],
+        result: impl IntoIterator<Item = &'expr Expr>,
+    ) {
         let mut names = self.names.clone();
         let mut scoped = Expressions {
             collector: self.collector,
@@ -130,11 +98,15 @@ impl Expressions<'_, '_> {
             assigned: false,
         };
         for generator in generators {
-            scoped.visit(&generator.iter);
+            scoped.visit_expr(&generator.iter);
             names::hide_target(scoped.names, &generator.target);
-            scoped.each(&generator.ifs);
+            for predicate in &generator.ifs {
+                scoped.visit_expr(predicate);
+            }
         }
-        scoped.each(result);
+        for expression in result {
+            scoped.visit_expr(expression);
+        }
         if scoped.assigned {
             self.names.clear();
             self.assigned = true;

@@ -2,7 +2,8 @@ use super::names::{resolve, Binding, Scope};
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::codebase::ts_source::line_number;
 use no_mistakes_postgres_engine::embedded::EmbeddedSqlSourcePosition;
-use rustpython_parser::ast::{Constant, Expr, ExprCall, Ranged};
+use ruff_python_ast::{Expr, ExprCall};
+use ruff_text_size::Ranged;
 
 pub(super) fn executed_call(
     source: &str,
@@ -22,7 +23,7 @@ pub(super) fn executed_call(
         return None;
     }
     let literal = query_argument(call).and_then(|query| literal(source, query));
-    let range = call.range;
+    let range = call.range();
     let (sql_text, sql_source_positions, kind) = match literal {
         Some((text, positions)) => (Some(text), positions, EmbeddedSqlKind::Inline),
         None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),
@@ -39,9 +40,9 @@ pub(super) fn executed_call(
 }
 
 fn query_argument(call: &ExprCall) -> Option<&Expr> {
-    match call.args.as_slice() {
-        [sql] if call.keywords.is_empty() => Some(sql),
-        [] => match call.keywords.as_slice() {
+    match call.arguments.args.as_slice() {
+        [sql] if call.arguments.keywords.is_empty() => Some(sql),
+        [] => match call.arguments.keywords.as_slice() {
             [keyword]
                 if keyword
                     .arg
@@ -57,12 +58,10 @@ fn query_argument(call: &ExprCall) -> Option<&Expr> {
 }
 
 fn literal(source: &str, query: &Expr) -> Option<(String, Vec<EmbeddedSqlSourcePosition>)> {
-    let Expr::Constant(constant) = query else {
+    let Expr::StringLiteral(literal) = query else {
         return None;
     };
-    let Constant::Str(sql) = &constant.value else {
-        return None;
-    };
+    let sql = literal.value.to_str();
     let range = query.range();
     let raw = &source[range.start().to_usize()..range.end().to_usize()];
     let start_line = line_number(source, range.start().to_u32()) as u32;
@@ -73,7 +72,7 @@ fn literal(source: &str, query: &Expr) -> Option<(String, Vec<EmbeddedSqlSourceP
             .any(|(open, close)| {
                 raw.strip_prefix(open)
                     .and_then(|value| value.strip_suffix(close))
-                    == Some(sql.as_str())
+                    == Some(sql)
                     && !sql.contains(open)
             })
     {
@@ -89,5 +88,5 @@ fn literal(source: &str, query: &Expr) -> Option<(String, Vec<EmbeddedSqlSourceP
             source_path: None,
         })
         .collect();
-    Some((sql.clone(), positions))
+    Some((sql.to_owned(), positions))
 }

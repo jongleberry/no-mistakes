@@ -90,3 +90,17 @@ def generator_shapes(dsn, condition):
     (row for row in connection.execute("SELECT email FROM accounts LIMIT 10 OFFSET 33"))
     (connection := condition) if condition else None
     connection.execute("SELECT email FROM accounts LIMIT 10 OFFSET 34")
+
+
+def definition_expressions(dsn, decorate):
+    from psycopg import connect
+
+    connection = connect(dsn)
+
+    @decorate(connection.execute("SELECT email FROM accounts LIMIT 10 OFFSET 37"))
+    def nested(rows=connection.execute("SELECT email FROM accounts LIMIT 10 OFFSET 38")):
+        return rows
+
+    @decorate(connection.execute("SELECT email FROM accounts LIMIT 10 OFFSET 39"))
+    class Nested:
+        pass

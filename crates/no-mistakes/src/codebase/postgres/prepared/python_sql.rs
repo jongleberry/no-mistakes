@@ -1,8 +1,6 @@
 use super::super::{EmbeddedSqlCall, EmbeddedSqlOptions};
-use rustpython_parser::{
-    ast::{Expr, Stmt, WithItem},
-    Parse, ParseError,
-};
+use ruff_python_ast::{Arguments, Decorator, Expr, Stmt, WithItem};
+use ruff_python_parser::{parse_module, ParseError};
 use std::path::Path;
 
 mod calls;
@@ -17,12 +15,12 @@ pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
 }
 
 pub(super) fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, ParseError> {
-    let body = rustpython_parser::ast::Suite::parse(source, "<source>")?;
+    let module = parse_module(source)?;
     let mut collector = Collector {
         source,
         calls: Vec::new(),
     };
-    collector.statements(&body, &mut Scope::new());
+    collector.statements(module.suite(), &mut Scope::new());
     Ok(collector.calls)
 }
 
@@ -40,7 +38,7 @@ impl Collector<'_> {
                     names,
                     &import.names,
                     true,
-                    import.level.is_none_or(|level| level.to_u32() == 0)
+                    import.level == 0
                         && import
                             .module
                             .as_ref()
@@ -67,18 +65,26 @@ impl Collector<'_> {
                     }
                     break;
                 }
-                Stmt::With(statement) => {
+                Stmt::With(statement) if !statement.is_async => {
                     self.with_block(&statement.items, &statement.body, names);
                 }
                 Stmt::ClassDef(class) => {
+                    self.decorators(&class.decorator_list, names);
+                    if let Some(arguments) = class.arguments.as_deref() {
+                        self.arguments(arguments, names);
+                    }
                     names.remove(class.name.as_str());
                     self.statements(&class.body, &mut Scope::new());
                 }
                 Stmt::FunctionDef(function) => {
-                    names.remove(function.name.as_str());
-                    self.statements(&function.body, &mut Scope::new());
-                }
-                Stmt::AsyncFunctionDef(function) => {
+                    self.decorators(&function.decorator_list, names);
+                    for default in function
+                        .parameters
+                        .iter_non_variadic_params()
+                        .filter_map(|param| param.default())
+                    {
+                        self.expression(default, names);
+                    }
                     names.remove(function.name.as_str());
                     self.statements(&function.body, &mut Scope::new());
                 }
@@ -86,6 +92,18 @@ impl Collector<'_> {
                 // An unsupported statement might rebind any tracked name.
                 _ => names.clear(),
             }
+        }
+    }
+
+    fn decorators(&mut self, decorators: &[Decorator], names: &mut Scope) {
+        for decorator in decorators {
+            self.expression(&decorator.expression, names);
+        }
+    }
+
+    fn arguments(&mut self, arguments: &Arguments, names: &mut Scope) {
+        for argument in arguments.iter_source_order() {
+            self.expression(argument.value(), names);
         }
     }
 

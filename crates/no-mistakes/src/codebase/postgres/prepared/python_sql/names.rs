@@ -1,4 +1,5 @@
-use rustpython_parser::ast::{Alias, Expr, Ranged};
+use ruff_python_ast::{Alias, Expr};
+use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
 
 pub(super) type Scope = BTreeMap<String, (Binding, u32)>;

@@ -22,8 +22,10 @@ fn postgres_python_psycopg_check_json_snapshot() {
             )
         })
         .collect::<Vec<_>>();
-    findings.sort_unstable_by_key(|(_, _, line)| *line);
+    findings.sort_unstable_by_key(|(_, file, line)| (*file, *line));
     let mut expected = vec![
+        ("postgres-no-offset", "src/python312.py", 5),
+        ("postgres-no-offset", "src/python312.py", 6),
         ("postgres-explicit-columns", "src/queries.py", 7),
         ("postgres-bounded-statements", "src/queries.py", 8),
         ("postgres-no-offset", "src/queries.py", 9),
@@ -42,11 +44,12 @@ fn postgres_python_psycopg_check_json_snapshot() {
     expected.extend(
         (52..=58)
             .chain(61..=69)
-            .chain([78, 89, 90])
+            .chain([78, 89, 90, 100, 101, 104])
             .map(|line| ("postgres-no-offset", "src/queries.py", line)),
     );
     assert_eq!(findings, expected);
     let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 4);
     assert!(incomplete.iter().any(|entry| {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/invalid.py"
     }));

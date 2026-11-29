@@ -14,11 +14,17 @@ test(
     assert.ok(pending instanceof Promise);
     const report = await pending;
     assert.deepEqual(
-      report.rules.map(({ file, line }) => [file, line]).sort((a, b) => a[1] - b[1]),
+      report.rules
+        .map(({ file, line }) => [file, line])
+        .sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]),
       [
-        7, 8, 9, 13, 22, 30, 32, 33, 42, 43, 52, 53, 54, 55, 56, 57, 58, 61, 62, 63, 64, 65, 66, 67,
-        68, 69, 78, 89, 90,
-      ].map((line) => ["src/queries.py", line]),
+        ["src/python312.py", 5],
+        ["src/python312.py", 6],
+        ...[
+          7, 8, 9, 13, 22, 30, 32, 33, 42, 43, 52, 53, 54, 55, 56, 57, 58, 61, 62, 63, 64, 65, 66,
+          67, 68, 69, 78, 89, 90, 100, 101, 104,
+        ].map((line) => ["src/queries.py", line]),
+      ],
     );
     assert.ok(
       report.incomplete.some(

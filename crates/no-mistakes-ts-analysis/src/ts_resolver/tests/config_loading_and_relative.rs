@@ -215,6 +215,24 @@ fn resolves_relative_index_fallback() {
 }
 
 #[test]
+fn trailing_slash_resolves_directory_index_with_sibling_file() {
+    let fixture = saved_resolver_fixture("trailing-slash-directory");
+    let root = fixture.path();
+    let config = load_tsconfig(&root.join("tsconfig.json")).unwrap();
+    let resolver = ImportResolver::new(&config);
+    let importer = root.join("main.ts");
+
+    assert_eq!(
+        resolver.resolve("./dir", &importer),
+        Some(root.join("dir.ts"))
+    );
+    assert_eq!(
+        resolver.resolve("./dir/", &importer),
+        Some(root.join("dir/index.ts"))
+    );
+}
+
+#[test]
 fn relative_nonexistent_returns_none() {
     let dir = saved_resolver_fixture("relative-nonexistent-returns-none");
     let importer = dir.path().join("main.mts");

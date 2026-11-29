@@ -19,7 +19,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - SHOULD NOT issue one query per item for an input-sized batch when one query can do the same work.
 - SHOULD NOT make statement shape depend on row count (one `UNION ALL` arm or one bind list per item); each distinct text gets its own plan and `pg_stat_statements` entry, and a long list can hit the bind-parameter limit. Pass an array (`= ANY($1)`, `unnest`).
 - SHOULD NOT look up the same row more than once in one statement through separate joins or scalar subqueries keyed by the same expression; each extra lookup adds another probe per output row. Join it once and project every field from that row.
-- SHOULD NOT join or subquery a view that contains joins or subqueries only to read one or two base-table columns; the view's joins and subqueries still run for every output row. Join the base table with its required predicates.
+- SHOULD join or scalar-subquery a plain view by ID only for whole-row JSON embedding with `to_jsonb(v)`, `row_to_json(v)`, or `to_json(v)`. For individual fields, filters, or sorts, read the base table with the view's required predicates. Materialized views can serve column reads directly.
 - MUST NOT use `NOT IN (SELECT …)`; NULLs silently drop rows. Use `NOT EXISTS`.
 - SHOULD NOT put volatile functions (`random()`, `clock_timestamp()`) in predicates unless per-row evaluation is intended; they are evaluated per row.
 - MUST NOT write non-idempotent `INSERT`s on retried paths; use `ON CONFLICT` on a key the retry repeats, not a freshly generated one.

@@ -48,7 +48,7 @@
   },
   "functions": {
     "increment_task()": {
-      "definition": "CREATE FUNCTION public.increment_task() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+      "definition": "CREATE FUNCTION public.increment_task() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
     }
   },
   "views": {
@@ -69,6 +69,9 @@
     },
     "aliased_totals": {
       "definition": "SELECT t.project_id, count(*) AS total FROM tasks AS t(project_id,id,archived) GROUP BY t.project_id;"
+    },
+    "only_root_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM ONLY tasks GROUP BY project_id;"
     }
   }
 }

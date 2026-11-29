@@ -2,7 +2,7 @@ use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
     AssignmentTarget, BinaryOperator, Expr, FunctionArg, FunctionArgExpr, FunctionArguments,
     GroupByExpr, Query, ReturnStatementValue, SelectItem, SetExpr, Statement, TableFactor,
-    TableWithJoins, Value,
+    TableInheritance, TableWithJoins, Value,
 };
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
@@ -36,10 +36,15 @@ pub(super) fn increment(body: &str) -> Option<Increment> {
     let [Statement::Update(update), Statement::Return(result)] = statements.as_slice() else {
         return None;
     };
-    if update.from.is_some()
-        || update.returning.is_some()
-        || !matches!(&result.value, Some(ReturnStatementValue::Expr(Expr::Identifier(row))) if ident_key(row) == "new")
-    {
+    let Some(ReturnStatementValue::Expr(value)) = &result.value else {
+        return None;
+    };
+    let plain_return = match unwrap_expr(value) {
+        Expr::Identifier(row) => ident_key(row) == "new",
+        Expr::Value(value) => value.value == Value::Null,
+        _ => false,
+    };
+    if update.from.is_some() || update.returning.is_some() || !plain_return {
         return None;
     }
     let (table, qualifier) = relation(&update.table)?;
@@ -136,12 +141,13 @@ fn relation(table: &TableWithJoins) -> Option<(String, String)> {
         alias,
         args: None,
         sample: None,
+        inheritance,
         ..
     } = &table.relation
     else {
         return None;
     };
-    if !table.joins.is_empty() {
+    if !table.joins.is_empty() || matches!(inheritance, Some(TableInheritance::Only { .. })) {
         return None;
     }
     let qualifier = match alias {

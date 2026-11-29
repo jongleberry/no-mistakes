@@ -2,4 +2,4 @@
 import PackageDescription
 
 let first = Package(name: "First", targets: [.testTarget(name: "FirstTests")])
-let second = Package(name: "Second", targets: [.testTarget(name: "SecondTests")])
+let second = (Package(name: "Second", targets: [.testTarget(name: "SecondTests")]))

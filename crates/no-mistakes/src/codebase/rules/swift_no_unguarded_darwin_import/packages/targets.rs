@@ -1,5 +1,6 @@
 use super::manifest;
 use crate::codebase::ts_resolver::normalize_path;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 pub(super) struct ParsedTarget {
@@ -104,11 +105,10 @@ fn parse_target(
             None => return TargetParse::Uncertain,
         },
         None if is_test => {
-            let named = test_parent.join(name);
-            if allow_test_parent && !named.is_dir() {
+            if allow_test_parent && !contains_named_entry(test_parent, &name) {
                 vec![test_parent.to_path_buf()]
             } else {
-                vec![named]
+                vec![test_parent.join(name)]
             }
         }
         None => default_dirs
@@ -147,4 +147,14 @@ fn parse_optional_paths(args: &str, label: &str, root: &Path) -> Option<Option<V
         }),
         None => Some(None),
     }
+}
+
+fn contains_named_entry(parent: &Path, name: &str) -> bool {
+    // SwiftPM checks the immediate entries, including ignored and empty target directories.
+    ignore::WalkBuilder::new(parent)
+        .max_depth(Some(1))
+        .standard_filters(false)
+        .build()
+        .filter_map(Result::ok)
+        .any(|entry| entry.depth() == 1 && entry.file_name() == OsStr::new(name))
 }

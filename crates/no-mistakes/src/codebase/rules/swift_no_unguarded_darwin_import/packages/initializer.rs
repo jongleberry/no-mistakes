@@ -44,7 +44,9 @@ fn package_initializer<'a, 'tree>(
             let mut names_cursor = declaration.walk();
             let mut names = declaration.children_by_field_name("name", &mut names_cursor);
             let name = names.next()?.child_by_field_name("bound_identifier")?;
-            if names.next().is_some() || package.replace((args, text(name, source)?)).is_some() {
+            if names.next().is_some()
+                || package.replace((args, identifier(name, source)?)).is_some()
+            {
                 return None;
             }
         }
@@ -53,7 +55,10 @@ fn package_initializer<'a, 'tree>(
     (!args.has_error()).then_some((args, binding))
 }
 
-fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tree>> {
+fn package_arguments<'tree>(mut value: Node<'tree>, source: &str) -> Option<Node<'tree>> {
+    while let Some(inner) = grouped_value(value) {
+        value = inner;
+    }
     if !matches!(value.kind(), "call_expression" | "constructor_expression") {
         return None;
     }
@@ -61,7 +66,7 @@ fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tr
     let mut children = value
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra());
-    let name = text(children.next()?, source)?;
+    let name = identifier(children.next()?, source)?;
     if !matches!(name, "Package" | "PackageDescription.Package") {
         return None;
     }
@@ -82,4 +87,20 @@ fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tr
 
 fn text<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
     source.get(node.byte_range())
+}
+
+fn identifier<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    Some(text(node, source)?.trim_matches('`'))
+}
+
+fn grouped_value(node: Node<'_>) -> Option<Node<'_>> {
+    if node.kind() != "tuple_expression" {
+        return None;
+    }
+    let value = node.child_by_field_name("value")?;
+    let mut cursor = node.walk();
+    let mut children = node
+        .named_children(&mut cursor)
+        .filter(|child| !child.is_extra());
+    (children.next() == Some(value) && children.next().is_none()).then_some(value)
 }

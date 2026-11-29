@@ -1,4 +1,4 @@
-use super::text;
+use super::{grouped_value, identifier};
 use tree_sitter::Node;
 
 pub(super) fn targets_may_change(
@@ -12,7 +12,7 @@ pub(super) fn targets_may_change(
         let node = cursor.node();
         if node != arguments {
             if node.kind() == "simple_identifier"
-                && text(node, source) == Some(binding)
+                && identifier(node, source) == Some(binding)
                 && reference_may_change_targets(node, source)
             {
                 return true;
@@ -47,10 +47,7 @@ fn reference_may_change_targets(reference: Node<'_>, source: &str) -> bool {
 
 fn enclosing_group(mut expression: Node<'_>) -> Node<'_> {
     while let Some(parent) = expression.parent() {
-        if parent.kind() != "tuple_expression"
-            || parent.child_by_field_name("value") != Some(expression)
-            || parent.named_child_count() != 1
-        {
+        if grouped_value(parent) != Some(expression) {
             break;
         }
         expression = parent;
@@ -78,5 +75,8 @@ fn member<'a, 'tree>(node: Node<'tree>, source: &'a str) -> Option<(Node<'tree>,
     }
     let suffix = node.child_by_field_name("suffix")?;
     let name = suffix.child_by_field_name("suffix")?;
-    Some((node.child_by_field_name("target")?, text(name, source)?))
+    Some((
+        node.child_by_field_name("target")?,
+        identifier(name, source)?,
+    ))
 }

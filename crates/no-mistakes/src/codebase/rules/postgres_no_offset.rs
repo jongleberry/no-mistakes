@@ -51,7 +51,7 @@ impl CompiledOptions {
             return sql;
         }
         (crate::codebase::dependencies::extract::is_indexable(Path::new(rel))
-            || crate::codebase::postgres::supports_rust_sql(Path::new(rel), &self.embedded))
+            || crate::codebase::postgres::supports_non_ts_sql(Path::new(rel), &self.embedded))
             && (self.include.is_empty() || self.include.is_match(rel))
     }
 }
@@ -96,7 +96,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                         let files = files
                             .into_iter()
                             .filter(|path| {
-                                !crate::codebase::postgres::supports_rust_sql(
+                                !crate::codebase::postgres::supports_non_ts_sql(
                                     path,
                                     &compiled.embedded,
                                 )

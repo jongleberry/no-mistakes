@@ -82,7 +82,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                             && (sql_files.contains(path)
                                 || ((crate::codebase::dependencies::extract::is_indexable(path)
                                     || (!low_effort
-                                        && crate::codebase::postgres::supports_rust_sql(
+                                        && crate::codebase::postgres::supports_non_ts_sql(
                                             path,
                                             &opts.embedded,
                                         )))

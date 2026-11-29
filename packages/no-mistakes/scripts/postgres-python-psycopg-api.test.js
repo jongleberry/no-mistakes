@@ -1,0 +1,25 @@
+const assert = require("node:assert/strict");
+const { join } = require("node:path");
+const test = globalThis.test || require("node:test").test;
+
+const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
+const root = join(__dirname, "../../../test-cases/rules/postgres-no-offset/fixture/python-psycopg");
+
+test(
+  "async check applies PostgreSQL rules to proven Psycopg connections",
+  { skip: !compiled },
+  async () => {
+    const { check } = require("../index.js");
+    const pending = check({ root });
+    assert.ok(pending instanceof Promise);
+    const report = await pending;
+    assert.deepEqual(
+      report.rules.map(({ file, line }) => [file, line]).sort((a, b) => a[1] - b[1]),
+      [7, 8, 9, 13, 22].map((line) => ["src/queries.py", line]),
+    );
+    assert.deepEqual(
+      report.advisories.map(({ rule, file, line }) => [rule, file, line]),
+      [["postgres-no-offset", "src/queries.py", 12]],
+    );
+  },
+);

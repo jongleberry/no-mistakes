@@ -999,6 +999,25 @@ Cooked multiline literals with escapes report at the opening literal line. Rust
 files rejected by the parser appear under incomplete analysis. Scope the rules
 to PostgreSQL calls when the application also uses SQLx with another backend.
 
+### Python Psycopg executors
+
+<!-- cspell:ignore psycopg -->
+
+Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
+`include` matching the Python sources. Use `effort: max` for the statement
+checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
+imports, direct `connect` calls, simple assignments, and connection or cursor
+context managers in the same straight-line scope. Import the driver in the
+function when inspecting a function body. Calls on arbitrary parameters,
+module-global imports used from a function, and receivers reassigned to an
+unknown value have no executor proof.
+
+Pass a literal SQL string as the only argument or as `query=`. Triple-quoted
+plain strings retain physical line reporting. Dynamic SQL, multiline escape
+sequences without a direct source map, and calls with Psycopg bind arguments
+follow the rule's `unanalyzableSql` policy. The frontend does not translate
+Psycopg bind markers or infer driver types across function boundaries.
+
 ### PostgreSQL executor selection
 
 For every PostgreSQL rule accepting `executorNames`, that option **replaces**

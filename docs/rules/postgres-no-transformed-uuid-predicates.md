@@ -1,7 +1,8 @@
 <!-- cspell:ignore uuidv nonnulls -->
 
-Applies to PostgreSQL files, configured TypeScript and JavaScript executors, and
-[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors).
+Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
+[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors),
+and [configured Python executors](../configuration/rules.md#python-psycopg-executors).
 
 # `postgres-no-transformed-uuid-predicates`
 

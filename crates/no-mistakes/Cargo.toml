@@ -69,6 +69,7 @@ url = "2.5"
 pulldown-cmark = { version = "0.13", default-features = false }
 ra-ap-rustc_lexer = "=0.186.0"
 rayon = "1.10"
+rustpython-parser = { version = "0.4", default-features = false, features = ["num-bigint"] }
 regex = "1"
 regex-syntax = "0.8"
 roxmltree = "0.21"

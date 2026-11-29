@@ -33,7 +33,7 @@ pub(crate) fn collect_prepared_sql_inputs<'a>(
     for path in files.iter().filter(|path| {
         crate::codebase::dependencies::extract::is_indexable(path)
             || (!prepared.is_low_sql()
-                && crate::codebase::postgres::supports_rust_sql(path, embedded_options))
+                && crate::codebase::postgres::supports_non_ts_sql(path, embedded_options))
     }) {
         embedded.push(prepared.embedded_sql(path, embedded_options)?);
         statements.extend(

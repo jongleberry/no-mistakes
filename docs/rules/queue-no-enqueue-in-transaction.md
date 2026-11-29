@@ -52,7 +52,7 @@ arm, so a configured publisher in one arm is still reported. Separate nested fun
 initializers have separate bodies and are outside the rule's direct-body
 analysis.
 
-An unshadowed `new Promise(...)` runs its executor synchronously. The rule
+The global `Promise` constructor runs its executor synchronously. The rule
 checks that executor for publishes and applies `unanalyzable` to publishes
 after an `await` in an async executor, where settlement depends on when
 the executor calls `resolve` or `reject`.

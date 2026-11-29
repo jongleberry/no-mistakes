@@ -357,6 +357,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 26,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": ";[1].forEach(() => void queueReceipt(label))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 54,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "void queueReceipt(\"callback\")",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/long-chain.ts",
           "import": "<unknown>.i",
           "line": 5,
@@ -749,6 +767,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await queueReceipt(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 26,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": ";[1].forEach(() => void queueReceipt(label))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 54,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "void queueReceipt(\"callback\")",
           "target": "unanalyzable"
         },
         {

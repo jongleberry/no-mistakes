@@ -23,6 +23,13 @@ export async function saveReceipt(id: string) {
   queueBatch([label])
   await queueFromBarrel(label)
   labelFromBarrel(label)
+  ;[1].forEach(() => void queueReceipt(label))
+  ;[1].forEach(() => receiptLabel(label))
+  ;[1].forEach(publishFromCallback)
+  ;[1].forEach(async () => {
+    await Promise.resolve()
+    await queueReceipt(label)
+  })
   await tx.commit()
   await queueReceipt(label)
 }
@@ -41,4 +48,8 @@ async function queueFromBarrel(id: string) {
 
 function labelFromBarrel(id: string) {
   return formatReceipt(id)
+}
+
+function publishFromCallback() {
+  void queueReceipt("callback")
 }

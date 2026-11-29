@@ -1,5 +1,7 @@
 use super::{builtins, classify_builtin_site, reexports, site_key, FileEnv, ResolvedApi};
-use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
+use crate::codebase::dependencies::extract::{
+    CallableId, InvocationKind, ValueCall, ValueExpression,
+};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
@@ -27,7 +29,22 @@ fn local_node(file: &Path, node: &NodeId) -> Option<CallableId> {
     }
 }
 
-pub(super) fn reaches_publisher(
+pub(in super::super) fn calls_publisher(
+    env: &FileEnv<'_>,
+    site: &ResolvedCallSite,
+    sites_by_caller: &FxHashMap<CallableId, Vec<&ResolvedCallSite>>,
+    calls_by_key: &FxHashMap<super::CallKey<'_>, Vec<&ValueCall>>,
+    memo: &mut FxHashMap<CallableId, bool>,
+) -> bool {
+    site.invocation == InvocationKind::Call
+        && local_targets(env.file, site).any(|target| {
+            *memo
+                .entry(target)
+                .or_insert_with(|| reaches_publisher(env, target, sites_by_caller, calls_by_key))
+        })
+}
+
+fn reaches_publisher(
     env: &FileEnv<'_>,
     root: CallableId,
     sites_by_caller: &FxHashMap<CallableId, Vec<&ResolvedCallSite>>,

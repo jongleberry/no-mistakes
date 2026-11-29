@@ -15,7 +15,7 @@ use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::fx::{FxHashMap, FxHashSet};
 
 #[path = "scoped_helpers.rs"]
-mod helpers;
+pub(super) mod helpers;
 
 pub(super) struct Lifetime<'a> {
     owner: Option<CallableId>,
@@ -146,6 +146,7 @@ pub(super) fn check(
                             calls_by_key,
                             sites_by_caller,
                             &mut walk,
+                            &mut helper_publishes,
                         );
                     }
                 }
@@ -165,6 +166,7 @@ pub(super) fn check(
                             calls_by_key,
                             sites_by_caller,
                             &mut walk,
+                            &mut helper_publishes,
                         );
                         continue;
                     }
@@ -173,11 +175,13 @@ pub(super) fn check(
                     candidates.entry(key).or_insert((site, None));
                 }
             } else if (same_execution
-                && helpers::local_targets(env.file, site).any(|target| {
-                    *helper_publishes.entry(target).or_insert_with(|| {
-                        helpers::reaches_publisher(env, target, sites_by_caller, calls_by_key)
-                    })
-                }))
+                && helpers::calls_publisher(
+                    env,
+                    site,
+                    sites_by_caller,
+                    calls_by_key,
+                    &mut helper_publishes,
+                ))
                 || scoped_candidates::ambiguous_publisher(env, site)
             {
                 candidates.entry(key).or_insert((site, None));

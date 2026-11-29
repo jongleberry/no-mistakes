@@ -15,6 +15,7 @@ pub(super) fn drain_callbacks<'a>(
     calls_by_key: &FxHashMap<CallKey<'a>, Vec<&'a ValueCall>>,
     sites_by_caller: &FxHashMap<CallableId, Vec<&'a ResolvedCallSite>>,
     walk: &mut CallbackWalk<'_>,
+    helper_publishes: &mut FxHashMap<CallableId, bool>,
 ) {
     let mut cursors = FxHashMap::default();
     while let Some((caller, context)) = walk.worklist.pop() {
@@ -32,17 +33,26 @@ pub(super) fn drain_callbacks<'a>(
                     .copied()
             });
             *cursor += 1;
-            check_callback_site(env, site, call, context, walk);
+            check_callback_site(env, site, call, context, walk, || {
+                super::scoped::helpers::calls_publisher(
+                    env,
+                    site,
+                    sites_by_caller,
+                    calls_by_key,
+                    helper_publishes,
+                )
+            });
         }
     }
 }
 
-pub(super) fn check_callback_site(
+fn check_callback_site(
     env: &FileEnv<'_>,
     site: &ResolvedCallSite,
     call: Option<&ValueCall>,
     context: CallbackContext,
     walk: &mut CallbackWalk<'_>,
+    publishes_through_local_helper: impl FnOnce() -> bool,
 ) {
     if site.invocation == InvocationKind::Construct {
         if let Some(call) = call.filter(|call| {
@@ -106,6 +116,12 @@ pub(super) fn check_callback_site(
             walk.report_unanalyzable(env, site,
                 "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit");
         }
+    } else if walk.defer_async
+        && !walk.site_is_deferred(env, site, context)
+        && !call.is_some_and(|call| call.bound)
+        && publishes_through_local_helper()
+    {
+        walk.report_unanalyzable(env, site, super::scoped_candidates::UNRESOLVED);
     }
 }
 

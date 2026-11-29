@@ -70,24 +70,37 @@ pub(super) fn try_shell_c(
             operand.text.clone(),
             format!("passes a dynamic script to `{name} -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path."),
         ));
-    } else {
-        descend(
-            &operand.text,
-            dir.clone(),
-            op_line,
-            super::super::shell_cmd::last_pipe_in_parent(
-                name,
-                command
-                    .words
-                    .iter()
-                    .skip(at + 1)
-                    .map(|word| word.text.as_str()),
-            ),
-            name == "bash",
-            state,
-            hits,
-        );
+        return true;
     }
+    let options = command.words[at + 1..]
+        .iter()
+        .take_while(|word| !std::ptr::eq(*word, operand));
+    if name == "bash"
+        && (options
+            .clone()
+            .any(|word| paths::is_dynamic_word(word, command.dynamic))
+            || super::syntax::enables_monitor(options.map(|word| word.text.as_str())))
+    {
+        hits.push(super::syntax::uncertain_pipeline(
+            op_line,
+            "invokes Bash with unresolved options or job control",
+        ));
+        return true;
+    }
+    descend(
+        &operand.text,
+        dir.clone(),
+        op_line,
+        super::super::shell_cmd::last_pipe_in_parent(
+            name,
+            command.words[at + 1..]
+                .iter()
+                .map(|word| word.text.as_str()),
+        ),
+        name == "bash",
+        state,
+        hits,
+    );
     true
 }
 

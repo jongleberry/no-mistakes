@@ -76,40 +76,97 @@ pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Vec<(usize, bo
     groups
 }
 
-pub(super) fn last_pipe_setting(words: &[words::Word]) -> Option<bool> {
+fn last_pipe_setting(words: &[words::Word], dynamic: bool) -> Result<Option<bool>, ()> {
     let (flags, names) = words.split_at(
         words
             .iter()
             .take_while(|word| word.text.starts_with('-'))
             .count(),
     );
-    if !names.iter().any(|word| word.text == "lastpipe") {
-        return None;
-    }
     let mut set = false;
     let mut unset = false;
     for flag in flags {
-        for option in flag.text.strip_prefix('-')?.chars() {
+        for option in flag.text.trim_start_matches('-').chars() {
             match option {
                 's' => set = true,
                 'u' => unset = true,
                 'q' => {}
-                _ => return None,
+                _ => return Ok(None),
             }
         }
     }
-    match (set, unset) {
-        (true, false) => Some(true),
-        (false, true) => Some(false),
-        _ => None,
+    let enabled = match (set, unset) {
+        (true, false) => true,
+        (false, true) => false,
+        _ => return Ok(None),
+    };
+    if names
+        .iter()
+        .any(|word| super::paths::is_dynamic_word(word, dynamic))
+    {
+        return Err(());
+    }
+    Ok(names
+        .iter()
+        .any(|word| word.text == "lastpipe")
+        .then_some(enabled))
+}
+
+pub(super) fn enables_monitor<'a>(mut options: impl Iterator<Item = &'a str>) -> bool {
+    while let Some(option) = options.next() {
+        if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
+            return false;
+        }
+        if option
+            .strip_prefix('-')
+            .is_some_and(|flags| !flags.starts_with('-') && flags.contains('m'))
+        {
+            return true;
+        }
+        if super::super::shell_cmd::takes_option_name(option)
+            && options.next() == Some("monitor")
+            && option.starts_with('-')
+            && option.ends_with('o')
+        {
+            return true;
+        }
+    }
+    false
+}
+
+pub(super) fn pipeline_setting(
+    name: &str,
+    command: &words::Command,
+    at: usize,
+    line: usize,
+    conditional: bool,
+) -> Result<Option<bool>, ScriptHit> {
+    let args = &command.words[at + 1..];
+    if name == "set" && enables_monitor(args.iter().map(|word| word.text.as_str())) {
+        return Err(uncertain_pipeline(line, "enables Bash job control"));
+    }
+    if name != "shopt" {
+        return Ok(None);
+    }
+    match last_pipe_setting(args, command.dynamic) {
+        Ok(Some(_)) if conditional => {
+            Err(uncertain_pipeline(line, "sets Bash lastpipe conditionally"))
+        }
+        Ok(setting) => Ok(setting),
+        Err(()) => Err(uncertain_pipeline(
+            line,
+            "changes an unresolved Bash shell option",
+        )),
     }
 }
 
-pub(super) fn conditional_lastpipe(line: usize) -> ScriptHit {
+pub(super) fn uncertain_pipeline(line: usize, reason: &str) -> ScriptHit {
     unanalyzable(
         line,
         "lastpipe".to_string(),
-        "sets Bash lastpipe conditionally, so later pipeline directory changes cannot be checked against workflow path filters. Set lastpipe unconditionally or invoke scripts by their repository-relative paths.".to_string(),
+        format!(
+            "{reason}, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths."
+        ),
     )
 }
 

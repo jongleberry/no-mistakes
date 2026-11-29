@@ -31,7 +31,9 @@ configured `scriptDirs`:
   resolved against workflow, job, and step `working-directory` as well as
   literal `cd` and directory stack commands in the same step. Directory changes
   in a pipeline stay in the pipeline unless the shell runs the last stage in
-  the parent shell, as Zsh, KornShell, and Bash with `lastpipe` enabled do. The
+  the parent shell, as Zsh and KornShell do. Bash does so only when `lastpipe`
+  is enabled and job control is off. Unresolved Bash options and explicit job
+  control can make pipeline directory changes unanalyzable. The
   check follows directory changes inside a brace group in its pipeline stage
   and reports an uncertain directory after stack rotation or when it cannot prove the target of a stack
   removal. Substitutions used as directory operands run in the directory in

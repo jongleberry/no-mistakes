@@ -1,6 +1,14 @@
-use super::scripts::{scan_script, ScriptHitKind, WorkingDir};
+use super::scripts::{scan_script_in_shell, ScriptHit, ScriptHitKind, WorkingDir};
 
 mod later;
+
+pub(super) fn scan_script(
+    script: &str,
+    initial_dir: WorkingDir,
+    script_dirs: &[String],
+) -> Vec<ScriptHit> {
+    scan_script_in_shell(script, initial_dir, script_dirs, None)
+}
 
 fn dirs() -> Vec<String> {
     vec!["scripts".to_string()]

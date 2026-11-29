@@ -1,4 +1,5 @@
-use super::super::scripts::{scan_script, ScriptHitKind, WorkingDir};
+use super::super::scripts::{ScriptHitKind, WorkingDir};
+use super::scan_script;
 use super::{dirs, invocation};
 
 #[test]

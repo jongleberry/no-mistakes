@@ -13,10 +13,10 @@ pub(super) fn shell_c_operand(words: &[Word], mut index: usize) -> Option<&Word>
                 Some(operand)
             };
         }
-        if !text.starts_with('-') {
+        if !text.starts_with(['-', '+']) {
             return None;
         }
-        index += 1 + usize::from(matches!(text, "-o" | "-O" | "--rcfile"));
+        index += 1 + usize::from(takes_option_name(text) || text == "--rcfile");
     }
     None
 }
@@ -55,17 +55,20 @@ pub(super) fn last_pipe_in_parent<'a>(name: &str, options: impl Iterator<Item = 
     let mut options = options.take_while(|word| *word != "--command" && !takes_clustered_c(word));
     let mut lastpipe = false;
     while let Some(option) = options.next() {
-        let takes_option = matches!(option, "-O" | "+O")
-            || clustered_value_option(option, "O", Some(CLUSTERED_C_FLAGS))
-            || option.strip_prefix('+').is_some_and(|flags| {
-                flags.ends_with('O')
-                    && flags[..flags.len() - 1]
-                        .chars()
-                        .all(|ch| CLUSTERED_C_FLAGS.contains(ch))
-            });
-        if takes_option && options.next() == Some("lastpipe") {
+        if takes_option_name(option) && options.next() == Some("lastpipe") && option.ends_with('O')
+        {
             lastpipe = option.starts_with('-');
         }
     }
     lastpipe
+}
+
+pub(super) fn takes_option_name(text: &str) -> bool {
+    let Some(flags) = text.strip_prefix(['-', '+']) else {
+        return false;
+    };
+    let Some(prefix) = flags.strip_suffix(['o', 'O']) else {
+        return false;
+    };
+    prefix.chars().all(|flag| CLUSTERED_C_FLAGS.contains(flag))
 }

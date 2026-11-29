@@ -161,3 +161,35 @@ jobs:
           pushd scripts other
           bash ../scripts/after-directory-replacement.sh
         shell: zsh {0}
+  bash-options:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          opt=lastpipe
+          shopt -s "$opt"
+          true | cd scripts
+          ./dynamic-shopt.sh
+      - run: |
+          opt=lastpipe
+          bash -O "$opt" -c 'true | cd scripts; ./dynamic-invocation.sh'
+      - run: |
+          shopt -s lastpipe
+          set -m
+          true | cd scripts
+          ./scripts/monitor-mode.sh
+      - run: |
+          opt=lastpipe
+          shopt -q "$opt"
+          ./scripts/query-only-shopt.sh
+      - run: |
+          true | cd scripts
+          ./scripts/invocation-monitor.sh
+        shell: bash -O lastpipe -o monitor {0}
+      - run: bash -eO lastpipe -mc 'true | cd scripts; ./scripts/nested-monitor.sh'
+      - run: |
+          true | cd scripts
+          ./scripts/cleared-lastpipe.sh
+        shell: bash -eO lastpipe +eO lastpipe {0}
+      - run: |
+          shopt -s nullglob
+          ./scripts/unrelated-option.sh

@@ -7,9 +7,8 @@ use cd::{is_directory_command, DirectoryHistory};
 pub(super) use paths::resolve_rel_path;
 use paths::{is_dynamic_word, unanalyzable};
 pub(super) use syntax::scan_run;
-use syntax::{control_depth, last_pipe_setting, pipeline_groups, shell_base, syntax_abstention};
+use syntax::{control_depth, pipeline_groups, shell_base, syntax_abstention};
 const MAX_NESTED_DEPTH: usize = 4;
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum WorkingDir {
     Known(String),
@@ -46,21 +45,21 @@ struct ScanState<'a> {
     bash: bool,
 }
 
-#[cfg(test)]
-pub(super) fn scan_script(
-    script: &str,
-    initial_dir: WorkingDir,
-    script_dirs: &[String],
-) -> Vec<ScriptHit> {
-    scan_script_in_shell(script, initial_dir, script_dirs, None)
-}
-
-fn scan_script_in_shell(
+pub(super) fn scan_script_in_shell(
     script: &str,
     initial_dir: WorkingDir,
     script_dirs: &[String],
     shell: Option<&str>,
 ) -> Vec<ScriptHit> {
+    if shell.is_some_and(|shell| {
+        shell_base(shell) == "bash"
+            && syntax::enables_monitor(syntax::shell_invocation_options(shell))
+    }) {
+        return vec![syntax::uncertain_pipeline(
+            1,
+            "invokes Bash with job control",
+        )];
+    }
     let mut hits = Vec::new();
     let state = ScanState {
         script_dirs,
@@ -139,19 +138,21 @@ fn scan_nested(
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + state.line_offset;
         if state.bash
-            && name == "shopt"
             && !command.pipes_to_next
             && (!command.pipeline || !groups[index].is_empty() || last_pipe_in_parent)
         {
-            if let Some(enabled) = last_pipe_setting(&command.words[at + 1..]) {
-                if depth > 0 {
-                    hits.push(syntax::conditional_lastpipe(cmd_line));
+            match syntax::pipeline_setting(&name, command, at, cmd_line, depth > 0) {
+                Ok(Some(enabled)) => {
+                    last_pipe_in_parent = enabled;
+                    if let Some(next) = parsed.commands.get(index + 1) {
+                        timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
+                    }
+                }
+                Err(hit) => {
+                    hits.push(hit);
                     return;
                 }
-                last_pipe_in_parent = enabled;
-                if let Some(next) = parsed.commands.get(index + 1) {
-                    timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
-                }
+                Ok(None) => {}
             }
         }
         if is_directory_command(&name, &command.words[at + 1..]) {

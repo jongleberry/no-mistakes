@@ -13,6 +13,11 @@ fn postgres_sql_shape_policy_noop_upsert_check_json_snapshot() {
                 rules_path(rule, "configs", "noop-upsert.yml"),
             ),
             (
+                "different_representation",
+                rules_path(rule, "fixture", "upsert-key-representation"),
+                rules_path(rule, "configs", "noop-upsert.yml"),
+            ),
+            (
                 "default",
                 fixture,
                 rules_path(rule, "configs", "schema-001.yml"),

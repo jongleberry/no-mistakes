@@ -21,7 +21,7 @@ pub(super) fn located_findings(
                 finding(
                     file,
                     line_at(insert.line),
-                    "ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",
+                    "ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
                     NOOP_UPSERT,
                 ),
             ))

@@ -14,6 +14,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "different_representation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 11,
+          "message": "sql/001.sql:11: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO prices VALUES (1.00)",
+          "target": "noop-upsert"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 5,
+          "message": "sql/001.sql:5: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO accounts VALUES ('alice')",
+          "target": "noop-upsert"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "enabled": {
     "exitCode": 1,
     "report": {
@@ -26,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 1,
-          "message": "sql/001.sql:1: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",
+          "message": "sql/001.sql:1: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO event_types (name) VALUES ('login')",
           "target": "noop-upsert"
@@ -34,7 +63,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 16,
-          "message": "sql/001.sql:16: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",
+          "message": "sql/001.sql:16: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO account_roles (account_id, role_id) VALUES (1, 2)",
           "target": "noop-upsert"
@@ -74,7 +103,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 31,
-          "message": "sql/001.sql:31: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",
+          "message": "sql/001.sql:31: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO event_types (name) VALUES ('login')",
           "target": "noop-upsert"
@@ -82,7 +111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 37,
-          "message": "sql/001.sql:37: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",
+          "message": "sql/001.sql:37: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO event_types (\"Name\") VALUES ('login')",
           "target": "noop-upsert"
@@ -90,7 +119,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 40,
-          "message": "sql/001.sql:40: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",
+          "message": "sql/001.sql:40: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO account_roles (account_id, role_id) VALUES (1, 2)",
           "target": "noop-upsert"
@@ -106,7 +135,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 5,
-          "message": "src/queries.ts:5: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. If you only need the existing row, read it first and insert on a miss.",
+          "message": "src/queries.ts:5: ON CONFLICT only copies conflict-key columns from EXCLUDED, which can write a new row version on a hit. Keep the update if it must preserve the incoming spelling or representation. If you only need the existing row, read it first and insert on a miss.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "`INSERT INTO event_types (name) VALUES ($1)",
           "target": "noop-upsert"

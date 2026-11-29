@@ -74,3 +74,10 @@ fn quoted_import_lines_keep_string_specifiers_and_unicode_bounds_names() {
     let sources = store(&rust);
     assert_eq!(first_name_line(&sources, &rust, "Greeter"), Some(1));
 }
+
+#[test]
+fn qualified_strings_precede_bare_name_locations() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/lang-frontends/language-symbols/lines/php_qualified_string.php");
+    assert_eq!(reference_line(&store(&path), &path, "App.Greeter"), 3);
+}

@@ -15,7 +15,8 @@ pub(super) fn parse_swift_file_with_sources(
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let stripped = strip_comments(&source);
-    let declaration_lines = extract_declarations(&stripped);
+    let declaration_lines =
+        extract_declarations(&crate::codebase::lang_frontends::mask_strings(&stripped));
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(SwiftFileFacts {
         path: path.to_path_buf(),

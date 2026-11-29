@@ -1,41 +1,52 @@
-use crate::codebase::lang_frontends::{mask_strings, strip_comments_keep_strings};
+use crate::codebase::lang_frontends::{
+    mask_rust_lifetimes, mask_strings, strip_comments_keep_strings,
+};
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
 pub(super) fn first_name_line(sources: &SourceStore, path: &Path, name: &str) -> Option<u32> {
     let text = name_search_text(sources, path)?;
-    name_line(&mask_strings(&text), name)
+    let code = mask_strings(&text);
+    qualified_line(&code, name).or_else(|| short_line(&code, name))
 }
 
 pub(super) fn reference_line(sources: &SourceStore, path: &Path, name: &str) -> u32 {
     name_search_text(sources, path)
-        .and_then(|text| name_line(&mask_strings(&text), name).or_else(|| name_line(&text, name)))
+        .and_then(|text| {
+            let code = mask_strings(&text);
+            qualified_line(&code, name)
+                .or_else(|| qualified_line(&text, name))
+                .or_else(|| short_line(&code, name))
+                .or_else(|| short_line(&text, name))
+        })
         .unwrap_or(1)
 }
 
 fn name_search_text(sources: &SourceStore, path: &Path) -> Option<String> {
     let source = sources.read_path(path).ok()?;
     let normalized = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
-        std::borrow::Cow::Owned(strip_rust_lifetimes(&source))
+        std::borrow::Cow::Owned(mask_rust_lifetimes(&source))
     } else {
         std::borrow::Cow::Borrowed(source.as_ref())
     };
     Some(strip_comments_keep_strings(&normalized))
 }
 
-fn name_line(source: &str, name: &str) -> Option<u32> {
+fn qualified_line(source: &str, name: &str) -> Option<u32> {
     let qualified = qualified_needles(name);
     find_line(source, |line| {
         qualified.iter().any(|needle| contains_word(line, needle))
     })
-    .or_else(|| {
-        let short = name
-            .rsplit(['.', '\\', ':'])
-            .find(|part| !part.is_empty())?;
-        (short != name)
-            .then(|| find_line(source, |line| contains_word(line, short)))
-            .flatten()
-    })
+}
+
+fn short_line(source: &str, name: &str) -> Option<u32> {
+    let short = name
+        .rsplit(['.', '\\', ':'])
+        .find(|part| !part.is_empty())?;
+    if short == name {
+        return None;
+    }
+    find_line(source, |line| contains_word(line, short))
 }
 
 fn find_line(source: &str, matches: impl Fn(&str) -> bool) -> Option<u32> {
@@ -43,36 +54,6 @@ fn find_line(source: &str, matches: impl Fn(&str) -> bool) -> Option<u32> {
         .lines()
         .position(matches)
         .map(|index| index as u32 + 1)
-}
-
-fn strip_rust_lifetimes(source: &str) -> String {
-    let chars: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len());
-    for (index, &ch) in chars.iter().enumerate() {
-        if ch == '\'' && is_rust_lifetime(&chars, index) {
-            out.push(' ');
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-
-fn is_rust_lifetime(chars: &[char], index: usize) -> bool {
-    if !chars
-        .get(index + 1)
-        .is_some_and(|ch| ch.is_ascii_alphabetic() || *ch == '_')
-    {
-        return false;
-    }
-    let mut end = index + 2;
-    while chars
-        .get(end)
-        .is_some_and(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
-    {
-        end += 1;
-    }
-    chars.get(end) != Some(&'\'')
 }
 
 pub(super) fn first_import_line(

@@ -68,6 +68,10 @@ impl ConfigAnchor {
         }
     }
 
+    pub(crate) fn file(&self) -> &str {
+        &self.file
+    }
+
     pub(crate) fn option_line(&self, key: &str) -> usize {
         self.located(key, None)
     }

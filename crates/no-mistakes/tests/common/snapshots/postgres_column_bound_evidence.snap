@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "after_trigger": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: jobs.account_id cannot verify trigger-cap evidence \"jobs_after_insert\" on table jobs"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unvalidated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: jobs.priority cannot verify check evidence \"jobs_unvalidated\" on table jobs"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "valid": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 9,
+          "message": ".no-mistakes.yml:9: postgres-bounded-statements reports an advisory violation for column-bounds-evidence: 1 columnBounds entries rely on their written reason: jobs.queue_id",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "columnBounds:",
+          "target": "column-bounds-evidence"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "wrong_column": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: jobs.priority cannot verify check evidence \"jobs_wrong_column\" on table jobs"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "wrong_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: jobs.queue_id cannot verify unique-index evidence \"jobs_id_key\" on table jobs"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

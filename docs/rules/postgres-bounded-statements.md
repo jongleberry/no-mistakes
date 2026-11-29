@@ -250,6 +250,21 @@ targets as well as `SELECT` inputs. This is an unchecked assertion about
 fan-out; the rule does not enforce the application policy. Keep a concrete
 maximum in that policy and explain it in the required nonempty `reason`.
 
+Attach `proof: {kind: unique-index, name: orders_account_id_key}` to
+verify the declared key against a catalog object. Supported evidence kinds:
+
+- `unique-index` verifies a usable, unconditional, immediate single-column
+  unique or primary index on the declared column.
+- `check` verifies a validated check constraint that references the declared
+  column.
+- `trigger-cap` verifies an unconditional before-insert row trigger on the
+  declared table.
+
+A check constraint or trigger is evidence supporting the written bound. State
+the maintained fan-out limit in the `reason`. Options that name unavailable or
+inapplicable objects fail the check. Set `reportUnverifiedColumnBounds: true`
+to list reason-only entries in one advisory per rule application.
+
 A non-unique column without a declaration still produces a finding. A declared
 column does not make `WHERE account_id > $1` bounded, exempt an unrestricted
 scan, or make `ANY(SELECT account_id FROM orders)` bounded. Every key set must

@@ -13,8 +13,14 @@ export type PostgresLegacyUnanalyzableSql = "fail" | "advise" | "ignore";
 export type PostgresViewBoundMode = "bounded" | "unbounded";
 
 /** An application assertion that each selected key has bounded fan-out. */
+export interface PostgresColumnBoundEvidence {
+  kind: "unique-index" | "check" | "trigger-cap";
+  name: string;
+}
+
 export interface PostgresColumnBound {
   reason: string;
+  proof?: PostgresColumnBoundEvidence;
 }
 
 /** Configuration for the `postgres-bounded-statements` check rule. */
@@ -40,6 +46,7 @@ export interface PostgresBoundedStatementsOptions {
   viewBounds?: Record<string, PostgresViewBoundMode>;
   /** Catalog `table.column` names, each with a nonempty reason. */
   columnBounds?: Record<string, PostgresColumnBound>;
+  reportUnverifiedColumnBounds?: boolean;
   /** Independent pool-body bounds, excluding existence/scalar subquery probes. Defaults to ignore; require-bound advises. */
   materializedBodies?: PostgresMaterializedBodyPolicy;
   /**

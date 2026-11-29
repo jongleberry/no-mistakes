@@ -31,6 +31,7 @@ pub(super) fn scan(
     let catalog = inputs.catalog;
     let mut views = ViewBounds::compile(&opts.view_bounds, catalog)?;
     views.keys = super::column_bounds::ColumnBounds::compile(&opts.column_bounds, catalog)?;
+    super::column_bounds::advise_unverified(root, sources, prepared, opts, anchor);
     views.domain_rows = opts.max_domain_rows;
     let native_statement_count = inputs.native_statement_count;
     let statements = inputs.statements;
@@ -65,7 +66,10 @@ pub(super) fn scan(
             end += 1;
         }
         let rel = relative_slash_path(root, &statements[start].path);
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, &statements[start].path);
+        let source = no_mistakes_rule_kernel::source_access::read_language_source(
+            sources,
+            &statements[start].path,
+        );
         for (offset, file) in statements[start..end].iter().copied().enumerate() {
             let file_index = start + offset;
             if opts.advise_unanalyzable && file_index < native_statement_count {

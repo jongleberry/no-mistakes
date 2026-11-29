@@ -113,7 +113,12 @@ fn finding(
     let complete_policy_advice = (verdict.rule
         == no_mistakes::codebase::rules::postgres_lock_written_rows_only::RULE_ID
         || (verdict.rule == no_mistakes::codebase::rules::postgres_bounded_statements::RULE_ID
-            && rows.iter().all(|row| row.subcheck == "materialized-body")))
+            && rows.iter().all(|row| {
+                matches!(
+                    row.subcheck.as_str(),
+                    "materialized-body" | "column-bounds-evidence"
+                )
+            })))
         && rows
             .iter()
             .all(|row| row.status == SqlVerdictStatus::Violation);

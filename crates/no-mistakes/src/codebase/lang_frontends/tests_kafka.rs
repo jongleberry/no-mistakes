@@ -112,6 +112,7 @@ fn kafka_extended_static_topics_from_saved_sources() {
                 "ruby.hash",
                 "ruby.interpolation",
                 "ruby.multiline",
+                "ruby.symbol_interpolation",
             ],
             &["mail.#{tenant}", "ruby.after_example"],
         ),
@@ -129,6 +130,8 @@ fn kafka_extended_static_topics_from_saved_sources() {
         ("dart/template_calls.dart", &["dart.template"], &[]),
         ("dart/raw-mask.dart", &["dart.after_raw_string"], &[]),
         ("php/string.php", &["php.real"], &[]),
+        ("elixir/interpolation.ex", &["elixir.interpolation"], &[]),
+        ("kotlin/interpolation.kt", &["kotlin.interpolation"], &[]),
         ("python/interpolation.py", &["python.interpolation"], &[]),
     ] {
         let (producer_topics, consumer_topics) = topics("kafka-languages/regressions", file);

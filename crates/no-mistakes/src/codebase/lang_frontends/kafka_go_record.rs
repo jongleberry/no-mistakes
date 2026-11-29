@@ -93,7 +93,11 @@ fn topic_literal_span(source: &str, i: usize) -> Option<(usize, usize, usize)> {
         return None;
     }
     let end = cursor + close;
-    Some((cursor, end, end + quote.len_utf8()))
+    let next = end + quote.len_utf8();
+    if quote == '`' && !source[next..].trim_start().starts_with([',', '}']) {
+        return None;
+    }
+    Some((cursor, end, next))
 }
 
 fn ident_start(source: &str, i: usize) -> bool {

@@ -38,7 +38,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
                 blank(&mut code[node.byte_range()]);
             }
             "string" | "string_literal" | "string_array" | "heredoc_body" | "subshell"
-            | "regex" => {
+            | "regex" | "delimited_symbol" | "symbol_array" => {
                 blank(&mut code[node.byte_range()]);
             }
             "interpolation" | "template_substitution" => {

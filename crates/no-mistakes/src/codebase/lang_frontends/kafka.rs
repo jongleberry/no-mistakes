@@ -102,7 +102,10 @@ fn prepare_source(source: &str, file: KafkaFile) -> (String, String, Vec<String>
         return (scan.source, scan.code, scan.produces);
     }
     let stripped = file.strip(source);
-    if matches!(file, KafkaFile::Shared) {
+    if matches!(
+        file,
+        KafkaFile::Shared | KafkaFile::Kotlin | KafkaFile::Elixir
+    ) {
         return (stripped.clone(), stripped, Vec::new());
     }
     let code = super::strip::mask_strings_with_backticks(&stripped, !matches!(file, KafkaFile::Go));

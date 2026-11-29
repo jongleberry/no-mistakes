@@ -25,3 +25,6 @@ EXAMPLE
 result = "#{producer.send('ruby.interpolation')}"
 result = "#{'producer.send("ghost.interpolated_example")'}"
 example = 'consumer.subscribe({'; consumer.subscribe({ topic: "ruby.after_example" })
+example = :'producer.send("ghost.symbol")'
+example = %i[producer.send("ghost.symbol_array")]
+result = :"#{producer.send('ruby.symbol_interpolation')}"

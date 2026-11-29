@@ -18,3 +18,31 @@ fn queue_transaction_rule_is_shared_by_standalone_and_batched_checks() {
         analyze_project_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
     assert_eq!(report_results(&batch), [standalone]);
 }
+
+#[test]
+fn scoped_queue_transaction_advisories_match_in_batched_checks() {
+    let root = category_fixture("rules", "queue-no-enqueue-in-transaction").join("scoped-handles");
+    let config = root.join("advise.yml");
+    let standalone = parse_json(
+        crate::check_json_impl(crate::options::test_json_arg(
+            json!({ "root": root, "config": config }).to_string(),
+        ))
+        .unwrap(),
+    );
+    assert_eq!(
+        standalone["rules"].as_array().unwrap().len(),
+        10,
+        "{standalone:#}"
+    );
+    assert_eq!(
+        standalone["advisories"].as_array().unwrap().len(),
+        29,
+        "{standalone:#}"
+    );
+    let options = json!({
+        "root": root, "reports": [{ "type": "check", "config": config }]
+    });
+    let batch =
+        analyze_project_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+    assert_eq!(report_results(&batch), [standalone]);
+}

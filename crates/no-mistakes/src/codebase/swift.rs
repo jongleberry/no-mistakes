@@ -2,6 +2,7 @@ mod manifest;
 mod resolved;
 pub(crate) mod scanner;
 mod source;
+mod tools_version;
 
 use crate::invocation::check_timeout;
 use rayon::prelude::*;
@@ -17,6 +18,7 @@ use manifest::{
 };
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 use source::parse_swift_file_with_sources;
+pub(crate) use tools_version::tools_version_directive;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftPackageFacts {

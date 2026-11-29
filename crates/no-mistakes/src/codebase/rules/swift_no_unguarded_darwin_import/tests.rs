@@ -4,7 +4,10 @@ use super::*;
 use std::sync::Arc;
 
 fn manifest_index(root: &Path, source: &str) -> packages::PackageIndex {
-    packages::PackageIndex::from_manifests([(root.to_path_buf(), Some(Arc::from(source)))])
+    packages::PackageIndex::from_manifests(
+        [(root.to_path_buf(), Some(Arc::from(source)))],
+        &Default::default(),
+    )
 }
 
 #[test]
@@ -33,7 +36,7 @@ fn swift_darwin_imports_report_unreadable_selected_sources() {
 #[test]
 fn condition_parser_proves_negated_linux_and_leaves_other_negations_unproven() {
     assert_eq!(parse_condition(" !os(Linux)\n"), Proof::All);
-    assert_eq!(parse_condition(" !( os(Linux) )\n"), Proof::None);
+    assert_eq!(parse_condition(" !( os(Linux) )\n"), Proof::All);
     assert_eq!(parse_condition(" !DEBUG\n"), Proof::None);
     assert_eq!(parse_condition(" !os(macOS)\n"), Proof::None);
 }
@@ -223,7 +226,8 @@ fn package_manifest_classifier_handles_platforms_targets_excludes_and_uncertaint
         FileScope::Uncertain(_)
     ));
 
-    let unreadable = packages::PackageIndex::from_manifests([(root.to_path_buf(), None)]);
+    let unreadable =
+        packages::PackageIndex::from_manifests([(root.to_path_buf(), None)], &Default::default());
     assert!(matches!(
         unreadable.classify(&root.join("Tests/Any/A.swift")),
         FileScope::Uncertain(_)
@@ -235,11 +239,12 @@ fn package_manifest_classifier_handles_nested_packages_plugins_and_dynamic_field
     let outer = Path::new("/synthetic/repo");
     let sibling = Path::new("/synthetic/other");
     let inner = Path::new("/synthetic/repo/SubPkg");
-    let nested = packages::PackageIndex::from_manifests([
-        (
-            outer.to_path_buf(),
-            Some(Arc::from(
-                r#"
+    let nested = packages::PackageIndex::from_manifests(
+        [
+            (
+                outer.to_path_buf(),
+                Some(Arc::from(
+                    r#"
                 import PackageDescription
                 let helper = Helper.Package()
                 let PackageInfo = 1
@@ -248,32 +253,34 @@ fn package_manifest_classifier_handles_nested_packages_plugins_and_dynamic_field
                     name: "Outer",
                     platforms,
                     myplatforms: [.iOS(.v17)],
-                    platforms: [, .linux(.v1)],
+                    platforms: [.linux(.v1),],
                     targets: [
                         .plugin(name: "GenPlugin"),
                         .testTarget(name: "OuterTests")
                     ]
                 )
                 "#,
-            )),
-        ),
-        (
-            sibling.to_path_buf(),
-            Some(Arc::from(r#"let package = Package(name: "Other")"#)),
-        ),
-        (
-            inner.to_path_buf(),
-            Some(Arc::from(
-                r#"
+                )),
+            ),
+            (
+                sibling.to_path_buf(),
+                Some(Arc::from(r#"let package = Package(name: "Other")"#)),
+            ),
+            (
+                inner.to_path_buf(),
+                Some(Arc::from(
+                    r#"
                 let package = Package(
                     name: "Inner",
                     platforms: [.iOS(.v17)],
                     targets: [.testTarget(name: "InnerTests")]
                 )
                 "#,
-            )),
-        ),
-    ]);
+                )),
+            ),
+        ],
+        &Default::default(),
+    );
     assert!(matches!(
         nested.classify(&outer.join("Plugins/GenPlugin/Plugin.swift")),
         FileScope::Skip

@@ -2,8 +2,12 @@ use crate::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod initializer;
 mod manifest;
+mod platforms;
 mod targets;
+use platforms::{parse_platforms, Platforms};
+use rustc_hash::FxHashSet;
 use targets::{parse_targets, ParsedTarget};
 
 pub(super) enum FileScope {
@@ -30,12 +34,6 @@ enum PackageState {
     },
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Platforms {
-    Portable,
-    Uncertain,
-}
-
 impl PackageIndex {
     pub(super) fn from_files(all_files: &[PathBuf], sources: &SourceStore) -> Self {
         let manifests = all_files
@@ -45,7 +43,15 @@ impl PackageIndex {
                 let root = manifest_path.parent()?.to_path_buf();
                 Some((root, sources.read_source_path(manifest_path).ok()))
             });
-        let mut index = Self::from_manifests(manifests);
+        let mut directories = FxHashSet::default();
+        for file in all_files {
+            for parent in file.ancestors().skip(1) {
+                if !directories.insert(parent) {
+                    break;
+                }
+            }
+        }
+        let mut index = Self::from_manifests(manifests, &directories);
         let versioned: Vec<PathBuf> = all_files
             .iter()
             .filter(|path| is_versioned_manifest(path))
@@ -63,12 +69,13 @@ impl PackageIndex {
 
     pub(super) fn from_manifests(
         manifests: impl IntoIterator<Item = (PathBuf, Option<Arc<str>>)>,
+        directories: &FxHashSet<&Path>,
     ) -> Self {
         let mut packages: Vec<_> = manifests
             .into_iter()
             .map(|(root, source)| {
                 let state = match source {
-                    Some(source) => parse_manifest(&root, &source),
+                    Some(source) => parse_manifest(&root, &source, directories),
                     None => {
                         PackageState::Uncertain("cannot read Package.swift for this Swift file")
                     }
@@ -127,13 +134,17 @@ fn is_versioned_manifest(path: &Path) -> bool {
         .is_some_and(|n| n.starts_with("Package@swift-") && n.ends_with(".swift"))
 }
 
-fn parse_manifest(package_root: &Path, source: &str) -> PackageState {
+fn parse_manifest(
+    package_root: &Path,
+    source: &str,
+    directories: &FxHashSet<&Path>,
+) -> PackageState {
     if manifest::has_conditional_directive(source) {
         return PackageState::Uncertain(
             "cannot statically determine targets or platforms in a conditional Package.swift",
         );
     }
-    let Some((open, close)) = manifest::find_package_call(source) else {
+    let Some((open, close)) = initializer::find_package_call(source) else {
         return PackageState::Uncertain("cannot statically parse Package.swift");
     };
     let body = &source[open + 1..close];
@@ -142,54 +153,15 @@ fn parse_manifest(package_root: &Path, source: &str) -> PackageState {
     } else {
         parse_platforms(body)
     };
-    let mut targets_uncertain = manifest::mutates_field_outside(source, open, close, "targets");
-    let (targets, parsed_uncertain) = parse_targets(package_root, body);
-    targets_uncertain |= parsed_uncertain;
+    if manifest::mutates_field_outside(source, open, close, "targets") {
+        return PackageState::Uncertain(
+            "cannot statically determine mutated targets in Package.swift",
+        );
+    }
+    let (targets, targets_uncertain) = parse_targets(package_root, body, source, directories);
     PackageState::Parsed {
         platforms,
         targets,
         targets_uncertain,
-    }
-}
-
-fn parse_platforms(body: &str) -> Platforms {
-    let Some(expr) = manifest::top_level_label_value(body, "platforms") else {
-        return Platforms::Portable;
-    };
-    let Some(items_body) = manifest::array_body(expr) else {
-        return Platforms::Uncertain;
-    };
-    let items = manifest::split_top_level_items(items_body);
-    if items.is_empty() {
-        return Platforms::Portable;
-    }
-    for item in items {
-        if !is_known_platform(item) {
-            return Platforms::Uncertain;
-        }
-    }
-    Platforms::Portable
-}
-
-fn is_known_platform(item: &str) -> bool {
-    let Some((name, args)) = manifest::call_name_and_args(item) else {
-        return false;
-    };
-    match name {
-        "macOS" | "iOS" | "tvOS" | "watchOS" | "visionOS" | "macCatalyst" | "driverKit"
-        | "linux" | "windows" | "android" | "openbsd" | "freebsd" | "wasi" => true,
-        "custom" => manifest::split_top_level_items(args)
-            .into_iter()
-            .next()
-            .and_then(manifest::static_string_literal)
-            .is_some_and(|platform| {
-                matches!(
-                    platform.to_ascii_lowercase().as_str(),
-                    "macos" | "ios" | "tvos" | "watchos" | "visionos" | "maccatalyst"
-                        | "driverkit" | "osx" | "xros" | "linux" | "windows" | "android"
-                        | "openbsd" | "freebsd" | "wasi" | "cygwin" | "haiku"
-                )
-            }),
-        _ => false,
     }
 }

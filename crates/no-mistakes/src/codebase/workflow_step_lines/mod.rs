@@ -1,11 +1,6 @@
-mod cont;
-mod cursor;
-mod flow;
-mod job_line;
-mod scalar;
+use crate::codebase::yaml_document::Document;
 
-pub(crate) use flow::yaml_plain;
-pub(crate) use job_line::job_key_line;
+mod extract;
 
 #[derive(Debug, Clone)]
 pub(crate) struct Field {
@@ -22,15 +17,6 @@ pub(crate) struct Step {
     pub fields: Vec<Field>,
 }
 
-impl Step {
-    pub(super) fn blank(line: usize) -> Self {
-        Self {
-            line,
-            fields: Vec::new(),
-        }
-    }
-}
-
 #[derive(Debug)]
 pub(crate) struct Job {
     pub name: String,
@@ -38,12 +24,7 @@ pub(crate) struct Job {
 }
 
 pub(crate) fn walk_steps(source: &str, action: bool) -> Vec<Job> {
-    let mut walker = cursor::Walker::new(action);
-    for (index, line) in source.lines().enumerate() {
-        walker.feed(index + 1, line);
-    }
-    scalar::finish_scalar(&mut walker);
-    walker.jobs
+    extract::walk_steps(source, action)
 }
 
 pub(crate) fn first_key_line(source: &str, job_id: &str, index: usize, keys: &[&str]) -> usize {
@@ -64,6 +45,53 @@ pub(crate) fn first_key_line(source: &str, job_id: &str, index: usize, keys: &[&
                 .map(|field| field.line)
         })
         .unwrap_or(step.line)
+}
+
+pub(crate) fn job_key_line(source: &str, job_id: &str, keys: &[&str]) -> usize {
+    let Some(doc) = Document::parse(source) else {
+        return 1;
+    };
+    let Some(&root) = doc.roots().first() else {
+        return 1;
+    };
+    let Some(jobs_val) = doc.field(root, "jobs") else {
+        return 1;
+    };
+    let Some((job_key, job_val)) = doc.field_pair(jobs_val, job_id) else {
+        return 1;
+    };
+    let job_line = doc.nodes[job_key].line;
+    if doc.is_alias(job_val) {
+        return job_line;
+    }
+    keys.iter()
+        .find_map(|key| doc.field_line(job_val, key))
+        .unwrap_or(job_line)
+}
+
+pub(crate) fn yaml_plain(value: &str) -> String {
+    let text = value.trim();
+    if text.contains('\n') {
+        return text.to_string();
+    }
+    if let Some(inner) = quoted(text, '"') {
+        return inner.replace("\\\"", "\"");
+    }
+    if let Some(inner) = quoted(text, '\'') {
+        return inner.replace("''", "'");
+    }
+    text.split(" #").next().unwrap_or(text).trim().to_string()
+}
+
+fn quoted(value: &str, quote: char) -> Option<String> {
+    let rest = value.strip_prefix(quote)?;
+    let end = rest.find(quote)?;
+    let after = rest[end + 1..].trim();
+    if after.is_empty() || after.starts_with('#') {
+        Some(rest[..end].to_string())
+    } else {
+        None
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

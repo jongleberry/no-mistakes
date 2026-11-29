@@ -1,0 +1,177 @@
+use super::{Field, Job, Step};
+use crate::codebase::yaml_document::Document;
+use granit_parser::ScalarStyle;
+
+pub(super) fn walk_steps(source: &str, action: bool) -> Vec<Job> {
+    let Some(doc) = Document::parse_with_scalars(source) else {
+        return Vec::new();
+    };
+    let Some(&root) = doc.roots().first() else {
+        return Vec::new();
+    };
+    if action {
+        let steps = doc
+            .field(root, "runs")
+            .filter(|&runs| !doc.is_alias(runs))
+            .and_then(|runs| doc.field(runs, "steps"))
+            .map(|steps_node| collect_steps(&doc, steps_node))
+            .unwrap_or_default();
+        if steps.is_empty() {
+            return Vec::new();
+        }
+        return vec![Job {
+            name: "(composite)".to_string(),
+            steps,
+        }];
+    }
+    let Some(jobs_val) = doc.field(root, "jobs").filter(|&id| !doc.is_alias(id)) else {
+        return Vec::new();
+    };
+    let Some(entries) = doc.mapping(jobs_val) else {
+        return Vec::new();
+    };
+    let mut jobs = Vec::new();
+    for pair in entries.as_chunks::<2>().0 {
+        let Some(name) = doc.key(pair[0]) else {
+            continue;
+        };
+        let steps = (!doc.is_alias(pair[1]))
+            .then(|| doc.field(pair[1], "steps"))
+            .flatten()
+            .map(|steps_node| collect_steps(&doc, steps_node))
+            .unwrap_or_default();
+        jobs.push(Job {
+            name: name.to_string(),
+            steps,
+        });
+    }
+    jobs
+}
+
+fn collect_steps(doc: &Document, steps_node: usize) -> Vec<Step> {
+    if doc.is_alias(steps_node) {
+        return Vec::new();
+    }
+    let Some(items) = doc.sequence(steps_node) else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .map(|&item_id| build_step(doc, item_id))
+        .collect()
+}
+
+fn build_step(doc: &Document, item_id: usize) -> Step {
+    let step_line = doc.nodes[item_id].line;
+    let mut fields = Vec::new();
+    if doc.is_alias(item_id) {
+        return Step {
+            line: step_line,
+            fields,
+        };
+    }
+    let Some(entries) = doc.mapping(item_id) else {
+        return Step {
+            line: step_line,
+            fields,
+        };
+    };
+    let step_block = !doc.nodes[item_id].flow;
+    for pair in entries.as_chunks::<2>().0 {
+        let Some(name) = doc.key(pair[0]) else {
+            continue;
+        };
+        let key_line = doc.nodes[pair[0]].line;
+        if name == "with" {
+            fields.push(Field {
+                name: "with".to_string(),
+                line: key_line,
+                value_line: key_line,
+                value: String::new(),
+                block_key: step_block,
+            });
+            collect_with(doc, pair[1], &mut fields);
+            continue;
+        }
+        push_field(doc, name, key_line, pair[1], step_block, &mut fields);
+    }
+    Step {
+        line: step_line,
+        fields,
+    }
+}
+
+fn collect_with(doc: &Document, with_id: usize, fields: &mut Vec<Field>) {
+    if doc.is_alias(with_id) {
+        return;
+    }
+    let Some(entries) = doc.mapping(with_id) else {
+        return;
+    };
+    let with_block = !doc.nodes[with_id].flow;
+    for pair in entries.as_chunks::<2>().0 {
+        let Some(name) = doc.key(pair[0]) else {
+            continue;
+        };
+        let key_line = doc.nodes[pair[0]].line;
+        push_field(doc, name, key_line, pair[1], with_block, fields);
+    }
+}
+
+fn push_field(
+    doc: &Document,
+    name: &str,
+    key_line: usize,
+    val_id: usize,
+    block_key: bool,
+    fields: &mut Vec<Field>,
+) {
+    if let Some((value_line, value)) = extract_value(doc, key_line, val_id) {
+        fields.push(Field {
+            name: name.to_string(),
+            line: key_line,
+            value_line,
+            value,
+            block_key,
+        });
+    } else if block_key && !matches!(name, "path" | "key" | "restore-keys") {
+        fields.push(Field {
+            name: name.to_string(),
+            line: key_line,
+            value_line: key_line,
+            value: String::new(),
+            block_key,
+        });
+    }
+}
+
+fn extract_value(doc: &Document, key_line: usize, val_id: usize) -> Option<(usize, String)> {
+    if doc.is_alias(val_id) {
+        return None;
+    }
+    if let Some(text) = doc.scalar_or_primitive(val_id) {
+        let value = match doc.nodes[val_id].scalar_style {
+            Some(ScalarStyle::Literal | ScalarStyle::Folded) => {
+                text.trim_end_matches('\n').to_string()
+            }
+            _ => text.to_string(),
+        };
+        return Some((key_line, value));
+    }
+    let items = doc.sequence(val_id)?;
+    let first_line = if doc.nodes[val_id].flow {
+        key_line
+    } else {
+        items
+            .first()
+            .and_then(|&id| doc.node_line(id))
+            .unwrap_or(key_line)
+    };
+    let parts: Vec<&str> = items
+        .iter()
+        .filter(|&&id| !doc.is_alias(id))
+        .filter_map(|&id| doc.scalar(id))
+        .filter(|text| !text.is_empty())
+        .collect();
+    (!parts.is_empty()).then(|| (first_line, parts.join("\n")))
+}

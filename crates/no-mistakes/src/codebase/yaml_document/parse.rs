@@ -1,0 +1,154 @@
+use super::{Document, Kind, Node};
+use granit_parser::{Event, Parser, ScalarStyle, StructureStyle, Tag};
+
+pub(super) fn parse_internal(
+    source: &str,
+    values: bool,
+    comments: bool,
+    lenient: bool,
+) -> Option<Document> {
+    let mut document = Document::empty();
+    let mut stack: Vec<usize> = Vec::new();
+    let options = granit_parser::options! { emit_comments: comments };
+    for event in Parser::new_from_str_with_options(source, options) {
+        let (event, span) = match event {
+            Ok(pair) => pair,
+            Err(_) if lenient => break,
+            Err(_) => return None,
+        };
+        if let Event::Comment(..) = event {
+            if comments {
+                if let Some(raw) = span.slice(source) {
+                    document
+                        .comments
+                        .entry(span.start.line())
+                        .or_insert_with(|| raw.trim().to_owned());
+                }
+            }
+            continue;
+        }
+        if let Event::DocumentStart(..) = event {
+            document.anchors.clear();
+            stack.clear();
+            continue;
+        }
+        if matches!(event, Event::MappingEnd | Event::SequenceEnd) {
+            if let Some(id) = stack.pop() {
+                document.nodes[id].end_line = span.end.line();
+            }
+            continue;
+        }
+        let is_key = stack.last().is_some_and(|&parent| {
+            matches!(&document.nodes[parent].kind, Kind::Mapping(children) if children.len() % 2 == 0)
+        });
+        let Some(built) = build_node(event, &document, values || is_key) else {
+            continue;
+        };
+        let id = document.nodes.len();
+        let line = span.tag_start().unwrap_or(span.start).line();
+        let end_line = span.end.line();
+        document.nodes.push(Node {
+            kind: built.kind,
+            line,
+            end_line,
+            flow: built.flow,
+            scalar_style: built.scalar_style,
+            primitive: built.primitive,
+        });
+        if built.anchor != 0 {
+            document.anchors.insert(built.anchor, id);
+        }
+        if let Some(&parent) = stack.last() {
+            if let Kind::Mapping(children) | Kind::Sequence(children) =
+                &mut document.nodes[parent].kind
+            {
+                children.push(id);
+            }
+        } else {
+            document.roots.push(id);
+        }
+        if built.container {
+            stack.push(id);
+        }
+    }
+    Some(document)
+}
+
+struct BuiltNode {
+    kind: Kind,
+    anchor: usize,
+    container: bool,
+    flow: bool,
+    scalar_style: Option<ScalarStyle>,
+    primitive: Option<String>,
+}
+
+fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Option<BuiltNode> {
+    match event {
+        Event::MappingStart(style, anchor, _) => Some(BuiltNode {
+            kind: Kind::Mapping(Vec::new()),
+            anchor,
+            container: true,
+            flow: style == StructureStyle::Flow,
+            scalar_style: None,
+            primitive: None,
+        }),
+        Event::SequenceStart(style, anchor, _) => Some(BuiltNode {
+            kind: Kind::Sequence(Vec::new()),
+            anchor,
+            container: true,
+            flow: style == StructureStyle::Flow,
+            scalar_style: None,
+            primitive: None,
+        }),
+        Event::Scalar(text, style, anchor, tag) => {
+            let (kind, primitive) = if decode_scalar || anchor != 0 {
+                classify_scalar(&text, style, tag.as_deref())
+            } else {
+                (Kind::Other, None)
+            };
+            Some(BuiltNode {
+                kind,
+                anchor,
+                container: false,
+                flow: false,
+                scalar_style: Some(style),
+                primitive,
+            })
+        }
+        Event::Alias(anchor) => Some(BuiltNode {
+            kind: Kind::Alias(*document.anchors.get(&anchor)?),
+            anchor: 0,
+            container: false,
+            flow: false,
+            scalar_style: None,
+            primitive: None,
+        }),
+        _ => None,
+    }
+}
+
+fn classify_scalar(text: &str, style: ScalarStyle, tag: Option<&Tag>) -> (Kind, Option<String>) {
+    if let Some(tag) = tag {
+        match tag.core_suffix() {
+            Some("bool" | "int" | "float") => return (Kind::Other, Some(text.to_owned())),
+            Some("null") => return (Kind::Other, None),
+            Some(_) => return (Kind::String(text.to_owned()), None),
+            None => {}
+        }
+        // serde_yaml unwraps local custom tags and preserves implicit scalar types;
+        // unknown global tags instead deserialize their scalar payload as strings.
+        if tag.handle().chars().chain(tag.suffix().chars()).next() != Some('!') {
+            return (Kind::String(text.to_owned()), None);
+        }
+    }
+    if style != ScalarStyle::Plain {
+        return (Kind::String(text.to_owned()), None);
+    }
+    match serde_yaml::from_str::<serde_yaml::Value>(text) {
+        Ok(serde_yaml::Value::String(value)) => (Kind::String(value), None),
+        Ok(serde_yaml::Value::Number(number)) => (Kind::Other, Some(number.to_string())),
+        Ok(serde_yaml::Value::Bool(flag)) => (Kind::Other, Some(flag.to_string())),
+        _ => (Kind::Other, None),
+    }
+}

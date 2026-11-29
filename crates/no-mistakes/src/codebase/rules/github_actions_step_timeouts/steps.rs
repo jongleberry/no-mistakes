@@ -1,6 +1,8 @@
 use super::dynamic::{check_dynamic_only, emit_dynamic_uses, DynamicCtx, StepRef};
 use super::options::{CompiledOptions, UsesMatch};
-use super::yaml::{finding, has_key, is_expression, mapping_str, timeout_minutes, StepLocations};
+use super::yaml::{
+    finding, has_key, is_expression, mapping_str, timeout_minutes, StepLocation, StepLocations,
+};
 use super::GITHUB_MAX_MINUTES;
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use serde_yaml::{Mapping, Value};
@@ -40,7 +42,7 @@ pub(super) fn scan_steps(
 }
 
 impl StepScan<'_> {
-    fn visit_steps(&mut self, steps: &[Value], prefix: &str, lines: &[usize]) {
+    fn visit_steps(&mut self, steps: &[Value], prefix: &str, locs: &[StepLocation]) {
         for (index, step) in steps.iter().enumerate() {
             let Some(step) = step.as_mapping() else {
                 continue;
@@ -49,21 +51,23 @@ impl StepScan<'_> {
                 .map(str::to_owned)
                 .unwrap_or_else(|| (index + 1).to_string());
             let key = format!("{prefix}{step_id}");
+            let loc = locs.get(index).copied().unwrap_or(StepLocation {
+                line: 1,
+                node: None,
+            });
             if ["run", "uses", "wait", "wait-all"]
                 .iter()
                 .any(|key| has_key(step, key))
             {
-                let line = lines.get(index).copied().unwrap_or(1);
                 let label = mapping_str(step, "name")
                     .or_else(|| mapping_str(step, "id"))
                     .map(str::to_owned)
                     .unwrap_or_else(|| format!("step #{}", index + 1));
-                self.check_timeout(&key, &label, line, step);
+                self.check_timeout(&key, &label, loc.line, step);
             }
             if let Some(nested) = step.get("parallel").and_then(Value::as_sequence) {
-                let line = lines.get(index).copied().unwrap_or(1);
-                let child_lines = self.locations.parallel_steps(line, nested.len());
-                self.visit_steps(nested, &format!("{key}/"), &child_lines);
+                let child_locs = self.locations.parallel_steps(loc, nested.len());
+                self.visit_steps(nested, &format!("{key}/"), &child_locs);
             }
         }
     }

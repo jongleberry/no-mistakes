@@ -1,0 +1,70 @@
+use super::collect_uses;
+use crate::codebase::yaml_document::Document;
+
+fn lines_for(source: &str) -> Vec<usize> {
+    let doc = Document::parse_with_comments(source).expect("valid yaml");
+    let source_lines: Vec<&str> = source.lines().collect();
+    collect_uses(&doc, &source_lines)
+        .into_iter()
+        .map(|item| item.line)
+        .collect()
+}
+
+#[test]
+fn flow_block_and_comment_shapes_resolve_to_exact_lines() {
+    assert_eq!(
+        lines_for("- uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2"),
+        vec![1]
+    );
+    assert_eq!(
+        lines_for("steps: [{ uses: actions/checkout@v4 }, { uses: actions/setup-node@v4 }]"),
+        vec![1, 1]
+    );
+    assert_eq!(
+        lines_for("- run: |\n    echo { uses: actions/checkout@v4 }\n- uses: actions/checkout@v4"),
+        vec![3]
+    );
+    assert_eq!(
+        lines_for("- uses: | # v6.0.2\n    # still the block\n    actions/checkout@sha"),
+        vec![3]
+    );
+}
+
+#[test]
+fn block_header_and_folded_quote_preserve_version_comment_lines() {
+    let block = "- uses: >- # v6.0.2\n    actions/checkout@sha\n";
+    let doc = Document::parse_with_comments(block).unwrap();
+    let uses = collect_uses(&doc, &block.lines().collect::<Vec<_>>());
+    assert_eq!(uses.len(), 1);
+    assert_eq!(uses[0].line, 2);
+    assert_eq!(doc.comment(uses[0].comment_line), Some("# v6.0.2"));
+
+    let folded = "- { uses: \"actions/checkout@\\\nde0fac2e4500dabe0009e67214ff5f5447ce83dd\" } # v6.0.2\n";
+    let doc = Document::parse_with_comments(folded).unwrap();
+    let uses = collect_uses(&doc, &folded.lines().collect::<Vec<_>>());
+    assert_eq!(uses.len(), 1);
+    assert_eq!(uses[0].line, 1);
+    assert_eq!(doc.comment(uses[0].comment_line), Some("# v6.0.2"));
+}
+
+#[test]
+fn matrix_and_input_uses_are_skipped_while_aliases_and_env_jobs_keep_lines() {
+    let source = "\
+jobs:
+  env:
+    uses: owner/repo/.github/workflows/reuse.yml@v4
+  steps:
+    uses: owner/repo/.github/workflows/other.yml@v4
+  build:
+    strategy:
+      matrix:
+        include:
+          - &shared { uses: actions/checkout@v4 }
+    steps:
+      - *shared
+      - uses: actions/setup-node@v4
+        with:
+          uses: ignored
+";
+    assert_eq!(lines_for(source), vec![3, 5, 12, 13]);
+}

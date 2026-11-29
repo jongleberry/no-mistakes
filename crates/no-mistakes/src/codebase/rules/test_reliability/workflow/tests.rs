@@ -27,7 +27,7 @@ fn workflow_default_shell_uses_runner_labels() {
     let sources = source_store_for_files(std::slice::from_ref(&path));
     let findings = collect(&path, &sources, &test_commands()).unwrap();
     let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
-    assert_eq!(lines, [1, 22, 27, 33]);
+    assert_eq!(lines, [18, 22, 27, 33]);
 }
 
 #[test]

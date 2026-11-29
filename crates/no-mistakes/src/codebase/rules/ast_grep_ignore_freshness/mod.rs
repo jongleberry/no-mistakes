@@ -12,7 +12,6 @@ pub const RULE_ID: &str = "ast-grep-ignore-freshness";
 
 mod entries;
 mod globs;
-mod lines;
 mod scan;
 mod select;
 

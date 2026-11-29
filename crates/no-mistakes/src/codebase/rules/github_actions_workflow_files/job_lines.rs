@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-pub(crate) mod document;
+pub(crate) use crate::codebase::yaml_document as document;
 use document::Document;
 
 pub(crate) struct Locations {

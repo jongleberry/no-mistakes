@@ -10,3 +10,15 @@ export class Dispatcher {
     })
   }
 }
+
+const overridden: string[] = Object.assign([], { push: enqueue })
+
+export class AliasedDispatcher {
+  items: string[] = overridden
+
+  run() {
+    return withTx(async () => {
+      this.items.push('aliased')
+    })
+  }
+}

@@ -107,3 +107,13 @@ pub mod nested {
     #[cfg(test)]
     mod tests;
 }
+
+mod constrained {
+    pub trait Marker {}
+
+    #[cfg(all(test, any(unix, windows)))]
+    mod checks {
+        struct Local;
+        impl super::Marker for Local {}
+    }
+}

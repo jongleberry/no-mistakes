@@ -64,6 +64,11 @@ impl<'ast> Visit<'ast> for Parsed {
             self.types
                 .push((self.scope.clone(), name.unraw().to_string()));
         }
+        if let syn::Item::Impl(item) = item {
+            if let Some((path, _)) = &item.trait_ {
+                self.record_path(path, None);
+            }
+        }
         visit::visit_item(self, item);
     }
 
@@ -91,6 +96,10 @@ impl<'ast> Visit<'ast> for Parsed {
     fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {
         let name = module.ident.unraw().to_string();
         let path = module_path(module);
+        if self.block_depth != 0 {
+            visit::visit_item_mod(self, module);
+            return;
+        }
         if module.content.is_none() {
             self.modules.push(Module {
                 scope: self.scope.clone(),
@@ -107,11 +116,9 @@ impl<'ast> Visit<'ast> for Parsed {
             let previous = std::mem::replace(&mut self.directory, directory);
             let start = self.paths.len();
             let is_test_module = module.attrs.iter().any(cfg_test);
-            let block_depth = std::mem::take(&mut self.block_depth);
             self.test_module_depth += usize::from(is_test_module);
             visit::visit_item_mod(self, module);
             self.test_module_depth -= usize::from(is_test_module);
-            self.block_depth = block_depth;
             self.directory = previous;
             if is_test_module {
                 let paths = if self.test_module_depth == 0 {
@@ -148,6 +155,7 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
+        self.record_path(&invocation.path, None);
         macros::visit(self, invocation);
     }
 

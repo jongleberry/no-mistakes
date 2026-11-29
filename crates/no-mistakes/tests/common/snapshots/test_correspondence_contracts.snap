@@ -19,6 +19,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[test]"
         },
         {
+          "file": "rust/app/src/compound_invalid.rs",
+          "line": 1,
+          "message": "rust/app/src/compound_invalid.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(all(test, any(unix, windows)))]"
+        },
+        {
           "file": "rust/app/src/feature_api_tests.rs",
           "line": 1,
           "message": "rust/app/src/feature_api_tests.rs: test must use its corresponding source module",

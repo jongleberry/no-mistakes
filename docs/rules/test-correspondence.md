@@ -36,7 +36,8 @@ different module or only reference sources in another crate or package.
 | TypeScript and JavaScript | `foo.test.ts` and `foo.spec.ts` next to `foo.ts`, or under a mirrored `__tests__/` directory. The same suffixes apply to TS and JS module extensions. |
 | Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` or `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
 
-A Rust scenario test counts toward its parent module. Cargo package manifests
+A Rust scenario test counts toward its parent module. An inline module also
+qualifies when its compound `cfg` predicate requires `test`. Cargo package manifests
 identify crate boundaries and explicitly configured target paths. Integration
 helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
 Rust subject resolution understands direct module paths, named imports and

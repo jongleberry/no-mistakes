@@ -10,3 +10,8 @@ mod checks {
 fn helper() {
     type example_contracts = ();
 }
+
+#[allow(dead_code)]
+fn block_local_module() {
+    mod example_contracts {}
+}

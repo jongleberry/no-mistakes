@@ -20,6 +20,7 @@ pub(super) struct Manifest {
 #[derive(Deserialize)]
 struct Named {
     name: Option<String>,
+    edition: Option<toml::Value>,
     autobins: Option<bool>,
     autoexamples: Option<bool>,
     autotests: Option<bool>,
@@ -62,7 +63,18 @@ impl Manifest {
                 |path| normalize_path(&directory.join(path)),
             );
         roots.insert(library.clone());
-        let discover_bins = package.autobins.unwrap_or(true);
+        let legacy = package
+            .edition
+            .as_ref()
+            .is_none_or(|edition| edition.as_str() == Some("2015"));
+        let discover_bins = package.autobins.unwrap_or(!legacy || self.bin.is_empty());
+        let discover_tests = package.autotests.unwrap_or(!legacy || self.test.is_empty());
+        let discover_examples = package
+            .autoexamples
+            .unwrap_or(!legacy || self.example.is_empty());
+        let discover_benches = package
+            .autobenches
+            .unwrap_or(!legacy || self.bench.is_empty());
         if discover_bins {
             roots.insert(directory.join("src/main.rs"));
         }
@@ -86,9 +98,9 @@ impl Manifest {
             library,
             automatic_targets: [
                 ("src/bin", discover_bins),
-                ("tests", package.autotests.unwrap_or(true)),
-                ("examples", package.autoexamples.unwrap_or(true)),
-                ("benches", package.autobenches.unwrap_or(true)),
+                ("tests", discover_tests),
+                ("examples", discover_examples),
+                ("benches", discover_benches),
             ],
         })
     }

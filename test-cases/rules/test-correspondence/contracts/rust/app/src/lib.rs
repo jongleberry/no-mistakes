@@ -39,3 +39,8 @@ mod widget_tests;
 mod bin {
     mod helper;
 }
+
+#[macro_export]
+macro_rules! answer {
+    () => { 42 };
+}

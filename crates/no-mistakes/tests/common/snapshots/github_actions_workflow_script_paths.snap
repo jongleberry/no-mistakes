@@ -449,8 +449,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 93,
-          "message": ".github/workflows/pipeline.yml:93: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 90,
+          "message": ".github/workflows/pipeline.yml:90: job `bash` step 23 runs repository script `scripts/after-redirection.sh`, which is not covered by on.push.paths. Add `scripts/after-redirection.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash after-redirection.sh",
+          "target": "scripts/after-redirection.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 97,
+          "message": ".github/workflows/pipeline.yml:97: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash zsh-last.sh",
           "target": "scripts/zsh-last.sh"

@@ -84,6 +84,10 @@ jobs:
           echo "$(true | cd scripts; ./after-query.sh)"
           shopt -qu lastpipe
           echo "$(true | cd scripts; ./scripts/after-unset.sh)"
+      - run: |
+          true | >output
+          cd scripts
+          bash after-redirection.sh
   zsh:
     runs-on: ubuntu-latest
     steps:

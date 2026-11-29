@@ -15,6 +15,7 @@ struct Scan<'a> {
     word_line: usize,
     word_quoted: bool,
     redirect_operand: bool,
+    had_redirection: bool,
     word_expansion_may_split: bool,
     word_quoted_expansion: Option<(usize, usize)>,
     word_bare_expansion: Option<(usize, usize)>,
@@ -51,6 +52,7 @@ pub(super) fn run(
         word_line: 1,
         word_quoted: false,
         redirect_operand: false,
+        had_redirection: false,
         word_expansion_may_split: false,
         word_quoted_expansion: None,
         word_bare_expansion: None,
@@ -155,8 +157,10 @@ impl<'a> Scan<'a> {
         self.flush_word();
         self.redirect_operand = false;
         let pipe = ch == '|' && self.chars.get(self.index + 1) != Some(&'|');
+        let had_redirection = std::mem::take(&mut self.had_redirection);
         let continuation = ch == '\n'
             && self.current.pipeline
+            && !had_redirection
             && !self.current.dynamic
             && self.current.words.is_empty();
         self.current.pipeline |= pipe;

@@ -46,6 +46,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/cases.ts",
+          "line": 121,
+          "message": "src/cases.ts:121: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "(entries e JOIN narrow_tags t ON (1, '') IN (SELECT e.*)) j",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
           "line": 19,
           "message": "src/cases.ts:19: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
           "rule": "postgres-explicit-columns",

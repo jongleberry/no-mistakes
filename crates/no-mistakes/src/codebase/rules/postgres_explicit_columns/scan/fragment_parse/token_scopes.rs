@@ -45,7 +45,7 @@ fn collect_ancestors(
         extract_context_from_tokens(&tokens[open + 1..cursor], &mut parent_ctes);
         inner.ctes.extend(parent_ctes.ctes);
         let slice = &tokens[open + 1..close];
-        let join = is_join_parenthesis(tokens, open) && !super::starts_with_query(slice);
+        let join = is_join_parenthesis(tokens, open, slice) && !super::starts_with_query(slice);
         let mut parent = local_context(slice, join);
         if let Some(prefix) = function_scope_prefix(slice, &parent, tokens[cursor].span.start) {
             parent = local_context(prefix, join);
@@ -98,11 +98,19 @@ impl From<FragmentContext> for OuterScope {
     }
 }
 
-fn is_join_parenthesis(tokens: &[TokenWithSpan], open: usize) -> bool {
+fn is_join_parenthesis(tokens: &[TokenWithSpan], open: usize, inner: &[TokenWithSpan]) -> bool {
     prev_code_index(tokens, open).is_some_and(|index| {
         [Keyword::FROM, Keyword::JOIN, Keyword::USING]
             .into_iter()
             .any(|keyword| is_kw(&tokens[index], keyword))
+            || matches!(tokens[index].token, Token::Comma) && has_top_level_join(inner)
+    })
+}
+
+fn has_top_level_join(tokens: &[TokenWithSpan]) -> bool {
+    let mut depth = 0;
+    tokens.iter().any(|token| {
+        !super::update_paren_depth(token, &mut depth) && depth == 0 && is_kw(token, Keyword::JOIN)
     })
 }
 

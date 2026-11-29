@@ -114,3 +114,12 @@ export function derivedJoinAlias(extra: SQLStatement) {
   q.append(extra);
   return query(q);
 }
+
+export function commaJoinSubquery(extra: SQLStatement) {
+  const q = sql`SELECT 1
+    FROM narrow_tags z,
+         (entries e JOIN narrow_tags t ON (1, '') IN (SELECT e.*)) j
+    WHERE true AND`;
+  q.append(extra);
+  return query(q);
+}

@@ -411,15 +411,14 @@ test("coverage and standalone producers retain content-verified workspace caches
       .split(/\n      - /)[0];
     assert.match(overlay, /uses: actions\/cache\/restore@[a-f0-9]{40}/);
     const key = overlay.match(/^          key: ([^\n]+)/m)[1];
-    const fallback = overlay.match(/restore-keys: \|\n            ([^\n]+)/)[1];
-    assert.equal(key, `${fallback}${"${{ hashFiles('crates/**/*.rs') }}"}`);
-    assert.ok(fallback.includes(`steps.${toolchain}.outputs.cachekey`));
-    assert.ok(fallback.includes("env.RUSTFLAGS"));
+    assert.ok(key.includes(`steps.${toolchain}.outputs.cachekey`));
+    assert.ok(key.includes("env.RUSTFLAGS"));
     assert.ok(
-      fallback.includes(
+      key.includes(
         "hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml')",
       ),
     );
+    assert.ok(key.endsWith("${{ hashFiles('crates/**/*.rs') }}"));
     const cached = overlay
       .split("          path: |\n")[1]
       .trim()
@@ -452,7 +451,6 @@ test("workspace producers prefer matching manifests before compatible fallbacks"
     "native-api-tests",
     "native-api-tests-macos",
     "standalone-build",
-    "rust-coverage-build",
   ];
   for (const name of producers) {
     const body = workflowJob(name);
@@ -465,12 +463,11 @@ test("workspace producers prefer matching manifests before compatible fallbacks"
       .trim()
       .split("\n")
       .map((line) => line.trim());
-    const coverage = name === "rust-coverage-build";
-    assert.equal(fallbacks.length, coverage ? 1 : 2, name);
-    if (!coverage) assert.equal(fallbacks[1], fallbacks[0].split("${{ hashFiles('Cargo.toml'")[0]);
+    assert.equal(fallbacks.length, 2, name);
+    assert.equal(fallbacks[1], fallbacks[0].split("${{ hashFiles('Cargo.toml'")[0]);
     assert.equal(primary, `${fallbacks[0]}${"${{ hashFiles('crates/**/*.rs') }}"}`, name);
     assert.ok(fallbacks[0].includes("hashFiles('Cargo.toml'"), name);
-    assert.ok(fallbacks[0].includes(coverage ? "coverage-workspace-v3-" : "workspace-v2-"));
+    assert.ok(fallbacks[0].includes("workspace-v2-"));
     assert.match(fallbacks[0], /steps\.[a-z-]+\.outputs\.cachekey/);
     assert.ok(fallbacks[0].includes("${{ env.RUSTFLAGS }}-"), name);
     assert.ok(

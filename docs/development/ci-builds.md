@@ -168,6 +168,12 @@ without hiding source changes. Dependency caches remain reusable when Rust sourc
 changes. A cold or changed native library still requires compilation. All Rust target cache saves run on main only; pull requests restore those
 dependencies and workspace snapshots without publishing another target cache. Other multi-job pipelines share their newly built outputs through artifacts, while fresh Windows and macOS Native API PR builds use their binaries directly on the build runner and skip `Upload native-runtime`.
 
+On pull requests, Rust coverage restores workspace artifacts only for an exact
+Rust source key. A different source key falls through to compilation with the
+registry cache available. The workspace restore has a three-minute deadline.
+If the restore fails or times out, the producer clears partial artifacts before
+compiling. Main and manual runs can still restore a compatible workspace prefix.
+
 The Linux Clippy jobs share a dependency-only cache for check metadata.
 Only the all-feature Clippy job saves that cache on main. Both Clippy commands
 lint workspace targets on every run. Cargo checks dependency fingerprints

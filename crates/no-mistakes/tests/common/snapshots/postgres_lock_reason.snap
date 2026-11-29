@@ -311,6 +311,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "local-origin": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "pass": {
     "exitCode": 0,
     "report": {
@@ -332,6 +344,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "ts-parser": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-lock-reason: executorFactoryNames entry `unusedTransaction` was not imported from `@example/db` or its subpaths in any of the 2 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": "src/calls.ts",
+          "line": 29,
+          "message": "src/calls.ts:29: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "other(/* lock-reason: prevents: overlapping claims; writer: worker retry */); await query(\"SELECT acquire_lock($1)\", [id]);",
+          "target": "helper"
+        }
+      ],
       "warnings": []
     }
   },

@@ -153,7 +153,11 @@ fn coverage_gap_exact_origins_fail_closed() {
     assert!(missing.sql_source_offsets.is_empty());
     let identified = only(&source, &on, "throughIdentifier");
     assert_eq!(identified.sql_text.as_deref(), Some("SELECT 1"));
-    assert!(identified.sql_source_offsets.is_empty());
+    let initializer = source.find("SELECT 1").unwrap() as u32;
+    assert_eq!(identified.sql_source_offsets.first(), Some(initializer));
+    assert!(only(&source, &off, "throughIdentifier")
+        .sql_source_offsets
+        .is_empty());
     let broken = only(&source, &on, "brokenHole");
     assert!(broken.is_unanalyzable() || broken.sql_source_offsets.is_empty());
 }

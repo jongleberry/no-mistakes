@@ -121,8 +121,8 @@ pub use profiles::{
     PREPARED_EMBEDDED_SQL_RULE_IDS, SCHEMA_CATALOG_RULE_IDS,
 };
 pub(crate) use profiles::{
-    configured_embedded_sql_options, load_schema_catalogs, prepare_embedded_sql_facts,
-    prepare_rule_sql_facts, validate_embedded_sql_rule_options,
+    configured_embedded_sql_options, embedded_profile_for_rule, load_schema_catalogs,
+    prepare_embedded_sql_facts, prepare_rule_sql_facts, validate_embedded_sql_rule_options,
 };
 pub use rule_options::fail_unanalyzable_sql;
 pub use rule_options::{has_sql_advice, unanalyzable_sql_mode, UnanalyzableSqlMode};

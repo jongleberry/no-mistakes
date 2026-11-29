@@ -1,4 +1,4 @@
-use super::ScopeVisitor;
+use super::{BindingState, ScopeVisitor};
 use crate::EmbeddedSqlSourcePosition;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
@@ -21,7 +21,8 @@ pub(super) fn fill(
     let Some(sql) = sql else { return };
     if !matches!(
         unwrap_ts_wrappers(argument),
-        Expression::StringLiteral(_)
+        Expression::Identifier(_)
+            | Expression::StringLiteral(_)
             | Expression::TemplateLiteral(_)
             | Expression::TaggedTemplateExpression(_)
     ) {
@@ -41,6 +42,24 @@ pub(super) fn fill(
     if let Some(origins) = origins.filter(|origins| origins.len() == sql.len()) {
         *offsets = super::rewrite_origins(sql, &origins, 0, true);
     }
+}
+
+pub(super) fn binding(
+    visitor: &ScopeVisitor<'_>,
+    argument: &Expression<'_>,
+    binding: Option<&BindingState>,
+) -> crate::embedded::SqlByteOrigins {
+    let Some(binding) = binding else {
+        return Default::default();
+    };
+    let mut offsets = Vec::new();
+    fill(
+        visitor,
+        argument,
+        binding.sql.as_deref(),
+        (binding.line, &binding.sql_source_positions, &mut offsets),
+    );
+    offsets.into()
 }
 
 fn matching_origins(

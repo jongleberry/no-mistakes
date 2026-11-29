@@ -23,51 +23,7 @@ pub(super) fn configured_embedded_sql_options_with_annotation(
                 continue;
             }
             let options: EmbeddedSqlRuleOptions = rule.try_rule_options()?;
-            let mut profile = EmbeddedSqlOptions::configured(
-                options.import_specifier.as_deref().unwrap_or_default(),
-                &options.executor_names,
-            )
-            .with_extra_executor_names(options.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&options.exclude_executor_names)
-            .with_scoped_executors(
-                &options.executor_factory_names,
-                &options.executor_type_names,
-            )
-            .with_executor_option_properties(&options.executor_option_properties)
-            .with_executor_options(&options.executor_options)
-            .with_trusted_sql_tags(&options.trusted_sql_tags);
-            if *rule_id == "postgres-require-query-annotation" {
-                profile = profile.with_sql_literal_helpers(&options.sql_literal_helpers);
-            }
-            if matches!(*rule_id, "postgres-lock-inventory" | "postgres-lock-reason") {
-                profile = profile.with_exact_constant_origins();
-            }
-            profile = with_identifier_options(profile, rule_id, &options);
-            profile.track_transaction_helpers = matches!(
-                *rule_id,
-                "postgres-lock-written-rows-only"
-                    | "postgres-lock-inventory"
-                    | "postgres-lock-reason"
-            );
-            if *rule_id == "postgres-lock-written-rows-only" {
-                use crate::codebase::rules::postgres_lock_written_rows_only::{
-                    REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
-                };
-                profile.track_share_lock_writes = matches!(
-                    options
-                        .checks
-                        .get(SHARE_LOCK_THEN_WRITE)
-                        .and_then(serde_json::Value::as_str),
-                    Some("advise" | "fail")
-                );
-                profile.track_redundant_prelocks = options
-                    .checks
-                    .get(REDUNDANT_PRELOCK)
-                    .and_then(serde_json::Value::as_str)
-                    == Some("advise");
-                profile = profile
-                    .with_transaction_executor_types(&options.transaction_executor_type_names);
-            }
+            let profile = embedded_profile(rule_id, &options);
             // Legacy statement policies select only SQL files until executors
             // are explicitly configured; do not request an empty TS projection.
             if *rule_id != "postgres-sql-statement-policy" || profile.selects_executors() {
@@ -84,6 +40,55 @@ pub(super) fn configured_embedded_sql_options_with_annotation(
     annotation_profiles.dedup();
     let profiles = grouped.keys().cloned().collect();
     Ok((profiles, annotation_profiles, grouped))
+}
+
+pub(super) fn embedded_profile(
+    rule_id: &str,
+    options: &EmbeddedSqlRuleOptions,
+) -> EmbeddedSqlOptions {
+    let mut profile = EmbeddedSqlOptions::configured(
+        options.import_specifier.as_deref().unwrap_or_default(),
+        &options.executor_names,
+    )
+    .with_extra_executor_names(options.extra_executor_names.as_deref())
+    .with_exclude_executor_names(&options.exclude_executor_names)
+    .with_scoped_executors(
+        &options.executor_factory_names,
+        &options.executor_type_names,
+    )
+    .with_executor_option_properties(&options.executor_option_properties)
+    .with_executor_options(&options.executor_options)
+    .with_trusted_sql_tags(&options.trusted_sql_tags);
+    if rule_id == "postgres-require-query-annotation" {
+        profile = profile.with_sql_literal_helpers(&options.sql_literal_helpers);
+    }
+    if matches!(rule_id, "postgres-lock-inventory" | "postgres-lock-reason") {
+        profile = profile.with_exact_constant_origins();
+    }
+    profile = with_identifier_options(profile, rule_id, options);
+    profile.track_transaction_helpers = matches!(
+        rule_id,
+        "postgres-lock-written-rows-only" | "postgres-lock-inventory" | "postgres-lock-reason"
+    );
+    if rule_id == "postgres-lock-written-rows-only" {
+        use crate::codebase::rules::postgres_lock_written_rows_only::{
+            REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
+        };
+        profile.track_share_lock_writes = matches!(
+            options
+                .checks
+                .get(SHARE_LOCK_THEN_WRITE)
+                .and_then(serde_json::Value::as_str),
+            Some("advise" | "fail")
+        );
+        profile.track_redundant_prelocks = options
+            .checks
+            .get(REDUNDANT_PRELOCK)
+            .and_then(serde_json::Value::as_str)
+            == Some("advise");
+        profile = profile.with_transaction_executor_types(&options.transaction_executor_type_names);
+    }
+    profile
 }
 
 pub(super) fn with_identifier_options(

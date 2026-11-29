@@ -160,14 +160,17 @@ impl<'a> Positions<'a> {
         } else {
             self.base_line.saturating_add(line.saturating_sub(1))
         };
-        let offset = self
-            .byte_offset(line, column)
-            .and_then(|offset| self.offsets.get(offset));
+        let offset = self.mapped_offset(line, column);
         (
             path,
             source_line,
             offset.map_or(column, |offset| offset as usize),
         )
+    }
+
+    pub(crate) fn mapped_offset(&self, line: usize, column: usize) -> Option<u32> {
+        self.byte_offset(line, column)
+            .and_then(|offset| self.offsets.get(offset))
     }
 
     fn byte_offset(&self, line: usize, column: usize) -> Option<usize> {

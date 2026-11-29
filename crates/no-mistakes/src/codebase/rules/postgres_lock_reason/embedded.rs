@@ -1,20 +1,16 @@
 mod variant;
 
-use super::comments_index::CommentIndex;
-use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome};
+use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome, TsComments};
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
-use crate::codebase::ts_source::SourceStore;
 use anyhow::Result;
 use std::path::Path;
 
-pub(super) struct EmbeddedCtx<'a> {
+pub(super) struct EmbeddedCtx<'a, 'source> {
     pub(super) options: &'a CompiledOptions,
-    pub(super) path: &'a Path,
     pub(super) rel: &'a str,
-    pub(super) sources: &'a SourceStore,
-    pub(super) ts_comments: &'a mut Option<CommentIndex>,
+    pub(super) ts_comments: &'a mut TsComments<'source>,
     pub(super) out: &'a mut FileOutcome,
 }
 
@@ -22,9 +18,8 @@ pub(super) fn collect(
     options: &CompiledOptions,
     path: &Path,
     rel: &str,
-    sources: &SourceStore,
     facts: &dyn SqlFactContext,
-    ts_comments: &mut Option<CommentIndex>,
+    ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
 ) -> Result<()> {
     let embedded = facts.embedded_sql(path, &options.embedded)?;
@@ -36,9 +31,7 @@ pub(super) fn collect(
     );
     let mut ctx = EmbeddedCtx {
         options,
-        path,
         rel,
-        sources,
         ts_comments,
         out,
     };

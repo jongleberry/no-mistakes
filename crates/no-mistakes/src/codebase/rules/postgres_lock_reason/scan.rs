@@ -1,7 +1,7 @@
 use super::comments_index::CommentIndex;
 use super::findings::{
-    is_lock_category, load_ts_comments, matches_sql_helper, push_reason_finding,
-    statement_has_lock_work, unanalyzable_finding, FileOutcome, PARSE_GAP, ROUTINE_GAP,
+    is_lock_category, matches_sql_helper, push_reason_finding, statement_has_lock_work,
+    unanalyzable_finding, FileOutcome, TsComments, PARSE_GAP, ROUTINE_GAP,
 };
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
@@ -113,14 +113,25 @@ fn typescript(
         ));
         return Ok(out);
     };
-    let mut ts_comments: Option<CommentIndex> = None;
+    let postgres = file.postgres();
+    let mut ts_comments = TsComments {
+        path,
+        sources,
+        syntax: postgres.lock_reason_syntax.as_ref(),
+        spans: postgres
+            .embedded_sql
+            .first()
+            .map_or(&[], |(_, facts)| &facts.source_comment_spans),
+        index: None,
+    };
     if options.has_helpers() {
         for call in &file.ts.call_sites {
             let terminal = call.callee.rsplit('.').next().unwrap_or(&call.callee);
             if !options.matches_helper(&call.callee, terminal) {
                 continue;
             }
-            let status = load_ts_comments(path, sources, &mut ts_comments)
+            let status = ts_comments
+                .get()
                 .map_or(super::comment::ReasonStatus::Absent, |comments| {
                     comments.status_for_ts_offset(call.line as usize, call.offset)
                 });
@@ -128,15 +139,7 @@ fn typescript(
         }
     }
     if options.scans_executors() {
-        super::embedded::collect(
-            options,
-            path,
-            rel,
-            sources,
-            facts,
-            &mut ts_comments,
-            &mut out,
-        )?;
+        super::embedded::collect(options, path, rel, facts, &mut ts_comments, &mut out)?;
     }
     Ok(out)
 }

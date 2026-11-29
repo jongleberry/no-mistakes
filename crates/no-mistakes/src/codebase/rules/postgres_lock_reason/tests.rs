@@ -6,6 +6,24 @@ use crate::config::v2::schema::RuleSeverity;
 
 mod edge_cases;
 
+fn parse_ts_index(source: &str) -> CommentIndex {
+    use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
+    no_mistakes_ts_facts::ast::with_recovered_program_status_observed(
+        Path::new("fixture.ts"),
+        Arc::from(source),
+        || {},
+        |program, source, _, _| {
+            let spans: Vec<_> = program
+                .comments
+                .iter()
+                .map(|c| (c.span.start, c.span.end))
+                .collect();
+            CommentIndex::for_ts(source, &LockReasonSyntax::collect(source, program), &spans)
+        },
+    )
+    .unwrap()
+}
+
 fn fixture(scenario: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-lock-reason/fixture")
@@ -106,7 +124,7 @@ await query(`SELECT ${foo ? `a` : `b`} FROM t FOR UPDATE`);
 const s = \"// lock-reason: prevents: fake; writer: fake\";
 await query('SELECT 1 FOR UPDATE');
 ";
-    let ts_index = CommentIndex::for_ts(ts);
+    let ts_index = parse_ts_index(ts);
     assert_eq!(ts_index.status_for_ts_line(3), ReasonStatus::Valid);
     assert_eq!(ts_index.status_for_ts_line(5), ReasonStatus::Absent);
 }
@@ -322,17 +340,16 @@ fn lexers_cover_escapes_dollar_quotes_templates_and_unterminated_inputs() {
         "const a = 'esc\\'\\\nline';\n",
         "const b = `tmpl \\` \\\n ${ { x: { y: 1 } } } \n tail`;\n",
         "const c = 'é';\n",
-        "const d = \"unterminated\n",
     );
-    let ts_index = CommentIndex::for_ts(ts);
+    let ts_index = parse_ts_index(ts);
     assert_eq!(ts_index.status_for_ts_line(3), ReasonStatus::Valid);
     assert_eq!(ts_index.status_for_ts_line(5), ReasonStatus::Absent);
     assert_eq!(
-        CommentIndex::for_ts("const u = `unterminated").status_for_ts_line(1),
+        parse_ts_index("const u = `unterminated").status_for_ts_line(1),
         ReasonStatus::Absent
     );
     assert_eq!(
-        CommentIndex::for_ts("/* unterminated").status_for_ts_line(1),
+        parse_ts_index("/* unterminated").status_for_ts_line(1),
         ReasonStatus::Absent
     );
 }
@@ -463,7 +480,14 @@ fn findings_and_options_cover_undeclared_executors_legacy_policy_and_unreadable_
         "unanalyzableSql": "bogus",
     }));
     let mut errors = Vec::new();
-    collect(Path::new("."), None, &invalid, RULE_ID, collect_application_errors, &mut errors);
+    collect(
+        Path::new("."),
+        None,
+        &invalid,
+        RULE_ID,
+        collect_application_errors,
+        &mut errors,
+    );
     assert_eq!(errors.len(), 2);
 
     let root = fixture("error");

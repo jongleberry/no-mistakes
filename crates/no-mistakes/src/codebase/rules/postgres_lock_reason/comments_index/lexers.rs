@@ -23,13 +23,12 @@ pub(super) fn scan_block_comment(
     start: usize,
     mut line: usize,
     mut col: usize,
-    nested: bool,
 ) -> (usize, usize, usize, usize) {
     let mut i = start + 2;
     col += 2;
     let mut depth = 1usize;
     while i < bytes.len() {
-        if nested && bytes.get(i..i + 2) == Some(b"/*") {
+        if bytes.get(i..i + 2) == Some(b"/*") {
             depth += 1;
             i += 2;
             col += 2;

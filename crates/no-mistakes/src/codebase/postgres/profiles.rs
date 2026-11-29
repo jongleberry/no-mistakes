@@ -73,6 +73,11 @@ pub(crate) fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn embedded_profile_for_rule(rule: &RuleDef) -> Result<EmbeddedSqlOptions> {
+    let options = rule.try_rule_options()?;
+    Ok(collect::embedded_profile(&rule.rule, &options))
+}
+
 /// Resolve every distinct embedded-SQL projection requested by the supplied
 /// configured rules. Unknown rule-specific options are deliberately ignored;
 /// their owning rule validates the complete option object.

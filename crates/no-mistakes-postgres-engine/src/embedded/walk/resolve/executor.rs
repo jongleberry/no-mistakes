@@ -41,6 +41,8 @@ fn legacy_executor_call(
                 })
                 .map(|binding| variants::publish(binding.variants.take(), binding.kind))
                 .unwrap_or_default();
+            let sql_source_offsets =
+                super::exact_origins::binding(visitor, argument, binding.as_ref());
             EmbeddedSqlCall {
                 variants,
                 line,
@@ -54,6 +56,7 @@ fn legacy_executor_call(
                     .map(|binding| binding.sql_source_positions.clone())
                     .unwrap_or_default(),
                 recovered_placeholder_positions,
+                sql_source_offsets,
                 declaration_line: binding.map(|binding| binding.line),
                 ..Default::default()
             }

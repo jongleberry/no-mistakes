@@ -1,4 +1,4 @@
-use super::{annotation, embedded, heads, sql_identifier, PostgresFileFacts};
+use super::{annotation, embedded, heads, sql_identifier, LockReasonSyntax, PostgresFileFacts};
 use crate::codebase::check_facts::{
     collect_with_postgres, CheckFactPlan, CheckFactVariant, CheckFileFacts,
 };
@@ -70,10 +70,19 @@ pub(crate) fn collect_program(
         {
             return FilePayload::new();
         }
+        let lock_reason_syntax = embedded_sql
+            .iter()
+            .any(|(_, file)| {
+                file.postgres_rule_ids
+                    .iter()
+                    .any(|id| id == "postgres-lock-reason")
+            })
+            .then(|| LockReasonSyntax::collect(source, program));
         PostgresFileFacts {
             embedded_sql,
             query_annotation,
             query_annotation_heads,
+            lock_reason_syntax,
             sql_identifier_syntax: sql_identifier_syntax.unwrap_or_default(),
         }
         .into_payload()

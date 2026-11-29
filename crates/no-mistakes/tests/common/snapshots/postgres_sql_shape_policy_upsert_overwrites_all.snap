@@ -1,0 +1,46 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "overwrites_all": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "upserts/writes.sql",
+          "line": 1,
+          "message": "upserts/writes.sql:1: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)",
+          "target": "upsert-overwrites-all"
+        },
+        {
+          "file": "upserts/writes.sql",
+          "line": 14,
+          "message": "upserts/writes.sql:14: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO public.events (id, user_id) VALUES ($1, $2)",
+          "target": "upsert-overwrites-all"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "whole_row_owner": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

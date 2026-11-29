@@ -12,6 +12,7 @@ use std::path::Path;
 mod advisory;
 mod locations;
 mod scalar_types;
+mod upsert_overwrites;
 use scalar_types::non_row_type;
 
 pub(super) struct Checks<'a> {
@@ -29,7 +30,10 @@ impl<'a> Checks<'a> {
         root: &'a Path,
         sources: &'a SourceStore,
     ) -> anyhow::Result<Option<Self>> {
-        if !opts.shapes.disjoint_target_or && !opts.shapes.vacuous_not_null_or {
+        if !opts.shapes.disjoint_target_or
+            && !opts.shapes.vacuous_not_null_or
+            && !opts.shapes.upsert_overwrites_all
+        {
             return Ok(None);
         }
         let catalog = facts
@@ -51,6 +55,9 @@ impl<'a> Checks<'a> {
         statements: &SqlStatementFileFacts,
         fragment: Option<&PreparedSqlFragment>,
     ) -> Vec<(SqlFactSite, RuleFinding)> {
+        if fragment.is_none() && self.opts.shapes.upsert_overwrites_all {
+            self.advise_upserts(file, source, statements);
+        }
         let mut findings = Vec::new();
         for (index, select) in statements.selects.iter().enumerate() {
             for (ordinal, predicate) in select.catalog_predicates.iter().enumerate() {

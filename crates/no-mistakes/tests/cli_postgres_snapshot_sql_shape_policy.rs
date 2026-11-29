@@ -460,3 +460,20 @@ fn postgres_sql_shape_policy_catalog_predicates_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_sql_shape_policy_upsert_overwrites_all_check_json_snapshot() {
+    let rule = "postgres-sql-shape-policy";
+    let cases = [
+        ("overwrites_all", "upsert-overwrites-all.yml"),
+        ("whole_row_owner", "upsert-whole-row-owner.yml"),
+    ]
+    .map(|(name, config)| {
+        (
+            name,
+            rules_path(rule, "fixture", "catalog-predicates"),
+            rules_path(rule, "configs", config),
+        )
+    });
+    assert_saved_fixture("postgres_sql_shape_policy_upsert_overwrites_all", &cases);
+}

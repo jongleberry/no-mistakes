@@ -323,6 +323,12 @@ enabling either of these shapes in `bannedShapes`.
   is a non-nullable scalar or array. Row-valued columns have different
   null-test semantics. An unresolved relation or column, or an unverified
   type, produces a non-failing advisory.
+- `upsert-overwrites-all` advises reviewing an upsert that copies each
+  explicitly inserted non-key column from its matching `EXCLUDED` column.
+  Update the fields the writer owns, or record whole-row ownership by
+  adding a nonempty reason under `upsertOverwriteReasons` keyed by the
+  catalog's schema-qualified table name. For example,
+  `upsertOverwriteReasons: { public.events: The event ingestion process owns the entire row. }`.
 
 ### Disjunctions across foreign-key targets
 

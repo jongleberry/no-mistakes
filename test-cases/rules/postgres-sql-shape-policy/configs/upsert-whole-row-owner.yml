@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [upserts/*.sql]
+      bannedShapes: [upsert-overwrites-all]
+      upsertOverwriteReasons:
+        public.events: The event ingestion process owns the complete event row.

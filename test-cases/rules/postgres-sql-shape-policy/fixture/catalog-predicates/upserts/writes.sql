@@ -1,0 +1,15 @@
+INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, item_id = EXCLUDED.item_id;
+
+INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;
+
+INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, item_id = NULL;
+
+INSERT INTO public.events (id, user_id) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id;
+
+INSERT INTO public.events (id, user_id) VALUES ($1, $2)
+ON CONFLICT ON CONSTRAINT events_pkey DO UPDATE SET user_id = EXCLUDED.user_id;

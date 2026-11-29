@@ -92,7 +92,7 @@ What are you trying to find?
 │   └─ no-mistakes config resolve [--view declared]
 │
 ├─ Per-function cyclomatic complexity (TS/JS and Rust)
-│   └─ no-mistakes check --format json (with `complexity` rule configured) or async Node `complexity({ root, files })`
+│   └─ async Node `complexity({ root, files })` for per-function counts; `no-mistakes check --format json` (with `complexity` rule configured) for threshold violations
 │
 ├─ Workflow env definitions and references
 │   └─ no-mistakes ci env GITHUB_TOKEN --format json

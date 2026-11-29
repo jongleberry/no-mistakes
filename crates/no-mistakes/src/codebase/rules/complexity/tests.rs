@@ -232,7 +232,7 @@ rules:
 
     let api_abs = super::analyze_complexity(&super::ComplexityApiOptions {
         root: Some(root.clone()),
-        files: vec![ts_file, root.join("types.d.ts")],
+        files: vec![ts_file.clone(), root.join("types.d.ts")],
         include: Vec::new(),
         exclude: Vec::new(),
         count_optional_chaining: false,
@@ -273,4 +273,23 @@ rules:
     }
     let bad_max: NoMistakesConfig = serde_yaml::from_str(bad_configs[2]).unwrap();
     assert!(check_with_files(&root, &bad_max, &[]).is_err());
+
+    assert!(collect_report(&root, std::slice::from_ref(&ts_file), false, None, &sources).is_err());
+
+    let mut plan_a = CheckFactPlan::default();
+    let mut demand_a = BTreeMap::new();
+    demand_a.insert(ts_file.clone(), ComplexityDemand::for_optional_chaining(false));
+    plan_a.complexity_paths = Arc::new(demand_a);
+    let mut plan_b = CheckFactPlan::default();
+    let mut demand_b = BTreeMap::new();
+    demand_b.insert(ts_file.clone(), ComplexityDemand::for_optional_chaining(true));
+    plan_b.complexity_paths = Arc::new(demand_b);
+    plan_a.include(plan_b);
+    assert_eq!(
+        plan_a.complexity_paths.get(&ts_file),
+        Some(&ComplexityDemand {
+            standard: true,
+            optional_chaining: true,
+        })
+    );
 }

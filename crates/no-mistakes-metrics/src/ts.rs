@@ -62,15 +62,14 @@ impl TsComplexityCollector<'_> {
         self.scope_stack.push(local);
         walk_body(self);
         self.scope_stack.pop();
-        if let Some(frame) = self.stack.pop() {
-            self.finished.push(FunctionComplexity {
-                file: self.file.to_string(),
-                name: frame.name,
-                start_line: frame.start_line,
-                end_line: frame.end_line,
-                complexity: frame.complexity,
-            });
-        }
+        let frame = self.stack.pop().expect("balanced complexity frame");
+        self.finished.push(FunctionComplexity {
+            file: self.file.to_string(),
+            name: frame.name,
+            start_line: frame.start_line,
+            end_line: frame.end_line,
+            complexity: frame.complexity,
+        });
     }
 
     pub(super) fn with_isolated_frame(&mut self, walk_body: impl FnOnce(&mut Self)) {

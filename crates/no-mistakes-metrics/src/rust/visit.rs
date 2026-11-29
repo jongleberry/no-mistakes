@@ -5,27 +5,36 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
     Arm, BinOp, ExprBinary, ExprClosure, ExprForLoop, ExprIf, ExprLoop, ExprTry, ExprWhile,
-    ImplItemFn, ItemFn, ItemImpl, ItemMod, ItemTrait, LocalInit, Pat, TraitItemFn,
+    ImplItemFn, ItemConst, ItemFn, ItemImpl, ItemMod, ItemStatic, ItemTrait, LocalInit, Pat,
+    TraitItemFn,
 };
 
 impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
+    fn visit_item_const(&mut self, item: &'ast ItemConst) {
+        self.with_isolated_frame(|this| visit::visit_item_const(this, item));
+    }
+
+    fn visit_item_static(&mut self, item: &'ast ItemStatic) {
+        self.with_isolated_frame(|this| visit::visit_item_static(this, item));
+    }
+
     fn visit_item_mod(&mut self, item: &'ast ItemMod) {
         if item.content.is_some() {
             self.scope_stack.push(item.ident.to_string());
-            visit::visit_item_mod(self, item);
+            self.with_isolated_frame(|this| visit::visit_item_mod(this, item));
             self.scope_stack.pop();
         }
     }
 
     fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
         self.scope_stack.push(impl_type_name(&item.self_ty));
-        visit::visit_item_impl(self, item);
+        self.with_isolated_frame(|this| visit::visit_item_impl(this, item));
         self.scope_stack.pop();
     }
 
     fn visit_item_trait(&mut self, item: &'ast ItemTrait) {
         self.scope_stack.push(item.ident.to_string());
-        visit::visit_item_trait(self, item);
+        self.with_isolated_frame(|this| visit::visit_item_trait(this, item));
         self.scope_stack.pop();
     }
 

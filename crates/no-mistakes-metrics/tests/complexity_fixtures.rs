@@ -348,6 +348,7 @@ function makeStatic(flag: boolean) {
 }
 class Secret {
   #x = 1;
+  read(o?: Secret): number;
   read(o?: Secret) {
     return o?.#x ?? this.#x;
   }
@@ -380,4 +381,24 @@ class Secret {
         },
     );
     assert_eq!(by_name(&on, "Secret::read"), 3);
+}
+
+#[test]
+fn rust_const_and_static_items_do_not_leak_into_enclosing_function() {
+    let source = r#"
+fn with_const_and_static(flag: bool) -> usize {
+    const VALUE: usize = {
+        fn const_helper(x: bool) -> usize {
+            if x { 1 } else { 0 }
+        }
+        if true { const_helper(true) } else { 0 }
+    };
+    static S: usize = if true { 2 } else { 0 };
+    let runtime = if flag { VALUE } else { S };
+    runtime
+}
+"#;
+    let fns = collect_rust_complexity(source, "const_items.rs").unwrap();
+    assert_eq!(by_name(&fns, "with_const_and_static"), 2);
+    assert_eq!(by_name(&fns, "with_const_and_static::const_helper"), 2);
 }

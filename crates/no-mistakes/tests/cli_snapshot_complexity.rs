@@ -73,3 +73,15 @@ fn complexity_invalid_options_fail_early_with_exit_2() {
         assert!(stderr.contains(expected), "{config}: {stderr}");
     }
 }
+
+#[test]
+fn complexity_check_with_files_matches_mixed_fixture() {
+    let root = rules_path("complexity", "fixture", "mixed");
+    let config: no_mistakes::config::v2::NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
+    let files = vec![root.join("src/app.ts"), root.join("src/service.rs")];
+    let findings =
+        no_mistakes::codebase::rules::complexity::check_with_files(&root, &config, &files).unwrap();
+    assert!(!findings.is_empty());
+}

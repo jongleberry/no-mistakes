@@ -6,6 +6,7 @@ GEM
     sample-bad (1.0.0)
     sample-junk (1.0.0)
     sample-pad (1.0.0)
+    sample-unused-bits (1.0.0)
 
 CHECKSUMS
   sample-b64 (1.0.0) sha256=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
@@ -13,6 +14,7 @@ CHECKSUMS
   sample-bad (1.0.0) sha256=@@@@
   sample-junk (1.0.0) sha256=!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   sample-pad (1.0.0) sha256=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA===
+  sample-unused-bits (1.0.0) sha256=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh9
 
 BUNDLED WITH
    2.5.0

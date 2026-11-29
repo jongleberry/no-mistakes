@@ -25,7 +25,12 @@ fn gemfile_base64_sha256_checksums_match_hex() {
         "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0",
         ResolutionKind::Registry,
     );
-    for name in ["sample-bad", "sample-junk", "sample-pad"] {
+    for name in [
+        "sample-bad",
+        "sample-junk",
+        "sample-pad",
+        "sample-unused-bits",
+    ] {
         expect(&base, name, "1.0.0", "", ResolutionKind::Registry);
     }
     let head = packages_for_diff(
@@ -81,7 +86,19 @@ fn uv_accepts_implicit_pep440_spellings() {
         "",
         ResolutionKind::Registry,
     );
-    expect(&packages, "sample-pre-post", "1.2a..post1", "", ResolutionKind::Registry);
-    expect(&packages, "sample-post-dev", "1.2post..dev1", "", ResolutionKind::Registry);
+    expect(
+        &packages,
+        "sample-pre-post",
+        "1.2a..post1",
+        "",
+        ResolutionKind::Registry,
+    );
+    expect(
+        &packages,
+        "sample-post-dev",
+        "1.2post..dev1",
+        "",
+        ResolutionKind::Registry,
+    );
     assert!(packages_for_diff(PackageManager::Uv, &fixture("uv", "spelling-post.lock")).is_err());
 }

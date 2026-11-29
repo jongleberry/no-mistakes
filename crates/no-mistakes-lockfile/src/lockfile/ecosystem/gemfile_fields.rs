@@ -1,3 +1,6 @@
+use base64::{engine::general_purpose::STANDARD_NO_PAD, Engine as _};
+use std::fmt::Write as _;
+
 pub(super) fn checksum_fingerprint(extra: &str) -> Option<String> {
     let mut parts = Vec::new();
     for token in extra.split(',') {
@@ -49,48 +52,18 @@ fn canonical_digest(algo: &str, digest: &str) -> Option<String> {
 }
 
 fn sha256_base64_hex(digest: &str) -> Option<String> {
-    let bytes = digest.as_bytes();
-    let pad = bytes.iter().rev().take_while(|byte| **byte == b'=').count();
-    if pad > 2 || bytes.len() != 43 + pad {
+    let unpadded = digest.trim_end_matches('=');
+    if unpadded.len() != 43 || digest.len() - unpadded.len() > 2 {
         return None;
     }
-    let mut decoded = [0u8; 32];
-    let mut acc = 0u32;
-    let mut bits = 0u32;
-    let mut at = 0usize;
-    for &byte in &bytes[..43] {
-        let six = b64_digit(byte)?;
-        acc = (acc << 6) | u32::from(six);
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            decoded[at] = (acc >> bits) as u8;
-            at += 1;
-            acc &= (1u32 << bits) - 1;
-        }
-    }
-    Some(to_hex(&decoded))
-}
-
-fn b64_digit(byte: u8) -> Option<u8> {
-    match byte {
-        b'A'..=b'Z' => Some(byte - b'A'),
-        b'a'..=b'z' => Some(byte - b'a' + 26),
-        b'0'..=b'9' => Some(byte - b'0' + 52),
-        b'+' | b'-' => Some(62),
-        b'/' | b'_' => Some(63),
-        _ => None,
-    }
-}
-
-fn to_hex(bytes: &[u8; 32]) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let standard = unpadded.replace('-', "+").replace('_', "/");
+    let mut decoded = [0; 32];
+    STANDARD_NO_PAD.decode_slice(standard, &mut decoded).ok()?;
     let mut hex = String::with_capacity(64);
-    for byte in bytes {
-        hex.push(HEX[(byte >> 4) as usize] as char);
-        hex.push(HEX[(byte & 0x0f) as usize] as char);
+    for byte in decoded {
+        write!(hex, "{byte:02x}").ok()?;
     }
-    hex
+    Some(hex)
 }
 
 pub(super) fn is_gem_version(version: &str) -> bool {

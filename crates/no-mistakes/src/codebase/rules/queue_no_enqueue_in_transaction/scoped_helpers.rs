@@ -133,13 +133,25 @@ fn inspect_site(
                 if call.spread_at.is_some_and(|spread| spread <= slot) {
                     break;
                 }
-                match call.arguments.get(slot) {
-                    Some(ValueExpression::Callable(callback)) => pending.push(*callback),
-                    Some(ValueExpression::Named {
+                let Some(argument) = call.arguments.get(slot) else {
+                    continue;
+                };
+                match reexports::resolve_imported_expr(env, argument) {
+                    Some(ResolvedApi::Target(..)) => return true,
+                    Some(ResolvedApi::Unanalyzable)
+                        if unresolved_import_reaches_publisher(env, argument) =>
+                    {
+                        return true;
+                    }
+                    _ => {}
+                }
+                match argument {
+                    ValueExpression::Callable(callback) => pending.push(*callback),
+                    ValueExpression::Named {
                         name,
                         scope: Some(scope),
                         ..
-                    }) => {
+                    } => {
                         pending.extend(env.local_callable(*scope, name));
                     }
                     _ => {}

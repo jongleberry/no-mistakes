@@ -2,7 +2,7 @@ use super::builtins::{self, BuiltinCall, CallbackSlot};
 use super::callbacks_deferred::CallbackContext;
 use super::options::Api;
 use super::receivers::{is_param_expr, FileEnv};
-use super::reexports::{self, ResolvedApi};
+use super::reexports::{resolve_imported_expr, ResolvedApi};
 use super::{finding, scoped_finding, unanalyzable};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::ResolvedCallSite;
@@ -169,22 +169,4 @@ impl CallbackWalk<'_> {
         self.report_unanalyzable(env, site,
             "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit");
     }
-}
-
-fn resolve_imported_expr(env: &FileEnv<'_>, expr: &ValueExpression) -> Option<ResolvedApi> {
-    let mut parts = Vec::new();
-    let mut cur = expr;
-    while let ValueExpression::Member(inner, prop) = cur {
-        parts.push(prop.as_str());
-        cur = inner.as_ref();
-    }
-    let ValueExpression::Named { name, scope: None | Some(0), .. } = cur else {
-        return None;
-    };
-    let binding = env.imports.get(name.as_str())?;
-    parts.reverse();
-    let suffix = (!parts.is_empty()).then(|| parts.join("."));
-    reexports::resolve_binding_api(env.ctx, env.file, binding, suffix.as_deref(), |m, e| {
-        env.ctx.targets.publishers.contains(&(m, e))
-    })
 }

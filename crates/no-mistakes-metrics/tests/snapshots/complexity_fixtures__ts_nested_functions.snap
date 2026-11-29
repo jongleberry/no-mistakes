@@ -19,7 +19,7 @@ expression: "serde_json::to_string_pretty(&functions).unwrap()"
   },
   {
     "file": "ts_nested_functions.ts",
-    "name": "outerWithCallbacks::arrow@6",
+    "name": "outerWithCallbacks::arrow#1",
     "startLine": 6,
     "endLine": 6,
     "complexity": 2

@@ -53,10 +53,12 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
     }
 
     fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
-        let span = expr.span();
-        let name = format!("closure@{}", span.start().line);
-        self.enter_span(name, span);
+        let local = self.next_anonymous_name("closure");
+        let name = self.scoped_name(&local);
+        self.enter_span(name, expr.span());
+        self.scope_stack.push(local);
         visit::visit_expr(self, &expr.body);
+        self.scope_stack.pop();
         self.exit();
     }
 

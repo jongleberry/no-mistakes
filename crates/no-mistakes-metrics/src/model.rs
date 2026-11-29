@@ -67,6 +67,20 @@ impl LineIndex {
     }
 }
 
+/// Assigns line-independent scope-local ordinals (`arrow#1`, `anon#1`, `class#1`, `closure#1`).
+#[derive(Default)]
+pub(crate) struct AnonymousNamer {
+    counts: std::collections::BTreeMap<(Vec<String>, &'static str), u32>,
+}
+
+impl AnonymousNamer {
+    pub(crate) fn next(&mut self, scope: &[String], kind: &'static str) -> String {
+        let counter = self.counts.entry((scope.to_vec(), kind)).or_insert(0);
+        *counter += 1;
+        format!("{kind}#{counter}")
+    }
+}
+
 /// Appends deterministic `#1`, `#2`, ... suffixes when multiple callables share a scoped name.
 pub(crate) fn disambiguate_duplicate_names(functions: &mut [FunctionComplexity]) {
     let mut counts = std::collections::BTreeMap::new();

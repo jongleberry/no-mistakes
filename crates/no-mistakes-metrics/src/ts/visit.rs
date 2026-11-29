@@ -19,7 +19,7 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
             .as_ref()
             .map(|id| id.name.as_str().to_string())
             .or(inherited)
-            .unwrap_or_else(|| format!("class@{}", self.lines.line_of(it.span.start)));
+            .unwrap_or_else(|| self.next_anonymous_name("class"));
         self.scope_stack.push(name);
         walk::walk_class(self, it);
         self.scope_stack.pop();
@@ -82,7 +82,7 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
             .as_ref()
             .map(|id| id.name.as_str().to_string())
             .or(inherited)
-            .unwrap_or_else(|| format!("anon@{}", self.lines.line_of(it.span.start)));
+            .unwrap_or_else(|| self.next_anonymous_name("anon"));
         self.enter_scoped(local, it.span.start, it.span.end, |this| {
             walk::walk_formal_parameters(this, &it.params);
             walk::walk_function_body(this, body);
@@ -93,7 +93,7 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
         let local = self
             .pending_name
             .take()
-            .unwrap_or_else(|| format!("arrow@{}", self.lines.line_of(it.span.start)));
+            .unwrap_or_else(|| self.next_anonymous_name("arrow"));
         self.enter_scoped(local, it.span.start, it.span.end, |this| {
             walk::walk_arrow_function_expression(this, it);
         });

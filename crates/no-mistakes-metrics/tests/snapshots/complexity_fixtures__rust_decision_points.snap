@@ -68,14 +68,14 @@ expression: "serde_json::to_string_pretty(&functions).unwrap()"
   },
   {
     "file": "rust_decision_points.rs",
-    "name": "closure@72",
+    "name": "outer_with_nested_and_closure::closure#1",
     "startLine": 72,
     "endLine": 72,
     "complexity": 2
   },
   {
     "file": "rust_decision_points.rs",
-    "name": "closure@73",
+    "name": "outer_with_nested_and_closure::closure#2",
     "startLine": 73,
     "endLine": 73,
     "complexity": 1

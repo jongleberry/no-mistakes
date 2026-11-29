@@ -54,7 +54,7 @@ expression: "serde_json::to_string_pretty(&functions).unwrap()"
   },
   {
     "file": "ts_decision_points.ts",
-    "name": "tryCatchVsPromiseCatch::arrow@63",
+    "name": "tryCatchVsPromiseCatch::arrow#1",
     "startLine": 63,
     "endLine": 63,
     "complexity": 1

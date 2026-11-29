@@ -4,7 +4,7 @@ mod naming;
 mod visit;
 
 use crate::model::{
-    disambiguate_duplicate_names, ComplexityOptions, FunctionComplexity, LineIndex,
+    disambiguate_duplicate_names, AnonymousNamer, ComplexityOptions, FunctionComplexity, LineIndex,
 };
 use naming::{is_anonymous_callable, is_anonymous_class};
 use oxc_ast::ast::{Expression, Program};
@@ -23,6 +23,7 @@ pub(super) struct TsComplexityCollector<'s> {
     pub(super) lines: LineIndex,
     pub(super) options: ComplexityOptions,
     pub(super) scope_stack: Vec<String>,
+    pub(super) anon_namer: AnonymousNamer,
     pub(super) pending_name: Option<String>,
     pub(super) stack: Vec<Frame>,
     pub(super) finished: Vec<FunctionComplexity>,
@@ -33,6 +34,10 @@ impl TsComplexityCollector<'_> {
         if let Some(top) = self.stack.last_mut() {
             top.complexity = top.complexity.saturating_add(1);
         }
+    }
+
+    pub(super) fn next_anonymous_name(&mut self, kind: &'static str) -> String {
+        self.anon_namer.next(&self.scope_stack, kind)
     }
 
     pub(super) fn scoped_name(&self, local: &str) -> String {
@@ -110,6 +115,7 @@ pub fn collect_ts_complexity(
         lines: LineIndex::new(source),
         options,
         scope_stack: Vec::new(),
+        anon_namer: AnonymousNamer::default(),
         pending_name: None,
         stack: Vec::new(),
         finished: Vec::new(),

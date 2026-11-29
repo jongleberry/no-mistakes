@@ -115,7 +115,7 @@ fn ts_nested_functions_are_counted_separately() {
     );
     let callback = functions
         .iter()
-        .find(|f| f.name.starts_with("outerWithCallbacks::arrow@"))
+        .find(|f| f.name == "outerWithCallbacks::arrow#1")
         .expect("arrow callback must be recorded separately");
     assert_eq!(callback.complexity, 2);
     insta::assert_snapshot!(
@@ -174,7 +174,7 @@ fn rust_decision_points_match_hand_checked_counts() {
     assert!(functions.iter().all(|f| f.name != "Runner::decl"));
     let filter_closure = functions
         .iter()
-        .find(|f| f.name.starts_with("closure@") && f.complexity == 2)
+        .find(|f| f.name == "outer_with_nested_and_closure::closure#1")
         .expect("filter closure with && must be counted separately");
     assert_eq!(filter_closure.complexity, 2);
     insta::assert_snapshot!(
@@ -219,8 +219,8 @@ function outer(flag: boolean, a: boolean, b: boolean, c: boolean) {
         "decorators_and_blocks.ts",
         ComplexityOptions::default(),
     );
-    assert_eq!(by_name(&functions, "Decorated::arrow@3"), 2);
-    assert_eq!(by_name(&functions, "Decorated::arrow@6"), 3);
+    assert_eq!(by_name(&functions, "Decorated::arrow#1"), 2);
+    assert_eq!(by_name(&functions, "Decorated::arrow#2"), 3);
     assert_eq!(by_name(&functions, "Decorated::method"), 1);
     assert_eq!(by_name(&functions, "outer::helper#1"), 3);
     assert_eq!(by_name(&functions, "outer::helper#2"), 2);
@@ -298,12 +298,12 @@ const bare = [function () { return 1; }];
     );
     assert_eq!(by_name(&shape_fns, "a"), 2);
     assert_eq!(by_name(&shape_fns, "AnonClass::m"), 1);
-    assert_eq!(by_name(&shape_fns, "makeClass::class@6::run"), 1);
+    assert_eq!(by_name(&shape_fns, "makeClass::class#1::run"), 1);
     assert_eq!(by_name(&shape_fns, "Props::nested::go"), 1);
     assert_eq!(by_name(&shape_fns, "wrappedArrow"), 1);
     assert_eq!(by_name(&shape_fns, "angleFn"), 1);
     assert_eq!(by_name(&shape_fns, "namedFn::explicit"), 1);
-    assert!(shape_fns.iter().any(|f| f.name.starts_with("bare::anon@")));
+    assert_eq!(by_name(&shape_fns, "bare::anon#1"), 1);
 
     let rust_shapes = r#"
 mod ext;
@@ -367,7 +367,7 @@ class Secret {
         },
     );
     assert_eq!(by_name(&off, "makeClass"), 1);
-    assert_eq!(by_name(&off, "makeClass::class@3::nested::go"), 2);
+    assert_eq!(by_name(&off, "makeClass::class#1::nested::go"), 2);
     assert_eq!(by_name(&off, "makeKeyed"), 2);
     assert_eq!(by_name(&off, "makeStatic"), 2);
     assert_eq!(by_name(&off, "Secret::read"), 2);
@@ -401,4 +401,36 @@ fn with_const_and_static(flag: bool) -> usize {
     let fns = collect_rust_complexity(source, "const_items.rs").unwrap();
     assert_eq!(by_name(&fns, "with_const_and_static"), 2);
     assert_eq!(by_name(&fns, "with_const_and_static::const_helper"), 2);
+}
+
+#[test]
+fn anonymous_symbol_names_survive_inserted_lines_above() {
+    let ts_before = read_fixture("ts_nested_functions.ts");
+    let ts_shifted = format!("\n\n\n{ts_before}");
+    let allocator = Allocator::default();
+    let parse_names = |src: &str| -> Vec<String> {
+        let parsed = Parser::new(&allocator, src, SourceType::ts()).parse();
+        assert!(parsed.diagnostics.is_empty());
+        collect_ts_complexity(
+            &parsed.program,
+            src,
+            "shifted.ts",
+            ComplexityOptions::default(),
+        )
+        .into_iter()
+        .map(|f| f.name)
+        .collect()
+    };
+    assert_eq!(parse_names(&ts_before), parse_names(&ts_shifted));
+
+    let rs_before = read_fixture("rust_decision_points.rs");
+    let rs_shifted = format!("\n\n\n{rs_before}");
+    let rs_names = |src: &str| -> Vec<String> {
+        collect_rust_complexity(src, "shifted.rs")
+            .unwrap()
+            .into_iter()
+            .map(|f| f.name)
+            .collect()
+    };
+    assert_eq!(rs_names(&rs_before), rs_names(&rs_shifted));
 }

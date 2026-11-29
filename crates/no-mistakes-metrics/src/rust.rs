@@ -2,7 +2,7 @@
 
 mod visit;
 
-use crate::model::{disambiguate_duplicate_names, FunctionComplexity};
+use crate::model::{disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity};
 use syn::visit::{self as syn_visit, Visit};
 use syn::{File, Pat, Type};
 
@@ -16,6 +16,7 @@ pub(super) struct Frame {
 pub(super) struct RustComplexityCollector<'s> {
     pub(super) file: &'s str,
     pub(super) scope_stack: Vec<String>,
+    pub(super) anon_namer: AnonymousNamer,
     pub(super) stack: Vec<Frame>,
     pub(super) finished: Vec<FunctionComplexity>,
 }
@@ -25,6 +26,10 @@ impl RustComplexityCollector<'_> {
         if let Some(top) = self.stack.last_mut() {
             top.complexity = top.complexity.saturating_add(1);
         }
+    }
+
+    pub(super) fn next_anonymous_name(&mut self, kind: &'static str) -> String {
+        self.anon_namer.next(&self.scope_stack, kind)
     }
 
     pub(super) fn scoped_name(&self, local: &str) -> String {
@@ -106,6 +111,7 @@ pub fn collect_rust_complexity_from_file(ast: &File, file: &str) -> Vec<Function
     let mut collector = RustComplexityCollector {
         file,
         scope_stack: Vec::new(),
+        anon_namer: AnonymousNamer::default(),
         stack: Vec::new(),
         finished: Vec::new(),
     };

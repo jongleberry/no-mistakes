@@ -7,3 +7,6 @@ WITH events AS (SELECT null::uuid AS id, null::uuid AS user_id)
 SELECT id FROM events WHERE user_id IS NULL OR id = $1;
 SELECT i.id FROM public.items AS i LEFT JOIN public.events AS e ON e.item_id = i.id
 WHERE e.user_id IS NULL OR e.reviewer_id = $1;
+SELECT label FROM public.labels WHERE label IS NULL OR label = $1;
+SELECT short_label FROM public.labels WHERE short_label IS NULL OR short_label = $1;
+SELECT label FROM public.inherited_labels WHERE label IS NULL OR label = $1;

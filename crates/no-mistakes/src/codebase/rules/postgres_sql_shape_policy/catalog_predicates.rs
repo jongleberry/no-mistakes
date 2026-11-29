@@ -54,7 +54,9 @@ impl<'a> Checks<'a> {
                         DISJOINT_TARGET_OR,
                     )));
                 }
-                if self.opts.shapes.vacuous_not_null_or {
+                if self.opts.shapes.vacuous_not_null_or
+                    && self.catalog.has_descendants(&predicate.table) == Some(false)
+                {
                     let location = statements
                         .variant_locations
                         .as_ref()
@@ -162,4 +164,16 @@ fn non_row_type(name: &str) -> bool {
                 | "timestamp without time zone"
                 | "uuid"
         )
+        || varying_character_type(name)
+}
+
+fn varying_character_type(name: &str) -> bool {
+    let dialect = sqlparser::dialect::PostgreSqlDialect {};
+    let Ok(mut parser) = sqlparser::parser::Parser::new(&dialect).try_with_sql(name) else {
+        return false;
+    };
+    matches!(
+        parser.parse_data_type(),
+        Ok(sqlparser::ast::DataType::CharacterVarying(_) | sqlparser::ast::DataType::Varchar(_))
+    ) && parser.peek_token().token == sqlparser::tokenizer::Token::EOF
 }

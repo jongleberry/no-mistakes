@@ -1,10 +1,38 @@
 {
   "coverage": "complete",
+  "currentDatabase": "postgres",
   "enums": {},
   "formatVersion": 2,
   "functions": {},
   "schema": "public",
   "tables": {
+    "child_labels": {
+      "checkConstraints": {},
+      "columns": {
+        "label": {
+          "comment": null,
+          "dataType": "character varying",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "inheritedFrom": [
+        "inherited_labels"
+      ],
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "events": {
       "checkConstraints": {},
       "columns": {
@@ -127,6 +155,30 @@
       "triggers": {},
       "uniqueConstraints": {}
     },
+    "inherited_labels": {
+      "checkConstraints": {},
+      "columns": {
+        "label": {
+          "comment": null,
+          "dataType": "character varying",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "items": {
       "checkConstraints": {},
       "columns": {
@@ -175,6 +227,40 @@
           "id"
         ]
       },
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "labels": {
+      "checkConstraints": {},
+      "columns": {
+        "label": {
+          "comment": null,
+          "dataType": "character varying",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "short_label": {
+          "comment": null,
+          "dataType": "character varying(12)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
       "relationKind": "table",
       "triggers": {},
       "uniqueConstraints": {}

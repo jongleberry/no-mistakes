@@ -22,7 +22,7 @@ pub(crate) fn recover(
     let mut tokens = tokens.to_vec();
     let prepared = parsing::prepare(&mut tokens, false);
     let markers = prepared.markers;
-    if markers.is_empty() {
+    if markers.is_empty() && prepared.cte_predicates.is_empty() {
         return None;
     }
     super::begin_atomic::conceal_body_keyword(&mut tokens);

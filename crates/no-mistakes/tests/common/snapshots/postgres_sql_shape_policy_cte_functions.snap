@@ -42,6 +42,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT random() AS sample FROM events WHERE random() > 0.5;",
           "target": "banned-function-call"
+        },
+        {
+          "file": "sql/002.sql",
+          "line": 3,
+          "message": "sql/002.sql:3: clock_timestamp() is banned in a CTE; Compute the bound in the caller or use a STABLE helper",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ON CONFLICT (id) WHERE clock_timestamp() IS NOT NULL DO NOTHING",
+          "target": "banned-function-call"
         }
       ],
       "warnings": []

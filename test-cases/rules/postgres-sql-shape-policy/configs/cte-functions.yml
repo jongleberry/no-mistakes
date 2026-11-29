@@ -2,7 +2,7 @@ rules:
   - rule: postgres-sql-shape-policy
     scope: repository
     options:
-      sqlInclude: [sql/001.sql]
+      sqlInclude: [sql/001.sql, sql/002.sql]
       executorNames: []
       bannedShapes: [banned-function-call]
       shapeOptions:

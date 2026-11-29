@@ -58,6 +58,7 @@ fn parse_elixir_file(
         queue_workers: Vec::new(),
         mods: Vec::new(),
         kotlin: None,
+        subject: None,
     })
 }
 

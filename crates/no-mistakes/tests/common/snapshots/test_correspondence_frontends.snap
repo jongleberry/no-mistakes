@@ -71,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "go/other.go"
         },
         {
+          "file": "java/src/test/java/example/QualifiedOnlyTest.java",
+          "line": 1,
+          "message": "java/src/test/java/example/QualifiedOnlyTest.java: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example;",
+          "target": "java/src/main/java/example/QualifiedOnly.java"
+        },
+        {
           "file": "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
           "line": 1,
           "message": "kotlin/src/test/kotlin/example/AliasOnlyTest.kt: test must use its corresponding source module",

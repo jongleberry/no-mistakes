@@ -1,6 +1,6 @@
 tests:
-  python: { packages: [python, external_python] }
-  go: { modules: [go] }
+  python: { packages: [python, external_python, python_custom] }
+  go: { modules: [go, go/allowed] }
   rails: { apps: [ruby] }
   php: { apps: [php] }
   java: { packages: [java] }
@@ -71,3 +71,11 @@ rules:
     options:
       language: csharp
       direction: test-to-source
+
+  - rule: test-correspondence
+    scope: repository
+    include: ["python_custom/**"]
+    options:
+      language: python
+      direction: test-to-source
+      sourceDirectories: [library]

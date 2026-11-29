@@ -62,6 +62,7 @@ fn parse_python_file(
         queue_workers,
         mods: Vec::new(),
         kotlin: None,
+        subject: None,
     })
 }
 

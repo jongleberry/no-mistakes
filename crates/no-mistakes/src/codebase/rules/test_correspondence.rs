@@ -99,6 +99,9 @@ impl<'a> Application<'a> {
         match self.layout.options.language {
             Language::Rust => self.graph.rust_test_facts.owner(file),
             Language::TypeScript => ts_package(self.root, self.package_roots, file),
+            Language::Go => file.ancestors()
+                .find(|ancestor| self.language_roots.contains(*ancestor) || self.visible.contains(ancestor.join("go.mod").as_path()))
+                .filter(|ancestor| self.language_roots.contains(*ancestor)),
             _ => file.ancestors().find(|ancestor| self.language_roots.contains(*ancestor)),
         }
     }
@@ -190,3 +193,6 @@ impl<'a> Application<'a> {
         }
     }
 }
+
+mod python_sources;
+pub(crate) use python_sources::python_source_directories;

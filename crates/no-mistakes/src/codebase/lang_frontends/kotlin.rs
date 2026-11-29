@@ -27,6 +27,7 @@ pub(crate) fn collect_kotlin_facts(
             imports: extract_kotlin_imports,
             routes: http::extract_http_routes,
             symbols: |source| symbols::collect(source).map(Box::new),
+            subject: |_| None,
         },
     )
 }

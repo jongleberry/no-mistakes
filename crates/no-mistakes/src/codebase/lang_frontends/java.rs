@@ -25,6 +25,7 @@ pub(crate) fn collect_java_facts(
             imports: extract_java_imports,
             routes: http::extract_http_routes,
             symbols: |_| None,
+            subject: |source| super::correspondence_symbols::java(source).map(Box::new),
         },
     )
 }

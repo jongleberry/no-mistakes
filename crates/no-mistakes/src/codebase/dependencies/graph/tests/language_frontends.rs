@@ -48,6 +48,7 @@ fn lang_files(root: &Path) -> Vec<PathBuf> {
 fn lang_options() -> GraphConfigOptions {
     GraphConfigOptions {
         python_packages: vec!["app".into()],
+        python_correspondence_source_directories: Vec::new(),
         go_modules: vec![".".into(), "worker".into()],
         rust_packages: vec![".".into(), "src".into()],
         rails_apps: vec![".".into()],

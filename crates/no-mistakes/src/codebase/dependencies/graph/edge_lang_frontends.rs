@@ -32,6 +32,9 @@ fn collect_language_frontend_edges(
             interner,
             correspondence,
         );
+        if correspondence {
+            emit_python_source_edges(root, &facts.python, options, &mut edges, interner);
+        }
         emit_lang_edges(
             &facts.go,
             EdgeKind::GoImport,

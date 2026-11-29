@@ -53,6 +53,7 @@ fn parse_ruby_file(
         queue_workers: queue::extract_workers(&text),
         mods: Vec::new(),
         kotlin: None,
+        subject: None,
     })
 }
 

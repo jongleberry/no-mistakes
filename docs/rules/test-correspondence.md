@@ -90,6 +90,13 @@ top-level function in the same package or identified by an explicit import.
 An aliased import binds its alias,
 leaving the original name available for same-package lookup.
 
+Java matches references in the declared namespace and resolves qualified
+type references by their full names. PHP matches same-namespace class
+construction and static references. Go resolves unexported names within their
+declared package and observes nested module boundaries. Python import lookup
+uses the application’s `sourceDirectories` alongside existing package-qualified
+modules.
+
 ## Valid example
 
 `src/button.test.ts` sits next to `src/button.ts` and imports it.

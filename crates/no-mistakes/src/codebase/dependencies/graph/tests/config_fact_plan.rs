@@ -43,6 +43,7 @@ fn effective_fact_plan_skips_config_dependent_domains_without_required_config() 
         dotnet_projects: vec![],
         swift_packages: vec![],
         python_packages: vec![],
+        python_correspondence_source_directories: Vec::new(),
         go_modules: vec![],
         rust_packages: vec![],
         rails_apps: vec![],

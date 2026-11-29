@@ -6,8 +6,13 @@ fn emit_lang_edges(
     interner: &PathInterner,
     correspondence: bool,
 ) {
-    if correspondence && ref_kind == EdgeKind::KotlinReference {
-        emit_kotlin_function_edges(facts, edges, interner);
+    if correspondence {
+        match ref_kind {
+            EdgeKind::KotlinReference => emit_kotlin_function_edges(facts, edges, interner),
+            EdgeKind::GoReference | EdgeKind::PhpUse => emit_parsed_subject_edges(facts, ref_kind, edges, interner),
+            EdgeKind::JavaReference => emit_java_qualified_subject_edges(facts, edges, interner),
+            _ => {}
+        }
     }
     for file in facts.files.values() {
         for import in &file.imports {
@@ -73,6 +78,7 @@ fn same_jvm_namespace(
         });
     }
     kind == EdgeKind::JavaReference
+        && file.subject.as_ref().is_some_and(|facts| facts.references.contains(reference))
         && !file.imports.iter().any(|import| import.rsplit('.').next() == Some(reference))
         && jvm_namespace(file).is_some_and(|namespace| jvm_namespace(target) == Some(namespace))
 }

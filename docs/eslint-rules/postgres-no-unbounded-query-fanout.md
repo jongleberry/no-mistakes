@@ -106,6 +106,19 @@ Passing `query.call` or `query.apply` as an unbound callback does not establish
 an executor invocation. Direct local callback bodies are also scanned for executor calls; that existing check does
 not need to recover SQL arguments through the callback's parameters.
 
+A local wrapper can take the mapped callback as a plain parameter. The rule
+follows direct calls to a stable local function when `map` receives that
+parameter or invokes it from an inline callback. It reports at the call that
+supplies the configured executor. A statically bounded collection supplied
+through another parameter in the same call still passes.
+
+```ts
+async function runBatch(ids: string[], update: (id: string) => Promise<unknown>) {
+  await Promise.all(ids.map((id) => update(id)));
+}
+await runBatch(userIds, (id) => query("UPDATE users SET ready = true WHERE id = $1", [id]));
+```
+
 `Promise["all"]` and a no-expression ``Promise[`all`]`` are `Promise.all`.
 Static `.call` and literal-array `.apply` wrappers on both `Promise.all` and
 `map` retain the check, including optional calls, comma callees, and TypeScript

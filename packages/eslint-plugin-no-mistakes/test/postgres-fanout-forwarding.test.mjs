@@ -44,3 +44,17 @@ it("snapshots postgres-no-unbounded-query-fanout diagnostics", async () => {
     snapshotDocument(snapshotSuite("postgres-no-unbounded-query-fanout", languageOptions, suite)),
   ).toMatchFileSnapshot("snapshots/postgres-fanout-forwarding.snap");
 }, 30_000);
+
+it("reports configured queries passed to a local per-item callback parameter", async () => {
+  const actual = snapshotSuite("postgres-no-unbounded-query-fanout", languageOptions, {
+    valid: [],
+    invalid: [fanoutCase("fanout-callback-parameter")],
+  });
+  expect(actual[0].findings.map(({ line, messageId }) => ({ line, messageId }))).toEqual([
+    { line: 9, messageId: "unboundedFanout" },
+    { line: 16, messageId: "unboundedFanout" },
+  ]);
+  await expect(snapshotDocument(actual)).toMatchFileSnapshot(
+    "snapshots/postgres-fanout-callback-parameter.snap",
+  );
+});

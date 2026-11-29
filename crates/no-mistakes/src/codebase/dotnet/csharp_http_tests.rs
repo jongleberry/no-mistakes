@@ -63,7 +63,7 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
 
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/lang-frontends/http-client-boundaries/Reports.cs"
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/Reports.cs"
     ));
     let clients = extract_dotnet(source);
     assert_eq!(

@@ -1,4 +1,5 @@
 use super::ScopedPath;
+use syn::ext::IdentExt;
 
 pub(in super::super) struct Binding {
     pub(in super::super) name: String,
@@ -18,7 +19,7 @@ fn collect(
 ) {
     match tree {
         syn::UseTree::Path(path) => {
-            prefix.push(path.ident.to_string());
+            prefix.push(path.ident.unraw().to_string());
             collect(&path.tree, prefix, paths);
             prefix.pop();
         }
@@ -27,9 +28,13 @@ fn collect(
                 collect(member, prefix, paths);
             }
         }
-        syn::UseTree::Name(name) => paths.push((record(prefix, &name.ident), None)),
+        syn::UseTree::Name(name) => {
+            let path = record(prefix, &name.ident);
+            let binding = path.last().filter(|name| name.as_str() != "self").cloned();
+            paths.push((path, binding));
+        }
         syn::UseTree::Rename(rename) => {
-            let alias = (rename.rename != "_").then(|| rename.rename.to_string());
+            let alias = (rename.rename != "_").then(|| rename.rename.unraw().to_string());
             paths.push((record(prefix, &rename.ident), alias));
         }
         syn::UseTree::Glob(_) => paths.push((prefix.clone(), None)),
@@ -39,7 +44,7 @@ fn collect(
 fn record(prefix: &[String], ident: &syn::Ident) -> Vec<String> {
     let mut path = prefix.to_vec();
     if *ident != "self" || path.is_empty() {
-        path.push(ident.to_string());
+        path.push(ident.unraw().to_string());
     }
     path
 }

@@ -20,6 +20,10 @@ pub(super) struct Manifest {
 #[derive(Deserialize)]
 struct Named {
     name: Option<String>,
+    autobins: Option<bool>,
+    autoexamples: Option<bool>,
+    autotests: Option<bool>,
+    autobenches: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -31,6 +35,7 @@ struct Target {
 pub(super) struct Package {
     pub(super) library_name: String,
     pub(super) library: PathBuf,
+    automatic_targets: [(&'static str, bool); 4],
 }
 
 impl Manifest {
@@ -40,7 +45,8 @@ impl Manifest {
         roots: &mut PathSet,
         tests: &mut PathSet,
     ) -> Option<Package> {
-        let name = self.package?.name?;
+        let package = self.package?;
+        let name = package.name?;
         let library_name = self
             .lib
             .as_ref()
@@ -56,39 +62,66 @@ impl Manifest {
                 |path| normalize_path(&directory.join(path)),
             );
         roots.insert(library.clone());
-        tests.extend(
-            self.test
-                .iter()
-                .filter_map(|target| target.path.as_ref())
-                .map(|path| normalize_path(&directory.join(path))),
-        );
-        roots.extend(
-            self.bin
-                .into_iter()
-                .chain(self.example)
-                .chain(self.test)
-                .chain(self.bench)
-                .filter_map(|target| target.path)
-                .map(|path| normalize_path(&directory.join(path))),
-        );
+        let discover_bins = package.autobins.unwrap_or(true);
+        if discover_bins {
+            roots.insert(directory.join("src/main.rs"));
+        }
+        for (target_directory, targets) in [
+            ("src/bin", self.bin),
+            ("examples", self.example),
+            ("tests", self.test),
+            ("benches", self.bench),
+        ] {
+            for target in targets {
+                for path in target_sources(directory, target_directory, &name, target) {
+                    if target_directory == "tests" {
+                        tests.insert(path.clone());
+                    }
+                    roots.insert(path);
+                }
+            }
+        }
         Some(Package {
             library_name,
             library,
+            automatic_targets: [
+                ("src/bin", discover_bins),
+                ("tests", package.autotests.unwrap_or(true)),
+                ("examples", package.autoexamples.unwrap_or(true)),
+                ("benches", package.autobenches.unwrap_or(true)),
+            ],
         })
     }
 }
 
-pub(super) fn root_source(file: &Path, owner: &Path, explicit: &PathSet) -> bool {
-    explicit.contains(file)
-        || file == owner.join("src/lib.rs")
-        || file == owner.join("src/main.rs")
-        || ["src/bin", "tests", "examples", "benches"]
-            .iter()
-            .any(|directory| {
-                file.strip_prefix(owner.join(directory))
+impl Package {
+    pub(super) fn inferred_root(&self, file: &Path, owner: &Path) -> bool {
+        self.automatic_targets.iter().any(|(directory, enabled)| {
+            *enabled
+                && file
+                    .strip_prefix(owner.join(directory))
                     .is_ok_and(|relative| {
                         let depth = relative.components().count();
                         depth == 1 || (depth == 2 && relative.ends_with("main.rs"))
                     })
-            })
+        })
+    }
+}
+
+fn target_sources(owner: &Path, directory: &str, package: &str, target: Target) -> Vec<PathBuf> {
+    if let Some(path) = target.path {
+        return vec![normalize_path(&owner.join(path))];
+    }
+    let Some(name) = target.name else {
+        return Vec::new();
+    };
+    let base = owner.join(directory).join(&name);
+    let mut candidates = vec![
+        owner.join(directory).join(format!("{name}.rs")),
+        base.join("main.rs"),
+    ];
+    if directory == "src/bin" && name == package {
+        candidates.push(owner.join("src/main.rs"));
+    }
+    candidates
 }

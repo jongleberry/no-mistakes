@@ -1,10 +1,12 @@
 use std::path::PathBuf;
-use syn::parse::{Parse, Parser};
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 mod imports;
 mod macros;
+mod module_attributes;
 use imports::{collect_use, Binding};
+use module_attributes::{cfg_test, module_path};
 
 #[derive(Default)]
 pub(super) struct Parsed {
@@ -16,6 +18,8 @@ pub(super) struct Parsed {
     pub(super) bindings: Vec<Binding>,
     scope: Vec<String>,
     directory: PathBuf,
+    block_depth: usize,
+    test_module_depth: usize,
 }
 
 #[derive(Clone)]
@@ -57,9 +61,30 @@ impl<'ast> Visit<'ast> for Parsed {
             _ => None,
         };
         if let Some(name) = name {
-            self.types.push((self.scope.clone(), name.to_string()));
+            self.types
+                .push((self.scope.clone(), name.unraw().to_string()));
         }
         visit::visit_item(self, item);
+    }
+
+    fn visit_block(&mut self, block: &'ast syn::Block) {
+        self.block_depth += 1;
+        visit::visit_block(self, block);
+        self.block_depth -= 1;
+    }
+
+    fn visit_pat_struct(&mut self, pattern: &'ast syn::PatStruct) {
+        if pattern.qself.is_none() {
+            self.record_path(&pattern.path);
+        }
+        visit::visit_pat_struct(self, pattern);
+    }
+
+    fn visit_pat_tuple_struct(&mut self, pattern: &'ast syn::PatTupleStruct) {
+        if pattern.qself.is_none() {
+            self.record_path(&pattern.path);
+        }
+        visit::visit_pat_tuple_struct(self, pattern);
     }
 
     fn visit_expr_struct(&mut self, expression: &'ast syn::ExprStruct) {
@@ -70,7 +95,7 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {
-        let name = module.ident.to_string();
+        let name = module.ident.unraw().to_string();
         let path = module_path(module);
         if module.content.is_none() {
             self.modules.push(Module {
@@ -87,14 +112,24 @@ impl<'ast> Visit<'ast> for Parsed {
                 .join(path.unwrap_or_else(|| PathBuf::from(&name)));
             let previous = std::mem::replace(&mut self.directory, directory);
             let start = self.paths.len();
+            let is_test_module = module.attrs.iter().any(cfg_test);
+            let block_depth = std::mem::take(&mut self.block_depth);
+            self.test_module_depth += usize::from(is_test_module);
             visit::visit_item_mod(self, module);
+            self.test_module_depth -= usize::from(is_test_module);
+            self.block_depth = block_depth;
             self.directory = previous;
-            if module.attrs.iter().any(cfg_test) {
+            if is_test_module {
+                let paths = if self.test_module_depth == 0 {
+                    self.paths.split_off(start)
+                } else {
+                    self.paths[start..].to_vec()
+                };
                 self.inline.push(Inline {
                     parent: self.scope[..self.scope.len() - 1].to_vec(),
                     name,
                     line: module.span().start().line,
-                    paths: self.paths.split_off(start),
+                    paths,
                 });
             }
             self.scope.pop();
@@ -108,7 +143,7 @@ impl<'ast> Visit<'ast> for Parsed {
                 segments,
                 absolute: usage.leading_colon.is_some(),
             };
-            if let Some(name) = alias {
+            if let Some(name) = alias.filter(|_| self.block_depth == 0) {
                 self.bindings.push(Binding {
                     name,
                     path: path.clone(),
@@ -146,36 +181,9 @@ impl Parsed {
                 segments: path
                     .segments
                     .iter()
-                    .map(|segment| segment.ident.to_string())
+                    .map(|segment| segment.ident.unraw().to_string())
                     .collect(),
             });
         }
     }
-}
-
-fn cfg_test(attribute: &syn::Attribute) -> bool {
-    attribute.path().is_ident("cfg")
-        && syn::Meta::parse
-            .parse2(match &attribute.meta {
-                syn::Meta::List(list) => list.tokens.clone(),
-                _ => return false,
-            })
-            .is_ok_and(|meta| matches!(meta, syn::Meta::Path(path) if path.is_ident("test")))
-}
-
-fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {
-    module.attrs.iter().find_map(|attribute| {
-        let syn::Meta::NameValue(meta) = &attribute.meta else {
-            return None;
-        };
-        let syn::Expr::Lit(value) = &meta.value else {
-            return None;
-        };
-        let syn::Lit::Str(literal) = &value.lit else {
-            return None;
-        };
-        meta.path
-            .is_ident("path")
-            .then(|| PathBuf::from(literal.value()))
-    })
 }

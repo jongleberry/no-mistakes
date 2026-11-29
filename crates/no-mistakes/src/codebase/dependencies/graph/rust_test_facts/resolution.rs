@@ -41,8 +41,7 @@ impl<'a> Resolver<'a, '_> {
                 }
                 "self" => return self.resolve_in(current, rest, aliases_left),
                 "crate" => {
-                    let owner = self.modules.owner(current.file)?;
-                    let root = self.modules.crate_root(current.file, owner)?;
+                    let root = self.modules.crate_root(current.file)?;
                     return self.resolve_in(root, rest, aliases_left);
                 }
                 local
@@ -64,7 +63,7 @@ impl<'a> Resolver<'a, '_> {
                     .iter()
                     .copied()
                     .find(|path| self.modules.owner(path) == Some(owner))?;
-                let root = self.modules.crate_root(current.file, owner)?;
+                let root = self.modules.crate_root(current.file)?;
                 (root.file != own_library).then_some(own_library)?
             }
         };

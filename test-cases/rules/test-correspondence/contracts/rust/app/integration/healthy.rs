@@ -1,4 +1,7 @@
-use example_contracts::ENABLED;
-
-#[test]
-fn starts_up() { assert!(ENABLED); }
+#[cfg(test)]
+mod cases {
+    #[test]
+    fn starts_up() {
+        assert!(example_contracts::ENABLED);
+    }
+}

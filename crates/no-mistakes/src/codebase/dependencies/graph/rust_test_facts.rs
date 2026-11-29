@@ -76,6 +76,17 @@ pub(super) fn collect(
         })
         .collect();
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
+    roots.extend(
+        parsed
+            .iter()
+            .filter(|(file, owner, _)| {
+                facts
+                    .crates
+                    .get(*owner)
+                    .is_some_and(|package| package.inferred_root(file, owner))
+            })
+            .map(|(file, _, _)| (*file).clone()),
+    );
     let modules = Modules::new(&parsed, &inventory, &roots);
     let mut crate_names = fx_map();
     for package in facts.crates.values() {
@@ -112,7 +123,11 @@ pub(super) fn collect(
                     .collect(),
             );
         }
-        for path in &parsed.paths {
+        for path in parsed
+            .paths
+            .iter()
+            .chain(parsed.inline.iter().flat_map(|test| &test.paths))
+        {
             if let Some(target) = resolver.resolve(path, file) {
                 if file.as_path() != target.file {
                     edges.push((

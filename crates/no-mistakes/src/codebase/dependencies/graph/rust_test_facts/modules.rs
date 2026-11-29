@@ -1,4 +1,3 @@
-use super::manifests::root_source;
 use super::syntax::{Parsed, ScopedPath};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
@@ -46,7 +45,7 @@ impl<'a> Modules<'a> {
             let Some(source) = source else { continue };
             index.inventory.insert(file.as_path(), (owner, source));
             for declaration in &source.modules {
-                let Some(child) = declared_file(file, owner, declaration, files, roots) else {
+                let Some(child) = declared_file(file, declaration, files, roots) else {
                     continue;
                 };
                 let parent = Module {
@@ -92,12 +91,14 @@ impl<'a> Modules<'a> {
         Some(parent.clone())
     }
 
-    pub(super) fn crate_root(&self, file: &'a Path, owner: &Path) -> Option<Module<'a>> {
+    pub(super) fn crate_root(&self, file: &'a Path) -> Option<Module<'a>> {
         let mut module = Module::root(file);
         let mut visited = PathSet::default();
         while visited.insert(module.file.to_path_buf()) {
             let Some(parent) = self.parents.get(module.file) else {
-                return root_source(module.file, owner, self.roots)
+                return self
+                    .roots
+                    .contains(module.file)
                     .then(|| Module::root(module.file));
             };
             let [parent] = parent.as_slice() else {
@@ -155,15 +156,12 @@ impl<'a> Modules<'a> {
 
 fn declared_file<'a>(
     file: &Path,
-    owner: &Path,
     declaration: &super::syntax::Module,
     files: &'a PathSet,
     roots: &PathSet,
 ) -> Option<&'a Path> {
     let parent = file.parent()?;
-    let base = if root_source(file, owner, roots)
-        || file.file_name().is_some_and(|name| name == "mod.rs")
-    {
+    let base = if roots.contains(file) || file.file_name().is_some_and(|name| name == "mod.rs") {
         parent.to_path_buf()
     } else {
         parent.join(file.file_stem()?)

@@ -19,3 +19,23 @@ mod checks {
 }
 
 mod catalog;
+
+pub mod r#widget;
+
+mod facade {
+    pub use crate::r#widget::{self};
+}
+
+pub use crate::r#widget::aliased as api;
+
+#[allow(unused_imports)]
+fn unrelated() {
+    use crate::catalog as api;
+}
+
+#[cfg(test)]
+mod widget_tests;
+
+mod bin {
+    mod helper;
+}

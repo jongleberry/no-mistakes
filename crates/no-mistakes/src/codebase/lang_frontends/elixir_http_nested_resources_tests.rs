@@ -1,4 +1,16 @@
-use super::extract_http_routes;
+use super::{extract_http_routes, new_elixir_parser};
+
+#[test]
+fn tree_sitter_elixir_grammar_loads_and_parses() {
+    let mut parser = new_elixir_parser();
+    let tree = parser
+        .parse(
+            "defmodule Router do\n  get \"/ping\", PingController, :index\nend\n",
+            None,
+        )
+        .expect("tree-sitter-elixir should parse Elixir source");
+    assert!(!tree.root_node().has_error());
+}
 
 #[test]
 fn nested_resources_do_block_emits_nothing_and_pops_on_end() {
@@ -87,9 +99,9 @@ fn escaped_quotes_sigils_char_literals_and_interpolations_scan_safely() {
     resources "/sigil-hash", UserController, private: %{note: ~s|#{inspect("|")}#|} do
       get "/hidden", UserController, :hidden
     end
-    resources "/sigil-paren", UserController, private: %{label: ~s|(|, a: ~s|\|(|, b: ~S|\|, c: ~R/(/, d: ~w[(], e: ~W{(}, f: ~MY2<(>, g: ~s"(", h: ~c'(', i: ~s(a)}
+    resources "/sigil-paren", UserController, private: %{label: ~s|(|, a: ~s|\|(|, b: ~S|\a|, b2: ~S|\|(|, c: ~R/(/, d: ~w[(], e: ~W{(}, f: ~MY2<(>, g: ~s"(", h: ~c'(', i: ~s(a)}
     resources "/char-lit", UserController, private: %{marker: ?(, esc: ?\(, space: ? , pred: ok?(1)}
-    resources "/not-sigil", UserController, private: %{op: a ~> b, bare: ~a x}
+    resources "/not-sigil", UserController, private: %{op: a ~> b}
     get "/health", HealthController, :index
 "##,
     );

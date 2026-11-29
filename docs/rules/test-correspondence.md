@@ -217,8 +217,8 @@ with its own options and findings.
 
 Use `baselineFile` when adopting the rule in an existing repository. The file
 contains a JSON array of triples with the finding file, message, and target
-(`null` when the finding has no target). A matching row suppresses one finding.
-This keeps line edits from invalidating an existing entry and leaves added
+(`null` when the finding has no target). Each row suppresses one finding across
+all scopes that share the file. The key tolerates line edits and leaves added
 findings visible. Remove rows as the corresponding tests are fixed.
 
 This repository enables both checks for Rust and TS/JS tests in the configured

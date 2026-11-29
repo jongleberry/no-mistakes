@@ -9,6 +9,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod baseline;
+pub(super) use baseline::Baselines;
 mod layout;
 mod options;
 mod profiles;
@@ -50,6 +51,7 @@ pub(super) fn check(
     graph: &DepGraph,
     all_files: &[PathBuf],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
+    baselines: &mut Baselines,
 ) -> Result<AnalysisDiagnostics> {
     let package_roots: PathSet = all_files.iter()
         .filter(|file| file.ends_with("package.json"))
@@ -83,12 +85,11 @@ pub(super) fn check(
         for file in support {
             analysis.inventory.remove(file);
         }
-        let mut findings = analysis.run();
+        let mut application = super::file_diagnostics::route_application(config, rule, analysis.run(), |_| true)?;
         if let Some(path) = &options.baseline_file {
-            let sources = sources.ok_or_else(|| anyhow::anyhow!("test correspondence baseline requires the prepared source store"))?;
-            baseline::apply(root, sources, path, &mut findings)?;
+            baselines.apply(root, sources, path, &mut application)?;
         }
-        diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
+        diagnostics.append(application);
     }
     Ok(super::file_diagnostics::sorted(diagnostics))
 }

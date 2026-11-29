@@ -21,5 +21,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "existing.test.ts",
+          "line": 1,
+          "message": "existing.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

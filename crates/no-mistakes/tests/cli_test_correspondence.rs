@@ -299,11 +299,18 @@ fn test_correspondence_python_source_root_wins_over_an_indexed_root_module() {
 fn test_correspondence_baseline_reports_new_findings() {
     let report = assert_saved_fixture_report(
         "test_correspondence_baseline",
-        &[case(
-            "baseline",
-            "test-cases/rules/test-correspondence/baseline",
-            ".no-mistakes.yml",
-        )],
+        &[
+            case(
+                "baseline",
+                "test-cases/rules/test-correspondence/baseline",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "overlap",
+                "test-cases/rules/test-correspondence/baseline",
+                "overlapping.yml",
+            ),
+        ],
         &[],
         &[],
     );
@@ -312,4 +319,9 @@ fn test_correspondence_baseline_reports_new_findings() {
     let findings = result["report"]["rules"].as_array().unwrap();
     assert_eq!(findings.len(), 1, "{result}");
     assert_eq!(findings[0]["file"], "new.spec.ts", "{result}");
+    let overlapping = &report["overlap"];
+    assert_eq!(overlapping["exitCode"], 1, "{overlapping}");
+    let findings = overlapping["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{overlapping}");
+    assert_eq!(findings[0]["file"], "existing.test.ts", "{overlapping}");
 }

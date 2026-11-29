@@ -1,0 +1,15 @@
+rules:
+  - rule: test-correspondence
+    name: first-test-scope
+    scope: repository
+    include: [existing.test.ts]
+    options:
+      checks: [location]
+      baselineFile: existing.json
+  - rule: test-correspondence
+    name: second-test-scope
+    scope: repository
+    include: [existing.test.ts]
+    options:
+      checks: [location]
+      baselineFile: existing.json

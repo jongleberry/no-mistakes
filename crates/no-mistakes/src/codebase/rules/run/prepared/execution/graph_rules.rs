@@ -1,5 +1,6 @@
 use super::*;
 
+use crate::codebase::rules::test_correspondence::{self, Baselines};
 use crate::codebase::rules::test_no_live_repository_scan::Resolution;
 
 mod coverage;
@@ -41,6 +42,7 @@ pub(super) fn graph_rule_findings_with_session(
     };
     let mut findings = Vec::new();
     let mut advisories = Vec::new();
+    let mut correspondence_baselines = Baselines::default();
     if session.is_some_and(|session| session.partial_checks_enabled()) {
         let production = "production-exports-only-used-by-tests";
         if request.config.rule_configured(production) {
@@ -59,6 +61,7 @@ pub(super) fn graph_rule_findings_with_session(
                     ..request
                 },
                 session,
+                &mut correspondence_baselines,
                 &mut findings,
                 &mut advisories,
             )?;
@@ -92,11 +95,23 @@ pub(super) fn graph_rule_findings_with_session(
                     config: &config,
                     ..request
                 };
-                collect_application(&scoped, session, &mut findings, &mut advisories)?;
+                collect_application(
+                    &scoped,
+                    session,
+                    &mut correspondence_baselines,
+                    &mut findings,
+                    &mut advisories,
+                )?;
             }
         }
     } else {
-        collect_application(&request, session, &mut findings, &mut advisories)?;
+        collect_application(
+            &request,
+            session,
+            &mut correspondence_baselines,
+            &mut findings,
+            &mut advisories,
+        )?;
     }
     Ok(
         no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics {
@@ -110,6 +125,7 @@ pub(super) fn graph_rule_findings_with_session(
 fn collect_application(
     request: &GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    correspondence_baselines: &mut Baselines,
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
 ) -> Result<()> {
@@ -119,7 +135,6 @@ fn collect_application(
     rate_limit_delay::collect(request, session, findings, advisories)?;
     queue_transaction::collect(request, session, findings, advisories)?;
     relative_imports::collect(request, session, findings, advisories)?;
-    use crate::codebase::rules::test_correspondence;
     collect_diagnostics_rule(
         request,
         session,
@@ -132,6 +147,7 @@ fn collect_application(
                 graph,
                 request.shared.graph_file_universe(),
                 request.sources,
+                correspondence_baselines,
             )
         },
         findings,

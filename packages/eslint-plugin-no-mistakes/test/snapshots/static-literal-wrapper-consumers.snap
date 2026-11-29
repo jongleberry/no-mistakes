@@ -1,0 +1,94 @@
+{
+  "await-array-methods": [
+    {
+      "file": "app/wrapped-literal-consumers.tsx",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 33,
+          "endLine": 8,
+          "file": "app/wrapped-literal-consumers.tsx",
+          "line": 8,
+          "message": "Do not await sort(). This array method returns a synchronous value; remove await or await the async work explicitly.",
+          "messageId": "awaited",
+          "ruleId": "no-mistakes/await-array-methods",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    }
+  ],
+  "nextjs-no-manual-script-tags": [
+    {
+      "file": "app/wrapped-literal-consumers.tsx",
+      "findings": [
+        {
+          "column": 5,
+          "endColumn": 65,
+          "endLine": 13,
+          "file": "app/wrapped-literal-consumers.tsx",
+          "line": 13,
+          "message": "Use next/script instead of a raw <script> tag.",
+          "messageId": "script",
+          "ruleId": "no-mistakes/nextjs-no-manual-script-tags",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "allowInlineScriptIds": [
+            "reports-theme"
+          ]
+        }
+      ]
+    }
+  ],
+  "nextjs-static-fetch-method": [
+    {
+      "file": "app/wrapped-literal-consumers.tsx",
+      "findings": [
+        {
+          "column": 45,
+          "endColumn": 51,
+          "endLine": 4,
+          "file": "app/wrapped-literal-consumers.tsx",
+          "line": 4,
+          "message": "fetch() method option must be a string literal or an expression-free template literal so it can be statically analyzed.",
+          "messageId": "dynamic",
+          "ruleId": "no-mistakes/nextjs-static-fetch-method",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    }
+  ],
+  "playwright-require-interactive-test-id": [
+    {
+      "file": "app/wrapped-literal-consumers.tsx",
+      "findings": [
+        {
+          "column": 6,
+          "endColumn": 12,
+          "endLine": 17,
+          "file": "app/wrapped-literal-consumers.tsx",
+          "line": 17,
+          "message": "Use a literal test ID on this slot parent, after any spreads, so its child inherits a stable selector.",
+          "messageId": "slot",
+          "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "interactiveComponents": [
+            "Button"
+          ]
+        }
+      ]
+    }
+  ]
+}

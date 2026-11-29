@@ -72,6 +72,10 @@ For a different slot prop and selector attribute:
 }
 ```
 
+A TypeScript assertion or non-null assertion around a literal slot prop or
+selector preserves its static value. A non-null assertion on a dynamic value
+does not turn it into a literal selector.
+
 ## Fix
 
 Add a configured literal test ID to the interactive element, or configure a

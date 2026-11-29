@@ -34,7 +34,8 @@ export function Page() {
   against that same literal `id` on a `<script>` that has
   `dangerouslySetInnerHTML`.
 
-Both inline-id options default to no exemptions.
+Both inline-id options default to no exemptions. TypeScript wrappers around a
+literal `id`, such as `id={("theme" as const)!}`, preserve its value.
 
 `unanalyzable` is `"finding"` or `"ignore"`. It defaults to `"finding"`.
 Outside `app` and `pages`, a non-static `require`, `import()`, or

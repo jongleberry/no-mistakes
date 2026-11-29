@@ -1,9 +1,9 @@
+use super::super::evaluate::{check_qualifiers, names_column};
 use super::RULE_ID;
-use crate::codebase::postgres::idents::ident_key;
-use crate::codebase::postgres::{CatalogTable, TriggerEvent, TriggerTiming};
+use crate::codebase::postgres::{CatalogTable, SchemaCatalog, TriggerEvent, TriggerTiming};
 use anyhow::{ensure, Result};
 use serde::Deserialize;
-use sqlparser::ast::{visit_expressions, Expr, TableConstraint};
+use sqlparser::ast::{visit_expressions, TableConstraint};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
 use std::ops::ControlFlow;
 
@@ -16,7 +16,13 @@ pub(super) enum Evidence {
 }
 
 impl Evidence {
-    pub(super) fn verify(&self, key: &str, table: &CatalogTable, column: &str) -> Result<()> {
+    pub(super) fn verify(
+        &self,
+        key: &str,
+        catalog: &SchemaCatalog,
+        table: &CatalogTable,
+        column: &str,
+    ) -> Result<()> {
         let (kind, name, valid) = match self {
             Self::UniqueIndex { name } => (
                 "unique-index",
@@ -37,7 +43,9 @@ impl Evidence {
                 "check",
                 name,
                 table.check_constraints.iter().any(|check| {
-                    &check.name == name && check.validated && check_references(&check.definition, column)
+                    &check.name == name
+                        && check.validated
+                        && check_references(&check.definition, column, &check_qualifiers(catalog, table))
                 }),
             ),
             Self::TriggerCap { name } => (
@@ -61,7 +69,7 @@ impl Evidence {
     }
 }
 
-fn check_references(definition: &str, column: &str) -> bool {
+fn check_references(definition: &str, column: &str, qualifiers: &[Vec<String>]) -> bool {
     let Ok(mut parser) = Parser::new(&PostgreSqlDialect {}).try_with_sql(definition) else {
         return false;
     };
@@ -72,7 +80,7 @@ fn check_references(definition: &str, column: &str) -> bool {
         return false;
     }
     visit_expressions(&check.expr, |expression| {
-        if matches!(expression, Expr::Identifier(ident) if ident_key(ident) == column) {
+        if names_column(expression, column, qualifiers) {
             return ControlFlow::Break(());
         }
         ControlFlow::Continue(())

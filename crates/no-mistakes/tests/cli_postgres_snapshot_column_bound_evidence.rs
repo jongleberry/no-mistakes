@@ -10,6 +10,7 @@ fn column_bound_catalog_evidence_check_json_snapshot() {
         ("unvalidated", "unvalidated-check.yml"),
         ("after_trigger", "after-trigger.yml"),
         ("applications", "advisory-applications.yml"),
+        ("qualified_checks", "qualified-checks.yml"),
     ]
     .map(|(label, config)| (label, root.clone(), root.join(config)));
     let reports = assert_saved_fixture_report("postgres_column_bound_evidence", &cases, &[], &[]);
@@ -18,6 +19,7 @@ fn column_bound_catalog_evidence_check_json_snapshot() {
     let advice = valid["report"]["advisories"].as_array().unwrap();
     assert_eq!(advice.len(), 1);
     assert_eq!(advice[0]["target"], "column-bounds-evidence");
+    assert_eq!(reports["qualified_checks"]["exitCode"], 0);
     let applications = &reports["applications"];
     assert_eq!(applications["exitCode"], 0);
     assert_eq!(

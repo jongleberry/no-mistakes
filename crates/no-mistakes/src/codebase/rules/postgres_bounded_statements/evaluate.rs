@@ -10,6 +10,7 @@ mod body_reads;
 mod correlated;
 mod driven;
 mod keys;
+pub(super) use keys::{check_qualifiers, names_column};
 mod lateral;
 pub(super) mod lookup;
 mod outer_reads;

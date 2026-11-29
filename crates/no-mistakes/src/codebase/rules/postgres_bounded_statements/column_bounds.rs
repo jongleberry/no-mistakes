@@ -46,7 +46,7 @@ impl ColumnBounds {
                 bail!("{RULE_ID} option columnBounds: {name} does not resolve to a catalog column");
             }
             if let Some(proof) = &bound.proof {
-                proof.verify(name, table, &column)?;
+                proof.verify(name, catalog, table, &column)?;
             }
             if !resolved
                 .entry(table.name.clone())

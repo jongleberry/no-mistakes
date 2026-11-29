@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [queries/*.sql]
+      columnBounds:
+        jobs.priority:
+          reason: Priority slots are limited by the dispatch policy.
+          proof: {kind: check, name: jobs_qualified_priority}
+        jobs.queue_id:
+          reason: Queue slots are limited by the queue owner.
+          proof: {kind: check, name: jobs_qualified_queue}

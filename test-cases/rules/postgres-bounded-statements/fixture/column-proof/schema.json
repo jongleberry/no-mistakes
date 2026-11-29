@@ -1,6 +1,7 @@
 {
   "formatVersion": 2,
   "coverage": "complete",
+  "schema": "public",
   "tables": {
     "jobs": {
       "columns": {
@@ -20,6 +21,14 @@
       },
       "checkConstraints": {
         "jobs_priority_range": { "definition": "CHECK ((priority >= 0))", "validated": true },
+        "jobs_qualified_priority": {
+          "definition": "CHECK (jobs.priority BETWEEN 0 AND 9)",
+          "validated": true
+        },
+        "jobs_qualified_queue": {
+          "definition": "CHECK (public.jobs.queue_id BETWEEN 0 AND 9)",
+          "validated": true
+        },
         "jobs_unvalidated": { "definition": "CHECK ((priority >= 0))", "validated": false },
         "jobs_wrong_column": { "definition": "CHECK ((id >= 0))", "validated": true }
       },

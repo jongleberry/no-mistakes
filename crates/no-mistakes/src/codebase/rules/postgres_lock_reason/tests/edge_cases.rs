@@ -166,3 +166,16 @@ fn multiline_ts_calls_and_sql_suffix_after_semicolon_find_reasons() {
     let sql_idx = CommentIndex::for_sql(sql);
     assert_eq!(sql_idx.status_for_sql_line(2, 3), ReasonStatus::Valid);
 }
+
+#[test]
+fn regex_literal_parens_do_not_end_the_call_extent() {
+    let source =
+        std::fs::read_to_string(super::fixture("local-origin").join("src/app.ts")).unwrap();
+    let offset = source.find("reserveJob(\n").unwrap();
+    let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(&source, offset);
+    let index = super::parse_ts_index(&source);
+    assert_eq!(
+        index.status_for_ts_offset(line as usize, offset as u32),
+        ReasonStatus::Valid
+    );
+}

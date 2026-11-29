@@ -760,6 +760,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "reached"
         },
         {
+          "file": "dead-forward-calls.sh",
+          "line": 14,
+          "message": "Array `live_items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${live_items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "live_target() { printf '%s\\n' \"${live_items[@]}\"; }",
+          "target": "live_items"
+        },
+        {
           "file": "definition-redirection.sh",
           "line": 5,
           "message": "Array `called_input` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${called_input[@]+...} to guard it and keep the original array selector.",
@@ -822,6 +830,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${early_return[@]}\"",
           "target": "early_return"
+        },
+        {
+          "file": "isolated-functions.sh",
+          "line": 13,
+          "message": "Array `caller_items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${caller_items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${caller_items[@]}\"",
+          "target": "caller_items"
+        },
+        {
+          "file": "isolated-functions.sh",
+          "line": 7,
+          "message": "Array `isolated_items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${isolated_items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "show_isolated() ( printf '%s\\n' \"${isolated_items[@]}\"; )",
+          "target": "isolated_items"
         },
         {
           "file": "transitive.sh",
@@ -965,22 +989,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if [[ -v \"$target\" ]]; then : \"${items[@]}\"; fi",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "index.sh",
-          "line": 13,
-          "message": "Cannot prove bash array safety: array `nested_items` safety could not be proved under guarding condition; guard with ${nested_items[@]+...}",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "if [[ \"${modes[${indices[nested_idx]}]}\" == yes ]]; then : \"${nested_items[@]}\"; fi",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "index.sh",
-          "line": 8,
-          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
-          "rule": "bash-empty-array-nounset",
-          "sourceLine": "if [[ \"${modes[idx]}\" == yes ]]; then : \"${items[@]}\"; fi",
           "target": "unanalyzable"
         },
         {

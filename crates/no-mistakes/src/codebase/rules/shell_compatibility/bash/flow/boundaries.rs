@@ -76,6 +76,7 @@ impl<'a> Flow<'a> {
                     isolated,
                     optional: self.incoming != End,
                     function: brace_function,
+                    definition_name: function.map(|(name, _)| name),
                     enters_function,
                     deferred_expansions: super::DeferredExpansions::default(),
                     guard: self.pending,
@@ -111,15 +112,19 @@ impl<'a> Flow<'a> {
                     if let Some(saved) = group.saved_fns.take() {
                         self.restore_fns(saved);
                     }
-                    if let Some(name) = group.function {
-                        if self.frames.is_empty() && !self.redefined_functions.contains(name) {
-                            self.deferred_expansions.insert(
-                                group.open_index,
-                                std::mem::take(&mut group.deferred_expansions),
-                            );
+                    if let Some(name) = group.definition_name.filter(|name| {
+                        self.frames.is_empty() && !self.redefined_functions.contains(name)
+                    }) {
+                        self.deferred_expansions.insert(
+                            group.open_index,
+                            std::mem::take(&mut group.deferred_expansions),
+                        );
+                        if group.function.is_some() {
                             self.record_function_summary(
                                 name, &group, index, redirected, write_sets,
                             );
+                        } else {
+                            self.isolated_deferred.insert(name, group.open_index);
                         }
                     }
                     let leave = group.finish(&mut self.state, completes_list, redirected);

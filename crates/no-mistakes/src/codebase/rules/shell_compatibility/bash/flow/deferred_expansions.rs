@@ -1,3 +1,4 @@
+use super::super::super::lex::{assignment, Word};
 use super::{super::frames::Group, Flow, Frame};
 use crate::fx::FxHashSet;
 
@@ -26,8 +27,28 @@ pub(in super::super::super) fn enclosing_function<'a, 'f>(
 }
 
 impl<'a> Flow<'a> {
+    fn isolated_function(&self, name: &str) -> Option<(&'a str, usize)> {
+        let (&name, &index) = self.isolated_deferred.get_key_value(name)?;
+        (self.live_functions.get(name) == Some(&index)).then_some((name, index))
+    }
+
+    fn diagnostic_function(&self, name: &str) -> Option<(&'a str, usize)> {
+        self.active_functions
+            .get_key_value(name)
+            .map(|(&name, &index)| (name, index))
+            .or_else(|| self.isolated_function(name))
+    }
+
+    pub(super) fn record_isolated_call(&mut self, words: &[&Word<'_>]) {
+        if let Some(target) = words.iter().find(|word| assignment(word.raw).is_none()) {
+            if self.isolated_function(target.raw).is_some() {
+                self.record_call_time_expansions(target.raw);
+            }
+        }
+    }
+
     pub(super) fn record_call_time_expansions(&mut self, called: &str) {
-        let Some((&name, &index)) = self.active_functions.get_key_value(called) else {
+        let Some((name, index)) = self.diagnostic_function(called) else {
             return;
         };
         if dead_arm(&self.frames) {
@@ -75,8 +96,9 @@ impl<'a> Flow<'a> {
                         .callees
                         .iter()
                         .filter_map(|(name, index, effect)| {
-                            (self.active_functions.get(name) == Some(index))
-                                .then_some((*index, effect.unwrap_or(active)))
+                            self.diagnostic_function(name)
+                                .filter(|(_, current)| current == index)
+                                .map(|(_, current)| (current, effect.unwrap_or(active)))
                         }),
                 );
             }

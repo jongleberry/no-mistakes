@@ -187,8 +187,7 @@ command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
 tracked write. A dynamic test operator, a computed `-v` or `-R` target, and
 variables maintained by the shell such as `PWD` also prevent correlation.
-Arithmetic subscript names, such as `idx` in `${modes[idx]}`, are dependencies
-of the condition. When an array is
+When an array is
 nonempty on some paths and empty on others, and the expansion is inside a
 guarding condition that the rule does not model (such as a correlated flag
 `if [[ $m == x ]]`, a different or weakened function test such as setting under

@@ -24,6 +24,7 @@ pub(super) use fn_summary::FnSummaries;
 pub(super) struct Flow<'a> {
     pub state: State,
     pub call_time_hits: FxHashSet<(&'a str, usize)>,
+    isolated_deferred: FxHashMap<&'a str, usize>,
     deferred_advisory_offsets: FxHashMap<usize, usize>,
     pub unanalyzable: Vec<(usize, String)>,
     frames: Vec<Frame<'a>>,
@@ -112,6 +113,9 @@ impl<'a> Flow<'a> {
             write_sets,
             analyze,
         );
+        if write_sets.called_function(index).is_none() {
+            self.record_isolated_call(words);
+        }
         self.update_pending(words, incoming, outgoing, compound, redirected, leave);
         None
     }

@@ -32,6 +32,7 @@ pub(super) struct Group<'a> {
     pub isolated: bool,
     pub optional: bool,
     pub function: Option<&'a str>,
+    pub definition_name: Option<&'a str>,
     pub enters_function: bool,
     pub deferred_expansions: super::flow::DeferredExpansions<'a>,
     pub guard: Option<Guard<'a>>,

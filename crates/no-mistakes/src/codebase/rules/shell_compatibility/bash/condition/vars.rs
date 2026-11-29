@@ -128,7 +128,7 @@ pub(super) fn collect_vars(words: &[&Word<'_>], vars: &mut FxHashSet<String>) {
     }
 }
 
-pub(super) fn collect_identifiers(expr: &str, vars: &mut FxHashSet<String>) {
+fn collect_identifiers(expr: &str, vars: &mut FxHashSet<String>) {
     let bytes = expr.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
@@ -183,7 +183,9 @@ fn collect_dollar_vars(raw: &str, vars: &mut FxHashSet<String>) {
                     }
                     vars.insert(raw[start..i].to_owned());
                     if braced {
-                        i = super::arith::collect_braced_dependencies(raw, i, vars);
+                        super::arith::collect_substring_vars(raw, i, &mut |n| {
+                            vars.insert(n.to_owned());
+                        });
                     }
                 }
             }

@@ -13,6 +13,9 @@ impl Flow<'_> {
         conditional: bool,
         write_sets: &WriteSets,
     ) {
+        if super::super::dead_arm(&self.frames) {
+            return;
+        }
         let Some(Frame::Group(group)) = self
             .frames
             .iter_mut()

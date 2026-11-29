@@ -2449,6 +2449,17 @@
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-fixed-temp-paths",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 41,
+          "endLine": 5,
+          "file": "native-dynamic.test.ts",
+          "line": 5,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
         }
       ],
       "kind": "invalid",

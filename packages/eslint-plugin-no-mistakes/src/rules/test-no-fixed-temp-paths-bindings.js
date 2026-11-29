@@ -106,7 +106,7 @@ function bindingResolver(context, extraModules) {
       if (object === UNRESOLVED) {
         if (
           member === "native" &&
-          ["realpath", "realpathSync"].includes(memberPropertyName(node.object))
+          ["realpath", "realpathSync"].includes(memberPropertyName(unwrapExpression(node.object)))
         )
           return UNRESOLVED;
         return unresolvedMember(member);

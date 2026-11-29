@@ -42,8 +42,12 @@ pub(in crate::codebase::rules) fn validate(root: &Path, raw: &str) -> Result<(),
 }
 
 fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)>, globset::Error> {
+    let authored = Path::new(raw)
+        .strip_prefix(root)
+        .unwrap_or_else(|_| Path::new(raw))
+        .to_string_lossy();
     // Existing paths retain their literal meaning, even with glob syntax.
-    if !raw.contains(['*', '?', '[', '{']) || path.is_file() || path.is_dir() {
+    if !authored.contains(['*', '?', '[', '{']) || path.is_file() || path.is_dir() {
         return Ok(None);
     }
     // Keep the invocation root out of glob syntax (it may itself contain brackets).
@@ -54,8 +58,8 @@ fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)
     let pattern = pattern.to_string_lossy();
     #[cfg(windows)]
     let pattern = pattern.replace('\\', "/");
-    if pattern != raw {
-        Glob::new(raw)?;
+    if pattern != authored {
+        Glob::new(&authored)?;
     }
     Glob::new(&pattern).map(|glob| Some((glob, relative)))
 }

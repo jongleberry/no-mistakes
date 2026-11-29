@@ -62,7 +62,8 @@ as a reachable forbidden target. Use explicit exclusions rather than `!` pattern
 Malformed glob patterns fail configuration loading. The diagnostic identifies
 the invalid list item and its source location, and `check` exits with code 2.
 An existing literal file or directory takes precedence over glob interpretation,
-so a literal root containing brackets remains usable.
+so a literal root containing brackets remains usable. For an absolute pattern
+under the invocation root, glob syntax applies only to the path after that root.
 
 ### Per-root exceptions
 

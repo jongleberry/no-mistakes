@@ -1,4 +1,4 @@
-use super::{grouped_value, identifier};
+use super::{grouped_value, identifier, member};
 use tree_sitter::Node;
 
 pub(super) fn targets_may_change(
@@ -83,16 +83,4 @@ fn reads_array_metadata(targets: Node<'_>, source: &str) -> bool {
                     "count" | "isEmpty" | "startIndex" | "endIndex" | "indices" | "capacity"
                 )
         })
-}
-
-fn member<'a, 'tree>(node: Node<'tree>, source: &'a str) -> Option<(Node<'tree>, &'a str)> {
-    if node.kind() != "navigation_expression" {
-        return None;
-    }
-    let suffix = node.child_by_field_name("suffix")?;
-    let name = suffix.child_by_field_name("suffix")?;
-    Some((
-        node.child_by_field_name("target")?,
-        identifier(name, source)?,
-    ))
 }

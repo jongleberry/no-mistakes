@@ -55,10 +55,8 @@ fn package_initializer<'a, 'tree>(
     (!args.has_error()).then_some((args, binding))
 }
 
-fn package_arguments<'tree>(mut value: Node<'tree>, source: &str) -> Option<Node<'tree>> {
-    while let Some(inner) = grouped_value(value) {
-        value = inner;
-    }
+fn package_arguments<'tree>(value: Node<'tree>, source: &str) -> Option<Node<'tree>> {
+    let value = ungroup(value);
     if !matches!(value.kind(), "call_expression" | "constructor_expression") {
         return None;
     }
@@ -66,8 +64,7 @@ fn package_arguments<'tree>(mut value: Node<'tree>, source: &str) -> Option<Node
     let mut children = value
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra());
-    let name = identifier(children.next()?, source)?;
-    if !matches!(name, "Package" | "PackageDescription.Package") {
+    if !is_package_constructor(children.next()?, source) {
         return None;
     }
     let suffix = children.next()?;
@@ -83,6 +80,28 @@ fn package_arguments<'tree>(mut value: Node<'tree>, source: &str) -> Option<Node
         && children.next().is_none()
         && text(args, source)?.ends_with(')'))
     .then_some(args)
+}
+
+fn is_package_constructor(callee: Node<'_>, source: &str) -> bool {
+    let callee = ungroup(callee);
+    let package_type = match member(callee, source) {
+        Some((receiver, "init")) => ungroup(receiver),
+        _ => callee,
+    };
+    match member(package_type, source) {
+        Some((module, "Package")) => {
+            identifier(ungroup(module), source) == Some("PackageDescription")
+        }
+        Some(_) => false,
+        None => identifier(package_type, source) == Some("Package"),
+    }
+}
+
+fn ungroup(mut node: Node<'_>) -> Node<'_> {
+    while let Some(inner) = grouped_value(node) {
+        node = inner;
+    }
+    node
 }
 
 fn text<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
@@ -103,4 +122,16 @@ fn grouped_value(node: Node<'_>) -> Option<Node<'_>> {
         .named_children(&mut cursor)
         .filter(|child| !child.is_extra());
     (children.next() == Some(value) && children.next().is_none()).then_some(value)
+}
+
+fn member<'a, 'tree>(node: Node<'tree>, source: &'a str) -> Option<(Node<'tree>, &'a str)> {
+    if node.kind() != "navigation_expression" {
+        return None;
+    }
+    let suffix = node.child_by_field_name("suffix")?;
+    let name = suffix.child_by_field_name("suffix")?;
+    Some((
+        node.child_by_field_name("target")?,
+        identifier(name, source)?,
+    ))
 }

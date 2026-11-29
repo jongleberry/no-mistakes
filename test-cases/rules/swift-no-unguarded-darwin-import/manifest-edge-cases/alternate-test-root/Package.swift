@@ -1,4 +1,4 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-let package = Package(name: "Example", targets: [.testTarget(name: "ClockTests")])
+let package = PackageDescription /* module */ .`Package`.init(name: "Example", targets: [.testTarget(name: "ClockTests")])

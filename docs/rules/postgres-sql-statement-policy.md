@@ -326,9 +326,10 @@ UPDATE jobs SET claimed = true WHERE id = 42;
 COMMIT;
 ```
 
-Run the update on its own when the wrapper has no separate purpose. Use the
-ordinary rule suppression directive on the opening statement for intentional
-exceptions.
+PostgreSQL already executes an individual statement atomically. Run the
+update on its own to avoid extra transaction commands when the wrapper has
+no separate purpose. Use the ordinary rule suppression directive on the
+opening statement for intentional exceptions.
 
 ## Why and when
 

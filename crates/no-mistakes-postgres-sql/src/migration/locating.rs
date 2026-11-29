@@ -1,7 +1,7 @@
 //! Match lexical heads to their AST anchor, never to another statement's name.
 use sqlparser::{
     ast::Spanned,
-    tokenizer::{Token, TokenWithSpan},
+    tokenizer::{Location, Token, TokenWithSpan},
 };
 
 pub(super) struct Locations<'a> {
@@ -18,6 +18,16 @@ impl<'a> Locations<'a> {
         statement: &sqlparser::ast::Statement,
         fallback_start: Option<sqlparser::tokenizer::Location>,
     ) -> usize {
+        self.statement_position(statement, fallback_start)
+            .line
+            .max(1) as usize
+    }
+
+    pub(super) fn statement_position(
+        &self,
+        statement: &sqlparser::ast::Statement,
+        fallback_start: Option<Location>,
+    ) -> Location {
         let (anchor, strictly_before) = match statement {
             sqlparser::ast::Statement::Drop { names, .. } => (
                 names
@@ -50,7 +60,7 @@ impl<'a> Locations<'a> {
         };
         if anchor == sqlparser::tokenizer::Location::empty() {
             if let Some(start) = fallback_start.filter(|loc| loc.line > 0) {
-                return start.line as usize;
+                return start;
             }
             return self
                 .tokens
@@ -61,11 +71,9 @@ impl<'a> Locations<'a> {
                             && (word.value.eq_ignore_ascii_case(keyword)
                                 || keyword == "ROLLBACK" && word.value.eq_ignore_ascii_case("ABORT")))
                 })
-                .map_or(1, |token| token.span.start.line.max(1) as usize);
+                .map_or(Location::new(1, 1), |token| token.span.start);
         }
         keyword_position(self.tokens, keyword, anchor, strictly_before)
-            .line
-            .max(1) as usize
     }
 }
 

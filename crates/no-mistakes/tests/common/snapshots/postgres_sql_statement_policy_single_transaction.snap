@@ -38,15 +38,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/jobs.sql",
           "line": 2,
-          "message": "This transaction wraps one statement. Run the statement on its own unless it needs an explicit transaction.",
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "BEGIN;",
           "target": "single-statement-transaction"
         },
         {
           "file": "sql/jobs.sql",
+          "line": 44,
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DO $body$ BEGIN PERFORM 1; END $body$; BEGIN; SELECT id FROM jobs; COMMIT;",
+          "target": "single-statement-transaction"
+        },
+        {
+          "file": "sql/jobs.sql",
+          "line": 45,
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "BEGIN; SELECT id FROM jobs; COMMIT; DO $body$ BEGIN PERFORM 1; END $body$;",
+          "target": "single-statement-transaction"
+        },
+        {
+          "file": "sql/jobs.sql",
           "line": 6,
-          "message": "This transaction wraps one statement. Run the statement on its own unless it needs an explicit transaction.",
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "START TRANSACTION;",
           "target": "single-statement-transaction"

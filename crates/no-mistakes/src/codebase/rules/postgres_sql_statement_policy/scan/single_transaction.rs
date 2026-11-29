@@ -15,7 +15,7 @@ pub(super) fn collect(
         rule: RULE_ID.into(),
         file: path.into(),
         line,
-        message: "This transaction wraps one statement. Run the statement on its own unless it needs an explicit transaction.".into(),
+        message: "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.".into(),
         import: None,
         target: Some("single-statement-transaction".into()),
         causes: Vec::new(),

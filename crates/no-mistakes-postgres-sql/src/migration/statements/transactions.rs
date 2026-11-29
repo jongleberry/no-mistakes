@@ -6,8 +6,8 @@ use sqlparser::{
 
 enum Transaction {
     Outside,
-    Started(usize),
-    OneStatement(usize),
+    Started(Location),
+    OneStatement(Location),
     Other,
 }
 
@@ -22,9 +22,9 @@ pub(in crate::migration) fn record_migration_policy(
     facts: &mut SqlSchemaFileFacts,
     sources: Option<Sources<'_>>,
 ) {
-    let do_lines = super::record_new(sql, facts);
+    let do_positions = super::record_new(sql, facts);
     if let Some((statements, tokens, locations)) = sources {
-        record_transactions(facts, statements, tokens, locations, &do_lines);
+        record_transactions(facts, statements, tokens, locations, &do_positions);
     }
 }
 
@@ -33,15 +33,17 @@ fn record_transactions(
     statements: &[Statement],
     tokens: &[&[TokenWithSpan]],
     locations: Option<&[Location]>,
-    do_lines: &[usize],
+    do_positions: &[Location],
 ) {
     use Transaction::{OneStatement, Other, Outside, Started};
 
-    let statement_line = |index: usize, statement: &Statement| {
+    let statement_position = |index: usize, statement: &Statement| {
         crate::migration::locating::Locations::new(tokens.get(index).copied().unwrap_or_default())
-            .statement_line(
+            .statement_position(
                 statement,
-                locations.and_then(|lines| lines.get(index)).copied(),
+                locations
+                    .and_then(|positions| positions.get(index))
+                    .copied(),
             )
     };
     let mut state = Outside;
@@ -58,27 +60,30 @@ fn record_transactions(
                     ..
                 },
             ) if modes.is_empty() && statements.is_empty() => {
-                Started(statement_line(index, statement))
+                Started(statement_position(index, statement))
             }
             (
-                Started(line),
+                Started(start),
                 Statement::Query(_)
                 | Statement::Insert(_)
                 | Statement::Update(_)
                 | Statement::Delete(_),
-            ) => OneStatement(line),
+            ) => OneStatement(start),
             (
-                OneStatement(line),
+                OneStatement(start),
                 Statement::Commit {
                     chain: false,
                     modifier: None,
                     ..
                 },
             ) => {
-                let commit = statement_line(index, statement);
-                let next_do = do_lines.get(do_lines.partition_point(|position| *position < line));
+                let commit = statement_position(index, statement);
+                let next_do =
+                    do_positions.get(do_positions.partition_point(|position| *position < start));
                 if next_do.is_none_or(|position| *position > commit) {
-                    facts.single_statement_transactions.push(line);
+                    facts
+                        .single_statement_transactions
+                        .push(start.line.max(1) as usize);
                 }
                 Outside
             }

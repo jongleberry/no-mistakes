@@ -115,13 +115,8 @@ fn is_promise_settler(
     call: Option<&ValueCall>,
     context: CallbackContext,
 ) -> bool {
-    let Some(owner) = site.caller_id else {
-        return false;
-    };
     context.promise_executor
-        && matches!(call.map(|call| &call.callee),
-            Some(ValueExpression::Named { name, scope: Some(scope), .. })
-            if env.promise_settler_params.contains(&(owner, *scope, name.as_str())))
+        && call.is_some_and(|call| env.is_promise_settler_param(site.caller_id, &call.callee))
 }
 
 pub(super) fn any_global_callback(site: &ResolvedCallSite) -> bool {

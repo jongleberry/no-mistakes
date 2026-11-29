@@ -126,6 +126,7 @@ impl CallbackWalk<'_> {
         depth: u8,
     ) {
         if is_param_expr(arg, context.tx_owner, &env.callback_params)
+            || (context.promise_executor && env.is_promise_settler_param(site.caller_id, arg))
             || builtins::is_builtin_global_fn(arg, &env.imports)
         {
             return;

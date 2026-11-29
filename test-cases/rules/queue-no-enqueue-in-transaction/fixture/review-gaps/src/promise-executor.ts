@@ -62,3 +62,16 @@ export function shareCallbackAcrossTransactions(gate: Promise<void>) {
     })
   })
 }
+
+export function passSettlersToThen() {
+  return withTx(() => new Promise<void>((resolve, reject) => {
+    const other = Promise.resolve()
+    other.then(resolve, reject)
+  }))
+}
+
+export function passSettlerToForEach() {
+  return withTx(() => new Promise<number>((resolve) => {
+    ;[1].forEach(resolve)
+  }))
+}

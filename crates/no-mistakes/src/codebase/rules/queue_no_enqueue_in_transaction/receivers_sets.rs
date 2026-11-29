@@ -1,4 +1,7 @@
-use crate::codebase::dependencies::extract::{ValueFlowFacts, ValueParameter, ValueType};
+use super::FileEnv;
+use crate::codebase::dependencies::extract::{
+    CallableId, ValueExpression, ValueFlowFacts, ValueParameter, ValueType,
+};
 use crate::fx::FxHashSet;
 
 pub(in super::super) fn structural_params(
@@ -43,4 +46,18 @@ pub(in super::super) fn written_members(
         .filter(|write| write.members.len() == 1)
         .map(|write| (write.scope, write.name.as_str(), write.members[0].as_deref()))
         .collect()
+}
+
+impl FileEnv<'_> {
+    pub(in super::super) fn is_promise_settler_param(
+        &self,
+        owner: Option<CallableId>,
+        expr: &ValueExpression,
+    ) -> bool {
+        let Some(owner) = owner else {
+            return false;
+        };
+        matches!(expr, ValueExpression::Named { name, scope: Some(scope), .. }
+            if self.promise_settler_params.contains(&(owner, *scope, name.as_str())))
+    }
 }

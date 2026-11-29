@@ -1,28 +1,9 @@
 use super::*;
+use std::path::Path;
 
 #[test]
 fn named_export_walk_handles_a_deep_acyclic_barrel_chain() {
-    use crate::codebase::ts_source::facts::{
-        collect_file_facts_from_program, TsFactContext, TsFactPlan,
-    };
-    use std::path::Path;
-
-    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/reexport-mutation/barrel.mts",
-    );
-    let source = std::fs::read_to_string(&fixture).unwrap();
-    let barrel = crate::ast::with_program(&fixture, &source, |program, source| {
-        collect_file_facts_from_program(
-            &fixture,
-            TsFactPlan::imports(),
-            &TsFactContext::default(),
-            source,
-            program,
-            None,
-            None,
-        )
-    })
-    .unwrap();
+    let (_, barrel) = parsed_barrel("barrel.mts");
 
     let depth = 10_000;
     let paths = (0..=depth).map(|index| PathBuf::from(format!("{index}.mts")));
@@ -63,4 +44,47 @@ fn named_export_walk_handles_a_deep_acyclic_barrel_chain() {
         &mut targets,
     );
     assert_eq!(targets, [ids.id(&leaf_path)]);
+}
+
+#[test]
+fn named_and_star_reexports_without_a_resolved_target_contribute_no_dependencies() {
+    let (path, barrel) = parsed_barrel("unresolved-barrel.mts");
+    let ids = Arc::new(ModuleIds::new([path.clone()]));
+    let facts = QueryAnnotationFileFacts::default();
+    let files = FxHashMap::from_iter([(path.clone(), make_file(&facts, barrel, &ids))]);
+    for exported in ["revisions", "from_star"] {
+        let mut targets = Vec::new();
+        super::super::collect_export_targets(
+            &files,
+            &ids,
+            &path,
+            exported,
+            &|_, _| None,
+            &mut targets,
+        );
+        assert!(targets.is_empty(), "{exported}: {targets:?}");
+    }
+}
+
+fn parsed_barrel(name: &str) -> (PathBuf, TsFileFacts) {
+    use crate::codebase::ts_source::facts::{
+        collect_file_facts_from_program, TsFactContext, TsFactPlan,
+    };
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-require-query-annotation/fixture/reexport-mutation")
+        .join(name);
+    let source = std::fs::read_to_string(&fixture).unwrap();
+    let barrel = crate::ast::with_program(&fixture, &source, |program, source| {
+        collect_file_facts_from_program(
+            &fixture,
+            TsFactPlan::imports(),
+            &TsFactContext::default(),
+            source,
+            program,
+            None,
+            None,
+        )
+    })
+    .unwrap();
+    (fixture, barrel)
 }

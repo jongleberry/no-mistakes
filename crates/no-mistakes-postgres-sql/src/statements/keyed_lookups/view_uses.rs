@@ -7,7 +7,7 @@ mod refs;
 
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use crate::statement_facts::SqlViewUseFact;
+use crate::statement_facts::{SqlBareViewRowRead, SqlViewUseFact};
 use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, Visit, Visitor};
 use std::ops::ControlFlow;
@@ -21,10 +21,14 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
             .into_iter()
             .map(|candidate| SqlViewUseFact {
                 relation: candidate.relation,
-                whole_row_on_id: candidate.keyed && candidate.embedded && !candidate.other_use,
+                whole_row_on_id: candidate.key_proof != key::KeyProof::None
+                    && candidate.embedded
+                    && !candidate.other_use,
+                correlated_bare_id: candidate.correlated_bare_id,
                 column_aliases: candidate.column_aliases,
                 unqualified_columns: candidate.unqualified_columns,
                 row_arguments: candidate.row_arguments,
+                bare_row_reads: candidate.bare_row_reads,
                 line: candidate.line,
                 column: candidate.column,
             }),
@@ -48,6 +52,7 @@ struct QueryFrame {
     pending_ctes: FxHashMap<*const Query, String>,
     sort_names: FxHashSet<*const Expr>,
     set_output_only: bool,
+    wrapped_outputs: FxHashSet<String>,
     direct_select: Option<*const Select>,
     scalar: bool,
     scope_depth: usize,
@@ -56,12 +61,14 @@ struct QueryFrame {
 
 struct Candidate {
     relation: String,
-    keyed: bool,
+    key_proof: key::KeyProof,
+    correlated_bare_id: bool,
     column_aliases: Vec<String>,
     embedded: bool,
     other_use: bool,
     unqualified_columns: Vec<String>,
     row_arguments: Vec<String>,
+    bare_row_reads: Vec<SqlBareViewRowRead>,
     line: usize,
     column: usize,
 }
@@ -110,6 +117,11 @@ impl Visitor for Audit {
                 .any(|query| query.cte_names.contains(name))
         };
         let scope = collect_bindings(select, scalar, cte, &mut self.candidates, &mut self.id_refs);
+        if self.selects.iter().rev().any(|scope| scope.inputs > 0) {
+            for candidate in &mut self.candidates[scope.candidates.clone()] {
+                candidate.correlated_bare_id = candidate.key_proof == key::KeyProof::Bare;
+            }
+        }
         for item in &select.projection {
             self.inspect_projection(item, &scope);
         }

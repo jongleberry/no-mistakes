@@ -215,3 +215,28 @@ SELECT to_jsonb(v),
         ORDER BY display_name LIMIT 1)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id;
+
+SELECT (
+    SELECT to_jsonb(v) FROM view_without_id v WHERE id = 1
+)
+FROM (VALUES (1)) n(id);
+
+SELECT (
+    SELECT to_jsonb(v) FROM view_people v WHERE id = 1
+)
+FROM (VALUES (1)) n(id);
+
+SELECT (SELECT to_jsonb(v) FROM view_people v WHERE v.id = -1);
+SELECT (SELECT to_jsonb(v) FROM view_people v WHERE v.id = +1);
+SELECT (SELECT to_jsonb(v) FROM view_people v WHERE v.id = -v.id);
+
+SELECT to_jsonb(v),
+       EXISTS ((SELECT 1 AS display_name) ORDER BY display_name LIMIT 1)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), v
+FROM alias_columns n JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), v
+FROM no_alias_columns n JOIN view_people v ON v.id = n.owner_id;

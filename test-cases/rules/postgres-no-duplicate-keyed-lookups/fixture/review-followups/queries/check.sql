@@ -314,3 +314,12 @@ FROM orders o
 LEFT JOIN accounts a ON a.id = o.account_id
 LEFT JOIN accounts b ON b.id = o.account_id
 WHERE false;
+
+SELECT pg_catalog.first_value((
+  SELECT pg_catalog.percentile_cont(o.p)
+  WITHIN GROUP (ORDER BY (
+    (SELECT a.id FROM accounts a WHERE a.id = 1) +
+    (SELECT b.id FROM accounts b WHERE b.id = 1)
+  ))
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM (VALUES (0.5::double precision)) AS o(p);

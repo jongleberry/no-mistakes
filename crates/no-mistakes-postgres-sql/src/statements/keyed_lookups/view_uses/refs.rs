@@ -68,6 +68,7 @@ impl Audit {
         let is_output_alias = self.queries.last().is_some_and(|query| {
             query.sort_names.contains(&expr)
                 && (query.set_output_only
+                    || query.wrapped_outputs.contains(name)
                     || query.retained_scope
                         && self
                             .selects
@@ -84,7 +85,7 @@ impl Audit {
             }
             if let Some(index) = scope.bindings.get(&qualifier) {
                 if let Some(index) = *index {
-                    self.candidates[index].other_use = true;
+                    record_bare_row_read(&mut self.candidates, scope, index, name);
                 }
                 return;
             }
@@ -136,5 +137,40 @@ impl Audit {
             }
             _ => {}
         }
+    }
+}
+
+fn record_bare_row_read(
+    candidates: &mut [super::Candidate],
+    scope: &Scope,
+    index: usize,
+    name: &str,
+) {
+    use crate::statement_facts::SqlBareViewRowRead;
+    let mut indices: Vec<_> = scope.bindings.values().flatten().copied().collect();
+    indices.sort_unstable();
+    indices.dedup();
+    let mut opaque_peer = scope.inputs > scope.known_inputs + indices.len();
+    let mut peers = Vec::new();
+    for peer in indices.into_iter().filter(|peer| *peer != index) {
+        let peer = &candidates[peer];
+        if peer.column_aliases.is_empty() {
+            peers.push(peer.relation.clone());
+        } else {
+            opaque_peer = true;
+        }
+    }
+    let candidate = &mut candidates[index];
+    if opaque_peer || !peers.is_empty() {
+        let read = SqlBareViewRowRead {
+            name: name.to_owned(),
+            peers,
+            opaque_peer,
+        };
+        if !candidate.bare_row_reads.contains(&read) {
+            candidate.bare_row_reads.push(read);
+        }
+    } else {
+        candidate.other_use = true;
     }
 }

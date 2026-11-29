@@ -17,12 +17,34 @@
       "materialized": false,
       "definition": "SELECT id, display_name, enabled FROM ordinary_people",
       "indexes": {}
+    },
+    "view_without_id": {
+      "materialized": false,
+      "definition": "SELECT display_name FROM ordinary_people",
+      "indexes": {}
     }
   },
   "tables": {
     "other.qualified_people": {
       "columns": {
         "id": {
+          "dataType": "bigint"
+        }
+      }
+    },
+    "alias_columns": {
+      "columns": {
+        "owner_id": {
+          "dataType": "bigint"
+        },
+        "v": {
+          "dataType": "text"
+        }
+      }
+    },
+    "no_alias_columns": {
+      "columns": {
+        "owner_id": {
           "dataType": "bigint"
         }
       }

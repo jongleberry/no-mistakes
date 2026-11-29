@@ -2,10 +2,8 @@ mod nested;
 
 use super::{key, Candidate};
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, implicit_output_label, object_name_identity, relation_part_key};
-use sqlparser::ast::{
-    Expr, JoinConstraint, Select, SelectItem, Spanned, TableFactor, TableWithJoins,
-};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor, TableWithJoins};
 
 #[derive(Default)]
 pub(super) struct Scope {
@@ -44,13 +42,12 @@ pub(super) fn collect_bindings(
         );
     }
     let mut scope = bindings.finish();
-    scope
-        .output_aliases
-        .extend(select.projection.iter().filter_map(|item| match item {
-            SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
-            SelectItem::UnnamedExpr(expr) => implicit_output_label(expr),
-            _ => None,
-        }));
+    scope.output_aliases.extend(
+        select
+            .projection
+            .iter()
+            .filter_map(super::query_frame::output_label),
+    );
     scope
 }
 
@@ -158,19 +155,13 @@ impl<'a> Bindings<'a> {
             .map(|name| {
                 let relation = object_name_identity(name);
                 let at = name.span().start;
-                let on = match constraint {
-                    Some(JoinConstraint::On(expr)) => Some((expr, false)),
-                    _ => None,
-                };
                 let qualifiers = key::relation_qualifiers(name, alias, &qualifier);
-                let mut keyed = key::using_id(constraint);
-                for (expr, sole) in on.into_iter().chain(selection) {
-                    keyed |= key::record_id_keys(expr, &qualifiers, sole, self.id_refs);
-                }
+                let key_proof = key::proof(constraint, selection, &qualifiers, self.id_refs);
                 let index = self.candidates.len();
                 self.candidates.push(Candidate {
                     relation,
-                    keyed,
+                    key_proof,
+                    correlated_bare_id: false,
                     column_aliases: alias
                         .into_iter()
                         .flat_map(|alias| &alias.columns)
@@ -180,6 +171,7 @@ impl<'a> Bindings<'a> {
                     other_use: false,
                     unqualified_columns: Vec::new(),
                     row_arguments: Vec::new(),
+                    bare_row_reads: Vec::new(),
                     line: at.line.max(1) as usize,
                     column: at.column.max(1) as usize,
                 });

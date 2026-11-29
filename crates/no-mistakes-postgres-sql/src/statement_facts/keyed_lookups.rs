@@ -22,14 +22,29 @@ pub struct SqlViewUseFact {
     pub relation: String,
     /// Whole-row embedding is the only use of the view and the lookup uses its ID.
     pub whole_row_on_id: bool,
+    /// The only key is a bare ID with a possible outer column of that name.
+    pub correlated_bare_id: bool,
     /// Positional aliases applied to the relation columns at this reference.
     pub column_aliases: Vec<String>,
     /// Unqualified columns whose binding needs catalog evidence.
     pub unqualified_columns: Vec<String>,
     /// Bare whole-row arguments that may resolve to a view column.
     pub row_arguments: Vec<String>,
+    /// Additional bare references that can resolve to a sibling column instead of the view row.
+    pub bare_row_reads: Vec<SqlBareViewRowRead>,
     /// One-based source line.
     pub line: usize,
     /// One-based SQL column.
     pub column: usize,
+}
+
+/// A bare reference sharing a name with a view's whole-row alias.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlBareViewRowRead {
+    /// The ambiguous bare name.
+    pub name: String,
+    /// Relations whose catalog columns can claim this name.
+    pub peers: Vec<String>,
+    /// At least one input has unknown output names.
+    pub opaque_peer: bool,
 }

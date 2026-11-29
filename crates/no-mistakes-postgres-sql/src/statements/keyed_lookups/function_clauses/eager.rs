@@ -31,6 +31,13 @@ enum Phase {
 }
 
 fn qualified_outer_argument(function: &Function) -> bool {
+    if !function.within_group.is_empty() {
+        return function
+            .within_group
+            .iter()
+            .any(|item| qualified_reference(&item.expr))
+            || function.filter.as_deref().is_some_and(qualified_reference);
+    }
     let FunctionArguments::List(list) = &function.args else {
         return false;
     };
@@ -41,9 +48,15 @@ fn qualified_outer_argument(function: &Function) -> bool {
             | FunctionArg::ExprNamed { arg, .. } => arg,
         };
         matches!(arg, FunctionArgExpr::QualifiedWildcard(_))
-            || matches!(arg, FunctionArgExpr::Expr(expr)
-                if matches!(crate::idents::unwrap_expr(expr), Expr::CompoundIdentifier(_) | Expr::QualifiedWildcard(..)))
+            || matches!(arg, FunctionArgExpr::Expr(expr) if qualified_reference(expr))
     })
+}
+
+fn qualified_reference(expr: &Expr) -> bool {
+    matches!(
+        crate::idents::unwrap_expr(expr),
+        Expr::CompoundIdentifier(_) | Expr::QualifiedWildcard(..)
+    )
 }
 
 fn visit_early_functions(expr: &Expr, phase: Phase, visit: &mut impl FnMut(&Expr)) {

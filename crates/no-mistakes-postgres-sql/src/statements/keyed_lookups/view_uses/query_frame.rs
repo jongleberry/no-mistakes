@@ -1,7 +1,7 @@
 use super::QueryFrame;
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, OrderByKind, Query, SetExpr};
+use crate::idents::{ident_key, implicit_output_label, unwrap_expr};
+use sqlparser::ast::{Expr, OrderByKind, Query, SelectItem, SetExpr};
 
 impl QueryFrame {
     pub(super) fn new(query: &Query, scalar: bool, scope_depth: usize) -> Self {
@@ -17,7 +17,7 @@ impl QueryFrame {
                 }
             }
         }
-        let sort_names = query
+        let sort_names: FxHashSet<_> = query
             .order_by
             .iter()
             .filter_map(|order| match &order.kind {
@@ -29,16 +29,40 @@ impl QueryFrame {
             .filter(|expr| matches!(expr, Expr::Identifier(_)))
             .map(std::ptr::from_ref)
             .collect();
+        let mut body = query.body.as_ref();
+        if !sort_names.is_empty() {
+            while let SetExpr::Query(inner) = body {
+                body = inner.body.as_ref();
+            }
+        }
+        let wrapped_outputs = if matches!(query.body.as_ref(), SetExpr::Query(_)) {
+            body.as_select()
+                .into_iter()
+                .flat_map(|select| &select.projection)
+                .filter_map(output_label)
+                .collect()
+        } else {
+            FxHashSet::default()
+        };
         Self {
             cte_names,
             pending_ctes,
             sort_names,
-            set_output_only: matches!(query.body.as_ref(), SetExpr::SetOperation { .. }),
+            set_output_only: matches!(body, SetExpr::SetOperation { .. }),
+            wrapped_outputs,
             direct_select: query.body.as_select().map(std::ptr::from_ref),
             scalar,
             scope_depth,
             retained_scope: false,
         }
+    }
+}
+
+pub(super) fn output_label(item: &SelectItem) -> Option<String> {
+    match item {
+        SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
+        SelectItem::UnnamedExpr(expr) => implicit_output_label(expr),
+        _ => None,
     }
 }
 

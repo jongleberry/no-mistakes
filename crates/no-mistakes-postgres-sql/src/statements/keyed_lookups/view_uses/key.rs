@@ -2,28 +2,58 @@ use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{BinaryOperator, Expr, Ident, JoinConstraint, ObjectName, TableAlias};
 
-pub(super) fn record_id_keys(
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum KeyProof {
+    None,
+    Bare,
+    Qualified,
+}
+
+pub(super) fn proof(
+    constraint: Option<&JoinConstraint>,
+    selection: Option<(&Expr, bool)>,
+    qualifiers: &[String],
+    out: &mut FxHashSet<*const Expr>,
+) -> KeyProof {
+    let join = if using_id(constraint) {
+        KeyProof::Qualified
+    } else if let Some(JoinConstraint::On(predicate)) = constraint {
+        record_id_keys(predicate, qualifiers, false, out)
+    } else {
+        KeyProof::None
+    };
+    let filter = selection.map_or(KeyProof::None, |(predicate, sole)| {
+        record_id_keys(predicate, qualifiers, sole, out)
+    });
+    join.max(filter)
+}
+
+fn record_id_keys(
     predicate: &Expr,
     qualifiers: &[String],
     sole_local_input: bool,
     out: &mut FxHashSet<*const Expr>,
-) -> bool {
+) -> KeyProof {
     let Expr::BinaryOp { left, op, right } = unwrap_expr(predicate) else {
-        return false;
+        return KeyProof::None;
     };
     match op {
         BinaryOperator::And => {
             let left = record_id_keys(left, qualifiers, sole_local_input, out);
             let right = record_id_keys(right, qualifiers, sole_local_input, out);
-            left || right
+            left.max(right)
         }
         BinaryOperator::Eq => id_side(left, right, qualifiers, sole_local_input)
             .or_else(|| id_side(right, left, qualifiers, sole_local_input))
-            .is_some_and(|column| {
+            .map_or(KeyProof::None, |column| {
                 out.insert(std::ptr::from_ref(column));
-                true
+                if matches!(column, Expr::Identifier(_)) {
+                    KeyProof::Bare
+                } else {
+                    KeyProof::Qualified
+                }
             }),
-        _ => false,
+        _ => KeyProof::None,
     }
 }
 
@@ -50,7 +80,11 @@ fn independent_key(key: &Expr, qualifiers: &[String]) -> bool {
         Expr::CompoundIdentifier(parts) => {
             column_qualifier(parts).is_some_and(|qualified| !qualifiers.contains(&qualified))
         }
-        Expr::Cast { expr, .. } => independent_key(expr, qualifiers),
+        Expr::Cast { expr, .. }
+        | Expr::UnaryOp {
+            op: sqlparser::ast::UnaryOperator::Plus | sqlparser::ast::UnaryOperator::Minus,
+            expr,
+        } => independent_key(expr, qualifiers),
         Expr::Value(key) => !matches!(key.value, sqlparser::ast::Value::Null),
         _ => false,
     }
@@ -79,7 +113,7 @@ pub(super) fn relation_qualifiers(
     vec![short]
 }
 
-pub(super) fn using_id(constraint: Option<&JoinConstraint>) -> bool {
+fn using_id(constraint: Option<&JoinConstraint>) -> bool {
     match constraint {
         Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => {
             matches!(columns.as_slice(), [name] if object_name_identity(name) == "id")

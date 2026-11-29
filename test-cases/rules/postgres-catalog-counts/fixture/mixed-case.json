@@ -1,0 +1,8 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "\"LeaseJobs\"": { "columns": { "id": { "dataType": "uuid" } } },
+    "leasejobs": { "columns": { "id": { "dataType": "uuid" } } }
+  }
+}

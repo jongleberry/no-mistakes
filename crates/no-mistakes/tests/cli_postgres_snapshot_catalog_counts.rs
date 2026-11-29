@@ -8,6 +8,7 @@ fn postgres_catalog_counts_check_json_snapshot() {
         &[
             ("ratchet", root.clone(), root.join(".no-mistakes.yml")),
             ("excluded", root.clone(), root.join("catalog-excluded.yml")),
+            ("mixed-case", root.clone(), root.join("mixed-case.yml")),
             (
                 "retired-shape",
                 root.clone(),
@@ -19,6 +20,7 @@ fn postgres_catalog_counts_check_json_snapshot() {
     );
     assert_eq!(report["ratchet"]["exitCode"], 1);
     assert_eq!(report["excluded"]["exitCode"], 0);
+    assert_eq!(report["mixed-case"]["exitCode"], 1);
     let retired_shape = &report["retired-shape"];
     assert_eq!(retired_shape["exitCode"], 1);
     let stale = retired_shape["report"]["rules"].as_array().unwrap();

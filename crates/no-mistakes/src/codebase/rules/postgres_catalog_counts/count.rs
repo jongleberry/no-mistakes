@@ -1,5 +1,5 @@
 use super::options::{Kind, Shape};
-use crate::codebase::postgres::{CatalogTable, SchemaCatalog};
+use crate::codebase::postgres::{decoded_parts, CatalogTable, SchemaCatalog};
 use std::collections::BTreeSet;
 
 pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> BTreeSet<String> {
@@ -26,7 +26,7 @@ fn select(table: &CatalogTable, shape: &Shape) -> Vec<String> {
         Kind::TableColumns { columns } => columns
             .iter()
             .all(|name| table.columns.iter().any(|column| column.name == *name)),
-        Kind::TableName { .. } => matches(&table.name),
+        Kind::TableName { .. } => matches(&decoded_parts(&table.name).join(".")),
         Kind::TableIndexCount { above } => table.indexes.len() > *above,
         Kind::ColumnName { .. } => {
             return table

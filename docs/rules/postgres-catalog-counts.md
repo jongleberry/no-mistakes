@@ -66,7 +66,7 @@ to empty lists. Each shape has a unique, nonempty `name` and one selector.
 | --- | --- |
 | `tables` | Logical table names |
 | `table-columns` with `columns` | Tables that contain every listed column |
-| `table-name` with regex `pattern` | Tables whose names match the regex |
+| `table-name` with regex `pattern` | Tables whose decoded names match the regex |
 | `column-name` with regex `pattern` | Columns whose unqualified names match the regex |
 | `triggers` | Table trigger names |
 | `indexes` | Table index names |

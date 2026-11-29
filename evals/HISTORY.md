@@ -19,6 +19,60 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-11-29 — compare the parent-lock and queue-overlap rule text
+
+**Run.** Current plugin and saved cases at `48888ca1a7`. The baseline used
+the same plugin and fixtures, with the PostgreSQL and queue skill files
+replaced by their versions at `14b4c74217`, the parent of #4045. Both copies
+used `python3 evals/generate.py --rules-variant control`.
+
+Claude CLI 2.1.332, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
+three attempts per case per arm, 12 attempts, zero errored. The runner
+reported $0.92 for the agent and $0.29 for judges. Raw reports are saved at
+`~/.cache/no-mistakes/evals/2026-11-29-rules-body-comparison/`.
+
+In both copies, run the following once for each exact case name,
+`rules-postgresql-review-parent-key-update` and
+`rules-queue-review-job-self-overlap`, with separate output paths:
+
+```sh
+bash scripts/run-evals.sh --eval-dir evals-variants/rules-control \
+  --case "$case_name" --runs 3 --ablation none -j 2 --no-publish \
+  --no-scaffold --trust-plugin --max-cost-usd 3 \
+  --output-dir "$report_dir" --json "$report_json"
+```
+
+| Case | Pre-#4045 loaded | Current loaded | Pre-#4045 content passed | Current content passed |
+| --- | --- | --- | --- | --- |
+| Parent-key update | 2/3 | 2/3 | 3/3 | 3/3 |
+| Queue job self-overlap | 2/3 | 2/3 | 3/3 | 3/3 |
+
+For both cases the two arms tied at 2/3 overall because the single-arm
+runner scored skill loading along with content. The failed attempt in
+each arm still passed the content grader unanimously. The 95% Wilson
+intervals are 21–94% for 2/3 and 44–100% for 3/3. At three attempts,
+`power.py` cannot resolve a modest loading change. Content was at the
+ceiling with the old rule text, so these cases provide no evidence of a
+content gain from #4045. Both still check that reviews call out the parent
+lock upgrade or the overlap between manual and scheduled jobs.
+
+### Testing case scores from the shipped T1 description
+
+These scores come from the saved [T1 run](#2026-11-26--testing-rules-config-candidate-t1-kept).
+The testing skill and all three checked-in cases match the versions shipped
+in `6371f2b478`. All three had three attempts with the candidate rules.
+
+| Case | Loaded testing-rules | Content passed |
+| --- | --- | --- |
+| Flaky response wait | 0/3 | 3/3 |
+| Lowered coverage floor | 3/3 | 2/3 |
+| Raised coverage floor | 3/3 | 3/3 |
+
+The lowered-floor review that failed asked to split an unrelated reporter
+change, which the grader counts against it. The flaky-wait case passed
+its content grader on all three attempts despite the testing skill's
+failure to load.
+
 ## 2026-11-26 — receipt case: fixture fix piloted and abandoned
 
 **Run:** a local, uncommitted edit to `rules-queue-exception-enqueue-in-tx-receipt`

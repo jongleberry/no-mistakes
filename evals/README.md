@@ -149,6 +149,19 @@ advised replacing them. `testing-write-flaky-response-wait` loaded
 `testing-rules` also holds the no-retries rule the case checks, so its 0/3 is
 a real loading gap on browser tests.
 
+### Targeted rule-text comparison
+
+The November 29 comparison used the saved parent-key and queue self-overlap
+cases with current rules and the pre-#4045 rule text. Both versions passed
+the content grader in all three attempts per case and loaded the topic skill
+in two of three. These cases are at the content ceiling on this model.
+[Run and score table](HISTORY.md#2026-11-29--compare-the-parent-lock-and-queue-overlap-rule-text)
+
+The shipped T1 testing description loaded on all three attempts for each
+coverage-floor case. The content grader passed 2/3 for the lowered floor and
+3/3 for the raised floor. The flaky-response case passed 3/3 on content and
+loaded the testing skill 0/3. [T1 case scores](HISTORY.md#testing-case-scores-from-the-shipped-t1-description)
+
 ## What each case checks
 
 ### What the tool-skill cases grade

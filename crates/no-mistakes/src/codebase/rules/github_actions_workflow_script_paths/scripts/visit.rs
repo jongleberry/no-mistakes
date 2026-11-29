@@ -1,9 +1,7 @@
 use super::paths::{self, unanalyzable};
 use super::{ScanState, ScriptHit, WorkingDir, MAX_NESTED_DEPTH};
-use crate::codebase::rules::github_actions_workflow_script_paths::extract::{
-    self, ScriptArg,
-};
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Command};
+use crate::codebase::rules::github_actions_workflow_script_paths::extract::{self, ScriptArg};
 
 pub(super) fn inspect_command(
     name: &str,
@@ -88,7 +86,7 @@ pub(super) fn scan_substitutions(
         let active = timeline
             .iter()
             .rev()
-            .find(|(anchor, _)| *anchor < *start)
+            .find(|(anchor, _)| *anchor <= *start)
             .map(|(_, dir)| dir.clone())
             .unwrap_or_else(|| timeline[0].1.clone());
         descend(body, active, state.line_offset + sub_line, state, hits);

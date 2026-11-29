@@ -54,8 +54,9 @@ pub(super) fn interpreter_script_arg<'a>(
             &["-c", "-m"],
         )
         .map(ScriptArg::Path),
-        "ruby" | "perl" => {
-            first_script_arg(words, start, &["-I", "-r"], &["-e", "-E"]).map(ScriptArg::Path)
+        "ruby" => first_script_arg(words, start, &["-I", "-r", "-E"], &["-e"]).map(ScriptArg::Path),
+        "perl" => {
+            first_script_arg(words, start, &["-I", "-M", "-m"], &["-e", "-E"]).map(ScriptArg::Path)
         }
         "pwsh" => first_script_arg(
             words,
@@ -132,21 +133,23 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
 }
 
 fn directory_flag(text: &str) -> bool {
-    matches!(text, "-C" | "--dir" | "--prefix")
+    matches!(text, "-C" | "--dir" | "--prefix" | "--cwd")
         || text.starts_with("--dir=")
         || text.starts_with("--prefix=")
+        || text.starts_with("--cwd=")
         || (text.starts_with("-C") && text.len() > 2)
 }
 
 fn noop_directory_flag(words: &[Word], idx: usize) -> Option<usize> {
     let text = words.get(idx)?.text.as_str();
-    if matches!(text, "-C" | "--dir" | "--prefix") {
+    if matches!(text, "-C" | "--dir" | "--prefix" | "--cwd") {
         let value = words.get(idx + 1)?.text.as_str();
         return (value == "." || value == "./").then_some(2);
     }
     let attached = text
         .strip_prefix("--dir=")
         .or_else(|| text.strip_prefix("--prefix="))
+        .or_else(|| text.strip_prefix("--cwd="))
         .or_else(|| text.strip_prefix("-C").filter(|value| !value.is_empty()))?;
     (attached == "." || attached == "./").then_some(1)
 }
@@ -165,7 +168,9 @@ fn first_script_arg<'a>(
         if inline_flags.contains(&text) {
             return None;
         }
-        if value_flags.contains(&text) || shell_short_value_flag(text, value_flags) {
+        if value_flags.contains(&text)
+            || (value_flags == SHELL_VAL_FLAGS && shell_short_value_flag(text, value_flags))
+        {
             index += 2;
             continue;
         }

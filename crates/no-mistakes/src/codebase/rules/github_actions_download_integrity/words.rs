@@ -15,6 +15,7 @@ pub(in crate::codebase::rules) struct Command {
     // The preceding separator's character offset plus one, or zero at script start.
     pub(in crate::codebase::rules) anchor: usize,
     pub(in crate::codebase::rules) dynamic: bool,
+    pub(in crate::codebase::rules) pipeline: bool,
     pub(in crate::codebase::rules) words: Vec<Word>,
 }
 
@@ -112,6 +113,7 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>) {
             Command {
                 anchor,
                 dynamic: false,
+                pipeline: false,
                 words: Vec::new(),
             },
         ));

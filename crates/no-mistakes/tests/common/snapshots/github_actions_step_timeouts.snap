@@ -2233,6 +2233,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "review-hardening": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#invalid`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "on: push",
+          "target": ".github/workflows/ci.yml#build#invalid"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#redundant`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "on: push",
+          "target": ".github/workflows/ci.yml#build#redundant"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 12,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"local\" timeout-minutes is 9, over the 5-minute cap for `./.github/actions/release@tools`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: local",
+          "target": ".github/workflows/ci.yml#build#local"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 6,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"invalid\" timeout-minutes must be a positive literal number (expressions need a reasoned allow entry)",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: invalid",
+          "target": ".github/workflows/ci.yml#build#invalid"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "root-flow": {
     "exitCode": 1,
     "report": {

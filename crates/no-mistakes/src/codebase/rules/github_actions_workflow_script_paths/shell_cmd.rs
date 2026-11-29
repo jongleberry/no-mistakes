@@ -6,7 +6,12 @@ pub(super) fn shell_c_operand(words: &[Word], mut index: usize) -> Option<&Word>
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();
         if text == "--command" || takes_clustered_c(text) {
-            return words.get(index + 1);
+            let operand = words.get(index + 1)?;
+            return if operand.text == "--" {
+                words.get(index + 2)
+            } else {
+                Some(operand)
+            };
         }
         if !text.starts_with('-') {
             return None;

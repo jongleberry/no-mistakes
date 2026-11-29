@@ -18,6 +18,9 @@ pub(super) fn compile_pattern_sequence(raw: &Value) -> Result<Vec<CompiledGlob>,
         if pattern.contains("${{") {
             return Err(format!("contains dynamic expression `{pattern}`."));
         }
+        if pattern.contains(['{', '}']) {
+            return Err(format!("uses unsupported brace syntax `{pattern}`."));
+        }
         if has_extglob(pattern) {
             return Err(format!("uses unsupported extglob syntax `{pattern}`."));
         }

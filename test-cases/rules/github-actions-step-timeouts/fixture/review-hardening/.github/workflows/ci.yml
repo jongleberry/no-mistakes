@@ -1,0 +1,17 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - id: invalid
+        uses: ${{ inputs.action }}
+        timeout-minutes: 0
+      - id: redundant
+        uses: ${{ inputs.action }}
+        timeout-minutes: 2
+      - id: local
+        uses: ./.github/actions/release@tools
+        timeout-minutes: 9
+      - id: local-other
+        uses: ./.github/actions/release@other
+        timeout-minutes: 9

@@ -58,6 +58,7 @@ pub(super) fn run(
         current: Command {
             anchor: 0,
             dynamic: false,
+            pipeline: false,
             words: Vec::new(),
         },
         commands: Vec::new(),
@@ -151,7 +152,10 @@ impl<'a> Scan<'a> {
         }
         self.flush_word();
         self.redirect_operand = false;
+        let pipe = ch == '|' && self.chars.get(self.index + 1) != Some(&'|');
+        self.current.pipeline |= pipe;
         flush_command(&mut self.current, &mut self.commands);
+        self.current.pipeline = pipe;
         self.current.anchor = self.index + 1;
         if ch == '\n' {
             if !self.pending.is_empty() {

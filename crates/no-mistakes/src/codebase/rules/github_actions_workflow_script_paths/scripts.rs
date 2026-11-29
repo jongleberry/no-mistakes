@@ -5,7 +5,7 @@ mod visit;
 pub(super) use paths::resolve_rel_path;
 
 use crate::codebase::rules::github_actions_download_integrity::words;
-use cd::apply_cd;
+use cd::DirectoryHistory;
 use paths::{is_dynamic_word, unanalyzable};
 
 const MAX_NESTED_DEPTH: usize = 4;
@@ -93,11 +93,11 @@ fn scan_nested(
         ));
         return;
     }
-    let mut previous = None;
+    let mut history = DirectoryHistory::default();
     let mut dir_timeline = vec![(0usize, dir.clone())];
     let mut depth = 0i32;
     let mut conditional_cd = false;
-    for command in &parsed.commands {
+    for (index, command) in parsed.commands.iter().enumerate() {
         let (opens, closes) = control_depth(&command.words);
         depth += opens as i32;
         let Some((name, at)) = words::command_at(&command.words) else {
@@ -106,17 +106,16 @@ fn scan_nested(
         };
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + state.line_offset;
-        if name == "cd" {
-            let next = apply_cd(&dir, previous.as_ref(), command, at);
-            if depth > 0 {
-                conditional_cd = true;
-                dir = WorkingDir::Dynamic("conditional cd".to_string());
-            } else {
-                conditional_cd = false;
-                previous = Some(dir);
-                dir = next;
+        if matches!(name.as_str(), "cd" | "pushd" | "popd") {
+            if command.pipeline {
+                depth = (depth - closes as i32).max(0);
+                continue;
             }
-            dir_timeline.push((command.anchor, dir.clone()));
+            conditional_cd = depth > 0;
+            dir = history.change(&name, &dir, command, at, conditional_cd);
+            if let Some(next) = parsed.commands.get(index + 1) {
+                dir_timeline.push((next.anchor, dir.clone()));
+            }
             depth = (depth - closes as i32).max(0);
             continue;
         }

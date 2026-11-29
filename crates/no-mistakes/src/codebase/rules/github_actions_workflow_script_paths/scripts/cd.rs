@@ -2,7 +2,55 @@ use super::paths::{is_dynamic_word, resolve_rel_path};
 use super::WorkingDir;
 use crate::codebase::rules::github_actions_download_integrity::words::{Command, Word};
 
-pub(super) fn apply_cd(
+#[derive(Default)]
+pub(super) struct DirectoryHistory {
+    previous: Option<WorkingDir>,
+    stack: Vec<WorkingDir>,
+}
+
+impl DirectoryHistory {
+    pub(super) fn change(
+        &mut self,
+        name: &str,
+        dir: &WorkingDir,
+        command: &Command,
+        at: usize,
+        conditional: bool,
+    ) -> WorkingDir {
+        if conditional {
+            let unknown = WorkingDir::Dynamic(format!("conditional {name}"));
+            self.previous = Some(unknown.clone());
+            self.stack.clear();
+            return unknown;
+        }
+        let next = match name {
+            "popd" if command.words.get(at + 1).is_none() => self
+                .stack
+                .pop()
+                .unwrap_or_else(|| WorkingDir::Dynamic(name.to_string())),
+            "popd" => {
+                self.stack.clear();
+                WorkingDir::Dynamic(name.to_string())
+            }
+            "pushd" => {
+                let next = if command.words.get(at + 1).is_none() {
+                    self.stack
+                        .pop()
+                        .unwrap_or_else(|| WorkingDir::Dynamic(name.to_string()))
+                } else {
+                    apply_cd(dir, self.previous.as_ref(), command, at)
+                };
+                self.stack.push(dir.clone());
+                next
+            }
+            _ => apply_cd(dir, self.previous.as_ref(), command, at),
+        };
+        self.previous = Some(dir.clone());
+        next
+    }
+}
+
+fn apply_cd(
     current: &WorkingDir,
     previous: Option<&WorkingDir>,
     command: &Command,
@@ -83,6 +131,6 @@ fn resolve_cd_path(current: &WorkingDir, raw: &str) -> WorkingDir {
             resolve_rel_path(base, raw).map_or(WorkingDir::OutsideRepo, WorkingDir::Known)
         }
         WorkingDir::Dynamic(raw_dir) => WorkingDir::Dynamic(raw_dir.clone()),
-        WorkingDir::OutsideRepo => WorkingDir::OutsideRepo,
+        WorkingDir::OutsideRepo => WorkingDir::Dynamic(raw.to_string()),
     }
 }

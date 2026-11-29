@@ -1158,6 +1158,8 @@ in `CheckReport.rules` and unprovable trigger or script diagnostics appear in
 `GithubActionsStepTimeoutsAllowEntry`, including per-action `actionCaps` and
 `onlyConfiguredActions`. Dynamic `uses:` steps that cannot be proved within the
 strictest configured action cap appear in `CheckReport.advisories` by default.
+Without an explicit cap override, a literal timeout above `maxMinutes` appears
+in `CheckReport.rules`, including when the action reference is dynamic.
 
 The opt-in [`github-actions-no-poll-wait-job`](rules/github-actions-no-poll-wait-job.md)
 runs through async `check()` and `analyzeProject()` check reports with the same

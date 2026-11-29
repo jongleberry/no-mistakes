@@ -49,6 +49,12 @@ fn github_actions_step_timeouts_json_matches_snapshot() {
             "action-caps-only-report.yml",
         ),
     ]);
+    let review = rules_path(RULE, "fixture", "review-hardening");
+    cases.push((
+        "review-hardening",
+        review.clone(),
+        review.join(".no-mistakes.yml"),
+    ));
     assert_saved_fixture("github_actions_step_timeouts", &cases);
 }
 

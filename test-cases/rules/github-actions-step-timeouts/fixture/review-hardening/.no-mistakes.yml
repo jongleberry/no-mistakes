@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: github-actions-step-timeouts
+    scope: repository
+    options:
+      maxMinutes: 10
+      onlyConfiguredActions: true
+      actionCaps:
+        - uses: ./.github/actions/release@tools
+          maxMinutes: 5
+      allow:
+        - step: .github/workflows/ci.yml#build#invalid
+          reason: fixture
+        - step: .github/workflows/ci.yml#build#redundant
+          reason: fixture

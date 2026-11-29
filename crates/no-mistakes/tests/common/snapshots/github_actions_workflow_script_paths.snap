@@ -149,6 +149,156 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "review-hardening": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/brace.yml",
+          "line": 3,
+          "message": ".github/workflows/brace.yml:3: `on.push.paths` uses unsupported brace syntax `{scripts,src}/**`.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "paths: ['{scripts,src}/**']",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 11,
+          "message": ".github/workflows/shell.yml:11: job `inherited` step 1 runs with shell `fish`, which this check cannot parse, so repository scripts in the step were not checked against workflow path filters. Use a shell this check parses.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bash -c -- 'scripts/build.sh'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 34,
+          "message": ".github/workflows/shell.yml:34: job `override` step 7 runs `build.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash build.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 43,
+          "message": ".github/workflows/shell.yml:43: job `override` step 11 runs `scripts/reenter.sh` under dynamic working directory `../project`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/reenter.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 44,
+          "message": ".github/workflows/shell.yml:44: job `override` step 12 invokes dynamic script path `other/${segment}/../scripts/build.sh`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bash \"other/${segment}/../scripts/build.sh\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 45,
+          "message": ".github/workflows/shell.yml:45: job `override` step 13 (via `.github/actions/root/action.yml`) calls local action `.github/actions/leaf/action.yml` nested more than 4 levels deep, so its repository scripts could not be checked against workflow path filters.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/root",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 12,
+          "message": ".github/workflows/shell.yml:12: job `inherited` step 2 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: scripts/build.sh",
+          "target": "scripts/build.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 20,
+          "message": ".github/workflows/shell.yml:20: job `override` step 1 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bash -c -- 'scripts/build.sh'",
+          "target": "scripts/build.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 21,
+          "message": ".github/workflows/shell.yml:21: job `override` step 2 runs repository script `scripts/build.rb`, which is not covered by on.push.paths. Add `scripts/build.rb` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: ruby -E UTF-8 scripts/build.rb",
+          "target": "scripts/build.rb"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 23,
+          "message": ".github/workflows/shell.yml:23: job `override` step 4 runs repository script `scripts/build.js`, which is not covered by on.push.paths. Add `scripts/build.js` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: node -xr scripts/build.js",
+          "target": "scripts/build.js"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 24,
+          "message": ".github/workflows/shell.yml:24: job `override` step 5 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: pnpm --cwd . exec bash scripts/build.sh",
+          "target": "scripts/build.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 27,
+          "message": ".github/workflows/shell.yml:27: job `override` step 6 runs repository script `scripts/build.sh`, which is not covered by on.push.paths. Add `scripts/build.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash build.sh",
+          "target": "scripts/build.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 29,
+          "message": ".github/workflows/shell.yml:29: job `override` step 6 runs repository script `scripts/after.sh`, which is not covered by on.push.paths. Add `scripts/after.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after.sh",
+          "target": "scripts/after.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 35,
+          "message": ".github/workflows/shell.yml:35: job `override` step 8 runs repository script `scripts/dir.sh`, which is not covered by on.push.paths. Add `scripts/dir.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: cd \"$(scripts/dir.sh)\"",
+          "target": "scripts/dir.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 36,
+          "message": ".github/workflows/shell.yml:36: job `override` step 9 runs repository script `scripts/dir.sh`, which is not covered by on.push.paths. Add `scripts/dir.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: cd \"`scripts/dir.sh`\"",
+          "target": "scripts/dir.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 39,
+          "message": ".github/workflows/shell.yml:39: job `override` step 10 runs repository script `scripts/after-pipe.sh`, which is not covered by on.push.paths. Add `scripts/after-pipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-pipe.sh",
+          "target": "scripts/after-pipe.sh"
+        },
+        {
+          "file": ".github/workflows/shell.yml",
+          "line": 45,
+          "message": ".github/workflows/shell.yml:45: job `override` step 13 (via `.github/actions/root/action.yml`) runs repository script `scripts/leaf.sh`, which is not covered by on.push.paths. Add `scripts/leaf.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/root",
+          "target": "scripts/leaf.sh"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unanalyzable-advise": {
     "exitCode": 0,
     "report": {

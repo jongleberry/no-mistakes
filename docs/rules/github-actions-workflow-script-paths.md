@@ -27,17 +27,21 @@ configured `scriptDirs`:
 
 - Direct path execution (for example `./scripts/check.sh` or `tools/ci/lint.sh`),
   resolved against workflow, job, and step `working-directory` as well as
-  literal `cd` commands in the same step.
+  literal `cd` and directory stack commands in the same step. Directory changes
+  in a pipeline stay in the pipeline. Substitutions used as directory operands
+  run in the directory in effect before the change.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
-  scripts and `$(...)` / backtick command substitutions.
+  scripts and `$(...)` / backtick command substitutions. The step's `shell`
+  takes precedence over the job and workflow defaults.
 
 Each resolved script path is evaluated against every checked path-filtered
 event on that workflow using ordered gitignore-style glob matching (including
 `!` negations on `paths`). GitHub's `?` and `+` quantifiers are not that
-matcher: a pattern that uses either is unanalyzable. `paths-ignore` is
+matcher, and brace patterns are unsupported. These patterns are unanalyzable.
+`paths-ignore` is
 exclusion-only, so the remediation tells you to narrow the ignore or switch to
 `paths`. When any path-filtered event fails to cover the script, the
 rule reports the invocation line (or the `uses:` line for a script run inside a

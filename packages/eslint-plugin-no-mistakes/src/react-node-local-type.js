@@ -12,8 +12,6 @@ function parameterShadows(declaration, name) {
 function caseStatements(current, node) {
   if (current?.type !== "SwitchStatement" || containsNode(current.discriminant, node)) return null;
   const cases = current.cases ?? [];
-  if (!cases.some((item) => item.consequent?.some((statement) => containsNode(statement, node))))
-    return null;
   const statements = [];
   for (const item of cases) statements.push(...(item.consequent ?? []));
   return statements;
@@ -44,6 +42,7 @@ function defaultedAliasStatus(declaration, facts, seen, reactTypeStatus) {
 function localTypeStatus(node, name, facts, seen, reactTypeStatus) {
   let current = node?.parent;
   while (current) {
+    if (current.type === "ClassExpression" && current.id?.name === name) return "no";
     if (parameterShadows(current, name)) {
       const param = current.typeParameters.params.find((item) => item.name?.name === name);
       if (seen.has(param)) return "unresolved";

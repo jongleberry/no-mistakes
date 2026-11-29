@@ -187,7 +187,7 @@ function createNullishState(context) {
         expressionStatus,
         facts,
         seen,
-        lookupMembers,
+        { objectBindings, unresolvedBindings },
       );
       return later ?? storedStatus(bindingStatus, current, context) ?? variableStatus(current.name);
     }

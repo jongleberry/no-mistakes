@@ -34,6 +34,7 @@ function mergeInterfaces(declarations, facts, seen, type, substitutions) {
 
 function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
   const status = new Map();
+  const inheritedDeclared = new Set();
   const inheritedProps = new Set();
   const inheritedUnresolved = new Set();
   for (const declaration of declarations) {
@@ -48,7 +49,8 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
       noteStatus(status, key, incoming);
     }
     for (const heritage of declaration.extends || []) {
-      const inherited = inheritedFacts(heritage, facts, seen);
+      const inherited = inheritedFacts(heritage, facts, seen, substitutions);
+      for (const key of inherited?.declared || []) inheritedDeclared.add(key);
       for (const key of inherited?.props || []) inheritedProps.add(key);
       for (const key of inherited?.unresolved || []) inheritedUnresolved.add(key);
     }
@@ -62,10 +64,11 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
   for (const key of inheritedProps) if (!status.has(key)) props.add(key);
   for (const key of inheritedUnresolved)
     if (!status.has(key) && !props.has(key)) unresolved.add(key);
-  return { props, unresolved, declared: new Set(status.keys()) };
+  for (const key of status.keys()) inheritedDeclared.add(key);
+  return { props, unresolved, declared: inheritedDeclared };
 }
 
-function inheritedFacts(heritage, facts, seen) {
+function inheritedFacts(heritage, facts, seen, substitutions) {
   const expression = heritage?.expression;
   if (expression?.type !== "Identifier") return null;
   const nested = nearestDeclarations(heritage, expression.name);
@@ -74,11 +77,26 @@ function inheritedFacts(heritage, facts, seen) {
       props: facts.objectProps.get(expression.name) || null,
       unresolved: facts.unresolvedObjectProps?.get(expression.name) || null,
     };
+  if (nested.some((item) => seen.has(item))) return null;
   if (nested.length === 1 && nested[0].type === "TSTypeAliasDeclaration")
-    return classifiedProps(nested[0].typeAnnotation, facts, seen);
+    return classifiedAlias(nested[0], heritage, facts, seen, substitutions);
   if (nested.every((item) => item.type === "TSInterfaceDeclaration"))
-    return mergeInterfaces(nested, facts, seen, heritage, null);
+    return mergeInterfaces(nested, facts, seen, heritage, substitutions);
   return { props: null, unresolved: null };
+}
+
+function classifiedAlias(alias, type, facts, seen, substitutions) {
+  seen.add(alias);
+  try {
+    return classifiedProps(
+      alias.typeAnnotation,
+      facts,
+      seen,
+      withAliasSubstitutions(alias, type, substitutions),
+    );
+  } finally {
+    seen.delete(alias);
+  }
 }
 
 function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
@@ -86,14 +104,14 @@ function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
     return intersectedProps(type.types, (part) =>
       classifiedProps(part, facts, seen, substitutions),
     );
-  if (type && type.type === "TSTypeLiteral") {
+  if (type?.type === "TSTypeLiteral") {
     const props = new Set();
     const unresolved = new Set();
     const declared = new Set();
     for (const member of type.members) {
       const getter = member.type === "TSMethodSignature" && member.kind === "get";
       if (member.type !== "TSPropertySignature" && !getter) continue;
-      const name = member.computed ? computedKey(member.key) : keyName(member.key);
+      const name = member.computed ? computedKey(member.key, facts.context) : keyName(member.key);
       if (name == null) continue;
       declared.add(name);
       const annotation = getter
@@ -131,19 +149,8 @@ function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
   }
   if (local?.some((item) => item.type === "ClassDeclaration" || item.type === "TSEnumDeclaration"))
     return { props: null, unresolved: null };
-  if (local?.length === 1 && local[0].type === "TSTypeAliasDeclaration") {
-    seen.add(local[0]);
-    try {
-      return classifiedProps(
-        local[0].typeAnnotation,
-        facts,
-        seen,
-        withAliasSubstitutions(local[0], type, substitutions),
-      );
-    } finally {
-      seen.delete(local[0]);
-    }
-  }
+  if (local?.length === 1 && local[0].type === "TSTypeAliasDeclaration")
+    return classifiedAlias(local[0], type, facts, seen, substitutions);
   if (local?.length && local.every((item) => item.type === "TSInterfaceDeclaration"))
     return mergeInterfaces(local, facts, seen, type, substitutions);
   return {

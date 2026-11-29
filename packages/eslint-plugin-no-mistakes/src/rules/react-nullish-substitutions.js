@@ -1,19 +1,22 @@
 "use strict";
 
 const { reactTypeStatus } = require("../react-node-types");
+const { enclosingTypeParameter, nearestDeclarations } = require("./react-nullish-declarations");
 
 const UNSUBSTITUTED = {};
 
-function appliedStatus(annotation, facts, substitutions) {
+function appliedStatus(annotation, facts, substitutions, seen = new Set()) {
   const name =
     annotation?.type === "TSTypeReference" && annotation.typeName?.type === "Identifier"
       ? annotation.typeName.name
       : null;
-  let replacement;
-  if (name && substitutions)
-    for (const [param, value] of substitutions) if (param.name?.name === name) replacement = value;
+  if (!name || !substitutions) return reactTypeStatus(annotation, facts);
+  const param = enclosingTypeParameter(annotation, name, nearestDeclarations(annotation, name));
+  const replacement = substitutions.get(param);
   if (replacement === undefined) return reactTypeStatus(annotation, facts);
-  return replacement === UNSUBSTITUTED ? "unresolved" : reactTypeStatus(replacement, facts);
+  if (replacement === UNSUBSTITUTED || seen.has(param)) return "unresolved";
+  seen.add(param);
+  return appliedStatus(replacement, facts, substitutions, seen);
 }
 
 function typeArgumentsOf(type) {

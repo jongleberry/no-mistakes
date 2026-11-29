@@ -10,10 +10,6 @@ function bodyStatements(node, type) {
   if (Array.isArray(node?.body?.body)) return node.body.body;
   if (node?.type !== "SwitchStatement" || containsNode(node.discriminant, type)) return null;
   const cases = node.cases ?? [];
-  const inside = cases.some((item) =>
-    item.consequent?.some((statement) => containsNode(statement, type)),
-  );
-  if (!inside) return null;
   const statements = [];
   for (const item of cases) statements.push(...(item.consequent ?? []));
   return statements;

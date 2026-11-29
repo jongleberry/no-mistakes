@@ -86,17 +86,16 @@ function laterFact(def, variable, context, seen, memo, importFact, use) {
   let matched = null;
   let matchedAt = null;
   let noise = 0;
+  let laterWrite = false;
   let laterImport = false;
   for (const reference of variable.references ?? []) {
     if (!reference.isWrite() || reference.init) continue;
     const start = reference.identifier?.range?.[0];
     if (use?.range && start >= use.range[0]) {
-      if (
-        !laterImport &&
-        readCanRunAfter(use, reference.identifier) &&
-        writeFact(reference, context, seen, memo, importFact)
-      )
-        laterImport = true;
+      if (readCanRunAfter(use, reference.identifier)) {
+        laterWrite = true;
+        laterImport ||= Boolean(writeFact(reference, context, seen, memo, importFact));
+      }
       continue;
     }
     const fact = writeFact(reference, context, seen, memo, importFact);
@@ -111,7 +110,7 @@ function laterFact(def, variable, context, seen, memo, importFact, use) {
     }
   }
   if (!matched) return laterImport ? { unresolved: true } : null;
-  return noise || matched.unresolved ? { unresolved: true } : matched;
+  return laterWrite || noise || matched.unresolved ? { unresolved: true } : matched;
 }
 
 module.exports = { hasImportWrite, laterFact };

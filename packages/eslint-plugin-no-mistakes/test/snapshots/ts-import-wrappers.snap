@@ -1338,6 +1338,91 @@
       "rule": "react-no-nullish-react-node"
     },
     {
+      "file": "react-nullish-followups.tsx",
+      "findings": [
+        {
+          "column": 46,
+          "endColumn": 65,
+          "endLine": 14,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-followups.tsx",
+          "line": 14,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 34,
+          "endColumn": 47,
+          "endLine": 18,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-followups.tsx",
+          "line": 18,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 36,
+          "endColumn": 55,
+          "endLine": 22,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-followups.tsx",
+          "line": 22,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 46,
+          "endColumn": 65,
+          "endLine": 33,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-followups.tsx",
+          "line": 33,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 69,
+          "endColumn": 88,
+          "endLine": 34,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-followups.tsx",
+          "line": 34,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 65,
+          "endColumn": 84,
+          "endLine": 35,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-followups.tsx",
+          "line": 35,
+          "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 50,
+          "endColumn": 69,
+          "endLine": 43,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/react-nullish-followups.tsx",
+          "line": 43,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        }
+      ],
+      "name": "React type and initializer binding follow-ups",
+      "options": null,
+      "rule": "react-no-nullish-react-node"
+    },
+    {
       "file": "react-nullish-scope-edges.tsx",
       "findings": [
         {
@@ -2566,6 +2651,44 @@
         }
       ],
       "name": "commonjs nullable getter",
+      "options": {
+        "getterCalleePatterns": [
+          "^getWidget$"
+        ],
+        "nullableReturnTypeNames": [
+          "Widget"
+        ],
+        "requiredWrapperCallee": "wrapNullable"
+      },
+      "rule": "server-require-nullable-fetch-wrapper"
+    },
+    {
+      "file": "nullable-followups.ts",
+      "findings": [
+        {
+          "column": 10,
+          "endColumn": 28,
+          "endLine": 3,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/nullable-followups.ts",
+          "line": 3,
+          "message": "Could not resolve whether 'this call' is the configured getter or wrapper. Use a static import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 24,
+          "endLine": 9,
+          "file": "test-cases/eslint-snippets/fixture/ts-import-wrappers/nullable-followups.ts",
+          "line": 9,
+          "message": "Could not resolve whether 'getWidget' is the configured getter or wrapper. Use a static import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+          "severity": 2
+        }
+      ],
+      "name": "CommonJS rest and later overwrite",
       "options": {
         "getterCalleePatterns": [
           "^getWidget$"
@@ -4394,6 +4517,27 @@
         "options": null
       },
       {
+        "file": "nullable-followups.ts",
+        "findings": [
+          {
+            "code": "no-mistakes(server-require-nullable-fetch-wrapper)",
+            "column": 10,
+            "file": "nullable-followups.ts",
+            "line": 3,
+            "message": "Could not resolve whether 'this call' is the configured getter or wrapper. Use a static import."
+          },
+          {
+            "code": "no-mistakes(server-require-nullable-fetch-wrapper)",
+            "column": 10,
+            "file": "nullable-followups.ts",
+            "line": 9,
+            "message": "Could not resolve whether 'getWidget' is the configured getter or wrapper. Use a static import."
+          }
+        ],
+        "name": "nullable-followups.ts",
+        "options": null
+      },
+      {
         "file": "nullable-forwarded-member.ts",
         "findings": [
           {
@@ -4797,6 +4941,62 @@
           }
         ],
         "name": "react-nullish-computed-props.tsx",
+        "options": null
+      },
+      {
+        "file": "react-nullish-followups.tsx",
+        "findings": [
+          {
+            "code": "no-mistakes(react-no-nullish-react-node)",
+            "column": 46,
+            "file": "react-nullish-followups.tsx",
+            "line": 14,
+            "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks."
+          },
+          {
+            "code": "no-mistakes(react-no-nullish-react-node)",
+            "column": 34,
+            "file": "react-nullish-followups.tsx",
+            "line": 18,
+            "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks."
+          },
+          {
+            "code": "no-mistakes(react-no-nullish-react-node)",
+            "column": 36,
+            "file": "react-nullish-followups.tsx",
+            "line": 22,
+            "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks."
+          },
+          {
+            "code": "no-mistakes(react-no-nullish-react-node)",
+            "column": 46,
+            "file": "react-nullish-followups.tsx",
+            "line": 33,
+            "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks."
+          },
+          {
+            "code": "no-mistakes(react-no-nullish-react-node)",
+            "column": 69,
+            "file": "react-nullish-followups.tsx",
+            "line": 34,
+            "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks."
+          },
+          {
+            "code": "no-mistakes(react-no-nullish-react-node)",
+            "column": 65,
+            "file": "react-nullish-followups.tsx",
+            "line": 35,
+            "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import."
+          },
+          {
+            "code": "no-mistakes(react-no-nullish-react-node)",
+            "column": 50,
+            "file": "react-nullish-followups.tsx",
+            "line": 43,
+            "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks."
+          }
+        ],
+        "name": "react-nullish-followups.tsx",
         "options": null
       },
       {

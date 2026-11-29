@@ -18,6 +18,8 @@ function patternPath(pattern, name, readKey, prefix = [], context) {
     return patternPath(pattern.left, name, readKey, prefix, context);
   if (pattern?.type !== "ObjectPattern") return null;
   for (const property of pattern.properties) {
+    if (property.type === "RestElement" && patternLocal(property.argument)?.name === name)
+      return undefined;
     if (property.type !== "Property") continue;
     const key = propertyKey(property, readKey, context);
     const local = patternLocal(property.value);

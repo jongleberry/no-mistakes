@@ -54,16 +54,19 @@ function unresolvedExpect(node, context) {
   if (relativeExport(callee, context) === "expect") return true;
   if (callee?.type === "MemberExpression" && memberName(callee) === "soft")
     return unresolvedExpect(callee.object, context);
+  if (callee?.type === "CallExpression") {
+    const factory = unwrap(callee.callee);
+    if (relativeExport(factory, context)) return true;
+    if (factory?.type !== "MemberExpression") return false;
+    return (
+      Boolean(relativeExport(factory.object, context)) ||
+      (memberName(factory) === "extend" &&
+        (isFrameworkExpect(factory.object, context) || unresolvedExpect(factory.object, context)))
+    );
+  }
   if (callee?.type !== "Identifier") return false;
   const declaration = immutableConstDef(callee, context);
-  if (declaration?.id.type !== "Identifier") return false;
-  const initializer = unwrap(declaration.init);
-  if (initializer.type !== "CallExpression") return unresolvedExpect(initializer, context);
-  const method = unwrap(initializer.callee);
-  return (
-    memberName(method) === "extend" &&
-    (isFrameworkExpect(method.object, context) || unresolvedExpect(method.object, context))
-  );
+  return declaration?.id.type === "Identifier" && unresolvedExpect(declaration.init, context);
 }
 
 function parseAssertion(node, context, allowUnresolvedExpect = false) {

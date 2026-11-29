@@ -137,6 +137,7 @@ describe(rule, () => {
     expect(byName["local query and expect helpers"].map((f) => f.messageId)).toEqual([
       ...Array(7).fill("unanalyzable"),
       "throwing-query",
+      ...Array(5).fill("unanalyzable"),
     ]);
     expect(byName["local helper advisory disabled"].map((f) => f.messageId)).toEqual([
       "throwing-query",
@@ -321,7 +322,7 @@ describe(rule, () => {
     const countFor = (name) => diagnostics.filter((item) => item.file.endsWith(name)).length;
     expect(countFor("same-value.test.ts")).toBe(13);
     expect(countFor("throwing-query.test.ts")).toBe(28);
-    expect(countFor("local-helpers.test.ts")).toBe(8);
+    expect(countFor("local-helpers.test.ts")).toBe(13);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);
     expect(countFor("suppressed-file.test.ts")).toBe(0);
   });

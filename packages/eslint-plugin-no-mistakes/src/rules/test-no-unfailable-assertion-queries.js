@@ -19,9 +19,7 @@ function isQueryContainer(node, context, allowRelative) {
   if (testingLibraryExport(current, context, allowRelative) === "screen") return true;
   if (current.type === "CallExpression") {
     const name = testingLibraryExport(current.callee, context, allowRelative);
-    return (
-      name === "render" || name === "within" || (allowRelative && /^renderWith[A-Z]/.test(name))
-    );
+    return allowRelative ? Boolean(name) : name === "render" || name === "within";
   }
   if (current.type !== "Identifier") return false;
   const decl = immutableConstDef(current, context);

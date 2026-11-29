@@ -202,10 +202,10 @@ locator instead of discarding it.
 ### Local query and expect helpers
 
 Presence assertions using a relative import for a Testing Library query, a
-`screen` or `renderWithProviders` helper, or an `expect` wrapper can report
-the `unanalyzable` advisory. An `expect` assigned from a framework
-`.extend()` call also uses this advisory when the query is a known throwing
-query. These advisories carry no autofix. Use direct Testing Library and
+query container such as `screen` or the result of `setup()`, or an `expect`
+wrapper can report the `unanalyzable` advisory. An `expect` returned by a
+relative import such as `makeExpect()` or a framework `.extend()` call also
+uses this advisory when the query is a known throwing query. These advisories carry no autofix. Use direct Testing Library and
 framework imports when the assertion should be statically verifiable.
 
 ## Options

@@ -1,4 +1,6 @@
-# `no-unbounded-drain-loop`
+# `no-mistakes/no-unbounded-drain-loop`
+
+## Why
 
 A database drain loop that stops only on an empty result can run indefinitely
 while new work arrives. Give the loop a maximum batch count or a deadline.
@@ -9,7 +11,7 @@ It recognizes `rowCount` and `rows.length` on the query result and on
 destructured `const` bindings. A second explicit exit leaves the loop outside
 this check.
 
-## Counterexample
+## Disallowed
 
 ```ts
 import { write } from "@example/db";
@@ -20,7 +22,7 @@ for (;;) {
 }
 ```
 
-## Fix
+## Allowed
 
 ```ts
 import { write } from "@example/db";
@@ -31,11 +33,47 @@ for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
 }
 ```
 
-## Configuration
+## Options
 
-The rule is opt-in. Set `importSpecifier` to the database wrapper and use
-`executorNames` for its configured exports. It uses the same executor options
-as [`postgres-no-unbounded-query-fanout`](postgres-no-unbounded-query-fanout.md).
+The rule is opt-in.
 
-Use `no-mistakes-disable-file`, `no-mistakes-disable-line`, or
-`no-mistakes-disable-next-line` with the rule ID to suppress an intentional loop.
+```js
+{
+  "no-mistakes/no-unbounded-drain-loop": ["error", { importSpecifier: "@example/db" }],
+}
+```
+
+- `importSpecifier` selects the database wrapper. `executorNames` defaults to
+  `["query", "read", "write"]` for a configured module. Supply at least one of
+  these options.
+- `executorFactoryNames` and `executorTypeNames` select scoped executors.
+  Both default to empty lists.
+- `trustedSqlTags` with `module` and `name` is accepted for shared executor
+  configuration. The rule classifies the awaited executor and its result.
+- `unanalyzable` controls diagnostics for dynamic executor modules.
+  `advise` (default) and `report` emit a diagnostic, and `ignore` silences it.
+
+## Fix
+
+Add a maximum batch count to the loop condition or break on a deadline.
+Keep the empty-result break so the loop can finish early.
+
+## Suppression
+
+Record why an intentional drain is safe to run without a local cap.
+
+```ts
+import { write } from "@example/db";
+
+// no-mistakes-disable-next-line no-unbounded-drain-loop
+for (;;) {
+  const { rowCount } = await write(jobBatch);
+  if (!rowCount) break;
+}
+```
+
+The rule also accepts `no-mistakes-disable-file` and `no-mistakes-disable-line`.
+
+## Related rules
+
+- [Bound concurrent mapped database queries](postgres-no-unbounded-query-fanout.md)

@@ -175,6 +175,7 @@ declare namespace plugin {
     executorNames?: string[];
     executorFactoryNames?: string[];
     executorTypeNames?: string[];
+    trustedSqlTags?: { module: string; name: string }[];
     unanalyzable?: PostgresUnanalyzable;
   }
 

@@ -46,7 +46,7 @@ fn postgres_lock_written_rows_ddl_check_json_snapshot() {
 
 #[test]
 fn postgres_lock_written_rows_trigger_writes_check_json_snapshot() {
-    snapshot(
+    let report = snapshot(
         "postgres_lock_written_rows_trigger_writes",
         &[
             ("trigger_effects", "trigger-writes", "trigger-writes.yml"),
@@ -63,6 +63,7 @@ fn postgres_lock_written_rows_trigger_writes_check_json_snapshot() {
             ),
             ("depth_bound", "trigger-depth", "trigger-writes.yml"),
             ("upsert", "trigger-upsert", "trigger-writes.yml"),
+            ("merge", "trigger-merge", "trigger-writes.yml"),
             ("composite", "trigger-composite", "trigger-writes.yml"),
             (
                 "dynamic_setting",
@@ -76,6 +77,9 @@ fn postgres_lock_written_rows_trigger_writes_check_json_snapshot() {
             ),
         ],
     );
+    let merge = report["merge"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(merge.len(), 1);
+    assert_eq!(merge[0]["line"], 6);
 }
 
 #[test]

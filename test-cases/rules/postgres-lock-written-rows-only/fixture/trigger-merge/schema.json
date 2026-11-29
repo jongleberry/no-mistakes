@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "accounts": {},
+    "orders": {
+      "triggers": {
+        "orders_merge": {
+          "definition": "CREATE TRIGGER orders_merge AFTER INSERT ON orders FOR EACH ROW EXECUTE FUNCTION orders_merge()"
+        }
+      }
+    },
+    "incoming_accounts": {}
+  },
+  "functions": {
+    "orders_merge()": {
+      "definition": "CREATE FUNCTION orders_merge() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN MERGE INTO accounts AS target USING incoming_accounts AS source ON target.id = source.id WHEN MATCHED THEN UPDATE SET latest = NEW.selected; RETURN NEW; END $$;"
+    }
+  }
+}

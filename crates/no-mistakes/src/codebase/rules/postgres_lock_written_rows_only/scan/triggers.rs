@@ -8,10 +8,11 @@ pub(super) struct Triggers<'a> {
     sources: BTreeMap<&'a str, Vec<&'a CatalogTriggerWrites>>,
 }
 impl<'a> Triggers<'a> {
-    pub fn new(catalog: Option<&'a SchemaCatalog>) -> Self {
+    pub fn new(catalog: Option<&'a SchemaCatalog>) -> anyhow::Result<Self> {
         let effects = catalog
             .filter(|catalog| catalog.coverage() == CatalogCoverage::Complete)
-            .map(|catalog| catalog.trigger_write_effects())
+            .map(SchemaCatalog::trigger_write_effects)
+            .transpose()?
             .unwrap_or_default();
         let mut sources: BTreeMap<_, Vec<_>> = BTreeMap::new();
         for effect in effects {
@@ -20,7 +21,7 @@ impl<'a> Triggers<'a> {
                 .or_default()
                 .push(effect);
         }
-        Self { catalog, sources }
+        Ok(Self { catalog, sources })
     }
     pub fn canonical<'b>(&'b self, relation: &'b str) -> &'b str {
         self.catalog

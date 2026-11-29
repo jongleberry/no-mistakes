@@ -2,13 +2,13 @@ use super::options::{Kind, Shape};
 use crate::codebase::postgres::{decoded_parts, CatalogTable, SchemaCatalog};
 use std::collections::BTreeSet;
 
-pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> BTreeSet<String> {
+pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> anyhow::Result<BTreeSet<String>> {
     if matches!(
         shape.kind,
         Kind::TriggerCrossTableWrite | Kind::TriggerRowLock
     ) {
-        return catalog
-            .trigger_body_kinds()
+        return Ok(catalog
+            .trigger_body_kinds()?
             .iter()
             .filter(|kind| match shape.kind {
                 Kind::TriggerCrossTableWrite => kind.cross_table_write,
@@ -21,7 +21,7 @@ pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> BTreeSet<String
                     .any(|pattern| pattern.is_match(&kind.function))
             })
             .map(|kind| kind.function.clone())
-            .collect();
+            .collect());
     }
     let mut names = BTreeSet::new();
     for table in catalog.logical_tables() {
@@ -31,7 +31,7 @@ pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> BTreeSet<String
             }
         }
     }
-    names
+    Ok(names)
 }
 
 fn select(table: &CatalogTable, shape: &Shape) -> Vec<String> {

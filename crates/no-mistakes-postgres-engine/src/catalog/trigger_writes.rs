@@ -16,62 +16,78 @@ pub struct CatalogTriggerWrites {
 pub use no_mistakes_postgres_sql::CatalogTriggerWrite;
 
 impl SchemaCatalog {
-    pub fn trigger_write_effects(&self) -> &[CatalogTriggerWrites] {
-        self.projections().trigger_writes.get_or_init(|| {
-            let functions = TriggerFunctions::new(self);
-            let mut parsed_writes = BTreeMap::new();
-            let mut out = Vec::new();
-            for table in self.tables() {
-                for trigger in &table.triggers {
-                    if trigger.when.is_some() {
-                        continue;
-                    }
-                    let Some(function) = functions.resolve(table, trigger) else {
-                        continue;
-                    };
-                    let Some(writes) = parsed_writes.entry(&function.key).or_insert_with(|| {
-                        function_writes(function.body.as_deref()?, function.language.as_deref())
-                    }) else {
-                        continue;
-                    };
-                    if !writes.is_empty() {
-                        out.push(CatalogTriggerWrites {
-                            source_relation: table.name.clone(),
-                            events: trigger.events.clone(),
-                            update_columns: trigger.update_columns.clone(),
-                            writes: writes.clone(),
+    pub fn trigger_write_effects(&self) -> anyhow::Result<&[CatalogTriggerWrites]> {
+        self.projections()
+            .trigger_writes
+            .get_or_init(|| {
+                let functions = TriggerFunctions::new(self);
+                let mut parsed_writes = BTreeMap::new();
+                let mut out = Vec::new();
+                for table in self.tables() {
+                    for trigger in &table.triggers {
+                        if trigger.when.is_some() {
+                            continue;
+                        }
+                        let Some(function) = functions.resolve(table, trigger) else {
+                            continue;
+                        };
+                        let writes = parsed_writes.entry(&function.key).or_insert_with(|| {
+                            function_writes(function.body.as_deref(), function.language.as_deref())
                         });
+                        let writes = writes.as_ref().map_err(|reason| {
+                            format!("trigger function {}: {reason}", function.key)
+                        })?;
+                        if !writes.is_empty() {
+                            out.push(CatalogTriggerWrites {
+                                source_relation: table.name.clone(),
+                                events: trigger.events.clone(),
+                                update_columns: trigger.update_columns.clone(),
+                                writes: writes.clone(),
+                            });
+                        }
                     }
                 }
-            }
-            out
-        })
+                Ok(out)
+            })
+            .as_ref()
+            .map(Vec::as_slice)
+            .map_err(|reason| anyhow::anyhow!("{reason}"))
     }
 }
 
-fn function_writes(body: &str, language: Option<&str>) -> Option<Vec<CatalogTriggerWrite>> {
-    let sql = match language? {
-        "sql" => body,
-        "plpgsql" => procedural_sql(body)?,
-        _ => return None,
+fn function_writes(
+    body: Option<&str>,
+    language: Option<&str>,
+) -> Result<Vec<CatalogTriggerWrite>, &'static str> {
+    let sql = match (language, body) {
+        (Some("sql"), body) => body,
+        (Some("plpgsql"), body) => body.and_then(procedural_sql),
+        _ => None,
     };
-    let statements = no_mistakes_postgres_sql::parse::parse_postgres_sql(sql).ok()?;
+    let Some(statements) =
+        sql.and_then(|sql| no_mistakes_postgres_sql::parse::parse_postgres_sql(sql).ok())
+    else {
+        return Ok(Vec::new());
+    };
     if statements.iter().any(|statement| {
         !matches!(
             statement,
             Statement::Insert(_)
                 | Statement::Update(_)
                 | Statement::Delete(_)
+                | Statement::Merge(_)
                 | Statement::Query(_)
         )
     }) {
-        return None;
+        return Ok(Vec::new());
     }
     let mut collector = Writes(Vec::new());
     for statement in statements {
-        let _ = statement.visit(&mut collector);
+        if let ControlFlow::Break(reason) = statement.visit(&mut collector) {
+            return Err(reason);
+        }
     }
-    Some(collector.0)
+    Ok(collector.0)
 }
 
 fn procedural_sql(body: &str) -> Option<&str> {
@@ -112,12 +128,12 @@ impl Writes {
     }
 }
 impl Visitor for Writes {
-    type Break = ();
-    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
+    type Break = &'static str;
+    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<Self::Break> {
         match statement {
             Statement::Insert(insert) => {
                 let Some(table) = names::table_object_name(&insert.table) else {
-                    return ControlFlow::Continue(());
+                    return ControlFlow::Break("INSERT target is not a named table");
                 };
                 self.push(table.clone(), TriggerEvent::Insert, Vec::new());
                 if let Some(OnInsert::OnConflict(conflict)) = &insert.on {

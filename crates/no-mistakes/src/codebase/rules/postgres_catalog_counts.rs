@@ -74,8 +74,10 @@ fn compare(
     let mut findings = Vec::new();
     for shape in configured.shapes {
         let before = previous.remove(&shape.name).unwrap_or_default();
-        let after = sql_counts::objects(root, sql, &shape)
-            .unwrap_or_else(|| count::objects(catalog, &shape));
+        let after = match sql_counts::objects(root, sql, &shape) {
+            Some(objects) => objects,
+            None => count::objects(catalog, &shape)?,
+        };
         let message = match after.len().cmp(&before.len()) {
             std::cmp::Ordering::Greater => format!(
                 "count increased from {} to {}; added objects: {}",

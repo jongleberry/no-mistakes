@@ -42,7 +42,7 @@ pub(super) fn scan(
         })
         .map(|path| facts.prepared().postgres_ordering_catalog(path))
         .transpose()?;
-    let triggers = triggers::Triggers::new(catalog);
+    let triggers = triggers::Triggers::new(catalog)?;
     let all: anyhow::Result<Vec<_>> = files
         .par_iter()
         .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))

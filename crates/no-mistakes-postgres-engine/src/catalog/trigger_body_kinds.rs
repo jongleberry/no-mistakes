@@ -14,36 +14,43 @@ pub struct CatalogTriggerBodyKind {
 }
 
 impl SchemaCatalog {
-    pub fn trigger_body_kinds(&self) -> &[CatalogTriggerBodyKind] {
-        self.projections().trigger_body_kinds.get_or_init(|| {
-            let bindings = TriggerFunctions::new(self);
-            let mut parsed = BTreeMap::new();
-            let mut kinds = BTreeMap::new();
-            for table in self.logical_tables() {
-                for trigger in &table.triggers {
-                    let Some(function) = bindings.resolve(table, trigger) else {
-                        continue;
-                    };
-                    let activity = parsed
-                        .entry(&function.key)
-                        .or_insert_with(|| activity(function));
-                    let kind =
-                        kinds
+    pub fn trigger_body_kinds(&self) -> anyhow::Result<&[CatalogTriggerBodyKind]> {
+        self.projections()
+            .trigger_body_kinds
+            .get_or_init(|| {
+                let bindings = TriggerFunctions::new(self);
+                let mut parsed = BTreeMap::new();
+                let mut kinds = BTreeMap::new();
+                for table in self.logical_tables() {
+                    for trigger in &table.triggers {
+                        let Some(function) = bindings.resolve(table, trigger) else {
+                            continue;
+                        };
+                        let activity = parsed
                             .entry(&function.key)
-                            .or_insert_with(|| CatalogTriggerBodyKind {
-                                function: function.key.clone(),
-                                ..Default::default()
+                            .or_insert_with(|| activity(function));
+                        let activity = activity.as_ref().map_err(|reason| {
+                            format!("trigger function {}: {reason}", function.key)
+                        })?;
+                        let kind =
+                            kinds
+                                .entry(&function.key)
+                                .or_insert_with(|| CatalogTriggerBodyKind {
+                                    function: function.key.clone(),
+                                    ..Default::default()
+                                });
+                        kind.row_lock |= activity.row_lock;
+                        kind.cross_table_write |=
+                            activity.writes.0.iter().any(|write| {
+                                writes_other_table(self, &table.name, &write.relation)
                             });
-                    kind.row_lock |= activity.row_lock;
-                    kind.cross_table_write |= activity
-                        .writes
-                        .0
-                        .iter()
-                        .any(|write| writes_other_table(self, &table.name, &write.relation));
+                    }
                 }
-            }
-            kinds.into_values().collect()
-        })
+                Ok(kinds.into_values().collect())
+            })
+            .as_ref()
+            .map(Vec::as_slice)
+            .map_err(|reason| anyhow::anyhow!("{reason}"))
     }
 }
 
@@ -56,9 +63,9 @@ fn writes_other_table(catalog: &SchemaCatalog, table: &str, relation: &str) -> b
         .map_or(relation != table, |target| target.name != table)
 }
 
-fn activity(function: &CatalogFunction) -> Activity {
+fn activity(function: &CatalogFunction) -> Result<Activity, &'static str> {
     let Some(body) = &function.body else {
-        return Activity::default();
+        return Ok(Activity::default());
     };
     let statements = match function.language.as_deref() {
         Some("sql") => parse::parse_postgres_sql(body).unwrap_or_default(),
@@ -70,9 +77,11 @@ fn activity(function: &CatalogFunction) -> Activity {
     };
     let mut activity = Activity::default();
     for statement in statements {
-        let _ = statement.visit(&mut activity);
+        if let ControlFlow::Break(reason) = statement.visit(&mut activity) {
+            return Err(reason);
+        }
     }
-    activity
+    Ok(activity)
 }
 
 #[derive(Default)]
@@ -82,13 +91,13 @@ struct Activity {
 }
 
 impl Visitor for Activity {
-    type Break = ();
+    type Break = &'static str;
 
-    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
+    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<Self::Break> {
         self.writes.pre_visit_statement(statement)
     }
 
-    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<Self::Break> {
         self.row_lock |= !query.locks.is_empty();
         ControlFlow::Continue(())
     }

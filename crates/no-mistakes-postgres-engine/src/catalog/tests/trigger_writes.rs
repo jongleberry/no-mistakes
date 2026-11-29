@@ -3,7 +3,7 @@ use super::super::TriggerEvent;
 #[test]
 fn trigger_effects_preserve_events_targets_and_conflict_updates() {
     let catalog = super::load_fixture("trigger-writes.json").unwrap();
-    let effects = catalog.trigger_write_effects();
+    let effects = catalog.trigger_write_effects().unwrap();
     assert_eq!(effects.len(), 3);
     let touch = effects
         .iter()
@@ -37,13 +37,16 @@ fn trigger_effects_preserve_events_targets_and_conflict_updates() {
     assert_eq!(repeated.events, [TriggerEvent::Delete]);
     assert_eq!(repeated.writes, touch.writes);
     assert_eq!(effects[0].writes[0].relation, "accounts");
-    assert!(std::ptr::eq(effects, catalog.trigger_write_effects()));
+    assert!(std::ptr::eq(
+        effects,
+        catalog.trigger_write_effects().unwrap()
+    ));
 }
 
 #[test]
 fn trigger_functions_preserve_schema_identity_and_catalog_schema_fallback() {
     let catalog = super::load_fixture("trigger-writes-qualified.json").unwrap();
-    let effects = catalog.trigger_write_effects();
+    let effects = catalog.trigger_write_effects().unwrap();
     let targets: Vec<_> = effects
         .iter()
         .map(|effect| {
@@ -70,7 +73,7 @@ fn trigger_functions_preserve_schema_identity_and_catalog_schema_fallback() {
 #[test]
 fn unsupported_trigger_bodies_and_ambiguous_functions_supply_no_inferred_writes() {
     let catalog = super::load_fixture("trigger-writes-coverage.json").unwrap();
-    let effects = catalog.trigger_write_effects();
+    let effects = catalog.trigger_write_effects().unwrap();
     assert_eq!(effects.len(), 1, "{effects:?}");
     assert_eq!(effects[0].source_relation, "source_upsert_nothing");
     assert_eq!(effects[0].events, [TriggerEvent::Insert]);
@@ -78,4 +81,19 @@ fn unsupported_trigger_bodies_and_ambiguous_functions_supply_no_inferred_writes(
     assert_eq!(effects[0].writes[0].relation, "audit");
     assert_eq!(effects[0].writes[0].event, TriggerEvent::Insert);
     assert!(effects[0].writes[0].columns.is_empty());
+}
+
+#[test]
+fn reports_non_table_insert_target() {
+    use super::super::trigger_writes::Writes;
+    use sqlparser::{ast::Visit, dialect::ClickHouseDialect, parser::Parser};
+    use std::ops::ControlFlow;
+
+    let sql = include_str!("../../../../../fixtures/postgres/catalog/trigger-non-table-insert.sql");
+    let statements = Parser::parse_sql(&ClickHouseDialect {}, sql).unwrap();
+    let mut writes = Writes::default();
+    assert_eq!(
+        statements[0].visit(&mut writes),
+        ControlFlow::Break("INSERT target is not a named table")
+    );
 }

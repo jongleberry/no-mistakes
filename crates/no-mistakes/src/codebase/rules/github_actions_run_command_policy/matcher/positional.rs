@@ -54,42 +54,61 @@ pub(super) fn positional_words<'a>(
 ) -> (Vec<&'a Word>, Vec<bool>) {
     let mut words = Vec::new();
     let mut indefinite = Vec::new();
-    let mut index = 0;
-    let mut after_terminator = false;
-    let mut opaque = false;
-    while index < args.len() {
-        let word = args[index];
-        if !opaque && !after_terminator && word.text == "--" {
-            after_terminator = true;
-            index += 1;
-            continue;
+    let mut state = OptionState {
+        scanning: true,
+        ..OptionState::default()
+    };
+    for &word in args {
+        let option = is_option_token(&word.text);
+        let optional = is_expanded_word(word) && !fixed_scalar_option(word);
+        let terminator = word.text == "--";
+        let starts_with_expansion = optional && word.text.starts_with(['$', '`']);
+        if state.ended || state.scanning && !terminator && (!option || optional) {
+            words.push(word);
+            indefinite.push(
+                state.consuming
+                    || state.scanning && (terminator || option || starts_with_expansion),
+            );
         }
-        if !opaque && !after_terminator && is_option_token(&word.text) {
-            let skip_value = !word.text.contains('=') && takes_value(&word.text, value_flags);
-            if is_expanded_word(word) && !fixed_scalar_option(word) {
-                words.push(word);
-                indefinite.push(true);
-            }
-            if !skip_value
-                && (could_be_value_flag(word, command_dynamic, value_flags)
-                    || possible_terminator(word, command_dynamic).is_some())
-            {
-                opaque = true;
-            }
-            index += 1 + usize::from(skip_value);
-            continue;
-        }
-        words.push(word);
-        indefinite.push(opaque);
-        if !after_terminator
-            && (could_be_value_flag(word, command_dynamic, value_flags)
-                || possible_terminator(word, command_dynamic).is_some())
-        {
-            opaque = true;
-        }
-        index += 1;
+        state = state.advance(word, command_dynamic, value_flags, terminator);
     }
     (words, indefinite)
+}
+
+#[derive(Default)]
+struct OptionState {
+    scanning: bool,
+    ended: bool,
+    consuming: bool,
+}
+
+impl OptionState {
+    fn advance(
+        &self,
+        word: &Word,
+        command_dynamic: bool,
+        value_flags: &[String],
+        terminator: bool,
+    ) -> Self {
+        let mut next = Self {
+            scanning: self.consuming,
+            ended: self.ended,
+            consuming: false,
+        };
+        if self.scanning {
+            if terminator {
+                next.ended = true;
+            } else if takes_value(&word.text, value_flags) {
+                next.consuming = true;
+            } else {
+                next.scanning = true;
+                next.ended |= possible_terminator(word, command_dynamic).is_some();
+                next.consuming = could_be_value_flag(word, command_dynamic, value_flags)
+                    || word.expansion_may_split && !value_flags.is_empty();
+            }
+        }
+        next
+    }
 }
 
 fn fixed_scalar_option(word: &Word) -> bool {
@@ -110,7 +129,7 @@ fn match_through_optional_options(
     let mut lengths = vec![false; tokens.len()];
     lengths[0] = true;
     for (index, &word) in words.iter().enumerate() {
-        let optional = indefinite[index] && is_option_token(&word.text) && is_expanded_word(word);
+        let optional = indefinite[index];
         for matched in (1..=tokens.len()).rev() {
             let target = &tokens[matched - 1];
             let can_match = (word.text == *target && !is_expanded_word(word))

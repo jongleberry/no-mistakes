@@ -61,6 +61,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/expand.yml",
+          "line": 18,
+          "message": ".github/workflows/expand.yml:18: job `check` step 13 passes forbidden argument `endpoint?late=1` to `gh api` (matched `/[?]/`). Rewrite the `gh api` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"--he${suffix}\" harmless 'endpoint?late=1'",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 19,
+          "message": ".github/workflows/expand.yml:19: job `check` step 14 passes dynamic expansion `endpoint?next=1` to `gh api`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"--he${suffix}\" 'endpoint?next=1' harmless",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 20,
+          "message": ".github/workflows/expand.yml:20: job `check` step 15 passes dynamic expansion `endpoint?shift=1` to `gh api`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"--he${suffix}\" --header 'endpoint?shift=1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
           "line": 6,
           "message": ".github/workflows/expand.yml:6: job `check` step 1 passes dynamic expansion `${flag}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",

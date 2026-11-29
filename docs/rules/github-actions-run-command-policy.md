@@ -72,7 +72,9 @@ For each configured entry in `options.commands`:
   option parsing, so a splitting word after it can still hide a missing flag.
 - Every entry in `forbidArgPatterns` tests either all arguments (`scope: any`,
   the default) or positional arguments after the subcommand (`scope:
-  positional`, skipping options and values consumed by `valueFlags`).
+  positional`, skipping options and values consumed by `valueFlags`). When an
+  expanded option may consume a value, the check follows both argument paths
+  and still reports a forbidden match on a word that stays positional in both.
 - Commands that are not configured stay silent.
 
 When the parser encounters a command it cannot statically analyze—such as a

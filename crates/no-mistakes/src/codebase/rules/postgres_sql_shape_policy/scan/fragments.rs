@@ -92,11 +92,7 @@ impl Findings {
         source: Option<&str>,
         mut finding: RuleFinding,
     ) {
-        let offset = fragment
-            .physical_sites
-            .get(&site)
-            .copied()
-            .or_else(|| fragment.fragment_source_position(source, site));
+        let offset = fragment.fragment_source_position(source, site);
         let disabled_host = fragment.enumerated
             && source.is_some_and(|source| {
                 crate::codebase::ts_source::matching_disable_directive(

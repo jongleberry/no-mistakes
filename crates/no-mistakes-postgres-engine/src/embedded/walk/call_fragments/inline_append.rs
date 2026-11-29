@@ -75,6 +75,7 @@ pub(super) fn inline_append_fragments(
                             append_site: Some(link.span.start),
                             deferred_append: false,
                             assembly: Default::default(),
+                            source_origins: Default::default(),
                         });
                     }
                     (state.prefix, state.alt_prefixes) = relation_prefixes(ctx, &rels);

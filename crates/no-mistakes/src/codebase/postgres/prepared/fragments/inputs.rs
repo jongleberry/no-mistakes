@@ -17,17 +17,17 @@ pub(super) struct Input<'a> {
 pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
     let executed = executed::Executed::collect(file);
     let located = file.calls.iter().any(|call| !call.variants.is_empty());
-    let mut append_spans = crate::fx::FxHashMap::default();
+    let mut appends = crate::fx::FxHashMap::<_, Option<&CallSqlFragment>>::default();
     for fragment in file.call_fragments.values().flatten() {
         if let Some(site) = fragment.append_site {
-            append_spans
+            appends
                 .entry((site, fragment.sql.as_str()))
-                .and_modify(|span| {
-                    if *span != Some(fragment.span) {
-                        *span = None;
+                .and_modify(|entry| {
+                    if entry.is_some_and(|other| other.span != fragment.span) {
+                        *entry = None;
                     }
                 })
-                .or_insert(Some(fragment.span));
+                .or_insert(Some(fragment));
         }
     }
     let mut out = Vec::new();
@@ -39,6 +39,8 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             .unwrap_or_default();
         let append_site = file.fragment_sites.get(index).copied().flatten();
         if let Some(sql) = &fragment.sql_text {
+            let append =
+                append_site.and_then(|site| appends.get(&(site, sql.as_str())).copied().flatten());
             let origins = located
                 .then(|| {
                     variants.iter().find(|variant| {
@@ -49,6 +51,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 })
                 .flatten()
                 .map(|variant| &variant.sql_source_offsets)
+                .or_else(|| append.map(|fragment| &fragment.source_origins))
                 .unwrap_or(SqlByteOrigins::empty());
             out.push(Input {
                 line: fragment.line,
@@ -59,8 +62,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 origins,
                 enumerated: false,
                 executor_lines: Vec::new(),
-                span: append_site
-                    .and_then(|site| append_spans.get(&(site, sql.as_str())).copied().flatten()),
+                span: append.map(|fragment| fragment.span),
             });
         } else {
             out.extend(variants.iter().map(|variant| Input {
@@ -90,7 +92,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             }
         }
         for fragment in fragments {
-            if fragment.assembly == CallSqlFragmentAssembly::OpaqueConcatenation
+            if unsafe_fragment_boundary(fragment)
                 || alternatives
                     .get(&alternative_group(fragment))
                     .is_some_and(|count| *count > MAX_EMBEDDED_SQL_VARIANTS)
@@ -125,7 +127,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                         append_site: fragment.append_site,
                         sql: &fragment.sql,
                         binds: &[],
-                        origins: SqlByteOrigins::empty(),
+                        origins: &fragment.source_origins,
                         enumerated: false,
                         executor_lines: Vec::new(),
                         span: Some(fragment.span),
@@ -158,4 +160,16 @@ fn alternative_group(fragment: &CallSqlFragment) -> (u32, Option<(u32, u32)>) {
         fragment.append_site.unwrap_or(fragment.span.0),
         (fragment.assembly == CallSqlFragmentAssembly::TrailingPiece).then_some(fragment.span),
     )
+}
+
+fn unsafe_fragment_boundary(fragment: &CallSqlFragment) -> bool {
+    match fragment.assembly {
+        CallSqlFragmentAssembly::Whole => false,
+        CallSqlFragmentAssembly::OpaqueConcatenation => true,
+        CallSqlFragmentAssembly::TrailingPiece => fragment.sql.starts_with(|character: char| {
+            character.is_ascii_alphanumeric()
+                || matches!(character, '_' | '$')
+                || !character.is_ascii()
+        }),
+    }
 }

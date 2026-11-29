@@ -19,5 +19,6 @@ pub(super) fn push_clean(
         append_site,
         deferred_append: false,
         assembly: Default::default(),
+        source_origins: Default::default(),
     });
 }

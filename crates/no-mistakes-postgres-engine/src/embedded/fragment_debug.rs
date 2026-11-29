@@ -26,6 +26,7 @@ pub struct CallSqlFragment {
     /// A nested function appends to a builder owned by an outer scope.
     pub deferred_append: bool,
     pub assembly: CallSqlFragmentAssembly,
+    pub source_origins: super::SqlByteOrigins,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

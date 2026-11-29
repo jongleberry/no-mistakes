@@ -108,3 +108,11 @@ export function deferredAppend(filter: string) {
 export function independentShape(filter: string) {
   query("SELECT id FROM entries WHERE id NOT IN (SELECT id FROM archived_entries)"); query("SELECT id FROM entries WHERE active " + filter + " AND id NOT IN (SELECT id FROM ignored_entries)");
 }
+
+export function tokenBoundary(functionPrefix: string) {
+  return query("SELECT " + functionPrefix + "lower(note)");
+}
+
+export function escapedString(filter: string) {
+  return query("SELECT id FROM entries WHERE active " + filter + ' AND lower(note) = \'x\' AND lower(note) = \'y\'');
+}

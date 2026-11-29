@@ -301,7 +301,7 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
         .iter()
         .map(|row| row["target"].as_str().unwrap())
         .collect();
-    assert_eq!(findings.len(), 12);
+    assert_eq!(findings.len(), 14);
     assert_eq!(
         targets,
         [
@@ -322,6 +322,19 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
             .filter(|row| {
                 row["target"] == "banned-function-call"
                     && row["sourceLine"].as_str().unwrap().contains("AND EXISTS")
+            })
+            .count(),
+        2
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|row| {
+                row["target"] == "banned-function-call"
+                    && row["sourceLine"]
+                        .as_str()
+                        .unwrap()
+                        .contains("lower(note) =")
             })
             .count(),
         2

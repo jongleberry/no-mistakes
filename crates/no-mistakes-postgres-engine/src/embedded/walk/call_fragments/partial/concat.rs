@@ -25,11 +25,9 @@ pub(super) fn collect_addition<'a>(
     let mut leading_static = String::new();
     let mut seen_opaque = false;
     let mut placeholders_used = 0usize;
-    let mut trailing: Vec<(String, u32, (u32, u32))> = Vec::new();
+    let mut trailing = Vec::new();
     let cap = crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
     for leaf in leaves {
-        let leaf_span = leaf.span();
-        let leaf_line = byte_offset_to_line(visitor.source, leaf_span.start as usize);
         let pieces = super::relations::leaf_pieces(visitor, leaf, &combined, context_sql, depth);
         if let Some(pieces) = pieces {
             if pieces.len() == 1 {
@@ -38,7 +36,7 @@ pub(super) fn collect_addition<'a>(
                 if !seen_opaque {
                     leading_static.push_str(piece);
                 } else {
-                    trailing.push((piece.clone(), leaf_line, (leaf_span.start, leaf_span.end)));
+                    trailing.push((piece.clone(), leaf));
                 }
                 continue;
             }
@@ -52,7 +50,7 @@ pub(super) fn collect_addition<'a>(
                 combined = next;
                 if seen_opaque {
                     for piece in pieces {
-                        trailing.push((piece, leaf_line, (leaf_span.start, leaf_span.end)));
+                        trailing.push((piece, leaf));
                     }
                 }
                 continue;
@@ -92,12 +90,29 @@ pub(super) fn collect_addition<'a>(
         } else {
             context_sql
         };
-        let first_piece = out.len();
-        for (piece, leaf_line, leaf_span) in trailing {
-            push_clean(out, piece, leaf_line, leaf_span, effective_ctx, append_site);
-        }
-        for fragment in &mut out[first_piece..] {
-            fragment.assembly = CallSqlFragmentAssembly::TrailingPiece;
+        for (piece, leaf) in trailing {
+            let span = leaf.span();
+            let first = out.len();
+            push_clean(
+                out,
+                piece,
+                byte_offset_to_line(visitor.source, span.start as usize),
+                (span.start, span.end),
+                effective_ctx,
+                append_site,
+            );
+            for fragment in &mut out[first..] {
+                fragment.assembly = CallSqlFragmentAssembly::TrailingPiece;
+                if matches!(leaf, Expression::StringLiteral(_)) {
+                    fragment.source_origins =
+                        crate::embedded::source_positions::origins::expression(
+                            leaf,
+                            visitor.source,
+                            &fragment.sql,
+                        )
+                        .into();
+                }
+            }
         }
     }
 }

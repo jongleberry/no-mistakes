@@ -16,3 +16,4 @@ rules:
           functions:
             - name: uuidv7
               clauses: [where]
+            - lower

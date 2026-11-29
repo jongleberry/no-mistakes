@@ -72,9 +72,11 @@ impl super::PreparedSqlFragment {
         source: Option<&str>,
         site: SqlFactSite,
     ) -> Option<usize> {
-        let position = self.statements.variant_locations.as_ref()?.position(site)?;
-        self.origin
-            .as_ref()?
-            .position(source?, position.sql_line, position.sql_column)
+        self.physical_sites.get(&site).copied().or_else(|| {
+            let position = self.statements.variant_locations.as_ref()?.position(site)?;
+            self.origin
+                .as_ref()?
+                .position(source?, position.sql_line, position.sql_column)
+        })
     }
 }

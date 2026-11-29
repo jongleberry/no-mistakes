@@ -182,6 +182,7 @@ fn apply_relation_append(
             append_site: Some(append_start),
             deferred_append: false,
             assembly: Default::default(),
+            source_origins: Default::default(),
         });
     }
 }

@@ -79,6 +79,9 @@ by default, or `advise` / `ignore`):
   module or a cycle, and unresolvable or cyclic local re-exports).
 - Unprovable, spread, or generator callbacks passed to built-in methods inside
   a transaction callback.
+- Reassigned callbacks passed to a built-in, including assignments inside a
+  helper declared before the callback binding. This also covers reassigned
+  names in optional callback slots such as JSON replacers.
 - Bound, aliased, or factory-returned transaction calls, and tagged template
   calls to a configured transaction.
 - Spread arguments at or before the configured callback argument slot.

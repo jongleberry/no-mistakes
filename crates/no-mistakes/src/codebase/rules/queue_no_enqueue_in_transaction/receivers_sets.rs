@@ -1,5 +1,5 @@
 use crate::codebase::dependencies::extract::{ValueFlowFacts, ValueParameter, ValueType};
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashSet;
 
 pub(in super::super) fn structural_params(
     parameters: &[ValueParameter],
@@ -12,8 +12,6 @@ pub(in super::super) fn structural_params(
 }
 
 /// Bindings whose initializer must not be trusted inside a transaction callback.
-/// A `let` callback is not a value binding, so a later whole-name write is the
-/// reassignment signal already recorded on the value flow.
 pub(in super::super) fn invalidated_locals<'a>(
     flow: &'a ValueFlowFacts,
     declared: &'a [(usize, String, u32)],
@@ -24,19 +22,14 @@ pub(in super::super) fn invalidated_locals<'a>(
         .filter(|binding| binding.invalidated_at.is_some())
         .map(|binding| (binding.scope, binding.name.as_str()))
         .collect();
-    let declared_at: FxHashMap<(usize, &str), u32> = declared
+    let callable_bindings: FxHashSet<(usize, &str)> = declared
         .iter()
-        .map(|(scope, name, at)| ((*scope, name.as_str()), *at))
+        .map(|(scope, name, _)| (*scope, name.as_str()))
         .collect();
     for write in &flow.identifier_writes {
-        if !write.members.is_empty() {
-            continue;
-        }
-        let Some(at) = declared_at.get(&(write.scope, write.name.as_str())) else {
-            continue;
-        };
-        if write.at > *at {
-            names.insert((write.scope, write.name.as_str()));
+        let key = (write.scope, write.name.as_str());
+        if write.members.is_empty() && callable_bindings.contains(&key) {
+            names.insert(key);
         }
     }
     names

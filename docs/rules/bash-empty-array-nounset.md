@@ -219,6 +219,15 @@ rule's `unanalyzable` policy (`advise` by default, or `report` / `ignore` via
   condition (`if` / `elif` / `else`, `&&` / `||`, or a `case` arm) that may
   exclude the empty paths, the expansion is reported through `unanalyzable`
   rather than as a definite finding.
+- **Loop nest replay budget**: an outermost loop and all its nested loops
+  share a replay budget. A separate outermost loop gets a fresh budget. If a
+  loop still needs another replay when its nest exhausts the budget, the rule
+  reports uncertainty at its `done`, preserves the findings it already saw,
+  and weakens array facts the loop could invalidate. An infinite loop keeps
+  the `break` path it already reached, including `set +u` on that path, instead
+  of folding in the state from before the loop; if it exhausts its budget before
+  recording any `break`, it still keeps later commands analyzable and widens
+  arrays the loop can invalidate.
 - **Dynamic `unset`, `eval`, and name-reference declarations**: `unset` with a
   dynamic target (such as `unset "$name"`), `eval`, and name-reference
   declarations (`declare -n`, `typeset -n`, `local -n`) clear nonempty

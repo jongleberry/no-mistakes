@@ -151,3 +151,41 @@ use "${brk_bad[@]}"
     let unan: Vec<usize> = res.unanalyzable.iter().map(|(l, _)| *l).collect();
     assert_eq!(unan, vec![54]);
 }
+
+#[test]
+fn nested_loop_budget_reports_uncertainty_and_keeps_weakened_expansions() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/loop-budget/deep.sh"
+    ));
+    let result = super::analyze(source);
+    let exhausted = result
+        .unanalyzable
+        .iter()
+        .filter(|(_, detail)| detail.starts_with("Bash loop nest replay budget exhausted"))
+        .map(|(line, _)| *line)
+        .collect::<Vec<_>>();
+    assert_eq!(exhausted, [42, 47, 52, 57, 62, 67, 72]);
+    assert_eq!(result.unanalyzable.len(), 11);
+    assert_eq!(
+        result.findings,
+        [
+            ("level_5_first", 28),
+            ("level_6_first", 33),
+            ("level_7_first", 38),
+            ("level_7_second", 39),
+            ("level_7_third", 40),
+            ("level_7_first", 43),
+            ("level_6_second", 44),
+            ("level_6_third", 45),
+            ("level_6_first", 48),
+            ("level_5_second", 49),
+            ("level_5_third", 50),
+            ("level_5_first", 53),
+            ("level_4_third", 55),
+            ("final", 76),
+            ("later", 80),
+            ("later", 83),
+        ]
+    );
+}

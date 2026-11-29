@@ -1,14 +1,17 @@
 use super::super::lex::Boundary;
 use super::{
-    condition::Condition, frames::{Frame, PendingCall}, guard::{loop_levels, Guard, Leave},
-    state::{ArrayState, State}, write_sets::{Command, WriteSets},
+    condition::Condition,
+    frames::{Frame, PendingCall},
+    guard::{loop_levels, Guard, Leave},
+    state::{ArrayState, State},
+    write_sets::{Command, WriteSets},
 };
 use crate::fx::{FxHashMap, FxHashSet};
 
 mod boundaries;
 mod default;
-mod finish_loop;
 mod fn_summary;
+mod loops;
 mod observe;
 mod pending_calls;
 mod prefix;
@@ -37,6 +40,8 @@ pub(super) struct Flow<'a> {
     fn_dynamic_unsets: FxHashSet<&'a str>,
     fn_pending_calls: FxHashMap<&'a str, Vec<PendingCall>>,
     restart: Option<(usize, usize, usize)>,
+    loop_nest_frame: Option<usize>,
+    loop_replays_left: u8,
 }
 
 impl<'a> Flow<'a> {

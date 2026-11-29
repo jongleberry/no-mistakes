@@ -6,7 +6,8 @@ use crate::codebase::rules::github_actions_download_integrity::words;
 use cd::DirectoryHistory;
 pub(super) use paths::resolve_rel_path;
 use paths::{is_dynamic_word, unanalyzable};
-use syntax::{control_depth, known_shell, pipeline_groups, shell_base, syntax_abstention};
+pub(super) use syntax::scan_run;
+use syntax::{control_depth, last_pipe_setting, pipeline_groups, shell_base, syntax_abstention};
 const MAX_NESTED_DEPTH: usize = 4;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -42,24 +43,7 @@ struct ScanState<'a> {
     line_offset: usize,
     depth: usize,
     last_pipe_in_parent: bool,
-}
-
-pub(super) fn scan_run(
-    script: &str,
-    shell: Option<&str>,
-    initial_dir: WorkingDir,
-    script_dirs: &[String],
-) -> Vec<ScriptHit> {
-    if let Some(name) = shell.map(shell_base).filter(|name| !known_shell(name)) {
-        return vec![unanalyzable(
-            1,
-            name.to_string(),
-            format!(
-                "runs with shell `{name}`, which this check cannot parse, so repository scripts in the step were not checked against workflow path filters. Use a shell this check parses."
-            ),
-        )];
-    }
-    scan_script_in_shell(script, initial_dir, script_dirs, shell)
+    bash: bool,
 }
 
 #[cfg(test)]
@@ -82,6 +66,7 @@ fn scan_script_in_shell(
         script_dirs,
         line_offset: 0,
         depth: 0,
+        bash: shell.is_none_or(|shell| shell_base(shell) == "bash"),
         last_pipe_in_parent: shell.is_some_and(|shell| {
             super::shell_cmd::last_pipe_in_parent(
                 shell_base(shell),
@@ -109,23 +94,40 @@ fn scan_nested(
         ));
         return;
     }
-    let groups = pipeline_groups(&parsed.commands, state.last_pipe_in_parent);
+    let groups = pipeline_groups(&parsed.commands);
+    let mut last_pipe_in_parent = state.last_pipe_in_parent;
     let mut group_dirs = Vec::new();
     let mut history = DirectoryHistory::default();
     let mut dir_timeline = vec![(0usize, dir.clone())];
     let mut depth = 0i32;
     let mut conditional_cd = false;
     for (index, command) in parsed.commands.iter().enumerate() {
-        if let Some(end) = groups[index] {
-            group_dirs.push((end, dir.clone(), history.clone(), depth, conditional_cd));
+        if let Some((end, final_stage)) = groups[index] {
+            if !final_stage || !last_pipe_in_parent {
+                group_dirs.push((
+                    end,
+                    dir.clone(),
+                    history.clone(),
+                    depth,
+                    conditional_cd,
+                    last_pipe_in_parent,
+                ));
+            }
         }
-        if let Some((_, parent_dir, parent_history, parent_depth, parent_conditional)) =
-            group_dirs.pop_if(|group| group.0 == index)
+        if let Some((
+            _,
+            parent_dir,
+            parent_history,
+            parent_depth,
+            parent_conditional,
+            parent_pipe,
+        )) = group_dirs.pop_if(|group| group.0 == index)
         {
             dir = parent_dir;
             history = parent_history;
             depth = parent_depth;
             conditional_cd = parent_conditional;
+            last_pipe_in_parent = parent_pipe;
             dir_timeline.push((command.anchor, dir.clone()));
         }
         let (opens, closes) = control_depth(&command.words);
@@ -136,10 +138,15 @@ fn scan_nested(
         };
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + state.line_offset;
+        if state.bash && name == "shopt" && depth == 0 && !command.pipeline {
+            if let Some(enabled) = last_pipe_setting(&command.words[at + 1..]) {
+                last_pipe_in_parent = enabled;
+            }
+        }
         if matches!(name.as_str(), "cd" | "pushd" | "popd") {
             if command.pipeline
                 && groups[index].is_none()
-                && (command.pipes_to_next || !state.last_pipe_in_parent)
+                && (command.pipes_to_next || !last_pipe_in_parent)
             {
                 depth = (depth - closes as i32).max(0);
                 continue;

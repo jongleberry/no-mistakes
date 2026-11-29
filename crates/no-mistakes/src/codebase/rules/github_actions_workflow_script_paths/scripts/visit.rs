@@ -83,6 +83,7 @@ pub(super) fn try_shell_c(
                     .skip(at + 1)
                     .map(|word| word.text.as_str()),
             ),
+            name == "bash",
             state,
             hits,
         );
@@ -108,6 +109,7 @@ pub(super) fn scan_substitutions(
             active,
             state.line_offset + sub_line,
             state.last_pipe_in_parent,
+            state.bash,
             state,
             hits,
         );
@@ -119,6 +121,7 @@ fn descend(
     dir: WorkingDir,
     line: usize,
     last_pipe_in_parent: bool,
+    bash: bool,
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
@@ -135,6 +138,7 @@ fn descend(
         line_offset: line.saturating_sub(1),
         depth: state.depth + 1,
         last_pipe_in_parent,
+        bash,
     };
     super::scan_nested(body, dir, &nested, hits);
 }

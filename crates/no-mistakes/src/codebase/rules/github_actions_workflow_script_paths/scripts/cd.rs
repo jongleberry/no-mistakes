@@ -24,13 +24,32 @@ impl DirectoryHistory {
             return unknown;
         }
         let next = match name {
-            "popd" if command.words.get(at + 1).is_none() => self
-                .stack
-                .pop()
-                .unwrap_or_else(|| WorkingDir::Dynamic(name.to_string())),
+            "popd"
+                if command
+                    .words
+                    .get(at + 1)
+                    .is_some_and(|word| word.text == "-n") =>
+            {
+                if command.words.get(at + 2).is_none() {
+                    self.stack.pop();
+                } else {
+                    self.stack.clear();
+                }
+                return dir.clone();
+            }
             "popd" => {
-                self.stack.clear();
-                WorkingDir::Dynamic(name.to_string())
+                match self
+                    .stack
+                    .pop()
+                    .filter(|_| command.words.get(at + 1).is_none())
+                {
+                    Some(next) => next,
+                    None => {
+                        self.stack.clear();
+                        self.previous = None;
+                        return WorkingDir::Dynamic(name.to_string());
+                    }
+                }
             }
             "pushd"
                 if command

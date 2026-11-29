@@ -173,7 +173,7 @@ fn first_script_arg<'a>(
             || (value_flags == RUBY_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "IrE", Some("acdlpsvwWy")))
             || (value_flags == PERL_VAL_FLAGS
-                && super::shell_cmd::clustered_value_option(text, "IMm", Some("aclntuUvwWTX")))
+                && super::shell_cmd::clustered_value_option(text, "IMm", Some("aclnpstuUvwWTX")))
         {
             index += 2;
             continue;

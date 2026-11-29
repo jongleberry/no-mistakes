@@ -45,6 +45,27 @@ jobs:
           ./scripts/after-first-stage.sh
       - run: ruby -wI lib scripts/cluster.rb
       - run: "bash -O lastpipe -c ': | cd scripts; ./nested-lastpipe.sh'"
+      - run: perl -pI lib scripts/print-loop.pl
+      - run: |
+          cd scripts
+          pushd ../other
+          popd -n
+          cd -
+          ./stack-only.sh
+      - run: |
+          cd scripts
+          pushd ../other
+          popd +3
+          cd -
+          ./scripts/uncertain-stack.sh
+      - run: |
+          shopt -s lastpipe
+          true | cd scripts
+          ./set-from-script.sh
+          cd ..
+          shopt -u lastpipe
+          true | cd scripts
+          ./scripts/unset-from-script.sh
   zsh:
     runs-on: ubuntu-latest
     steps:

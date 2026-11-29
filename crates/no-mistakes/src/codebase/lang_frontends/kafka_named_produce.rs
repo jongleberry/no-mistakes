@@ -14,6 +14,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
     let (language, arguments): (_, Option<CallArguments>) = match file {
         KafkaFile::Ruby => (tree_sitter_ruby::LANGUAGE, Some(ruby_arguments)),
         KafkaFile::Dart => (tree_sitter_dart::LANGUAGE, Some(dart_arguments)),
+        KafkaFile::Java => (tree_sitter_java::LANGUAGE, None),
         KafkaFile::Php if source.contains("<?") => (tree_sitter_php::LANGUAGE_PHP, None),
         KafkaFile::Php => (tree_sitter_php::LANGUAGE_PHP_ONLY, None),
         _ => return None,
@@ -33,6 +34,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         }
         match node.kind() {
             "comment"
+            | "line_comment"
             | "block_comment"
             | "documentation_comment"
             | "documentation_block_comment" => {

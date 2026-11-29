@@ -136,7 +136,12 @@ fn kafka_extended_static_topics_from_saved_sources() {
             &[],
         ),
         ("dart/raw-mask.dart", &["dart.after_raw_string"], &[]),
-        ("php/string.php", &["php.interpolation", "php.real"], &[]),
+        (
+            "php/string.php",
+            &["php.after_comment", "php.interpolation", "php.real"],
+            &[],
+        ),
+        ("java/text-block.java", &["java.after_text_block"], &[]),
         ("elixir/interpolation.ex", &["elixir.interpolation"], &[]),
         ("kotlin/interpolation.kt", &["kotlin.interpolation"], &[]),
         ("python/interpolation.py", &["python.interpolation"], &[]),

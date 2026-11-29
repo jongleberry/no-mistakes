@@ -121,7 +121,7 @@ fn push_quoted_block(
 
 fn php_topic_re() -> &'static CodePattern {
     static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| CodePattern::new(r"\bnewTopic\(", r#"\s*["']([^"'\r\n]+)["']"#))
+    RE.get_or_init(|| CodePattern::new(r"\bnewTopic\s*\(", r#"\s*["']([^"'\r\n]+)["']"#))
 }
 
 fn java_record_re() -> &'static CodePattern {
@@ -129,7 +129,7 @@ fn java_record_re() -> &'static CodePattern {
     RE.get_or_init(|| {
         CodePattern::new(
             r"\bProducerRecord",
-            r#"\s*(?:<[^>\n]*>)?\(\s*["']([^"'\r\n]+)["']"#,
+            r#"\s*(?:<[^>\n]*>)?\s*\(\s*["']([^"'\r\n]+)["']"#,
         )
     })
 }
@@ -158,7 +158,7 @@ fn java_subscribe_re() -> &'static CodePattern {
     static RE: OnceLock<CodePattern> = OnceLock::new();
     RE.get_or_init(|| {
         CodePattern::new(
-            r"subscribe\(",
+            r"subscribe\s*\(",
             r#"\s*(?:List\.of|Arrays\.asList|Collections\.singletonList|listOf)\(([^)]*)\)"#,
         )
     })

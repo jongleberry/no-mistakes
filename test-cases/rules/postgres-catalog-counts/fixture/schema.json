@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "events_cursors": {
+      "columns": { "id": { "dataType": "uuid" } }
+    },
+    "generated_cursors": {
+      "columns": { "id": { "dataType": "uuid" } }
+    },
+    "work": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "lease_token": { "dataType": "uuid" },
+        "lease_expires_at": { "dataType": "timestamp with time zone" },
+        "generation.v2": { "dataType": "integer" }
+      },
+      "indexes": {
+        "work_key": { "keys": [{ "column": "id", "expression": "id" }] }
+      }
+    }
+  }
+}

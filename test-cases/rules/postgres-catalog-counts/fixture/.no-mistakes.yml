@@ -1,0 +1,22 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      shapes:
+        - name: leases
+          select: {kind: table-columns, columns: [lease_token, lease_expires_at]}
+        - name: cursors
+          select: {kind: table-name, pattern: '_cursors$'}
+          exclude: ['^generated_']
+        - name: generations
+          select: {kind: column-name, pattern: '^generation(\.v2)?$'}
+        - name: tables
+          select: {kind: tables}
+        - name: indexes
+          select: {kind: indexes}
+        - name: triggers
+          select: {kind: triggers}
+        - name: extraIndexes
+          select: {kind: table-index-count, above: 0}

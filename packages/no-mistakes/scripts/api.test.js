@@ -645,6 +645,16 @@ test("table shape options export catalog comment evidence", () => {
   assert.ok(exports.includes('export type * from "./postgres-table-shape-types";'));
 });
 
+test("catalog count options expose the baseline and named selectors", () => {
+  const types = readFileSync(join(packageRoot, "postgres-catalog-counts-types.d.ts"), "utf8");
+  assert.match(types, /export interface PostgresCatalogCountsOptions/);
+  assert.match(types, /baselineFile: string;/);
+  assert.match(types, /select: PostgresCatalogCountSelector;/);
+  assert.match(types, /shapes: PostgresCatalogCountShape\[\];/);
+  const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
+  assert.ok(exports.includes('export type * from "./postgres-catalog-counts-types";'));
+});
+
 test("catalog views expose indexes with the same named contract as tables", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
   assert.match(

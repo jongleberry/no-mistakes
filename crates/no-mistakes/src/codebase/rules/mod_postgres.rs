@@ -1,5 +1,6 @@
 pub mod postgres_array_columns;
 pub mod postgres_bounded_statements;
+pub mod postgres_catalog_counts;
 pub mod postgres_column_check_constraints;
 pub mod postgres_column_naming;
 pub mod postgres_column_requires_trigger;

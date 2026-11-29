@@ -1,0 +1,90 @@
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::postgres::{CatalogCoverage, SchemaCatalog};
+use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::NoMistakesConfig;
+use anyhow::{ensure, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::{Path, PathBuf};
+
+mod baseline;
+mod count;
+pub(super) mod options;
+
+pub const RULE_ID: &str = "postgres-catalog-counts";
+
+super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);
+
+fn compile_applications(config: &NoMistakesConfig) -> Result<()> {
+    for rule in config.rule_applications(RULE_ID) {
+        options::compile(rule.try_rule_options()?)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn check_with_files_sources_and_facts(
+    root: &Path,
+    config: &NoMistakesConfig,
+    _files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+) -> Result<Vec<RuleFinding>> {
+    super::run_rule_applications(config, RULE_ID, |rule| {
+        let configured = options::compile(rule.try_rule_options()?)?;
+        let path = &configured.schema_catalog_path;
+        let Some(catalog) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
+            return Ok(Vec::new());
+        };
+        ensure!(
+            catalog.coverage() == CatalogCoverage::Complete,
+            "{RULE_ID} cannot use ordering-only coverage at {path}; generate a complete catalog"
+        );
+        compare(root, sources, catalog, configured)
+    })
+}
+
+fn compare(
+    root: &Path,
+    sources: &SourceStore,
+    catalog: &SchemaCatalog,
+    configured: options::Compiled,
+) -> Result<Vec<RuleFinding>> {
+    let mut previous = baseline::read(root, sources, &configured.baseline_file)?;
+    let mut findings = Vec::new();
+    for shape in configured.shapes {
+        let before = previous.remove(&shape.name).unwrap_or_default();
+        let after = count::objects(catalog, &shape);
+        let message = match after.len().cmp(&before.len()) {
+            std::cmp::Ordering::Greater => format!(
+                "count increased from {} to {}; added objects: {}",
+                before.len(),
+                after.len(),
+                after
+                    .difference(&before)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ),
+            std::cmp::Ordering::Less => format!(
+                "count decreased from {} to {}; lower the baseline; removed objects: {}",
+                before.len(),
+                after.len(),
+                before
+                    .difference(&after)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ),
+            std::cmp::Ordering::Equal => continue,
+        };
+        findings.push(RuleFinding {
+            rule: RULE_ID.to_string(),
+            file: configured.schema_catalog_path.clone(),
+            line: 1,
+            message: format!("{}: {message}", shape.name),
+            import: None,
+            target: Some(shape.name),
+            causes: Vec::new(),
+        });
+    }
+    Ok(findings)
+}

@@ -1,0 +1,9 @@
+{
+  "leases": [],
+  "cursors": ["events_cursors", "removed_cursors"],
+  "generations": ["work.\"generation.v2\""],
+  "tables": ["events_cursors", "generated_cursors", "work"],
+  "indexes": [],
+  "triggers": ["work.previous_touch"],
+  "extraIndexes": []
+}

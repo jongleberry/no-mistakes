@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ratchet": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "cursors: count decreased from 2 to 1; lower the baseline; removed objects: removed_cursors",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "cursors"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "extraIndexes: count increased from 0 to 1; added objects: work",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "extraIndexes"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "indexes: count increased from 0 to 1; added objects: work.work_key",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "indexes"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "leases: count increased from 0 to 1; added objects: work",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "leases"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "triggers: count decreased from 1 to 0; lower the baseline; removed objects: work.previous_touch",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "triggers"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

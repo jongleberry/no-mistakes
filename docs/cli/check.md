@@ -45,6 +45,10 @@ Configure [`postgres-lock-reason`](../rules/postgres-lock-reason.md) to require
 `lock-reason:` comments (`prevents:` and `writer:`) on configured PostgreSQL
 row, table, advisory, and helper locks (advisory by default).
 
+The [`postgres-catalog-counts`](../rules/postgres-catalog-counts.md) rule compares
+configured table, column, trigger, and index counts with a checked-in baseline.
+The JSON report identifies the shape and names additions or removals.
+
 The `postgres-sql-statement-policy` rule can ban extension version pins and
 cascading drops through `options.bannedClauses`. The setting applies to matching
 SQL files and configured executor calls. See the

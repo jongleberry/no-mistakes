@@ -41,3 +41,31 @@ mod record {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "widget/test/unit/mod.rs"]
+mod unit;
+
+pub mod qualified {
+    pub const VALUE: u8 = 1;
+
+    #[cfg(test)]
+    mod checks {
+        #[test]
+        fn uses_parent_in_qualified_assertion() {
+            std::assert_eq!(super::VALUE, 1);
+        }
+    }
+}
+
+pub mod qualified_match {
+    pub const VALUE: u8 = 1;
+
+    #[cfg(test)]
+    mod checks {
+        #[test]
+        fn uses_parent_in_qualified_matches() {
+            assert!(core::matches!(super::VALUE, 1));
+        }
+    }
+}

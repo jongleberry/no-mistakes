@@ -3,7 +3,16 @@ use syn::parse::{Parse, ParseStream, Parser};
 use syn::{visit, Expr, Pat, Token};
 
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
-    if invocation.path.is_ident("matches") {
+    let mut path = invocation.path.segments.iter();
+    let Some(first) = path.next() else { return };
+    let name = match path.next() {
+        None if invocation.path.leading_colon.is_none() => &first.ident,
+        Some(last) if (first.ident == "std" || first.ident == "core") && path.next().is_none() => {
+            &last.ident
+        }
+        _ => return,
+    };
+    if *name == "matches" {
         if let Ok(arguments) = syn::parse2::<Matches>(invocation.tokens.clone()) {
             visit::visit_expr(visitor, &arguments.value);
             visit::visit_pat(visitor, &arguments.pattern);
@@ -21,10 +30,7 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
         "debug_assert_eq",
         "debug_assert_ne",
     ];
-    if ASSERTIONS
-        .iter()
-        .any(|&name| invocation.path.is_ident(name))
-    {
+    if ASSERTIONS.iter().any(|&assertion| *name == assertion) {
         let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
         if let Ok(expressions) = arguments.parse2(invocation.tokens.clone()) {
             for expression in &expressions {

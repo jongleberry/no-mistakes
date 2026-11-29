@@ -7,6 +7,7 @@ rules:
       language: rust
       direction: test-to-source
       inlineTestModules: [checks]
+      testDirectories: [tests, test/unit]
       integrationDirectories: [integration]
   - rule: test-correspondence
     scope: repository

@@ -70,8 +70,15 @@ impl<'a> Layout<'a> {
             let is_test_module = |name: &std::ffi::OsStr| self.directories.iter().any(|dir| name == *dir);
             if file.file_stem().is_some_and(is_test_module) {
                 Some(directory)
-            } else if name == "mod.rs" && directory.file_name().is_some_and(is_test_module) {
-                directory.parent()
+            } else if name == "mod.rs" {
+                self.directories.iter().find_map(|marker| {
+                    let marker = Path::new(marker);
+                    if directory.ends_with(marker) {
+                        directory.ancestors().nth(marker.components().count())
+                    } else {
+                        None
+                    }
+                })
             } else {
                 None
             }

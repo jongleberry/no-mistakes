@@ -97,7 +97,8 @@ For a Rust sibling test, attach it to the source with `#[cfg(test)]` and
 Configure each language and scope in a separate rule application. Use the
 standard `include`, `exclude`, `projects`, and `scope` selectors to choose files.
 A selected test can match a visible source in its package even when the source
-is outside that rule application’s selection.
+is outside that rule application’s selection. The source-to-test direction
+requires the test and source to be selected by the same application.
 
 | Option | Meaning |
 | --- | --- |

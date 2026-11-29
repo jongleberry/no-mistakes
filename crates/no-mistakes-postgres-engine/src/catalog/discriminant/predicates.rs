@@ -1,4 +1,5 @@
 use super::{ident_key, text_literal};
+use no_mistakes_postgres_sql::idents::unwrap_expr;
 use sqlparser::ast::{BinaryOperator, Expr};
 
 pub(super) fn columns(expr: &Expr, qualifier: &str) -> Option<(String, String)> {
@@ -6,7 +7,7 @@ pub(super) fn columns(expr: &Expr, qualifier: &str) -> Option<(String, String)> 
         left,
         op: BinaryOperator::And,
         right,
-    } = expr
+    } = unwrap_expr(expr)
     else {
         return None;
     };
@@ -27,7 +28,7 @@ fn predicate(expr: &Expr, qualifier: &str) -> Option<Predicate> {
         left,
         op: BinaryOperator::Eq,
         right,
-    } = expr
+    } = unwrap_expr(expr)
     else {
         return None;
     };
@@ -35,7 +36,7 @@ fn predicate(expr: &Expr, qualifier: &str) -> Option<Predicate> {
 }
 
 fn equality(column: &Expr, input: &Expr, qualifier: &str) -> Option<Predicate> {
-    let key = match column {
+    let key = match unwrap_expr(column) {
         Expr::Identifier(column) => ident_key(column),
         Expr::CompoundIdentifier(parts) => {
             let [owner, column] = parts.as_slice() else {
@@ -48,6 +49,7 @@ fn equality(column: &Expr, input: &Expr, qualifier: &str) -> Option<Predicate> {
         }
         _ => return None,
     };
+    let input = unwrap_expr(input);
     if text_literal(input) && key != "id" {
         return Some(Predicate::Discriminant(key));
     }

@@ -1,0 +1,4 @@
+{
+  "tables": ["events_cursors", "generated_cursors", "work"],
+  "retiredShape": ["work"]
+}

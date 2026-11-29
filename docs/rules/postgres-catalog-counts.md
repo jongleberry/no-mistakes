@@ -28,7 +28,9 @@ Use a complete [schema catalog](../cli/postgres-catalog.md).
 
 The baseline JSON
 maps shape names to arrays of unique object keys. A shape absent from the
-baseline has a count of zero.
+baseline has a count of zero. If a key remains for a shape you removed or
+renamed, restore the configured shape or have the baseline owners review
+removing its entry.
 
 ```jsonc
 // db/catalog-counts.json
@@ -78,8 +80,9 @@ from the catalog's logical table projection do not count separately.
 
 If a migration adds another lease table, the rule reports the increased count
 and the added object keys. Consolidate or remove the new object, or have the
-baseline owners review the increase. If the count decreases, remove the stale
-keys from the baseline. An equal count passes, including same-count
+baseline owners review the increase. If the count decreases, replace the
+shape’s baseline array with the current matching object keys, including any
+new keys that replaced old ones. An equal count passes, including same-count
 replacements.
 
 This baseline has no cursor tables, but the catalog contains `search_cursors`.

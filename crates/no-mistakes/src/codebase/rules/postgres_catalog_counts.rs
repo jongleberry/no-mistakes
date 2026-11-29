@@ -82,5 +82,14 @@ fn compare(
             causes: Vec::new(),
         });
     }
+    findings.extend(previous.into_keys().map(|name| RuleFinding {
+        rule: RULE_ID.to_string(),
+        file: configured.schema_catalog_path.clone(),
+        line: 1,
+        message: format!("Baseline shape {name} is no longer configured. Restore the shape or remove its baseline entry."),
+        import: None,
+        target: Some(name),
+        causes: Vec::new(),
+    }));
     Ok(findings)
 }

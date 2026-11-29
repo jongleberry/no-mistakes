@@ -66,5 +66,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "retired-shape": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "Baseline shape retiredShape is no longer configured. Restore the shape or remove its baseline entry.",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{",
+          "target": "retiredShape"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

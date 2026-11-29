@@ -8,12 +8,22 @@ fn postgres_catalog_counts_check_json_snapshot() {
         &[
             ("ratchet", root.clone(), root.join(".no-mistakes.yml")),
             ("excluded", root.clone(), root.join("catalog-excluded.yml")),
+            (
+                "retired-shape",
+                root.clone(),
+                root.join("retired-shape.yml"),
+            ),
         ],
         &[],
         &[],
     );
     assert_eq!(report["ratchet"]["exitCode"], 1);
     assert_eq!(report["excluded"]["exitCode"], 0);
+    let retired_shape = &report["retired-shape"];
+    assert_eq!(retired_shape["exitCode"], 1);
+    let stale = retired_shape["report"]["rules"].as_array().unwrap();
+    assert_eq!(stale.len(), 1);
+    assert_eq!(stale[0]["target"], "retiredShape");
     let rules = report["ratchet"]["report"]["rules"].as_array().unwrap();
     let counts: Vec<_> = rules
         .iter()

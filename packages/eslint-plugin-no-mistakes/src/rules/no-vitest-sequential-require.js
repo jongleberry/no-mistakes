@@ -66,7 +66,7 @@ function dynamicLetRequire(root, context) {
     def.type === "Variable" &&
     def.parent?.kind !== "const" &&
     def.node?.id?.type === "Identifier" &&
-    requireResolution(def.node.init, context)?.source === null
+    requireResolution(unwrapSequence(def.node.init), context)?.source === null
   );
 }
 
@@ -193,6 +193,28 @@ function renamedNonRunner(root, context) {
   return exported !== null && !TEST_NAMES.has(exported);
 }
 
+function unresolvedSequentialLoad(node, context, seen = new Set()) {
+  let current = unwrapSequence(node);
+  while (current?.type === "MemberExpression") {
+    current = unwrapSequence(current.object);
+  }
+  if (isUnresolved(moduleLoad(current, context))) return true;
+  if (current?.type !== "Identifier") return false;
+  const variable = resolveVariable(current, context);
+  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
+  if (
+    !def ||
+    seen.has(variable) ||
+    def.type !== "Variable" ||
+    def.parent?.kind !== "const" ||
+    !def.node?.init
+  ) {
+    return false;
+  }
+  seen.add(variable);
+  return unresolvedSequentialLoad(def.node.init, context, seen);
+}
+
 module.exports = {
   forwardedCallee,
   namespaceVariable,
@@ -201,5 +223,6 @@ module.exports = {
   recordNamespaceAlias,
   rejectedRunner,
   renamedNonRunner,
+  unresolvedSequentialLoad,
   unstableBinding,
 };

@@ -291,6 +291,30 @@ describe("unified ESLint import facts (#4781)", () => {
       "snapshots/import-facts-wider-matching.snap",
     );
   });
+
+  it("snapshots no-vitest-sequential sequence-wrapped const initializers", async () => {
+    const file = "vitest-sequential-unresolved.test.js";
+    const code = fixture(`import-facts-unresolved/${file}`);
+    const entries = [
+      {
+        name: "finding-mode",
+        file,
+        rule: "no-vitest-sequential",
+        options: { unanalyzable: "finding" },
+        findings: pluginFindings(code, "no-vitest-sequential", { unanalyzable: "finding" }, file),
+      },
+      {
+        name: "ignore-mode",
+        file,
+        rule: "no-vitest-sequential",
+        options: { unanalyzable: "ignore" },
+        findings: pluginFindings(code, "no-vitest-sequential", { unanalyzable: "ignore" }, file),
+      },
+    ];
+    await expect(snapshotDocument({ cases: snapshotCases(entries) })).toMatchFileSnapshot(
+      "snapshots/no-vitest-sequential-sequence-unresolved.snap",
+    );
+  });
 });
 
 describe("shared property helpers leaf module (#4784)", () => {

@@ -3,12 +3,12 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { requireResolution } = require("./async-target-sources");
 const { literalString, logicalCall } = require("./logical-call");
-const { isUnresolved, moduleLoad } = require("./module-load");
 const {
   namespaceVariable,
   reassignedDestructuredRunner,
   unstableBinding,
   recordNamespaceAlias,
+  unresolvedSequentialLoad,
 } = require("./no-vitest-sequential-require");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
@@ -160,9 +160,7 @@ function bindingRoot(node) {
 function unresolvedSequential(callee, context) {
   const root = bindingRoot(callee);
   return (
-    isUnresolved(moduleLoad(callee, context)) ||
-    (callee !== root && isUnresolved(moduleLoad(root, context))) ||
-    unstableBinding(root, context)
+    unresolvedSequentialLoad(callee, context) || unstableBinding(root, context)
   );
 }
 

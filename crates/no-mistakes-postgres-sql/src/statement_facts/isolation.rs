@@ -22,7 +22,11 @@ pub struct SqlIsolationChanges {
 }
 
 impl SqlIsolationChanges {
-    pub(crate) fn collect(statements: &[Statement], locations: Option<&[Location]>) -> Self {
+    pub(crate) fn collect(
+        statements: &[Statement],
+        locations: Option<&[Location]>,
+        batch: bool,
+    ) -> Self {
         let Some(locations) = locations.filter(|locations| locations.len() == statements.len())
         else {
             return Self {
@@ -37,7 +41,11 @@ impl SqlIsolationChanges {
             match statement {
                 Statement::StartTransaction { modes, .. } => {
                     let level = mode(modes);
-                    if state.active.is_none() {
+                    if std::mem::take(&mut state.implicit) {
+                        state.active = level.or(state.active);
+                        state.start_session = Some(state.committed_session);
+                        result.effect = state.active;
+                    } else if state.active.is_none() {
                         state.active = Some(level.unwrap_or(state.session));
                         state.active_from_session = level.is_none() && !state.ended_transaction;
                         state.start_session = Some(state.session);
@@ -62,10 +70,15 @@ impl SqlIsolationChanges {
                                 state.active_from_session = false;
                             } else if !state.ended_transaction {
                                 state.inherited_override = Some(level);
+                            } else if batch {
+                                state.active = Some(level);
+                                state.implicit = true;
                             } else {
                                 continue;
                             }
-                            result.effect = Some(level);
+                            if !state.implicit {
+                                result.effect = Some(level);
+                            }
                         }
                         Setting::Session(level) => state.session = level,
                     }

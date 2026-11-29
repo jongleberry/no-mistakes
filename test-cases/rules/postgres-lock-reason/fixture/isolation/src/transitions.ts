@@ -35,3 +35,16 @@ export async function restoreCommittedDefault() {
   // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
   await tx.query("SELECT pg_advisory_xact_lock(11)");
 }
+
+export async function keepImplicitIsolationInsideBatch() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query(`
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    COMMIT;
+    SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+    -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    SELECT pg_advisory_xact_lock(12);
+  `);
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(13)");
+}

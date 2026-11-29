@@ -10,7 +10,7 @@ fn recovered_transaction_controls_without_locations_make_isolation_uncertain() {
         .into_iter()
         .map(|statement| statement.statement)
         .collect();
-    let changes = SqlIsolationChanges::collect(&statements, None);
+    let changes = SqlIsolationChanges::collect(&statements, None, false);
     assert_eq!(
         changes.at(4, 1, Some(SqlIsolation::Serializable)),
         SqlIsolation::Unknown
@@ -28,7 +28,7 @@ fn savepoint_restore_tracks_active_isolation_and_released_names() {
     let statements = crate::parse::PreparedSql::new(sql)
         .parse_policy_with_locations(Some(&mut locations))
         .unwrap();
-    let changes = SqlIsolationChanges::collect(&statements, Some(&locations));
+    let changes = SqlIsolationChanges::collect(&statements, Some(&locations), false);
     assert_eq!(changes.at(6, 1, None), SqlIsolation::Serializable);
     assert_eq!(changes.at(8, 1, None), SqlIsolation::Unknown);
     assert_eq!(changes.after_call(), Some(SqlIsolation::Unknown));

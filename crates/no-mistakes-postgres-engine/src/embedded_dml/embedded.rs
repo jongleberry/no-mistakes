@@ -13,8 +13,9 @@ pub(super) fn embedded_call_facts_with_policy(
     collect_bounds: bool,
     variants_only: bool,
     demand: SqlLocationDemand,
-    policy: crate::statements::StatementPolicySources<'_>,
+    mut policy: crate::statements::StatementPolicySources<'_>,
 ) -> Vec<SqlStatementFileFacts> {
+    policy.sql_batch = true;
     let exact_locations = demand != SqlLocationDemand::None;
     file.calls
         .iter()

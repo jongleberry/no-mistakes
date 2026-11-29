@@ -6,6 +6,7 @@ use std::sync::Arc;
 pub struct StatementPolicySources<'a> {
     pub bind_values: super::super::bounds::BindValues,
     pub collect_lock_inventory: bool,
+    pub sql_batch: bool,
     pub collect_json_writes: bool,
     pub collect_duplicate_keyed_lookups: bool,
     pub collect_lookup_steps: bool,
@@ -146,7 +147,12 @@ impl StatementPolicySources<'_> {
         statements: &[sqlparser::ast::Statement],
     ) -> Option<crate::lock_inventory::Collector<'sql>> {
         self.collect_lock_inventory.then(|| {
-            crate::lock_inventory::Collector::new(prepared, statements, self.statement_locations)
+            crate::lock_inventory::Collector::new(
+                prepared,
+                statements,
+                self.statement_locations,
+                self.sql_batch,
+            )
         })
     }
 

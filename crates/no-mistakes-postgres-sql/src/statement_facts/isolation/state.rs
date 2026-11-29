@@ -4,6 +4,7 @@ use super::SqlIsolation;
 pub(super) struct State {
     pub(super) active: Option<SqlIsolation>,
     pub(super) active_from_session: bool,
+    pub(super) implicit: bool,
     pub(super) inherited_override: Option<SqlIsolation>,
     pub(super) session: SqlIsolation,
     pub(super) committed_session: SqlIsolation,
@@ -13,6 +14,7 @@ pub(super) struct State {
 
 impl State {
     pub(super) fn finish(&mut self, chain: bool) -> Option<SqlIsolation> {
+        self.implicit = false;
         if chain {
             self.start_session = Some(self.session);
             return if self.active_from_session {

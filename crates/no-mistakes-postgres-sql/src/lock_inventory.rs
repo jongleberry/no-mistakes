@@ -58,12 +58,13 @@ impl<'sql> Collector<'sql> {
         prepared: &'sql PreparedSql<'_>,
         statements: &[Statement],
         locations: Option<&[Location]>,
+        batch: bool,
     ) -> Self {
         Self {
             primary: Segments::new(prepared.tokens()),
             recovery: FxHashMap::default(),
             inventory: Vec::new(),
-            isolation: SqlIsolationChanges::collect(statements, locations),
+            isolation: SqlIsolationChanges::collect(statements, locations, batch),
         }
     }
 

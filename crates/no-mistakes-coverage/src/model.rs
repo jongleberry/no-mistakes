@@ -4,6 +4,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
+mod functions;
+
 /// Normalized coverage data across one or more source files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CoverageReport {
@@ -27,7 +29,11 @@ impl CoverageReport {
 /// Full-fidelity coverage metrics for a single source file.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileCoverage {
+    /// Legacy function records keyed by name.
     pub functions: BTreeMap<String, FunctionCoverage>,
+    /// Indexed LCOV function groups keyed by their source start line.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub function_groups: BTreeMap<u32, FunctionGroupCoverage>,
     pub branches: BTreeMap<BranchKey, u64>,
     pub lines: BTreeMap<u32, u64>,
 }
@@ -39,14 +45,6 @@ impl FileCoverage {
 
     pub fn lines_hit(&self) -> usize {
         self.lines.values().filter(|&&hits| hits > 0).count()
-    }
-
-    pub fn functions_found(&self) -> usize {
-        self.functions.len()
-    }
-
-    pub fn functions_hit(&self) -> usize {
-        self.functions.values().filter(|f| f.hits > 0).count()
     }
 
     pub fn branches_found(&self) -> usize {
@@ -61,11 +59,34 @@ impl FileCoverage {
 /// Function definition metadata and accumulated execution count.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FunctionCoverage {
+    /// Lowest known start line for this name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end_line: Option<u32>,
     pub hits: u64,
+    /// Additional legacy definitions for this name, keyed by start line.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub alternate_definitions: BTreeMap<u32, Option<u32>>,
+}
+
+/// One indexed function and the execution counts of its aliases.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FunctionGroupCoverage {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_line: Option<u32>,
+    pub aliases: BTreeMap<String, u64>,
+}
+
+impl FunctionGroupCoverage {
+    pub(crate) fn add_alias_hits(&mut self, alias: &str, hits: u64) {
+        let count = self.aliases.entry(alias.to_string()).or_default();
+        *count = count.saturating_add(hits);
+    }
+
+    fn is_hit(&self) -> bool {
+        self.aliases.values().any(|&hits| hits > 0)
+    }
 }
 
 /// Opaque branch identifier supporting both numeric and non-numeric block/branch ids.

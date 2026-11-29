@@ -4,23 +4,35 @@ use crate::model::{CoverageReport, FileCoverage};
 
 /// Merges `incoming` file coverage into `target` using saturating hit sums.
 ///
-/// Function start/end lines preserve the first-seen definition while filling
-/// missing metadata when an earlier record only saw `FNDA:` hits.
+/// Legacy definitions retain every distinct start line and the largest end
+/// line at each start. Hit counts remain keyed by name.
+/// Indexed records merge by start line and alias. The largest known end line
+/// survives so the range is independent of shard order. Legacy definitions
+/// and indexed records retain their separate identity through serialization.
+/// The resolved summary is derived from the records present at reporting time.
 pub fn merge_file_coverage(target: &mut FileCoverage, incoming: &FileCoverage) {
     for (name, incoming_fn) in &incoming.functions {
         match target.functions.get_mut(name) {
             Some(existing) => {
-                if existing.line.is_none() {
-                    existing.line = incoming_fn.line;
-                    existing.end_line = incoming_fn.end_line;
-                } else if existing.end_line.is_none() && existing.line == incoming_fn.line {
-                    existing.end_line = incoming_fn.end_line;
+                if let Some(line) = incoming_fn.line {
+                    existing.record_definition(line, incoming_fn.end_line);
+                }
+                for (&line, &end) in &incoming_fn.alternate_definitions {
+                    existing.record_definition(line, end);
                 }
                 existing.hits = existing.hits.saturating_add(incoming_fn.hits);
             }
             None => {
                 target.functions.insert(name.clone(), incoming_fn.clone());
             }
+        }
+    }
+
+    for (&line, incoming_group) in &incoming.function_groups {
+        let group = target.function_groups.entry(line).or_default();
+        group.end_line = group.end_line.max(incoming_group.end_line);
+        for (alias, &hits) in &incoming_group.aliases {
+            group.add_alias_hits(alias, hits);
         }
     }
 

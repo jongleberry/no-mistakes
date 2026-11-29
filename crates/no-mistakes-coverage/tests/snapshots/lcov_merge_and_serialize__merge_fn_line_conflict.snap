@@ -1,6 +1,6 @@
 ---
 source: crates/no-mistakes-coverage/tests/lcov_merge_and_serialize.rs
-expression: pretty_report(&merged)
+expression: pretty_json(&merged)
 ---
 {
   "files": {
@@ -9,7 +9,10 @@ expression: pretty_report(&merged)
         "foo": {
           "line": 1,
           "end_line": 5,
-          "hits": 5
+          "hits": 5,
+          "alternate_definitions": {
+            "9": 15
+          }
         },
         "lateDef": {
           "line": 20,

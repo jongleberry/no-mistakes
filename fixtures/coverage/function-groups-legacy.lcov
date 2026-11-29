@@ -1,0 +1,8 @@
+SF:src/mixed.cpp
+FN:10,18,render<int>
+FN:10,18,render<double>
+FN:30,onlyLegacy
+FNDA:2,render<int>
+FNDA:0,render<double>
+FNDA:0,onlyLegacy
+end_of_record

@@ -1,0 +1,7 @@
+SF:src/mixed.cpp
+FNL:7,10,15
+FNA:7,3,render<int>
+FNA:7,0,render<float>
+FNL:9,20,23
+FNL:10,25
+end_of_record

@@ -3,7 +3,9 @@
 use crate::model::CoverageReport;
 use std::fmt::Write;
 
-/// Serializes a coverage report to deterministic full-fidelity LCOV with recomputed summaries.
+/// Serializes full-fidelity LCOV suitable for subsequent merges.
+/// Legacy and indexed function records retain their provenance. Only the
+/// summary counts use the resolved view of those records.
 pub fn to_lcov(report: &CoverageReport) -> String {
     if report.files.is_empty() {
         return String::new();
@@ -17,7 +19,16 @@ pub fn to_lcov(report: &CoverageReport) -> String {
         let mut fn_defs: Vec<(u32, Option<u32>, &str)> = cov
             .functions
             .iter()
-            .filter_map(|(name, data)| data.line.map(|line| (line, data.end_line, name.as_str())))
+            .flat_map(|(name, data)| {
+                data.line
+                    .map(|line| (line, data.end_line, name.as_str()))
+                    .into_iter()
+                    .chain(
+                        data.alternate_definitions
+                            .iter()
+                            .map(|(&line, &end)| (line, end, name.as_str())),
+                    )
+            })
             .collect();
         fn_defs.sort_unstable();
         for (line, end_line, name) in fn_defs {
@@ -35,8 +46,23 @@ pub fn to_lcov(report: &CoverageReport) -> String {
             let _ = writeln!(out, "FNDA:{},{name}", data.hits);
         }
 
-        let _ = writeln!(out, "FNF:{}", cov.functions_found());
-        let _ = writeln!(out, "FNH:{}", cov.functions_hit());
+        for (index, (line, group)) in cov.function_groups.iter().enumerate() {
+            match group.end_line {
+                Some(end) => {
+                    let _ = writeln!(out, "FNL:{index},{line},{end}");
+                }
+                None => {
+                    let _ = writeln!(out, "FNL:{index},{line}");
+                }
+            }
+            for (alias, hits) in &group.aliases {
+                let _ = writeln!(out, "FNA:{index},{hits},{alias}");
+            }
+        }
+
+        let (found, hit) = cov.function_totals();
+        let _ = writeln!(out, "FNF:{found}");
+        let _ = writeln!(out, "FNH:{hit}");
 
         for (key, hits) in &cov.branches {
             let _ = writeln!(out, "BRDA:{},{hits}", key.as_lcov_key());

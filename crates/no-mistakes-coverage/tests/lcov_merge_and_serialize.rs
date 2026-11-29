@@ -59,7 +59,7 @@ fn merges_disjoint_shards_and_saturates_hit_overflow() {
 }
 
 #[test]
-fn keeps_first_seen_fn_line_and_backfills_missing_fn_def() {
+fn keeps_conflicting_fn_definitions_and_backfills_missing_fn_def() {
     let a = parse_fixture_report("merge_fn_line_conflict/shard_a.lcov");
     let b = parse_fixture_report("merge_fn_line_conflict/shard_b.lcov");
     let merged = merge_reports([&a, &b]);
@@ -67,6 +67,7 @@ fn keeps_first_seen_fn_line_and_backfills_missing_fn_def() {
     assert_eq!(fns["foo"].line, Some(1));
     assert_eq!(fns["foo"].end_line, Some(5));
     assert_eq!(fns["foo"].hits, 5);
+    assert_eq!(fns["foo"].alternate_definitions[&9], Some(15));
     assert_eq!(fns["lateDef"].line, Some(20));
     assert_eq!(fns["lateDef"].end_line, Some(30));
     assert_eq!(fns["lateDef"].hits, 5);
@@ -198,7 +199,7 @@ fn to_lcov_preserves_function_end_lines_including_names_with_commas() {
     assert!(conflict_reparsed.diagnostics.is_empty());
     assert_eq!(conflict_reparsed.report, conflict_merged);
 
-    // Do not copy an incoming end_line onto an existing function with a different start line.
+    // Keep each end line paired with its own start line.
     let first = parse_lcov_str(
         "SF:src/range.ts\nFN:20,foo\nFNDA:1,foo\nend_of_record\n",
         &ParseOptions::default(),
@@ -212,11 +213,11 @@ fn to_lcov_preserves_function_end_lines_including_names_with_commas() {
     let merged_mismatch = merge_reports([&first, &second]);
     assert_eq!(
         merged_mismatch.files["src/range.ts"].functions["foo"].line,
-        Some(20)
+        Some(1)
     );
     assert_eq!(
         merged_mismatch.files["src/range.ts"].functions["foo"].end_line,
-        None
+        Some(5)
     );
     assert_eq!(
         merged_mismatch.files["src/range.ts"].functions["foo"].hits,
@@ -245,10 +246,145 @@ fn to_lcov_preserves_function_end_lines_including_names_with_commas() {
     .report;
     assert_eq!(
         same_record_mismatch.files["src/range.ts"].functions["foo"].line,
-        Some(20)
+        Some(1)
     );
     assert_eq!(
-        same_record_mismatch.files["src/range.ts"].functions["foo"].end_line,
+        same_record_mismatch.files["src/range.ts"].functions["foo"].alternate_definitions[&20],
         None
     );
+}
+
+#[test]
+fn indexed_aliases_merge_as_one_function_per_source_location() {
+    let a = parse_fixture_report("function-groups-a.lcov");
+    let b = parse_fixture_report("function-groups-b.lcov");
+    let merged = merge_reports([&a, &b]);
+    let file = &merged.files["src/templates.cpp"];
+
+    assert_eq!(file.functions_found(), 2);
+    assert_eq!(file.functions_hit(), 1);
+    let group = &file.function_groups[&10];
+    assert_eq!(group.end_line, Some(15));
+    assert_eq!(group.aliases["first<int, int>"], u64::MAX);
+    assert_eq!(group.aliases["first<float, float>"], 0);
+    assert_eq!(group.aliases["first<double, double>"], 3);
+    assert_eq!(file.function_groups[&20].aliases["second<long>"], 0);
+
+    let lcov = to_lcov(&merged);
+    assert!(lcov.contains("FNF:2\nFNH:1\n"));
+    let reparsed = parse_lcov_str(&lcov, &ParseOptions::default());
+    assert!(reparsed.diagnostics.is_empty());
+    assert_eq!(reparsed.report, merged);
+    assert_eq!(to_lcov(&merge_reports([&b, &a])), lcov);
+    insta::assert_snapshot!("merge_lcov2_function_groups", lcov);
+}
+
+#[test]
+fn mixed_function_formats_merge_at_the_indexed_start_line() {
+    let legacy = parse_fixture_report("function-groups-legacy.lcov");
+    let indexed = parse_fixture_report("function-groups-indexed.lcov");
+    let merged = merge_reports([&legacy, &indexed]);
+    assert_eq!(merge_reports([&indexed, &legacy]), merged);
+
+    let file = &merged.files["src/mixed.cpp"];
+    assert_eq!(file.functions_found(), 4);
+    assert_eq!(file.functions_hit(), 1);
+    let lcov = to_lcov(&merged);
+    assert!(lcov.contains("FN:10,18,render<int>\n"));
+    assert!(lcov.contains("FNL:0,10,15\n"));
+    assert!(lcov.contains("FNDA:2,render<int>\n"));
+    assert!(lcov.contains("FNA:0,3,render<int>\n"));
+    assert!(lcov.contains("FNF:4\nFNH:1\n"));
+    insta::assert_snapshot!("merge_legacy_and_indexed_functions", lcov);
+}
+
+#[test]
+fn indexed_groups_without_aliases_round_trip() {
+    let report = parse_fixture_report("function-groups-indexed.lcov");
+    let file = &report.files["src/mixed.cpp"];
+    assert!(file.function_groups[&20].aliases.is_empty());
+    assert_eq!(file.function_groups[&20].end_line, Some(23));
+    assert!(file.function_groups[&25].aliases.is_empty());
+    assert_eq!(file.function_groups[&25].end_line, None);
+    let lcov = to_lcov(&report);
+    assert!(lcov.contains("FNF:3\nFNH:1\n"));
+    let reparsed = parse_lcov_str(&lcov, &ParseOptions::default());
+    assert!(reparsed.diagnostics.is_empty());
+    assert_eq!(reparsed.report, report);
+    insta::assert_snapshot!("serialize_indexed_groups_without_aliases", lcov);
+}
+
+#[test]
+fn hit_only_shard_remains_unlocated_before_or_after_an_indexed_alias() {
+    let legacy = parse_fixture_report("function-groups-legacy.lcov");
+    let indexed = parse_fixture_report("function-groups-indexed.lcov");
+    let defined = merge_reports([&legacy, &indexed]);
+    let hits = parse_fixture_report("function-groups-hit-only.lcov");
+
+    let merged = merge_reports([&defined, &hits]);
+    assert_eq!(merged, merge_reports([&hits, &defined]));
+    let file = &merged.files["src/mixed.cpp"];
+    assert_eq!(file.functions_found(), 4);
+    assert!(to_lcov(&merged).contains("FNDA:7,render<int>\n"));
+    assert_eq!(file.functions["render<int>"].hits, 7);
+    assert_eq!(file.function_groups[&10].aliases["render<int>"], 3);
+}
+
+#[test]
+fn hit_only_alias_output_is_independent_of_order_and_staging() {
+    let shards = [
+        parse_fixture_report("function-groups-indexed.lcov"),
+        parse_fixture_report("function-groups-hit-only.lcov"),
+        parse_fixture_report("function-groups-indexed-conflict.lcov"),
+    ];
+    assert_order_and_staging(&shards);
+}
+
+#[test]
+fn conflicting_legacy_locations_keep_hits_out_of_indexed_groups() {
+    let shards = [
+        parse_fixture_report("function-groups-location-indexed.lcov"),
+        parse_fixture_report("function-groups-location-a.lcov"),
+        parse_fixture_report("function-groups-location-b.lcov"),
+    ];
+    let merged = merge_reports(shards.iter());
+    let file = &merged.files["src/location.cpp"];
+    assert_eq!((file.functions_found(), file.functions_hit()), (2, 1));
+    assert_eq!(file.functions["foo"].alternate_definitions[&20], None);
+    let lcov = to_lcov(&merged);
+    assert!(lcov.contains("FNL:0,10,15\nFNA:0,0,indexed\n"));
+    assert!(lcov.contains("FNF:2\nFNH:1\n"));
+    assert_order_and_staging(&shards);
+}
+
+fn assert_order_and_staging(shards: &[CoverageReport; 3]) {
+    let expected = merge_reports([&shards[0], &shards[2], &shards[1]]);
+    for order in [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ] {
+        let merged = merge_reports(order.map(|index| &shards[index]));
+        assert_eq!(to_lcov(&merged), to_lcov(&expected), "order: {order:?}");
+        assert_eq!(merged, expected, "order: {order:?}");
+        for cuts in 1..4 {
+            let mut stage = no_mistakes_coverage::CoverageReport::default();
+            for (index, shard) in order.into_iter().enumerate() {
+                no_mistakes_coverage::merge_into(&mut stage, &shards[shard]);
+                if cuts & (1 << index) != 0 {
+                    let reparsed = parse_lcov_str(&to_lcov(&stage), &ParseOptions::default());
+                    assert!(reparsed.diagnostics.is_empty());
+                    stage = reparsed.report;
+                }
+            }
+            assert_eq!(
+                to_lcov(&stage),
+                to_lcov(&expected),
+                "order: {order:?}, cuts: {cuts:b}"
+            );
+        }
+    }
 }

@@ -1,0 +1,19 @@
+---
+source: crates/no-mistakes-coverage/tests/lcov_merge_and_serialize.rs
+expression: lcov
+---
+TN:
+SF:src/templates.cpp
+FNL:0,10,15
+FNA:0,3,first<double, double>
+FNA:0,0,first<float, float>
+FNA:0,18446744073709551615,first<int, int>
+FNL:1,20
+FNA:1,0,second<long>
+FNF:2
+FNH:1
+BRF:0
+BRH:0
+LF:0
+LH:0
+end_of_record

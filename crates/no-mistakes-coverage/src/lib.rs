@@ -8,8 +8,8 @@ pub mod serialize;
 
 pub use merge::{merge_file_coverage, merge_into, merge_reports};
 pub use model::{
-    BranchKey, CoverageReport, FileCoverage, FunctionCoverage, ParseDiagnostic,
-    ParseDiagnosticKind, ParsedLcov,
+    BranchKey, CoverageReport, FileCoverage, FunctionCoverage, FunctionGroupCoverage,
+    ParseDiagnostic, ParseDiagnosticKind, ParsedLcov,
 };
 pub use normalize::{normalize_path, NormalizeOptions, PathNormalizeError};
 pub use parse::{parse_lcov_bytes, parse_lcov_str, ParseOptions};

@@ -1010,10 +1010,11 @@ imports, direct `connect` calls, simple and annotated assignments, and connectio
 cursor, or transaction context managers in the same straight-line scope. A
 transaction block retains unchanged bindings on exit. The analyzer visits calls
 inside expressions, including comprehensions and Python 3.12 f-string
-interpolations. It visits decorators and default arguments in the enclosing
-scope. Import the driver inside each function or method to analyze its body. Calls on arbitrary parameters,
-module-global imports used from a function, and receivers reassigned to an
-unknown value have no executor proof.
+interpolations. It visits statement headers, including conditions, iterables,
+context expressions, exception types, match guards, decorators, defaults, and
+annotations. Import the driver inside each function or method to analyze its
+body. Calls on arbitrary parameters, module-global imports used from a
+function, and receivers reassigned to an unknown value have no executor proof.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,
 `for`, `while`, and `match` bodies. It starts with a fresh scope in a branching

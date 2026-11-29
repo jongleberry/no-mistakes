@@ -1,0 +1,125 @@
+use super::{names, Collector, Scope};
+use ruff_python_ast::visitor::{self, Visitor};
+use ruff_python_ast::{Expr, Pattern, Stmt, WithItem};
+
+struct BindingVisitor<'walk, 'source> {
+    collector: &'walk mut Collector<'source>,
+    names: &'walk mut Scope,
+    incoming: Option<Scope>,
+}
+
+impl Collector<'_> {
+    pub(super) fn statements(&mut self, body: &[Stmt], names: &mut Scope) {
+        for statement in body {
+            let incoming = match statement {
+                Stmt::With(statement) if !statement.is_async => Some(names.clone()),
+                _ => None,
+            };
+            let mut walk = BindingVisitor {
+                collector: self,
+                names,
+                incoming,
+            };
+            visitor::walk_stmt(&mut walk, statement);
+            walk.finish(statement);
+        }
+    }
+}
+
+impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
+    fn visit_expr(&mut self, expr: &'ast Expr) {
+        self.collector.expression(expr, self.names);
+    }
+
+    fn visit_body(&mut self, body: &'ast [Stmt]) {
+        if self.incoming.is_some() {
+            self.collector.statements(body, self.names);
+        } else {
+            self.collector.statements(body, &mut Scope::new());
+        }
+    }
+
+    fn visit_with_item(&mut self, item: &'ast WithItem) {
+        visitor::walk_with_item(self, item);
+        let Some(incoming) = &mut self.incoming else {
+            return;
+        };
+        let binding = names::resolve(&item.context_expr, self.names);
+        match binding {
+            Some(names::Binding::Transaction) => {}
+            Some(names::Binding::Cursor) if matches!(item.context_expr, Expr::Call(_)) => {}
+            Some(names::Binding::Connection | names::Binding::Cursor) => incoming.clear(),
+            _ => {
+                self.names.clear();
+                incoming.clear();
+            }
+        }
+        if let Some(target) = &item.optional_vars {
+            names::assign(self.names, target, binding);
+        }
+    }
+
+    fn visit_match_case(&mut self, case: &'ast ruff_python_ast::MatchCase) {
+        let saved = self.names.clone();
+        visitor::walk_match_case(self, case);
+        *self.names = saved;
+    }
+
+    fn visit_pattern(&mut self, pattern: &'ast Pattern) {
+        visitor::walk_pattern(self, pattern);
+        let captured = match pattern {
+            Pattern::MatchAs(pattern) => pattern.name.as_ref(),
+            Pattern::MatchStar(pattern) => pattern.name.as_ref(),
+            Pattern::MatchMapping(pattern) => pattern.rest.as_ref(),
+            _ => None,
+        };
+        if let Some(captured) = captured {
+            self.names.remove(captured.as_str());
+        }
+    }
+}
+
+impl BindingVisitor<'_, '_> {
+    fn finish(&mut self, statement: &Stmt) {
+        match statement {
+            Stmt::Import(import) => names::import(self.names, &import.names, false, false),
+            Stmt::ImportFrom(import) => names::import(
+                self.names,
+                &import.names,
+                true,
+                import.level == 0
+                    && import
+                        .module
+                        .as_ref()
+                        .is_some_and(|module| module.as_str() == "psycopg"),
+            ),
+            Stmt::Assign(assign) => {
+                let binding = names::resolve(&assign.value, self.names);
+                for target in &assign.targets {
+                    names::assign(self.names, target, binding);
+                }
+            }
+            Stmt::AnnAssign(assign) => {
+                let binding = assign
+                    .value
+                    .as_ref()
+                    .and_then(|value| names::resolve(value, self.names));
+                names::assign(self.names, &assign.target, binding);
+            }
+            Stmt::With(_) => match &self.incoming {
+                Some(incoming) => self
+                    .names
+                    .retain(|name, proof| incoming.get(name) == Some(proof)),
+                None => self.names.clear(),
+            },
+            Stmt::ClassDef(class) => {
+                self.names.remove(class.name.as_str());
+            }
+            Stmt::FunctionDef(function) => {
+                self.names.remove(function.name.as_str());
+            }
+            Stmt::Expr(_) | Stmt::Pass(_) => {}
+            _ => self.names.clear(),
+        }
+    }
+}

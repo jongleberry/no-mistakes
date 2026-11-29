@@ -379,6 +379,134 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#26"
         },
         {
+          "file": "src/statement_headers.py",
+          "line": 15,
+          "message": "src/statement_headers.py:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for row in cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 83\"):",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 19,
+          "message": "src/statement_headers.py:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "while cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 84\"):",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 27,
+          "message": "src/statement_headers.py:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "async for row in cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 85\"):",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 35,
+          "message": "src/statement_headers.py:35: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "with conn.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 86\") as result:",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 43,
+          "message": "src/statement_headers.py:43: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "async with conn.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 87\") as result:",
+          "target": "offset#7"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 5,
+          "message": "src/statement_headers.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "if cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 81\"):",
+          "target": "offset"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 53,
+          "message": "src/statement_headers.py:53: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "except pick_error(cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 88\")):",
+          "target": "offset#8"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 61,
+          "message": "src/statement_headers.py:61: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "match cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 89\"):",
+          "target": "offset#9"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 62,
+          "message": "src/statement_headers.py:62: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "case None if cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 90\"):",
+          "target": "offset#10"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 7,
+          "message": "src/statement_headers.py:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "elif cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 82\"):",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 73,
+          "message": "src/statement_headers.py:73: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "@decorate(cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 92\"))",
+          "target": "offset#11"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 75,
+          "message": "src/statement_headers.py:75: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "value: annotate(cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 93\"))",
+          "target": "offset#13"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 76,
+          "message": "src/statement_headers.py:76: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "= cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 94\"),",
+          "target": "offset#12"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 77,
+          "message": "src/statement_headers.py:77: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": ") -> annotate(cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 95\")):",
+          "target": "offset#14"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 80,
+          "message": "src/statement_headers.py:80: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "class Loader(base(cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 96\"))):",
+          "target": "offset#15"
+        },
+        {
+          "file": "src/statement_headers.py",
+          "line": 83,
+          "message": "src/statement_headers.py:83: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "assert cur.execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 97\")",
+          "target": "offset#16"
+        },
+        {
           "file": "src/try_block.py",
           "line": 13,
           "message": "src/try_block.py:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",

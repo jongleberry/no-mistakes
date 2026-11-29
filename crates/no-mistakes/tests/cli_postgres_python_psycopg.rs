@@ -51,6 +51,10 @@ fn postgres_python_psycopg_check_json_snapshot() {
         ("src/for_block.py", [5, 9, 17].as_slice()),
         ("src/if_block.py", [5, 9, 15].as_slice()),
         ("src/match_block.py", [7, 11].as_slice()),
+        (
+            "src/statement_headers.py",
+            [5, 7, 15, 19, 27, 35, 43, 53, 61, 62, 73, 75, 76, 77, 80, 83].as_slice(),
+        ),
         ("src/try_block.py", [5, 9, 13, 17, 26].as_slice()),
         ("src/while_block.py", [5, 9].as_slice()),
         ("src/with_block.py", [6, 13].as_slice()),

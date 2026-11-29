@@ -131,7 +131,7 @@ has exactly one of `name` or `namePattern`. `references: []` is an error.
 `primaryKeyTypes` defaults to `[]`; an empty string in the list is an error.
 `forbiddenColumns` and `requiredTriggers` default to `[]`.
 `matchColumns` and `commentReasonTokens` default to `[]`. Match column names
-must be nonblank. Reason tokens must be nonempty and contain no whitespace.
+must contain a character other than whitespace. Reason tokens must be nonempty and contain no whitespace.
 `bannedTablePatterns` defaults to `[]`; an empty message or invalid regex is
 an error. `allow` defaults to `[]`.
 

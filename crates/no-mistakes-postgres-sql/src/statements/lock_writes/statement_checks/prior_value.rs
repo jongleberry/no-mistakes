@@ -18,8 +18,12 @@ pub(super) fn classify(
         return None;
     };
     let source = single(from)?;
+    let source_access = helpers::access(&source.relation, None, positions);
+    if source_access.key_identity_unproven {
+        return None;
+    }
     let (Some(name), Some(alias), Some(target)) = (
-        helpers::access(&source.relation, None, positions).relation,
+        source_access.relation,
         helpers::qualifier(&source.relation),
         helpers::qualifier(&update.table.relation),
     ) else {

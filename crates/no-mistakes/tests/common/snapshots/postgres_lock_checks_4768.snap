@@ -322,6 +322,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 73,
+          "message": "src/query.ts:73: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH g AS (SELECT id FROM (SELECT id FROM guards FOR UPDATE) AS locked) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM g)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 74,
+          "message": "src/query.ts:74: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR SHARE) DELETE FROM links WHERE id IN (SELECT id FROM picked AS p(id))\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
           "line": 8,
           "message": "src/query.ts:8: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
           "rule": "postgres-lock-written-rows-only",

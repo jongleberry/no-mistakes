@@ -137,7 +137,7 @@ fn check_write(
         let same_keys = std::ptr::eq(write_predicate, predicate)
             && same_relation
             && cte.is_none_or(|cte| {
-                cte.single_reference && membership::unrestricted_projection(query)
+                cte.single_reference && membership::unrestricted_projection(query, positions)
             })
             && key.as_deref().is_some_and(|key| {
                 projects_only(locked, key, positions) && projects_only(query, key, positions)

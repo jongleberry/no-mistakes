@@ -68,3 +68,7 @@ await query("DELETE FROM links WHERE external_id IN (SELECT external_id FROM lin
 await query("DELETE FROM links WHERE external_id IN (SELECT external_id FROM links WHERE external_id IS NOT NULL FOR UPDATE)");
 await query("DELETE FROM links a WHERE a.id IN (SELECT b.id FROM links b WHERE b.parent_id = a.id FOR UPDATE)");
 await query("WITH prior AS (SELECT id, score FROM ONLY scores FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score");
+
+await query("WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR SHARE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p(score, id) WHERE s.id = p.id RETURNING p.score");
+await query("WITH g AS (SELECT id FROM (SELECT id FROM guards FOR UPDATE) AS locked) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM g)");
+await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR SHARE) DELETE FROM links WHERE id IN (SELECT id FROM picked AS p(id))");

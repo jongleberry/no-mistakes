@@ -26,7 +26,9 @@ pub(super) fn locking_ctes(query: &Query) -> BTreeMap<String, LockingCte<'_>> {
     };
     let candidates = || {
         with.cte_tables.iter().filter(|cte| {
-            cte.query.with.is_none() && !cte.query.locks.is_empty() && cte.alias.columns.is_empty()
+            cte.query.with.is_none()
+                && super::membership::contains_lock(&cte.query)
+                && cte.alias.columns.is_empty()
         })
     };
     if candidates().next().is_none() {

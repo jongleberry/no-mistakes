@@ -12,15 +12,17 @@ keys, baseline additions and stale entries, unresolved SQL inputs, and
 unresolved summaries grouped by reason (`unanalyzedByReason`) and root-relative
 directory (`unanalyzedByDirectory`). By default (`baselineUnanalyzed: false`),
 an unresolved input is not lock-free and prevents baseline creation or pruning,
-and the exit status is 0 for a clean report or a successful baseline rewrite and
-1 when additions, stale entries, or unresolved inputs remain.
+and the exit status is 0 for a clean report or a successful baseline rewrite
+without `unmarked` sites. The command exits 1 when additions, stale entries,
+unresolved inputs, or `unmarked` sites remain.
 
 When the rule sets `options.baselineUnanalyzed: true`, the baseline also records
 per-`(file, reason)` unresolved counts in `unanalyzed`, and the report tracks
 unresolved growth in `unanalyzedAdded` and shrinkage in `unanalyzedRemoved`.
 The exit status is 0 when resolved sites and unresolved counts match the
-baseline (or after `--write-baseline` succeeds), and 1 when resolved sites are
-added/removed or unresolved counts grow/shrink.
+baseline, or after `--write-baseline` succeeds, provided there are no
+`unmarked` sites. The command exits 1 when resolved sites are added or
+removed, unresolved counts grow or shrink, or `unmarked` sites remain.
 
 `--root` selects the project root. `--config` selects its no-mistakes
 configuration. Set the baseline path in the rule's `options.baselineFile` (or

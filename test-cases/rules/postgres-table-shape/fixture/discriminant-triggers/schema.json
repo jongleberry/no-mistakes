@@ -43,6 +43,12 @@
         "order_guard": {
           "definition": "CREATE TRIGGER order_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.order_guard()"
         },
+        "only_guard": {
+          "definition": "CREATE TRIGGER only_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.only_guard()"
+        },
+        "window_guard": {
+          "definition": "CREATE TRIGGER window_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.window_guard()"
+        },
         "fetch_guard": {
           "definition": "CREATE TRIGGER fetch_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.fetch_guard()"
         }
@@ -64,7 +70,7 @@
   },
   "functions": {
     "typed_guard()": {
-      "definition": "CREATE FUNCTION public.typed_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue'))) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+      "definition": "CREATE FUNCTION public.typed_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF (NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')))) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
     },
     "kept_guard()": {
       "definition": "CREATE FUNCTION public.kept_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
@@ -92,6 +98,12 @@
     },
     "order_guard()": {
       "definition": "CREATE FUNCTION public.order_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) ORDER BY count(*)) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "only_guard()": {
+      "definition": "CREATE FUNCTION public.only_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM ONLY parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue'))) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "window_guard()": {
+      "definition": "CREATE FUNCTION public.window_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) WINDOW w AS (PARTITION BY count(*))) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
     },
     "fetch_guard()": {
       "definition": "CREATE FUNCTION public.fetch_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) FETCH FIRST 0 ROWS ONLY) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"

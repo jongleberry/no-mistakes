@@ -1,8 +1,8 @@
 use super::{CatalogTable, SchemaCatalog, TriggerEvent, TriggerTiming};
-use no_mistakes_postgres_sql::idents::ident_key;
+use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
     Expr, GroupByExpr, RaiseStatementValue, ReturnStatementValue, SelectItem, SetExpr, Statement,
-    TableFactor, Value,
+    TableFactor, TableInheritance, Value,
 };
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
@@ -128,7 +128,7 @@ fn discriminant_column(body: &str) -> Option<Guard> {
     let Expr::Exists {
         subquery,
         negated: true,
-    } = guard.if_block.condition.as_ref()?
+    } = unwrap_expr(guard.if_block.condition.as_ref()?)
     else {
         return None;
     };
@@ -143,6 +143,7 @@ fn discriminant_column(body: &str) -> Option<Guard> {
         alias,
         args: None,
         sample: None,
+        inheritance,
         ..
     } = &from.relation
     else {
@@ -154,6 +155,8 @@ fn discriminant_column(body: &str) -> Option<Guard> {
         || subquery.limit_clause.is_some()
         || subquery.fetch.is_some()
         || !from.joins.is_empty()
+        || matches!(inheritance, Some(TableInheritance::Only { .. }))
+        || !select.named_window.is_empty()
         || select.having.is_some()
         || !matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers) if keys.is_empty() && modifiers.is_empty())
         || select.distinct.is_some()

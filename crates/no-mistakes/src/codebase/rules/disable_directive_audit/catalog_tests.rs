@@ -14,18 +14,28 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
         inventory.push_str(&std::fs::read_to_string(directory.join(&include[1])).unwrap());
     }
     let mut declared = BTreeSet::new();
-    // Follow the explicit module inventory, not a recursive filesystem walk.
-    // This independently catches new core rules missing the manual audit list.
-    for module in modules.captures_iter(&inventory) {
-        let leaf = directory.join(format!("{}.rs", &module[1]));
-        let path = if leaf.is_file() {
-            leaf
-        } else {
-            directory.join(&module[1]).join("mod.rs")
-        };
-        let source = std::fs::read_to_string(path).unwrap();
-        for declaration in declarations.captures_iter(&source) {
-            declared.insert(declaration[1].to_owned());
+    let postgres_rules =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../no-mistakes-postgres-rules/src");
+    let postgres_inventory = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../no-mistakes-postgres-rules/src/lib.rs"
+    ));
+    for (directory, inventory) in [
+        (directory, inventory.as_str()),
+        (postgres_rules, postgres_inventory),
+    ] {
+        for declaration in modules.captures_iter(inventory) {
+            let name = &declaration[1];
+            let leaf = directory.join(format!("{name}.rs"));
+            let path = if leaf.is_file() {
+                leaf
+            } else {
+                directory.join(name).join("mod.rs")
+            };
+            let source = std::fs::read_to_string(path).unwrap();
+            for declaration in declarations.captures_iter(&source) {
+                declared.insert(declaration[1].to_owned());
+            }
         }
     }
     assert!(

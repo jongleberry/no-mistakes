@@ -25,7 +25,7 @@ impl Application<'_> {
             let destination = relative_slash_path(self.root, package);
             findings.push(self.finding(file, 1, &format!("test subject lives in another package; move the test to {destination}"), Some(target)));
         } else if (test.integration && local.is_empty())
-            || (!test.integration && !expected.is_empty() && expected.iter().all(|source| !local.contains(&source.as_path())))
+            || (!expected.is_empty() && expected.iter().all(|source| !local.contains(&source.as_path())))
         {
             findings.push(self.finding(file, 1, "test must use its corresponding source module", expected.first().map(|path| path.as_path())));
         }

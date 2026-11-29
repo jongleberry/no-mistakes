@@ -15,6 +15,8 @@ pub mod uncovered;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[path = "../lib_tests.rs"]
+    mod cases;
     #[test]
     fn includes_child() { assert_eq!(child::VALUE, 1); }
 }

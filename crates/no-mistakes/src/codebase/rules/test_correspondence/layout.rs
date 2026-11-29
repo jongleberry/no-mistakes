@@ -92,7 +92,7 @@ impl<'a> Layout<'a> {
             );
             for stem in stems {
                 self.add_sources(source_directory, stem, &mut expected);
-                if self.options.language == Language::TypeScript && mirrored.is_some() {
+                if (self.options.language == Language::TypeScript || integration) && mirrored.is_some() {
                     if let Ok(relative) = source_directory.strip_prefix(package) {
                         self.add_sources(&package.join("src").join(relative), stem, &mut expected);
                     }

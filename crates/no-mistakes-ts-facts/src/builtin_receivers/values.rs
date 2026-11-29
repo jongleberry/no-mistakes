@@ -90,6 +90,13 @@ pub(super) fn call_result(
     }
     if let Expression::Identifier(id) = &member.object {
         if names.global(&id.name) && FACTORIES.contains(&(id.name.as_str(), method)) {
+            if evidence == Evidence::Runtime
+                && id.name == "Promise"
+                && method == "resolve"
+                && !fresh_promise(names, call, depth)
+            {
+                return None;
+            }
             let mut result = factory_kind(id.name.as_str(), method);
             if id.name == "Array" && method == "from" {
                 if let Some(ValueKind::Array { length, .. }) = call
@@ -127,6 +134,19 @@ pub(super) fn call_result(
         return None;
     }
     preserved_result(receiver, method, call)
+}
+
+fn fresh_promise(names: &Names, call: &CallExpression<'_>, depth: u8) -> bool {
+    call.arguments.first().is_none_or(|arg| {
+        arg.as_expression()
+            .and_then(|expr| names.value_kind_with_evidence(expr, depth + 1, Evidence::Runtime))
+            .is_some_and(|kind| {
+                matches!(
+                    kind,
+                    ValueKind::String | ValueKind::Number | ValueKind::Boolean | ValueKind::BigInt
+                )
+            })
+    })
 }
 
 fn factory_kind(owner: &str, method: &str) -> ValueKind {

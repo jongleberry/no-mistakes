@@ -47,3 +47,46 @@ export class FactoryDispatcher {
     })
   }
 }
+
+declare function maybeNumber(): number
+declare function maybeString(): string | undefined
+
+export class OtherDispatcher {
+  reused: Promise<void> = Promise.resolve(Object.assign(Promise.resolve(), { toString: enqueue }))
+  fresh: Promise<string> = Promise.resolve('value')
+  forged: Map<string, string> = Object.fromEntries([['set', enqueue]]) as unknown as Map<string, string>
+  genuine: Map<string, string> = new Map()
+  count: number = -1
+  label: string = maybeString() + 'x'
+  mode: string = 'left' || 'right'
+  unknownUnary: number = -maybeNumber()
+  unknownBinary: number = maybeNumber() - maybeNumber()
+  unknownLogical: string = maybeString() ?? 'default'
+
+  run() {
+    return withTx(async () => {
+      this.reused.toString()
+      this.fresh.toString()
+      this.forged.set('key', 'value')
+      this.genuine.set('key', 'value')
+      this.count.toFixed()
+      this.label.toUpperCase()
+      this.mode.toUpperCase()
+      this.unknownUnary.toFixed()
+      this.unknownBinary.toFixed()
+      this.unknownLogical.toUpperCase()
+    })
+  }
+}
+
+declare const useEmpty: boolean
+
+export class ConditionalDispatcher {
+  items: string[] = useEmpty ? [] : ['ready']
+
+  run() {
+    return withTx(async () => {
+      this.items.push('conditional')
+    })
+  }
+}

@@ -41,15 +41,19 @@ objects when not shadowed) and standard `Array`, `String`, `Map`, `Set`, `Promis
 A method on `this.field` is in that set only when the field's annotation is one
 of those built-in values and any initializer can be proved to produce that
 kind of value. An initializer that depends on a binding, a local factory's
-return type, or a member's annotation leaves the field unproven. Array literals
-and global built-in factories without local shadowing supply independent evidence.
-An untyped or
-structural `this.queue.push` is unanalyzable. Passing a leaf built-in such as `Math.abs` as a callback is
-clean, and passing a callback-invoking built-in such as `Promise.try` is
-unanalyzable. Callbacks passed to built-in methods such as `rows.map(...)`, `flatMap(...)`,
-`filter(...)`, `reduce(...)`, `forEach(...)`, `Array.from(...)`, and `.then(...)`
-are analyzed in the same transaction scope so an enqueue inside them is still
-flagged. An optional callback argument (`JSON.stringify` replacer, or the
+return type, or a member's annotation leaves the field unproven. Array literals,
+matching built-in constructors, and factories that produce fresh built-in values
+supply independent evidence. `Promise.resolve` supplies it for calls without an
+argument and for proven primitive arguments. Unary, binary, and logical
+expressions supply proof when their operand shapes establish the result kind.
+Other expressions of those forms remain unanalyzable.
+
+An untyped or structural `this.queue.push` is unanalyzable. Passing a leaf
+built-in such as `Math.abs` as a callback is clean, and passing a
+callback-invoking built-in such as `Promise.try` is unanalyzable. Callbacks passed
+to built-in methods such as `rows.map(...)`, `flatMap(...)`, `filter(...)`,
+`reduce(...)`, `forEach(...)`, `Array.from(...)`, and `.then(...)` are analyzed in
+the same transaction scope so an enqueue inside them is still flagged. An optional callback argument (`JSON.stringify` replacer, or the
 replacement passed to `replace` / `replaceAll`) is skipped when it is `null`,
 `undefined`, an array, or an object. A conditional argument is checked on each
 arm, so a configured publisher in one arm is still reported. Separate nested functions, deferred callbacks, and class instance field

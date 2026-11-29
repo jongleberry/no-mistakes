@@ -4,6 +4,7 @@ use super::values::{self, constructor_kind};
 use oxc_ast::ast::*;
 
 mod agreed;
+mod runtime_operators;
 use agreed::agreed;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -92,7 +93,21 @@ impl Names {
             Expression::ConditionalExpression(cond) => {
                 let left = self.value_kind_with_evidence(&cond.consequent, depth + 1, evidence)?;
                 let right = self.value_kind_with_evidence(&cond.alternate, depth + 1, evidence)?;
-                (left == right).then_some(left)
+                match evidence {
+                    Evidence::AllowTypes => (left == right).then_some(left),
+                    Evidence::Runtime => agreed(&[Some(left), Some(right)]),
+                }
+            }
+            Expression::UnaryExpression(unary) if evidence == Evidence::Runtime => {
+                self.runtime_unary(unary, depth + 1)
+            }
+            Expression::BinaryExpression(binary) if evidence == Evidence::Runtime => {
+                self.runtime_binary(binary, depth + 1)
+            }
+            Expression::LogicalExpression(logical) if evidence == Evidence::Runtime => {
+                let left = self.value_kind_with_evidence(&logical.left, depth + 1, evidence)?;
+                let right = self.value_kind_with_evidence(&logical.right, depth + 1, evidence)?;
+                agreed(&[Some(left), Some(right)])
             }
             Expression::CallExpression(call) => {
                 values::call_result(self, call, depth + 1, evidence)

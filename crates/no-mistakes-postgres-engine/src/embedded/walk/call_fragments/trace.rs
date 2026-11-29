@@ -12,14 +12,17 @@ pub(super) struct BuilderTrace {
 impl BuilderTrace {
     pub(super) fn from_fragments(fragments: Vec<CallSqlFragment>) -> Self {
         if fragments.iter().any(|item| item.append_site.is_some()) {
-            let mut composed = String::new();
-            for item in &fragments {
-                if composed.len() + item.sql.len() <= MAX_PREFIX_BYTES {
-                    composed.push_str(&item.sql);
-                }
-            }
+            let prefix = fragments
+                .iter()
+                .try_fold(String::new(), |mut prefix, item| {
+                    if prefix.len() + item.sql.len() > MAX_PREFIX_BYTES {
+                        return None;
+                    }
+                    prefix.push_str(&item.sql);
+                    Some(prefix)
+                });
             return Self {
-                prefix: (!composed.is_empty()).then_some(composed),
+                prefix: prefix.filter(|prefix| !prefix.is_empty()),
                 alt_prefixes: Vec::new(),
                 fragments,
                 decl_depth: (0, 0),
@@ -71,6 +74,27 @@ impl BuilderTrace {
     }
 }
 
+pub(super) fn relation_prefix(context: &str, relation: &str) -> Option<String> {
+    (context.len() + relation.len() <= MAX_PREFIX_BYTES).then(|| format!("{context}{relation}"))
+}
+
+pub(super) fn relation_prefixes(
+    context: &str,
+    relations: &[String],
+) -> (Option<String>, Vec<String>) {
+    if let [relation] = relations {
+        (relation_prefix(context, relation), Vec::new())
+    } else {
+        (
+            None,
+            relations
+                .iter()
+                .filter_map(|relation| relation_prefix(context, relation))
+                .collect(),
+        )
+    }
+}
+
 pub(super) fn extend_prefix(
     trace: &mut BuilderTrace,
     added: &[CallSqlFragment],
@@ -81,25 +105,25 @@ pub(super) fn extend_prefix(
     }
     if trace.alt_prefixes.is_empty() {
         if added.len() == 1 {
-            if let Some(p) = trace
-                .prefix
-                .as_mut()
-                .filter(|p| p.len() + added[0].sql.len() <= MAX_PREFIX_BYTES)
-            {
-                p.push_str(&added[0].sql);
-            }
+            trace.prefix = trace.prefix.take().and_then(|mut prefix| {
+                if prefix.len() + added[0].sql.len() > MAX_PREFIX_BYTES {
+                    return None;
+                }
+                prefix.push_str(&added[0].sql);
+                Some(prefix)
+            });
         } else if added.len() <= MAX_EMBEDDED_SQL_VARIANTS {
-            let base = trace.prefix.take().unwrap_or_default();
-            trace.alt_prefixes = added
-                .iter()
-                .filter(|f| base.len() + f.sql.len() <= MAX_PREFIX_BYTES)
-                .map(|f| format!("{base}{}", f.sql))
-                .collect();
+            if let Some(base) = trace.prefix.take() {
+                trace.alt_prefixes = added
+                    .iter()
+                    .filter_map(|fragment| relation_prefix(&base, &fragment.sql))
+                    .collect();
+            }
         }
         return;
     }
     let mut next = Vec::new();
-    for p in &trace.alt_prefixes {
+    for p in trace.prefix.iter().chain(&trace.alt_prefixes) {
         let mut matched = false;
         for frag in added
             .iter()
@@ -119,7 +143,6 @@ pub(super) fn extend_prefix(
             next.push(p.clone());
         }
     }
-    if !next.is_empty() {
-        trace.alt_prefixes = next;
-    }
+    trace.prefix = None;
+    trace.alt_prefixes = next;
 }

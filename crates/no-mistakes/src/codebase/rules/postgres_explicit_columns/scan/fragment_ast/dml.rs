@@ -1,8 +1,8 @@
 use super::exprs::{arg_expr, walk_subqueries};
 use super::factors::extend_outer;
 use super::items::collect_returning;
-use super::{collect_query, collect_rels, FragmentStar, Rel, Scope};
-use no_mistakes_postgres_sql::idents::{ident_key, object_name_identity, object_name_key};
+use super::{collect_query, collect_rels, ident_ref, FragmentStar, Rel, Scope};
+use no_mistakes_postgres_sql::idents::object_name_identity;
 use sqlparser::ast::{
     Delete, FromTable, FunctionArgExpr, Insert, JoinConstraint, JoinOperator, OnConflictAction,
     OnInsert, Table, TableFactor, TableFunctionArgs, TableObject, Update, UpdateTableFromKind,
@@ -12,10 +12,11 @@ pub(super) fn collect_insert(insert: &Insert, scope: Scope<'_>, out: &mut Vec<Fr
     let mut target_rel_opt = None;
     if let TableObject::TableName(name) = &insert.table {
         let target = Rel {
-            table: rel_table_key(name),
-            alias: insert.table_alias.as_ref().map(|a| ident_key(&a.alias)),
+            table: object_name_identity(name),
+            alias: insert.table_alias.as_ref().map(|a| ident_ref(&a.alias)),
             join_aliases: Vec::new(),
             is_local_derived: false,
+            physical_target: true,
             hidden_by_join_alias: false,
             depth: 0,
         };
@@ -97,13 +98,14 @@ pub(super) fn collect_table_expr(table: &Table, ctes: &[String], out: &mut Vec<F
         return;
     };
     let table_name = table.schema_name.as_ref().map_or_else(
-        || ident_key(name),
-        |schema| format!("{}.{}", ident_key(schema), ident_key(name)),
+        || ident_ref(name),
+        |schema| format!("{}.{}", ident_ref(schema), ident_ref(name)),
     );
     if !ctes.iter().any(|cte| cte == &table_name) {
         let line = (name.span.start.line as usize).max(1);
         out.push(FragmentStar {
             returning: false,
+            physical_target: false,
             qualifier: None,
             relation: Some(table_name),
             within_function: None,
@@ -123,21 +125,14 @@ pub(super) fn target_rel(factor: &TableFactor) -> Option<Rel> {
         return None;
     };
     Some(Rel {
-        table: rel_table_key(name),
-        alias: alias.as_ref().map(|a| ident_key(&a.name)),
+        table: object_name_identity(name),
+        alias: alias.as_ref().map(|a| ident_ref(&a.name)),
         join_aliases: Vec::new(),
         is_local_derived: false,
+        physical_target: true,
         hidden_by_join_alias: false,
         depth: 0,
     })
-}
-
-pub(super) fn rel_table_key(name: &sqlparser::ast::ObjectName) -> String {
-    if name.0.len() > 1 {
-        object_name_identity(name)
-    } else {
-        object_name_key(name)
-    }
 }
 
 pub(super) fn visit_join_constraint(

@@ -1,3 +1,6 @@
+mod alternatives;
+
+use super::super::trace::{relation_prefix, relation_prefixes};
 use super::partial_atom;
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::ScopeVisitor;
@@ -127,7 +130,11 @@ pub(in super::super) fn try_relation_append(
         .builders
         .entry(key.clone())
         .or_default();
-    apply_relation_append(trace, context, &rels, straight_line, append_start, line);
+    if straight_line && !trace.alt_prefixes.is_empty() {
+        alternatives::extend(trace, context, &rels, append_start, line);
+    } else {
+        apply_relation_append(trace, context, &rels, straight_line, append_start, line);
+    }
     true
 }
 
@@ -148,22 +155,23 @@ fn apply_relation_append(
                     expanded.sql.push_str(rel);
                     trace.fragments.push(expanded);
                 }
-                if rels.len() == 1 {
-                    if let Some(prefix) = &mut trace.prefix {
-                        prefix.push_str(&rels[0]);
-                    }
-                    trace.alt_prefixes.clear();
-                } else {
-                    trace.prefix = None;
-                    trace.alt_prefixes = rels.iter().map(|rel| format!("{context}{rel}")).collect();
-                }
+                (trace.prefix, trace.alt_prefixes) = relation_prefixes(context, rels);
                 return;
             }
         }
     }
-    if rels.len() > 1 {
-        trace.prefix = None;
-        trace.alt_prefixes = rels.iter().map(|rel| format!("{context}{rel}")).collect();
+    if !straight_line {
+        for relation in rels {
+            if let Some(prefix) = relation_prefix(context, relation) {
+                if trace.alt_prefixes.len() < crate::embedded::MAX_EMBEDDED_SQL_VARIANTS
+                    && !trace.alt_prefixes.contains(&prefix)
+                {
+                    trace.alt_prefixes.push(prefix);
+                }
+            }
+        }
+    } else {
+        (trace.prefix, trace.alt_prefixes) = relation_prefixes(context, rels);
     }
     for rel in rels {
         trace.fragments.push(CallSqlFragment {

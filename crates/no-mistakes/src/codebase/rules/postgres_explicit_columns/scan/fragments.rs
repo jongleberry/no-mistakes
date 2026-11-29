@@ -1,6 +1,4 @@
-use super::finding::{relation_message, sql_finding};
-use super::fragment_ast::FragmentStar;
-use super::fragment_parse::{self, FragmentContext};
+use super::fragment_parse;
 use super::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::embedded::CallSqlFragment;
@@ -10,10 +8,14 @@ use crate::fx::FxHashSet;
 use std::path::Path;
 
 mod advisory;
+mod finding;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "fragments/review_tests.rs"]
+mod review_tests;
 pub(super) use advisory::{check_executed_unresolved_star, ExecutedStarContext};
-use advisory::{is_placeholder_relation, record_advisory, resolved_relations};
 
 pub(super) fn scan_embedded_fragments(
     root: &Path,
@@ -117,68 +119,6 @@ impl FileScanner<'_> {
                 .saturating_sub(1)
                 .max(1) as usize;
             self.resolve_star(star, &context, line, fragment.span.0);
-        }
-    }
-
-    fn resolve_star(&mut self, star: &FragmentStar, ctx: &FragmentContext, line: usize, origin: u32) {
-        let (kind, verb) = if star.returning {
-            ("RETURNING *", "returns")
-        } else {
-            ("SELECT *", "reads")
-        };
-        let candidates = resolved_relations(star, ctx);
-        if candidates.is_empty() {
-            let detail = match &star.qualifier {
-                Some(q) => format!("unresolved relation `{q}` for {kind} in SQL fragment"),
-                None => format!("unresolved relation for {kind} in SQL fragment"),
-            };
-            self.emit_advisory(origin, line, &format!("unresolved:{kind}"), star.returning, detail);
-            return;
-        }
-        for (relation, is_physical_target) in candidates {
-            if !is_physical_target
-                && no_mistakes_postgres_sql::idents::relation_suffix_key(&relation) == relation
-                && (ctx.ctes.iter().any(|cte| {
-                    cte == &relation
-                        || cte == &no_mistakes_postgres_sql::idents::relation_suffix_name(&relation)
-                }) || ctx.derived_aliases.iter().any(|a| a == &relation))
-            {
-                continue;
-            }
-            if is_placeholder_relation(&relation) {
-                self.emit_advisory(
-                    origin,
-                    line,
-                    &format!("placeholder:{kind}"),
-                    star.returning,
-                    format!("unresolved interpolated relation for {kind} in SQL fragment"),
-                );
-                continue;
-            }
-            if let Some(text) = relation_message(kind, verb, &relation, self.opts, self.catalog) {
-                if self
-                    .seen
-                    .insert((origin, line, star.returning, relation.clone()))
-                {
-                    self.findings.push(sql_finding(self.rel, line, &text, &relation));
-                }
-            } else if self.catalog.relation(&relation).is_none()
-                && self.catalog.view_relation(&relation).is_none()
-            {
-                self.emit_advisory(
-                    origin,
-                    line,
-                    &format!("unresolved:{relation}"),
-                    star.returning,
-                    format!("unresolved relation `{relation}` for {kind} in SQL fragment"),
-                );
-            }
-        }
-    }
-
-    fn emit_advisory(&mut self, origin: u32, line: usize, key: &str, returning: bool, detail: String) {
-        if self.seen.insert((origin, line, returning, key.to_string())) {
-            record_advisory(self.prepared, self.opts, self.rel, self.source, line, returning, detail);
         }
     }
 }

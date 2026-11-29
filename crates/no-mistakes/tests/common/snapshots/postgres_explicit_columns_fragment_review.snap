@@ -1,0 +1,243 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fragment_review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/cases.ts",
+          "line": 162,
+          "message": "src/cases.ts:162: postgres-explicit-columns has unresolved SQL for returning-star: unresolved interpolated relation for RETURNING * in SQL fragment, unresolved relation `set` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query('UPDATE \"entries\"' + suffix + \" SET status = 'archived' RETURNING *\");",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 182,
+          "message": "src/cases.ts:182: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation `narrow_tagsentries` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* mixed prefixes */\");",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 209,
+          "message": "src/cases.ts:209: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* initializer overflow */\");",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 246,
+          "message": "src/cases.ts:246: postgres-explicit-columns has unresolved SQL for select-star: unresolved relation `e` for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" WHERE (SELECT ROW(e.*) IS NOT NULL) /* unknown prefix */\");",
+          "target": "select-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 32,
+          "message": "src/cases.ts:32: postgres-explicit-columns has unresolved SQL for returning-star: unresolved interpolated relation for RETURNING * in SQL fragment, unresolved relation `set` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"UPDATE entries\" + suffix + \" SET status = 'archived' RETURNING *\");",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 59,
+          "message": "src/cases.ts:59: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q.append(\" RETURNING * /* fluent */\").append(extra));",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 61,
+          "message": "src/cases.ts:61: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING *\");",
+          "target": "returning-star"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 80,
+          "message": "src/cases.ts:80: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation `returning` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* sibling table */\");",
+          "target": "returning-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cases.ts",
+          "line": 10,
+          "message": "src/cases.ts:10: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" SET status = 'archived' RETURNING *\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 121,
+          "message": "src/cases.ts:121: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "(entries e JOIN narrow_tags t ON (1, '') IN (SELECT e.*)) j",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 131,
+          "message": "src/cases.ts:131: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "narrow_tags s JOIN narrow_tags n ON (1, '') IN (SELECT j.*)",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 140,
+          "message": "src/cases.ts:140: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "((entries e JOIN narrow_tags t ON (1, '') IN (SELECT e.*)) j",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 166,
+          "message": "src/cases.ts:166: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query('UPDATE \"entries\" SET status = ' + value + \" RETURNING * /* quoted relation */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 170,
+          "message": "src/cases.ts:170: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query('UPDATE \"entries\" SET status = \"status\"' + suffix + \" RETURNING * /* quoted value */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 182,
+          "message": "src/cases.ts:182: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* mixed prefixes */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 19,
+          "message": "src/cases.ts:19: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" SET status = 'archived' RETURNING *\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 191,
+          "message": "src/cases.ts:191: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT ROW(j.*) IS NOT NULL",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 223,
+          "message": "src/cases.ts:223: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* over-budget alternatives */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 233,
+          "message": "src/cases.ts:233: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "(SELECT (ROW(generate_series.*) IS NOT NULL)::int), 2",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 256,
+          "message": "src/cases.ts:256: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "ON (SELECT ROW(j.*) IS NOT NULL)) AS j",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 268,
+          "message": "src/cases.ts:268: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "ON (SELECT ROW(j.*) IS NOT NULL))) AS j",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 297,
+          "message": "src/cases.ts:297: RETURNING * returns all 14 columns of archived_entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* after general fragment */\");",
+          "target": "archived_entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 297,
+          "message": "src/cases.ts:297: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* after general fragment */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 306,
+          "message": "src/cases.ts:306: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHERE (SELECT ROW(j.*) IS NOT NULL)",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 36,
+          "message": "src/cases.ts:36: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT j.* FROM ((narrow_tags a CROSS JOIN narrow_tags b) j CROSS JOIN narrow_tags c) k CROSS JOIN entries j`;",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 80,
+          "message": "src/cases.ts:80: RETURNING * returns all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(\" RETURNING * /* sibling table */\");",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 89,
+          "message": "src/cases.ts:89: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHERE (t.id, t.status) IN (SELECT t.*)",
+          "target": "entries"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 99,
+          "message": "src/cases.ts:99: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT 1 FROM generate_series((SELECT generate_series.*), 2)",
+          "target": "entries"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

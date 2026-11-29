@@ -89,13 +89,15 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   `q.append(sql\` RETURNING *\`)`) and plain-string appends (such as
   `q.append(' SELECT records.* FROM records')`), plus the builder's own leading
   SQL prefix when a later append is opaque. When the builder prefix declares a
-  target table or `WITH` CTE, appended fragments resolve against it.
+  target table or `WITH` CTE, appended fragments resolve against it. The
+  analyzer drops a prefix once it exceeds 4,096 bytes. An opaque interpolation
+  that changes a relation name loses the original relation identity.
 - **Interpolated table names** — untagged templates (including concatenated
   templates and plain-string builder appends) whose `FROM` relation comes from a
   closed union of string literals (inline unions, local type aliases, or
   `(typeof TABLE_LIST)[number]`). Interpolations inside `sql`-tagged templates
-  from `sql-template-strings` are bound as SQL value placeholders rather than
-  expanded as table names. Each union member is checked against the schema
+  from `sql-template-strings` are bound as SQL value placeholders. This
+  includes nested tagged templates. Each union member is checked against the schema
   catalog: any base table exceeding `maxColumns` (or listed in `relations`) is
   reported, while catalog views not listed in `relations` remain allowed.
 - **Shared SQL constants** — string constants such as

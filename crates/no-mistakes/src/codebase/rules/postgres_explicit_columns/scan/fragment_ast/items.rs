@@ -1,8 +1,6 @@
 use super::exprs::walk_expr_stars;
 use super::{FragmentStar, Rel, Scope, SYNTHETIC_TARGET};
-use no_mistakes_postgres_sql::idents::{
-    object_name_identity, object_name_key, relation_suffix_key, relation_suffix_name,
-};
+use no_mistakes_postgres_sql::idents::{object_name_identity, relation_suffix_key};
 use sqlparser::ast::{ObjectName, SelectItem, SelectItemQualifiedWildcardKind, Spanned};
 
 pub(super) fn collect_items(
@@ -39,6 +37,7 @@ pub(super) fn emit_bare(
     if rels.is_empty() {
         out.push(FragmentStar {
             returning,
+            physical_target: false,
             qualifier: None,
             relation: None,
             within_function: func,
@@ -50,6 +49,7 @@ pub(super) fn emit_bare(
         if !rel.is_local_derived {
             out.push(FragmentStar {
                 returning,
+                physical_target: rel.physical_target,
                 qualifier: None,
                 relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                 within_function: func.clone(),
@@ -69,11 +69,7 @@ pub(super) fn emit_qualified(
     out: &mut Vec<FragmentStar>,
 ) {
     let multi_part = name.0.len() > 1;
-    let ident = if multi_part {
-        object_name_identity(name)
-    } else {
-        object_name_key(name)
-    };
+    let ident = object_name_identity(name);
     if ident.is_empty() {
         return;
     }
@@ -86,7 +82,8 @@ pub(super) fn emit_qualified(
     }
     out.push(FragmentStar {
         returning,
-        qualifier: Some(ident),
+        physical_target: false,
+        qualifier: Some(object_name_identity(name)),
         relation: None,
         within_function: func,
         line,
@@ -112,9 +109,7 @@ fn resolve_in(
                 rels.iter().find(|rel| {
                     !rel.hidden_by_join_alias
                         && rel.alias.is_none()
-                        && (rel.table == ident
-                            || relation_suffix_key(&rel.table) == ident
-                            || relation_suffix_name(&rel.table) == ident)
+                        && (rel.table == ident || relation_suffix_key(&rel.table) == ident)
                 })
             })
     };
@@ -122,6 +117,7 @@ fn resolve_in(
         if !rel.is_local_derived {
             out.push(FragmentStar {
                 returning,
+                physical_target: rel.physical_target,
                 qualifier: Some(ident.to_string()),
                 relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                 within_function: func.clone(),
@@ -142,6 +138,7 @@ fn resolve_in(
             if !rel.is_local_derived {
                 out.push(FragmentStar {
                     returning,
+                    physical_target: rel.physical_target,
                     qualifier: Some(ident.to_string()),
                     relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                     within_function: func.clone(),
@@ -162,7 +159,10 @@ pub(super) fn collect_returning(
     out: &mut Vec<FragmentStar>,
 ) {
     let Some(items) = items else { return };
-    let all: Vec<_> = std::iter::once(target).chain(peers.iter()).cloned().collect();
+    let all: Vec<_> = std::iter::once(target)
+        .chain(peers.iter())
+        .cloned()
+        .collect();
     for item in items {
         let visible = if matches!(item, SelectItem::Wildcard(_)) {
             std::slice::from_ref(target)

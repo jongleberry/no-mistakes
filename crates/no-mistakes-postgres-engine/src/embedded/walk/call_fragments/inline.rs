@@ -93,7 +93,14 @@ impl ScopeVisitor<'_> {
         {
             return;
         }
-        let added = expand_with_context(self, rhs, context.as_deref(), &alt_prefixes, site);
+        let added = expand_with_context(
+            self,
+            rhs,
+            context.as_deref(),
+            &alt_prefixes,
+            site,
+            straight_line,
+        );
         if added.is_empty() {
             return;
         }
@@ -109,12 +116,17 @@ pub(super) fn expand_with_context(
     context: Option<&str>,
     alt_prefixes: &[String],
     site: u32,
+    straight_line: bool,
 ) -> Vec<CallSqlFragment> {
     if alt_prefixes.is_empty() {
         partial::expr_fragments(visitor, arg, context, Some(site))
     } else {
-        alt_prefixes
-            .iter()
+        let mut seen = crate::fx::FxHashSet::default();
+        context
+            .filter(|_| straight_line)
+            .into_iter()
+            .chain(alt_prefixes.iter().map(String::as_str))
+            .filter(|prefix| seen.insert(*prefix))
             .flat_map(|ctx| partial::expr_fragments(visitor, arg, Some(ctx), Some(site)))
             .collect()
     }

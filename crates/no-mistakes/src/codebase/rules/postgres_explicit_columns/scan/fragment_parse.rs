@@ -2,7 +2,7 @@ use super::fragment_ast::{self, FragmentStar, SYNTHETIC_TARGET};
 use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
+use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan, Tokenizer};
 
 mod clauses;
 mod context;
@@ -20,7 +20,10 @@ use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_par
 
 #[derive(Debug, Default)]
 pub(super) struct OuterScope {
+    pub(super) ctes: Vec<String>,
+    pub(super) mutation_target: Option<(String, Option<String>)>,
     pub(super) relations: Vec<(String, Option<String>)>,
+    pub(super) join_aliases: Vec<(String, String)>,
     pub(super) derived_aliases: Vec<String>,
 }
 
@@ -33,6 +36,7 @@ pub(super) struct FragmentContext {
     pub(super) mutation_target: Option<(String, Option<String>)>,
     pub(super) from_relations: Vec<(String, Option<String>)>,
     pub(super) outer_scopes: Vec<OuterScope>,
+    pub(super) function_arguments: Vec<(Location, Span)>,
 }
 
 pub(super) fn parse_context(prefix: &str) -> FragmentContext {
@@ -156,4 +160,17 @@ pub(super) fn starts_with_query(tokens: &[TokenWithSpan]) -> bool {
         .is_some_and(|t| {
             is_kw(t, Keyword::SELECT) || is_kw(t, Keyword::WITH) || is_kw(t, Keyword::VALUES)
         })
+}
+
+pub(super) fn find_qualified(relations: &[(String, Option<String>)], q: &str) -> Option<String> {
+    relations
+        .iter()
+        .find(|(_, a)| a.as_deref() == Some(q))
+        .or_else(|| {
+            relations.iter().find(|(t, a)| {
+                a.is_none()
+                    && (t == q || no_mistakes_postgres_sql::idents::relation_suffix_key(t) == q)
+            })
+        })
+        .map(|(t, _)| t.clone())
 }

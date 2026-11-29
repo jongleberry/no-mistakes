@@ -1,4 +1,4 @@
-use no_mistakes_postgres_sql::idents::ident_key;
+use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
 use sqlparser::ast::{Query, Select, SetExpr, Statement};
 
 mod dml;
@@ -15,6 +15,7 @@ pub(super) const SYNTHETIC_TARGET: &str = "__nm_frag_target";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct FragmentStar {
     pub(super) returning: bool,
+    pub(super) physical_target: bool,
     pub(super) qualifier: Option<String>,
     pub(super) relation: Option<String>,
     pub(super) within_function: Option<String>,
@@ -27,6 +28,7 @@ pub(super) struct Rel {
     pub(super) alias: Option<String>,
     pub(super) join_aliases: Vec<String>,
     pub(super) is_local_derived: bool,
+    pub(super) physical_target: bool,
     pub(super) hidden_by_join_alias: bool,
     pub(super) depth: usize,
 }
@@ -77,7 +79,7 @@ pub(super) fn collect_query(
     if let Some(with) = &query.with {
         if with.recursive {
             for cte in &with.cte_tables {
-                ctes.push(ident_key(&cte.alias.name));
+                ctes.push(ident_ref(&cte.alias.name));
             }
         }
         for cte in &with.cte_tables {
@@ -87,7 +89,7 @@ pub(super) fn collect_query(
             };
             collect_query(&cte.query, cte_scope, false, out);
             if !with.recursive {
-                ctes.push(ident_key(&cte.alias.name));
+                ctes.push(ident_ref(&cte.alias.name));
             }
         }
     }
@@ -175,4 +177,8 @@ fn collect_select(
         walk_subqueries(expr, child_scope, out);
     }
     rels
+}
+
+fn ident_ref(ident: &sqlparser::ast::Ident) -> String {
+    relation_part_key(&ident_key(ident))
 }

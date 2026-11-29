@@ -1,9 +1,13 @@
-use super::context::extract_context_from_tokens;
+use super::context::{extract_context_from_tokens, parse_parenthesized_join};
 use super::readers::{prev_code_index, read_qualified_name_backwards};
 use super::{is_kw, FragmentContext, OuterScope};
-use no_mistakes_postgres_sql::idents::{relation_suffix_key, relation_suffix_name};
+mod join_output;
+mod resolution;
+pub(super) use resolution::{
+    is_cte_relation, is_known_cte_or_derived, resolve_qualified_relations,
+};
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 
 pub(super) fn scope_context(
     tokens: &[TokenWithSpan],
@@ -37,23 +41,66 @@ fn collect_ancestors(
     outer: &FragmentContext,
     inner: &mut FragmentContext,
 ) {
+    let child = tokens[cursor].span.start;
+    let mut hidden_outputs = Vec::new();
     while let Some(open) = enclosing_open_paren(tokens, cursor) {
         let close = matching_close_paren(tokens, open);
         let mut parent_ctes = FragmentContext::default();
         extract_context_from_tokens(&tokens[open + 1..cursor], &mut parent_ctes);
         inner.ctes.extend(parent_ctes.ctes);
-        let mut parent_full = FragmentContext::default();
-        extract_context_from_tokens(&tokens[open + 1..close], &mut parent_full);
-        inner.outer_scopes.push(OuterScope {
-            relations: parent_full.from_relations,
-            derived_aliases: parent_full.derived_aliases,
-        });
+        let slice = &tokens[open + 1..close];
+        let join = join_output::is_join_parenthesis(tokens, open, slice);
+        let mut parent = local_context(slice, join);
+        if let Some(prefix) = function_scope_prefix(slice, &parent, child) {
+            parent = local_context(prefix, join);
+        }
+        inner
+            .outer_scopes
+            .push(join_output::visible(parent.into(), &hidden_outputs));
+        if join {
+            hidden_outputs.extend(join_output::alias_after(tokens, close));
+        } else if super::starts_with_query(slice) {
+            hidden_outputs.clear();
+        }
         cursor = open;
     }
-    inner.outer_scopes.push(OuterScope {
-        relations: outer.from_relations.clone(),
-        derived_aliases: outer.derived_aliases.clone(),
-    });
+    let root = function_scope_prefix(tokens, outer, child);
+    let scope = match root {
+        Some(prefix) => local_context(prefix, false).into(),
+        None => OuterScope {
+            ctes: outer.ctes.clone(),
+            relations: outer.from_relations.clone(),
+            join_aliases: outer.join_aliases.clone(),
+            mutation_target: outer.mutation_target.clone(),
+            derived_aliases: outer.derived_aliases.clone(),
+        },
+    };
+    inner
+        .outer_scopes
+        .push(join_output::visible(scope, &hidden_outputs));
+    join_output::inherit_ctes(&mut inner.outer_scopes);
+}
+
+fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {
+    if join {
+        return parse_parenthesized_join(tokens);
+    }
+    let mut context = FragmentContext::default();
+    extract_context_from_tokens(tokens, &mut context);
+    context
+}
+
+fn function_scope_prefix<'a>(
+    tokens: &'a [TokenWithSpan],
+    context: &FragmentContext,
+    child: Location,
+) -> Option<&'a [TokenWithSpan]> {
+    let (start, _) = context
+        .function_arguments
+        .iter()
+        .find(|(_, args)| args.start <= child && child < args.end)?;
+    let end = tokens.partition_point(|token| token.span.start < *start);
+    Some(&tokens[..end])
 }
 
 pub(super) fn is_distinct_on_rparen(tokens: &[TokenWithSpan], rparen_index: usize) -> bool {
@@ -124,74 +171,10 @@ pub(super) fn enclosing_function(tokens: &[TokenWithSpan], star_index: usize) ->
                         | sqlparser::keywords::Keyword::RETURNING
                 ) =>
             {
-                return read_qualified_name_backwards(tokens, prev);
+                return read_qualified_name_backwards(tokens, prev, false);
             }
             _ => return None,
         }
     }
     None
-}
-
-pub(super) fn resolve_qualified_relation(
-    ctx: &FragmentContext,
-    q: &str,
-    returning: bool,
-) -> Option<(String, bool)> {
-    let find_in = |rels: &[(String, Option<String>)]| {
-        rels.iter()
-            .find(|(_, a)| a.as_deref() == Some(q))
-            .or_else(|| {
-                rels.iter().find(|(t, a)| {
-                    a.is_none()
-                        && (t == q || relation_suffix_key(t) == q || relation_suffix_name(t) == q)
-                })
-            })
-            .map(|(t, _)| t.clone())
-    };
-    if returning {
-        if let Some(target) = &ctx.mutation_target {
-            if let Some(found) = find_in(std::slice::from_ref(target)) {
-                return Some((found, true));
-            }
-        }
-    }
-    if let Some(found) = find_in(&ctx.from_relations) {
-        return Some((found, false));
-    }
-    if !returning {
-        if let Some(target) = &ctx.mutation_target {
-            if let Some(found) = find_in(std::slice::from_ref(target)) {
-                return Some((found, false));
-            }
-        }
-    }
-    if ctx.derived_aliases.iter().any(|a| a == q) {
-        return None;
-    }
-    for level in &ctx.outer_scopes {
-        if let Some(found) = find_in(&level.relations) {
-            return Some((found, false));
-        }
-        if level.derived_aliases.iter().any(|a| a == q) {
-            return None;
-        }
-    }
-    None
-}
-
-pub(super) fn is_known_cte_or_derived(ctx: &FragmentContext, q: &str) -> bool {
-    ctx.ctes.iter().any(|c| c == q)
-        || ctx.derived_aliases.iter().any(|a| a == q)
-        || ctx
-            .outer_scopes
-            .iter()
-            .any(|s| s.derived_aliases.iter().any(|a| a == q))
-}
-
-pub(super) fn is_cte_relation(ctx: &FragmentContext, rel: &str) -> bool {
-    relation_suffix_key(rel) == rel
-        && ctx
-            .ctes
-            .iter()
-            .any(|c| c == rel || c == &relation_suffix_name(rel))
 }

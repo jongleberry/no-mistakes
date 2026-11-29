@@ -28,10 +28,10 @@ pub(super) fn indexed_array_strings(
     visitor: &ScopeVisitor<'_>,
     ty: &TSType<'_>,
 ) -> Option<Vec<String>> {
-    let ty = match ty {
-        TSType::TSParenthesizedType(inner) => &inner.type_annotation,
-        _ => ty,
-    };
+    let mut ty = ty;
+    while let TSType::TSParenthesizedType(inner) = ty {
+        ty = &inner.type_annotation;
+    }
     let TSType::TSTypeQuery(query) = ty else {
         return None;
     };

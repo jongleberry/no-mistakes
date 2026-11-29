@@ -1,6 +1,7 @@
 use super::super::calls::chain;
 use super::super::ScopeVisitor;
 use super::partial::closed_relation_names;
+use super::trace::relation_prefixes;
 use super::BuilderTrace;
 use crate::embedded::helpers::sentinel;
 use crate::embedded::{first_call_argument, placeholders, CallSqlFragment};
@@ -34,13 +35,18 @@ pub(super) fn inline_append_fragments(
         })
         .unwrap_or_default();
     let mut state = BuilderTrace {
-        prefix: trace.and_then(|t| t.prefix.clone()).or_else(|| {
-            visitor
-                .scopes
-                .get(scope_index)
-                .and_then(|s| s.get(&key.1))
-                .and_then(|b| b.sql.clone())
-        }),
+        prefix: trace.map_or_else(
+            || {
+                visitor
+                    .scopes
+                    .get(scope_index)
+                    .and_then(|scope| scope.get(&key.1))
+                    .and_then(|binding| binding.sql.as_ref())
+                    .filter(|sql| sql.len() <= super::MAX_PREFIX_BYTES)
+                    .cloned()
+            },
+            |trace| trace.prefix.clone(),
+        ),
         alt_prefixes: trace.map(|t| t.alt_prefixes.clone()).unwrap_or_default(),
         fragments: Vec::new(),
         decl_depth: (0, 0),
@@ -55,7 +61,7 @@ pub(super) fn inline_append_fragments(
         if let Some(ctx) = state
             .prefix
             .as_deref()
-            .filter(|c| sentinel::in_relation_slot(c, c.len()))
+            .filter(|c| state.alt_prefixes.is_empty() && sentinel::in_relation_slot(c, c.len()))
         {
             if matches!(unwrap_ts_wrappers(arg), Expression::Identifier(_)) {
                 if let Some(rels) = closed_relation_names(visitor, arg) {
@@ -69,13 +75,7 @@ pub(super) fn inline_append_fragments(
                             append_site: Some(link.span.start),
                         });
                     }
-                    if rels.len() == 1 {
-                        state.prefix = Some(format!("{ctx}{}", rels[0]));
-                        state.alt_prefixes.clear();
-                    } else {
-                        state.alt_prefixes = rels.iter().map(|rel| format!("{ctx}{rel}")).collect();
-                        state.prefix = None;
-                    }
+                    (state.prefix, state.alt_prefixes) = relation_prefixes(ctx, &rels);
                     continue;
                 }
             }
@@ -86,6 +86,7 @@ pub(super) fn inline_append_fragments(
             state.prefix.as_deref(),
             &state.alt_prefixes,
             link.span.start,
+            true,
         );
         super::trace::extend_prefix(&mut state, &added, true);
         out.extend(added);

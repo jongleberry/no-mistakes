@@ -1,3 +1,6 @@
+mod relation;
+
+use self::relation::strip_relation_identifier;
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::{resolve::compose, ScopeVisitor};
 use crate::embedded::{placeholders, tags, CallSqlFragment};
@@ -54,12 +57,16 @@ pub(super) fn collect_addition<'a>(
                 continue;
             }
         }
+        if !seen_opaque {
+            strip_relation_identifier(&mut leading_static);
+        }
         seen_opaque = true;
         placeholders_used += 1;
         let ph = placeholders::internal_placeholder(placeholders_used);
-        combined
-            .iter_mut()
-            .for_each(|c| append_opaque_placeholder(c, &ph));
+        for candidate in &mut combined {
+            strip_relation_identifier(candidate);
+            candidate.push_str(&ph);
+        }
     }
     combined.dedup();
     for sql in combined {
@@ -86,18 +93,6 @@ pub(super) fn collect_addition<'a>(
             }
         }
     }
-}
-
-fn append_opaque_placeholder(c: &mut String, ph: &str) {
-    let ident_len = c
-        .bytes()
-        .rev()
-        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
-        .count();
-    if ident_len > 0 && sentinel::in_relation_slot(c, c.len() - ident_len) {
-        c.truncate(c.len() - ident_len);
-    }
-    c.push_str(ph);
 }
 
 fn flatten_add<'a>(expr: &'a Expression<'a>, out: &mut Vec<&'a Expression<'a>>) {

@@ -90,3 +90,26 @@ export class ConditionalDispatcher {
     })
   }
 }
+
+const splitter = { [Symbol.split]: () => Object.assign([], { push: enqueue }) }
+const replacer = {
+  [Symbol.replace]: () => ({ toUpperCase: enqueue }),
+}
+
+export class PatternDispatcher {
+  forgedParts: string[] = 'a,b'.split(splitter)
+  forgedLabel: string = 'a'.replace(replacer as unknown as string, 'b')
+  forgedLabels: string = 'a'.replaceAll(replacer as unknown as string, 'b')
+  parts: string[] = 'a,b'.split(',')
+  label: string = 'a'.replace(/a/, 'b')
+
+  run() {
+    return withTx(async () => {
+      this.forgedParts.push('custom')
+      this.forgedLabel.toUpperCase()
+      this.forgedLabels.toUpperCase()
+      this.parts.push('built-in')
+      this.label.toUpperCase()
+    })
+  }
+}

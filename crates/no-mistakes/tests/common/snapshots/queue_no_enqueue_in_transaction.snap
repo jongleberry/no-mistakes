@@ -686,6 +686,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/overridden-field.ts",
+          "import": "this.forgedLabel.toUpperCase",
+          "line": 109,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.forgedLabel.toUpperCase()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
+          "import": "this.forgedLabels.toUpperCase",
+          "line": 110,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.forgedLabels.toUpperCase()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
+          "import": "this.forgedParts.push",
+          "line": 108,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.forgedParts.push('custom')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
           "import": "this.fromArrow.push",
           "line": 43,
           "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",

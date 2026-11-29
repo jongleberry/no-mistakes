@@ -133,20 +133,37 @@ pub(super) fn call_result(
     {
         return None;
     }
+    if evidence == Evidence::Runtime
+        && receiver == ValueKind::String
+        && matches!(method, "split" | "replace" | "replaceAll" | "matchAll")
+        && !standard_string_pattern(names, call, depth)
+    {
+        return None;
+    }
     preserved_result(receiver, method, call)
 }
 
 fn fresh_promise(names: &Names, call: &CallExpression<'_>, depth: u8) -> bool {
     call.arguments.first().is_none_or(|arg| {
         arg.as_expression()
-            .and_then(|expr| names.value_kind_with_evidence(expr, depth + 1, Evidence::Runtime))
-            .is_some_and(|kind| {
-                matches!(
-                    kind,
-                    ValueKind::String | ValueKind::Number | ValueKind::Boolean | ValueKind::BigInt
-                )
-            })
+            .is_some_and(|expr| proven_primitive(names, expr, depth))
     })
+}
+
+fn standard_string_pattern(names: &Names, call: &CallExpression<'_>, depth: u8) -> bool {
+    call.arguments.first().is_none_or(|arg| {
+        arg.as_expression().is_some_and(|expr| {
+            matches!(expr.get_inner_expression(), Expression::RegExpLiteral(_))
+                || proven_primitive(names, expr, depth)
+        })
+    })
+}
+
+fn proven_primitive(names: &Names, expr: &Expression<'_>, depth: u8) -> bool {
+    matches!(
+        names.value_kind_with_evidence(expr, depth + 1, Evidence::Runtime),
+        Some(ValueKind::String | ValueKind::Number | ValueKind::Boolean | ValueKind::BigInt)
+    )
 }
 
 fn factory_kind(owner: &str, method: &str) -> ValueKind {

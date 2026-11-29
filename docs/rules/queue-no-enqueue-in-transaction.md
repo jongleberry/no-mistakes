@@ -46,7 +46,9 @@ matching built-in constructors, and factories that produce fresh built-in values
 supply independent evidence. `Promise.resolve` supplies it for calls without an
 argument and for proven primitive arguments. Unary, binary, and logical
 expressions supply proof when their operand shapes establish the result kind.
-Other expressions of those forms remain unanalyzable.
+Other expressions of those forms remain unanalyzable. String methods such as
+`split` and `replace` leave the result unproven when a custom pattern can
+return an arbitrary value.
 
 An untyped or structural `this.queue.push` is unanalyzable. Passing a leaf
 built-in such as `Math.abs` as a callback is clean, and passing a

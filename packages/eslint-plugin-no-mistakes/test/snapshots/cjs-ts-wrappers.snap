@@ -1973,6 +1973,17 @@
           "messageId": "message",
           "ruleId": "no-mistakes/test-no-error-message-matching",
           "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 43,
+          "endLine": 5,
+          "file": "named-default-runner.test.ts",
+          "line": 5,
+          "message": "Do not assert on err.message; check the error type or code instead.",
+          "messageId": "message",
+          "ruleId": "no-mistakes/test-no-error-message-matching",
+          "severity": 2
         }
       ],
       "kind": "invalid",

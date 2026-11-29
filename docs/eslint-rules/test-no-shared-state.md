@@ -42,8 +42,8 @@ test("user", () => {
   `check[modifier](...)` stays silent. A computed runner selection such as
   `vt["test"](...)` stays silent, while `vt.test(...)` and `test["only"](...)` still register. `const { ["runner"]: runner } = require(moduleName); runner.test(...)` stays silent, while `const { runner } = require(moduleName)` does not. A later write of that destructure, such as
   `let { test: check } = require(specifier); check = localHelper`, does not.
-  A destructured `expect` does not. A computed key such as
-  `const { ["test"]: check } = require("vitest")` is not a test registration.
+  A destructured `expect` does not. A string-literal key such as
+  `const { ["test"]: check } = require("vitest")` retains the runner binding.
   `const check = require(spec).test` and `let vt = require(spec); vt.test(...)`
   report `unanalyzable`. A stable `let { runner } = require(specifier); runner.test(...)` does too. A later write of `runner`, and `let { [key]: named }`, do not.
 
@@ -123,5 +123,3 @@ Directive-looking string literals do not.
 
 - [`no-vitest-sequential`](no-vitest-sequential.md) prevents serial ordering
   from masking shared state.
-
-A destructuring key written as a string literal, such as `const { ["test"]: run } = require("vitest")`, keeps the runner binding.

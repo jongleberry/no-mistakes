@@ -119,6 +119,7 @@ describe("test and react helper fallbacks", () => {
             {
               name: "check",
               references: [],
+              scope: { type: "module" },
               defs: [
                 {
                   type: "Variable",

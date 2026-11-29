@@ -265,6 +265,12 @@ fn vitest_helper_imports_follow_the_unanalyzable_policy() {
             (6, crossing.to_owned(), receiver.to_owned()),
             (8, crossing.to_owned(), receiver.to_owned()),
             (9, "<computed>".to_owned(), receiver.to_owned()),
+            (24, "../../shared/src/missing.mts".to_owned(), receiver.to_owned()),
+            (
+                24,
+                "../../shared/src/missing.mts".to_owned(),
+                "Unanalyzable import: the relative specifier has no unique file target. Run resolve-check and fix resolution.".to_owned(),
+            ),
         ]
     );
     assert!(rows("helper-vitest-ignore.yml").is_empty());
@@ -297,9 +303,9 @@ fn vitest_helper_imports_follow_the_unanalyzable_policy() {
 fn direct_vitest_call_checks_prepared_crossing_before_lexical_same_package_return() {
     use super::boundary::{check_resolved_or_relative_target, SpecifierCheck};
     use crate::codebase::dependencies::graph::ImportTarget;
-    use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
     use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspacePackage};
     use crate::config::v2::Unanalyzable;
+    use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 
     let root = crate::codebase::ts_resolver::normalize_path(
         &crate::test_support::rule_fixture_root(RULE_ID),

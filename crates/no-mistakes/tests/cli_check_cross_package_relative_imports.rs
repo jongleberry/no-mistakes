@@ -93,7 +93,7 @@ fn cross_package_relative_imports_reports_opaque_vitest_helpers() {
     let advised = &reports["default"];
     assert_eq!(advised["exitCode"], 0);
     let findings = advised["report"]["advisories"].as_array().unwrap();
-    let calls: Vec<_> = findings
+    let mut calls: Vec<_> = findings
         .iter()
         .map(|finding| {
             assert_eq!(finding["rule"], RULE);
@@ -104,6 +104,7 @@ fn cross_package_relative_imports_reports_opaque_vitest_helpers() {
             )
         })
         .collect();
+    calls.sort_unstable();
     let crossing = "../../shared/src/status.mts";
     assert_eq!(
         calls,
@@ -111,7 +112,9 @@ fn cross_package_relative_imports_reports_opaque_vitest_helpers() {
             (5, crossing),
             (6, crossing),
             (8, crossing),
-            (9, "<computed>")
+            (9, "<computed>"),
+            (24, "../../shared/src/missing.mts"),
+            (24, "../../shared/src/missing.mts"),
         ]
     );
 

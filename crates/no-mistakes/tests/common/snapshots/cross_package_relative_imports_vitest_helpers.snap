@@ -8,6 +8,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "packages/app/compat/helper-wrapped.test.ts",
+          "import": "../../shared/src/missing.mts",
+          "line": 24,
+          "message": "Unanalyzable import: the receiver of importActual or importMock is unresolved. Import vi directly from Vitest.",
+          "rule": "no-cross-package-relative-imports",
+          "sourceLine": "import \"../../shared/src/missing.mts\"; void mocks.importActual(\"../../shared/src/missing.mts\");"
+        },
+        {
+          "file": "packages/app/compat/helper-wrapped.test.ts",
+          "import": "../../shared/src/missing.mts",
+          "line": 24,
+          "message": "Unanalyzable import: the relative specifier has no unique file target. Run resolve-check and fix resolution.",
+          "rule": "no-cross-package-relative-imports",
+          "sourceLine": "import \"../../shared/src/missing.mts\"; void mocks.importActual(\"../../shared/src/missing.mts\");"
+        },
+        {
+          "file": "packages/app/compat/helper-wrapped.test.ts",
           "import": "../../shared/src/status.mts",
           "line": 5,
           "message": "Unanalyzable import: the receiver of importActual or importMock is unresolved. Import vi directly from Vitest.",
@@ -68,6 +84,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "packages/app/compat/helper-wrapped.test.ts",
+          "import": "../../shared/src/missing.mts",
+          "line": 24,
+          "message": "Unanalyzable import: the receiver of importActual or importMock is unresolved. Import vi directly from Vitest.",
+          "rule": "no-cross-package-relative-imports",
+          "sourceLine": "import \"../../shared/src/missing.mts\"; void mocks.importActual(\"../../shared/src/missing.mts\");"
+        },
+        {
+          "file": "packages/app/compat/helper-wrapped.test.ts",
+          "import": "../../shared/src/missing.mts",
+          "line": 24,
+          "message": "Unanalyzable import: the relative specifier has no unique file target. Run resolve-check and fix resolution.",
+          "rule": "no-cross-package-relative-imports",
+          "sourceLine": "import \"../../shared/src/missing.mts\"; void mocks.importActual(\"../../shared/src/missing.mts\");"
+        },
         {
           "file": "packages/app/compat/helper-wrapped.test.ts",
           "import": "../../shared/src/status.mts",

@@ -6,6 +6,8 @@ use super::vars::{arith_body, collect_arithmetic_reads, is_arith_cmp, scan_arith
 use crate::codebase::command_lex::heredoc::unquote_bash_word;
 use crate::fx::{FxHashMap, FxHashSet};
 
+mod declarations;
+
 // A name can have different values on different paths. Union literal candidates
 // so changes to any possible arithmetic dependency invalidate the guard.
 #[derive(Default)]
@@ -21,17 +23,12 @@ impl ArithmeticValues {
         while let Some(word) = words.next_if(|word| assignment(word.raw).is_some()) {
             self.record(word);
         }
-        if words.next().is_some_and(|head| {
-            matches!(
-                head.raw,
-                "declare" | "typeset" | "local" | "readonly" | "export"
-            )
-        }) {
-            for word in words.filter(|word| word.array_literal.is_none()) {
-                if let Some(value) = literal_word(word.raw) {
-                    self.record_value(&value, Some(has_expansion(word.raw)));
-                }
-            }
+        let Some(head) = words.next() else { return };
+        if matches!(
+            head.raw,
+            "declare" | "typeset" | "local" | "readonly" | "export"
+        ) {
+            self.record_declarations(words, matches!(head.raw, "declare" | "typeset" | "local"));
         }
     }
 

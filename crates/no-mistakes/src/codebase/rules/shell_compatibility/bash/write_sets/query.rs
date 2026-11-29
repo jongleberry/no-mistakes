@@ -97,6 +97,12 @@ impl WriteSets {
         self.calls.get(&index).map(|(_, name, _)| name.as_str())
     }
 
+    pub fn call_may_define_nested_function(&self, index: usize) -> bool {
+        self.calls.get(&index).is_some_and(|(function, _, _)| {
+            self.functions_with_nested_definitions.contains(function)
+        })
+    }
+
     pub fn call_is_callback(&self, index: usize) -> bool {
         self.calls.get(&index).is_some_and(|(_, _, is_cb)| *is_cb)
     }

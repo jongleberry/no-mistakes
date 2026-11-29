@@ -168,6 +168,8 @@ the caller's `nounset` state at the call site, while a subshell function body
 `f() ( set +u )` never changes the caller's `nounset` state.
 A direct call to a brace-body function defined inside a subshell can invalidate
 array facts within that subshell. The enclosing scope keeps its own definitions.
+A call that may install nested functions in the calling shell reports uncertainty
+because the rule cannot track those runtime definitions.
 
 A redirection can fail before a function runs. For a redirected call, the
 rule accounts for both the function's effects and the path where the body
@@ -189,7 +191,9 @@ arithmetic tests whose parameter expansions name their inputs directly.
 When a scalar is assigned a literal arithmetic expression, the rule also
 tracks the variables that expression may read or write, including in positional
 substring offsets such as `${1:offset}`. An arithmetic operand assembled by
-unresolved shell expansion can make facts about empty arrays uncertain.
+unresolved shell expansion can make facts about empty arrays uncertain. The rule
+also treats arithmetic aliases declared with case-changing attributes like
+`declare -l` or `typeset -u` as uncertain.
 A command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
 tracked write. A dynamic test operator, a computed `-v` or `-R` target, and

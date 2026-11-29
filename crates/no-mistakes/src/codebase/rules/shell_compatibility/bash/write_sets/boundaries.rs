@@ -78,9 +78,7 @@ impl WriteSets {
                         function,
                     } = writes.scope
                     {
-                        if isolated || enters_function {
-                            functions.close();
-                        }
+                        let local_definitions = (isolated || enters_function) && functions.close();
                         if isolated {
                             cases.close_isolated();
                         }
@@ -88,6 +86,9 @@ impl WriteSets {
                             self.redirections_by_open.insert(writes.index, index);
                         }
                         if let Some((name, brace_body)) = function {
+                            if brace_body && local_definitions {
+                                self.functions_with_nested_definitions.insert(writes.index);
+                            }
                             functions.define(name, brace_body.then_some(writes.index));
                             if brace_body
                                 && functions.is_global()

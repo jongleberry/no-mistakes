@@ -380,6 +380,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "call-defines-nested-function.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: call to `outer` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "outer",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "case-transforming-alias.sh",
+          "line": 16,
+          "message": "Cannot prove bash array safety: array `upper_items` safety could not be proved after arithmetic array write; guard with ${upper_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( upper_expr )); then printf '%s\\n' \"${upper_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "case-transforming-alias.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `lower_items` safety could not be proved after arithmetic array write; guard with ${lower_items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "if (( lower_expr )); then printf '%s\\n' \"${lower_items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
           "file": "elif-length.sh",
           "line": 9,
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
@@ -444,6 +468,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         },
         {
+          "file": "positional-length.sh",
+          "line": 7,
+          "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "items"
+        },
+        {
           "file": "positional-substring.sh",
           "line": 7,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
@@ -453,7 +485,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "redirected-case.sh",
-          "line": 10,
+          "line": 11,
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",

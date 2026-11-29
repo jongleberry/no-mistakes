@@ -34,6 +34,7 @@ pub(super) struct WriteSets {
     dynamic_scalar_scopes: FxHashSet<usize>,
     dynamic_unset_scopes: FxHashSet<usize>,
     all_functions: FxHashSet<String>,
+    functions_with_nested_definitions: FxHashSet<usize>,
     forward_called: FxHashSet<String>,
     calls: FxHashMap<usize, (usize, String, bool)>,
     last_call_by_fn: FxHashMap<usize, usize>,

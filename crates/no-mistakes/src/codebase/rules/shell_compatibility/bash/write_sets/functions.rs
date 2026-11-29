@@ -11,12 +11,15 @@ impl<'a> FunctionIndex<'a> {
         self.saved.push(FxHashMap::default());
     }
 
-    pub(super) fn close(&mut self) {
-        if let Some(saved) = self.saved.pop() {
-            for (name, index) in saved {
-                self.replace(name, index);
-            }
+    pub(super) fn close(&mut self) -> bool {
+        let Some(saved) = self.saved.pop() else {
+            return false;
+        };
+        let changed = !saved.is_empty();
+        for (name, index) in saved {
+            self.replace(name, index);
         }
+        changed
     }
 
     pub(super) fn is_global(&self) -> bool {

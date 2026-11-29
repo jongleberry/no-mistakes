@@ -90,7 +90,9 @@ fn numeric_expansion(raw: &str) -> bool {
             && super::arith::closing_bracket(parameter.as_bytes(), open)
                 .is_some_and(|end| end + 1 == parameter.len())
     } else {
-        identifier(parameter) || matches!(parameter, "@" | "*")
+        identifier(parameter)
+            || matches!(parameter, "@" | "*")
+            || (!parameter.is_empty() && parameter.bytes().all(|byte| byte.is_ascii_digit()))
     }
 }
 

@@ -1,5 +1,6 @@
 #!/bin/bash
 set -u
+output=/dev/null/blocked
 stop() {
     case x in
         *) exit 1 ;;

@@ -118,7 +118,7 @@ impl<'a> Flow<'a> {
                     .iter()
                     .any(|word| super::assign::array_assignment(word.raw).is_none()));
         self.run_command(
-            index,
+            (index, command.words.first().map(|word| word.line)),
             outgoing,
             redirection_can_skip_command,
             (leave, returning),

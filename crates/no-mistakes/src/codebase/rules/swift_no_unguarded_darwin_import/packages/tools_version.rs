@@ -1,32 +1,29 @@
-use super::text;
-use tree_sitter::Node;
+use regex::Regex;
+use std::sync::LazyLock;
 
-pub(super) fn supports_single_target_root(root: Node<'_>, source: &str) -> bool {
-    let mut cursor = root.walk();
-    let directive = root
-        .named_children(&mut cursor)
-        .filter(|node| node.kind() == "comment")
-        .find_map(|comment| {
-            let directive = text(comment, source)?;
-            let version = parse_directive(directive)?;
-            let prefix = &source[..comment.start_byte()];
-            let on_own_line = prefix.rsplit('\n').next()?.trim().is_empty();
-            on_own_line.then_some((version, prefix.trim().is_empty()))
-        });
-    directive
-        .is_some_and(|(version, is_leading)| version >= if is_leading { (5, 9) } else { (6, 0) })
+static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^[ \t]*//[ \t]*(?i:swift-tools-version):([^;\r\n]+)")
+        .expect("valid Swift tools-version directive regex")
+});
+
+pub(super) fn supports_single_target_root(source: &str) -> bool {
+    DIRECTIVE
+        .captures_iter(source)
+        .find_map(|capture| {
+            let version = parse_version(capture.get(1)?.as_str().trim())?;
+            let prefix = source.get(..capture.get(0)?.start())?;
+            let minimum = if prefix.trim().is_empty() {
+                (5, 9)
+            } else {
+                (6, 0)
+            };
+            Some(version >= minimum)
+        })
+        .unwrap_or(false)
 }
 
-fn parse_directive(comment: &str) -> Option<(u32, u32)> {
-    let (label, version) = comment.strip_prefix("//")?.split_once(':')?;
-    if !label
-        .trim_start()
-        .eq_ignore_ascii_case("swift-tools-version")
-    {
-        return None;
-    }
-    let specifier = version.split(';').next()?.trim();
-    let mut parts = specifier.split('.');
+fn parse_version(version: &str) -> Option<(u32, u32)> {
+    let mut parts = version.split('.');
     let major = parts.next()?.parse().ok()?;
     let minor = parts.next()?.parse().ok()?;
     if let Some(patch) = parts.next() {

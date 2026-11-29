@@ -21,7 +21,7 @@ pub(super) fn parse(source: &str) -> Option<Initializer> {
     let (args, binding) = package_initializer(root, source)?;
     Some(Initializer {
         argument_bounds: (args.start_byte(), args.end_byte().checked_sub(1)?),
-        supports_single_target_root: tools_version::supports_single_target_root(root, source),
+        supports_single_target_root: tools_version::supports_single_target_root(source),
         targets_may_change: target_mutation::targets_may_change(root, args, binding, source),
     })
 }

@@ -35,6 +35,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "block-comment-version/Tests/Imports.swift",
+          "line": 1,
+          "message": "Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin"
+        },
+        {
           "file": "escaped/Tests/Time/Imports.swift",
           "line": 1,
           "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets in Package.swift). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",

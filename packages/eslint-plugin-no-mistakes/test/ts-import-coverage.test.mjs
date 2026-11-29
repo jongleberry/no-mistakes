@@ -226,7 +226,7 @@ describe("typescript import coverage", () => {
       true,
     );
     assert.equal(
-      has("rest", (fact) => fact === null),
+      has("rest", (fact) => fact?.unresolved === true),
       true,
     );
     assert.equal(
@@ -650,11 +650,16 @@ export async function read(): Promise<Widget | null> {
   });
 
   it("covers helper branches across ReactNode, substitution, and import path resolution", () => {
+    const param = { name: { name: "T" } };
     assert.equal(
       appliedStatus(
-        { type: "TSTypeReference", typeName: { type: "Identifier", name: "T" } },
+        {
+          type: "TSTypeReference",
+          typeName: { type: "Identifier", name: "T" },
+          parent: { typeParameters: { params: [param] } },
+        },
         facts,
-        new Map([[{ name: { name: "T" } }, UNSUBSTITUTED]]),
+        new Map([[param, UNSUBSTITUTED]]),
       ),
       "unresolved",
     );
@@ -1013,12 +1018,12 @@ export function run(args: [Promise<number>]) {
     assert.equal(localTypeStatus(refInBareSwitch, "Slot", facts, new Set(), reactTypeStatus), null);
     assert.equal(nearestDeclarations(refInBareSwitch, "Slot"), null);
 
-    const mockScope = (variable) => ({
+    const mockScope = (...variables) => ({
       sourceCode: {
         getScope() {
           return {
-            variables: [variable],
-            set: new Map([[variable.name, variable]]),
+            variables,
+            set: new Map(variables.map((variable) => [variable.name, variable])),
             upper: null,
           };
         },
@@ -1026,6 +1031,7 @@ export function run(args: [Promise<number>]) {
     });
     const fakeId = { type: "Identifier", name: "x", range: [0, 1] };
     const fakeInitId = { type: "Identifier", name: "src", range: [20, 23] };
+    const sourceVariable = { name: "src", defs: [], references: [] };
     const paramDef = { type: "Parameter", node: { range: [10, 15] } };
     const objPatDef = {
       type: "Variable",
@@ -1053,24 +1059,27 @@ export function run(args: [Promise<number>]) {
     assert.equal(
       laterBindingStatus(
         fakeId,
-        mockScope(multiVar),
+        mockScope(multiVar, sourceVariable),
         reactTypeStatus,
         () => "no",
         facts,
         new Set(),
-        (_node, kind) => (kind === "unresolvedMembers" ? new Set(["lost"]) : null),
+        {
+          objectBindings: new Map(),
+          unresolvedBindings: new Map([[sourceVariable, new Set(["lost"])]]),
+        },
       ),
       "unresolved",
     );
     assert.equal(
       laterBindingStatus(
         fakeId,
-        mockScope(multiVar),
+        mockScope(multiVar, sourceVariable),
         reactTypeStatus,
         () => "no",
         facts,
         new Set(),
-        (_node, kind) => (kind === "unresolvedMembers" ? new Set() : null),
+        { objectBindings: new Map(), unresolvedBindings: new Map([[sourceVariable, new Set()]]) },
       ),
       "no",
     );

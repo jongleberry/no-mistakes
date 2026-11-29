@@ -62,6 +62,26 @@ describe("typescript import wrappers", () => {
   it("snapshots ESLint and Oxlint diagnostics", async () => {
     const cases = [
       eslintCase(
+        "React type and initializer binding follow-ups",
+        "react-nullish-followups.tsx",
+        "react-no-nullish-react-node",
+      ),
+      eslintCase(
+        "Class type parameter shadows its class expression name",
+        "react-nullish-class-parameter.tsx",
+        "react-no-nullish-react-node",
+      ),
+      eslintCase(
+        "CommonJS rest and later overwrite",
+        "nullable-followups.ts",
+        "server-require-nullable-fetch-wrapper",
+        {
+          getterCalleePatterns: ["^getWidget$"],
+          requiredWrapperCallee: "wrapNullable",
+          nullableReturnTypeNames: ["Widget"],
+        },
+      ),
+      eslintCase(
         "commonjs and import-equals use",
         "react-use-cjs.tsx",
         "react-no-use-promise-resolve",
@@ -1160,6 +1180,7 @@ describe("typescript import wrappers", () => {
         "react-use-binding-edges.tsx",
       ]),
       nullish: oxlintOn(".oxlintrc-nullish.json", [
+        "react-nullish-followups.tsx",
         "react-nullish.tsx",
         "react-nullish-unresolved.tsx",
         "react-nullish-members.tsx",
@@ -1204,6 +1225,7 @@ describe("typescript import wrappers", () => {
       "script-structured": oxlintOn(".oxlintrc-script-structured.json", ["src/script-exempt.tsx"]),
       "script-ignore": oxlintOn(".oxlintrc-script-ignore.json", ["src/dynamic-next.tsx"]),
       "nullable-widget": oxlintOn(".oxlintrc-nullable-widget.json", [
+        "nullable-followups.ts",
         "nullable-cjs.ts",
         "nullable-unresolved.ts",
         "nullable-member-require.ts",

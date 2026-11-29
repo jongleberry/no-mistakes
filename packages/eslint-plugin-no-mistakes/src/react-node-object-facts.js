@@ -47,7 +47,7 @@ function collectMembers(members, facts, params) {
   for (const member of members || []) {
     const getter = member.type === "TSMethodSignature" && member.kind === "get";
     if (member.type !== "TSPropertySignature" && !getter) continue;
-    const name = member.computed ? computedKey(member.key) : keyName(member.key);
+    const name = member.computed ? computedKey(member.key, facts.context) : keyName(member.key);
     if (name == null) continue;
     declared.add(name);
     const annotation = getter

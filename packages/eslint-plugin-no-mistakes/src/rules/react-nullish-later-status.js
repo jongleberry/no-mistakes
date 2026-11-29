@@ -2,7 +2,6 @@
 
 const { unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
-const { constStringKey } = require("./const-string-key");
 const { classifiedProps } = require("./react-nullish-props");
 const {
   assertedType,
@@ -20,7 +19,7 @@ function patternPropertyKey(pattern, name, context) {
       property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
     if (value?.type !== "Identifier" || value.name !== name) continue;
     if (!property.computed) return keyName(property.key);
-    const key = computedKey(property.key) ?? constStringKey(property.key, context);
+    const key = computedKey(property.key, context);
     return key == null ? undefined : key;
   }
   return null;
@@ -42,11 +41,12 @@ function initObjectType(init, context) {
   return def ? annotatedType(def.name) || annotatedType(def.node) : null;
 }
 
-function recordedKeyStatus(init, key, lookup) {
+function recordedKeyStatus(init, key, context, bindings) {
   const current = unwrapSequence(init);
-  if (current?.type !== "Identifier" || !lookup) return null;
-  const props = lookup(current, "objectTypes");
-  const unresolved = lookup(current, "unresolvedMembers");
+  if (current?.type !== "Identifier") return null;
+  const variable = resolveVariable(current, context);
+  const props = bindings.objectBindings.get(variable);
+  const unresolved = bindings.unresolvedBindings.get(variable);
   if (key === undefined)
     return props || unresolved ? (props?.size || unresolved?.size ? "unresolved" : "no") : null;
   if (props?.has(key)) return "yes";
@@ -54,7 +54,7 @@ function recordedKeyStatus(init, key, lookup) {
   return props || unresolved ? "no" : null;
 }
 
-function forwardPatternStatus(pattern, name, init, context, facts, annotation, lookup) {
+function forwardPatternStatus(pattern, name, init, context, facts, annotation, bindings) {
   const key = patternPropertyKey(pattern, name, context);
   if (key === null) return "no";
   const type = annotation || initObjectType(init, context);
@@ -67,7 +67,7 @@ function forwardPatternStatus(pattern, name, init, context, facts, annotation, l
     return "no";
   }
   if (type && reactTypeStatus(type, facts) === "unresolved") return "unresolved";
-  return recordedKeyStatus(init, key, lookup) ?? "no";
+  return recordedKeyStatus(init, key, context, bindings) ?? "no";
 }
 
 function hasOwnAnnotation(def) {
@@ -83,7 +83,7 @@ function laterBindingStatus(
   expressionStatus,
   facts,
   seen,
-  lookup,
+  bindings,
 ) {
   const variable = resolveVariable(identifier, context);
   const defs = (variable?.defs ?? []).filter(
@@ -123,7 +123,7 @@ function laterBindingStatus(
           context,
           facts,
           patternType,
-          lookup,
+          bindings,
         );
         if (status === "yes") return "yes";
         if (status === "unresolved") unresolved = true;
@@ -151,7 +151,7 @@ function laterBindingStatus(
           context,
           facts,
           null,
-          lookup,
+          bindings,
         );
         if (status === "yes") return written ? "unresolved" : "yes";
         if (status === "unresolved") unresolved = true;

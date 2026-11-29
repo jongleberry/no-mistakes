@@ -7,7 +7,7 @@ const { constStringKey } = require("./rules/react-use-callee");
 const { resolveVariable } = require("./rules/async-target-bindings");
 const { reassignedBinding } = require("./rules/react-nullish-binding-status");
 
-const TYPE_SHADOW = new Set(["ClassName", "FunctionName", "TSModuleName", "Type", "TypeParameter"]);
+const TYPE_SHADOW = new Set(["ClassName", "TSModuleName", "Type", "TypeParameter"]);
 
 function keyName(node) {
   if (!node) return null;
@@ -15,11 +15,11 @@ function keyName(node) {
   return node.type === "Literal" ? String(node.value) : null;
 }
 
-function computedKey(node) {
+function computedKey(node, context) {
   const current = unwrapExpression(node);
   if (current?.type === "Literal" && typeof current.value === "number")
     return String(current.value);
-  return literalString(current);
+  return literalString(current) ?? constStringKey(current, context);
 }
 
 const UNWRAP_TYPES = new Set(["TSParenthesizedType", "TSOptionalType", "TSRestType"]);
@@ -100,20 +100,24 @@ function qualifierShadowsImport(typeNode, facts) {
   const root = typeNode?.typeName?.type === "TSQualifiedName" ? typeNode.typeName.left : null;
   if (root?.type !== "Identifier" || !facts.context) return false;
   const variable = resolveVariable(root, facts.context);
-  return Boolean(variable?.defs.length) && variable.defs.every((def) => TYPE_SHADOW.has(def.type));
+  return Boolean(variable?.defs.some((def) => TYPE_SHADOW.has(def.type)));
+}
+
+function unionTypeStatus(types, classify) {
+  let unresolved = false;
+  for (const part of types) {
+    const status = classify(part);
+    if (status === "yes") return "yes";
+    if (status === "unresolved") unresolved = true;
+  }
+  return unresolved ? "unresolved" : "no";
 }
 
 function reactTypeStatus(type, facts, seen = new Set()) {
   const current = unwrapType(type);
   if (!current || !facts) return "no";
   if (current.type === "TSUnionType") {
-    let unresolved = false;
-    for (const part of current.types) {
-      const status = reactTypeStatus(part, facts, seen);
-      if (status === "yes") return "yes";
-      if (status === "unresolved") unresolved = true;
-    }
-    return unresolved ? "unresolved" : "no";
+    return unionTypeStatus(current.types, (part) => reactTypeStatus(part, facts, seen));
   }
   if (current.type === "TSImportType") {
     const specifier = importTypeSpecifier(current);
@@ -177,9 +181,7 @@ function definePattern(
   bindPatternNames(pattern, defineBinding);
   for (const property of pattern.properties) {
     if (property.type !== "Property") continue;
-    const name = property.computed
-      ? (computedKey(property.key) ?? (context ? constStringKey(property.key, context) : null))
-      : keyName(property.key);
+    const name = property.computed ? computedKey(property.key, context) : keyName(property.key);
     const value =
       property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
     if (value?.type !== "Identifier") continue;
@@ -202,6 +204,7 @@ module.exports = {
   keyName,
   qualifierText,
   reactTypeStatus,
+  unionTypeStatus,
   typeAnnotation,
   typeName,
 };

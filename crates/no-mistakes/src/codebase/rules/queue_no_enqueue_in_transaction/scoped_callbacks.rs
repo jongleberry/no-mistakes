@@ -19,7 +19,7 @@ pub(super) fn collect(facts: &TsFileFacts) -> SynchronousCallbacks {
     for call in &flow.calls {
         if call.bound
             || flow.deferred_calls.contains(&call.offset)
-            || matches!(&call.callee, ValueExpression::Member(_, method) if matches!(method.as_str(), "then" | "catch" | "finally"))
+            || matches!(&call.callee, ValueExpression::Member(_, method) if matches!(method.as_str(), "then" | "catch" | "finally" | "fromAsync"))
         {
             continue;
         }

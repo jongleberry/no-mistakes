@@ -18,3 +18,12 @@ export async function nestedDeferred() {
   })
   await tx.commit()
 }
+
+export async function unawaitedMapper() {
+  const tx = await beginTransaction()
+  void Array.fromAsync([1], () => {
+    tx.query('select 1')
+    enqueue({ id: 'mapper' })
+  })
+  await tx.commit()
+}

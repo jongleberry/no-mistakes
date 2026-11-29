@@ -295,3 +295,15 @@ it("exempts a quoted filename with brackets", () => {
   execSync('node "scripts/[ab].js"');
   expect(readFileSync("scripts/[ab].js", "utf8")).toContain("value");
 });
+
+it("does not exempt unquoted brace expansions or ranges", () => {
+  execSync("node scripts/{a,b}.js", { shell: "/bin/bash" });
+  execSync("node scripts/{1..3}.js", { shell: "/bin/bash" });
+  expect(readFileSync("scripts/{a,b}.js", "utf8")).toContain("value");
+  expect(readFileSync("scripts/{1..3}.js", "utf8")).toContain("value");
+});
+
+it("exempts a quoted filename with braces", () => {
+  execSync('node "scripts/{a,b}.js"');
+  expect(readFileSync("scripts/{a,b}.js", "utf8")).toContain("value");
+});

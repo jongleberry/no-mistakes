@@ -6,5 +6,9 @@
   { "cwd": "C:/repo", "args": ["D:relative", "/file"], "suffix": ["D:/file"] },
   { "cwd": "C:/repo", "args": [{ "kind": "fixture", "normalized": "D:/fixtures/seed" }, "/file"], "suffix": ["D:/file"] },
   { "cwd": "C:/repo", "args": ["//server/share/seed", "/file"], "suffix": ["//server/share/file"] },
+  { "cwd": "C:/repo", "args": ["C:/repo", "C:config.json"], "suffix": ["C:/repo/config.json"] },
+  { "cwd": "C:/repo", "args": ["D:/other", "D:config.json"], "suffix": ["D:/other/config.json"] },
+  { "cwd": "C:/repo", "args": ["D:config.json"], "suffix": [null] },
+  { "cwd": "C:/repo", "args": [null, "C:config.json"], "suffix": [null] },
   { "cwd": "/repo", "args": [null, "/dir", "config.json"], "suffix": ["/dir", "config.json"] }
 ]

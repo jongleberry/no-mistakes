@@ -52,6 +52,7 @@ it("snapshots metadata export forms", async () => {
             row("card-module-spread.js", "app/components/spread.js"),
             row("card-dynamic.js", "app/components/dynamic.js"),
             row("card-dynamic-module.js", "app/components/dynamic-module.js"),
+            row("card-opaque-module-exports.ts", "app/components/opaque.ts", true),
           ],
         },
       ),

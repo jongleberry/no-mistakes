@@ -25,15 +25,17 @@ exports.generateMetadata = function generate() {
 module.exports = { metadata: { title: "Card" } };
 ```
 
-A CommonJS assignment whose property name is not static reports `unanalyzable`
-instead of passing. `exports.title` is a different name, and a local `exports`
-binding is not the CommonJS export object.
+Computed export keys, spreads inside a `module.exports` object, and assignments
+of opaque values such as a function call or `require(...)` report
+`unanalyzable`. The rule still checks each known key in an object with a spread.
+`exports.title` and locally shadowed `exports` bindings are allowed.
 
 ```js
 // app/components/dynamic.js
 const name = "metadata";
 exports[name] = { title: "Card" };
 module.exports = { [name]: { title: "Card" } };
+module.exports = require("./card-meta");
 ```
 
 ## Allowed

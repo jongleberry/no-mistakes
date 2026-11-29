@@ -185,6 +185,17 @@
       "findings": [
         {
           "column": 3,
+          "endColumn": 11,
+          "endLine": 3,
+          "file": "app/components/spread.js",
+          "line": 3,
+          "message": "Could not resolve whether this CommonJS assignment exports metadata or generateMetadata. Use a static property name.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
+        },
+        {
+          "column": 3,
           "endColumn": 30,
           "endLine": 4,
           "file": "app/components/spread.js",
@@ -225,6 +236,68 @@
           "endLine": 2,
           "file": "app/components/dynamic-module.js",
           "line": 2,
+          "message": "Could not resolve whether this CommonJS assignment exports metadata or generateMetadata. Use a static property name.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "app/components/opaque.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 47,
+          "endLine": 3,
+          "file": "app/components/opaque.ts",
+          "line": 3,
+          "message": "Could not resolve whether this CommonJS assignment exports metadata or generateMetadata. Use a static property name.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 32,
+          "endLine": 4,
+          "file": "app/components/opaque.ts",
+          "line": 4,
+          "message": "Could not resolve whether this CommonJS assignment exports metadata or generateMetadata. Use a static property name.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 38,
+          "endLine": 5,
+          "file": "app/components/opaque.ts",
+          "line": 5,
+          "message": "Could not resolve whether this CommonJS assignment exports metadata or generateMetadata. Use a static property name.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
+        },
+        {
+          "column": 40,
+          "endColumn": 67,
+          "endLine": 5,
+          "file": "app/components/opaque.ts",
+          "line": 5,
+          "message": "metadata and generateMetadata exports are only allowed in Next.js route segment files.",
+          "messageId": "location",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 43,
+          "endLine": 11,
+          "file": "app/components/opaque.ts",
+          "line": 11,
           "message": "Could not resolve whether this CommonJS assignment exports metadata or generateMetadata. Use a static property name.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/nextjs-metadata-exports-location",

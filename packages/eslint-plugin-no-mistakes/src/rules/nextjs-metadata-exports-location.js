@@ -2,6 +2,7 @@
 
 const { literalString, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
+const { unwrapExpression } = require("./async-ast");
 
 const ALLOWED_SUFFIXES = [
   "/page.tsx",
@@ -101,13 +102,13 @@ module.exports = Object.assign(
     (context) => {
       const suppressed = ruleSuppression(context, "nextjs-metadata-exports-location");
       const checked = isNextFile(context.filename) && !isAllowedFile(context.filename);
-      function report(node) {
-        if (!suppressed(node)) context.report({ node, messageId: "location" });
+      function report(node, messageId = "location") {
+        if (!suppressed(node)) context.report({ node, messageId });
       }
       function reportProperty(key, computed, node) {
         const status = propertyStatus(key, computed);
         if (status.kind === "dynamic") {
-          if (!suppressed(node)) context.report({ node, messageId: "unanalyzable" });
+          report(node, "unanalyzable");
           return;
         }
         if (METADATA_EXPORTS.has(status.name)) report(node);
@@ -156,10 +157,23 @@ module.exports = Object.assign(
             reportProperty(left.property, left.computed, left);
             return;
           }
-          if (!isModuleExports(left, context) || node.right.type !== "ObjectExpression") return;
-          for (const property of node.right.properties) {
-            if (property.type === "Property")
+          if (!isModuleExports(left, context)) return;
+          const value = unwrapExpression(node.right);
+          if (
+            value.type === "Literal" ||
+            (value.type === "TemplateLiteral" && value.expressions.length === 0)
+          )
+            return;
+          if (value.type !== "ObjectExpression") {
+            report(node, "unanalyzable");
+            return;
+          }
+          for (const property of value.properties) {
+            if (property.type === "SpreadElement") {
+              report(property, "unanalyzable");
+            } else {
               reportProperty(property.key, property.computed, property);
+            }
           }
         },
       };

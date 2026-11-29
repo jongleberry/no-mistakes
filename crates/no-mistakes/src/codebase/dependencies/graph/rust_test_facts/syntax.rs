@@ -2,6 +2,8 @@ use std::path::PathBuf;
 use syn::parse::{Parse, Parser};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
+mod imports;
+use imports::{collect_use, Binding};
 
 #[derive(Default)]
 pub(super) struct Parsed {
@@ -10,17 +12,22 @@ pub(super) struct Parsed {
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
     pub(super) types: Vec<(Vec<String>, String)>,
+    pub(super) bindings: Vec<Binding>,
     scope: Vec<String>,
+    directory: PathBuf,
 }
 
+#[derive(Clone)]
 pub(super) struct ScopedPath {
     pub(super) scope: Vec<String>,
     pub(super) segments: Vec<String>,
+    pub(super) absolute: bool,
 }
 
 pub(super) struct Module {
     pub(super) scope: Vec<String>,
     pub(super) name: String,
+    pub(super) directory: PathBuf,
     pub(super) path: Option<PathBuf>,
 }
 
@@ -63,31 +70,24 @@ impl<'ast> Visit<'ast> for Parsed {
 
     fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {
         let name = module.ident.to_string();
+        let path = module_path(module);
         if module.content.is_none() {
-            let path = module.attrs.iter().find_map(|attribute| {
-                let syn::Meta::NameValue(meta) = &attribute.meta else {
-                    return None;
-                };
-                let syn::Expr::Lit(value) = &meta.value else {
-                    return None;
-                };
-                let syn::Lit::Str(literal) = &value.lit else {
-                    return None;
-                };
-                meta.path
-                    .is_ident("path")
-                    .then(|| PathBuf::from(literal.value()))
-            });
             self.modules.push(Module {
                 scope: self.scope.clone(),
                 name,
+                directory: self.directory.clone(),
                 path,
             });
         } else {
             self.inline_modules.push((self.scope.clone(), name.clone()));
             self.scope.push(name.clone());
+            let directory = self
+                .directory
+                .join(path.unwrap_or_else(|| PathBuf::from(&name)));
+            let previous = std::mem::replace(&mut self.directory, directory);
             let start = self.paths.len();
             visit::visit_item_mod(self, module);
+            self.directory = previous;
             if module.attrs.iter().any(cfg_test) {
                 self.inline.push(Inline {
                     parent: self.scope[..self.scope.len() - 1].to_vec(),
@@ -101,13 +101,20 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_item_use(&mut self, usage: &'ast syn::ItemUse) {
-        let mut paths = Vec::new();
-        collect_use(&usage.tree, &mut Vec::new(), &mut paths);
-        self.paths
-            .extend(paths.into_iter().map(|segments| ScopedPath {
+        for (segments, alias) in collect_use(&usage.tree) {
+            let path = ScopedPath {
                 scope: self.scope.clone(),
                 segments,
-            }));
+                absolute: usage.leading_colon.is_some(),
+            };
+            if let Some(name) = alias {
+                self.bindings.push(Binding {
+                    name,
+                    path: path.clone(),
+                });
+            }
+            self.paths.push(path);
+        }
     }
 
     fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
@@ -153,6 +160,7 @@ impl Parsed {
         if path.segments.len() > 1 {
             self.paths.push(ScopedPath {
                 scope: self.scope.clone(),
+                absolute: path.leading_colon.is_some(),
                 segments: path
                     .segments
                     .iter()
@@ -173,28 +181,19 @@ fn cfg_test(attribute: &syn::Attribute) -> bool {
             .is_ok_and(|meta| matches!(meta, syn::Meta::Path(path) if path.is_ident("test")))
 }
 
-fn collect_use(tree: &syn::UseTree, prefix: &mut Vec<String>, paths: &mut Vec<Vec<String>>) {
-    match tree {
-        syn::UseTree::Path(path) => {
-            prefix.push(path.ident.to_string());
-            collect_use(&path.tree, prefix, paths);
-            prefix.pop();
-        }
-        syn::UseTree::Group(group) => {
-            for member in &group.items {
-                collect_use(member, prefix, paths);
-            }
-        }
-        syn::UseTree::Name(name) => record(prefix, &name.ident, paths),
-        syn::UseTree::Rename(rename) => record(prefix, &rename.ident, paths),
-        syn::UseTree::Glob(_) => paths.push(prefix.clone()),
-    }
-}
-
-fn record(prefix: &[String], ident: &syn::Ident, paths: &mut Vec<Vec<String>>) {
-    let mut path = prefix.to_vec();
-    if *ident != "self" || path.is_empty() {
-        path.push(ident.to_string());
-    }
-    paths.push(path);
+fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {
+    module.attrs.iter().find_map(|attribute| {
+        let syn::Meta::NameValue(meta) = &attribute.meta else {
+            return None;
+        };
+        let syn::Expr::Lit(value) = &meta.value else {
+            return None;
+        };
+        let syn::Lit::Str(literal) = &value.lit else {
+            return None;
+        };
+        meta.path
+            .is_ident("path")
+            .then(|| PathBuf::from(literal.value()))
+    })
 }

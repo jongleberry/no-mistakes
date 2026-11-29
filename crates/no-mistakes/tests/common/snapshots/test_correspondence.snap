@@ -103,6 +103,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "pub const VALUE: u8 = 1;"
         },
         {
+          "file": "rust/shadow/src/lib.rs",
+          "line": 3,
+          "message": "rust/shadow/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
           "file": "ts/app/src/foreign.test.ts",
           "line": 1,
           "message": "ts/app/src/foreign.test.ts: test has no corresponding source in its expected location",

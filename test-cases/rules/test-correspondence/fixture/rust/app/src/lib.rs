@@ -24,3 +24,7 @@ mod tests {
 mod widget;
 #[cfg(test)]
 mod widget_tests;
+
+pub mod alias;
+pub use self::alias as alias_api;
+mod inline_override;

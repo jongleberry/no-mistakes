@@ -23,3 +23,9 @@ rules:
       stemSuffixesToStrip: [".edge"]
       direction: test-to-source
       checks: [location]
+
+  - rule: test-correspondence
+    scope: repository
+    include: ["narrow/*.test.ts"]
+    options:
+      direction: test-to-source

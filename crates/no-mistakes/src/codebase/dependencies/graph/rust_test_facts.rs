@@ -10,7 +10,7 @@ mod resolution;
 mod syntax;
 use manifests::{Manifest, Package};
 use modules::Modules;
-use resolution::resolve_use;
+use resolution::Resolver;
 
 #[derive(Default)]
 pub(crate) struct RustTestFacts {
@@ -85,7 +85,11 @@ pub(super) fn collect(
             .push(package.library.as_path());
     }
     let mut edges = Vec::new();
-    for (file, owner, parsed) in &parsed {
+    let resolver = Resolver {
+        modules: &modules,
+        crate_names: &crate_names,
+    };
+    for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {
             facts.failed.insert((*file).clone());
             continue;
@@ -100,18 +104,16 @@ pub(super) fn collect(
                         name: test.name.clone(),
                         line: test.line,
                         uses_parent: test.paths.iter().any(|path| {
-                            resolve_use(path, file, owner, &modules, &crate_names).is_some_and(
-                                |target| {
-                                    target.file == file.as_path() && target.inline == test.parent
-                                },
-                            )
+                            resolver.resolve(path, file).is_some_and(|target| {
+                                target.file == file.as_path() && target.inline == test.parent
+                            })
                         }),
                     })
                     .collect(),
             );
         }
         for path in &parsed.paths {
-            if let Some(target) = resolve_use(path, file, owner, &modules, &crate_names) {
+            if let Some(target) = resolver.resolve(path, file) {
                 if file.as_path() != target.file {
                     edges.push((
                         NodeId::file_in(interner, file),

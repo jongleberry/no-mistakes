@@ -46,6 +46,7 @@ pub(super) fn check(
         .filter(|file| file.ends_with("package.json"))
         .filter_map(|file| file.parent().map(Path::to_path_buf))
         .collect();
+    let visible = all_files.iter().map(PathBuf::as_path).collect();
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.strict_rule_options()?;
@@ -57,7 +58,7 @@ pub(super) fn check(
                     layout.auxiliary_integration(file, package, graph.rust_test_facts.explicit_test(file))
                 }))
         }).collect();
-        let analysis = Application { root, graph, layout, inventory, package_roots: &package_roots };
+        let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots };
         let findings = analysis.run();
         diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
     }
@@ -69,6 +70,7 @@ struct Application<'a> {
     graph: &'a DepGraph,
     layout: Layout<'a>,
     inventory: std::collections::BTreeSet<&'a Path>,
+    visible: &'a std::collections::BTreeSet<&'a Path>,
     package_roots: &'a PathSet,
 }
 
@@ -126,25 +128,7 @@ impl<'a> Application<'a> {
         }
         let Some(test) = tests.get(file) else { return (coverage, findings) };
         let node = NodeId::file(file);
-        let attached_to = |node: &NodeId| {
-            self.graph.dependents_of_node(node).into_iter().flatten()
-                .filter_map(|(parent, kind)| (*kind == EdgeKind::RustMod).then_some(parent))
-        };
-        let rust_sidecar = self.layout.options.language == Language::Rust && !test.integration;
-        let eligible = |source: &&PathBuf| {
-            self.inventory.contains(source.as_path()) && !tests.contains_key(source.as_path())
-                && self.package(file) == self.package(source)
-        };
-        let mut expected: Vec<_> = test.expected.iter().filter(eligible).filter(|source| {
-            !rust_sidecar || attached_to(&node).any(|parent| {
-                parent.as_file() == Some(source)
-                    || attached_to(&NodeId::file(source)).any(|source_parent| source_parent == parent)
-            })
-        }).collect();
-        if expected.is_empty() {
-            expected.extend(test.attached_sources.iter().filter(eligible)
-                .filter(|source| attached_to(&node).any(|parent| parent.as_file() == Some(source))));
-        }
+        let expected = self.expected_sources(file, &node, test, tests);
         coverage.extend(expected.iter().map(|source| (*source).clone()));
         if expected.is_empty() && !test.integration && self.layout.options.checks(Check::Location)
             && self.layout.options.direction != Direction::SourceToTest

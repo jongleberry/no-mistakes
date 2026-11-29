@@ -1,5 +1,5 @@
 use super::manifests::root_source;
-use super::syntax::Parsed;
+use super::syntax::{Parsed, ScopedPath};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
@@ -17,7 +17,7 @@ pub(super) struct Modules<'a> {
     roots: &'a PathSet,
     parents: FxHashMap<PathBuf, Vec<Module<'a>>>,
     children: FxHashMap<Module<'a>, FxHashMap<&'a str, Option<&'a Path>>>,
-    inventory: FxHashMap<&'a Path, &'a Parsed>,
+    inventory: FxHashMap<&'a Path, (&'a Path, &'a Parsed)>,
 }
 
 impl<'a> Module<'a> {
@@ -44,7 +44,7 @@ impl<'a> Modules<'a> {
         };
         for (file, owner, source) in parsed {
             let Some(source) = source else { continue };
-            index.inventory.insert(file.as_path(), source);
+            index.inventory.insert(file.as_path(), (owner, source));
             for declaration in &source.modules {
                 let Some(child) = declared_file(file, owner, declaration, files, roots) else {
                     continue;
@@ -108,37 +108,48 @@ impl<'a> Modules<'a> {
         None
     }
 
-    pub(super) fn resolve(
-        &self,
-        mut module: Module<'a>,
-        segments: &[String],
-    ) -> Option<Module<'a>> {
-        for (position, segment) in segments.iter().enumerate() {
-            if let Some(target) = self
-                .children
-                .get(&module)
-                .and_then(|children| children.get(segment.as_str()))
-            {
-                module = Module::root((*target)?);
-            } else if self.inventory.get(module.file).is_some_and(|parsed| {
-                parsed
-                    .inline_modules
-                    .iter()
-                    .any(|(scope, name)| *scope == module.inline && name == segment)
-            }) {
-                module.inline.push(segment.clone());
-            } else {
-                let resolved = position == segments.len() - 1
-                    || self.inventory.get(module.file).is_some_and(|parsed| {
-                        parsed
-                            .types
-                            .iter()
-                            .any(|(scope, name)| *scope == module.inline && name == segment)
-                    });
-                return resolved.then_some(module);
-            }
+    pub(super) fn owner(&self, file: &Path) -> Option<&'a Path> {
+        self.inventory.get(file).map(|(owner, _)| *owner)
+    }
+
+    pub(super) fn child(&self, module: &Module<'a>, name: &str) -> Option<Option<Module<'a>>> {
+        if let Some(target) = self
+            .children
+            .get(module)
+            .and_then(|children| children.get(name))
+        {
+            return Some(target.map(Module::root));
         }
-        Some(module)
+        self.inventory.get(module.file).and_then(|(_, parsed)| {
+            parsed
+                .inline_modules
+                .iter()
+                .any(|(scope, candidate)| *scope == module.inline && candidate == name)
+                .then(|| {
+                    let mut child = module.clone();
+                    child.inline.push(name.to_owned());
+                    Some(child)
+                })
+        })
+    }
+
+    pub(super) fn binding(&self, module: &Module<'a>, name: &str) -> Option<&'a ScopedPath> {
+        let (_, parsed) = self.inventory.get(module.file)?;
+        let mut bindings = parsed
+            .bindings
+            .iter()
+            .filter(|binding| binding.name == name && binding.path.scope == module.inline);
+        let first = bindings.next()?;
+        bindings.next().is_none().then_some(&first.path)
+    }
+
+    pub(super) fn declares_type(&self, module: &Module<'a>, name: &str) -> bool {
+        self.inventory.get(module.file).is_some_and(|(_, parsed)| {
+            parsed
+                .types
+                .iter()
+                .any(|(scope, candidate)| *scope == module.inline && candidate == name)
+        })
     }
 }
 
@@ -157,10 +168,7 @@ fn declared_file<'a>(
     } else {
         parent.join(file.file_stem()?)
     };
-    let base = declaration
-        .scope
-        .iter()
-        .fold(base, |path, part| path.join(part));
+    let base = base.join(&declaration.directory);
     if let Some(path) = &declaration.path {
         let directory = if declaration.scope.is_empty() {
             parent
@@ -171,7 +179,7 @@ fn declared_file<'a>(
             .get(&normalize_path(&directory.join(path)))
             .map(PathBuf::as_path);
     }
-    module_file(&base.join(&declaration.name), files)
+    module_file(&normalize_path(&base.join(&declaration.name)), files)
 }
 
 fn module_file<'a>(path: &Path, files: &'a PathSet) -> Option<&'a Path> {

@@ -3,39 +3,85 @@ use super::syntax::ScopedPath;
 use crate::fx::FxHashMap;
 use std::path::Path;
 
-pub(super) fn resolve_use<'a>(
-    path: &ScopedPath,
-    file: &'a Path,
-    owner: &Path,
-    modules: &Modules<'a>,
-    crate_names: &FxHashMap<&str, Vec<&Path>>,
-) -> Option<Module<'a>> {
-    let (head, rest) = path.segments.split_first()?;
-    let current = Module {
-        file,
-        inline: path.scope.clone(),
-    };
-    match head.as_str() {
-        "super" => {
-            let mut module = modules.parent(current)?;
-            let mut suffix = rest;
-            while let Some((qualifier, remaining)) = suffix.split_first() {
-                if qualifier != "super" {
-                    break;
+pub(super) struct Resolver<'a, 'facts> {
+    pub(super) modules: &'facts Modules<'a>,
+    pub(super) crate_names: &'facts FxHashMap<&'a str, Vec<&'a Path>>,
+}
+
+impl<'a> Resolver<'a, '_> {
+    pub(super) fn resolve(&self, path: &ScopedPath, file: &'a Path) -> Option<Module<'a>> {
+        let current = Module {
+            file,
+            inline: path.scope.clone(),
+        };
+        self.resolve_path(current, &path.segments, path.absolute, 16)
+    }
+
+    fn resolve_path(
+        &self,
+        current: Module<'a>,
+        segments: &[String],
+        absolute: bool,
+        aliases_left: usize,
+    ) -> Option<Module<'a>> {
+        let (head, rest) = segments.split_first()?;
+        if !absolute {
+            match head.as_str() {
+                "super" => {
+                    let mut module = self.modules.parent(current)?;
+                    let mut suffix = rest;
+                    while let Some((qualifier, remaining)) = suffix.split_first() {
+                        if qualifier != "super" {
+                            break;
+                        }
+                        module = self.modules.parent(module)?;
+                        suffix = remaining;
+                    }
+                    return self.resolve_in(module, suffix, aliases_left);
                 }
-                module = modules.parent(module)?;
-                suffix = remaining;
+                "self" => return self.resolve_in(current, rest, aliases_left),
+                "crate" => {
+                    let owner = self.modules.owner(current.file)?;
+                    let root = self.modules.crate_root(current.file, owner)?;
+                    return self.resolve_in(root, rest, aliases_left);
+                }
+                local
+                    if self.modules.child(&current, local).is_some()
+                        || self.modules.binding(&current, local).is_some()
+                        || self.modules.declares_type(&current, local) =>
+                {
+                    return self.resolve_in(current, segments, aliases_left);
+                }
+                _ => {}
             }
-            modules.resolve(module, suffix)
         }
-        "self" => modules.resolve(current, rest),
-        "crate" => modules.resolve(modules.crate_root(file, owner)?, rest),
-        external => {
-            let [target] = crate_names.get(external)?.as_slice() else {
-                return None;
-            };
-            let entry = modules.files.get(*target)?;
-            modules.resolve(Module::root(entry), rest)
+        let [target] = self.crate_names.get(head.as_str())?.as_slice() else {
+            return None;
+        };
+        let entry = self.modules.files.get(*target)?;
+        self.resolve_in(Module::root(entry), rest, aliases_left)
+    }
+
+    fn resolve_in(
+        &self,
+        mut module: Module<'a>,
+        segments: &[String],
+        aliases_left: usize,
+    ) -> Option<Module<'a>> {
+        for (position, segment) in segments.iter().enumerate() {
+            if let Some(child) = self.modules.child(&module, segment) {
+                module = child?;
+            } else if let Some(binding) = self.modules.binding(&module, segment) {
+                let remaining = aliases_left.checked_sub(1)?;
+                let mut expanded = binding.segments.clone();
+                expanded.extend_from_slice(&segments[position + 1..]);
+                return self.resolve_path(module, &expanded, binding.absolute, remaining);
+            } else {
+                let resolved =
+                    position == segments.len() - 1 || self.modules.declares_type(&module, segment);
+                return resolved.then_some(module);
+            }
         }
+        Some(module)
     }
 }

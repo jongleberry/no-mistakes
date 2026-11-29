@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["markers/overlap.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["markers/overlap.sql"]
+      marker: ":"

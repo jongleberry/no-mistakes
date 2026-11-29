@@ -2,7 +2,7 @@
 
 # `postgres-lock-reason`
 
-Opt-in check that requires a `lock-reason:` comment on every configured
+Opt-in check that requires a reason comment on every configured
 PostgreSQL row lock, table lock, advisory lock, and configured lock helper call
 in production SQL.
 
@@ -10,7 +10,7 @@ in production SQL.
 
 Row, table, and advisory locks serialize concurrent writers and can stall
 unrelated requests when misused or left behind after a refactor. Requiring a
-short `lock-reason:` comment beside each lock forces the author to state both
+short reason comment beside each lock forces the author to state both
 the race outcome the lock prevents and the competing writer it serializes
 against, so reviewers can judge whether the lock is necessary or replaceable
 with a guarded write or `SERIALIZABLE` retry.
@@ -27,11 +27,19 @@ the rule's `include` / `exclude` filters or the referenced project's `postgres`
 scope (never inferred from hardcoded test globs).
 
 - `severity`: defaults to `advisory` (non-failing). Set `severity: error` to
-  fail `check` on missing or incomplete `lock-reason:` comments.
+  fail `check` on missing or incomplete reason comments.
 - Executor selection uses the standard PostgreSQL options: `importSpecifier`,
   `executorNames` (use `[]` to scan SQL files only), `extraExecutorNames`,
   `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`,
   `executorOptionProperties`, `executorOptions`, and `trustedSqlTags`.
+- `marker`: the comment marker before the colon. Defaults to `lock-reason`.
+  Use a non-empty string with no whitespace.
+- `maxUnmarked`: optional nonnegative integer ceiling per rule application.
+  Counts each physical unsuppressed lock site missing the configured marker once.
+  If the count
+  exceeds the ceiling, the rule reports the count and the unmarked locks at the
+  configured severity. If it falls below the ceiling, an advisory gives the
+  new value. An incomplete reason still produces a finding.
 - `sqlInclude`: SQL file globs for native `.sql` files.
 - `helpers`: configured TypeScript or SQL helper function names that acquire
   locks (case-sensitive in TypeScript; unquoted SQL names fold to lowercase).
@@ -79,7 +87,8 @@ inventory projection:
 
 Each lock site passes when a comment in the same statement or on the line
 directly above the SQL statement or executor/helper call contains
-`lock-reason:` with two non-empty labelled parts:
+the configured marker and two non-empty labelled parts. The examples use the
+default marker `lock-reason:`.
 
 - `prevents:` — the race or invariant failure the lock prevents.
 - `writer:` — the competing writer the lock serializes against.
@@ -87,11 +96,14 @@ directly above the SQL statement or executor/helper call contains
 Both `--` / `/* ... */` SQL comments and `//` / `/* ... */` TypeScript comments
 are recognized; string literals are ignored. Contiguous comment lines directly
 above the statement or call (with no blank line or code line between them) are
-checked together, so `lock-reason:` may be stacked with other comments or
-wrapped across two comment lines. TypeScript and TSX use parser spans for
-comment boundaries and call extents.
+checked together, so a reason may be stacked with other comments or
+wrapped across two comment lines. When the marker is `prevents` or `writer`,
+put the matching field on the same line as the marker, as in
+`prevents: prevents: double refund; writer: refund worker`.
+A new line beginning with the marker starts a separate reason.
+TypeScript and TSX use parser spans for comment boundaries and call extents.
 
-A `lock-reason:` comment missing `prevents:`, missing `writer:`, or missing
+A reason comment missing `prevents:`, missing `writer:`, or missing
 both is reported with a diagnostic naming the missing part.
 `no-mistakes: deadlock-safe -- ...` comments explain lock ordering, not why the
 lock exists, and do not satisfy this rule.
@@ -173,8 +185,8 @@ SELECT pg_advisory_lock(42);
 ## Fix
 
 If the lock is unnecessary, replace it with an atomic guarded write or
-`SERIALIZABLE` retry. Otherwise add a `lock-reason:` comment directly above the
-SQL statement or executor/helper call (or inside the same SQL statement) naming
+`SERIALIZABLE` retry. Otherwise add a comment with the configured marker directly above
+the SQL statement or executor/helper call (or inside the same SQL statement) naming
 both `prevents:` and `writer:`:
 
 ```sql

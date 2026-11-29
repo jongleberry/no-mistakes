@@ -1,4 +1,4 @@
-const TAG: &str = "lock-reason:";
+pub(super) const DEFAULT_MARKER: &str = "lock-reason";
 const PREVENTS: &str = "prevents:";
 const CATEGORY: &str = "category:";
 const WRITER: &str = "writer:";
@@ -26,14 +26,14 @@ impl ReasonStatus {
     }
 }
 
-pub(super) fn parse_reason_text(body: &str) -> ReasonStatus {
-    let cleaned = strip_block_stars(body);
+pub(super) fn parse_reason_text(tag: &str, body: &str) -> ReasonStatus {
+    let cleaned = strip_block_stars(body, tag);
     let lower = cleaned.to_ascii_lowercase();
     let mut best = ReasonStatus::Absent;
     let mut offset = 0;
-    while let Some(rel) = find_label(&lower[offset..], TAG) {
-        let start = offset + rel + TAG.len();
-        let end = find_label(&lower[start..], TAG).map_or(cleaned.len(), |next| start + next);
+    while let Some(rel) = find_label(&lower[offset..], tag) {
+        let start = offset + rel + tag.len();
+        let end = next_marker(&lower[start..], tag).map_or(cleaned.len(), |next| start + next);
         best = best.merge(parse_after_tag(&cleaned[start..end], &lower[start..end]));
         if best == ReasonStatus::Ux {
             return best;
@@ -90,36 +90,49 @@ fn has_content(slice: &str) -> bool {
     trimmed.chars().any(char::is_alphanumeric)
 }
 
+fn next_marker(body: &str, tag: &str) -> Option<usize> {
+    let first = find_label(body, tag)?;
+    if matches!(tag, PREVENTS | WRITER) && !body[..first].ends_with('\n') {
+        let start = first + tag.len();
+        find_label(&body[start..], tag).map(|next| start + next)
+    } else {
+        Some(first)
+    }
+}
+
 fn find_label(lower: &str, label: &str) -> Option<usize> {
     let bytes = lower.as_bytes();
-    let mut offset = 0;
-    while let Some(rel) = lower[offset..].find(label) {
-        let pos = offset + rel;
-        let boundary = pos == 0
-            || !matches!(
-                bytes[pos - 1],
-                b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-'
-            );
+    let first_char_bytes = label.chars().next()?.len_utf8();
+    let mut start = 0;
+    while let Some(relative) = lower[start..].find(label) {
+        let pos = start + relative;
+        let boundary =
+            pos == 0 || !matches!(bytes[pos - 1], b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-');
         if boundary {
             return Some(pos);
         }
-        offset = pos + 1;
+        start = pos + first_char_bytes;
     }
     None
 }
 
-fn strip_block_stars(body: &str) -> String {
+fn strip_block_stars(body: &str, tag: &str) -> String {
     let mut out = String::with_capacity(body.len());
     for (index, line) in body.lines().enumerate() {
         if index > 0 {
             out.push('\n');
         }
-        let trimmed = line.trim_start();
-        if let Some(rest) = trimmed.strip_prefix('*') {
-            out.push_str(rest.trim_start_matches('*'));
-        } else {
-            out.push_str(trimmed);
+        let mut line = line.trim_start();
+        while let Some(rest) = line.strip_prefix('*') {
+            if line
+                .get(..tag.len())
+                .is_some_and(|start| start.eq_ignore_ascii_case(tag))
+            {
+                break;
+            }
+            line = rest.trim_start();
         }
+        out.push_str(line);
     }
     out
 }
@@ -129,19 +142,20 @@ pub(super) fn reason_message(
     line: usize,
     category: &str,
     status: ReasonStatus,
+    marker: &str,
 ) -> String {
     match status {
         ReasonStatus::MissingPrevents => format!(
-            "{file}:{line}: PostgreSQL {category} lock has a `lock-reason:` comment missing `prevents:`. Name the outcome the lock prevents alongside `writer:`, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`"
+            "{file}:{line}: PostgreSQL {category} lock has a `{marker}:` comment missing `prevents:`. Name the outcome the lock prevents alongside `writer:`, for example: `{marker}: prevents: <outcome>; writer: <competing writer>`"
         ),
         ReasonStatus::MissingWriter => format!(
-            "{file}:{line}: PostgreSQL {category} lock has a `lock-reason:` comment missing `writer:`. Name the competing writer alongside `prevents:`, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`"
+            "{file}:{line}: PostgreSQL {category} lock has a `{marker}:` comment missing `writer:`. Name the competing writer alongside `prevents:`, for example: `{marker}: prevents: <outcome>; writer: <competing writer>`"
         ),
         ReasonStatus::MissingBoth => format!(
-            "{file}:{line}: PostgreSQL {category} lock has a `lock-reason:` comment missing both `prevents:` and `writer:`. Name the outcome the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`"
+            "{file}:{line}: PostgreSQL {category} lock has a `{marker}:` comment missing both `prevents:` and `writer:`. Name the outcome the lock prevents and the competing writer, for example: `{marker}: prevents: <outcome>; writer: <competing writer>`"
         ),
         ReasonStatus::Absent | ReasonStatus::Valid | ReasonStatus::Ux => format!(
-            "{file}:{line}: PostgreSQL {category} lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`"
+            "{file}:{line}: PostgreSQL {category} lock has no `{marker}:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `{marker}: prevents: <outcome>; writer: <competing writer>`"
         ),
     }
 }

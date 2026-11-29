@@ -224,6 +224,12 @@ fn postgres_lock_reason_check_json_snapshot() {
 fn postgres_lock_reason_rejects_invalid_options_at_config_load() {
     let root = rules_path("postgres-lock-reason", "fixture", "invalid-options");
     for (config, expected) in [
+        ("empty-marker.yml", "non-empty and contain no whitespace"),
+        (
+            "whitespace-marker.yml",
+            "non-empty and contain no whitespace",
+        ),
+        ("negative-max-unmarked.yml", "maxUnmarked"),
         ("unknown-key.yml", "unknown field `unknownKnob`"),
         ("empty-helper.yml", "helpers must be non-empty names"),
         ("invalid-unanalyzable.yml", "invalid options.unanalyzable"),
@@ -245,4 +251,124 @@ fn postgres_lock_reason_rejects_invalid_options_at_config_load() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains(expected), "{config}: {stderr}");
     }
+}
+
+#[test]
+fn postgres_lock_reason_ratchet_check_json_snapshot() {
+    let root = rules_path("postgres-lock-reason", "fixture", "ratchet");
+    let cases = [
+        "over",
+        "at",
+        "under",
+        "asterisk",
+        "label",
+        "unicode",
+        "imported",
+        "imported-locks",
+        "imported-helpers",
+        "imported-builder",
+        "composed-import",
+        "composed-import-fallback",
+        "physical",
+        "repeated-locks",
+        "same-file-append",
+        "distinct-fragment-offsets",
+        "overlap",
+        "marker-prevents",
+        "marker-writer",
+        "shifted",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let reports = assert_saved_fixture_report("postgres_lock_reason_ratchet", &cases, &[], &[]);
+    assert_eq!(reports["over"]["exitCode"], 1);
+    assert_eq!(reports["asterisk"]["exitCode"], 0);
+    assert_eq!(reports["overlap"]["exitCode"], 0);
+    for case in ["marker-prevents", "marker-writer"] {
+        assert_eq!(reports[case]["exitCode"], 1);
+        let findings = reports[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0]["line"], 3);
+    }
+    assert_eq!(reports["shifted"]["exitCode"], 1);
+    let shifted = reports["shifted"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(shifted.len(), 3);
+    assert!(shifted.iter().any(|finding| {
+        finding["message"]
+            .as_str()
+            .unwrap()
+            .contains("found 2 unmarked PostgreSQL lock sites")
+    }));
+    assert_eq!(reports["label"]["exitCode"], 0);
+    assert_eq!(reports["unicode"]["exitCode"], 1);
+    assert_eq!(reports["imported"]["exitCode"], 1);
+    assert_eq!(reports["imported-locks"]["exitCode"], 1);
+    assert_eq!(reports["imported-builder"]["exitCode"], 1);
+    assert!(reports["imported-builder"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["message"]
+            .as_str()
+            .unwrap()
+            .contains("found 2 unmarked PostgreSQL lock sites")));
+    for case in ["composed-import", "composed-import-fallback"] {
+        assert_eq!(reports[case]["exitCode"], 1);
+        assert!(reports[case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("found 2 unmarked PostgreSQL lock sites")));
+    }
+    let imported_helpers = &reports["imported-helpers"];
+    assert_eq!(imported_helpers["exitCode"], 1);
+    assert_eq!(
+        imported_helpers["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+    assert!(imported_helpers["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["message"]
+            .as_str()
+            .unwrap()
+            .contains("found 2 unmarked PostgreSQL lock sites")));
+    assert_eq!(reports["physical"]["exitCode"], 0);
+    assert_eq!(reports["repeated-locks"]["exitCode"], 0);
+    assert_eq!(reports["same-file-append"]["exitCode"], 0);
+    assert_eq!(
+        reports["same-file-append"]["report"]["advisories"],
+        serde_json::json!([])
+    );
+    let different = &reports["distinct-fragment-offsets"];
+    assert_eq!(different["exitCode"], 1);
+    assert!(different["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| {
+            finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("found 2 unmarked PostgreSQL lock sites")
+        }));
+    assert_eq!(
+        reports["repeated-locks"]["report"]["advisories"],
+        serde_json::json!([])
+    );
+    assert_eq!(reports["at"]["exitCode"], 0);
+    assert_eq!(reports["under"]["exitCode"], 0);
+    assert_eq!(
+        reports["under"]["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 }

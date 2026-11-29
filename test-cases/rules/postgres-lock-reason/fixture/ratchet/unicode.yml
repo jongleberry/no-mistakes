@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["markers/unicode.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["markers/unicode.sql"]
+      marker: "é"

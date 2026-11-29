@@ -1226,7 +1226,9 @@ PostgreSQL lock-site projection (row locks, `LOCK TABLE`, `pg_advisory*` /
 `pg_try_advisory*`, and configured `helpers`) without repeating SQL extraction
 when paired with `postgres-lock-inventory`. It defaults to `severity: advisory`
 so missing or incomplete `lock-reason:` comments report without failing `check`
-until raised to `severity: error`. `options.unanalyzable` (`report`, `advise`,
+until raised to `severity: error`. Use `options.marker` to choose the comment
+prefix and `options.maxUnmarked` to allow a bounded number of missing markers
+per application. `options.unanalyzable` (`report`, `advise`,
 or `ignore`; default `advise`) controls unresolved SQL, parse errors, stored
 routine bodies, and unresolved executor receivers.
 

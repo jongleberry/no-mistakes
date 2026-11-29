@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["physical/**/*.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["physical/**/*.sql"]
+      helpers: [pg_advisory_lock]
+      maxUnmarked: 1

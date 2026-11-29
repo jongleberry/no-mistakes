@@ -1,22 +1,29 @@
 use super::EmbeddedCtx;
 mod helper;
+mod origins;
+#[cfg(test)]
+mod tests;
 use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
+use crate::codebase::postgres::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
 use no_mistakes_postgres_engine::lock_inventory::Positions;
 use crate::codebase::rules::postgres_lock_reason::comment::ReasonStatus;
 use crate::codebase::rules::postgres_lock_reason::comments_index::CommentIndex;
 use crate::codebase::rules::postgres_lock_reason::findings::{
-    is_lock_category, push_reason_finding, statement_has_lock_work, unanalyzable_finding,
-    FileOutcome, PARSE_GAP, ROUTINE_GAP,
+    is_lock_category, statement_has_lock_work, unanalyzable_finding, FileOutcome, SiteIdentity,
+    PARSE_GAP, ROUTINE_GAP,
 };
 use crate::codebase::rules::RuleFinding;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
+use origins::merge_local_ts_reason;
 
 struct VariantContext<'a> {
     rel: &'a str,
     call_line: usize,
     helper_application: bool,
+    call_start: u32,
+    marker: &'a str,
     sql_comments: &'a CommentIndex,
+    variant_offsets: Option<&'a SqlByteOrigins>,
     ts_index: Option<&'a CommentIndex>,
     call_status: ReasonStatus,
     isolation: Option<SqlIsolation>,
@@ -49,7 +56,8 @@ pub(super) fn check_variant(
     if statement.parse_failed || !statement_has_lock_work(ctx.options, statement) {
         return;
     }
-    let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index));
+    let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index))
+        .with_marker(&ctx.options.marker);
     let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
         let mut status = comments.status_for_ts_offset(call.line as usize, call.execution_range.0);
@@ -63,7 +71,13 @@ pub(super) fn check_variant(
         rel: ctx.rel,
         call_line: call.line as usize,
         helper_application: call.lock_helper.is_some(),
+        call_start: call.execution_range.0,
+        marker: &ctx.options.marker,
         sql_comments: &sql_comments,
+        variant_offsets: call
+            .variants
+            .get(variant_index)
+            .map(|variant| &variant.sql_source_offsets),
         ts_index,
         call_status,
         isolation: inherited,
@@ -105,7 +119,7 @@ fn record_variant_gaps<'c>(
 fn check_embedded_locks(
     check: &VariantContext<'_>,
     statement: &SqlStatementFileFacts,
-    positions: &mut Positions<'_>,
+    positions: &Positions<'_>,
     out: &mut FileOutcome,
 ) {
     for lock in statement
@@ -113,10 +127,12 @@ fn check_embedded_locks(
         .iter()
         .filter(|lock| is_lock_category(&lock.category))
     {
-        let report_line = if check.helper_application {
+        let (source_file, origin_line, offset, fragment_column) =
+            positions.origin(lock.line, lock.column);
+        let report_line = if source_file.is_some() || check.helper_application {
             check.call_line
         } else {
-            positions.source(lock.line, lock.column).1
+            origin_line
         };
         let (stmt_source_file, stmt_source_line, _) =
             positions.source(lock.statement_start_line, lock.statement_start_column);
@@ -137,16 +153,30 @@ fn check_embedded_locks(
             stmt_offset,
             check,
         );
+        let identity_column = if source_file.is_some() {
+            fragment_column
+        } else {
+            lock.column
+        };
         let isolation = statement
             .lock_isolation
             .at(lock.line, lock.column, check.isolation);
-        push_reason_finding(
+        out.push_reason(
             check.rel,
-            report_line,
+            (
+                report_line,
+                SiteIdentity::mapped(
+                    source_file,
+                    origin_line,
+                    identity_column,
+                    offset.or_else(|| check.variant_offset(positions, lock.line, lock.column)),
+                    check.call_start,
+                ),
+            ),
             &lock.category,
             status,
+            check.marker,
             isolation,
-            out,
         );
     }
 }
@@ -157,26 +187,6 @@ fn site_is_imported(statement: &SqlStatementFileFacts, site: SqlFactSite) -> boo
         .as_ref()
         .and_then(|locations| locations.position(site))
         .is_some_and(|position| position.source_path.is_some())
-}
-
-fn merge_local_ts_reason(
-    status: ReasonStatus,
-    is_local: bool,
-    source_line: usize,
-    source_offset: Option<u32>,
-    check: &VariantContext<'_>,
-) -> ReasonStatus {
-    if is_local {
-        if let Some(comments) = check.ts_index {
-            if let Some(offset) = source_offset {
-                return status.merge(comments.status_for_ts_offset(source_line, offset));
-            }
-            if source_line != check.call_line {
-                return status.merge(comments.status_for_ts_line(source_line));
-            }
-        }
-    }
-    status
 }
 
 fn variant_sql_text(call: &EmbeddedSqlCall, variant_index: usize) -> &str {

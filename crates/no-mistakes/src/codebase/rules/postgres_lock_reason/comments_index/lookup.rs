@@ -9,7 +9,7 @@ impl CommentIndex {
             .iter()
             .filter(|c| c.start_line <= line && c.end_line >= line)
             .collect();
-        status = status.merge(eval_group(&same_line));
+        status = status.merge(eval_group(&same_line, &self.tag));
         status
     }
 
@@ -48,7 +48,7 @@ impl CommentIndex {
                     && (c.start_line, c.start_col) <= trailing_limit
             })
             .collect();
-        let mut status = eval_group(&in_stmt);
+        let mut status = eval_group(&in_stmt, &self.tag);
         if prev_semi.is_none() {
             status = status.merge(self.eval_contiguous_above(line));
         }
@@ -100,7 +100,7 @@ impl CommentIndex {
                     && c.end_line >= start_line
             })
             .collect();
-        let mut status = eval_group(&in_stmt);
+        let mut status = eval_group(&in_stmt, &self.tag);
         let first_on_line = prev_semi.is_none_or(|(l, _)| l < start_line)
             && self.first_code_col(start_line) >= start_col;
         if first_on_line {
@@ -146,11 +146,11 @@ impl CommentIndex {
         }
         collected.sort_by_key(|c| (c.start_line, c.start_col));
         collected.dedup_by_key(|c| (c.start_line, c.start_col));
-        eval_group(&collected)
+        eval_group(&collected, &self.tag)
     }
 }
 
-fn eval_group(comments: &[&CommentSpan]) -> ReasonStatus {
+fn eval_group(comments: &[&CommentSpan], tag: &str) -> ReasonStatus {
     let mut best = ReasonStatus::Absent;
     let mut index = 0;
     while index < comments.len() {
@@ -168,9 +168,9 @@ fn eval_group(comments: &[&CommentSpan]) -> ReasonStatus {
                 prev_line = comments[index].end_line;
                 index += 1;
             }
-            best = best.merge(parse_reason_text(&joined));
+            best = best.merge(parse_reason_text(tag, &joined));
         } else {
-            best = best.merge(parse_reason_text(&comment.body));
+            best = best.merge(parse_reason_text(tag, &comment.body));
             index += 1;
         }
         if best == ReasonStatus::Ux {

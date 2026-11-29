@@ -23,6 +23,8 @@ pub(super) struct Options {
     executor_options: Vec<ExecutorOption>,
     trusted_sql_tags: Vec<TrustedSqlTag>,
     helpers: Vec<String>,
+    marker: Option<String>,
+    max_unmarked: Option<usize>,
     schema_catalog_path: Option<String>,
     report_unmatched_executor_names: bool,
     unanalyzable_sql: Option<String>,
@@ -30,6 +32,8 @@ pub(super) struct Options {
 
 pub(super) struct CompiledOptions {
     scan: LockScanOptions,
+    pub(super) marker: String,
+    pub(super) max_unmarked: Option<usize>,
 }
 
 impl Deref for CompiledOptions {
@@ -51,6 +55,13 @@ impl CompiledOptions {
             opts.report_unmatched_executor_names,
             &opts.unanalyzable_sql,
         );
+        let marker = opts
+            .marker
+            .unwrap_or_else(|| super::comment::DEFAULT_MARKER.into());
+        anyhow::ensure!(
+            !marker.is_empty() && !marker.chars().any(char::is_whitespace),
+            "{RULE_ID} options.marker must be non-empty and contain no whitespace"
+        );
         let scan = LockScanOptions::compile(
             RULE_ID,
             LockScanInput {
@@ -70,7 +81,11 @@ impl CompiledOptions {
                 helpers: opts.helpers,
             },
         )?;
-        Ok(Self { scan })
+        Ok(Self {
+            scan,
+            marker,
+            max_unmarked: opts.max_unmarked,
+        })
     }
 }
 

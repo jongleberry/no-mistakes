@@ -23,6 +23,10 @@ impl Sites {
         })
     }
 
+    pub(crate) fn source_offset(&self, index: usize) -> Option<u32> {
+        self.starts.get(index).copied()
+    }
+
     pub(crate) fn into_list(self) -> Vec<ImportedSite> {
         self.list
     }

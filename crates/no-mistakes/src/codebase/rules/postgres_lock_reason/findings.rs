@@ -9,7 +9,7 @@ use crate::codebase::postgres::{
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(super) const PARSE_GAP: &str = "SQL could not be parsed completely";
 pub(super) const ROUTINE_GAP: &str = "stored routine body could not be resolved";
@@ -17,6 +17,7 @@ pub(super) const ROUTINE_GAP: &str = "stored routine body could not be resolved"
 #[derive(Default)]
 pub(super) struct FileOutcome {
     pub(super) findings: Vec<RuleFinding>,
+    pub(super) unmarked: Vec<(SiteIdentity, RuleFinding)>,
     pub(super) unanalyzable: Vec<RuleFinding>,
 }
 
@@ -24,6 +25,7 @@ pub(super) struct TsComments<'a> {
     pub(super) path: &'a Path,
     pub(super) sources: &'a SourceStore,
     pub(super) syntax: Option<&'a LockReasonSyntax>,
+    pub(super) marker: &'a str,
     pub(super) spans: &'a [(u32, u32)],
     pub(super) index: Option<CommentIndex>,
 }
@@ -33,7 +35,8 @@ impl TsComments<'_> {
         if self.index.is_none() {
             let syntax = self.syntax?;
             let source = self.sources.read_source_path(self.path).ok()?;
-            self.index = Some(CommentIndex::for_ts(&source, syntax, self.spans));
+            self.index =
+                Some(CommentIndex::for_ts(&source, syntax, self.spans).with_marker(self.marker));
         }
         self.index.as_ref()
     }
@@ -65,35 +68,93 @@ pub(super) fn statement_has_lock_work(
             .any(|call| matches_sql_helper(options, call))
 }
 
-pub(super) fn push_reason_finding(
-    rel: &str,
-    line: usize,
-    category: &str,
-    status: ReasonStatus,
-    isolation: SqlIsolation,
-    out: &mut FileOutcome,
-) {
-    if status == ReasonStatus::Ux {
-        match isolation {
-            SqlIsolation::Serializable => out.findings.push(finding(
-                rel.to_owned(),
-                line,
-                format!("{rel}:{line}: PostgreSQL {category} lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting."),
-                category.to_owned(),
-            )),
-            SqlIsolation::Unknown => out.unanalyzable.push(unanalyzable_finding(
-                rel, line, "transaction isolation for the UX lock is unknown",
-            )),
-            SqlIsolation::Other => {}
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct SiteIdentity {
+    call_start: u32,
+    source_file: Option<PathBuf>,
+    row: usize,
+    column: usize,
+}
+
+impl SiteIdentity {
+    pub(super) fn local(row: usize, column: usize) -> Self {
+        Self::mapped(None, row, column, None, 0)
+    }
+
+    pub(super) fn mapped(
+        source_file: Option<PathBuf>,
+        row: usize,
+        column: usize,
+        offset: Option<usize>,
+        fallback_call: u32,
+    ) -> Self {
+        let call_start = if source_file.is_some() || offset.is_some() {
+            0
+        } else {
+            fallback_call
+        };
+        let (row, column) = offset.map_or((row, column), |offset| (0, offset));
+        Self {
+            call_start,
+            source_file,
+            row,
+            column,
         }
-    } else if status != ReasonStatus::Valid {
+    }
+
+    pub(super) fn use_report_file(&mut self, root: &Path, report_file: &str) {
+        self.source_file
+            .get_or_insert_with(|| root.join(report_file));
+    }
+}
+
+impl FileOutcome {
+    pub(super) fn push_reason(
+        &mut self,
+        rel: &str,
+        site: (usize, SiteIdentity),
+        category: &str,
+        status: ReasonStatus,
+        marker: &str,
+        isolation: SqlIsolation,
+    ) {
+        if status == ReasonStatus::Valid {
+            return;
+        }
+        let (line, identity) = site;
+        if status == ReasonStatus::Ux {
+            match isolation {
+                SqlIsolation::Serializable => self.findings.push(finding(
+                    rel.to_owned(),
+                    line,
+                    format!("{rel}:{line}: PostgreSQL {category} lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting."),
+                    category.to_owned(),
+                )),
+                SqlIsolation::Unknown => self.unanalyzable.push(unanalyzable_finding(
+                    rel, line, "transaction isolation for the UX lock is unknown",
+                )),
+                SqlIsolation::Other => {}
+            }
+            return;
+        }
         let line = line.max(1);
-        out.findings.push(finding(
+        let finding = finding(
             rel.to_owned(),
             line,
-            reason_message(rel, line, category, status),
+            reason_message(rel, line, category, status, marker),
             category.to_owned(),
-        ));
+        );
+        if status == ReasonStatus::Absent {
+            self.unmarked.push((identity, finding));
+        } else {
+            self.findings.push(finding);
+        }
+    }
+
+    pub(super) fn append(&mut self, other: Self) {
+        self.findings.extend(other.findings);
+        self.unmarked.extend(other.unmarked);
+        self.unanalyzable.extend(other.unanalyzable);
     }
 }
 

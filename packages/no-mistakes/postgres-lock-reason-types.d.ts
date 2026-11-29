@@ -28,6 +28,10 @@ export interface PostgresLockReasonOptions {
   trustedSqlTags?: { module: string; name: string }[];
   /** Configured TypeScript or SQL helper function names that acquire locks. */
   helpers?: string[];
+  /** Reason comment marker before the colon (default: "lock-reason"). */
+  marker?: string;
+  /** Maximum number of lock sites without a reason marker in this rule application. */
+  maxUnmarked?: number;
   /** Policy for unresolved SQL, parse failures, stored routine bodies, or unresolved executors (default: "advise"). */
   unanalyzable?: Unanalyzable;
   /** Report configured executorFactoryNames / executorTypeNames absent from scanned imports. */

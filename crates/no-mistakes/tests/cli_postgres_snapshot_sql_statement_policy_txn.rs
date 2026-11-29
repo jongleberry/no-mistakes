@@ -142,3 +142,32 @@ fn single_statement_transactions_check_json_snapshot() {
     assert_eq!(reports["enabled"]["exitCode"], 0);
     assert!(transaction_lines("disabled").is_empty());
 }
+
+#[test]
+fn query_plan_evidence_check_json_snapshot() {
+    let rule = "postgres-sql-statement-policy";
+    let root = rules_path(rule, "fixture", "plan-evidence");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_plan_evidence",
+        &[
+            ("evidence", "plan-evidence.yml"),
+            ("missing_directory", "plan-evidence-distinct.yml"),
+            ("empty_shapes", "plan-evidence-empty.yml"),
+            ("outside", "plan-evidence-outside.yml"),
+            ("absolute", "plan-evidence-absolute.yml"),
+        ]
+        .map(|(label, config)| (label, root.clone(), rules_path(rule, "configs", config))),
+        &[],
+        &[],
+    );
+    let findings = reports["evidence"]["report"]["rules"].as_array().unwrap();
+    let mut lines: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [6, 8, 10, 12, 18, 21, 24]);
+    for invalid in ["empty_shapes", "outside", "absolute"] {
+        assert_eq!(reports[invalid]["exitCode"], 2, "{invalid}");
+    }
+}

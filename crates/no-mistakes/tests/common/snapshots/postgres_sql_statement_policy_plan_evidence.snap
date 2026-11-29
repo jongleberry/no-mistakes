@@ -1,0 +1,131 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "absolute": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/plan-evidence-absolute.yml:6: postgres-sql-statement-policy option planEvidence.directory: expected a repository-relative directory\n"
+  },
+  "empty_shapes": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/plan-evidence-empty.yml:7: postgres-sql-statement-policy option planEvidence.shapes: must select at least one query shape\n"
+  },
+  "evidence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/search.sql",
+          "line": 10,
+          "message": "add a `-- plan-scenario: <id>` comment above this lateral query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT j.id FROM jobs j CROSS JOIN LATERAL (SELECT j.id) member;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 12,
+          "message": "add a `-- plan-scenario: <id>` comment above this union, recursive-cte query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "WITH RECURSIVE counts(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM counts WHERE n < 3)",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 18,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 21,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 24,
+          "message": "plan scenario `search-broken` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 6,
+          "message": "plan scenario `search-missing` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 8,
+          "message": "add a `-- plan-scenario: <id>` comment above this union query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT id FROM jobs UNION SELECT id FROM delayed_jobs;",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_directory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/search.sql",
+          "line": 18,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 21,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 24,
+          "message": "plan scenario `search-broken` for distinct has no JSON artifact in missing",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 6,
+          "message": "plan scenario `search-missing` for distinct has no JSON artifact in missing",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/plan-evidence-outside.yml:6: postgres-sql-statement-policy option planEvidence.directory: schemaCatalogPath must be a non-empty repository-relative path\n"
+  }
+}

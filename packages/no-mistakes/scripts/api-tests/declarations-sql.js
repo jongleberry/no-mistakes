@@ -40,6 +40,9 @@ test("PostgreSQL statement policy exports its clause option and supported clause
   );
   assert.match(types, /export interface PostgresSqlStatementPolicyOptions/);
   assert.match(types, /singleStatementTransactions\?: boolean;/);
+  assert.match(types, /planEvidence\?: PostgresQueryPlanEvidence;/);
+  assert.match(types, /export interface PostgresQueryPlanEvidence/);
+  assert.match(types, /export type PostgresQueryPlanShape/);
   assert.match(types, /bannedClauses\?: PostgresSqlStatementPolicyClause\[\];/);
   assert.match(exports, /export type \* from "\.\/postgres-sql-statement-policy-types"/);
 });

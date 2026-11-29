@@ -70,6 +70,9 @@ SQL files and configured executor calls. See the
 For standalone SQL files, set `options.singleStatementTransactions: true` on
 an advisory statement-policy application to flag redundant transaction wrappers.
 [Single-statement transactions](../rules/postgres-sql-statement-policy.md#single-statement-transactions)
+Configure the statement policy's `planEvidence` option to require a checked-in
+JSON plan for selected query shapes in standalone SQL files.
+[Plan scenario evidence](../rules/postgres-sql-statement-policy.md#plan-scenario-evidence)
 
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and
 callback forwarding. Unknown leading SQL reports by default; use the rule option

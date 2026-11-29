@@ -7,6 +7,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 mod single_transaction;
+pub(in crate::codebase::rules) mod plan_evidence;
 mod verdicts;
 
 pub(super) fn scan(
@@ -20,6 +21,9 @@ pub(super) fn scan(
     let schema_facts = collect_prepared_schema_facts(root, files, &opts.schema, prepared)
         .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
     let mut findings = crate::codebase::rules::PostgresFindings::default();
+    if let Some(options) = &opts.plan_evidence {
+        plan_evidence::collect(root, &schema_facts, sources, options, &mut findings)?;
+    }
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     for file in &schema_facts {
         let rel = sql_rel(root, &file.path);

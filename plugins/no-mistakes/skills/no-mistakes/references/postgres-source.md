@@ -67,32 +67,13 @@ inspect every branch without assuming its condition is true. PostgreSQL 18 virtu
 default storage. Unrecognized procedural forms remain explicit. UTF-8 offsets are zero-based; Unicode line/columns are one-based,
 with exclusive span ends. See [the source API](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-source-api.md)
 for exported types, structural index identity, and grammar boundaries.
-Literal PL/pgSQL `EXECUTE` in supported `DO` bodies has one placement rule.
-Inside `FOR`, `WHILE`, `FOREACH`, a bare `LOOP`, or a `CASE` arm, every
-`EXECUTE` form stays an occurrence with no typed statement. Occurrence
-classification still reads the decoded command. A decoded `controlFlow`
-command, such as `EXECUTE 'DO $body$ BEGIN NULL; END $body$'`, adds no
-diagnostic and can leave the block complete, including inside those forms.
-Any other decoded kind produces a diagnostic and keeps the block incomplete.
-See [literal EXECUTE placement](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-source-api.md#literal-execute-placement).
-In statement position, a literal command with no unsupported modifier exposes
-statement `kind: "literalExecute"` and a `PostgresSqlLiteralExecute` payload.
-In a parsed block, an unsupported modifier, including unquoted `INTO` and a
-modifier after a decoded literal, is statement kind `other`. That statement
-keeps the block incomplete unless a `utility` occurrence has the same span.
-A literal `SELECT` followed by `INTO` is that case and can leave the block
-complete. When a walker-only block includes no `utility` or `dml`,
-no statement is projected. `INTO` adds no diagnostic, and completeness
-follows occurrence recognition and diagnostics.
-A Unicode `U&` body and a national `N'` body are statement kind `other`, with
-no `bodyEncoding`. A non-literal command (`format` or an identifier) is
-occurrence kind `dynamicExecute`; in statement position it is also statement
-kind `other`.
-Those statement kinds are projected only when the block is parsed. `RAISE`,
-`EXCEPTION`, a loop, or a procedural `CASE` makes the block walker-only. When
-its occurrences include no `utility` or `dml`, the block is not parsed, so an
-`EXECUTE` has no typed statement even in statement position. That includes a
-non-literal command and a literal `controlFlow` command.
+For PL/pgSQL `EXECUTE`, distinguish a source occurrence from a typed
+statement. Inspect the containing block's `complete` and `diagnostics`
+fields before relying on the recovered facts. See
+[literal EXECUTE placement](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-source-api.md#literal-execute-placement)
+for the projection and completeness rules, including `INTO`, loops, and
+`CASE` arms.
+
 Dollar-quoted (`bodyEncoding: "dollarQuoted"`), standard single-quoted
 (`singleQuoted`, doubled quotes), PostgreSQL `E` escape strings
 (`escapedString`), and wholly literal `||` concatenations (`concatenated`)

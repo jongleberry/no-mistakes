@@ -197,8 +197,8 @@ expression keys are replaced.
 Any unsupported or deferrable matching conflict index prevents proof, even when
 another matching index is supported.
 
-Literal PL/pgSQL `EXECUTE` source occurrences in supported `DO` bodies expose
-`kind: "literalExecute"` and a `PostgresSqlLiteralExecute` payload. Dollar-quoted,
+In supported `DO` bodies, a literal PL/pgSQL `EXECUTE` in statement position
+can expose `kind: "literalExecute"` and a `PostgresSqlLiteralExecute` payload. Dollar-quoted,
 standard single-quoted (doubled quotes), and PostgreSQL `E` escape strings are
 decoded by the prepared tokenizer and parsed through the same SQL fact pipeline.
 The enclosing statement and `literalSpan` retain original source coordinates;
@@ -209,9 +209,14 @@ SQL remains diagnostic. Wholly literal `||` concatenations use the same nested
 pipeline and expose `bodyEncoding: "concatenated"`; `literalSpan` covers the full
 command expression. `using` retains ordered parameter expressions and their
 original source spans, without resolving runtime values; `$1` and other command
-placeholders remain typed parameters. Dynamic operands, `format` calls, and
-unsupported EXECUTE modifiers remain incomplete `other` occurrences. An unquoted `INTO` target ends the command expression the same way `USING` does: the occurrence is classified from the literal, and the block stays incomplete. This adds no SQL execution or
-replay policy. `parsePostgresSql` retains its asynchronous single/batch API.
+placeholders remain typed parameters. An unquoted `INTO` ends the command operand the same way
+`USING` does. A literal `SELECT` with `INTO` can leave a parsed block complete
+when its `utility` occurrence shares the statement span. Inside a loop or
+`CASE` arm, `EXECUTE` stays an occurrence. A decoded `controlFlow` command can
+leave the block complete there. See
+[literal EXECUTE placement](../postgres-source-api.md#literal-execute-placement)
+for the projection and completeness rules.
+`parsePostgresSql` retains its asynchronous single/batch API.
 
 Procedural `block.complete` requires supported static SQL to be reachable through
 typed statements and conditional branches. Utilities inside `FOR`, `WHILE`,

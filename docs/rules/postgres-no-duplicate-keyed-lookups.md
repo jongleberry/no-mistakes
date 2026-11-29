@@ -25,12 +25,12 @@ can project, filter, and sort columns as usual.
 For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
 `row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.
 The optional formatting argument to `row_to_json` is supported. Use a qualified
-whole-row argument such as `to_jsonb(v.*)` if a column shares the alias. When the
-relation has a column alias list, the catalog must show that the view's
-original ID remains exposed as `id`.
+whole-row argument such as `to_jsonb(v.*)` when a column shares the alias or
+peer column ownership is unknown. When the relation has a column alias list, the
+catalog must show that the view's original ID remains exposed as `id`.
 
 ```sql
-SELECT n.id, to_jsonb(v)
+SELECT n.id, to_jsonb(v.*)
 FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
 ```
 

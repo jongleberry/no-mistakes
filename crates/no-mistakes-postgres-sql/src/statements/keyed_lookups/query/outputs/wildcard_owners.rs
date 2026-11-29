@@ -75,6 +75,11 @@ fn register_factor(factor: &TableFactor, local: &mut FxHashSet<String>) {
             name, alias: None, ..
         } => {
             local.insert(object_name_identity(name));
+            if name.0.len() == 3 {
+                local.insert(object_name_identity(&sqlparser::ast::ObjectName(
+                    name.0[1..].to_vec(),
+                )));
+            }
             if let Some(ident) = name.0.last().and_then(|part| part.as_ident()) {
                 local.insert(relation_part_key(&ident_key(ident)));
             }

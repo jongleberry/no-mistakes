@@ -1,5 +1,6 @@
 use super::{embedding, Audit, Scope};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use crate::statement_facts::SqlBareViewRowRead;
 use sqlparser::ast::{Expr, Function, SelectItem};
 
 impl Audit {
@@ -12,17 +13,15 @@ impl Audit {
             .flatten()
     }
 
-    pub(super) fn whole_row_candidate(&self, name: &str) -> Option<usize> {
-        let qualifier = relation_part_key(name);
-        for scope in self.selects.iter().rev() {
-            if scope.known_columns.contains(name) {
-                return None;
-            }
-            if let Some(index) = scope.bindings.get(&qualifier) {
-                return *index;
-            }
+    fn whole_row_candidate(&self, name: &str) -> Option<usize> {
+        if self
+            .selects
+            .iter()
+            .any(|scope| scope.known_columns.contains(name))
+        {
+            return None;
         }
-        None
+        self.candidate(&relation_part_key(name))
     }
 
     pub(super) fn disallow(&mut self, qualifier: &str) {
@@ -39,9 +38,8 @@ impl Audit {
                 Some(RowArgument::Bare(row, alias)) => {
                     let name = ident_key(alias);
                     if let Some(index) = self.whole_row_candidate(&name) {
-                        let candidate = &mut self.candidates[index];
-                        candidate.embedded = true;
-                        candidate.row_arguments.push(name);
+                        let read = bare_read(&self.selects, index, name);
+                        self.candidates[index].row_arguments.push(read);
                         self.row_refs.insert(std::ptr::from_ref(row));
                     }
                 }
@@ -79,13 +77,17 @@ impl Audit {
             return;
         }
         let qualifier = relation_part_key(name);
-        for scope in self.selects.iter_mut().rev() {
+        for position in (0..self.selects.len()).rev() {
+            let scope = &mut self.selects[position];
             if scope.known_columns.contains(name) {
                 return;
             }
-            if let Some(index) = scope.bindings.get(&qualifier) {
-                if let Some(index) = *index {
-                    record_bare_row_read(&mut self.candidates, scope, index, name);
+            if let Some(index) = scope.bindings.get(&qualifier).copied() {
+                if let Some(index) = index {
+                    record_bare_row_read(
+                        &mut self.candidates[index],
+                        bare_read(&self.selects, index, name.to_owned()),
+                    );
                 }
                 return;
             }
@@ -140,33 +142,28 @@ impl Audit {
     }
 }
 
-fn record_bare_row_read(
-    candidates: &mut [super::Candidate],
-    scope: &Scope,
-    index: usize,
-    name: &str,
-) {
-    use crate::statement_facts::SqlBareViewRowRead;
-    let mut indices: Vec<_> = scope.bindings.values().flatten().copied().collect();
-    indices.sort_unstable();
-    indices.dedup();
-    let mut opaque_peer = scope.inputs > scope.known_inputs + indices.len();
+fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
     let mut peers = Vec::new();
-    for peer in indices.into_iter().filter(|peer| *peer != index) {
-        let peer = &candidates[peer];
-        if peer.column_aliases.is_empty() {
-            peers.push(peer.relation.clone());
-        } else {
-            opaque_peer = true;
+    let mut opaque_peer = false;
+    for scope in scopes {
+        for (other, relation) in &scope.physical_inputs {
+            if *other != Some(index) {
+                peers.push(relation.clone());
+            }
         }
+        opaque_peer |= scope.inputs > scope.known_inputs + scope.physical_inputs.len();
     }
-    let candidate = &mut candidates[index];
-    if opaque_peer || !peers.is_empty() {
-        let read = SqlBareViewRowRead {
-            name: name.to_owned(),
-            peers,
-            opaque_peer,
-        };
+    peers.sort_unstable();
+    peers.dedup();
+    SqlBareViewRowRead {
+        name,
+        peers,
+        opaque_peer,
+    }
+}
+
+fn record_bare_row_read(candidate: &mut super::Candidate, read: SqlBareViewRowRead) {
+    if read.opaque_peer || !read.peers.is_empty() {
         if !candidate.bare_row_reads.contains(&read) {
             candidate.bare_row_reads.push(read);
         }

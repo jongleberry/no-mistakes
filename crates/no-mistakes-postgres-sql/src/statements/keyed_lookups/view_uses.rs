@@ -1,5 +1,6 @@
 mod bindings;
 mod embedding;
+mod join_scopes;
 mod key;
 mod mutation;
 mod query_frame;
@@ -9,7 +10,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statement_facts::{SqlBareViewRowRead, SqlViewUseFact};
 use bindings::{collect_bindings, Scope};
-use sqlparser::ast::{Expr, Query, Select, Statement, Visit, Visitor};
+use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 
 pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
@@ -22,8 +23,9 @@ pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
             .map(|candidate| SqlViewUseFact {
                 relation: candidate.relation,
                 whole_row_on_id: candidate.key_proof != key::KeyProof::None
-                    && candidate.embedded
+                    && (candidate.embedded || !candidate.row_arguments.is_empty())
                     && !candidate.other_use,
+                qualified_embedding: candidate.embedded,
                 correlated_bare_id: candidate.correlated_bare_id,
                 column_aliases: candidate.column_aliases,
                 unqualified_columns: candidate.unqualified_columns,
@@ -40,6 +42,7 @@ struct Audit {
     candidates: Vec<Candidate>,
     queries: Vec<QueryFrame>,
     selects: Vec<Scope>,
+    active_joins: Vec<join_scopes::ActiveJoin>,
     scalar_queries: FxHashSet<*const Query>,
     id_refs: FxHashSet<*const Expr>,
     projection_calls: FxHashSet<*const Expr>,
@@ -54,6 +57,7 @@ struct QueryFrame {
     set_output_only: bool,
     wrapped_outputs: FxHashSet<String>,
     direct_select: Option<*const Select>,
+    wrapped_body: Option<*const Query>,
     scalar: bool,
     scope_depth: usize,
     retained_scope: bool,
@@ -67,7 +71,7 @@ struct Candidate {
     embedded: bool,
     other_use: bool,
     unqualified_columns: Vec<String>,
-    row_arguments: Vec<String>,
+    row_arguments: Vec<SqlBareViewRowRead>,
     bare_row_reads: Vec<SqlBareViewRowRead>,
     line: usize,
     column: usize,
@@ -97,11 +101,20 @@ impl Visitor for Audit {
     }
 
     fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        let query = std::ptr::from_ref(query);
         if self.queries.pop().is_some_and(|frame| frame.retained_scope) {
-            self.finish_select();
+            if let Some(parent) = self
+                .queries
+                .last_mut()
+                .filter(|parent| parent.wrapped_body == Some(query))
+            {
+                parent.retained_scope = true;
+            } else {
+                self.finish_select();
+            }
         }
         if let Some(parent) = self.queries.last_mut() {
-            if let Some(name) = parent.pending_ctes.remove(&std::ptr::from_ref(query)) {
+            if let Some(name) = parent.pending_ctes.remove(&query) {
                 parent.cte_names.insert(name);
             }
         }
@@ -118,7 +131,8 @@ impl Visitor for Audit {
         };
         let scope = collect_bindings(select, scalar, cte, &mut self.candidates, &mut self.id_refs);
         if self.selects.iter().rev().any(|scope| scope.inputs > 0) {
-            for candidate in &mut self.candidates[scope.candidates.clone()] {
+            for &index in &scope.candidates {
+                let candidate = &mut self.candidates[index];
                 candidate.correlated_bare_id = candidate.key_proof == key::KeyProof::Bare;
             }
         }
@@ -138,6 +152,16 @@ impl Visitor for Audit {
         } else {
             self.finish_select();
         }
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.enter_join(factor);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.leave_join(factor);
         ControlFlow::Continue(())
     }
 

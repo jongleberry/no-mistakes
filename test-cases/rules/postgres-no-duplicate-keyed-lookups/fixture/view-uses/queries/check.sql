@@ -257,3 +257,32 @@ WHEN NOT MATCHED THEN INSERT (owner_id, display_name) VALUES (1, row_to_json(v):
 MERGE INTO notes n
 USING view_people v ON v.id = n.owner_id
 WHEN MATCHED THEN UPDATE SET display_name = v.display_name;
+
+(SELECT to_jsonb(v.*)
+ FROM (VALUES (1)) n(owner_id)
+ JOIN view_people v ON v.id = n.owner_id)
+ORDER BY v.display_name;
+
+SELECT j.payload
+FROM (
+    notes n
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v) AS payload) p
+) AS j;
+
+SELECT to_jsonb(v),
+       (SELECT (SELECT 1 AS display_name) ORDER BY display_name)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), v, display_name
+FROM opaque_columns n JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM alias_columns n JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v)
+FROM no_alias_columns n JOIN view_people v ON v.id = n.owner_id;
+
+SELECT to_jsonb(v.*), to_jsonb(v)
+FROM alias_columns n JOIN view_people v ON v.id = n.owner_id;

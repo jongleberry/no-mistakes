@@ -9,7 +9,9 @@ use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor, TableWi
 #[derive(Default)]
 pub(super) struct Scope {
     pub(super) unqualified_columns: std::collections::BTreeSet<String>,
-    pub(super) candidates: std::ops::Range<usize>,
+    pub(super) candidates: Vec<usize>,
+    pub(super) nested_joins: FxHashMap<*const TableFactor, Scope>,
+    pub(super) physical_inputs: Vec<(Option<usize>, String)>,
     pub(super) bindings: FxHashMap<String, Option<usize>>,
     pub(super) output_aliases: FxHashSet<String>,
     pub(super) inputs: usize,
@@ -57,7 +59,6 @@ pub(super) struct Bindings<'a> {
     candidates: &'a mut Vec<Candidate>,
     id_refs: &'a mut FxHashSet<*const Expr>,
     scope: Scope,
-    start: usize,
 }
 
 impl<'a> Bindings<'a> {
@@ -68,15 +69,13 @@ impl<'a> Bindings<'a> {
     ) -> Self {
         Self {
             is_cte,
-            start: candidates.len(),
             candidates,
             id_refs,
             scope: Scope::default(),
         }
     }
 
-    pub(super) fn finish(mut self) -> Scope {
-        self.scope.candidates = self.start..self.candidates.len();
+    pub(super) fn finish(self) -> Scope {
         self.scope
     }
 
@@ -124,7 +123,7 @@ impl<'a> Bindings<'a> {
                 table_with_joins,
                 alias,
             } => {
-                self.register_nested(table_with_joins, alias.as_ref(), candidate);
+                self.register_nested(factor, table_with_joins, alias.as_ref(), candidate);
                 return;
             }
             _ => None,
@@ -138,39 +137,44 @@ impl<'a> Bindings<'a> {
         let Some(qualifier) = super::super::table::factor_qualifier(factor) else {
             return;
         };
-        let index = name
-            .filter(|name| {
-                candidate
-                    && !(name.0.len() == 1
-                        && name.0[0]
-                            .as_ident()
-                            .is_some_and(|ident| (self.is_cte)(&ident_key(ident))))
-            })
-            .map(|name| {
-                let relation = object_name_identity(name);
-                let at = name.span().start;
-                let qualifiers = key::relation_qualifiers(name, alias, &qualifier);
-                let key_proof = key::proof(constraint, selection, &qualifiers, self.id_refs);
-                let index = self.candidates.len();
-                self.candidates.push(Candidate {
-                    relation,
-                    key_proof,
-                    correlated_bare_id: false,
-                    column_aliases: alias
-                        .into_iter()
-                        .flat_map(|alias| &alias.columns)
-                        .map(|column| ident_key(&column.name))
-                        .collect(),
-                    embedded: false,
-                    other_use: false,
-                    unqualified_columns: Vec::new(),
-                    row_arguments: Vec::new(),
-                    bare_row_reads: Vec::new(),
-                    line: at.line.max(1) as usize,
-                    column: at.column.max(1) as usize,
-                });
-                index
+        let physical = name.filter(|name| {
+            !(name.0.len() == 1
+                && name.0[0]
+                    .as_ident()
+                    .is_some_and(|ident| (self.is_cte)(&ident_key(ident))))
+        });
+        let index = physical.filter(|_| candidate).map(|name| {
+            let relation = object_name_identity(name);
+            let at = name.span().start;
+            let qualifiers = key::relation_qualifiers(name, alias, &qualifier);
+            let key_proof = key::proof(constraint, selection, &qualifiers, self.id_refs);
+            let index = self.candidates.len();
+            self.candidates.push(Candidate {
+                relation,
+                key_proof,
+                correlated_bare_id: false,
+                column_aliases: alias
+                    .into_iter()
+                    .flat_map(|alias| &alias.columns)
+                    .map(|column| ident_key(&column.name))
+                    .collect(),
+                embedded: false,
+                other_use: false,
+                unqualified_columns: Vec::new(),
+                row_arguments: Vec::new(),
+                bare_row_reads: Vec::new(),
+                line: at.line.max(1) as usize,
+                column: at.column.max(1) as usize,
             });
+            self.scope.candidates.push(index);
+            index
+        });
+        if let Some(name) = physical.filter(|_| alias.is_none_or(|alias| alias.columns.is_empty()))
+        {
+            self.scope
+                .physical_inputs
+                .push((index, object_name_identity(name)));
+        }
         self.scope
             .bindings
             .insert(relation_part_key(&qualifier), index);

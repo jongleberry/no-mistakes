@@ -345,3 +345,11 @@ SELECT COALESCE(
   )
 )
 FROM (VALUES (1, 1), (2, NULL::integer)) AS o(n, v);
+
+SELECT
+   (SELECT count(public.accounts.*) FROM postgres.public.accounts),
+   a.id, b.id
+FROM accounts o
+LEFT JOIN accounts a ON a.id = o.id
+LEFT JOIN accounts b ON b.id = o.id
+WHERE false;

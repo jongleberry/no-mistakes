@@ -48,6 +48,19 @@
           "dataType": "bigint"
         }
       }
+    },
+    "notes": {
+      "columns": {
+        "id": {
+          "dataType": "bigint"
+        },
+        "owner_id": {
+          "dataType": "bigint"
+        },
+        "display_name": {
+          "dataType": "text"
+        }
+      }
     }
   }
 }

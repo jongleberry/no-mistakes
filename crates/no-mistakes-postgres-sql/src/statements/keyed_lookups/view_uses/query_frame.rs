@@ -51,6 +51,10 @@ impl QueryFrame {
             set_output_only: matches!(body, SetExpr::SetOperation { .. }),
             wrapped_outputs,
             direct_select: query.body.as_select().map(std::ptr::from_ref),
+            wrapped_body: match query.body.as_ref() {
+                SetExpr::Query(child) => Some(std::ptr::from_ref(child.as_ref())),
+                _ => None,
+            },
             scalar,
             scope_depth,
             retained_scope: false,

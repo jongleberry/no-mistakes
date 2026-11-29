@@ -29,94 +29,116 @@ impl Uncertainty {
     }
 }
 
+use no_mistakes_postgres_sql::statement_facts::SqlBareViewRowRead;
+
 pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>) -> Verdict {
     if !usage.whole_row_on_id {
         return Verdict::Invalid;
     }
-    if !usage.bare_row_reads.is_empty() {
-        let Some(catalog) = catalog else {
-            return Verdict::Uncertain(Uncertainty::Columns);
-        };
-        for read in &usage.bare_row_reads {
-            match resolves_to_peer_column(usage, read, catalog) {
-                Some(true) => {}
-                Some(false) => return Verdict::Invalid,
-                None => return Verdict::Uncertain(Uncertainty::Columns),
+    let mut uncertain = false;
+    let owns_column = |name: &str| {
+        if usage.column_aliases.is_empty() {
+            catalog?
+                .view_column_names(&usage.relation)
+                .map(|columns| columns.contains(name))
+        } else {
+            catalog?.view_column_layout(&usage.relation).map(|columns| {
+                columns.iter().enumerate().any(|(index, column)| {
+                    usage.column_aliases.get(index).unwrap_or(column) == name
+                })
+            })
+        }
+    };
+    if !usage.column_aliases.is_empty() {
+        let preserved = catalog
+            .and_then(|catalog| catalog.view_column_layout(&usage.relation))
+            .map(|layout| {
+                layout.iter().enumerate().any(|(index, column)| {
+                    column == "id" && usage.column_aliases.get(index).unwrap_or(column) == "id"
+                })
+            });
+        match preserved {
+            Some(false) => return Verdict::Invalid,
+            None => uncertain = true,
+            Some(true) => {}
+        }
+    } else if usage.correlated_bare_id {
+        match owns_column("id") {
+            Some(false) => return Verdict::Invalid,
+            None => uncertain = true,
+            Some(true) => {}
+        }
+    }
+    for name in &usage.unqualified_columns {
+        match owns_column(name) {
+            Some(true) => return Verdict::Invalid,
+            None => uncertain = true,
+            Some(false) => {}
+        }
+    }
+    for read in &usage.bare_row_reads {
+        match bare_owner(read, owns_column(&read.name), catalog) {
+            Some(RowOwner::ViewColumn | RowOwner::ViewRow) => return Verdict::Invalid,
+            None => uncertain = true,
+            Some(RowOwner::PeerColumn) => {}
+        }
+    }
+    let mut embedded = usage.qualified_embedding;
+    let mut maybe_embedded = false;
+    for argument in &usage.row_arguments {
+        let own_column = owns_column(&argument.name);
+        match bare_owner(argument, own_column, catalog) {
+            Some(RowOwner::ViewColumn) => return Verdict::Invalid,
+            Some(RowOwner::ViewRow) => embedded = true,
+            Some(RowOwner::PeerColumn) => {}
+            None => {
+                maybe_embedded = true;
+                uncertain |= own_column.is_none();
             }
         }
     }
-    let reads_column = |name: &String| {
-        usage.unqualified_columns.contains(name) || usage.row_arguments.contains(name)
-    };
-    if !usage.column_aliases.is_empty() {
-        let Some(layout) = catalog.and_then(|catalog| catalog.view_column_layout(&usage.relation))
-        else {
-            return Verdict::Uncertain(Uncertainty::Columns);
-        };
-        let mut columns = layout
-            .iter()
-            .enumerate()
-            .map(|(index, name)| (name, usage.column_aliases.get(index).unwrap_or(name)));
-        if !columns
-            .clone()
-            .any(|(name, alias)| name == "id" && alias == "id")
-            || columns.any(|(_, alias)| reads_column(alias))
-        {
-            return Verdict::Invalid;
-        }
-        return Verdict::Clear;
-    }
-    if usage.correlated_bare_id {
-        match catalog.and_then(|catalog| catalog.view_column_names(&usage.relation)) {
-            Some(columns) if !columns.contains("id") => return Verdict::Invalid,
-            None => return Verdict::Uncertain(Uncertainty::Columns),
-            Some(_) => {}
-        }
-    }
-    if usage.unqualified_columns.is_empty() && usage.row_arguments.is_empty() {
-        return Verdict::Clear;
-    }
-    match catalog.and_then(|catalog| catalog.view_column_names(&usage.relation)) {
-        Some(columns) if columns.iter().any(reads_column) => Verdict::Invalid,
-        None if !usage.unqualified_columns.is_empty() => Verdict::Uncertain(Uncertainty::Columns),
-        _ => Verdict::Clear,
+    if !embedded && !maybe_embedded {
+        Verdict::Invalid
+    } else if uncertain || !embedded {
+        Verdict::Uncertain(Uncertainty::Columns)
+    } else {
+        Verdict::Clear
     }
 }
 
-fn resolves_to_peer_column(
-    usage: &SqlViewUseFact,
-    read: &no_mistakes_postgres_sql::statement_facts::SqlBareViewRowRead,
-    catalog: &SchemaCatalog,
-) -> Option<bool> {
-    let view_has_column = if usage.column_aliases.is_empty() {
-        catalog
-            .view_column_names(&usage.relation)?
-            .contains(&read.name)
-    } else {
-        catalog
-            .view_column_layout(&usage.relation)?
-            .iter()
-            .enumerate()
-            .any(|(index, column)| usage.column_aliases.get(index).unwrap_or(column) == &read.name)
-    };
-    if view_has_column {
-        return Some(false);
+enum RowOwner {
+    ViewColumn,
+    ViewRow,
+    PeerColumn,
+}
+
+fn bare_owner(
+    read: &SqlBareViewRowRead,
+    own_column: Option<bool>,
+    catalog: Option<&SchemaCatalog>,
+) -> Option<RowOwner> {
+    if own_column == Some(true) {
+        return Some(RowOwner::ViewColumn);
     }
     let mut unknown = read.opaque_peer;
     for peer in &read.peers {
-        let owns = catalog
-            .bounded_relation(peer)
-            .map(|table| table.columns.iter().any(|column| column.name == read.name))
-            .or_else(|| {
-                catalog
-                    .view_column_names(peer)
-                    .map(|columns| columns.contains(&read.name))
-            });
+        let owns = catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name));
         match owns {
-            Some(true) => return Some(true),
+            Some(true) => return Some(RowOwner::PeerColumn),
             Some(false) => {}
             None => unknown = true,
         }
     }
-    (!unknown).then_some(false)
+    (!unknown).then_some(RowOwner::ViewRow)
+}
+
+fn relation_owns_column(catalog: &SchemaCatalog, relation: &str, name: &str) -> Option<bool> {
+    catalog
+        .bounded_relation(relation)
+        .map(|table| table.columns.iter().any(|column| column.name == name))
+        .or_else(|| {
+            catalog
+                .view_column_names(relation)
+                .map(|columns| columns.contains(name))
+        })
 }

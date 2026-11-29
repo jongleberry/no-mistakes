@@ -183,7 +183,7 @@ pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
     output_label(expr).map(|(name, _)| name)
 }
 
-fn output_label(expr: &Expr) -> Option<(String, bool)> {
+pub(super) fn output_label(expr: &Expr) -> Option<(String, bool)> {
     match unwrap_expr(expr) {
         Expr::Cast { expr, .. } => output_label(expr).filter(|(_, strong)| *strong),
         Expr::Function(function) => {
@@ -208,6 +208,7 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         Expr::Array(_) => Some(("array".into(), true)),
         Expr::Tuple(_) => Some(("row".into(), true)),
         Expr::Exists { .. } => Some(("exists".into(), true)),
+        Expr::Subquery(query) => super::output_label::scalar_subquery(query),
         _ => None,
     }
 }

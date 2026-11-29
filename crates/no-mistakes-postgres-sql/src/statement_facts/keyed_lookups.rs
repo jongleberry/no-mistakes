@@ -28,8 +28,10 @@ pub struct SqlViewUseFact {
     pub column_aliases: Vec<String>,
     /// Unqualified columns whose binding needs catalog evidence.
     pub unqualified_columns: Vec<String>,
-    /// Bare whole-row arguments that may resolve to a view column.
-    pub row_arguments: Vec<String>,
+    /// An explicit qualified row argument proves an embedding.
+    pub qualified_embedding: bool,
+    /// Bare JSON arguments whose column ownership must be resolved.
+    pub row_arguments: Vec<SqlBareViewRowRead>,
     /// Additional bare references that can resolve to a sibling column instead of the view row.
     pub bare_row_reads: Vec<SqlBareViewRowRead>,
     /// One-based source line.

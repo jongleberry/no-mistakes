@@ -67,7 +67,6 @@ pub(super) fn match_single_flag(
     }
     if (is_short_flag(target)
         && takes_value(target, value_flags)
-        && word.text.starts_with('-')
         && dynamic_word_could_start_with(word, command_dynamic, target))
         || dynamic_word_could_match_literal(word, command_dynamic, target)
         || word.text.split_once('=').is_some_and(|(name, value)| {

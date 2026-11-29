@@ -35,3 +35,4 @@ jobs:
       - run: example-tool write --option '$@' --dry-run
       - run: example-tool positional first --option "$@" second
       - run: example-tool positional first "fixed${suffix}" second
+      - run: example-tool short "${kind}GET"

@@ -63,7 +63,7 @@ gh api -f x=1 "$ " "$(echo x)"
     ));
     assert!(matches!(
         definite[1].kind,
-        HitKind::MissingAnyRequired { .. }
+        HitKind::Unanalyzable { .. }
     ));
     assert!(matches!(
         definite[2].kind,
@@ -407,7 +407,7 @@ commands:
     assert!(
         matches!(
             positional_digit.first().map(|hit| &hit.kind),
-            Some(HitKind::MissingAnyRequired { .. })
+            Some(HitKind::Unanalyzable { .. })
         ),
         "{positional_digit:?}"
     );

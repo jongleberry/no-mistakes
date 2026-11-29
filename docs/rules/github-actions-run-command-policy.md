@@ -88,7 +88,8 @@ a dynamic word that could expand to a configured flag (`tool run "$MODE"`
 or `tool run "--${MODE}"` with `whenAnyArgs: [--write]`; a requirement that
 is already present does not abstain), to an inline `flag=value` on a single
 flag gate (`tool run "${FLAG}=true"`), to an inline `flag=value` or attached
-short form on a pair gate or requirement, or to a `valueFlags` entry that would
+short form on a gate or requirement (`tool run "${FLAG}GET"` with
+`valueFlags: [-X]` and `requireArgs: [-X]`), or to a `valueFlags` entry that would
 consume the next word (`tool emit "$OPT" exempt` with `valueFlags: [--label]`,
 or `tool run "--label${TAIL}" --skip` with `unlessAnyArgs: [--skip]`),
 a dynamic word that could expand to `--` before a later required flag

@@ -80,7 +80,8 @@ by default, or `advise` / `ignore`):
 - Unprovable, spread, or generator callbacks passed to built-in methods inside
   a transaction callback.
 - Reassigned callbacks passed to a built-in, including assignments inside a
-  helper declared before the callback binding.
+  helper declared before the callback binding. This also covers reassigned
+  names in optional callback slots such as JSON replacers.
 - Bound, aliased, or factory-returned transaction calls, and tagged template
   calls to a configured transaction.
 - Spread arguments at or before the configured callback argument slot.

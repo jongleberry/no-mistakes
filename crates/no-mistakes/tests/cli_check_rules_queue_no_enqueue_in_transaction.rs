@@ -292,6 +292,8 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
             ("src/fn-member.ts", 6, "unanalyzable"),
             ("src/fn-member.ts", 7, "unanalyzable"),
             ("src/hoisted-write.ts", 10, "unanalyzable"),
+            ("src/hoisted-write.ts", 20, "unanalyzable"),
+            ("src/hoisted-write.ts", 21, "unanalyzable"),
             ("src/json-parse.ts", 7, "@sample/jobs#enqueue"),
             ("src/member-write.ts", 11, "unanalyzable"),
             ("src/nested-handle.ts", 6, "@sample/jobs#enqueue"),

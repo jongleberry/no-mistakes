@@ -1,8 +1,9 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { literalString, propertyName } = require("./logical-call");
+const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const PATTERN_WRAPPERS = new Set([
   "ArrayPattern",
@@ -24,7 +25,20 @@ function keyOf(property) {
   return property.computed ? literalString(property.key) : propertyName(property.key);
 }
 
-function preservesSelfDefault(pattern, context) {
+function recordPrototypeWrite(target, context, writes) {
+  const member = unwrapExpression(target);
+  if (member?.type !== "MemberExpression") return;
+  const prototype = unwrapExpression(member.object);
+  if (
+    memberPropertyName(prototype) !== "prototype" ||
+    !isUnshadowedGlobal(unwrapExpression(prototype.object), "Object", context)
+  )
+    return;
+  const name = memberPropertyName(member);
+  if (!writes.has(name)) writes.set(name, member.range[0]);
+}
+
+function preservesSelfDefault(pattern, context, prototypeWrites) {
   if (pattern?.type !== "AssignmentPattern" || pattern.left?.type !== "Identifier") return false;
   const fallback = unwrapExpression(pattern.right);
   if (fallback?.type !== "Identifier") return false;
@@ -40,6 +54,11 @@ function preservesSelfDefault(pattern, context) {
   if (source?.type !== "ObjectExpression") return false;
   const key = keyOf(property);
   if (key === null || key in Object.prototype) return false;
+  const previousWrite = Math.min(
+    prototypeWrites.get(key) ?? Infinity,
+    prototypeWrites.get(null) ?? Infinity,
+  );
+  if (previousWrite < assignment.range[0]) return false;
   return source.properties.every((entry) => {
     if (
       entry.type !== "Property" ||
@@ -52,4 +71,4 @@ function preservesSelfDefault(pattern, context) {
   });
 }
 
-module.exports = { assignedExpression, preservesSelfDefault };
+module.exports = { assignedExpression, preservesSelfDefault, recordPrototypeWrite };

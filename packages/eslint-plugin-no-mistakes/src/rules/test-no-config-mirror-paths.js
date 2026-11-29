@@ -1,6 +1,5 @@
 "use strict";
 
-const { posix } = require("node:path");
 const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./logical-call");
@@ -69,9 +68,9 @@ function constInitOf(node, context, seen) {
 }
 
 function createPathResolver(context, resolve, fixtureDirs) {
-  const cwd = absolutePath(".", context.cwd);
+  const cwd = absolutePath(context.cwd, ".");
   const filename = absolutePath(cwd, context.filename);
-  const anchors = { cwd, fileDir: posix.dirname(filename) };
+  const anchors = { cwd, fileDir: directoryName(filename, cwd) };
   const normalize = (anchor, segments) =>
     normalizePathResult(anchor, segments, fixtureDirs, anchors);
   function resolveStringArg(input, env, seen) {

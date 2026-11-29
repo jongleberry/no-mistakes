@@ -9,12 +9,20 @@ function isDrivePath(path) {
   return /^[A-Za-z]:[/\\]/.test(path);
 }
 
+function isUncPath(path) {
+  return /^[/\\]{2}[^/\\]+[/\\][^/\\]+(?:[/\\]|$)/.test(path);
+}
+
+function isWindowsBase(path) {
+  return isDrivePath(path) || isUncPath(path);
+}
+
 function isAbsolute(path) {
   return posix.isAbsolute(path) || isDrivePath(path);
 }
 
 function pathSeparators(path, base) {
-  return isDrivePath(base) || isDrivePath(path) ? path.replaceAll("\\", "/") : path;
+  return isWindowsBase(base) || isDrivePath(path) ? path.replaceAll("\\", "/") : path;
 }
 
 function isAbsoluteOperand(value) {
@@ -37,6 +45,7 @@ function windowsResolveBase(args, before, resolveOperand, anchors) {
     const path = operandPath(operand, anchors);
     if (!path && operand !== "") return null;
     const device = win32.parse(path).root;
+    if (isUncPath(device)) return device;
     if (/^[A-Za-z]:/.test(device)) return `${device.slice(0, 2)}/`;
   }
   return anchors.cwd;
@@ -52,7 +61,7 @@ function pathOperands(args, resolving, resolveOperand, anchors) {
       suffix.push(operand);
       continue;
     }
-    if (isDrivePath(anchors.cwd) && !isDrivePath(path)) {
+    if (isWindowsBase(anchors.cwd) && !isWindowsBase(path)) {
       const base = windowsResolveBase(args, index, resolveOperand, anchors);
       suffix.push(base === null ? null : absolutePath(base, path));
     } else {
@@ -67,19 +76,21 @@ function hasDirectorySeparator(path, base) {
   return pathSeparators(path, base).includes("/");
 }
 
-function normalizePath(path) {
-  return isDrivePath(path) ? win32.normalize(path).replaceAll("\\", "/") : posix.normalize(path);
+function normalizePath(path, base) {
+  return isWindowsBase(base) || isDrivePath(path)
+    ? win32.normalize(path).replaceAll("\\", "/")
+    : posix.normalize(path);
 }
 
 function absolutePath(base, path) {
   const value = pathSeparators(path, base);
-  if (isDrivePath(base)) return pathSeparators(win32.resolve(base, value), base);
-  return normalizePath(isAbsolute(value) ? value : `${base}/${value}`);
+  if (isWindowsBase(base)) return pathSeparators(win32.resolve(base, value), base);
+  return normalizePath(isAbsolute(value) ? value : `${base}/${value}`, base);
 }
 
 function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
   const joined = pathSeparators(rawSegments.join("/"), anchors[anchor]);
-  const normalized = normalizePath(joined);
+  const normalized = normalizePath(joined, anchors[anchor]);
   const segments = normalized.split("/").filter((s) => s && s !== ".");
   const kind =
     anchor === "cwd" && TEMP_PREFIXES.test(joined)
@@ -95,7 +106,7 @@ function markAbsolute(resolved, absolute) {
 }
 
 function directoryName(path, base) {
-  const style = isDrivePath(base) || isDrivePath(path) ? win32 : posix;
+  const style = isWindowsBase(base) || isDrivePath(path) ? win32 : posix;
   return pathSeparators(style.dirname(path), base);
 }
 
@@ -103,12 +114,12 @@ function parentOperand(target, base) {
   if (!target.absolute || isAbsolute(target.normalized)) {
     return directoryName(target.normalized, base);
   }
-  const style = isDrivePath(target.key) ? win32 : posix;
+  const style = isWindowsBase(target.key) ? win32 : posix;
   return style.relative(base, style.dirname(target.key));
 }
 
 function relativeFileUrl(input, filename) {
-  const windows = isDrivePath(filename);
+  const windows = isWindowsBase(filename);
   const path = windows ? win32 : posix;
   try {
     const url = new URL(input, pathToFileURL(filename, { windows }));

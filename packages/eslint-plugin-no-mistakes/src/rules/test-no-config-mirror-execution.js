@@ -27,12 +27,13 @@ function scriptArgument(interpreter, args, textOf) {
   const skipFlag = first === "--" || (interpreter !== "node" && first === "-n");
   const argument = skipFlag ? args[1] : args[0];
   const path = textOf(argument);
+  if (interpreter === "node" && path === "inspect") return null;
   return path && !/^[-~]/.test(path) ? argument : null;
 }
 
 function staticShellScript(command) {
   if (/[\\$`%!^'\r\n]/.test(command)) return null;
-  if (!/^[^"]*(?:"[^"]*"[^"]*)*$/.test(command)) return null;
+  if (!/^[^"[\]{}]*(?:"[^"]*"[^"[\]{}]*)*$/.test(command)) return null;
   const words = parseShell(command);
   if (!words.every((word) => typeof word === "string")) return null;
   const [executable, ...args] = words;

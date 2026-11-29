@@ -275,3 +275,23 @@ it("does not assume spawn accepts a named callback instead of options", () => {
   spawnSync("node", ["script.js"], done);
   expect(readFileSync("script.js", "utf8")).toContain("exit 0");
 });
+
+it("does not treat the Node debugger subcommand as a script", () => {
+  spawnSync("node", ["inspect", "worker.js"], { cwd: "scripts" });
+  expect(readFileSync("scripts/inspect", "utf8")).toContain("value");
+});
+
+it("exempts an actual script named inspect when the path is explicit", () => {
+  spawnSync("node", ["./inspect"], { cwd: "scripts" });
+  expect(readFileSync("scripts/inspect", "utf8")).toContain("value");
+});
+
+it("does not exempt an unquoted bracket pattern", () => {
+  execSync("node scripts/[ab].js");
+  expect(readFileSync("scripts/[ab].js", "utf8")).toContain("value");
+});
+
+it("exempts a quoted filename with brackets", () => {
+  execSync('node "scripts/[ab].js"');
+  expect(readFileSync("scripts/[ab].js", "utf8")).toContain("value");
+});

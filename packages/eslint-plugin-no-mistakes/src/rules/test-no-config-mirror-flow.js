@@ -37,7 +37,7 @@ function isEmptyLiteral(node, context) {
   );
 }
 
-function isPurelyTaintedVariable(variable, taintedWrites, context) {
+function isPurelyTaintedVariable(variable, taintedWrites, context, prototypeWrites) {
   for (const def of variable.defs) {
     if (def.type === "Variable" && def.parent.kind === "let" && def.node.init) {
       if (!taintedWrites.has(def.node.init) && !isEmptyLiteral(def.node.init, context)) {
@@ -53,7 +53,7 @@ function isPurelyTaintedVariable(variable, taintedWrites, context) {
       assigned &&
       !taintedWrites.has(assigned) &&
       !emptyInit &&
-      !preservesSelfDefault(ref.identifier.parent, context)
+      !preservesSelfDefault(ref.identifier.parent, context, prototypeWrites)
     ) {
       return false;
     }
@@ -68,6 +68,7 @@ function analyzeSourceUsage({
   configuredParsers,
   expectMap,
   exemptTest,
+  prototypeWrites,
 }) {
   const visitedExprs = new Set();
   const visitedVars = new Set();
@@ -83,7 +84,7 @@ function analyzeSourceUsage({
 
   const traceVariable = (variable, taintedWrites) => {
     if (!variable || visitedVars.has(variable)) return;
-    if (!isPurelyTaintedVariable(variable, taintedWrites, context)) {
+    if (!isPurelyTaintedVariable(variable, taintedWrites, context, prototypeWrites)) {
       return markEscape(variable.defs[0].node);
     }
     visitedVars.add(variable);
@@ -97,7 +98,7 @@ function analyzeSourceUsage({
     visitedExprs.add(expr);
     const wrapped = unwrapTransparentParent(expr);
     const parent = wrapped.parent;
-    if (parent.right === wrapped && preservesSelfDefault(parent, context)) return;
+    if (parent.right === wrapped && preservesSelfDefault(parent, context, prototypeWrites)) return;
     if (parent.type === "AwaitExpression") return traceExpression(parent);
     if (parent.type === "MemberExpression" && parent.object === wrapped) {
       return traceMember(parent);

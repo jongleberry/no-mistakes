@@ -58,3 +58,19 @@ it("does not prove a self-default when an earlier pattern default can change the
   delete Object.prototype.value;
   expect(value).toBe("stub");
 });
+
+it("does not prove a self-default after a write to the source prototype", () => {
+  let priorValue = readFileSync("config.json", "utf8");
+  Object.prototype.priorValue = "stub";
+  ({ priorValue = priorValue } = {});
+  delete Object.prototype.priorValue;
+  expect(priorValue).toBe("stub");
+});
+
+it("does not prove a self-default after updating the source prototype", () => {
+  let priorCount = readFileSync("config.json", "utf8");
+  Object.prototype.priorCount++;
+  ({ priorCount = priorCount } = {});
+  delete Object.prototype.priorCount;
+  expect(priorCount).toBeNaN();
+});

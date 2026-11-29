@@ -8,7 +8,13 @@ use std::path::{Path, PathBuf};
 pub(super) enum Selection {
     Project,
     Files(BTreeSet<PathBuf>),
-    Diff(BTreeMap<String, BTreeSet<u32>>),
+    Diff(BTreeMap<String, ChangedLines>),
+}
+
+#[derive(Default)]
+pub(super) struct ChangedLines {
+    added: BTreeSet<u32>,
+    deletion_anchors: BTreeSet<u32>,
 }
 
 impl Selection {
@@ -43,9 +49,15 @@ impl Selection {
         match self {
             Self::Diff(lines) => lines.get(&function.file).is_some_and(|lines| {
                 lines
+                    .added
                     .range(function.start_line..=function.end_line)
                     .next()
                     .is_some()
+                    || lines
+                        .deletion_anchors
+                        .range(function.start_line..function.end_line)
+                        .next()
+                        .is_some()
             }),
             _ => true,
         }
@@ -56,7 +68,7 @@ fn changed_lines(
     root: &Path,
     base: &str,
     paths: &[PathBuf],
-) -> Result<BTreeMap<String, BTreeSet<u32>>> {
+) -> Result<BTreeMap<String, ChangedLines>> {
     if paths.is_empty() {
         return Ok(BTreeMap::new());
     }
@@ -91,17 +103,17 @@ fn changed_lines(
         options.pathspec(prefix.join(relative));
     }
     let diff = repo.diff_tree_to_workdir_with_index(Some(&merge_base), Some(&mut options))?;
-    let mut changed: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
+    let mut changed: BTreeMap<String, ChangedLines> = BTreeMap::new();
     diff.foreach(
         &mut |_, _| true,
         None,
         None,
         Some(&mut |delta, hunk, line| {
             let position = match (line.origin(), hunk) {
-                ('+', _) => line.new_lineno(),
+                ('+', _) => line.new_lineno().map(|number| (number, false)),
                 ('-', Some(hunk)) if delta.status() != Delta::Deleted && hunk.new_lines() == 0 => {
                     // A deletion-only hunk is anchored at its preceding surviving line.
-                    Some(hunk.new_start().max(1))
+                    Some((hunk.new_start(), true))
                 }
                 _ => None,
             };
@@ -109,11 +121,16 @@ fn changed_lines(
                 .new_file()
                 .path()
                 .and_then(|path| path.strip_prefix(prefix).ok());
-            if let (Some(path), Some(number)) = (path, position) {
+            if let (Some(path), Some((number, deletion))) = (path, position) {
                 let file = path
                     .to_string_lossy()
                     .replace(std::path::MAIN_SEPARATOR, "/");
-                changed.entry(file).or_default().insert(number);
+                let lines = changed.entry(file).or_default();
+                if deletion {
+                    lines.deletion_anchors.insert(number);
+                } else {
+                    lines.added.insert(number);
+                }
             }
             true
         }),

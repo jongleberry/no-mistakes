@@ -3,15 +3,35 @@ use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 
 #[test]
 fn diff_scope_selects_changed_function_spans() {
-    assert_diff_scope("delivery.ts", "", "src/delivery.ts");
+    assert_diff_scope("delivery.ts", "", "src/delivery.ts", &["deliveryFee"]);
 }
 
 #[test]
 fn diff_scope_selects_deletions_from_a_nested_root() {
-    assert_diff_scope("deletion.ts", "src", "delivery.ts");
+    assert_diff_scope("deletion.ts", "src", "delivery.ts", &["deliveryFee"]);
 }
 
-fn assert_diff_scope(fixture_name: &str, subroot: &str, relative: &str) {
+#[test]
+fn diff_scope_excludes_the_neighbor_of_a_deleted_function() {
+    assert_diff_scope("removed-function.ts", "", "src/delivery.ts", &[]);
+}
+
+#[test]
+fn diff_scope_rejects_an_unknown_base() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture =
+        materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/project"));
+    git_init(fixture.path());
+    git_commit_all(fixture.path(), "base");
+    let root = fixture.path();
+    let error = changed_lines(root, "missing-base", &[root.join("src/delivery.ts")])
+        .err()
+        .expect("unknown base must fail");
+    assert_eq!(error.to_string(), "resolve CRAP diff base");
+    assert!(changed_lines(root, "HEAD", &[]).unwrap().is_empty());
+}
+
+fn assert_diff_scope(fixture_name: &str, subroot: &str, relative: &str, expected: &[&str]) {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let fixture =
         materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/project"));
@@ -46,5 +66,94 @@ fn assert_diff_scope(fixture_name: &str, subroot: &str, relative: &str) {
         .filter(|function| scope.includes(function))
         .map(|function| function.name.as_str())
         .collect::<Vec<_>>();
-    assert_eq!(names, ["deliveryFee"]);
+    assert_eq!(names, expected);
+}
+
+#[test]
+fn diff_scope_handles_deleted_files_and_rejects_targets_outside_root() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture =
+        materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/project"));
+    git_init(fixture.path());
+    git_commit_all(fixture.path(), "base");
+    let root = fixture.path().join("src");
+    let target = root.join("delivery.ts");
+    std::fs::remove_file(&target).unwrap();
+    assert!(changed_lines(&root, "HEAD", &[target]).unwrap().is_empty());
+    let error = changed_lines(&root, "HEAD", &[fixture.path().join("other.ts")])
+        .err()
+        .expect("a path outside the selected root must fail");
+    assert_eq!(error.to_string(), "CRAP diff target is outside its root");
+}
+
+fn options_fixture(name: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/metrics/crap/options");
+    std::fs::read_to_string(root.join(name)).unwrap()
+}
+
+#[test]
+fn compiles_file_scope_and_deduplicates_coverage_inputs() {
+    use no_mistakes_rules_quality::crap::CompiledCrapOptions;
+
+    let raw = serde_json::from_str(&options_fixture("file-scope.json")).unwrap();
+    let compiled = CompiledCrapOptions::compile(raw).unwrap();
+    let CrapScope::File { paths } = compiled.scope else {
+        panic!("expected file scope");
+    };
+    assert_eq!(paths, ["src/delivery.ts"]);
+    assert_eq!(compiled.lcov_files, ["first.lcov", "second.lcov"]);
+}
+
+#[test]
+fn rejects_invalid_scope_and_coverage_paths() {
+    use no_mistakes_rules_quality::crap::CompiledCrapOptions;
+
+    for (file, option) in [
+        ("empty-diff-base.json", "diff base"),
+        ("invalid-lcov-path.json", "options.lcovFiles"),
+        ("invalid-scope-path.json", "options.scope.paths"),
+    ] {
+        let raw = serde_json::from_str(&options_fixture(file)).unwrap();
+        let error = CompiledCrapOptions::compile(raw)
+            .err()
+            .expect("invalid options must fail");
+        assert!(error.to_string().contains(option), "{error:#}");
+    }
+}
+
+#[test]
+fn diff_scope_requires_a_repository_and_a_commit() {
+    use no_mistakes_rules_quality::crap::CompiledCrapOptions;
+
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture =
+        materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/project"));
+    let root = fixture.path();
+    let raw = serde_json::from_str(&options_fixture("diff-scope.json")).unwrap();
+    let compiled = CompiledCrapOptions::compile(raw).unwrap();
+    let target = root.join("src/delivery.ts");
+    let paths = [target];
+    let error = Selection::prepare(root, &compiled.scope, &paths)
+        .err()
+        .expect("directory without a Git repository must fail");
+    assert_eq!(error.to_string(), "open repository for CRAP diff scope");
+    git_init(root);
+    let error = Selection::prepare(root, &compiled.scope, &paths)
+        .err()
+        .expect("repository without a base commit must fail");
+    assert_eq!(error.to_string(), "resolve CRAP diff base");
+}
+
+#[test]
+fn standalone_crap_check_reports_the_fixture_function() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/crap/fixture/project")
+        .canonicalize()
+        .unwrap();
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let findings =
+        super::super::check_with_files(&root, &config, &[root.join("src/delivery.ts")]).unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("deliveryFee"));
+    assert_eq!(findings[0].line, 1);
 }

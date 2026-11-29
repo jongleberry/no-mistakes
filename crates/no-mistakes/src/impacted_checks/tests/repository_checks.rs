@@ -224,19 +224,22 @@ fn repository_lockfile_changes_select_the_crate_and_native_contract() {
         "crates/no-mistakes-lockfile/Cargo.toml",
         "fixtures/lockfile/pnpm-parser/sample.yaml",
     ] {
-        assert_eq!(
-            command_strings(&repository_report(&[file])),
-            [
-                "cargo test --locked -p no-mistakes-lockfile",
-                "node --test crates/no-mistakes/tests/lockfile-contract.cjs",
-            ]
+        let mut expected = vec![
+            vec!["cargo", "test", "--locked", "-p", "no-mistakes-lockfile"],
+            vec![
+                "node",
+                "--test",
+                "crates/no-mistakes/tests/lockfile-contract.cjs",
+            ],
+        ];
+        if file.ends_with("npm.rs") {
+            expected.push(vec!["pnpm", "run", "lint:duplicates"]);
+        }
+        let commands: Vec<_> = repository_report(&[file])
+            .checks
             .into_iter()
-            .chain(
-                file.ends_with("npm.rs")
-                    .then_some("pnpm run lint:duplicates")
-            )
-            .collect::<Vec<_>>(),
-            "{file}"
-        );
+            .map(|check| check.command)
+            .collect();
+        assert_eq!(commands, expected, "{file}");
     }
 }

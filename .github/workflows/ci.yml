@@ -946,6 +946,8 @@ jobs:
         env:
           NO_MISTAKES_TEST_CLI_PATH: target/debug/no-mistakes
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
+          # An inherited Git directory must not redirect fixture commands.
+          GIT_DIR: ${{ github.workspace }}/target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/lockfile-contract.cjs
       - name: Run real N-API API test
         timeout-minutes: 4

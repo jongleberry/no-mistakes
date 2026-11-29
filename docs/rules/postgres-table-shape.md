@@ -453,3 +453,17 @@ Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+
+## Parent discriminant triggers
+
+Set `reportDiscriminantTriggers: true` in a catalog application to review row-level
+`BEFORE INSERT` and `BEFORE UPDATE` triggers that reject a row with one
+`IF NOT EXISTS` lookup. The lookup must compare the parent `id` to
+`NEW.<column>` and one parent column to a literal. The rule requires a
+single `RAISE EXCEPTION` on failure and `RETURN NEW` on success.
+
+Where a composite foreign key can preserve the same invariant, reference
+`(parent_id, kind)` and constrain the child's kind with a `CHECK`. Review
+nullability and the timing of constraint enforcement before migrating. A
+trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
+`allow`.

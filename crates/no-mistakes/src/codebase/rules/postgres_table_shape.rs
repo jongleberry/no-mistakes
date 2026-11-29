@@ -17,6 +17,7 @@ pub const RULE_ID: &str = "postgres-table-shape";
 pub(in crate::codebase::rules) struct Options {
     schema_catalog_path: String,
     shapes: Vec<ShapeOptions>,
+    report_discriminant_triggers: bool,
     banned_table_patterns: Vec<BannedOptions>,
     allow: Vec<AllowEntry>,
 }
@@ -68,6 +69,7 @@ struct BannedOptions {
 pub(crate) struct Compiled {
     schema_catalog_path: String,
     shapes: Vec<compile::Shape>,
+    report_discriminant_triggers: bool,
     banned: Vec<compile::Banned>,
     allow: AllowList,
     message: Option<String>,

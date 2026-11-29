@@ -161,3 +161,17 @@ fn postgres_table_shape_duplicate_column_sets_check_json_snapshot() {
     assert_eq!(advisories[0]["target"], "table:backfill_cursors");
     assert_eq!(report["duplicates"]["exitCode"], 0);
 }
+
+#[test]
+fn postgres_table_shape_discriminant_triggers_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "discriminant-triggers");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_discriminant_triggers",
+        &[("guards", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["guards"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "trigger:jobs.typed_guard");
+}

@@ -6,6 +6,7 @@ use std::path::Path;
 mod arbiter;
 mod bounded;
 mod build;
+mod discriminant;
 mod enums;
 mod expressions;
 mod fallback;

@@ -1,0 +1,70 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "parent_id": {
+          "dataType": "uuid"
+        }
+      },
+      "triggers": {
+        "typed_guard": {
+          "definition": "CREATE TRIGGER typed_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.typed_guard()"
+        },
+        "kept_guard": {
+          "definition": "CREATE TRIGGER kept_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.kept_guard()"
+        },
+        "old_row_guard": {
+          "definition": "CREATE TRIGGER old_row_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.old_row_guard()"
+        },
+        "other_predicate": {
+          "definition": "CREATE TRIGGER other_predicate BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.other_predicate()"
+        },
+        "conditional_guard": {
+          "definition": "CREATE TRIGGER conditional_guard BEFORE INSERT ON public.jobs FOR EACH ROW WHEN (NEW.parent_id IS NOT NULL) EXECUTE FUNCTION public.conditional_guard()"
+        },
+        "side_effect": {
+          "definition": "CREATE TRIGGER side_effect BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.side_effect()"
+        }
+      }
+    },
+    "parents": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "kind": {
+          "dataType": "text"
+        },
+        "active": {
+          "dataType": "boolean"
+        }
+      }
+    }
+  },
+  "functions": {
+    "typed_guard()": {
+      "definition": "CREATE FUNCTION public.typed_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "kept_guard()": {
+      "definition": "CREATE FUNCTION public.kept_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "old_row_guard()": {
+      "definition": "CREATE FUNCTION public.old_row_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = OLD.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "other_predicate()": {
+      "definition": "CREATE FUNCTION public.other_predicate() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue' AND p.active) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "conditional_guard()": {
+      "definition": "CREATE FUNCTION public.conditional_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "side_effect()": {
+      "definition": "CREATE FUNCTION public.side_effect() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; UPDATE parents SET kind = 'other'; RETURN NEW; END$$"
+    }
+  }
+}

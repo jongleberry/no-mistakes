@@ -145,6 +145,7 @@ with `reportUnverifiedColumnBounds`.
 `commentReasonTokens`, `matchDefaultOnlyRangePartition`, and `reportDuplicateColumnSets` in the config loaded by asynchronous `check()` and
 `analyzeProject()` check reports. The package exports `PostgresTableShapeOptions`
 and `PostgresTableShape` for consumers authoring these configurations.
+The options support `reportDiscriminantTriggers` for single-lookup parent guards.
 
 `queue-rate-limit-error-delay` runs through async `check({ root, config })` and
 `analyzeProject()` check reports with the same findings, advisories,

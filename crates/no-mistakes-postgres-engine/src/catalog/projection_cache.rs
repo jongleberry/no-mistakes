@@ -1,11 +1,12 @@
 use super::{view_definition::ViewProjections, SchemaCatalog};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
 #[derive(Debug, Default)]
 pub(super) struct ProjectionCache {
     pub(super) trigger_body_kinds: OnceLock<Result<Vec<super::CatalogTriggerBodyKind>, String>>,
     pub(super) trigger_writes: OnceLock<Result<Vec<super::CatalogTriggerWrites>, String>>,
+    pub(super) discriminant_functions: OnceLock<BTreeMap<String, super::discriminant::Guard>>,
     pub(super) scalar_function_names: OnceLock<Arc<BTreeSet<Vec<String>>>>,
     pub(super) view_projections: OnceLock<ViewProjections>,
 }

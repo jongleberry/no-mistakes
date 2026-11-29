@@ -39,6 +39,7 @@ export interface PostgresTableShape {
 /** Options for the `postgres-table-shape` catalog rule. */
 export interface PostgresTableShapeOptions {
   schemaCatalogPath: string;
+  reportDiscriminantTriggers?: boolean;
   shapes?: PostgresTableShape[];
   bannedTablePatterns?: { pattern: string; message: string }[];
   allow?: { object: string; reason: string }[];

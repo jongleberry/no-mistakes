@@ -1,5 +1,5 @@
 use crate::types::{SqlSchemaFileFacts, SqlStatementKind};
-use sqlparser::ast::{CreateFunctionBody, CreateProcedureBody, ObjectType, Statement};
+use sqlparser::ast::{ObjectType, Statement};
 use sqlparser::tokenizer::Location;
 
 mod clauses;
@@ -37,36 +37,13 @@ fn record_with_context(
     } else {
         crate::function_calls::collect_executed(statement, &mut facts.function_calls);
     }
-    record_kind(line, statement, procedural_body, facts);
-    let body = match statement {
-        Statement::CreateFunction(function) => match &function.function_body {
-            Some(CreateFunctionBody::BeginAtomic(body)) => body,
-            _ => return,
-        },
-        Statement::CreateProcedure {
-            body: CreateProcedureBody::BeginAtomic(body),
-            ..
-        } => body,
-        _ => return,
+    let Some((kind, _parts)) = kind_and_parts(statement, procedural_body) else {
+        return;
     };
-    let locations = super::locating::Locations::new(tokens);
-    for child in &body.statements {
-        record_kind(locations.statement_line(child, None), child, true, facts);
-    }
-}
-
-fn record_kind(
-    line: usize,
-    statement: &Statement,
-    procedural_body: bool,
-    facts: &mut SqlSchemaFileFacts,
-) {
-    if let Some((kind, _)) = kind_and_parts(statement, procedural_body) {
-        facts.statement_kinds.push(SqlStatementKind {
-            kind: kind.to_string(),
-            line,
-        });
-    }
+    facts.statement_kinds.push(SqlStatementKind {
+        kind: kind.to_string(),
+        line,
+    });
 }
 
 fn kind_and_parts(

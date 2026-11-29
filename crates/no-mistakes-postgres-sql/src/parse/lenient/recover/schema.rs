@@ -136,14 +136,13 @@ fn guarded_prefix(prefix: &[Token], allow_case_when: bool) -> bool {
         .collect();
     super::procedural::BodyState::default().control_chunk(&located)
 }
-
 pub(super) fn recover(
     tokens: &[Token],
     original: Option<&[sqlparser::tokenizer::TokenWithSpan]>,
     allow_concurrent_detach: bool,
     procedural_body: bool,
 ) -> Option<super::super::LocatedStatement> {
-    use sqlparser::tokenizer::TokenWithSpan;
+    use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::TokenWithSpan};
     // A row-lock UPDATE belongs to the validated loop header, never its action.
     let action = procedural_body
         .then(|| {
@@ -179,7 +178,8 @@ pub(super) fn recover(
             .collect(),
     };
     super::super::super::ddl_compat::normalize(&mut located);
-    let mut parser = super::locations::parser(located);
+    crate::source::conceal_body_keyword(&mut located);
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(located);
     let policy_start = parser.peek_token().span.start;
     let statement = parser.parse_statement().ok()?;
     if super::partition_sound::has_pg_partition(&statement)

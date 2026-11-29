@@ -132,3 +132,43 @@ pub(in super::super) fn next_non_ws(tokens: &[Token], start: usize) -> Option<us
     let index = skip_ws(tokens, start);
     (index < tokens.len()).then_some(index)
 }
+
+pub(crate) struct PolicyChunk {
+    pub(crate) head: std::ops::Range<usize>,
+    pub(crate) body: Option<std::ops::Range<usize>>,
+    pub(crate) next: usize,
+}
+
+pub(crate) fn next_policy_chunk(
+    tokens: &[TokenWithSpan],
+    parser: &sqlparser::parser::Parser<'_>,
+    start: usize,
+    end: usize,
+) -> PolicyChunk {
+    let mut boundary = StatementBoundary::default();
+    for (index, token) in tokens.iter().enumerate().take(end).skip(start) {
+        if boundary.terminator(&token.token) {
+            return PolicyChunk {
+                head: start..index,
+                body: None,
+                next: index + 1,
+            };
+        }
+        if boundary.atomic {
+            let begin = (start..index)
+                .rfind(|&at| !matches!(tokens[at].token, Token::Whitespace(_)))
+                .unwrap_or(index);
+            let close = crate::source::atomic_body_end(parser, begin).min(end);
+            return PolicyChunk {
+                head: start..begin,
+                body: Some(index + 1..close),
+                next: (close + 1).min(end),
+            };
+        }
+    }
+    PolicyChunk {
+        head: start..end,
+        body: None,
+        next: end,
+    }
+}

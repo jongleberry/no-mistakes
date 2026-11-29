@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 mod chr;
 mod chunks;
+pub(crate) use chunks::next_policy_chunk;
 use chunks::split_statement_tokens;
 pub(super) use chunks::{next_non_ws, skip_ws};
 mod create_compat;

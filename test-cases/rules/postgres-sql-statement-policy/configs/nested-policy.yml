@@ -5,4 +5,4 @@ rules:
       sqlInclude: ['migrations/**/*.sql']
       importSpecifier: "@example.invalid/db"
       trustedSqlTags: [{module: "@example.invalid/db", name: sql}]
-      bannedStatements: [ALTER TABLE, COMMIT, ROLLBACK]
+      bannedStatements: [ALTER TABLE, COMMIT, DROP TABLE, ROLLBACK, TRUNCATE]

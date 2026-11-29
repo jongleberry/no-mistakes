@@ -52,6 +52,7 @@ mod type_facts;
 mod types;
 mod wrappers;
 pub use types::*;
+pub(crate) use wrappers::atomic_body_end;
 #[doc(hidden)]
 pub use wrappers::explain_execution;
 

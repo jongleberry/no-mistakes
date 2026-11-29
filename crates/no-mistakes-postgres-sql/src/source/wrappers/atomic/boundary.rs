@@ -2,7 +2,7 @@
 use super::*;
 mod end_alias;
 
-pub(super) fn end(parser: &Parser<'_>, start: usize) -> usize {
+pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
     let mut depth: usize = 0;
     let mut cases = Vec::new();
     let mut parentheses: usize = 0;

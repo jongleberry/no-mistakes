@@ -1,0 +1,69 @@
+use super::{new_kind, word, SqlStatementKind};
+use crate::fx::FxHashSet;
+use crate::parse::next_policy_chunk;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
+
+pub(super) fn record(tokens: &[TokenWithSpan], kinds: &mut Vec<SqlStatementKind>) {
+    if !tokens.iter().any(|token| word(token, "ATOMIC")) {
+        return;
+    }
+    let parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
+    let mut regions = vec![(0..tokens.len(), false)];
+    let mut seen: FxHashSet<_> = kinds
+        .iter()
+        .map(|kind| (kind.line, kind.kind.clone()))
+        .collect();
+    while let Some((region, inside)) = regions.pop() {
+        if region.is_empty() {
+            continue;
+        }
+        let chunk = next_policy_chunk(tokens, &parser, region.start, region.end);
+        if let Some((kind, line)) = inside.then(|| classify(&tokens[chunk.head])).flatten() {
+            let kind = kind.to_string();
+            if seen.insert((line, kind.clone())) {
+                kinds.push(SqlStatementKind { kind, line });
+            }
+        }
+        regions.push((chunk.next..region.end, inside));
+        if let Some(body) = chunk.body {
+            regions.push((body, true));
+        }
+    }
+}
+
+fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
+    let code: Vec<_> = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
+        .collect();
+    let first = *code.first()?;
+    let line = first.span.start.line as usize;
+    if let Some(kind) = new_kind(&code) {
+        return Some((kind, line));
+    }
+    if ![
+        "CREATE",
+        "ALTER",
+        "TRUNCATE",
+        "DROP",
+        "START",
+        "COMMIT",
+        "ROLLBACK",
+        "SAVEPOINT",
+        "RELEASE",
+    ]
+    .into_iter()
+    .any(|keyword| word(first, keyword))
+    {
+        return None;
+    }
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
+    let statement = parser.parse_statement().ok()?;
+    if parser.peek_token().token != Token::EOF {
+        return None;
+    }
+    let (kind, _) = super::super::kind_and_parts(&statement, true)?;
+    Some((kind, line))
+}

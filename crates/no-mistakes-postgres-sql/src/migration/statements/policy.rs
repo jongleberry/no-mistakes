@@ -5,6 +5,7 @@ use crate::types::{SqlPolicyClause, SqlPolicyClauseUse, SqlSchemaFileFacts, SqlS
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::borrow::Cow;
 
+mod atomic;
 mod kinds;
 mod settings;
 use kinds::{new_kind, word};
@@ -86,7 +87,8 @@ fn direct(
 ) -> Vec<sqlparser::tokenizer::Location> {
     let mut do_positions = Vec::new();
     let normalized = normalize_copy_data_for_tokens(sql);
-    for code in significant_chunks(&tokenize_raw_unicode(sql)) {
+    let tokens = tokenize_raw_unicode(sql);
+    for code in significant_chunks(&tokens) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
         if !procedural && statement.first().is_some_and(|token| word(token, "DO")) {
@@ -103,6 +105,7 @@ fn direct(
         }
         settings::collect(statement, &code, &mut facts.setting_uses);
     }
+    atomic::record(&tokens, &mut facts.statement_kinds);
     // Keep the historical statement and setting projections when COPY has data.
     if let Cow::Owned(normalized) = normalized {
         let tokens = tokenize_raw_unicode(&normalized);

@@ -1,6 +1,4 @@
-use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
-use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 
 // Rewrites delete tokens or insert/replace generated-column STORED.
@@ -73,25 +71,4 @@ pub(super) fn chunk_start(original: Option<&[TokenWithSpan]>) -> Option<Location
         .iter()
         .find(|token| !matches!(token.token, Token::Whitespace(_)))
         .map(|token| token.span.start)
-}
-
-// The reader's default recursion limit exceeds the stack available for nested routine ASTs.
-pub(super) fn parser(tokens: Vec<TokenWithSpan>) -> Parser<'static> {
-    let code = tokens
-        .iter()
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
-        .map(|token| match &token.token {
-            Token::Word(word) => word.keyword,
-            _ => Keyword::NoKeyword,
-        });
-    let atomic = code
-        .clone()
-        .zip(code.skip(1))
-        .any(|pair| pair == (Keyword::BEGIN, Keyword::ATOMIC));
-    let parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
-    if atomic {
-        parser.with_recursion_limit(8)
-    } else {
-        parser
-    }
 }

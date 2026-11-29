@@ -68,6 +68,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE"
         },
         {
+          "file": "migrations/003_policy_children.sql",
+          "line": 10,
+          "message": "migrations/003_policy_children.sql:10: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 3,
+          "message": "migrations/003_policy_children.sql:3: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE widgets;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 5,
+          "message": "migrations/003_policy_children.sql:5: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE archive;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 6,
+          "message": "migrations/003_policy_children.sql:6: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE staging;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 7,
+          "message": "migrations/003_policy_children.sql:7: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 8,
+          "message": "migrations/003_policy_children.sql:8: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 9,
+          "message": "migrations/003_policy_children.sql:9: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
           "file": "src/runner.ts",
           "line": 10,
           "message": "src/runner.ts:10: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",

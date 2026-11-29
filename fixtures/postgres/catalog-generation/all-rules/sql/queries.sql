@@ -9,3 +9,7 @@ SELECT id FROM accounts WHERE CAST(id AS text) = $1 LIMIT 1;
 SELECT DISTINCT topic_id FROM live_topics WHERE deleted_at IS NULL;
 
 SELECT total_cents FROM catalog_demo.orders WHERE total_cents IS NULL OR total_cents = $1;
+
+SELECT o.id
+FROM accounts a
+JOIN open_orders o ON o.id = a.id;

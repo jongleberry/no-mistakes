@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
-const { workflowJob } = require("./workflow-contract.cjs");
+const { readWorkflow, workflowJob } = require("./workflow-contract.cjs");
 const evidence = require("./fixtures/coverage-build-resources.json");
 const root = join(__dirname, "../..");
 const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
@@ -30,7 +30,7 @@ test("instrumented compilation bounds PR Cargo jobs and serializes the largest u
 test("coverage builds retain memory-pressure and exact cache restoration diagnostics", () => {
   assert.match(
     producer,
-    /CACHE_MATCHED_KEY: \$\{\{ steps.coverage-workspace-cache.outputs.cache-matched-key \}\}/,
+    /CACHE_MATCHED_KEY: \$\{\{ steps\.coverage-workspace-cache\.outcome == .success. && steps\.coverage-workspace-cache\.outputs\.cache-matched-key /,
   );
   assert.match(
     producer,
@@ -70,4 +70,21 @@ test("only the proven intermittent historical Actions page is exempt from Lychee
       false,
       url,
     );
+});
+
+test("coverage cache restore is bounded and optional in both producers", () => {
+  const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
+  for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {
+    const steps = jobs[name].steps;
+    const restore = steps.findIndex((step) => step.id === "coverage-workspace-cache");
+    assert.ok(restore >= 0, name);
+    assert.equal(steps[restore]["continue-on-error"], true, name);
+    assert.equal(steps[restore]["timeout-minutes"], 3, name);
+    assert.match(steps[restore + 1].if, /!cancelled\(\)/);
+    assert.match(steps[restore + 1].if, /outcome == 'failure'/);
+    assert.match(steps[restore + 1].run, /CARGO_TARGET_DIR\/debug/);
+    assert.equal(steps[restore + 2].name, "Install Rust coverage tools");
+    const build = steps.find((step) => step.name === "Build and archive instrumented Rust tests");
+    assert.doesNotMatch(build.if, /coverage-workspace-cache/);
+  }
 });

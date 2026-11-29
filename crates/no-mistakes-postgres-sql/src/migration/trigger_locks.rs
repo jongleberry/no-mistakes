@@ -18,7 +18,7 @@ pub(crate) fn body_facts(
         }
     }
     let mut facts = super::extract_located_migration_facts(sql, located, procedural);
-    facts.trigger_row_lock_lines = locks.0;
+    facts.trigger_row_lock_lines.extend(locks.0);
     facts
 }
 

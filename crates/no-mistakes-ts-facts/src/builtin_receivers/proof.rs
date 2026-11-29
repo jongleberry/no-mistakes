@@ -3,16 +3,6 @@ use super::tables::GLOBAL_OBJECTS;
 use super::values::{self, constructor_kind};
 use oxc_ast::ast::*;
 
-mod agreed;
-mod runtime_operators;
-use agreed::agreed;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Evidence {
-    AllowTypes,
-    Runtime,
-}
-
 impl Names {
     fn named(&self, name: &str) -> Option<ValueKind> {
         match self.map.get(name) {
@@ -23,24 +13,10 @@ impl Names {
     }
 
     pub(super) fn value_kind(&self, expr: &Expression<'_>, depth: u8) -> Option<ValueKind> {
-        self.value_kind_with_evidence(expr, depth, Evidence::AllowTypes)
-    }
-
-    pub(super) fn value_kind_with_evidence(
-        &self,
-        expr: &Expression<'_>,
-        depth: u8,
-        evidence: Evidence,
-    ) -> Option<ValueKind> {
         if depth > 8 {
             return None;
         }
-        let expr = if evidence == Evidence::Runtime {
-            expr.get_inner_expression()
-        } else {
-            expr.without_parentheses()
-        };
-        match expr {
+        match expr.without_parentheses() {
             Expression::StringLiteral(_) | Expression::TemplateLiteral(_) => {
                 Some(ValueKind::String)
             }
@@ -56,10 +32,8 @@ impl Names {
                     .all(|item| matches!(item, ArrayExpressionElement::Elision(_))),
                 length: super::array_escapes::literal_length(array),
             }),
-            Expression::Identifier(id) if evidence == Evidence::AllowTypes => {
-                self.named(id.name.as_str())
-            }
-            Expression::StaticMemberExpression(member) if evidence == Evidence::AllowTypes => {
+            Expression::Identifier(id) => self.named(id.name.as_str()),
+            Expression::StaticMemberExpression(member) => {
                 let name = identifier_name(&member.object)?;
                 let values = self
                     .properties
@@ -82,36 +56,16 @@ impl Names {
                 })
             }
             Expression::TSAsExpression(cast) if cast.type_annotation.is_const_type_reference() => {
-                self.value_kind_with_evidence(&cast.expression, depth + 1, evidence)
+                self.value_kind(&cast.expression, depth + 1)
             }
-            Expression::TSAsExpression(cast) if evidence == Evidence::AllowTypes => {
-                self.type_kind(&cast.type_annotation)
-            }
-            Expression::TSNonNullExpression(inner) => {
-                self.value_kind_with_evidence(&inner.expression, depth + 1, evidence)
-            }
+            Expression::TSAsExpression(cast) => self.type_kind(&cast.type_annotation),
+            Expression::TSNonNullExpression(inner) => self.value_kind(&inner.expression, depth + 1),
             Expression::ConditionalExpression(cond) => {
-                let left = self.value_kind_with_evidence(&cond.consequent, depth + 1, evidence)?;
-                let right = self.value_kind_with_evidence(&cond.alternate, depth + 1, evidence)?;
-                match evidence {
-                    Evidence::AllowTypes => (left == right).then_some(left),
-                    Evidence::Runtime => agreed(&[Some(left), Some(right)]),
-                }
+                let left = self.value_kind(&cond.consequent, depth + 1)?;
+                let right = self.value_kind(&cond.alternate, depth + 1)?;
+                (left == right).then_some(left)
             }
-            Expression::UnaryExpression(unary) if evidence == Evidence::Runtime => {
-                self.runtime_unary(unary, depth + 1)
-            }
-            Expression::BinaryExpression(binary) if evidence == Evidence::Runtime => {
-                self.runtime_binary(binary, depth + 1)
-            }
-            Expression::LogicalExpression(logical) if evidence == Evidence::Runtime => {
-                let left = self.value_kind_with_evidence(&logical.left, depth + 1, evidence)?;
-                let right = self.value_kind_with_evidence(&logical.right, depth + 1, evidence)?;
-                agreed(&[Some(left), Some(right)])
-            }
-            Expression::CallExpression(call) => {
-                values::call_result(self, call, depth + 1, evidence)
-            }
+            Expression::CallExpression(call) => values::call_result(self, call, depth + 1),
             _ => None,
         }
     }
@@ -184,6 +138,51 @@ impl Names {
             _ => false,
         }
     }
+}
+
+fn agreed(values: &[Option<ValueKind>]) -> Option<ValueKind> {
+    let first = values.first().copied().flatten()?;
+    if values.iter().all(|value| *value == Some(first)) {
+        return Some(first);
+    }
+    let ValueKind::Array {
+        element,
+        empty,
+        length,
+    } = first
+    else {
+        return None;
+    };
+    values
+        .iter()
+        .all(|value| matches!(value, Some(ValueKind::Array { .. })))
+        .then(|| ValueKind::Array {
+            element: values
+                .iter()
+                .all(|value| {
+                    matches!(value,
+                Some(ValueKind::Array { element: other, empty: other_empty, length: other_len })
+                    if *other == element && *other_empty == empty
+                        && (*other_len == Some(0)) == (length == Some(0)))
+                })
+                .then_some(element)
+                .flatten(),
+            empty: values
+                .iter()
+                .all(|value| matches!(value, Some(ValueKind::Array { empty: true, .. }))),
+            length: match values.first().copied().flatten() {
+                Some(ValueKind::Array {
+                    length: Some(len), ..
+                }) if values.iter().all(|value| {
+                    matches!(value,
+                        Some(ValueKind::Array { length: Some(other), .. }) if *other == len)
+                }) =>
+                {
+                    Some(len)
+                }
+                _ => None,
+            },
+        })
 }
 
 fn identifier_name<'n>(expr: &'n Expression<'_>) -> Option<&'n str> {

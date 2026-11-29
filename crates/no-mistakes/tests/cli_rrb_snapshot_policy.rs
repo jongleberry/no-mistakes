@@ -245,3 +245,38 @@ fn unique_exports_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn coverage_producer_assertion_owner_builtins_require_runtime_class_fields() {
+    use no_mistakes::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
+
+    let path = super::check_json_snapshot::rules_path(
+        "coverage-producer-assertion-owner-builtins",
+        "fixture",
+        "src/review-class-fields.mts",
+    );
+    let facts = collect_ts_facts(
+        std::slice::from_ref(&path),
+        TsFactPlan {
+            function_calls: true,
+            value_flow: true,
+            call_eligibility: true,
+            ..TsFactPlan::default()
+        },
+    );
+    let file = facts.get(&path).unwrap();
+    let source = std::fs::read_to_string(&path).unwrap();
+    let callback_proof = |subject: &str| {
+        let call = file
+            .value_flow
+            .calls
+            .iter()
+            .find(|call| source[call.offset as usize..].starts_with(subject))
+            .unwrap();
+        file.builtin_callback_calls
+            .get(&(call.offset, call.end))
+            .copied()
+    };
+    assert_eq!(callback_proof("this.stable.map"), Some(Some(&[0][..])));
+    assert_eq!(callback_proof("this.opaque.map"), None);
+}

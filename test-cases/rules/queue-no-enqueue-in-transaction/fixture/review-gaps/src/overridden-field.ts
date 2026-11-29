@@ -55,7 +55,7 @@ export class OtherDispatcher {
   reused: Promise<void> = Promise.resolve(Object.assign(Promise.resolve(), { toString: enqueue }))
   fresh: Promise<string> = Promise.resolve('value')
   forged: Map<string, string> = Object.fromEntries([['set', enqueue]]) as unknown as Map<string, string>
-  genuine: Map<string, string> = new Map()
+  genuine: ((Map<string, string>)) = new Map()
   count: number = -1
   label: string = maybeString() + 'x'
   mode: string = 'left' || 'right'
@@ -110,6 +110,118 @@ export class PatternDispatcher {
       this.forgedLabels.toUpperCase()
       this.parts.push('built-in')
       this.label.toUpperCase()
+    })
+  }
+}
+
+export class BuiltinDispatcher {
+  map: ((ReadonlyMap<string, string>)) = new Map()
+  set: ReadonlySet<string> = new Set()
+  items: string[] = new Array()
+  more: string[] = Array.of('value')
+  blocked: Promise<string> = new Promise((resolve) => resolve('value'))
+  finished: Promise<void> = Promise.resolve()
+  pattern: RegExp = /yes/
+  regex: RegExp = new RegExp('yes')
+  label: string = `value`
+  enabled: boolean = true
+  count: bigint = 1n
+
+  run() {
+    return withTx(async () => {
+      this.map.has('key')
+      this.set.has('value')
+      this.items.push('value')
+      this.more.push('value')
+      this.blocked.toString()
+      this.finished.toString()
+      this.pattern.test('yes')
+      this.regex.test('yes')
+      this.label.toUpperCase()
+      this.enabled.valueOf()
+      this.count.toString()
+    })
+  }
+}
+
+export class ReassignedDispatcher {
+  replaced: string[] = []
+  overridden: string[] = []
+  control: string[] = []
+
+  constructor() {
+    this.replaced = Object.assign([], { push: enqueue })
+  }
+
+  replace() {
+    this.overridden.push = enqueue
+  }
+
+  run() {
+    return withTx(async () => {
+      this.replaced.push('constructor')
+      this.overridden.push('method')
+      this.control.push('built-in')
+    })
+  }
+}
+
+export class EscapingDispatcher {
+  items: string[] = []
+
+  expose() {
+    return this
+  }
+
+  run() {
+    return withTx(async () => {
+      this.items.push('escaped')
+    })
+  }
+}
+
+export class UninitializedDispatcher {
+  items!: string[]
+
+  run() {
+    return withTx(async () => {
+      this.items.push('no initializer')
+    })
+  }
+}
+
+export class ScalarDispatcher {
+  label: string = 'plain'
+  count: number = 2
+  positive: number = +maybeNumber()
+  negated: boolean = !maybeNumber()
+  complement: bigint = ~1n
+  typeName: string = typeof maybeNumber
+  deleted: boolean = delete ({ enabled: true } as { enabled?: boolean }).enabled
+  doubled: number = 2 * 2
+  all: string = 'aa'.replaceAll('a', 'b')
+
+  run() {
+    return withTx(async () => {
+      this.label.toUpperCase()
+      this.count.toFixed()
+      this.positive.toFixed()
+      this.negated.valueOf()
+      this.complement.toString()
+      this.typeName.toUpperCase()
+      this.deleted.valueOf()
+      this.doubled.toFixed()
+      this.all.toUpperCase()
+    })
+  }
+}
+
+export class UnionDispatcher {
+  items: Map<string, string> | Set<string> = new Map()
+
+  run() {
+    return withTx(async () => {
+      this.items.has('key')
     })
   }
 }

@@ -740,6 +740,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/overridden-field.ts",
+          "import": "this.items.has",
+          "line": 224,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.items.has('key')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
+          "import": "this.items.push",
+          "line": 178,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.items.push('escaped')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
+          "import": "this.items.push",
+          "line": 188,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.items.push('no initializer')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
           "import": "this.items.push",
           "line": 21,
           "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
@@ -754,6 +781,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "this.items.push('ready')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
+          "import": "this.overridden.push",
+          "line": 163,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.overridden.push('method')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overridden-field.ts",
+          "import": "this.replaced.push",
+          "line": 162,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.replaced.push('constructor')",
           "target": "unanalyzable"
         },
         {

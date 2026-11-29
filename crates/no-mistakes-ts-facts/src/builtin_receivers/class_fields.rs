@@ -1,8 +1,9 @@
 //! Instance fields whose annotations name a built-in value.
 //! `this.field` is that value only in instance methods, their arrows, and
 //! instance field initializers. Nested functions and static methods rebind `this`.
+use super::class_field_uses::Unproven;
+use super::class_field_values;
 use super::names::{Names, ValueKind};
-use super::proof::Evidence;
 use super::values;
 use crate::fx::FxHashMap;
 use oxc_ast::ast::*;
@@ -13,6 +14,17 @@ pub(super) struct ClassFrame {
 }
 
 pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, ValueKind> {
+    if class.heritage.is_some()
+        || !class.decorators.is_empty()
+        || !class.body.body.iter().any(|element| {
+            matches!(element, ClassElement::PropertyDefinition(property) if !property.r#static && property.type_annotation.is_some())
+        })
+    {
+        return FxHashMap::default();
+    }
+    let Some(unproven) = Unproven::collect(class) else {
+        return FxHashMap::default();
+    };
     let mut recorded: FxHashMap<String, Option<ValueKind>> = FxHashMap::default();
     for element in &class.body.body {
         let ClassElement::PropertyDefinition(property) = element else {
@@ -21,9 +33,6 @@ pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, Valu
         if property.r#static {
             continue;
         }
-        let Some(annotation) = &property.type_annotation else {
-            continue;
-        };
         let Some(name) = property
             .key
             .static_name()
@@ -31,47 +40,27 @@ pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, Valu
         else {
             continue;
         };
-        let kind = names.type_kind(&annotation.type_annotation).filter(|kind| {
-            property.value.as_ref().is_none_or(|initializer| {
-                initializer_matches(names, initializer, &annotation.type_annotation, *kind)
-            })
-        });
+        let kind = if property.decorators.is_empty() && !unproven.contains(&name) {
+            property
+                .type_annotation
+                .as_ref()
+                .zip(property.value.as_ref())
+                .and_then(|(annotation, initializer)| {
+                    class_field_values::matching_kind(
+                        names,
+                        initializer,
+                        &annotation.type_annotation,
+                    )
+                })
+        } else {
+            None
+        };
         record(&mut recorded, &name, kind);
     }
     recorded
         .into_iter()
         .filter_map(|(name, kind)| kind.map(|kind| (name, kind)))
         .collect()
-}
-
-fn initializer_matches(
-    names: &Names,
-    initializer: &Expression<'_>,
-    annotation: &TSType<'_>,
-    annotated: ValueKind,
-) -> bool {
-    let Some(value) = names.value_kind_with_evidence(initializer, 0, Evidence::Runtime) else {
-        return false;
-    };
-    if annotated != ValueKind::Builtin {
-        return std::mem::discriminant(&annotated) == std::mem::discriminant(&value);
-    }
-    let TSType::TSTypeReference(reference) = annotation else {
-        return false;
-    };
-    let TSTypeName::IdentifierReference(type_name) = &reference.type_name else {
-        return false;
-    };
-    match initializer.get_inner_expression() {
-        Expression::NewExpression(new) => {
-            matches!(
-                &new.callee,
-                Expression::Identifier(constructor) if constructor.name == type_name.name
-            ) && value == ValueKind::Builtin
-        }
-        Expression::RegExpLiteral(_) => type_name.name == "RegExp",
-        _ => false,
-    }
 }
 
 /// `Some(None)` is a leaf built-in. `Some(Some(slots))` invokes those arguments.

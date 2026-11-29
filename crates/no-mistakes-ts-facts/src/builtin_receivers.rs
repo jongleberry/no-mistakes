@@ -3,6 +3,8 @@
 //! declaration of it is. Anything else stays unproven.
 mod array_escapes;
 mod callback_arguments;
+mod class_field_uses;
+mod class_field_values;
 mod class_fields;
 mod contextual;
 mod dates;

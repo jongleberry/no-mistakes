@@ -38,17 +38,6 @@ belongs only to the transaction whose parameter the call uses. Built-in static m
 `String.*`, `Object.*`, `Array.*`, `Promise.*`, and similar global built-in
 objects when not shadowed) and standard `Array`, `String`, `Map`, `Set`, `Promise`, `Number`,
 `Date`, and `RegExp` prototype methods on locals are known not to publish.
-A method on `this.field` is in that set only when the field's annotation is one
-of those built-in values and any initializer can be proved to produce that
-kind of value. An initializer that depends on a binding, a local factory's
-return type, or a member's annotation leaves the field unproven. Array literals,
-matching built-in constructors, and factories that produce fresh built-in values
-supply independent evidence. `Promise.resolve` supplies it for calls without an
-argument and for proven primitive arguments. Unary, binary, and logical
-expressions supply proof when their operand shapes establish the result kind.
-Other expressions of those forms remain unanalyzable. String methods such as
-`split` and `replace` leave the result unproven when a custom pattern can
-return an arbitrary value.
 
 An untyped or structural `this.queue.push` is unanalyzable. Passing a leaf
 built-in such as `Math.abs` as a callback is clean, and passing a
@@ -68,6 +57,36 @@ applies `unanalyzable` to publishes
 after an `await` in an async executor, where settlement depends on when
 the executor calls `resolve` or `reject`. If another built-in calls the same
 function, the rule checks that invocation separately.
+
+### Class-field receivers
+
+A class-field method needs a statically named instance field with a matching
+built-in annotation and an initializer from this list.
+
+- Array, string, template, number, boolean, bigint, and regular-expression literals.
+- Global constructors `new Array`, `new Promise`, `new Map`, `new Set`, and
+  `new RegExp`. `ReadonlyMap` accepts `new Map` and `ReadonlySet` accepts
+  `new Set`.
+- Global methods `Array.from` and `Array.of`, plus `Promise.resolve` when
+  called without an argument or with a proven primitive argument. Local
+  bindings that shadow these names leave constructor and factory calls
+  unproven.
+- `split`, `replace`, or `replaceAll` on a proven string with a proven
+  primitive pattern or a regular-expression literal.
+- Unary `+`, `-`, `~`, `!`, `typeof`, and `delete` with a known result kind,
+  arithmetic on operands proven to have the same numeric kind, and `+` with a
+  proven string operand.
+- A conditional or logical expression whose possible results prove the same
+  kind. Parentheses and TypeScript expression wrappers preserve the inner
+  evidence. An assertion alone supplies no evidence.
+
+A field is unproven if its initializer falls outside this list, or if the
+field is assigned or passed around inside the class. A union annotation does
+not identify a concrete built-in constructor. The rule checks the constructor, instance
+methods, and initializers for field use outside direct standard method calls.
+An escaping `this`, a computed `this` lookup, inheritance, or a class decorator
+leaves the class's fields unproven. This is a check of the class body. Code
+outside the class can still mutate a public field at runtime.
 
 ### Scoped transaction handles
 

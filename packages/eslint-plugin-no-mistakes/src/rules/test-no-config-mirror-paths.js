@@ -83,11 +83,17 @@ function createPathResolver(context, resolve, fixtureDirs) {
     ) {
       const rel = resolveStringArg(node.arguments[0], env, new Set(seen));
       if (rel !== null && isImportMetaProp(unwrapExpression(node.arguments[1]), "url")) {
-        const path = relativeFileUrl(rel, filename);
-        return path === null ? null : markAbsolute(normalize("fileDir", [path]), true);
+        return resolveFileUrl(rel);
       }
     }
     return node.type === "CallExpression" ? resolveCallPath(node, env, seen) : null;
+  }
+
+  function resolveFileUrl(relative) {
+    const path = relativeFileUrl(relative, filename);
+    return path === null
+      ? null
+      : { ...normalize("fileDir", [path]), absolute: true, urlObject: true };
   }
 
   function resolveCallPath(node, env, seen) {
@@ -110,7 +116,12 @@ function createPathResolver(context, resolve, fixtureDirs) {
       )
         return null;
       const literal = resolveStringArg(argument, env, new Set(seen));
-      if (literal === null) return resolvePath(argument, env, seen);
+      if (literal === null) {
+        const input = isImportMetaProp(unwrapExpression(argument), "url")
+          ? resolveFileUrl("")
+          : resolvePath(argument, env, seen);
+        return input?.urlObject ? { ...input, urlObject: false } : null;
+      }
       const path = fileUrlPath(literal, cwd);
       return path === null ? null : normalize("cwd", [path]);
     }
@@ -127,16 +138,10 @@ function createPathResolver(context, resolve, fixtureDirs) {
 
   function resolveDirnamePath(arg, env, seen) {
     const inner = unwrapExpression(arg);
-    if (
-      inner?.type === "CallExpression" &&
-      resolve(inner.callee) === "url.fileURLToPath" &&
-      isImportMetaProp(unwrapExpression(inner.arguments[0]), "url")
-    ) {
-      return { kind: "anchor", anchor: "fileDir" };
-    }
     const literal = resolveStringArg(inner, env, new Set(seen));
     if (literal !== null) return normalize("cwd", [directoryName(literal, anchors.cwd)]);
     const target = resolvePath(inner, env, seen);
+    if (target?.urlObject) return null;
     if (target?.kind !== "repo") return target?.kind === "temp" ? target : null;
     const resolved = normalize(target.anchor, [parentOperand(target, anchors[target.anchor])]);
     return markAbsolute(resolved, target.absolute);
@@ -155,6 +160,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
         if (resolved.length) parts.push(resolved);
         continue;
       }
+      if (resolved?.urlObject) return null;
       if (!resolved || resolved.kind === "temp" || resolved.kind === "fixture") return resolved;
       const absolute = isAbsoluteOperand(resolved);
       const first = parts.length === 0;
@@ -171,11 +177,11 @@ function createPathResolver(context, resolve, fixtureDirs) {
     return markAbsolute(normalize(anchor, parts), absoluteResult);
   }
 
-  function executionText(node) {
+  function executionText(node, allowUrl = false) {
     const literal = resolveStringArg(node, null, new Set());
     if (literal !== null) return literal;
     const resolved = resolvePath(node);
-    if (resolved?.kind !== "repo") return null;
+    if (resolved?.kind !== "repo" || (resolved.urlObject && !allowUrl)) return null;
     return resolved.absolute ? resolved.key : resolved.normalized;
   }
 

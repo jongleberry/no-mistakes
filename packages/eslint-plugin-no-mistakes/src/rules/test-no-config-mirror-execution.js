@@ -151,7 +151,7 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
     const cwd = executionCwd(options, context);
     if (!exactArgumentVector(options, context)) return;
     if (binding === "child_process.fork") {
-      const script = scriptArgument("node", [cmd], executionText);
+      const script = scriptArgument("node", [cmd], (input) => executionText(input, true));
       if (
         script &&
         !sharedUrlArgument(script, context) &&

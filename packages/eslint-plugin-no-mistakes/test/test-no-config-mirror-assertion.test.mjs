@@ -29,6 +29,7 @@ const defaultFiles = [
   "cross-file.test.ts",
   "mixed-module.test.ts",
   "executed.test.ts",
+  "shell-file-url.test.ts",
   "write-flow.test.ts",
   "path-binding.test.ts",
   "fixtures-and-written.test.ts",

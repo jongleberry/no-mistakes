@@ -88,7 +88,8 @@ Both `--` / `/* ... */` SQL comments and `//` / `/* ... */` TypeScript comments
 are recognized; string literals are ignored. Contiguous comment lines directly
 above the statement or call (with no blank line or code line between them) are
 checked together, so `lock-reason:` may be stacked with other comments or
-wrapped across two comment lines.
+wrapped across two comment lines. TypeScript and TSX use parser spans for
+comment boundaries and call extents.
 
 A `lock-reason:` comment missing `prevents:`, missing `writer:`, or missing
 both is reported with a diagnostic naming the missing part.

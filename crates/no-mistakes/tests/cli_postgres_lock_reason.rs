@@ -4,6 +4,24 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 fn postgres_lock_reason_check_json_snapshot() {
     let cases = [
         (
+            "local-origin",
+            rules_path("postgres-lock-reason", "fixture", "local-origin"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "local-origin/.no-mistakes.yml",
+            ),
+        ),
+        (
+            "ts-parser",
+            rules_path("postgres-lock-reason", "fixture", "ts-parser"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "ts-parser/.no-mistakes.yml",
+            ),
+        ),
+        (
             "pass",
             rules_path("postgres-lock-reason", "fixture", "pass"),
             rules_path("postgres-lock-reason", "fixture", "pass/.no-mistakes.yml"),
@@ -66,6 +84,15 @@ fn postgres_lock_reason_check_json_snapshot() {
         ),
     ];
     let reports = assert_saved_fixture_report("postgres_lock_reason", &cases, &[], &[]);
+    assert_eq!(reports["local-origin"]["exitCode"], 0);
+    assert_eq!(reports["ts-parser"]["exitCode"], 1);
+    assert_eq!(
+        reports["ts-parser"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
     assert_eq!(reports["pass"]["exitCode"], 0);
     assert_eq!(reports["pass"]["report"]["rules"], serde_json::json!([]));
     assert_eq!(

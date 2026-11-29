@@ -1,14 +1,14 @@
 use super::EmbeddedCtx;
+mod helper;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
 use crate::codebase::rules::postgres_lock_inventory::embedded::Positions;
 use crate::codebase::rules::postgres_lock_reason::comment::ReasonStatus;
 use crate::codebase::rules::postgres_lock_reason::comments_index::CommentIndex;
 use crate::codebase::rules::postgres_lock_reason::findings::{
-    is_lock_category, load_ts_comments, matches_sql_helper, push_reason_finding,
-    statement_has_lock_work, unanalyzable_finding, PARSE_GAP, ROUTINE_GAP,
+    is_lock_category, push_reason_finding, statement_has_lock_work, unanalyzable_finding,
+    PARSE_GAP, ROUTINE_GAP,
 };
-use crate::codebase::rules::postgres_lock_reason::options::CompiledOptions;
 use crate::codebase::rules::RuleFinding;
 
 struct VariantContext<'a> {
@@ -20,7 +20,7 @@ struct VariantContext<'a> {
 }
 
 pub(super) fn check_variant(
-    ctx: &mut EmbeddedCtx<'_>,
+    ctx: &mut EmbeddedCtx<'_, '_>,
     call: &EmbeddedSqlCall,
     variant_index: usize,
     statement: &SqlStatementFileFacts,
@@ -46,7 +46,7 @@ pub(super) fn check_variant(
         return;
     }
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index));
-    let ts_index = load_ts_comments(ctx.path, ctx.sources, ctx.ts_comments);
+    let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
         comments.status_for_ts_offset(call.line as usize, call.execution_range.0)
     });
@@ -59,7 +59,7 @@ pub(super) fn check_variant(
         call_status,
     };
     check_embedded_locks(&check, statement, positions, &mut ctx.out.findings);
-    check_embedded_helpers(
+    helper::check_embedded_helpers(
         ctx.options,
         &check,
         statement,
@@ -109,9 +109,11 @@ fn check_embedded_locks(
         .iter()
         .filter(|lock| is_lock_category(&lock.category))
     {
-        let (source_file, report_line, _) = positions.source(lock.line, lock.column);
-        let (_, stmt_source_line, stmt_source_col) =
+        let (_, report_line, _) = positions.source(lock.line, lock.column);
+        let (stmt_source_file, stmt_source_line, _) =
             positions.source(lock.statement_start_line, lock.statement_start_column);
+        let stmt_offset =
+            positions.mapped_offset(lock.statement_start_line, lock.statement_start_column);
         let base = check
             .sql_comments
             .status_for_sql_statement(
@@ -122,38 +124,12 @@ fn check_embedded_locks(
             .merge(check.call_status);
         let status = merge_local_ts_reason(
             base,
-            source_file.is_none(),
-            (stmt_source_line, stmt_source_col),
+            stmt_source_file.is_none(),
+            stmt_source_line,
+            stmt_offset,
             check,
         );
         push_reason_finding(check.rel, report_line, &lock.category, status, findings);
-    }
-}
-
-fn check_embedded_helpers(
-    options: &CompiledOptions,
-    check: &VariantContext<'_>,
-    statement: &SqlStatementFileFacts,
-    positions: &mut Positions<'_>,
-    findings: &mut Vec<RuleFinding>,
-) {
-    for (index, function) in statement.function_calls.iter().enumerate() {
-        if !matches_sql_helper(options, function) {
-            continue;
-        }
-        let imported = site_is_imported(statement, SqlFactSite::Function(index));
-        let (report_line, report_col) = if imported {
-            (check.call_line, 1)
-        } else {
-            let (_, line, col) = positions.source(function.line, function.column);
-            (line, col)
-        };
-        let base = check
-            .sql_comments
-            .status_for_sql_line(function.line, function.column)
-            .merge(check.call_status);
-        let status = merge_local_ts_reason(base, !imported, (report_line, report_col), check);
-        push_reason_finding(check.rel, report_line, "helper", status, findings);
     }
 }
 
@@ -168,12 +144,18 @@ fn site_is_imported(statement: &SqlStatementFileFacts, site: SqlFactSite) -> boo
 fn merge_local_ts_reason(
     status: ReasonStatus,
     is_local: bool,
-    source_pos: (usize, usize),
+    source_line: usize,
+    source_offset: Option<u32>,
     check: &VariantContext<'_>,
 ) -> ReasonStatus {
-    if is_local && source_pos.0 != check.call_line {
+    if is_local {
         if let Some(comments) = check.ts_index {
-            return status.merge(comments.status_for_ts_position(source_pos.0, source_pos.1));
+            if let Some(offset) = source_offset {
+                return status.merge(comments.status_for_ts_offset(source_line, offset));
+            }
+            if source_line != check.call_line {
+                return status.merge(comments.status_for_ts_line(source_line));
+            }
         }
     }
     status

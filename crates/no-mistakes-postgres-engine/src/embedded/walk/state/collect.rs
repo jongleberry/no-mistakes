@@ -49,7 +49,7 @@ pub(crate) fn collect_calls<'a>(
         stable_parameter_fields: Default::default(),
         scalar_literals: Default::default(),
         head_calls_only,
-        exact_sql_origins,
+        exact_sql_origins: exact_sql_origins || options.exact_constant_origins,
         source,
         configured_module: options.import_specifier.clone(),
         executor_options: options,

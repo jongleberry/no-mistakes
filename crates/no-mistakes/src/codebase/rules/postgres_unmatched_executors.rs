@@ -1,10 +1,10 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::{EmbeddedSqlFileFacts, EmbeddedSqlOptions};
+use crate::codebase::postgres::{embedded_profile_for_rule, EmbeddedSqlFileFacts};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -17,31 +17,7 @@ pub(super) struct Options {
     helper_roots: Vec<String>,
     exclude: Vec<String>,
     import_specifier: Option<String>,
-    executor_names: Vec<String>,
-    extra_executor_names: Option<Vec<String>>,
-    exclude_executor_names: Vec<String>,
-    executor_factory_names: Vec<String>,
-    executor_type_names: Vec<String>,
-    trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    sql_literal_helpers: Vec<String>,
     report_unmatched_executor_names: bool,
-}
-impl Options {
-    fn profile(&self, rule_id: &str) -> EmbeddedSqlOptions {
-        EmbeddedSqlOptions::configured(
-            self.import_specifier.as_deref().unwrap_or_default(),
-            &self.executor_names,
-        )
-        .with_extra_executor_names(self.extra_executor_names.as_deref())
-        .with_exclude_executor_names(&self.exclude_executor_names)
-        .with_scoped_executors(&self.executor_factory_names, &self.executor_type_names)
-        .with_trusted_sql_tags(&self.trusted_sql_tags)
-        .with_sql_literal_helpers(if rule_id == "postgres-require-query-annotation" {
-            &self.sql_literal_helpers
-        } else {
-            &[]
-        })
-    }
 }
 pub(crate) fn is_requested(config: &NoMistakesConfig, rule_id: &str) -> Result<bool> {
     for rule in config.rule_applications(rule_id) {
@@ -107,7 +83,7 @@ pub(crate) fn check(
             .cloned()
             .collect();
         let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
-        let profile = opts.profile(rule_id);
+        let profile = embedded_profile_for_rule(rule)?;
         let mut matched = (BTreeSet::new(), BTreeSet::new());
         let mut scanned = 0usize;
         for path in files.iter().filter(|path| {

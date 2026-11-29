@@ -1,5 +1,4 @@
 use super::super::comment::{parse_reason_text, ReasonStatus};
-use super::lexers::is_utf8_cont;
 use super::{CommentIndex, CommentSpan};
 
 impl CommentIndex {
@@ -18,12 +17,8 @@ impl CommentIndex {
         let Some(col) = self.col_for_offset(line, offset as usize) else {
             return self.status_for_ts_line(line);
         };
-        let end_line = self.call_end_line(line, offset as usize);
+        let end_line = self.call_end_lines.get(&offset).copied().unwrap_or(line);
         self.status_for_ts_span(line, col, end_line)
-    }
-
-    pub(in super::super) fn status_for_ts_position(&self, line: usize, col: usize) -> ReasonStatus {
-        self.status_for_ts_span(line, col.max(1), line)
     }
 
     fn status_for_ts_span(&self, line: usize, col: usize, end_line: usize) -> ReasonStatus {
@@ -66,17 +61,11 @@ impl CommentIndex {
             .line_starts
             .get(line)
             .copied()
-            .unwrap_or(self.source_bytes.len());
+            .unwrap_or(self.source_len);
         if offset < start || offset > end {
             return None;
         }
-        Some(
-            self.source_bytes[start..offset]
-                .iter()
-                .filter(|&&b| !is_utf8_cont(b))
-                .count()
-                + 1,
-        )
+        Some(offset - start + 1)
     }
 
     pub(in super::super) fn status_for_sql_statement(

@@ -6,7 +6,7 @@ use crate::config::v2::schema::{RuleDef, RuleSeverity};
 #[test]
 fn ts_statement_bounds_exclude_reasons_from_other_same_line_statements() {
     let ts = "other(/* lock-reason: prevents: dup; writer: worker */); takeLock();\n";
-    let index = CommentIndex::for_ts(ts);
+    let index = super::parse_ts_index(ts);
     let take_lock_offset = ts.find("takeLock").unwrap() as u32;
     assert_eq!(
         index.status_for_ts_offset(1, take_lock_offset),
@@ -14,18 +14,18 @@ fn ts_statement_bounds_exclude_reasons_from_other_same_line_statements() {
     );
 
     let ts_same_stmt = "other(); takeLock(/* lock-reason: prevents: dup; writer: worker */);\n";
-    let idx_same = CommentIndex::for_ts(ts_same_stmt);
+    let idx_same = super::parse_ts_index(ts_same_stmt);
     assert_eq!(
         idx_same.status_for_ts_offset(1, ts_same_stmt.find("takeLock").unwrap() as u32),
         ReasonStatus::Valid
     );
 
     let ts_later_stmt = "takeLock(); other(/* lock-reason: prevents: dup; writer: worker */);\n";
-    let idx_later = CommentIndex::for_ts(ts_later_stmt);
+    let idx_later = super::parse_ts_index(ts_later_stmt);
     assert_eq!(idx_later.status_for_ts_offset(1, 0), ReasonStatus::Absent);
 
     let ts_trailing = "other(); takeLock(); // lock-reason: prevents: dup; writer: worker\n";
-    let idx_trailing = CommentIndex::for_ts(ts_trailing);
+    let idx_trailing = super::parse_ts_index(ts_trailing);
     assert_eq!(
         idx_trailing.status_for_ts_offset(1, ts_trailing.find("takeLock").unwrap() as u32),
         ReasonStatus::Valid
@@ -86,11 +86,11 @@ fn ts_regex_literals_with_quotes_do_not_swallow_following_reasons() {
         "// lock-reason: prevents: duplicates; writer: worker\n",
         "takeLock();\n",
     );
-    let index = CommentIndex::for_ts(ts);
+    let index = super::parse_ts_index(ts);
     let offset = ts.find("takeLock").unwrap() as u32;
     assert_eq!(index.status_for_ts_offset(6, offset), ReasonStatus::Valid);
     assert_eq!(
-        CommentIndex::for_ts("const bad = /abc\nconst x = /é").status_for_ts_line(2),
+        super::parse_ts_index("const bad = /abc\nconst x = /é").status_for_ts_line(2),
         ReasonStatus::Absent
     );
 }
@@ -121,9 +121,7 @@ fn repeated_labels_and_multiple_tags_cannot_satisfy_empty_fields() {
         ReasonStatus::MissingPrevents
     );
     assert_eq!(
-        parse_reason_text(
-            "lock-reason: prevents: ;\nlock-reason: prevents: dup; writer: worker"
-        ),
+        parse_reason_text("lock-reason: prevents: ;\nlock-reason: prevents: dup; writer: worker"),
         ReasonStatus::Valid
     );
 }
@@ -137,14 +135,14 @@ fn multiline_ts_calls_and_sql_suffix_after_semicolon_find_reasons() {
         "  wrap(\"a)b\"),\n",
         ");\n",
     );
-    let idx = CommentIndex::for_ts(multiline);
+    let idx = super::parse_ts_index(multiline);
     assert_eq!(idx.status_for_ts_offset(1, 0), ReasonStatus::Valid);
     assert_eq!(idx.status_for_ts_offset(0, 0), ReasonStatus::Absent);
     assert_eq!(idx.status_for_ts_offset(99, 0), ReasonStatus::Absent);
 
     let unclosed = "takeLock(\n  id\n";
     assert_eq!(
-        CommentIndex::for_ts(unclosed).status_for_ts_offset(1, 0),
+        super::parse_ts_index(unclosed).status_for_ts_offset(1, 0),
         ReasonStatus::Absent
     );
 
@@ -154,13 +152,12 @@ fn multiline_ts_calls_and_sql_suffix_after_semicolon_find_reasons() {
         ");\n",
         "other(/* lock-reason: prevents: duplicates; writer: worker */);\n",
     );
-    let idx_sep = CommentIndex::for_ts(separate);
+    let idx_sep = super::parse_ts_index(separate);
     assert_eq!(idx_sep.status_for_ts_offset(1, 0), ReasonStatus::Absent);
 
     let no_paren = "takeLock; other(/* lock-reason: prevents: dup; writer: w */);\n";
-    let idx_np = CommentIndex::for_ts(no_paren);
+    let idx_np = super::parse_ts_index(no_paren);
     assert_eq!(idx_np.status_for_ts_offset(1, 0), ReasonStatus::Absent);
-    assert_eq!(idx_np.status_for_ts_position(1, 1), ReasonStatus::Absent);
 
     let sql = concat!(
         "SELECT 1; SELECT /* lock-reason: prevents: duplicates; writer: worker */\n",

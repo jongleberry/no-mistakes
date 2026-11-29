@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["src/**/*.ts", "src/**/*.tsx"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      executorFactoryNames: [beginTransaction, unusedTransaction]
+      executorOptionProperties: [executor]
+      reportUnmatchedExecutorNames: true
+      helpers: [reserveJob, acquire_lock]

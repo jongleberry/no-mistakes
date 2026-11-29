@@ -2,6 +2,7 @@ use super::comment::{reason_message, ReasonStatus};
 use super::comments_index::CommentIndex;
 use super::options::CompiledOptions;
 use super::{finding, RULE_ID};
+use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
 use crate::codebase::postgres::{
     SqlFunctionCallFact, SqlStatementFileFacts, UndeclaredExecutorType,
 };
@@ -18,16 +19,23 @@ pub(super) struct FileOutcome {
     pub(super) unanalyzable: Vec<RuleFinding>,
 }
 
-pub(super) fn load_ts_comments<'a>(
-    path: &Path,
-    sources: &SourceStore,
-    cache: &'a mut Option<CommentIndex>,
-) -> Option<&'a CommentIndex> {
-    if cache.is_none() {
-        let source = sources.read_source_path(path).ok()?;
-        *cache = Some(CommentIndex::for_ts(&source));
+pub(super) struct TsComments<'a> {
+    pub(super) path: &'a Path,
+    pub(super) sources: &'a SourceStore,
+    pub(super) syntax: Option<&'a LockReasonSyntax>,
+    pub(super) spans: &'a [(u32, u32)],
+    pub(super) index: Option<CommentIndex>,
+}
+
+impl TsComments<'_> {
+    pub(super) fn get(&mut self) -> Option<&CommentIndex> {
+        if self.index.is_none() {
+            let syntax = self.syntax?;
+            let source = self.sources.read_source_path(self.path).ok()?;
+            self.index = Some(CommentIndex::for_ts(&source, syntax, self.spans));
+        }
+        self.index.as_ref()
     }
-    cache.as_ref()
 }
 
 pub(super) fn is_lock_category(category: &str) -> bool {

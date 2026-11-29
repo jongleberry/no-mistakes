@@ -9,7 +9,9 @@ use std::{
 };
 
 mod collect;
+mod lock_reason;
 pub(crate) use collect::{collect_program, failed_source, recover_program};
+pub(crate) use lock_reason::LockReasonSyntax;
 #[path = "file/program_annotation.rs"]
 mod annotation;
 #[path = "file/program_embedded.rs"]
@@ -27,6 +29,7 @@ pub(crate) struct PostgresFileFacts {
         query_annotation::QueryAnnotationFileFacts,
     )>,
     pub(crate) query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
+    pub(crate) lock_reason_syntax: Option<LockReasonSyntax>,
     pub(crate) sql_identifier_syntax: sql_identifier_syntax::FileFacts,
 }
 

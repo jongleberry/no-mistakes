@@ -4,6 +4,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
+mod functions;
+
 /// Normalized coverage data across one or more source files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CoverageReport {
@@ -45,19 +47,6 @@ impl FileCoverage {
         self.lines.values().filter(|&&hits| hits > 0).count()
     }
 
-    pub fn functions_found(&self) -> usize {
-        self.functions.len() + self.function_groups.len()
-    }
-
-    pub fn functions_hit(&self) -> usize {
-        self.functions.values().filter(|f| f.hits > 0).count()
-            + self
-                .function_groups
-                .values()
-                .filter(|group| group.is_hit())
-                .count()
-    }
-
     pub fn branches_found(&self) -> usize {
         self.branches.len()
     }
@@ -91,7 +80,7 @@ impl FunctionGroupCoverage {
         *count = count.saturating_add(hits);
     }
 
-    fn is_hit(&self) -> bool {
+    pub(crate) fn is_hit(&self) -> bool {
         self.aliases.values().any(|&hits| hits > 0)
     }
 }

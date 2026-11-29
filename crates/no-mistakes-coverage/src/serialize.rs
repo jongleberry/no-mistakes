@@ -14,8 +14,8 @@ pub fn to_lcov(report: &CoverageReport) -> String {
         let _ = writeln!(out, "TN:");
         let _ = writeln!(out, "SF:{file}");
 
-        let mut fn_defs: Vec<(u32, Option<u32>, &str)> = cov
-            .functions
+        let (legacy, indexed) = cov.resolved_functions();
+        let mut fn_defs: Vec<(u32, Option<u32>, &str)> = legacy
             .iter()
             .filter_map(|(name, data)| data.line.map(|line| (line, data.end_line, name.as_str())))
             .collect();
@@ -31,11 +31,11 @@ pub fn to_lcov(report: &CoverageReport) -> String {
             }
         }
 
-        for (name, data) in &cov.functions {
+        for (name, data) in legacy.iter() {
             let _ = writeln!(out, "FNDA:{},{name}", data.hits);
         }
 
-        for (index, (line, group)) in cov.function_groups.iter().enumerate() {
+        for (index, (line, group)) in indexed.iter().enumerate() {
             match group.end_line {
                 Some(end) => {
                     let _ = writeln!(out, "FNL:{index},{line},{end}");
@@ -49,8 +49,11 @@ pub fn to_lcov(report: &CoverageReport) -> String {
             }
         }
 
-        let _ = writeln!(out, "FNF:{}", cov.functions_found());
-        let _ = writeln!(out, "FNH:{}", cov.functions_hit());
+        let found = legacy.len() + indexed.len();
+        let hit = legacy.values().filter(|function| function.hits > 0).count()
+            + indexed.values().filter(|group| group.is_hit()).count();
+        let _ = writeln!(out, "FNF:{found}");
+        let _ = writeln!(out, "FNH:{hit}");
 
         for (key, hits) in &cov.branches {
             let _ = writeln!(out, "BRDA:{},{hits}", key.as_lcov_key());

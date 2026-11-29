@@ -286,15 +286,11 @@ fn mixed_function_formats_merge_at_the_indexed_start_line() {
     assert_eq!(merge_reports([&indexed, &legacy]), merged);
 
     let file = &merged.files["src/mixed.cpp"];
-    assert_eq!(file.functions.len(), 1);
-    assert!(file.functions.contains_key("onlyLegacy"));
-    let group = &file.function_groups[&10];
-    assert_eq!(group.end_line, Some(18));
-    assert_eq!(group.aliases["render<int>"], 5);
-    assert_eq!(group.aliases["render<double>"], 0);
-    assert_eq!(group.aliases["render<float>"], 0);
-
+    assert_eq!(file.functions_found(), 4);
+    assert_eq!(file.functions_hit(), 1);
     let lcov = to_lcov(&merged);
+    assert!(lcov.contains("FNL:0,10,18\n"));
+    assert!(lcov.contains("FNA:0,5,render<int>\n"));
     assert!(lcov.contains("FNF:4\nFNH:1\n"));
     insta::assert_snapshot!("merge_legacy_and_indexed_functions", lcov);
 }
@@ -316,7 +312,7 @@ fn indexed_groups_without_aliases_round_trip() {
 }
 
 #[test]
-fn hit_only_shard_merges_before_or_after_an_indexed_alias() {
+fn hit_only_shard_remains_unlocated_before_or_after_an_indexed_alias() {
     let legacy = parse_fixture_report("function-groups-legacy.lcov");
     let indexed = parse_fixture_report("function-groups-indexed.lcov");
     let defined = merge_reports([&legacy, &indexed]);
@@ -326,5 +322,29 @@ fn hit_only_shard_merges_before_or_after_an_indexed_alias() {
     assert_eq!(merged, merge_reports([&hits, &defined]));
     let file = &merged.files["src/mixed.cpp"];
     assert_eq!(file.functions_found(), 4);
-    assert_eq!(file.function_groups[&10].aliases["render<int>"], 10);
+    assert!(to_lcov(&merged).contains("FNA:0,10,render<int>"));
+    assert_eq!(file.functions["render<int>"].hits, 7);
+    assert_eq!(file.function_groups[&10].aliases["render<int>"], 3);
+}
+
+#[test]
+fn ambiguous_hit_only_alias_is_independent_of_shard_order() {
+    let shards = [
+        parse_fixture_report("function-groups-indexed.lcov"),
+        parse_fixture_report("function-groups-hit-only.lcov"),
+        parse_fixture_report("function-groups-indexed-conflict.lcov"),
+    ];
+    let expected = merge_reports([&shards[0], &shards[2], &shards[1]]);
+    for order in [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ] {
+        let merged = merge_reports(order.map(|index| &shards[index]));
+        assert_eq!(to_lcov(&merged), to_lcov(&expected), "order: {order:?}");
+        assert_eq!(merged, expected, "order: {order:?}");
+    }
 }

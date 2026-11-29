@@ -26,7 +26,8 @@ export class ItemRunner {
       const localSep = '-'
       const trimmedSep = localSep.trim()
       const seenAlias = seen
-      for (const id of ids) {
+      for (const value of ids) {
+        const id = String(value)
         seen.add(id)
         byId.set(id, id.replace(/\s+/g, sep).replaceAll('_', localSep).replace(/x/, `a-${sep}`))
       }

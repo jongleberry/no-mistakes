@@ -470,6 +470,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/coverage-paths.ts",
+          "import": "<unknown>.map",
+          "line": 39,
+          "message": "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": ";(flag ? extra : ['a'])?.map(tx.nested.handle)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/coverage-paths.ts",
           "import": "<unknown>.replace",
           "line": 43,
           "message": "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit",
@@ -673,6 +682,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "return rows.map(work)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receiver-policy.ts",
+          "import": "<unknown>.forEach",
+          "line": 10,
+          "message": "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": ";['ready'].forEach(tx.jobs.enqueue)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receiver-policy.ts",
+          "import": "queue.push",
+          "line": 7,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queue.push('ready')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/receiver-policy.ts",
+          "import": "tx.jobs.enqueue",
+          "line": 9,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "tx.jobs.enqueue('ready')",
           "target": "unanalyzable"
         },
         {

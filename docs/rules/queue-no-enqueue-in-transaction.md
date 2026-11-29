@@ -82,6 +82,10 @@ by default, or `advise` / `ignore`):
 - Reassigned callbacks passed to a built-in, including assignments inside a
   helper declared before the callback binding. This also covers reassigned
   names in optional callback slots such as JSON replacers.
+- Callback arguments that reference a nested member of the transaction handle,
+  such as `jobs.forEach(tx.jobs.enqueue)`.
+- Calls on loop elements whose receiver kind cannot be proved from the
+  element itself.
 - Bound, aliased, or factory-returned transaction calls, and tagged template
   calls to a configured transaction.
 - Spread arguments at or before the configured callback argument slot.

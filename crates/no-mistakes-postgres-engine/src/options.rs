@@ -61,6 +61,7 @@ pub struct EmbeddedSqlOptions {
     pub track_share_lock_writes: bool,
     #[serde(skip)]
     pub track_runtime_loop_appends: bool,
+    #[serde(skip)]
     pub track_redundant_prelocks: bool,
     #[doc(hidden)]
     #[serde(skip)]

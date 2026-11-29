@@ -144,9 +144,8 @@ fn scan_nested(
             }
         }
         if matches!(name.as_str(), "cd" | "pushd" | "popd") {
-            if command.pipeline
-                && groups[index].is_none()
-                && (command.pipes_to_next || !last_pipe_in_parent)
+            if command.pipes_to_next
+                || command.pipeline && groups[index].is_none() && !last_pipe_in_parent
             {
                 depth = (depth - closes as i32).max(0);
                 continue;

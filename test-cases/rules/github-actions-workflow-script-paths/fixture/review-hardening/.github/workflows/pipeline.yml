@@ -66,6 +66,9 @@ jobs:
           shopt -u lastpipe
           true | cd scripts
           ./scripts/unset-from-script.sh
+      - run: |
+          { cd scripts | cat; bash scripts/piped-cd.sh; }
+          true | { cd scripts | cat; bash scripts/piped-group-cd.sh; }
   zsh:
     runs-on: ubuntu-latest
     steps:

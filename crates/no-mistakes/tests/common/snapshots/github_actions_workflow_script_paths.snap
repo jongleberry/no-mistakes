@@ -377,8 +377,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
-          "line": 75,
-          "message": ".github/workflows/pipeline.yml:75: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "line": 70,
+          "message": ".github/workflows/pipeline.yml:70: job `bash` step 18 runs repository script `scripts/piped-cd.sh`, which is not covered by on.push.paths. Add `scripts/piped-cd.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "{ cd scripts | cat; bash scripts/piped-cd.sh; }",
+          "target": "scripts/piped-cd.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 71,
+          "message": ".github/workflows/pipeline.yml:71: job `bash` step 18 runs repository script `scripts/piped-group-cd.sh`, which is not covered by on.push.paths. Add `scripts/piped-group-cd.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { cd scripts | cat; bash scripts/piped-group-cd.sh; }",
+          "target": "scripts/piped-group-cd.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 78,
+          "message": ".github/workflows/pipeline.yml:78: job `zsh` step 1 runs repository script `scripts/zsh-last.sh`, which is not covered by on.push.paths. Add `scripts/zsh-last.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash zsh-last.sh",
           "target": "scripts/zsh-last.sh"

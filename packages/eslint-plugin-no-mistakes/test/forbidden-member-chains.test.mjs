@@ -21,10 +21,10 @@ import {
 } from "./forbidden-member-chains-helpers.mjs";
 describe(id, () => {
   it("snapshots static chain diagnostics across saved syntax shapes", async () => {
-    const item = (name) => ({
+    const item = (name, configuredChains = chains) => ({
       code: fixture(`${id}/${name}`),
       filename: resolve(fixtureRoot, name),
-      options: [{ chains }],
+      options: [{ chains: configuredChains }],
       ...(name.endsWith(".ts") ? { languageOptions: { parser: tsParser } } : {}),
     });
     await expect(
@@ -40,12 +40,17 @@ describe(id, () => {
           {
             valid: [item("safe.mjs")],
             invalid: [
-              "unsafe.mjs",
-              "markup.jsx",
-              "nested.mjs",
-              "wrappers.ts",
-              "computed-keys.ts",
-            ].map(item),
+              ...["unsafe.mjs", "markup.jsx", "nested.mjs", "wrappers.ts", "computed-keys.ts"].map(
+                (name) => item(name),
+              ),
+              item(
+                "coerced-literal-keys.mjs",
+                ["true", "false", "null", "-1", "1"].map((key) => ({
+                  path: ["settings", "flags", key],
+                  message: `Use the flags accessor for ${key}.`,
+                })),
+              ),
+            ],
           },
         ),
       ),

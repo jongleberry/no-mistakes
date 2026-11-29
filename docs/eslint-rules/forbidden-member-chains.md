@@ -88,8 +88,11 @@ dropping the chain. A sibling chain in the same list does not run.
 The match is the static member chain. Dot access and literal bracket keys are
 the same segment. String literals, numeric literals, boolean literals, `null`,
 and no-substitution template literals count. A unary `+` or `-` on a numeric
-literal is that number. A `const` binding whose initializer is one of those is
-the same segment, one binding deep. A later alias is not followed. `let`,
+literal supplies its signed numeric key. For example, `settings.flags[true]`,
+`settings.flags[null]`, and `settings.flags[-1]` match paths ending in
+`"true"`, `"null"`, and `"-1"` respectively. A `const` binding whose initializer
+is one of those is the same segment, one binding deep. A later alias is not
+followed. `let`,
 `var`, parameters, and imports are not followed. `this`, `super`, and
 `import.meta` are static roots. Private names include `#`. Optional `?.` does
 not change the chain. A bigint key is not a string segment, so `matrix[1n]`

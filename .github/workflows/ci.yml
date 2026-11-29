@@ -2978,7 +2978,7 @@ jobs:
       - name: Run no-mistakes check
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: target/debug/no-mistakes check
+        run: target/debug/no-mistakes check --timeout 90
 
       - name: Restore ast-grep release zip
         id: ast-grep-cache

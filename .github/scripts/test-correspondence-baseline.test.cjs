@@ -34,3 +34,14 @@ test("AST analysis compares the correspondence baseline to the PR, merge group, 
   assert.match(resolver.run, /printf 'base-sha=%s\\n' "\$BASE_SHA" >> "\$GITHUB_OUTPUT"/);
   assert.match(step.run, /node \.github\/scripts\/test-correspondence-baseline\.cjs "\$BASE_SHA"/);
 });
+
+test("the repository correspondence check has an explicit deadline within its CI step budget", () => {
+  const workflow = readWorkflow(resolve(__dirname, "../workflows/ci.yml"));
+  const check = workflow.jobs["ast-analysis"].steps.find(
+    ({ name }) => name === "Run no-mistakes check",
+  );
+  assert.ok(check);
+  const deadline = Number(check.run.match(/--timeout (\d+)/)?.[1]);
+  assert.ok(deadline > 30);
+  assert.ok(deadline < check["timeout-minutes"] * 60);
+});

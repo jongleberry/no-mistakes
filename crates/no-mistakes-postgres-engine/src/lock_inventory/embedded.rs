@@ -40,9 +40,9 @@ pub fn record_embedded_calls(
                 if let Some(marker) = reason_marker {
                     let positions = Positions::new(call, variant_index);
                     row.reason_lines.extend(
-                        super::reasons::sql_lines(positions.sql, marker)
+                        super::reasons::sql_markers(positions.sql, marker)
                             .into_iter()
-                            .map(|line| positions.source(line, 1))
+                            .map(|(line, column)| positions.source(line, column))
                             .filter(|(path, _, _)| path.is_none())
                             .map(|(_, line, _)| line),
                     );

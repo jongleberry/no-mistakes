@@ -38,7 +38,7 @@ pub(super) fn predicates_of<'a>(predicate: &'a Expr, out: &mut Vec<&'a Expr>) {
 }
 
 pub(super) fn unrestricted_projection(query: &Query) -> bool {
-    matches!(query.body.as_ref(), SetExpr::Select(select) if select.selection.is_none())
+    matches!(query.body.as_ref(), SetExpr::Select(select) if select.selection.is_none() && select.having.is_none())
         && query.limit_clause.is_none()
         && query.fetch.is_none()
 }

@@ -3,6 +3,8 @@ rules:
   - rule: postgres-lock-written-rows-only
     scope: repository
     options:
+      sqlInclude: ["schema.sql"]
+      schemaCatalogPath: schema.json
       importSpecifier: "@example/db"
       executorNames: [query]
       checks:

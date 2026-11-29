@@ -14,7 +14,13 @@ impl Visitor for RelationReferences {
     }
 }
 
-pub(super) fn locking_ctes(query: &Query) -> BTreeMap<String, &Query> {
+#[derive(Clone, Copy)]
+pub(super) struct LockingCte<'a> {
+    pub query: &'a Query,
+    pub single_reference: bool,
+}
+
+pub(super) fn locking_ctes(query: &Query) -> BTreeMap<String, LockingCte<'_>> {
     let Some(with) = query.with.as_ref().filter(|with| !with.recursive) else {
         return BTreeMap::new();
     };
@@ -29,9 +35,16 @@ pub(super) fn locking_ctes(query: &Query) -> BTreeMap<String, &Query> {
     let mut references = RelationReferences::default();
     let _ = query.visit(&mut references);
     candidates()
-        .filter_map(|cte| {
+        .map(|cte| {
             let name = relation_part_key(&ident_key(&cte.alias.name));
-            (references.0.get(&name) == Some(&1)).then_some((name, cte.query.as_ref()))
+            let single_reference = references.0.get(&name) == Some(&1);
+            (
+                name,
+                LockingCte {
+                    query: &cte.query,
+                    single_reference,
+                },
+            )
         })
         .collect()
 }

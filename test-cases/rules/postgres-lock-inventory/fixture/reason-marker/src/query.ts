@@ -1,6 +1,6 @@
 import { query } from "@example/db";
 import sql from "sql-template-strings";
-import { importedReasonLock } from "./imported-reason";
+import { importedReasonLock, importedUnmarkedLock } from "./imported-reason";
 
 // deadlock-safe: account deletion conflicts with billing
 await query("SELECT id FROM accounts WHERE id = $1 FOR UPDATE");
@@ -15,3 +15,8 @@ await lockAccountRow(1);
 const prepared = sql``;
 prepared.append(importedReasonLock);
 await query(prepared);
+
+const documented = sql``;
+documented.append(importedUnmarkedLock);
+documented.append(" -- deadlock-safe: maintain the account update lock through billing");
+await query(documented);

@@ -114,8 +114,8 @@ fn issue_4768_check_json_snapshot() {
     for (check, count) in [
         ("redundant-subquery-lock", 5),
         ("prelock-to-read-prior-value", 3),
-        ("guard-exists-lock", 10),
-        ("row-lock-in-trigger-function", 3),
+        ("guard-exists-lock", 11),
+        ("row-lock-in-trigger-function", 4),
         ("annotation-claims-lock", 5),
     ] {
         assert_eq!(

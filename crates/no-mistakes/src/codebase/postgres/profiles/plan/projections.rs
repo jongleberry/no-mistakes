@@ -10,7 +10,9 @@ pub(super) fn configure(
         plan.postgres_sql_include
             .extend(sql_patterns(config, &["postgres-table-shape"])?);
     }
-    request_trigger_locks(config, plan);
+    let trigger_patterns = trigger_sql_patterns(config)?;
+    plan.postgres_schema |= !trigger_patterns.is_empty();
+    plan.postgres_sql_include.extend(trigger_patterns);
     plan.postgres_lock_inventory |= config.rule_configured("postgres-lock-inventory")
         || config.rule_configured("postgres-lock-reason");
     if catalog_sql_requested(config) {
@@ -114,14 +116,13 @@ pub(crate) fn catalog_usage_requested(config: &NoMistakesConfig) -> bool {
         })
 }
 
-pub(in crate::codebase::postgres::profiles) fn request_trigger_locks(
+pub(in crate::codebase::postgres::profiles) fn trigger_sql_patterns(
     config: &NoMistakesConfig,
-    plan: &mut crate::codebase::check_facts::CheckFactPlan,
-) {
-    if config
+) -> Result<Vec<String>> {
+    config
         .rule_applications("postgres-lock-written-rows-only")
-        .iter()
-        .any(|rule| {
+        .into_iter()
+        .filter(|rule| {
             matches!(
                 rule.options
                     .get("checks")
@@ -130,15 +131,12 @@ pub(in crate::codebase::postgres::profiles) fn request_trigger_locks(
                 Some("advise" | "fail")
             )
         })
-    {
-        plan.postgres_schema = true;
-        let pattern = "**/*.sql";
-        if !plan
-            .postgres_sql_include
-            .iter()
-            .any(|include| include == pattern)
-        {
-            plan.postgres_sql_include.push(pattern.into());
-        }
-    }
+        .try_fold(Vec::new(), |mut patterns, rule| {
+            let options: super::super::sql_include::SqlOptions = rule.try_rule_options()?;
+            patterns.extend(crate::codebase::postgres::effective_sql_include(
+                &options.sql_include,
+                options.sql_include_locked,
+            ));
+            Ok(patterns)
+        })
 }

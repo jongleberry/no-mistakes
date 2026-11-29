@@ -3,23 +3,28 @@ use sqlparser::{
     tokenizer::{Token, Tokenizer, Whitespace},
 };
 
-pub fn sql_lines(source: &str, marker: &str) -> Vec<usize> {
+pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize)> {
     let mut tokens = Vec::new();
     let _ =
         Tokenizer::new(&PostgreSqlDialect {}, source).tokenize_with_location_into_buf(&mut tokens);
     tokens
         .into_iter()
         .flat_map(|token| {
-            let (body, line) = match token.token {
-                Token::Whitespace(Whitespace::SingleLineComment { comment, .. }) => {
-                    (comment, token.span.start.line)
+            let (body, delimiter_columns) = match token.token {
+                Token::Whitespace(Whitespace::SingleLineComment { comment, prefix }) => {
+                    (comment, prefix.chars().count())
                 }
-                Token::Whitespace(Whitespace::MultiLineComment(comment)) => {
-                    (comment, token.span.start.line)
-                }
+                Token::Whitespace(Whitespace::MultiLineComment(comment)) => (comment, 2),
                 _ => return Vec::new(),
             };
-            marker_lines(&body, marker, line.max(1) as usize).collect()
+            let start = token.span.start;
+            marker_positions(
+                &body,
+                marker,
+                start.line.max(1) as usize,
+                start.column.max(1) as usize + delimiter_columns,
+            )
+            .collect()
         })
         .collect()
 }
@@ -35,23 +40,25 @@ pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<usize> 
                 .strip_prefix("//")
                 .or_else(|| body.strip_prefix("/*"))?;
             let line = starts.partition_point(|offset| *offset <= start as usize);
-            Some(marker_lines(body, marker, line))
+            Some(marker_positions(body, marker, line, 1).map(|(line, _)| line))
         })
         .flatten()
         .collect()
 }
 
-fn marker_lines<'a>(
+fn marker_positions<'a>(
     body: &'a str,
     marker: &'a str,
     first_line: usize,
-) -> impl Iterator<Item = usize> + 'a {
+    first_column: usize,
+) -> impl Iterator<Item = (usize, usize)> + 'a {
     body.lines().enumerate().filter_map(move |(index, line)| {
-        line.trim_start()
-            .trim_start_matches('*')
-            .trim_start()
-            .starts_with(marker)
-            .then_some(first_line + index)
+        let content = line.trim_start().trim_start_matches('*').trim_start();
+        content.starts_with(marker).then(|| {
+            let line_column = if index == 0 { first_column } else { 1 };
+            let preceding = &line[..line.len() - content.len()];
+            (first_line + index, line_column + preceding.chars().count())
+        })
     })
 }
 

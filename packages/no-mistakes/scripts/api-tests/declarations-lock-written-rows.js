@@ -37,6 +37,7 @@ test("lock-written-rows options expose named checks, policies, exceptions and wr
     "transactionExecutorTypeNames?: string[];",
     "executorOptionProperties?: string[];",
     "schemaCatalogPath?: string;",
+    "sqlInclude?: string[];",
     "executorOptions?: PostgresLockWrittenRowsExecutorOption[];",
     "name: string;",
     "extraExecutorNames?: string[];",

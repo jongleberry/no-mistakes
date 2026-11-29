@@ -60,6 +60,8 @@ impl CompiledOptions {
 #[serde(default, rename_all = "camelCase")]
 pub(in crate::codebase::rules) struct Options {
     schema_catalog_path: String,
+    sql_include: Vec<String>,
+    sql_include_locked: bool,
     include: Vec<String>,
     exclude: Vec<String>,
     import_specifier: String,
@@ -79,6 +81,7 @@ pub(in crate::codebase::rules) struct Options {
 }
 pub(in crate::codebase::rules) struct CompiledOptions {
     schema_catalog_path: Option<String>,
+    trigger_sql: globset::GlobSet,
     paths: super::RuleGlobFilter,
     embedded: EmbeddedSqlOptions,
     unanalyzable: Mode,
@@ -160,6 +163,12 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<CompiledO
     Ok(CompiledOptions {
         schema_catalog_path: (!options.schema_catalog_path.is_empty())
             .then(|| options.schema_catalog_path.clone()),
+        trigger_sql: crate::codebase::postgres::compile_sql_include(
+            &crate::codebase::postgres::effective_sql_include(
+                &options.sql_include,
+                options.sql_include_locked,
+            ),
+        )?,
         paths: super::RuleGlobFilter::new(RULE_ID, &options.include, &options.exclude)?,
         embedded,
         incomplete_files: dashmap::DashSet::new(),

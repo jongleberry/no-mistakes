@@ -1,5 +1,6 @@
 use super::{cte_delete, helpers, PlaceholderPositions};
 use crate::idents::unwrap_expr;
+use relation_references::LockingCte;
 use sqlparser::ast::{
     BinaryOperator, Expr, FromTable, InTarget, Query, SelectItem, SetExpr, Statement,
     TableWithJoins,
@@ -10,10 +11,14 @@ mod membership;
 mod prior_value;
 mod relation_references;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StatementLockCheck {
     RedundantSubquery,
-    PriorValue,
+    PriorValue {
+        relation: String,
+        column: String,
+        only: bool,
+    },
     Guard,
 }
 
@@ -27,10 +32,11 @@ pub(super) fn collect(
         return;
     };
     let ctes = relation_references::locking_ctes(query);
-    if ctes
-        .values()
-        .any(|query| lock_clause::replaceable(query, true))
-        && cte_delete::linked(statement, positions) == Some(cte_delete::CteWriteLink::Complete)
+    if ctes.values().any(|cte| {
+        cte.single_reference
+            && lock_clause::replaceable(cte.query, true)
+            && cte.query.order_by.is_none()
+    }) && cte_delete::linked(statement, positions) == Some(cte_delete::CteWriteLink::Complete)
     {
         out.push(StatementLockCheck::RedundantSubquery);
     }
@@ -52,7 +58,7 @@ pub(super) fn collect(
 
 fn check_write(
     statement: &Statement,
-    ctes: &BTreeMap<String, &Query>,
+    ctes: &BTreeMap<String, LockingCte<'_>>,
     positions: PlaceholderPositions<'_>,
     out: &mut Vec<StatementLockCheck>,
 ) {
@@ -112,7 +118,7 @@ fn check_write(
             }
         };
         let cte = cte_projection(query, ctes, positions);
-        let locked = cte.unwrap_or(query);
+        let locked = cte.map_or(query, |cte| cte.query);
         if !membership::contains_lock(locked) {
             continue;
         }
@@ -124,13 +130,19 @@ fn check_write(
                 && locked_access.relation == target_access.relation
                 && locked_access.only == target_access.only
         });
-        let only_key = lock_clause::replaceable(locked, is_delete)
-            && cte.is_none_or(|_| membership::unrestricted_projection(query))
+        let same_keys = std::ptr::eq(write_predicate, predicate)
+            && same_relation
+            && cte.is_none_or(|cte| {
+                cte.single_reference && membership::unrestricted_projection(query)
+            })
             && key.as_deref().is_some_and(|key| {
                 projects_only(locked, key, positions) && projects_only(query, key, positions)
             });
+        if same_keys && locked.order_by.is_some() && lock_clause::replaceable(locked, true) {
+            continue;
+        }
         out.push(
-            if std::ptr::eq(write_predicate, predicate) && same_relation && only_key {
+            if same_keys && lock_clause::replaceable(locked, is_delete) {
                 StatementLockCheck::RedundantSubquery
             } else {
                 StatementLockCheck::Guard
@@ -169,9 +181,9 @@ fn projects_only(query: &Query, key: &str, positions: PlaceholderPositions<'_>) 
 
 fn cte_projection<'a>(
     query: &Query,
-    ctes: &BTreeMap<String, &'a Query>,
+    ctes: &BTreeMap<String, LockingCte<'a>>,
     positions: PlaceholderPositions<'_>,
-) -> Option<&'a Query> {
+) -> Option<LockingCte<'a>> {
     if query.with.is_some() || !query.locks.is_empty() {
         return None;
     }

@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "scores": {
+      "indexes": {
+        "scores_id_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{ "expression": "id", "descending": false, "nullsFirst": false }]
+        }
+      }
+    }
+  }
+}

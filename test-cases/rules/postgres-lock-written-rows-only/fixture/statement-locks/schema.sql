@@ -24,3 +24,17 @@ BEGIN
   $definition$;
 END;
 $outer$;
+
+CREATE FUNCTION enclosing_trigger() RETURNS trigger LANGUAGE plpgsql AS $body$
+BEGIN
+  EXECUTE $definition$
+    CREATE FUNCTION nested_trigger() RETURNS trigger LANGUAGE plpgsql AS $inner$
+    BEGIN
+      SELECT id INTO NEW.parent_id FROM links WHERE id = 3 FOR UPDATE;
+      RETURN NEW;
+    END;
+    $inner$;
+  $definition$;
+  RETURN NEW;
+END;
+$body$;

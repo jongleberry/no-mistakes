@@ -31,9 +31,11 @@ pub(super) fn collect(
                     if !row.sites.is_empty() {
                         let source = sources.read_source_path(path)?;
                         match target {
-                            LockScanTarget::Sql => row
-                                .reason_lines
-                                .extend(reasons::sql_lines(&source, marker)),
+                            LockScanTarget::Sql => row.reason_lines.extend(
+                                reasons::sql_markers(&source, marker)
+                                    .into_iter()
+                                    .map(|(line, _)| line),
+                            ),
                             LockScanTarget::TypeScript => {
                                 let embedded = facts.embedded_sql(path, &options.embedded)?;
                                 row.reason_lines.extend(reasons::ts_lines(

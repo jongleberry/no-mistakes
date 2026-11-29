@@ -3,13 +3,13 @@ use super::{
 };
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    BinaryOperator, Expr, Query, SelectItem, SetExpr, Update, UpdateTableFromKind, Visit, Visitor,
+    BinaryOperator, Expr, SelectItem, SetExpr, Update, UpdateTableFromKind, Visit, Visitor,
 };
 use std::{collections::BTreeMap, ops::ControlFlow};
 
 pub(super) fn classify(
     update: &Update,
-    ctes: &BTreeMap<String, &Query>,
+    ctes: &BTreeMap<String, super::LockingCte<'_>>,
     positions: PlaceholderPositions<'_>,
 ) -> Option<StatementLockCheck> {
     let Some(UpdateTableFromKind::AfterSet(from) | UpdateTableFromKind::BeforeSet(from)) =
@@ -27,7 +27,8 @@ pub(super) fn classify(
     };
     let query = ctes
         .get(&name)
-        .filter(|query| lock_clause::replaceable(query, true) && query.with.is_none())?;
+        .filter(|cte| cte.single_reference && lock_clause::replaceable(cte.query, true))?
+        .query;
     let locked = simple_select_table(query)?;
     let locked_access = helpers::access(&locked.relation, None, positions);
     let target_access = helpers::access(&update.table.relation, None, positions);
@@ -103,7 +104,11 @@ pub(super) fn classify(
                     .is_break()
             })
         }))
-    .then_some(StatementLockCheck::PriorValue)
+    .then_some(StatementLockCheck::PriorValue {
+        relation: locked_access.relation?,
+        column: target_key,
+        only: locked_access.only,
+    })
 }
 
 fn qualified_column(expr: &Expr, alias: &str) -> Option<String> {

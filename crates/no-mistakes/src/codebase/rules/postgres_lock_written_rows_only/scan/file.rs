@@ -80,7 +80,13 @@ pub(super) fn scan_file(
         };
         for version in versions {
             let access = &version.lock_writes;
-            statement_checks::emit(&mut output, &site, access);
+            statement_checks::emit(
+                &mut output,
+                &site,
+                access,
+                catalog.zip(catalog_invalidations.as_ref()),
+                &unresolved,
+            );
             if named {
                 let owner_claim = callers
                     .as_ref()

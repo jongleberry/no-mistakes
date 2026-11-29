@@ -42,9 +42,9 @@ under `checks` to enable it.
 | Check | What it reports |
 | --- | --- |
 | `redundant-subquery-lock` | An `UPDATE` or `DELETE` uses a locking subquery to select only the column used for a same-relation key comparison. |
-| `prelock-to-read-prior-value` | A locking CTE joins an update on the same key and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly. |
+| `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly. |
 | `guard-exists-lock` | A row lock in a write's `EXISTS` or membership guard. |
-| `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file. |
+| `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file. Set `sqlInclude` to restrict which SQL files are analyzed. |
 | `annotation-claims-lock` | A leading query annotation, configured executor name, or named function with a single executor call containing `lock` on a resolved statement without a row lock, table lock, or recognized lock helper. |
 
 For example, remove the explicit row lock from a same-relation membership write:
@@ -58,8 +58,8 @@ with `NOWAIT` or a row selection with `OFFSET` can still appear as a guard
 finding. An explicit `FOR UPDATE` in an update subquery can be stronger
 than the row lock taken by the write, so the redundancy check requires a
 compatible lock mode. Verify that any `RETURNING old.column` rewrite
-retains the required lock strength. A CTE that projects only ordered IDs
-supplies no old value.
+retains the required lock strength. Ordered key-only subqueries retain
+their lock ordering.
 
 ## Ban advisory locks
 

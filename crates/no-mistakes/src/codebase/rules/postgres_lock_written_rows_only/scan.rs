@@ -54,6 +54,9 @@ pub(super) fn scan(
                 ))
             } else if path.extension().is_some_and(|ext| ext == "sql")
                 && options.mode(super::TRIGGER_LOCK) != Mode::Ignore
+                && path
+                    .strip_prefix(root)
+                    .is_ok_and(|relative| options.trigger_sql.is_match(relative))
             {
                 Some(statement_checks::trigger_file(
                     root, options, path, sources, facts,

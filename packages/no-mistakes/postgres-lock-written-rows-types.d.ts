@@ -57,6 +57,8 @@ export interface PostgresLockWrittenRowsOnlyOptions {
   executorOptionProperties?: string[];
   /** Root-relative catalog for DDL relations; complete coverage enables trigger and non-null CTE key proofs. */
   schemaCatalogPath?: string;
+  /** SQL path globs for PL/pgSQL trigger checks. Defaults to all SQL files in scope. */
+  sqlInclude?: string[];
   /** Adds routing property names to executorOptionProperties. Empty by default. */
   executorOptions?: PostgresLockWrittenRowsExecutorOption[];
   trustedSqlTags?: { module: string; name: string }[];

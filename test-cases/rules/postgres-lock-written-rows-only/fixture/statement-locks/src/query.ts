@@ -3,7 +3,7 @@ import { query } from "@example/db";
 await query("UPDATE links SET parent_id = NULL WHERE id = ANY(ARRAY(SELECT id FROM links WHERE parent_id = $1 LIMIT $2 FOR SHARE))");
 await query("DELETE FROM links WHERE id IN (SELECT id FROM links WHERE parent_id = $1 FOR UPDATE)");
 await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE) DELETE FROM links WHERE id IN (SELECT id FROM picked)");
-await query("WITH prior AS (SELECT id, score AS previous FROM scores WHERE id = $1 FOR UPDATE), updated AS (UPDATE scores SET score = $2 FROM prior WHERE scores.id = prior.id RETURNING prior.previous) SELECT * FROM updated");
+await query("WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE), updated AS (UPDATE ONLY scores SET score = $2 FROM prior WHERE scores.id = prior.id RETURNING prior.previous) SELECT * FROM updated");
 await query("UPDATE links SET parent_id = NULL WHERE id = $1 AND EXISTS (SELECT 1 FROM parents WHERE id = $2 FOR SHARE)");
 await query("DELETE FROM links WHERE parent_id IN (SELECT id FROM parents WHERE inactive FOR UPDATE)");
 await query("/* lockParent */ SELECT id FROM parents WHERE id = $1");
@@ -12,7 +12,7 @@ await query("/* lockParent */ SELECT id FROM parents WHERE id = $1 FOR UPDATE");
 await query("/* lockParent */ SELECT pg_advisory_xact_lock(id) FROM parents WHERE id = $1");
 await query("DELETE FROM links WHERE id IN (SELECT id FROM links ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED)");
 await query("WITH picked AS (SELECT id FROM links ORDER BY id FOR UPDATE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id RETURNING links.id");
-await query("WITH prior AS (SELECT id, score AS previous FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores SET score = prior.previous + 1 FROM prior WHERE scores.id = prior.id RETURNING prior.previous");
+await query("WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores SET score = prior.previous + 1 FROM prior WHERE scores.id = prior.id RETURNING prior.previous");
 await query("UPDATE links SET parent_id = NULL WHERE archived OR EXISTS (SELECT 1 FROM parents WHERE id = $2 FOR SHARE)");
 await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR SHARE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id");
 
@@ -34,10 +34,12 @@ await query("UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links
 await query("UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links FOR UPDATE NOWAIT)");
 await query("WITH locked AS MATERIALIZED (SELECT id FROM links FOR UPDATE) UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM locked WHERE id = $1)");
 await query("WITH picked AS (SELECT id FROM links LIMIT 1 OFFSET 1 FOR UPDATE) UPDATE links SET parent_id = NULL FROM picked WHERE links.id = picked.id");
-await query("WITH prior AS (SELECT id, score AS previous FROM scores FOR UPDATE) UPDATE scores SET score = record_score(prior) FROM prior WHERE scores.id = prior.id RETURNING prior.previous");
-await query('WITH "Locked" AS (SELECT id, score FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores AS s SET score = 0 FROM "Locked" AS p WHERE s.id = p.id RETURNING p.score');
+await query("WITH prior AS (SELECT id, score AS previous FROM ONLY scores FOR UPDATE) UPDATE ONLY scores SET score = record_score(prior) FROM prior WHERE scores.id = prior.id RETURNING prior.previous");
+await query('WITH "Locked" AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM "Locked" AS p WHERE s.id = p.id RETURNING p.score');
 
-await query(process.env.UPDATED ? "/* lockPair */ SELECT 1" : "/* lockPair */ SELECT 2");
+export async function chooseProject() {
+  await query(process.env.UPDATED ? "/* lockPair */ SELECT 1" : "/* lockPair */ SELECT 2");
+}
 
 if (process.env.UPDATED) {
   async function lockRecord() {
@@ -54,4 +56,8 @@ if (process.env.UPDATED) {
 await query("UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links WHERE id = $1 FOR UPDATE)");
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs j JOIN guards g ON true FOR UPDATE OF j SKIP LOCKED FOR UPDATE OF g)");
 await query('UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs "J" FOR UPDATE OF "J" SKIP LOCKED FOR UPDATE)');
-await query("WITH prior AS (SELECT id, score FROM scores WHERE id = $1 FOR UPDATE) UPDATE scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1");
+await query("WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1");
+
+await query("DELETE FROM links WHERE id IN (SELECT id FROM links ORDER BY id LIMIT 20 FOR UPDATE)");
+await query("WITH shared_guard AS (SELECT id FROM parents FOR SHARE) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM shared_guard WHERE id = links.id) AND EXISTS (SELECT 1 FROM shared_guard WHERE id = links.parent_id)");
+await query("WITH prior AS (SELECT tenant_id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.tenant_id = p.tenant_id RETURNING p.score");

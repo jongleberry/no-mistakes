@@ -1,10 +1,10 @@
-use super::{Output, Site};
+use super::{rows, statements::CatalogInvalidations, Output, Site};
 use crate::codebase::{
     check_facts::SqlFactContext,
     postgres::{
         leading_query_annotation,
         statements::lock_writes::{is_advisory_lock_name, LockWriteFacts, StatementLockCheck},
-        EmbeddedSqlCall, SqlStatementFileFacts,
+        CatalogCoverage, EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
     },
     ts_source::{relative_slash_path, SourceStore},
 };
@@ -17,17 +17,32 @@ use super::super::{
     CompiledOptions, ANNOTATION_LOCK, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY, TRIGGER_LOCK,
 };
 
-pub(super) fn emit(out: &mut Output<'_>, site: &Site<'_>, access: &LockWriteFacts) {
+pub(super) fn emit(
+    out: &mut Output<'_>,
+    site: &Site<'_>,
+    access: &LockWriteFacts,
+    catalog: Option<(&SchemaCatalog, &CatalogInvalidations<'_>)>,
+    unresolved: &BTreeSet<u32>,
+) {
     for check in &access.statement_checks {
         let (id, message) = match check {
             StatementLockCheck::RedundantSubquery => (
                 REDUNDANT_SUBQUERY,
                 "the key subquery locks rows that the same write already locks; remove the explicit row lock",
             ),
-            StatementLockCheck::PriorValue => (
-                PRIOR_VALUE,
-                "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
-            ),
+            StatementLockCheck::PriorValue { relation, column, only } => {
+                let Some(catalog) = CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved) else {
+                    continue;
+                };
+                if catalog.coverage() != CatalogCoverage::Complete
+                    || !rows::upsert_lock_scope(*only, Some(catalog), relation)
+                    || !catalog.columns_pin_one_row(relation, std::slice::from_ref(column))
+                {
+                    continue;
+                }
+                (PRIOR_VALUE, "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock")
+            }
+
             StatementLockCheck::Guard => (
                 GUARD_EXISTS,
                 "a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",

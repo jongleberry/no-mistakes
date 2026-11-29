@@ -11,5 +11,6 @@ func unrelated() -> Package {
 */
 let package = Package(name: "Example", targets: [.testTarget(name: "ExampleTests")])
 let targetCount = package.targets.count
+let groupedCount = ((package).targets).count
 let other = unrelated()
 other.targets = [.testTarget(name: "UnrelatedTests")]

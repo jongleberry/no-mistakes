@@ -7,8 +7,7 @@
 pub trait TsFactLookup: Sync {
     fn companion_import_plans(
         &self,
-    ) -> &[Arc<crate::codebase::rules::required_companion_imports::PreparedCompanionImportPlan>]
-    {
+    ) -> &[Arc<crate::codebase::check_facts::PreparedCompanionImportPlan>] {
         &[]
     }
     fn integration_route_links(

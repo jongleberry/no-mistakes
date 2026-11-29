@@ -39,9 +39,7 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub production_import_paths: Arc<std::collections::BTreeSet<std::path::PathBuf>>,
     #[doc(hidden)]
-    pub companion_import_plans: Arc<
-        Vec<Arc<crate::codebase::rules::required_companion_imports::PreparedCompanionImportPlan>>,
-    >,
+    pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
     pub symbols: bool,
     #[doc(hidden)]
     pub symbols_paths: super::FamilyPathScope,

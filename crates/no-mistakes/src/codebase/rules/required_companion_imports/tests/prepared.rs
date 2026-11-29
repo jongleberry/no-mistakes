@@ -175,6 +175,9 @@ fn prepared_companions_reject_missing_selection_or_sparse_facts_without_reparsin
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let empty = crate::codebase::check_facts::CheckFactMap::default();
+    assert!(crate::codebase::ts_source::facts::TsFactMap::default()
+        .companion_import_plans()
+        .is_empty());
     assert!(
         check_with_files_sources_and_facts(&root, &config, &files, &sources, Some(&empty))
             .unwrap_err()

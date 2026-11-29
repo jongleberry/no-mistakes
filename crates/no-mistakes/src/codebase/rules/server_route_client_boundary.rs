@@ -14,12 +14,7 @@ use execution::{check_files, BorrowedFactItem};
 
 pub const RULE_ID: &str = "server-route-client-boundary";
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct FileFacts {
-    has_server_route_shape: bool,
-    client_call_lines: Vec<usize>,
-    disabled: bool,
-}
+pub(crate) use crate::codebase::ts_source::facts::react_analysis::ServerRouteClientBoundaryFacts as FileFacts;
 
 pub(crate) fn extract_program(
     path: &Path,

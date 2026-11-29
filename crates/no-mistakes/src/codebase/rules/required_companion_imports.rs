@@ -1,9 +1,7 @@
 mod helpers;
 
-mod plan_merge;
 mod prepared;
 mod projection;
-pub(crate) use plan_merge::merge_plans;
 #[doc(hidden)]
 pub use prepared::{configure_fact_plan, PreparedCompanionImportPlan};
 

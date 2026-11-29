@@ -111,6 +111,10 @@ static RULE_ANALYSIS_HOOKS: codebase::rule_analysis_hooks::Hooks =
     codebase::rule_analysis_hooks::Hooks {
         prepare_requested_rule_config:
             codebase::rules::analysis_policy::prepare_requested_rule_config,
+        collect_csp_allowed_origins: codebase::rules::csp_allowed_origins::collect_for_plan_opaque,
+        collect_lint_suppressions: codebase::rules::forbidden_lint_suppressions::collect_opaque,
+        lint_suppression_required_files:
+            codebase::rules::forbidden_lint_suppressions::required_files,
     };
 
 ctor::declarative::ctor! {

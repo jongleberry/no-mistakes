@@ -49,15 +49,11 @@ pub fn required_files(
     Ok(Arc::new(selected))
 }
 
-pub(crate) fn collect(
-    path: &Path,
+pub(crate) fn collect_program_opaque(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
-    plan: &CheckFactPlan,
-) -> Option<Vec<Location>> {
-    plan.nested_control_paths
-        .contains(path)
-        .then(|| extract::collect(source, program))
+) -> Box<dyn std::any::Any + Send + Sync> {
+    Box::new(extract::collect(source, program))
 }
 
 /// Check scoped JSX and TSX files for native buttons and links nested in one another.
@@ -163,7 +159,8 @@ fn check_file(
     }
     let locations = file_facts
         .nested_controls
-        .as_ref()
+        .as_deref()
+        .and_then(|payload| payload.downcast_ref::<Vec<Location>>())
         .with_context(|| format!("{RULE_ID}: missing prepared nesting facts for {file}"))?;
     let mut diagnostics = AnalysisDiagnostics::default();
     for location in locations {

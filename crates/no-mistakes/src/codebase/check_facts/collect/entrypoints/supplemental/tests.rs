@@ -192,7 +192,10 @@ fn supplemental_nested_controls_preserve_their_scoped_facts() {
     let locations = facts
         .ts
         .get(&jsx)
-        .and_then(|file| file.nested_controls.as_ref())
+        .and_then(|file| file.nested_controls.as_deref())
+        .and_then(|payload| {
+            payload.downcast_ref::<Vec<crate::codebase::rules::nested_controls::Location>>()
+        })
         .expect("supplemental nested-control facts");
     assert!(locations.iter().any(|location| location.line == 9));
     assert_eq!(facts.stats.files_parsed, 1);

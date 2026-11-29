@@ -45,11 +45,10 @@ impl CheckFactPlan {
             &mut self.sql_identifier_profiles,
             other.sql_identifier_profiles,
         );
-        self.companion_import_plans =
-            crate::codebase::rules::required_companion_imports::merge_plans(
-                &self.companion_import_plans,
-                &other.companion_import_plans,
-            );
+        self.companion_import_plans = super::super::merge_companion_import_plans(
+            &self.companion_import_plans,
+            &other.companion_import_plans,
+        );
         if !other.production_import_paths.is_empty() {
             if self.production_import_paths.is_empty() {
                 self.production_import_paths = other.production_import_paths;

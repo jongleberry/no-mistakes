@@ -48,6 +48,52 @@ pub(crate) enum DeferredPart {
     },
 }
 
+static EMPTY_ORIGINS: std::sync::LazyLock<CollectedOrigins> =
+    std::sync::LazyLock::new(CollectedOrigins::default);
+
+pub(super) fn origins_from_payload(
+    payload: Option<&(dyn std::any::Any + Send + Sync)>,
+) -> &CollectedOrigins {
+    payload.map_or(&*EMPTY_ORIGINS, |payload| {
+        payload
+            .downcast_ref::<CollectedOrigins>()
+            .expect("csp-allowed-origins file fact payload")
+    })
+}
+
+pub(super) fn append_origin_diagnostics(
+    diagnostics: &mut no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics,
+    file: &str,
+    origins: &CollectedOrigins,
+    loaded: &super::load::LoadedPolicy,
+    app: &super::Application<'_>,
+    csp_label: &str,
+) {
+    if !loaded.policy.is_empty() && loaded.unanalyzable.is_empty() {
+        for origin_ref in &origins.refs {
+            if !loaded
+                .policy
+                .allows(origin_ref.directive, &origin_ref.origin, &app.self_origins)
+            {
+                diagnostics.findings.push(origin_finding(
+                    file,
+                    origin_ref.line,
+                    origin_ref.directive,
+                    &origin_ref.origin,
+                    csp_label,
+                    app.message,
+                ));
+            }
+        }
+    }
+    for item in &origins.unanalyzable {
+        diagnostics.unanalyzable(
+            app.unanalyzable,
+            unanalyzable_finding(file, item, csp_label, app.message),
+        );
+    }
+}
+
 pub(super) fn origin_finding(
     file: &str,
     line: usize,

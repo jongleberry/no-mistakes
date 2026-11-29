@@ -42,10 +42,10 @@ impl CheckFactMap {
 }
 
 impl CheckFactMap {
-    pub(crate) fn lint_suppressions(
+    pub(crate) fn lint_suppressions_payload(
         &self,
         path: &std::path::Path,
-    ) -> Option<&[crate::codebase::rules::forbidden_lint_suppressions::Suppression]> {
+    ) -> Option<&(dyn std::any::Any + Send + Sync)> {
         self.ts.get(path)?.lint_suppressions.as_deref()
     }
 }

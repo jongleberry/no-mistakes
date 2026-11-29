@@ -220,6 +220,15 @@ For this repository, use `no-mistakes impacted-checks <changed-file> --root .
 planner currently derives integration target names from source filenames; it
 cannot project a changed suite module onto an explicit `[[test]]` target.
 Run the returned workspace test command or the suite commands above.
+Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and
+one CLI and N-API contract test. Run the parser and diff suite with
+`cargo test --locked -p no-mistakes-lockfile`. Run
+`node --test crates/no-mistakes/tests/lockfile-contract.cjs` to check both public
+entry points. The contract builds debug artifacts locally and uses the existing
+Linux runtime artifacts in CI. The dedicated lockfile CI job feeds
+`Tests with coverage`, and the instrumented workspace suite still supplies
+lockfile coverage.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

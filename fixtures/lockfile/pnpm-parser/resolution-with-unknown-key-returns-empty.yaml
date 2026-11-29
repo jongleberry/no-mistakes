@@ -1,0 +1,4 @@
+
+packages:
+  exotic@1.0.0:
+    resolution: {checksum: abc123}

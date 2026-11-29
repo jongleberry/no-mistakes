@@ -216,3 +216,30 @@ fn repository_package_module_variants_and_runner_config_select_lint_and_format()
         ["pnpm run fmt:js:check", "pnpm run lint:js"]
     );
 }
+
+#[test]
+fn repository_lockfile_changes_select_the_crate_and_native_contract() {
+    for file in [
+        "crates/no-mistakes-lockfile/src/lockfile/npm.rs",
+        "crates/no-mistakes-lockfile/Cargo.toml",
+        "fixtures/lockfile/pnpm-parser/sample.yaml",
+    ] {
+        let mut expected = vec![
+            vec!["cargo", "test", "--locked", "-p", "no-mistakes-lockfile"],
+            vec![
+                "node",
+                "--test",
+                "crates/no-mistakes/tests/lockfile-contract.cjs",
+            ],
+        ];
+        if file.ends_with("npm.rs") {
+            expected.push(vec!["pnpm", "run", "lint:duplicates"]);
+        }
+        let commands: Vec<_> = repository_report(&[file])
+            .checks
+            .into_iter()
+            .map(|check| check.command)
+            .collect();
+        assert_eq!(commands, expected, "{file}");
+    }
+}

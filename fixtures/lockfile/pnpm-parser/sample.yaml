@@ -1,0 +1,17 @@
+
+lockfileVersion: '9.0'
+
+packages:
+  lodash@4.17.21:
+    resolution: {integrity: sha512-abc123}
+
+  github.com/org/repo:
+    resolution: {repo: 'https://github.com/org/repo', commit: abc123}
+
+  some-tarball@1.0.0:
+    resolution: {tarball: 'https://example.com/pkg.tgz'}
+
+  local-pkg@1.0.0:
+    resolution: {directory: '../local-pkg'}
+
+  no-resolution@1.0.0: {}

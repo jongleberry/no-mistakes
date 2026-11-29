@@ -1,4 +1,4 @@
-const { workflowJob, workflowGateCommand } = require("./workflow-contract.cjs");
+const { readWorkflow, workflowJob, workflowGateCommand } = require("./workflow-contract.cjs");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
@@ -143,6 +143,7 @@ for (const name of ["quality", "tests-gate"]) {
 test("required names and every full test family remain in the aggregate", () => {
   assert.match(job("tests-gate"), /name: Tests with coverage\n/);
   assert.match(job("ast-analysis"), /name: AST analysis\n/);
+  const needs = readWorkflow(path.join(root, ".github/workflows/ci.yml")).jobs["tests-gate"].needs;
   for (const name of [
     "quality",
     "packages",
@@ -157,9 +158,10 @@ test("required names and every full test family remain in the aggregate", () => 
     "standalone-build",
     "standalone-shards",
     "standalone-pr",
+    "lockfile-tests",
     "timeout-policy-browser-tests",
   ])
-    assert.ok(job("tests-gate").includes(name), name);
+    assert.ok(needs.includes(name), name);
   for (const name of [
     "rust-coverage-build",
     "rust-coverage-build-integration",

@@ -1,0 +1,4 @@
+
+packages:
+  mypkg@1.0.0:
+    resolution: {repo: 'https://example.com', commit: abc, tarball: 'https://t.tgz'}

@@ -62,7 +62,7 @@ fn scan_nested(
     depth: usize,
     hits: &mut Vec<Hit>,
 ) {
-    let parsed = words::parse(script);
+    let parsed = words::parse_with_quoted_variadics(script);
     if let Some(reason) = syntax_abstention(&parsed) {
         let detail = format!(
             "contains {reason}, so configured command policies could not be checked. Fix the shell syntax in this step."

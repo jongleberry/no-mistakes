@@ -53,7 +53,11 @@ impl Scan<'_> {
         if self.quoting.is_none() && matches!(ch, '$' | '`') {
             self.word_expansion_may_split = true;
         }
-        if self.quoting == Some('"') && ch == '$' && self.chars.get(self.index + 1) == Some(&'@') {
+        if self.quoted_variadics
+            && self.quoting == Some('"')
+            && ch == '$'
+            && self.chars.get(self.index + 1) == Some(&'@')
+        {
             self.word_expansion_may_split = true;
         }
         let reference = (ch == '$')
@@ -90,7 +94,7 @@ impl Scan<'_> {
             take_expansion(self.chars, self.index, &mut self.word, &mut self.line);
         if self.quoting.is_some() {
             let text = &self.word[word_at..];
-            if self.quoting == Some('"') && open == '{' {
+            if self.quoted_variadics && self.quoting == Some('"') && open == '{' {
                 self.word_expansion_may_split |= is_braced_variadic(text);
             }
             let len = text.len();

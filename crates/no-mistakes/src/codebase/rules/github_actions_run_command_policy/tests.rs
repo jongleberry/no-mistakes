@@ -476,3 +476,23 @@ fn covers_option_validation_include_filter_and_config_unanalyzable() {
     assert_eq!(diag.findings.len(), 1);
     assert_eq!(diag.findings[0].file, ".github/actions/release/action.yml");
 }
+
+#[test]
+fn only_command_policy_opts_into_quoted_variadic_fields() {
+    use crate::codebase::rules::github_actions_download_integrity::words;
+    let script = include_str!("../../../../../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/field-count.sh");
+    for (parsed, expected) in [
+        (words::parse(script), [false, false, false, false, true]),
+        (
+            words::parse_with_quoted_variadics(script),
+            [true, true, true, false, true],
+        ),
+    ] {
+        let field_counts: Vec<_> = parsed
+            .commands
+            .iter()
+            .map(|command| command.words[1].expansion_may_split)
+            .collect();
+        assert_eq!(field_counts, expected);
+    }
+}

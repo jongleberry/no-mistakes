@@ -6,3 +6,19 @@ pub use no_mistakes_lockfile::lockfile::{
     parse_lockfile, pnpm, read_worktree_lockfile, validate, yarn, LockfileDiff, PackageManager,
     PnpmImporter, PnpmImporterDependency, ResolutionKind, ResolvedPackage, LOCKFILE_BASENAMES,
 };
+
+pub fn detect_worktree_lockfiles(
+    git_root: &std::path::Path,
+    root: &std::path::Path,
+    base: &str,
+    visible_paths: &[std::path::PathBuf],
+) -> std::io::Result<Vec<std::path::PathBuf>> {
+    use super::ts_resolver::normalize_path;
+
+    no_mistakes_lockfile::lockfile::detect_worktree_lockfiles(git_root, root, base, |candidate| {
+        let candidate = normalize_path(candidate);
+        visible_paths
+            .iter()
+            .any(|path| normalize_path(path) == candidate)
+    })
+}

@@ -41,7 +41,7 @@ an empty `entries` array and a warning with `code: "binary-lockfile"`,
 `lockfile`, and `message`. Without `includeWarnings`, the Node promise rejects
 for explicit binary lockfiles and returns an array for supported lockfiles.
 
-`poetry.lock`, `uv.lock`, and `Cargo.lock` are parsed as TOML. Each
+`poetry.lock`, `uv.lock`, and `Cargo.lock` are parsed as TOML. Poetry package versions must follow PEP 440 and retain their original spelling. Each
 `[[package]]` table contributes one package: name, version, and a fingerprint.
 A `[package.dependencies]` table stays on that package. Cargo `registry+` and
 `sparse+` sources are registry and use `checksum`, including legacy
@@ -78,7 +78,7 @@ lines are dependencies. An unrecognized line at column zero ends the current sec
 selector and enabled submodules. A matching `CHECKSUMS` entry supplies its fingerprint. A lone `sha256`
 digest stays bare, and any other algorithm-tagged list is stored as sorted `algo=digest` pairs. A `PATH` entry uses its `remote` value and any `glob` selector as the
 directory fingerprint. `PLUGIN SOURCE` specs use the plugin remote as their
-fingerprint. `composer.lock` reads `packages` and `packages-dev`. A present `dist` or `source` object requires `type` and `url`. A null development section contributes no packages.
+fingerprint. `composer.lock` reads `packages` and `packages-dev`. A present `dist` or `source` object requires `type` and `url`. A `source` object also requires a string `reference`. A null development section contributes no packages.
 Distribution references take precedence over checksums. An unpinned archive
 without a checksum uses its distribution URL. A path source
 uses its directory URL and any reference, and a git source with no dist is git.
@@ -90,6 +90,10 @@ revision. The async `lockfileDiff()` call rejects with the same description. `po
 lockfiles, `mix.lock`, and `pubspec.yaml` are not lockfile diffs.
 
 pnpm 12 still writes `lockfileVersion: '9.0'`. When the project pins pnpm 12, or has config dependencies, `pnpm-lock.yaml` is two YAML documents. The env document comes first and records `configDependencies` and `packageManagerDependencies`. The project document is last. Package diffs union `packages` from every document, so a pnpm pin or config dependency change is reported. Importer and snapshot impact use the project document. A document before that project document must be an env lockfile: its `.` importer has only `configDependencies` and `packageManagerDependencies`. Anything else is rejected instead of being read as the workspace. A `resolution.revision` field is accepted metadata; the `integrity` digest remains the package identity. Lockfile majors outside 5 through 9 stay unsupported.
+
+Without an explicit path or `--head`, detection includes visible worktree lockfiles
+and lockfiles tracked at the base revision that are now absent. A staged or
+committed deletion reports the base packages as removed.
 
 With `--head` and no explicit path, detection checks both Git revisions for
 each supported lockfile. An undecodable file at either revision produces

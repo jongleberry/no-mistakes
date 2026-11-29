@@ -20,6 +20,77 @@ pub fn detect_lockfiles_at_refs(
     Ok(lockfiles)
 }
 
+/// Includes visible worktree lockfiles and base-tracked lockfiles missing from disk.
+pub fn detect_worktree_lockfiles(
+    git_root: &Path,
+    root: &Path,
+    base: &str,
+    is_visible: impl Fn(&Path) -> bool,
+) -> io::Result<Vec<PathBuf>> {
+    let candidates: Vec<_> = LOCKFILE_BASENAMES
+        .iter()
+        .map(|name| {
+            let path = root.join(name);
+            let visible = is_visible(&path);
+            let missing = !visible
+                && std::fs::symlink_metadata(&path)
+                    .is_err_and(|error| error.kind() == io::ErrorKind::NotFound);
+            let rel = missing.then(|| git_lockfile_path(git_root, &path));
+            (path, visible, rel)
+        })
+        .collect();
+    let missing: Vec<_> = candidates
+        .iter()
+        .filter_map(|(_, _, relative)| relative.as_deref())
+        .collect();
+    let tracked = base_lockfile_paths(git_root, base, &missing)?;
+    let tracked: std::collections::HashSet<_> = tracked.split(|byte| *byte == 0).collect();
+    Ok(candidates
+        .into_iter()
+        .filter(|(_, visible, relative)| {
+            *visible
+                || relative
+                    .as_ref()
+                    .is_some_and(|path| tracked.contains(path.as_bytes()))
+        })
+        .map(|(path, _, _)| path)
+        .collect())
+}
+
+fn base_lockfile_paths(git_root: &Path, base: &str, paths: &[&str]) -> io::Result<Vec<u8>> {
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut command = Command::new("git");
+    command
+        .args([
+            "--literal-pathspecs",
+            "ls-tree",
+            "--full-tree",
+            "--name-only",
+            "-z",
+            "--end-of-options",
+            base,
+            "--",
+        ])
+        .args(paths)
+        .current_dir(git_root);
+    let output = no_mistakes_invocation::command_output(&mut command)?;
+    if output.status.success() {
+        Ok(output.stdout)
+    } else if git_ref_exists(git_root, &format!("{base}^{{tree}}"))? {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "could not list lockfiles at ref `{base}`: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ),
+        ))
+    } else {
+        Ok(Vec::new())
+    }
+}
+
 pub fn git_lockfile_path(root: &Path, path: &Path) -> String {
     let relative = path.strip_prefix(root).unwrap_or(path).to_string_lossy();
     if cfg!(windows) {

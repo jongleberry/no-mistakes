@@ -10,5 +10,6 @@
   { "cwd": "C:/repo", "args": ["D:/other", "D:config.json"], "suffix": ["D:/other/config.json"] },
   { "cwd": "C:/repo", "args": ["D:config.json"], "suffix": [null] },
   { "cwd": "C:/repo", "args": [null, "C:config.json"], "suffix": [null] },
+  { "cwd": "D:/other", "args": [null, "C:/repo", "C:config.json"], "suffix": ["C:/repo/config.json"] },
   { "cwd": "/repo", "args": [null, "/dir", "config.json"], "suffix": ["/dir", "config.json"] }
 ]

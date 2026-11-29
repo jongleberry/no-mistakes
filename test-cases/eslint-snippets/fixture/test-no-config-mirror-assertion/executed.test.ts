@@ -317,3 +317,17 @@ it("exempts an explicit fork module path beginning with a dash", () => {
   fork("./-e", [], { cwd: "scripts", execArgv: [] });
   expect(readFileSync("scripts/-e", "utf8")).toContain("value");
 });
+
+it("uses an unchanged file URL cwd", () => {
+  const cwd = new URL("./scripts/", import.meta.url);
+  execSync("node script.js", { cwd });
+  expect(readFileSync(new URL("./scripts/script.js", import.meta.url), "utf8")).toContain("value");
+});
+
+it("does not exempt a script from a URL cwd whose pathname was changed", () => {
+  const cwd = new URL("./scripts/", import.meta.url);
+  const location = cwd;
+  location.pathname = "/other/";
+  execSync("node script.js", { cwd });
+  expect(readFileSync(new URL("./scripts/script.js", import.meta.url), "utf8")).toContain("value");
+});

@@ -95,9 +95,23 @@ function optionValue(options, name) {
   return unwrapExpression(property?.value);
 }
 
+function sharedUrlCwd(node, context) {
+  let current = node;
+  let shared = false;
+  const seen = new Set();
+  while (current?.type === "Identifier") {
+    const initializer = stableConstInitializer(current, context, seen);
+    if (!initializer) return false;
+    shared ||= hasOtherContainerUses(current, context);
+    current = unwrapExpression(initializer);
+  }
+  return shared && current?.type === "NewExpression";
+}
+
 function executionCwd(options, context) {
   if (options === null) return null;
   const value = optionValue(options, "cwd");
+  if (sharedUrlCwd(value, context)) return null;
   return isOmitted(value, context) ? undefined : value;
 }
 

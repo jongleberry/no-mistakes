@@ -48,17 +48,23 @@ function windowsResolveBase(args, before, resolveOperand, anchors) {
 }
 
 function resolveDriveRelative(args, resolveOperand, anchors, drive) {
-  const paths = [anchors.cwd];
-  for (const arg of args) {
-    const operand = resolveOperand(arg);
+  const paths = [];
+  const sameDrive = (value) =>
+    isDrivePath(value) && value.slice(0, 2).toLowerCase() === drive.toLowerCase();
+  let hasKnownBase = sameDrive(anchors.cwd);
+  for (let index = args.length - 1; index >= 0; index--) {
+    const operand = resolveOperand(args[index]);
     const path = operandPath(operand, anchors);
     if (!path && operand !== "") return null;
     paths.push(path);
+    if (sameDrive(path)) {
+      hasKnownBase = true;
+      break;
+    }
   }
-  const hasKnownBase = paths.some(
-    (path) => isDrivePath(path) && path.slice(0, 2).toLowerCase() === drive.toLowerCase(),
-  );
-  return hasKnownBase ? pathSeparators(win32.resolve(...paths), anchors.cwd) : null;
+  return hasKnownBase
+    ? pathSeparators(win32.resolve(anchors.cwd, ...paths.reverse()), anchors.cwd)
+    : null;
 }
 
 function pathOperands(args, resolving, resolveOperand, anchors) {

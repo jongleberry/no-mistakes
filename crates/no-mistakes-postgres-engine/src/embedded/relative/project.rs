@@ -3,6 +3,8 @@ use super::package::path_inside;
 use super::types::PendingRelativeCall;
 use std::path::{Path, PathBuf};
 mod diagnostic;
+mod transactions;
+use transactions::clear_unproven_transactions;
 
 /// Keep relative candidates whose resolved file is inside `package_root`.
 ///
@@ -24,11 +26,8 @@ pub fn project_relative_scoped_facts(
             .retain(|entry| entry.owner.is_none());
     }
     let Some(root) = package_root else {
-        add_unproven(
-            facts,
-            source,
-            diagnostic::unproven_queries(&mut pending, &[]),
-        );
+        clear_unproven_transactions(facts.calls.iter_mut(), &pending.spans, &[]);
+        add_unproven(facts, source, diagnostic::unproven_queries(&mut pending, &[]));
         return;
     };
     let mut diagnostic_owners: crate::fx::FxHashSet<u32> = facts
@@ -82,10 +81,14 @@ pub fn project_relative_scoped_facts(
         sort_dedup(&mut facts.matched_factory_names);
         sort_dedup(&mut facts.matched_type_names);
     }
-    add_unproven(
-        facts,
-        source,
-        diagnostic::unproven_queries(&mut pending, &kept),
+    add_unproven(facts, source, diagnostic::unproven_queries(&mut pending, &kept));
+    clear_unproven_transactions(
+        facts
+            .calls
+            .iter_mut()
+            .chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
+        &pending.spans,
+        &kept,
     );
     let promoted = pending
         .calls

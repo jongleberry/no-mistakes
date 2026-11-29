@@ -130,17 +130,21 @@ fn effect(
     {
         return Some(SqlIsolationEffect::Unknown);
     }
-    let mut effects = versions.iter().map(|version| {
-        if version.parse_failed {
-            Some(SqlIsolationEffect::Unknown)
-        } else {
-            version.lock_isolation.after_call_effect()
-        }
-    });
-    let first = effects.next()?;
-    if effects.all(|effect| effect == first) {
-        first
-    } else {
-        Some(SqlIsolationEffect::Unknown)
-    }
+    versions
+        .iter()
+        .map(|version| {
+            if version.parse_failed {
+                Some(SqlIsolationEffect::Unknown)
+            } else {
+                version.lock_isolation.after_call_effect()
+            }
+        })
+        .reduce(|left, right| match (left, right) {
+            (left, right) if left == right => left,
+            (Some(SqlIsolationEffect::Existing(_)), Some(SqlIsolationEffect::Existing(_))) => {
+                Some(SqlIsolationEffect::Existing(SqlIsolation::Unknown))
+            }
+            _ => Some(SqlIsolationEffect::Unknown),
+        })
+        .flatten()
 }

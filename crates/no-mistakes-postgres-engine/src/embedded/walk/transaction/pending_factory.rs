@@ -1,16 +1,15 @@
-use super::{member_query_receiver, source_identity, EmbeddedSqlCall, ScopeVisitor};
+use super::{source_identity, EmbeddedSqlCall, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::Expression;
 
-pub(in crate::embedded::walk) fn annotate_pending_factory(
+pub(in crate::embedded::walk) fn annotate_pending_receiver(
     visitor: &ScopeVisitor<'_>,
-    parsed_call: &CallExpression<'_>,
+    receiver: &Expression<'_>,
     call: &mut EmbeddedSqlCall,
 ) {
     if !visitor.executor_options.track_transaction_helpers || call.transaction_id.is_some() {
         return;
     }
-    let receiver = member_query_receiver(parsed_call).unwrap_or(&parsed_call.callee);
     let Expression::Identifier(identifier) = unwrap_ts_wrappers(receiver) else {
         return;
     };

@@ -2,11 +2,25 @@ use super::{settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use sqlparser::ast::{
     visit_expressions, Distinct, Expr, Function, FunctionArg, FunctionArguments, GroupByExpr,
-    ObjectNamePart, Query, SelectItem, Value,
+    ObjectNamePart, Query, SelectItem, Statement, Value, Visit,
 };
 use std::ops::ControlFlow;
 
-pub(super) fn default_isolation(query: &Query) -> Option<SqlIsolation> {
+pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIsolation> {
+    match statement {
+        Statement::Query(query) => default_isolation(query),
+        Statement::Update(update) if super::settings_table::may_change_default(update) => {
+            Some(SqlIsolation::Unknown)
+        }
+        Statement::Insert(_)
+        | Statement::Update(_)
+        | Statement::Delete(_)
+        | Statement::Merge(_) => possible_default_isolation(statement),
+        _ => None,
+    }
+}
+
+fn default_isolation(query: &Query) -> Option<SqlIsolation> {
     if let Some(function) = unconditional_call(query) {
         if let Some(setting) = isolation_setting(function) {
             return Some(match setting {
@@ -17,7 +31,11 @@ pub(super) fn default_isolation(query: &Query) -> Option<SqlIsolation> {
             });
         }
     }
-    visit_expressions(query, |expr| match expr {
+    possible_default_isolation(query)
+}
+
+fn possible_default_isolation(node: &impl Visit) -> Option<SqlIsolation> {
+    visit_expressions(node, |expr| match expr {
         Expr::Function(function) if isolation_setting(function).is_some() => {
             ControlFlow::Break(SqlIsolation::Unknown)
         }

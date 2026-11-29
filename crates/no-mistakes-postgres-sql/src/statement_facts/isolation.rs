@@ -90,15 +90,6 @@ impl SqlIsolationChanges {
                         Setting::Session(level) => state.change_session(level, batch),
                     }
                 }
-                Statement::Query(query) => {
-                    let Some(level) = set_config::default_isolation(query) else {
-                        continue;
-                    };
-                    state.change_session(level, batch);
-                }
-                Statement::Update(update) if settings_table::may_change_default(update) => {
-                    state.change_session(SqlIsolation::Unknown, batch);
-                }
                 Statement::Reset(reset) if resets_default(&reset.reset) => {
                     state.change_session(SqlIsolation::Unknown, batch);
                 }
@@ -152,7 +143,12 @@ impl SqlIsolationChanges {
                         result.effect = Some(SqlIsolation::Unknown);
                     }
                 }
-                _ => continue,
+                _ => {
+                    let Some(level) = set_config::statement_default_isolation(statement) else {
+                        continue;
+                    };
+                    state.change_session(level, batch);
+                }
             }
             result.changes.push((location, state));
         }
@@ -187,10 +183,8 @@ fn changes_isolation(statement: &Statement) -> bool {
             object_type: DiscardObject::ALL,
         } => true,
         Statement::Set(set) => setting(set).is_some(),
-        Statement::Query(query) => set_config::default_isolation(query).is_some(),
         Statement::Reset(reset) => resets_default(&reset.reset),
-        Statement::Update(update) => settings_table::may_change_default(update),
-        _ => false,
+        _ => set_config::statement_default_isolation(statement).is_some(),
     }
 }
 

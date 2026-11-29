@@ -78,3 +78,31 @@ export async function unrecognizedIsolation() {
   await tx.query("SELECT pg_advisory_xact_lock(10)");
   await tx.commit();
 }
+
+export async function completedNestedBranch(outer: boolean, early: boolean) {
+  if (outer) {
+    const run = async () => {
+      const tx = await beginTransaction({ isolationLevel: "read committed" });
+      if (early) {
+        await tx.commit();
+        return;
+      }
+      await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+      // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+      await tx.query("SELECT pg_advisory_xact_lock(11)");
+      await tx.commit();
+    };
+    await run();
+  }
+}
+
+export async function differingIsolationAlternatives(flag: boolean) {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query(flag
+    ? "SET TRANSACTION ISOLATION LEVEL READ COMMITTED"
+    : "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+  await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(12)");
+  await tx.commit();
+}

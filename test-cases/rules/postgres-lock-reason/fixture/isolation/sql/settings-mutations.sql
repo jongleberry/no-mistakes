@@ -107,3 +107,20 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(15);
 COMMIT;
+
+CREATE TEMP TABLE lock_setting_items(id integer);
+INSERT INTO lock_setting_items VALUES (1);
+SET default_transaction_isolation TO 'read committed';
+UPDATE lock_setting_items SET id = id WHERE id = 1
+RETURNING pg_catalog.set_config('work_mem', '4MB', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(16);
+COMMIT;
+
+UPDATE lock_setting_items SET id = id WHERE id = 1
+RETURNING pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(17);
+COMMIT;

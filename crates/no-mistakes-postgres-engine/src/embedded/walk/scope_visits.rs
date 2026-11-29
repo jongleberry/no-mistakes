@@ -157,11 +157,13 @@ impl<'a> ScopeVisitor<'a> {
         let outer_loop = self.execution_loop.take();
         let outer_loop_depth = std::mem::take(&mut self.loop_depth);
         let outer_control_depth = std::mem::take(&mut self.control_depth);
+        let outer_if_depth = std::mem::take(&mut self.transaction_options.if_depth);
         let outer_caught_effect_depth = std::mem::take(&mut self.caught_effect_depth);
         walk(self);
         self.execution_loop = outer_loop;
         self.loop_depth = outer_loop_depth;
         self.control_depth = outer_control_depth;
+        self.transaction_options.if_depth = outer_if_depth;
         self.caught_effect_depth = outer_caught_effect_depth;
     }
 }

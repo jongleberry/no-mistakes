@@ -6,7 +6,7 @@ mod boundary;
 pub(super) mod options;
 mod pending_factory;
 pub(super) use boundary::end_boundary;
-use pending_factory::annotate_pending_factory;
+use pending_factory::annotate_pending_receiver;
 
 pub(super) fn annotate(
     visitor: &ScopeVisitor<'_>,
@@ -86,7 +86,8 @@ pub(super) fn annotate(
             .collect();
     }
     if routed.is_none() && pending_relative_receiver {
-        annotate_pending_factory(visitor, call, fact);
+        let receiver = member_query_receiver(call).unwrap_or(&call.callee);
+        annotate_pending_receiver(visitor, receiver, fact);
     }
 }
 

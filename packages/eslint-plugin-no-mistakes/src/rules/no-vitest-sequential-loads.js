@@ -6,9 +6,9 @@ const { literalString, logicalCall } = require("./logical-call");
 const {
   namespaceVariable,
   reassignedDestructuredRunner,
-  unstableBinding,
   recordNamespaceAlias,
   unresolvedSequentialLoad,
+  unstableBinding,
 } = require("./no-vitest-sequential-require");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
@@ -159,9 +159,7 @@ function bindingRoot(node) {
 
 function unresolvedSequential(callee, context) {
   const root = bindingRoot(callee);
-  return (
-    unresolvedSequentialLoad(callee, context) || unstableBinding(root, context)
-  );
+  return unresolvedSequentialLoad(callee, context) || unstableBinding(root, context);
 }
 
 function isUnshadowedNamespace(identifier, context, namespaces) {

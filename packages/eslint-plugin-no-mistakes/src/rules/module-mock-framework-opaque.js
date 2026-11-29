@@ -1,6 +1,7 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+
 const { staticImportSource } = require("./async-target-bindings");
 
 function opaqueImportEquals(def) {

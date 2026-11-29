@@ -1,9 +1,10 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+const { opaqueIdentifierAlias, opaqueImportEquals } = require("./module-mock-framework-opaque");
+
 const { staticImportSource } = require("./async-target-bindings");
 const { requireResolution, requireSource } = require("./async-target-sources");
-const { opaqueIdentifierAlias, opaqueImportEquals } = require("./module-mock-framework-opaque");
 const { memberPropertyName, propertyName } = require("./ast-property-name");
 
 const FRAMEWORK_MODULES = new Set(["vitest", "@jest/globals"]);

@@ -173,3 +173,43 @@ fn reports_a_missing_symbol_only_in_a_fully_analyzed_file() {
     assert_eq!(findings[0].target.as_deref(), Some("stale-baseline"));
     insta::assert_snapshot!("missing_baseline_symbol", findings[0].message);
 }
+
+#[test]
+fn orphan_lcov_data_makes_otherwise_valid_coverage_unusable() {
+    let file = "fixtures/metrics/crap/ceiling.rs";
+    let functions = collect_rust_complexity(&fixture("ceiling.rs"), file).unwrap();
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions,
+        unanalyzable: Vec::new(),
+    }];
+    let options = CompiledCrapOptions::compile(CrapRuleOptions {
+        max: Some(33),
+        ..Default::default()
+    })
+    .unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let check = |coverage: &LineCoverage| {
+        evaluate(EvaluateRequest {
+            files: &files,
+            coverage,
+            options: &options,
+            baseline: &baseline,
+            unanalyzable: Unanalyzable::Advise,
+            message: None,
+            includes: &|_| true,
+        })
+    };
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("ceiling.lcov").as_bytes());
+    let valid = check(&coverage);
+    assert!(valid.findings.is_empty());
+    assert!(valid.advisories.is_empty());
+
+    coverage.add_lcov(fixture("orphan-line.lcov").as_bytes());
+    let invalid = check(&coverage);
+    assert!(invalid.findings.is_empty());
+    assert_eq!(invalid.advisories.len(), 1);
+    assert_eq!(invalid.advisories[0].file, file);
+    insta::assert_snapshot!("orphan_lcov_data", invalid.advisories[0].message);
+}

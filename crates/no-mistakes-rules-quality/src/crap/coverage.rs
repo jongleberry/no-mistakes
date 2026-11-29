@@ -3,10 +3,11 @@ use no_mistakes_coverage::{
 };
 use std::collections::BTreeSet;
 
-/// Merged LCOV evidence for scoring spans. A malformed record makes its file unscorable.
+/// Merged LCOV evidence for scoring spans.
 pub struct LineCoverage {
     report: CoverageReport,
     unusable: BTreeSet<String>,
+    has_unattributed_diagnostics: bool,
     options: ParseOptions,
 }
 
@@ -15,23 +16,25 @@ impl LineCoverage {
         Self {
             report: CoverageReport::new(),
             unusable: BTreeSet::new(),
+            has_unattributed_diagnostics: false,
             options: ParseOptions::with_normalize(NormalizeOptions::default().with_root(root)),
         }
     }
 
     pub fn add_lcov(&mut self, source: &[u8]) {
         let parsed = parse_lcov_bytes(source, &self.options);
-        self.unusable.extend(
-            parsed
-                .diagnostics
-                .into_iter()
-                .filter_map(|item| item.record_path),
-        );
+        for diagnostic in parsed.diagnostics {
+            if let Some(path) = diagnostic.record_path {
+                self.unusable.insert(path);
+            } else {
+                self.has_unattributed_diagnostics = true;
+            }
+        }
         merge_into(&mut self.report, &parsed.report);
     }
 
     pub(super) fn line_hits(&self, file: &str, start: u32, end: u32) -> Option<LineHits> {
-        if self.unusable.contains(file) || start > end {
+        if self.has_unattributed_diagnostics || self.unusable.contains(file) || start > end {
             return None;
         }
         let lines = self.report.files.get(file)?.lines.range(start..=end);

@@ -3,17 +3,28 @@ use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 
 #[test]
 fn diff_scope_selects_changed_function_spans() {
-    assert_diff_scope("delivery.ts", "", "src/delivery.ts", &["deliveryFee"]);
+    assert_diff_scope("delivery.ts", "", "src/delivery.ts", None, &["deliveryFee"]);
 }
 
 #[test]
 fn diff_scope_selects_deletions_from_a_nested_root() {
-    assert_diff_scope("deletion.ts", "src", "delivery.ts", &["deliveryFee"]);
+    assert_diff_scope("deletion.ts", "src", "delivery.ts", None, &["deliveryFee"]);
 }
 
 #[test]
 fn diff_scope_excludes_the_neighbor_of_a_deleted_function() {
-    assert_diff_scope("removed-function.ts", "", "src/delivery.ts", &[]);
+    assert_diff_scope("removed-function.ts", "", "src/delivery.ts", None, &[]);
+}
+
+#[test]
+fn diff_scope_excludes_the_first_function_after_a_leading_deletion() {
+    assert_diff_scope(
+        "removed-function.ts",
+        "",
+        "src/delivery.ts",
+        Some("leading-comment.ts"),
+        &[],
+    );
 }
 
 #[test]
@@ -31,16 +42,24 @@ fn diff_scope_rejects_an_unknown_base() {
     assert!(changed_lines(root, "HEAD", &[]).unwrap().is_empty());
 }
 
-fn assert_diff_scope(fixture_name: &str, subroot: &str, relative: &str, expected: &[&str]) {
+fn assert_diff_scope(
+    fixture_name: &str,
+    subroot: &str,
+    relative: &str,
+    initial: Option<&str>,
+    expected: &[&str],
+) {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let fixture =
         materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/project"));
+    let scenarios = repository.join("fixtures/metrics/crap/diff");
+    let root = fixture.path().join(subroot);
+    if let Some(initial) = initial {
+        std::fs::copy(scenarios.join(initial), root.join(relative)).unwrap();
+    }
     git_init(fixture.path());
     git_commit_all(fixture.path(), "base");
-    let source = repository
-        .join("fixtures/metrics/crap/diff")
-        .join(fixture_name);
-    let root = fixture.path().join(subroot);
+    let source = scenarios.join(fixture_name);
     std::fs::copy(&source, root.join(relative)).unwrap();
     let text = std::fs::read_to_string(source).unwrap();
     let allocator = oxc_allocator::Allocator::default();

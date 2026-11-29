@@ -37,16 +37,18 @@ Pass repository-relative LCOV paths in `lcovFiles`. The rule merges shards
 before scoring. A `DA` record counts as one executable line, and a positive hit
 count marks it covered. Missing or unusable data follows the configured
 `analysis.unanalyzable` policy. A function with no executable LCOV records has
-unknown coverage. A function with zero hits has zero coverage.
+unknown coverage. A function with zero hits has zero coverage. When an LCOV
+parse diagnostic has no source path, coverage is unusable for every function
+selected by the rule.
 
 Use `options.scope: { kind: project }` (the default) to score all selected files,
 `{ kind: file, paths: ["src/file.ts"] }` to score selected files by exact
 repository-relative path, or `{ kind: diff, base: origin/main }` to score
 functions that intersect worktree changes since the merge base. Deletion-only
-hunks use the preceding surviving line, or the first line at the start of a
-file. Diff scope works from a repository or nested project root and scores
-each selected function's full span. A file-scope path that matches no eligible
-source follows the rule's unanalyzable policy.
+hunks use the preceding surviving line. A deletion before the first surviving
+line selects no function. Diff scope works from a repository or nested project
+root and scores each selected function's full span. A file-scope path that
+matches no eligible source follows the rule's unanalyzable policy.
 
 Use positive integer ceilings for the default `max` (30), folder thresholds
 (first match wins), and per-symbol entries in the shared version 1 baseline.

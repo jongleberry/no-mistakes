@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes-rules-quality/tests/crap_rule.rs
+expression: "invalid.advisories[0].message"
+---
+function `classify` has no usable LCOV line coverage in its source span

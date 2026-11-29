@@ -164,6 +164,7 @@ fn branch_key_ordering_is_total_across_mixed_numeric_and_non_numeric_ids() {
     assert_eq!(branches[&k_num_large], 7);
     assert_eq!(branches[&k_alpha], 6);
     assert_eq!(to_lcov(&merged_ab), to_lcov(&merged_ba));
+    insta::assert_snapshot!("brda_mixed_order", pretty_json(&merged_ab));
 }
 
 #[test]
@@ -180,6 +181,7 @@ fn to_lcov_preserves_function_end_lines_including_names_with_commas() {
     let reparsed = parse_lcov_str(&serialized, &ParseOptions::default());
     assert!(reparsed.diagnostics.is_empty());
     assert_eq!(reparsed.report, report);
+    insta::assert_snapshot!("fn_end_line_roundtrip", pretty_json(&reparsed));
     assert_eq!(
         reparsed.report.files["src/fn_end_line.ts"].functions["genericFn(a, b)"].end_line,
         Some(25)

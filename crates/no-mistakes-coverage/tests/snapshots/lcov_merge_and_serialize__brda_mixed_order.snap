@@ -1,0 +1,17 @@
+---
+source: crates/no-mistakes-coverage/tests/lcov_merge_and_serialize.rs
+expression: pretty_json(&merged_ab)
+---
+{
+  "files": {
+    "src/mixed_order.ts": {
+      "functions": {},
+      "branches": {
+        "10,2,0": 8,
+        "10,10,0": 7,
+        "10,1a,0": 6
+      },
+      "lines": {}
+    }
+  }
+}

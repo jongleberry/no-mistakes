@@ -257,7 +257,7 @@ fn covers_direct_path_normalization_variants_and_errors() {
 
     let parsed_bypass = parse_lcov_bytes(
         &read_fixture_bytes("path_security_ci_work_bypass.lcov"),
-        &ParseOptions::with_normalize(strict_with_default_ci_strip),
+        &ParseOptions::with_normalize(strict_with_default_ci_strip.clone()),
     );
     assert_eq!(parsed_bypass.report.len(), 1);
     assert_eq!(parsed_bypass.report.files["src/allowed.ts"].lines[&1], 4);
@@ -266,6 +266,12 @@ fn covers_direct_path_normalization_variants_and_errors() {
         .diagnostics
         .iter()
         .all(|d| d.kind == ParseDiagnosticKind::InvalidPath));
+    insta::assert_snapshot!("path_security_ci_work_bypass", pretty_json(&parsed_bypass));
+
+    assert_eq!(
+        normalize_path("/repo/C:/a.ts", &strict_with_default_ci_strip),
+        Err(PathNormalizeError::ForeignAbsolutePath)
+    );
 
     for err in [
         PathNormalizeError::Empty,

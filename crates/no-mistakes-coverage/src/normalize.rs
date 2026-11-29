@@ -98,7 +98,7 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
     for raw_prefix in &options.strip_prefixes {
         if let Ok(prefix) = clean_path(raw_prefix) {
             if let Some(res) = strip_prefix_match(&cleaned, &prefix) {
-                return res;
+                return res.and_then(ensure_relative_result);
             }
         }
     }
@@ -107,7 +107,7 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
     if let Some(raw_root) = options.root.as_deref() {
         if let Ok(root) = clean_path(raw_root) {
             if let Some(res) = strip_prefix_match(&cleaned, &root) {
-                return res;
+                return res.and_then(ensure_relative_result);
             }
             foreign = is_foreign_absolute(cleaned.kind, root.kind);
         }
@@ -133,9 +133,16 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
         && matches!(cleaned.kind, PathKind::PosixAbs | PathKind::WindowsDrive(_))
     {
         if let Some(stripped) = strip_ci_work_segments(cleaned.suffix_after_drive()) {
-            return Ok(stripped);
+            return ensure_relative_result(stripped);
         }
     }
 
     Ok(cleaned.text)
+}
+
+fn ensure_relative_result(path: String) -> Result<String, PathNormalizeError> {
+    if clean_path(&path)?.kind != PathKind::Relative {
+        return Err(PathNormalizeError::ForeignAbsolutePath);
+    }
+    Ok(path)
 }

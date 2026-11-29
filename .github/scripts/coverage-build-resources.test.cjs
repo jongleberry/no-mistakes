@@ -1,5 +1,8 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { spawn, spawnSync } = require("node:child_process");
+const { once } = require("node:events");
+const { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { test } = require("node:test");
 const { isCacheExtractor } = require("./discard-coverage-cache.cjs");
@@ -99,3 +102,59 @@ test("only the timed-out workspace cache extractor matches the hosted process ar
   for (const { args, expected } of cases)
     assert.equal(isCacheExtractor(args, workspace, runnerTemp), expected, JSON.stringify(args));
 });
+
+test(
+  "fallback stops a live extractor before it discards the partial target",
+  {
+    skip: process.platform !== "linux",
+    timeout: 5000,
+  },
+  async () => {
+    const scratch = mkdtempSync(join(tmpdir(), "coverage-restore-"));
+    const runnerTemp = join(scratch, "runner temp");
+    const workspace = join(scratch, "workspace");
+    const target = join(workspace, "target/coverage/target");
+    const folder = join(runnerTemp, "34a1c6da-4646-4a0b-b444-d42277cf6b94");
+    const archive = join(folder, "cache.tzst");
+    const command = join(__dirname, "discard-coverage-cache.cjs");
+    let child;
+    try {
+      mkdirSync(folder, { recursive: true });
+      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), archive);
+      cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
+        recursive: true,
+      });
+      child = spawn("bash", [
+        "-c",
+        'exec -a /usr/bin/tar bash "$@"',
+        "extractor",
+        "-xf",
+        archive,
+        "-P",
+        "-C",
+        workspace,
+        "--use-compress-program",
+        "unzstd",
+      ]);
+      const exited = once(child, "exit");
+      const [ready] = await once(child.stdout, "data");
+      assert.match(ready.toString(), /ready/);
+      const result = spawnSync(process.execPath, [command], {
+        env: {
+          ...process.env,
+          GITHUB_WORKSPACE: workspace,
+          RUNNER_TEMP: runnerTemp,
+          CARGO_TARGET_DIR: target,
+        },
+        encoding: "utf8",
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Stopped unfinished coverage cache extraction/);
+      assert.equal(existsSync(join(target, "debug")), false);
+      assert.deepEqual(await exited, [null, "SIGKILL"]);
+    } finally {
+      child?.kill("SIGKILL");
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+);

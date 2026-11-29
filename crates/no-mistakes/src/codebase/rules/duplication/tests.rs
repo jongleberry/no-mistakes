@@ -1,4 +1,7 @@
 use super::*;
+use crate::codebase::check_facts::{
+    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
+};
 
 #[test]
 fn duplication_and_complexity_share_scoped_parser_tokens() {

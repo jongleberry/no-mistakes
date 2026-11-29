@@ -1,9 +1,7 @@
 use super::options::{applications, is_rust_source, is_ts_js_source, Application};
-use super::{required_files, RULE_ID};
+use super::RULE_ID;
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{
-    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
-};
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
@@ -17,7 +15,6 @@ use no_mistakes_rules_quality::complexity::{evaluate, EvaluateRequest, FileCompl
 use rayon::prelude::*;
 use rust_input::rust_input;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 #[doc(hidden)]
 pub fn diagnostics_with_files(
@@ -25,22 +22,7 @@ pub fn diagnostics_with_files(
     config: &NoMistakesConfig,
     files: &[PathBuf],
 ) -> Result<AnalysisDiagnostics> {
-    let complexity_paths = required_files(root, config, files)?;
-    let sources = crate::codebase::rules::source_store_for_files(files);
-    let ts_targets: Vec<PathBuf> = complexity_paths.keys().cloned().collect();
-    let plan = CheckFactPlan {
-        complexity_paths,
-        ..Default::default()
-    };
-    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
-        root,
-        ts_targets,
-        Vec::new(),
-        plan,
-        None,
-        Arc::clone(&sources),
-    );
-    diagnostics_prepared(root, config, files, Some(&facts), &sources, None, false)
+    super::super::quality_metrics::diagnostics_with_files(root, config, files, diagnostics_prepared)
 }
 
 #[doc(hidden)]

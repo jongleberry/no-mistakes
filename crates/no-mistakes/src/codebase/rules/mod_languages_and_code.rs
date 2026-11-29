@@ -16,6 +16,7 @@ pub mod no_empty_or_comments_only_files;
 pub mod no_git_identity_mutation;
 pub mod no_raw_ephemeral_port;
 pub mod no_single_enqueue_in_loop;
+mod quality_metrics;
 pub mod query_reached_per_item;
 pub mod queue_no_enqueue_in_transaction;
 pub mod queue_rate_limit_error_delay;

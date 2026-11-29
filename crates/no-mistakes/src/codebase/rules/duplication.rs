@@ -1,9 +1,6 @@
 use super::complexity::{is_ts_source, ComplexityDemand};
 use super::path_filter::RulePathFilter;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{
-    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
-};
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{
     disable_directives, relative_slash_path, DisableDirective, SourceStore,
@@ -13,12 +10,10 @@ use anyhow::Result;
 use no_mistakes_metrics::duplication::{DuplicationSource, SourceToken};
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
 use no_mistakes_rules_quality::duplication::{evaluate, CompiledDuplicationOptions};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 pub const RULE_ID: &str = "duplication";
 
@@ -40,49 +35,7 @@ pub(super) fn add_demands(
     Ok(())
 }
 
-pub fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    let complexity_paths = super::complexity::required_files(root, config, files)?;
-    let sources = super::source_store_for_files(files);
-    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
-        root,
-        complexity_paths.keys().cloned().collect(),
-        Vec::new(),
-        CheckFactPlan {
-            complexity_paths,
-            ..Default::default()
-        },
-        None,
-        Arc::clone(&sources),
-    );
-    diagnostics_prepared(root, config, files, Some(&facts), &sources, None, false)
-        .map(|diagnostics| diagnostics.findings)
-}
-
-#[doc(hidden)]
-pub fn diagnostics_prepared(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    facts: Option<&CheckFactMap>,
-    sources: &SourceStore,
-    session: Option<&AnalysisSession>,
-    defer_suppression: bool,
-) -> Result<AnalysisDiagnostics> {
-    let root = normalize_path(root);
-    super::file_diagnostics::collect_prepared_applications(
-        RULE_ID,
-        &root,
-        config.rule_applications(RULE_ID),
-        sources,
-        session,
-        defer_suppression,
-        |rule| evaluate_application(&root, config, files, facts, sources, rule),
-    )
-}
+super::quality_metrics::metric_rule!(RULE_ID, evaluate_application);
 
 struct Input<'a> {
     file: String,

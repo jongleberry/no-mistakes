@@ -42,6 +42,9 @@
       "triggers": {
         "count_task": {
           "definition": "CREATE TRIGGER count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_task()"
+        },
+        "ambiguous_count": {
+          "definition": "CREATE TRIGGER ambiguous_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.ambiguous_increment()"
         }
       }
     },
@@ -96,7 +99,10 @@
   },
   "functions": {
     "increment_task()": {
-      "definition": "CREATE FUNCTION public.increment_task() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+      "definition": "CREATE FUNCTION public.increment_task() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "ambiguous_increment()": {
+      "definition": "CREATE FUNCTION public.ambiguous_increment() RETURNS trigger LANGUAGE plpgsql SET search_path = archive, public AS $$BEGIN UPDATE projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
     }
   },
   "views": {
@@ -123,6 +129,9 @@
     },
     "legacy_task_totals": {
       "definition": "SELECT project_id, count(*) AS total FROM legacy_tasks GROUP BY project_id;"
+    },
+    "empty_projection_totals": {
+      "definition": "SELECT project_id, count(*) AS total, generate_series(1, 0) FROM tasks GROUP BY project_id;"
     }
   }
 }

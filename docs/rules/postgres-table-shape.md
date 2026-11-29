@@ -472,10 +472,11 @@ trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
 
 Set `reportDuplicateCountOwners: true` on an application with `severity: advisory`
 to find a stored row count that a catalog view also computes. The check follows an
-`AFTER INSERT FOR EACH ROW` trigger that increments a parent column by one through
-a validated foreign key. It looks for an unconditional `count(*)` grouped by
-that same foreign key. A filtered view or a different grouping key is a separate
-count.
+`AFTER INSERT FOR EACH ROW` trigger that increments a column
+on a schema-qualified parent table by one through a validated foreign key. It
+looks for an unconditional `count(*)` grouped by that same foreign key, with
+projections limited to the key and count. A filtered view or a different
+grouping key is a separate count.
 
 Choose whether to keep the stored count or compute it through the view, then
 remove the other definition after its callers have moved. Use a

@@ -1,4 +1,4 @@
-use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
+use no_mistakes_postgres_sql::idents::{ident_key, relation_suffix_key, unwrap_expr};
 use sqlparser::ast::{
     AssignmentTarget, BinaryOperator, Expr, FunctionArg, FunctionArgExpr, FunctionArguments,
     GroupByExpr, Query, ReturnStatementValue, SelectItem, SetExpr, Statement, TableFactor,
@@ -36,18 +36,20 @@ pub(super) fn increment(body: &str) -> Option<Increment> {
     let [Statement::Update(update), Statement::Return(result)] = statements.as_slice() else {
         return None;
     };
-    let Some(ReturnStatementValue::Expr(value)) = &result.value else {
-        return None;
-    };
+    let ReturnStatementValue::Expr(value) = result.value.as_ref()?;
     let plain_return = match unwrap_expr(value) {
         Expr::Identifier(row) => ident_key(row) == "new",
         Expr::Value(value) => value.value == Value::Null,
         _ => false,
     };
-    if update.from.is_some() || update.returning.is_some() || !plain_return {
+    let (table, qualifier) = relation(&update.table)?;
+    if update.from.is_some()
+        || update.returning.is_some()
+        || !plain_return
+        || relation_suffix_key(&table) == table
+    {
         return None;
     }
-    let (table, qualifier) = relation(&update.table)?;
     let [assignment] = update.assignments.as_slice() else {
         return None;
     };
@@ -109,17 +111,26 @@ pub(super) fn grouped_count(query: &Query) -> Option<(String, String)> {
     let [key] = columns.as_slice() else {
         return None;
     };
-    if !modifiers.is_empty() || !select.projection.iter().any(is_count_star) {
-        return None;
+    let key = column_name(key, &qualifier)?;
+    let mut has_count = false;
+    let mut has_key = false;
+    for item in &select.projection {
+        let expression = match item {
+            SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => expr,
+            _ => return None,
+        };
+        if is_count_star(expression) {
+            has_count = true;
+        } else if column_name(expression, &qualifier).as_ref() == Some(&key) {
+            has_key = true;
+        } else {
+            return None;
+        }
     }
-    Some((table, column_name(key, &qualifier)?))
+    (modifiers.is_empty() && has_key && has_count).then_some((table, key))
 }
 
-fn is_count_star(item: &SelectItem) -> bool {
-    let expression = match item {
-        SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => expr,
-        _ => return false,
-    };
+fn is_count_star(expression: &Expr) -> bool {
     let Expr::Function(function) = unwrap_expr(expression) else {
         return false;
     };

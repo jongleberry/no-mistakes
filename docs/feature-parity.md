@@ -1025,7 +1025,9 @@ Phoenix HTTP v1 matches literal `get "/users", Controller, :index` (and
 `post`/`put`/`patch`/`delete`) registrations, joins literal `scope "/api"`
 prefixes onto nested verb and `resources` paths, and expands a static
 `resources "/users", UserController` macro into one route fact per default
-action (`index`, `create`, `new`, `show`, `edit`, `update`, `delete`).
+action (`index`, `create`, `new`, `show`, `edit`, `update`, `delete`). A
+trailing comment does not change those actions. Configured `test` trees
+contribute static HTTP client facts, with route extraction disabled there.
 Computed `scope path` blocks stay non-edges, including a `resources` macro
 nested inside one. A `resources` call with options such as `only:` stays a
 non-edge.

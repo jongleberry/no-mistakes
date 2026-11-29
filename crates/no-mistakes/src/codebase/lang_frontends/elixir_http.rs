@@ -4,14 +4,16 @@ use std::sync::OnceLock;
 #[path = "elixir_http_resources.rs"]
 mod resources;
 
-pub(super) fn routes_and_clients(source: &str, skip: bool) -> (Vec<(String, String)>, Vec<String>) {
-    if skip {
-        return (Vec::new(), Vec::new());
-    }
-    (
-        extract_http_routes(source),
-        super::super::http_clients::extract_elixir(source),
-    )
+pub(super) fn routes_and_clients(
+    source: &str,
+    skip_routes: bool,
+) -> (Vec<(String, String)>, Vec<String>) {
+    let routes = if skip_routes {
+        Vec::new()
+    } else {
+        extract_http_routes(source)
+    };
+    (routes, super::super::http_clients::extract_elixir(source))
 }
 
 pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
@@ -33,9 +35,10 @@ pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
         }
         let scope = parse_scope(trimmed);
         let verb = scope.is_none().then(|| parse_verb(trimmed)).flatten();
-        let resource_actions = (scope.is_none() && verb.is_none())
-            .then(|| resources::parse_resources(trimmed))
-            .flatten();
+        let resource_actions =
+            (scope.is_none() && verb.is_none() && trimmed.starts_with("resources"))
+                .then(|| resources::parse_resources(code_without_comment(trimmed)))
+                .flatten();
         if (scope.is_some() || verb.is_some() || resource_actions.is_some())
             && prefixes.last().is_some_and(|(open, _)| indent <= *open)
         {

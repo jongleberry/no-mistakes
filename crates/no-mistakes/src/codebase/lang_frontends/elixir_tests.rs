@@ -159,3 +159,30 @@ fn elixir_test_tree_is_relative_to_configured_app() {
         &[root]
     ));
 }
+
+#[test]
+fn elixir_preserves_test_http_clients_and_comment_terminated_resources() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/lang-frontends/elixir-http-boundaries/fixture"),
+    );
+    let router = root.join("lib/router.ex");
+    let test = root.join("test/reports_test.exs");
+    let files = [router.clone(), test.clone()];
+    let store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&files),
+    ));
+    let facts = collect_elixir_facts(&root, &files, &[".".into()], &store);
+    let routes = &facts.files[&router].route_handlers;
+    assert_eq!(routes.len(), 14, "{routes:?}");
+    assert!(routes
+        .iter()
+        .any(|(path, handler)| { path == "/reports" && handler == "ReportController.index" }));
+    assert!(routes
+        .iter()
+        .any(|(path, handler)| { path == "/exports" && handler == "ExportController.index" }));
+
+    let client = &facts.files[&test];
+    assert!(client.route_handlers.is_empty());
+    assert_eq!(client.http_calls, ["/reports"]);
+}

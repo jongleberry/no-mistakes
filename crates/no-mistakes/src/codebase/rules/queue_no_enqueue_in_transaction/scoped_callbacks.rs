@@ -8,11 +8,17 @@ pub(super) type SynchronousCallbacks = FxHashMap<CallableId, (Option<CallableId>
 pub(super) fn collect(facts: &TsFileFacts) -> SynchronousCallbacks {
     let flow = &facts.value_flow;
     let mut callbacks = FxHashMap::default();
-    if !flow.scoped_handles.starts.values().any(|handle| !handle.captured_callers.is_empty()) {
+    if !flow
+        .scoped_handles
+        .starts
+        .values()
+        .any(|handle| !handle.captured_callers.is_empty())
+    {
         return callbacks;
     }
     for call in &flow.calls {
-        if call.bound || flow.deferred_calls.contains(&call.offset)
+        if call.bound
+            || flow.deferred_calls.contains(&call.offset)
             || matches!(&call.callee, ValueExpression::Member(_, method) if matches!(method.as_str(), "then" | "catch" | "finally"))
         {
             continue;
@@ -34,11 +40,37 @@ pub(super) fn collect(facts: &TsFileFacts) -> SynchronousCallbacks {
     callbacks
 }
 
-pub(super) fn validate_captures(handle: &ScopedHandle, end: u32, callbacks: &SynchronousCallbacks) -> Result<(), &'static str> {
-    if handle.captured_callers.iter().any(|callback| {
-        !callbacks.get(callback).is_some_and(|(owner, at)| *owner == handle.owner && handle.after_begin <= *at && *at < end)
-    }) {
+pub(super) fn validate_captures(
+    handle: &ScopedHandle,
+    end: u32,
+    callbacks: &SynchronousCallbacks,
+) -> Result<(), &'static str> {
+    if handle
+        .captured_callers
+        .iter()
+        .any(|callback| !within_lifetime(*callback, handle, end, callbacks))
+    {
         return Err("transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly");
     }
     Ok(())
+}
+
+fn within_lifetime(
+    callback: CallableId,
+    handle: &ScopedHandle,
+    mut end: u32,
+    callbacks: &SynchronousCallbacks,
+) -> bool {
+    let mut current = Some(callback);
+    while current != handle.owner {
+        let Some(&(parent, offset)) = current.and_then(|id| callbacks.get(&id)) else {
+            return false;
+        };
+        if offset < handle.after_begin || offset >= end {
+            return false;
+        }
+        end = offset;
+        current = parent;
+    }
+    true
 }

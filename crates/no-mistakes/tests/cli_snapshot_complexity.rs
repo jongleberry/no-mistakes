@@ -117,11 +117,38 @@ fn complexity_rust_macro_review_matches_snapshot() {
         .iter()
         .any(|finding| { finding["file"] == "src/annotated.rs" && finding["line"] == 10 }));
     assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
-        finding["file"] == "src/opaque.rs" && finding["target"] == "unanalyzable"
+        finding["file"] == "src/opaque.rs"
+            && finding["target"] == "unanalyzable"
+            && finding["line"] == 15
     }));
     assert!(report["suppressed"]
         .as_array()
         .unwrap()
         .iter()
+        .any(|finding| finding["file"] == "src/opaque.rs" && finding["line"] == 2));
+    assert!(report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
         .any(|finding| { finding["file"] == "src/annotated.rs" && finding["line"] == 4 }));
+}
+
+#[test]
+fn complexity_programmatic_report_preserves_partial_rust_scores() {
+    use no_mistakes::codebase::rules::complexity::{analyze_complexity, ComplexityApiOptions};
+    let root = rules_path("complexity", "fixture", "rust-review");
+    let report = analyze_complexity(&ComplexityApiOptions {
+        root: Some(root),
+        files: vec!["src/opaque.rs".into()],
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(report.files_analyzed, 0);
+    assert_eq!(report.functions.len(), 1);
+    assert_eq!(report.functions[0].name, "understood");
+    assert_eq!(report.unanalyzable.len(), 2);
+    assert!(report
+        .unanalyzable
+        .iter()
+        .all(|finding| finding.file == "src/opaque.rs"));
 }

@@ -145,12 +145,12 @@ fn collect_single_file(
             return Ok(FileComplexityInput {
                 file,
                 functions: Vec::new(),
-                unanalyzable: Some(unanalyzable_source(
+                unanalyzable: vec![unanalyzable_source(
                     root,
                     path,
                     RULE_ID,
                     "failed to parse TS/JS source",
-                )),
+                )],
             });
         }
         let collected = if count_optional_chaining {
@@ -164,7 +164,7 @@ fn collect_single_file(
         return Ok(FileComplexityInput {
             file,
             functions: functions.clone(),
-            unanalyzable: None,
+            unanalyzable: Vec::new(),
         });
     }
     let source = match sources.read_path(path) {
@@ -173,7 +173,7 @@ fn collect_single_file(
             return Ok(FileComplexityInput {
                 file,
                 functions: Vec::new(),
-                unanalyzable: Some(read_failure(root, path, RULE_ID, &error)),
+                unanalyzable: vec![read_failure(root, path, RULE_ID, &error)],
             });
         }
     };

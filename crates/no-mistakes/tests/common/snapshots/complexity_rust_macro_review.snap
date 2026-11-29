@@ -21,8 +21,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/opaque.rs",
-          "line": 2,
-          "message": "cannot verify complexity: could not analyze Rust macro arguments on line(s) 2; repair source syntax so this check can verify the file",
+          "line": 15,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 15, column 20; repair source syntax so this check can verify the file",
           "rule": "complexity",
           "sourceLine": "let _matched = matches!(candidate, Some(flag) if flag);",
           "target": "unanalyzable"
@@ -37,6 +37,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "suppressed": [
+        {
+          "directive": {
+            "kind": "line",
+            "line": 2
+          },
+          "domain": "filesystem",
+          "file": "src/opaque.rs",
+          "line": 2,
+          "reason": "cannot verify complexity: could not analyze Rust macro arguments on line 2, column 20; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceFile": "src/opaque.rs",
+          "sourceLine": "let _matched = matches!(candidate, Some(flag) if flag); // no-mistakes-disable-line complexity"
+        },
         {
           "directive": {
             "kind": "nextLine",

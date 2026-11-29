@@ -510,7 +510,7 @@ fn rust_opaque_macros_preserve_understood_functions() {
         "rust_opaque_macro.rs",
     )
     .unwrap();
-    assert_eq!(report.opaque_macro_lines, [2]);
+    assert_eq!(report.opaque_macro_locations, [(2, 20)]);
     assert_eq!(report.functions.len(), 1);
     assert_eq!(report.functions[0].name, "understood");
     assert_eq!(report.functions[0].complexity, 2);

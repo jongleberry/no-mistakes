@@ -129,11 +129,11 @@ pub fn collect_rust_complexity_from_file(
     }
 }
 
-/// Complete function scores and the source lines of opaque macro invocations.
+/// Complete function scores and the source locations of opaque macro invocations.
 #[derive(Clone)]
 pub struct RustComplexityReport {
     pub functions: Vec<FunctionComplexity>,
-    pub opaque_macro_lines: Vec<usize>,
+    pub opaque_macro_locations: Vec<(usize, usize)>,
 }
 
 pub fn collect_rust_complexity_report(
@@ -141,15 +141,18 @@ pub fn collect_rust_complexity_report(
     file: &str,
 ) -> syn::Result<RustComplexityReport> {
     let (functions, errors) = collect(&syn::parse_file(source)?, file);
-    let mut opaque_macro_lines = errors
+    let mut opaque_macro_locations = errors
         .into_iter()
-        .map(|error| error.span().start().line)
+        .map(|error| {
+            let start = error.span().start();
+            (start.line, start.column + 1)
+        })
         .collect::<Vec<_>>();
-    opaque_macro_lines.sort_unstable();
-    opaque_macro_lines.dedup();
+    opaque_macro_locations.sort_unstable();
+    opaque_macro_locations.dedup();
     Ok(RustComplexityReport {
         functions,
-        opaque_macro_lines,
+        opaque_macro_locations,
     })
 }
 

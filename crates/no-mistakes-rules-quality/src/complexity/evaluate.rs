@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct FileComplexityInput {
     pub file: String,
     pub functions: Vec<FunctionComplexity>,
-    pub unanalyzable: Option<RuleFinding>,
+    pub unanalyzable: Vec<RuleFinding>,
 }
 
 pub struct EvaluateRequest<'a> {
@@ -35,13 +35,14 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
     let mut observed: BTreeMap<(&str, &str), (u32, u32)> = BTreeMap::new();
 
     for input in request.files {
-        if let Some(mut unanalyzable) = input.unanalyzable.clone() {
+        if input.unanalyzable.is_empty() {
+            analyzed_files.insert(input.file.as_str());
+        }
+        for mut unanalyzable in input.unanalyzable.iter().cloned() {
             if let Some(message) = request.custom_message {
                 unanalyzable.message = message.to_owned();
             }
             diagnostics.unanalyzable(request.unanalyzable_policy, unanalyzable);
-        } else {
-            analyzed_files.insert(input.file.as_str());
         }
         let threshold = request.options.threshold_for(&input.file);
         for func in &input.functions {

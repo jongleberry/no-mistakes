@@ -36,15 +36,14 @@ pub fn collect_report(
     let mut unanalyzable = Vec::new();
     let mut files_analyzed = 0usize;
     for input in inputs {
-        if let Some(finding) = input.unanalyzable {
-            unanalyzable.push(ComplexityUnanalyzableFile {
-                file: input.file,
+        files_analyzed += usize::from(input.unanalyzable.is_empty());
+        functions.extend(input.functions);
+        unanalyzable.extend(input.unanalyzable.into_iter().map(|finding| {
+            ComplexityUnanalyzableFile {
+                file: input.file.clone(),
                 reason: finding.message,
-            });
-        } else {
-            files_analyzed += 1;
-            functions.extend(input.functions);
-        }
+            }
+        }));
     }
     functions.sort_by(|a, b| {
         (&a.file, a.start_line, a.end_line, &a.name).cmp(&(

@@ -169,7 +169,7 @@ fn evaluate_enforces_thresholds_baselines_and_stale_ratchets() {
             func("src/legacy.ts", "nowSimple", 20, 4),
             func("src/legacy.ts", "newComplex", 30, 12),
         ],
-        unanalyzable: None,
+        unanalyzable: Vec::new(),
     }];
 
     let diag = evaluate(EvaluateRequest {
@@ -224,7 +224,7 @@ fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file
     let inputs = vec![FileComplexityInput {
         file: "src/broken.rs".to_string(),
         functions: Vec::new(),
-        unanalyzable: Some(broken),
+        unanalyzable: vec![broken],
     }];
 
     let report = evaluate(EvaluateRequest {
@@ -297,7 +297,7 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
             func("src/scoped.ts", "left::helper", 2, 20),
             func("src/scoped.ts", "right::helper", 10, 20),
         ],
-        unanalyzable: None,
+        unanalyzable: Vec::new(),
     }];
     let diag = evaluate(EvaluateRequest {
         files: &inputs,
@@ -344,7 +344,7 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
             func("src/inline.ts", "cleanNow", 8, 3),
             func("src/inline.ts", "regressed", 12, 15),
         ],
-        unanalyzable: None,
+        unanalyzable: Vec::new(),
     }];
     let custom = evaluate(EvaluateRequest {
         files: &inline_inputs,

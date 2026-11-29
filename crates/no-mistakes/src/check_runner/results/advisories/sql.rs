@@ -27,8 +27,11 @@ pub(crate) fn merge_sql(
                 &verdict.application,
                 &verdict.file,
                 verdict.span,
-                (verdict.subcheck == "materialized-body" || proved_shape_advice(verdict))
-                    .then_some(&verdict.residual_reasons),
+                (matches!(
+                    verdict.subcheck.as_str(),
+                    "materialized-body" | "narrower-partial-twin"
+                ) || proved_shape_advice(verdict))
+                .then_some(&verdict.residual_reasons),
             ))
             .or_insert_with(Vec::new)
             .push(verdict);
@@ -120,6 +123,10 @@ fn finding(
                     "materialized-body" | "column-bounds-evidence"
                 )
             }))
+        || (verdict.rule == no_mistakes::codebase::rules::postgres_redundant_index::RULE_ID
+            && rows
+                .iter()
+                .all(|row| row.subcheck == "narrower-partial-twin"))
         || rows.iter().all(|row| proved_shape_advice(row)))
         && rows
             .iter()

@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 mod indexes;
 mod partial;
+pub(super) mod twins;
 
 pub(super) struct Diagnostic {
     target: String,

@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "narrower": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "migrations/001.sql:3: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.premium_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX premium_owner ON events (owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 7,
+          "message": "migrations/001.sql:7: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.legacy_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX legacy_owner ON events (owner) WHERE active AND tier = 4;",
+          "target": "narrower-partial-twin"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

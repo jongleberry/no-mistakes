@@ -222,3 +222,19 @@ rules:
 ```
 
 When prepared facts already exist and the source store cannot re-open a file that has a redundant index pair, the rule reports one finding at line 1 with target `unanalyzable`. The message is `cannot verify postgres-redundant-index: cannot read source: <error>; restore read access and save valid UTF-8 source so this check can verify the file`. A disable comment in that file is not applied. The same `exclude` skips the file.
+
+### Narrower partial indexes
+
+Set `adviseNarrowerPartialTwins: true` with `useSchemaCatalog: true` and `schemaCatalogPath` to review
+live B-tree indexes with equal keys, operator classes, collations, sort
+order, and included columns. The advisory flags a non-unique index whose
+predicate contains every conjunct of another partial index's predicate
+and at least one extra conjunct. Measure both plans before deciding
+whether to keep the narrower index.
+
+For a uniquely identified creator in `sqlInclude`, put
+`-- redundant-index-allow: <measured reason>` on the creator line or
+directly above it. Use the configured `allowDirective` name when it
+differs. For generated indexes whose creator cannot be identified in the
+selected SQL files, provide the reason in `narrowerPartialTwinReasons`,
+keyed by the catalog table and index name, for example `events.trial_owner`.

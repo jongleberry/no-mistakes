@@ -184,3 +184,16 @@ fn postgres_redundant_index_catalog_opt_in_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_narrower_partial_twins_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    assert_saved_fixture(
+        "postgres_redundant_index_narrower_partial_twins",
+        &[(
+            "narrower",
+            rules_path(rule, "fixture", "narrower-partial-twins"),
+            rules_path(rule, "configs", "narrower-partial-twins.yml"),
+        )],
+    );
+}

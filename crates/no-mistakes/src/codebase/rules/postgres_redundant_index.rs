@@ -4,7 +4,7 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod catalog;
@@ -27,12 +27,15 @@ pub(crate) struct Options {
     pub(crate) sql_include_locked: bool,
     pub(crate) allow_directive: String,
     pub(crate) allowed_indexes: Vec<String>,
+    pub(crate) advise_narrower_partial_twins: bool,
+    pub(crate) narrower_partial_twin_reasons: BTreeMap<String, String>,
 }
 
 struct CompiledOptions {
     schema: PostgresSchemaOptions,
     allow_directive: String,
     allowed_indexes: BTreeSet<String>,
+    narrower_partial_twin_reasons: BTreeMap<String, String>,
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
@@ -53,6 +56,17 @@ pub(crate) fn check_with_files_sources_and_facts(
             !options.use_schema_catalog || !path.is_empty(),
             "{RULE_ID}: useSchemaCatalog requires schemaCatalogPath"
         );
+        anyhow::ensure!(
+            !options.advise_narrower_partial_twins || options.use_schema_catalog,
+            "{RULE_ID}: adviseNarrowerPartialTwins requires useSchemaCatalog"
+        );
+        anyhow::ensure!(
+            options
+                .narrower_partial_twin_reasons
+                .iter()
+                .all(|(name, reason)| !name.trim().is_empty() && !reason.trim().is_empty()),
+            "{RULE_ID}: narrowerPartialTwinReasons requires an index name and a nonempty reason"
+        );
         if !options.use_schema_catalog {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
@@ -61,6 +75,18 @@ pub(crate) fn check_with_files_sources_and_facts(
         let Some(schema) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
         };
+        if options.advise_narrower_partial_twins {
+            let files =
+                super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
+            catalog::twins::Context {
+                root,
+                files: &files,
+                sources,
+                facts,
+                options: &compiled,
+            }
+            .advise(path, schema)?;
+        }
         let redundant = match catalog_findings.entry(path.clone()) {
             std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
             std::collections::btree_map::Entry::Vacant(entry) => {
@@ -80,6 +106,7 @@ fn compile_options(opts: &Options) -> CompiledOptions {
             opts.allow_directive.clone()
         },
         allowed_indexes: opts.allowed_indexes.iter().cloned().collect(),
+        narrower_partial_twin_reasons: opts.narrower_partial_twin_reasons.clone(),
     }
 }
 

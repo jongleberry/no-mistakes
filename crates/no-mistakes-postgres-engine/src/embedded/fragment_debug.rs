@@ -66,11 +66,11 @@ impl CallSqlPrefixEnd {
         }
     }
 
-    pub fn permits(self, sql: &str) -> bool {
+    pub fn active_sql_start(self, sql: &str) -> Option<usize> {
         match self {
-            Self::TokenBoundary => true,
-            Self::LineComment => sql.trim_start_matches([' ', '\t', '\r']).starts_with('\n'),
-            Self::Unclosed => false,
+            Self::TokenBoundary => Some(0),
+            Self::LineComment => sql.find('\n'),
+            Self::Unclosed => None,
         }
     }
 }

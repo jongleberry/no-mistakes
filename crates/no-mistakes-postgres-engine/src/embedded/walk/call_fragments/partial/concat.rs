@@ -1,7 +1,7 @@
 mod relation;
 
 use self::relation::strip_relation_identifier;
-use super::fragment::{preceding_tokens, push_clean};
+use super::fragment::{literal_origins, preceding_tokens, push_clean};
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::{resolve::compose, ScopeVisitor};
 use crate::embedded::{placeholders, tags, CallSqlFragment, CallSqlFragmentAssembly};
@@ -105,15 +105,7 @@ pub(super) fn collect_addition<'a>(
             for fragment in &mut out[first..] {
                 fragment.assembly = CallSqlFragmentAssembly::TrailingPiece;
                 fragment.preceding_tokens = preceding;
-                if matches!(leaf, Expression::StringLiteral(_)) {
-                    fragment.source_origins =
-                        crate::embedded::source_positions::origins::expression(
-                            leaf,
-                            visitor.source,
-                            &fragment.sql,
-                        )
-                        .into();
-                }
+                fragment.source_origins = literal_origins(leaf, visitor.source, &fragment.sql);
             }
         }
     }

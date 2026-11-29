@@ -70,7 +70,13 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
                     sql: fragment.sql.into(),
                     prefix_size: sql.len() - fragment.sql.len(),
                 }),
-                physical_sites: locations::collect(statements, sql, fragment.sql, fragment.origins),
+                physical_sites: locations::collect(
+                    statements,
+                    sql,
+                    fragment.sql,
+                    fragment.origins,
+                    fragment.origin_start,
+                ),
             }
         })
         .collect()

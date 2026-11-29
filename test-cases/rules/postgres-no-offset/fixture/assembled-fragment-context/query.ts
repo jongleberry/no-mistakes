@@ -138,3 +138,11 @@ export function afterStaticComment(filter: string) {
 export function escapedShapeLine(filter: string) {
   return query("SELECT id FROM entries WHERE active " + filter + " \n AND lower(note) = 'x'");
 }
+
+export function continuedLineComment(filter: string) {
+  return query("SELECT id FROM entries -- " + filter + "lower(note)\n OFFSET 3");
+}
+
+export function escapedTemplate(filter: string) {
+  return query("SELECT id FROM entries WHERE active " + filter + ` AND lower(note) = 'x'\n AND lower(note) = 'y'`);
+}

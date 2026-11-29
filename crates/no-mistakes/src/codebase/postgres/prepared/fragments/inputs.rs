@@ -11,6 +11,7 @@ pub(super) struct Input<'a> {
     pub sql: &'a str,
     pub binds: &'a [(u32, u32)],
     pub origins: &'a SqlByteOrigins,
+    pub origin_start: usize,
     pub enumerated: bool,
     pub executor_lines: Vec<u32>,
     pub span: Option<(u32, u32)>,
@@ -62,6 +63,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 sql,
                 binds: &fragment.recovered_placeholder_positions,
                 origins,
+                origin_start: 0,
                 enumerated: false,
                 executor_lines: Vec::new(),
                 span: append.map(|fragment| fragment.span),
@@ -74,6 +76,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 sql: &variant.sql_text,
                 binds: &variant.recovered_placeholder_positions,
                 origins: &variant.sql_source_offsets,
+                origin_start: 0,
                 enumerated: true,
                 executor_lines: Vec::new(),
                 span: None,
@@ -94,7 +97,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             }
         }
         for fragment in fragments {
-            if unsafe_fragment_boundary(fragment)
+            if fragment.assembly == CallSqlFragmentAssembly::OpaqueConcatenation
                 || alternatives
                     .get(&alternative_group(fragment))
                     .is_some_and(|count| *count > MAX_EMBEDDED_SQL_VARIANTS)
@@ -111,36 +114,39 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             let inline_suffix = fragment.append_site.is_none()
                 && fragment.span.0 > span.0
                 && fragment.span.1 <= span.1;
-            if fragment.deferred_append
-                || !follows_prefix && !inline_suffix
-                || !fragment
-                    .preceding_tokens
-                    .unwrap_or_else(|| {
-                        *prefixes
-                            .entry(known_context.as_str())
-                            .or_insert_with(|| CallSqlPrefixEnd::from_sql(known_context))
-                    })
-                    .permits(&fragment.sql)
+            if fragment.deferred_append || !follows_prefix && !inline_suffix {
+                continue;
+            }
+            let prefix = fragment.preceding_tokens.unwrap_or_else(|| {
+                *prefixes
+                    .entry(known_context.as_str())
+                    .or_insert_with(|| CallSqlPrefixEnd::from_sql(known_context))
+            });
+            let Some(origin_start) = prefix.active_sql_start(&fragment.sql) else {
+                continue;
+            };
+            let sql = &fragment.sql[origin_start..];
+            if fragment.assembly == CallSqlFragmentAssembly::TrailingPiece
+                && starts_in_identifier(sql)
             {
                 continue;
             }
-            let index = *by_fragment
-                .entry((fragment.span, fragment.sql.as_str()))
-                .or_insert_with(|| {
-                    let index = out.len();
-                    out.push(Input {
-                        line: fragment.line,
-                        original_line: fragment.line,
-                        append_site: fragment.append_site,
-                        sql: &fragment.sql,
-                        binds: &[],
-                        origins: &fragment.source_origins,
-                        enumerated: false,
-                        executor_lines: Vec::new(),
-                        span: Some(fragment.span),
-                    });
-                    index
+            let index = *by_fragment.entry((fragment.span, sql)).or_insert_with(|| {
+                let index = out.len();
+                out.push(Input {
+                    line: fragment.line,
+                    original_line: fragment.line,
+                    append_site: fragment.append_site,
+                    sql,
+                    binds: &[],
+                    origins: &fragment.source_origins,
+                    origin_start,
+                    enumerated: false,
+                    executor_lines: Vec::new(),
+                    span: Some(fragment.span),
                 });
+                index
+            });
             let lines = &mut out[index].executor_lines;
             if lines.last() != Some(&call.line) {
                 lines.push(call.line);
@@ -157,14 +163,8 @@ fn alternative_group(fragment: &CallSqlFragment) -> (u32, Option<(u32, u32)>) {
     )
 }
 
-fn unsafe_fragment_boundary(fragment: &CallSqlFragment) -> bool {
-    match fragment.assembly {
-        CallSqlFragmentAssembly::Whole => false,
-        CallSqlFragmentAssembly::OpaqueConcatenation => true,
-        CallSqlFragmentAssembly::TrailingPiece => fragment.sql.starts_with(|character: char| {
-            character.is_ascii_alphanumeric()
-                || matches!(character, '_' | '$')
-                || !character.is_ascii()
-        }),
-    }
+fn starts_in_identifier(sql: &str) -> bool {
+    sql.starts_with(|character: char| {
+        character.is_ascii_alphanumeric() || matches!(character, '_' | '$') || !character.is_ascii()
+    })
 }

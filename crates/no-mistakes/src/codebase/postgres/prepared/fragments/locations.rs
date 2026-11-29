@@ -7,6 +7,7 @@ pub(super) fn collect(
     parsed_sql: &str,
     original_sql: &str,
     origins: &SqlByteOrigins,
+    origin_start: usize,
 ) -> FxHashMap<SqlFactSite, usize> {
     let mut out = FxHashMap::default();
     if origins.is_empty() {
@@ -30,7 +31,7 @@ pub(super) fn collect(
         if let Some(offset) = tokens
             .get(&(position.sql_line, position.sql_column))
             .and_then(|offset| offset.checked_sub(prefix))
-            .and_then(|offset| origins.get(offset))
+            .and_then(|offset| origins.get(origin_start + offset))
         {
             out.insert(site.clone(), offset as usize);
         }

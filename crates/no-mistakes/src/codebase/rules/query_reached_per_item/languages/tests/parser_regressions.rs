@@ -63,7 +63,9 @@ fn python_ast_parser_handles_fstrings_comprehensions_annotations_and_unparseable
         "py",
     );
     assert_eq!(while_in.len(), 1, "{while_in:#?}");
-    assert!(while_in[0].message.contains("while `example.store.read_row`"));
+    assert!(while_in[0]
+        .message
+        .contains("while `example.store.read_row`"));
 
     let dict_iter = project_ext(
         "def load(items):\n    for item in {\"k\": example.store.read_row(items)}:\n        pass\n",
@@ -285,7 +287,7 @@ fn rust_syn_parser_handles_visibility_raw_idents_loops_methods_and_unparseable_f
 }
 
 #[test]
-fn scanner_edge_cases_cover_multiline_brace_headers_nested_shadows_and_ruby_if_assignment() {
+fn parsers_cover_multiline_headers_nested_shadows_and_ruby_if_assignment() {
     let java = project_ext(
         "class Worker {\n    void decl(\n        Row item\n    );\n    void fetch(\n        Row item\n    ) { example.store.read_row(item); }\n    void load(\n        Row[] items\n    )\n    {\n        for (Row item : items) {\n            fetch(item);\n        }\n    }\n}\n",
         "java",
@@ -293,12 +295,13 @@ fn scanner_edge_cases_cover_multiline_brace_headers_nested_shadows_and_ruby_if_a
     assert_eq!(java.len(), 1, "{java:#?}");
     assert!(java[0].message.contains("load → fetch → read_row"));
 
-    let go = project_ext(
-        "// line comment\n/* block comment */\nfunc fetch(item string) {\n    _ = \"escaped \\\"quote\\\"\"\n    _ = `raw\nfor x`\n    example.store.read_row(item)\n}\nfunc outer(fetch func(string)) {\n    func inner(items []string) {\n        for _, item := range items {\n            fetch(item)\n        }\n    }\n}\n",
-        "go",
-    );
+    let go = project_ext(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/query-reached-per-item/language-call-policy-parser-regressions/shadows.go"
+    )), "go");
     assert_eq!(go.len(), 1, "{go:#?}");
     assert_eq!(go[0].causes[0].kind, "unresolved-dispatch");
+    assert_eq!(go[0].import.as_deref(), Some("fetch"));
 
     let ruby = project_ext(
         "def load(items, expected)\n  items.each do |item|\n    value = if item == expected\n      1\n    else\n      2\n    end\n    example.store.read_row(item)\n  end\nend\n",
@@ -311,7 +314,7 @@ fn scanner_edge_cases_cover_multiline_brace_headers_nested_shadows_and_ruby_if_a
 }
 
 #[test]
-fn saved_fixtures_lock_dotted_exports_and_record_ruby_elixir_paren_free_gap() {
+fn saved_fixtures_lock_dotted_exports_and_ruby_elixir_paren_free_calls() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dotted_root = manifest_dir
         .join("../../test-cases/rules/query-reached-per-item/language-call-policy-dotted-export");
@@ -338,12 +341,17 @@ fn saved_fixtures_lock_dotted_exports_and_record_ruby_elixir_paren_free_gap() {
 
     let gap_root = manifest_dir
         .join("../../test-cases/rules/query-reached-per-item/language-call-policy-paren-free-gap");
-    for (rel, ext) in [("ruby/worker.rb", "rb"), ("elixir/worker.ex", "ex")] {
+    for (rel, ext, lines) in [
+        ("ruby/worker.rb", "rb", [7, 9].as_slice()),
+        ("elixir/worker.ex", "ex", [8].as_slice()),
+    ] {
         let source = std::fs::read_to_string(gap_root.join(rel)).unwrap();
         let findings = project_ext(&source, ext);
-        assert!(
-            findings.is_empty(),
-            "{rel} gap changed (remove gap expectation once tree-sitter lands): {findings:#?}"
-        );
+        let proven: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding.causes.is_empty())
+            .map(|finding| finding.line)
+            .collect();
+        assert_eq!(proven, lines, "{rel}: {findings:#?}");
     }
 }

@@ -64,13 +64,13 @@ fn loop_headers_boundaries_and_call_shapes_keep_per_item_calls() {
             &["while `example.store.read_row`", "load → read_row"],
         ),
         (
-            "def load(items):\n    for item in items:\n        label = \"keep // inside\"\n        note = \"\"\"\n        // example.store.read_row(other)\n        \"\"\"\n        escaped = \"a \\\" // still\"\n        kept = width // example.store.read_row(item)\n        tail = \"unterminated\n",
+            "def load(items):\n    for item in items:\n        label = \"keep // inside\"\n        note = \"\"\"\n        // example.store.read_row(other)\n        \"\"\"\n        escaped = \"a \\\" // still\"\n        kept = width // example.store.read_row(item)\n",
             "py",
             1,
             &["for `example.store.read_row`"],
         ),
         (
-            "def load(items):\n    for item in items:\n        values = (\nitem\n        )\n        example.store.read_row(item)\n        note = )\n",
+            "def load(items):\n    for item in items:\n        values = (\nitem\n        )\n        example.store.read_row(item)\n",
             "py",
             1,
             &["for `example.store.read_row`"],
@@ -101,7 +101,7 @@ fn loop_headers_boundaries_and_call_shapes_keep_per_item_calls() {
             &["each `example.store.read_row`"],
         ),
         (
-            "def load(items)\n  stray = }\n  for item in items do\n    example.store.read_row(item)\n  end\nend\n",
+            "def load(items)\n  stray = {}\n  for item in items do\n    example.store.read_row(item)\n  end\nend\n",
             "rb",
             1,
             &["for `example.store.read_row`"],
@@ -274,12 +274,8 @@ fn once_only_headers_keep_later_calls_in_the_loop() {
         "def load(items)\n  for item in items do\n    total = example.store.read_row + 1\n  end\nend\n",
         "rb",
     );
-    assert!(
-        added
-            .iter()
-            .all(|finding| !finding.message.contains("read_row")),
-        "{added:#?}"
-    );
+    assert_eq!(added.len(), 1, "{added:#?}");
+    assert!(added[0].message.contains("load → read_row"), "{added:#?}");
     let elixir = project_ext(
         "defmodule Worker do\n  def load(items) do\n    for item <- items do\n      example.store.read_row\n    end\n  end\nend\n",
         "ex",

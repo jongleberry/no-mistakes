@@ -207,9 +207,8 @@ other calls and unproven dependencies remain reportable. It defaults to false.
 For a reviewed function-specific allowance, combine `file`, `function`, and
 `callee` so other functions in the same file continue reporting.
 CLI and async `check()` share the rule. Set `options.languages` to run the
-per-item check for Python (`ruff_python_parser`), Rust (`syn`), and (on the
-temporary line scanner until tree-sitter) Go, Ruby, PHP, Java, Kotlin, Elixir,
-Dart, Swift, and C#. Each name needs its configured `tests` root. Omit
+per-item check for Python (Ruff), Rust (syn), and Go, Ruby, PHP, Java, Kotlin,
+Elixir, Dart, Swift, and C# (Tree-sitter). Each name needs its configured `tests` root. Omit
 `languages` to keep the TypeScript-only check. The `call-sites` query stays
 TypeScript-only.
 Receiver targets retained as possible still participate when a newly recovered

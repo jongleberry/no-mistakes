@@ -5,7 +5,7 @@ use ruff_python_parser::parse_unchecked_source;
 
 pub(super) fn scan(source: &str) -> Scan {
     let parsed = parse_unchecked_source(source, PySourceType::Python);
-    if parsed.suite().is_empty() && !parsed.errors().is_empty() {
+    if !parsed.errors().is_empty() {
         return Scan {
             unparseable: true,
             ..Scan::default()

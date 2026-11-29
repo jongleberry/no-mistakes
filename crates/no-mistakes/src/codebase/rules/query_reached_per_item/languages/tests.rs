@@ -43,9 +43,19 @@ fn project_ext(source: &str, extension: &str) -> Vec<crate::codebase::rules::Rul
 
 #[test]
 fn brace_languages_prove_one_local_hop_and_report_a_receiver() {
-    let source = "fn fetch(item: &str) {\n    example.store.read_row(item);\n}\nfn load(items: &[&str]) {\n    for item in items {\n        fetch(item);\n        item.fetch();\n    }\n}\n";
-    for extension in ["go", "rs", "java", "kt", "dart", "swift", "cs"] {
-        let findings = project_ext(source, extension);
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item/language-call-policy");
+    for (extension, fixture) in [
+        ("go", "go/worker.go"),
+        ("rs", "rust/worker.rs"),
+        ("java", "java/Worker.java"),
+        ("kt", "kotlin/Worker.kt"),
+        ("dart", "dart/worker.dart"),
+        ("swift", "swift/Worker.swift"),
+        ("cs", "csharp/Worker.cs"),
+    ] {
+        let source = std::fs::read_to_string(root.join(fixture)).unwrap();
+        let findings = project_ext(&source, extension);
         assert!(
             findings.iter().any(|finding| {
                 finding.causes.is_empty() && finding.message.contains("load → fetch → read_row")
@@ -94,7 +104,7 @@ fn python_indent_and_block_languages_keep_the_loop_open() {
 
 #[test]
 fn php_qualified_call_and_member_call_stay_distinct() {
-    let source = "function fetch($item) {\n    example\\store::read_row($item);\n}\nfunction load($items) {\n    foreach ($items as $item) {\n        fetch($item);\n        $item->fetch();\n    }\n}\n";
+    let source = "<?php\nfunction fetch($item) {\n    example\\store::read_row($item);\n}\nfunction load($items) {\n    foreach ($items as $item) {\n        fetch($item);\n        $item->fetch();\n    }\n}\n";
     let findings = project_ext(source, "php");
     assert!(findings
         .iter()
@@ -338,9 +348,9 @@ fn module_loops_clean_helpers_and_bare_receivers_stay_distinct() {
         "func load(items []string) {\n    for _, item := range items {\n        item.()\n    }\n}\n",
         "go",
     );
-    assert!(tail
-        .iter()
-        .any(|finding| finding.message.contains("`item.`")));
+    assert_eq!(tail.len(), 1);
+    assert_eq!(tail[0].line, 1);
+    assert_eq!(tail[0].causes[0].kind, "unresolved-dispatch");
     let foreign_helper = project_ext(
         "fn fetch(item: &str) {\n    other.module.lookup(item);\n}\nfn load(items: &[&str]) {\n    for item in items {\n        fetch(item);\n    }\n}\n",
         "rs",
@@ -366,7 +376,7 @@ fn module_loops_clean_helpers_and_bare_receivers_stay_distinct() {
     assert!(mixed[0].causes.is_empty());
     assert!(mixed[0].message.contains("load → fetch → read_row"));
     let ruby = project_ext(
-        "def load(items)\n  for item in items do\n    example.store.read_row(item)\n  end\n  def (\n  items.each {\n    item.fetch()\n  }\nend\n",
+        "def load(items)\n  for item in items do\n    example.store.read_row(item)\n  end\n  items.each {\n    item.fetch()\n  }\nend\n",
         "rb",
     );
     assert!(ruby

@@ -203,6 +203,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for `item.fetch` has no proven target",
           "rule": "query-reached-per-item",
           "sourceLine": "item.fetch()"
+        },
+        {
+          "causes": [
+            {
+              "callee": "python/recovered.py",
+              "detail": "the target is not a configured sink or a local function whose calls are proven",
+              "file": "python/recovered.py",
+              "kind": "unresolved-dispatch",
+              "line": 1,
+              "sourceLine": "def load(items):"
+            }
+          ],
+          "file": "python/recovered.py",
+          "import": "python/recovered.py",
+          "line": 1,
+          "message": "per-item call is unanalyzable: file `python/recovered.py` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "def load(items):"
         }
       ],
       "codebase": [],
@@ -210,6 +228,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "csharp/Interpolation.cs",
+          "import": "example.store.read_row",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: foreach `example.store.read_row` reaches `store` via Load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "var value = @$\"{example.store.read_row(item)}\";",
+          "target": "store: Load → read_row"
+        },
         {
           "file": "csharp/Worker.cs",
           "import": "fetch",
@@ -227,6 +254,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "fetch(item);",
           "target": "store: load → fetch → read_row"
+        },
+        {
+          "file": "elixir/keyword_comprehension.ex",
+          "import": "example.store.read_row",
+          "line": 3,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `example.store.read_row` reaches `store` via load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for item <- items, do: example.store.read_row(item)",
+          "target": "store: load → read_row"
         },
         {
           "file": "elixir/worker.ex",

@@ -465,6 +465,29 @@ fn query_reached_per_item_language_call_policy() {
             "{file} unproven advisory missing: {report}"
         );
     }
+    let rules = report["rules"].as_array().unwrap();
+    let advisories = report["advisories"].as_array().unwrap();
+    for (file, line) in [
+        ("csharp/Interpolation.cs", 4),
+        ("elixir/keyword_comprehension.ex", 3),
+    ] {
+        let rows: Vec<_> = rules
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .collect();
+        assert_eq!(rows.len(), 1, "{file}: {rows:?}");
+        assert_eq!(rows[0]["line"], line, "{file}");
+    }
+    assert!(rules
+        .iter()
+        .all(|finding| finding["file"] != "python/recovered.py"));
+    let recovered: Vec<_> = advisories
+        .iter()
+        .filter(|finding| finding["file"] == "python/recovered.py")
+        .collect();
+    assert_eq!(recovered.len(), 1, "{recovered:?}");
+    assert_eq!(recovered[0]["line"], 1);
+    assert_eq!(recovered[0]["causes"][0]["kind"], "unresolved-dispatch");
 }
 
 #[test]

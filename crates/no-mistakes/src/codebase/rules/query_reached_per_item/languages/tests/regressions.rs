@@ -210,18 +210,24 @@ fn lexer_edges_inline_ruby_clean_helpers_and_duplicate_enclosing_scopes() {
         "go",
     );
     assert_eq!(go_unterminated.len(), 1, "{go_unterminated:#?}");
+    assert_eq!(go_unterminated[0].line, 1);
+    assert_eq!(go_unterminated[0].causes[0].kind, "unresolved-dispatch");
 
     let go_eof = project_ext(
         "func load(items []string) {\n    for _, item := range items {\n        example.store.read_row(item)\n    }\n    s := \"unterminated\n",
         "go",
     );
     assert_eq!(go_eof.len(), 1, "{go_eof:#?}");
+    assert_eq!(go_eof[0].line, 1);
+    assert_eq!(go_eof[0].causes[0].kind, "unresolved-dispatch");
 
     let go_raw_eof = project_ext(
         "func load(items []string) {\n    for _, item := range items {\n        example.store.read_row(item)\n    }\n    r := `unterminated\n",
         "go",
     );
     assert_eq!(go_raw_eof.len(), 1, "{go_raw_eof:#?}");
+    assert_eq!(go_raw_eof[0].line, 1);
+    assert_eq!(go_raw_eof[0].causes[0].kind, "unresolved-dispatch");
 
     let ruby_inline = project_ext(
         "def fetch(item); example.store.read_row item; end\ndef load(items)\n  for item in items do\n    fetch(item)\n    example.store.read_row # trailing comment\n  end\nend\n",
@@ -235,7 +241,7 @@ fn lexer_edges_inline_ruby_clean_helpers_and_duplicate_enclosing_scopes() {
     );
 
     let generics_and_carry = project_ext(
-        "void load(List<Row> items) {\n    for (Row item : items) {\n        example.store.read_row<Map<K, V>>(item);\n        if (a < b > (c) && d > (e)) {}\n        example.store.read_row\n            (item); other(item);\n    }\n}\n",
+        "void load(List<Row> items) {\n    foreach (var item in items) {\n        example.store.read_row<Map<K, V>>(item);\n        if (a < b > (c) && d > (e)) {}\n        example.store.read_row\n            (item); other(item);\n    }\n}\n",
         "cs",
     );
     assert!(
@@ -261,7 +267,7 @@ fn lexer_edges_inline_ruby_clean_helpers_and_duplicate_enclosing_scopes() {
     assert!(dup_enclosing.iter().all(|f| !f.causes.is_empty()));
 
     let pending_cancel = project_ext(
-        "interface I {\n    void decl(\n        int x\n    )\n}\nvoid load(List<Row> rows) {\n    for (Row row : rows)\n        example.store.read_row(\n            row\n        );\n}\n",
+        "interface I {\n    void decl(\n        int x\n    );\n}\nvoid load(List<Row> rows) {\n    for (Row row : rows)\n        example.store.read_row(\n            row\n        );\n}\n",
         "java",
     );
     assert_eq!(pending_cancel.len(), 1, "{pending_cancel:#?}");

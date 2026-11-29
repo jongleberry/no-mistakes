@@ -1,0 +1,115 @@
+use super::{calls::chain, children, syntax::child_kind, text, Context, Walker};
+use tree_sitter::Node;
+
+impl Walker<'_> {
+    pub(super) fn walk_elixir(&mut self, node: Node<'_>, context: Context) -> bool {
+        if node.kind() == "anonymous_function" {
+            let scope = self.enter_closure(node, context);
+            for child in children(node) {
+                self.walk(child, scope);
+            }
+            return true;
+        }
+        if node.kind() != "call" {
+            return false;
+        }
+        let Some(target) = node.child_by_field_name("target") else {
+            return false;
+        };
+        let name = text(target, self.source);
+        let arguments = child_kind(node, "arguments");
+        let body = child_kind(node, "do_block");
+
+        match name {
+            "def" | "defp" | "defmacro" | "defmacrop" => {
+                if let Some(signature) = arguments.and_then(|args| args.named_child(0)) {
+                    self.walk_elixir_definition(signature, body, arguments, context);
+                }
+            }
+            "defmodule" => {
+                if let Some(body) = body {
+                    self.walk(body, Context::default());
+                }
+            }
+            "for" => {
+                let repeated = Context {
+                    repeated: Some("for"),
+                    ..context
+                };
+                for (index, argument) in arguments.into_iter().flat_map(children).enumerate() {
+                    if argument.kind() == "keywords" {
+                        for pair in children(argument) {
+                            let per_item = pair
+                                .child_by_field_name("key")
+                                .is_some_and(|key| text(key, self.source).trim_end() == "do:");
+                            self.walk(pair, if per_item { repeated } else { context });
+                        }
+                    } else {
+                        self.walk(argument, if index == 0 { context } else { repeated });
+                    }
+                }
+                if let Some(body) = body {
+                    self.walk(body, repeated);
+                }
+            }
+            _ => {
+                let receiver_chain = node.parent().is_some_and(|parent| {
+                    parent.kind() == "dot" && parent.child_by_field_name("left") == Some(node)
+                });
+                if let Some(callee) = chain(target, self.source).filter(|_| {
+                    (arguments.is_some() || !receiver_chain)
+                        && !matches!(
+                            name,
+                            "if" | "unless" | "case" | "cond" | "with" | "try" | "receive"
+                        )
+                }) {
+                    self.record(node, &callee, context);
+                }
+                self.walk(target, context);
+                for child in arguments.into_iter().chain(body) {
+                    self.walk(child, context);
+                }
+            }
+        }
+        true
+    }
+
+    fn walk_elixir_definition(
+        &mut self,
+        mut signature: Node<'_>,
+        body: Option<Node<'_>>,
+        arguments: Option<Node<'_>>,
+        context: Context,
+    ) {
+        if signature.kind() == "binary_operator" {
+            signature = signature.child_by_field_name("left").unwrap_or(signature);
+        }
+        let name = signature.child_by_field_name("target").unwrap_or(signature);
+        let mut parameters = Vec::new();
+        for parameter in child_kind(signature, "arguments")
+            .into_iter()
+            .flat_map(children)
+        {
+            collect_bindings(parameter, &mut parameters);
+        }
+        let inner = self.enter_function(text(name, self.source).to_owned(), parameters, context);
+        for body in body.into_iter().chain(
+            arguments
+                .into_iter()
+                .flat_map(children)
+                .filter(|node| node.kind() == "keywords"),
+        ) {
+            self.walk(body, inner);
+        }
+    }
+}
+
+fn collect_bindings<'tree>(node: Node<'tree>, parameters: &mut Vec<Node<'tree>>) {
+    if node.kind() == "identifier" {
+        parameters.push(node);
+    } else {
+        for child in children(node) {
+            collect_bindings(child, parameters);
+        }
+    }
+}

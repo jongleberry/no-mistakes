@@ -3,7 +3,7 @@ use super::project_ext;
 #[test]
 fn keywords_match_and_paren_free_floats_avoid_false_callees() {
     let php = project_ext(
-        "function load($items) {\n    foreach ($items as $item) {\n        if (first($item)) {\n        } elseif (ready($item)) {\n        }\n    }\n}\n",
+        "<?php\nfunction load($items) {\n    foreach ($items as $item) {\n        if (first($item)) {\n        } elseif (ready($item)) {\n        }\n    }\n}\n",
         "php",
     );
     assert!(
@@ -55,10 +55,15 @@ fn keywords_match_and_paren_free_floats_avoid_false_callees() {
         "def load(items)\n  for item in items do\n    sleep 0.5\n    rate = 1.5\n    3.times\n  end\nend\n",
         "rb",
     );
-    assert_eq!(rb_float.len(), 1, "{rb_float:#?}");
+    assert_eq!(rb_float.len(), 2, "{rb_float:#?}");
     assert_eq!(
         rb_float[0].import.as_deref(),
-        Some("3.times"),
+        Some("sleep"),
+        "{rb_float:#?}"
+    );
+    assert_eq!(
+        rb_float[1].import.as_deref(),
+        Some("<expr>.times"),
         "{rb_float:#?}"
     );
 }

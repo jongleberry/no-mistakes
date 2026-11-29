@@ -76,6 +76,24 @@ test("only the proven intermittent historical Actions page is exempt from Lychee
     );
 });
 
+test("PR coverage restores only exact source keys", () => {
+  const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
+  for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {
+    const { with: cache } = jobs[name].steps.find((step) => step.id === "coverage-workspace-cache");
+    const hashes = [...cache.key.matchAll(/hashFiles\(([^)]*)\)/g)].map((match) => match[1]);
+    assert.deepEqual(hashes, [
+      "'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml'",
+      "'crates/**/*.rs'",
+    ]);
+    assert.match(
+      cache["restore-keys"],
+      /^\$\{\{ github\.event_name != 'pull_request' &&\s+format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
+    );
+    assert.ok(cache["restore-keys"].includes(`hashFiles(${hashes[0]})`));
+    assert.ok(!cache["restore-keys"].includes(hashes[1]));
+  }
+});
+
 test("coverage cache restore is bounded and optional in both producers", () => {
   const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
   for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {

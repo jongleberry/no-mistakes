@@ -4,12 +4,11 @@ const { posix } = require("node:path");
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isTransparentExpression, unwrapExpression } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { requireResolution } = require("./async-target-sources");
+const { resolveVariable } = require("./async-target-bindings");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { memberPropertyName } = require("./logical-call");
-const { opaqueFrameworkReceiver } = require("./test-no-typed-enqueue-fake-opaque");
+const { opaqueFrameworkReceiver, stableLetLoad } = require("./test-no-typed-enqueue-fake-opaque");
 const {
   isFrameworkMockType,
   isFrameworkReceiver,
@@ -19,15 +18,6 @@ const {
 } = require("./test-no-typed-enqueue-fake-helpers");
 
 const id = "test-no-typed-enqueue-fake";
-
-function stableLetLoad(node, context) {
-  const target = unwrapExpression(node);
-  if (target?.type !== "Identifier" || isReassigned(target, context)) return false;
-  const variable = resolveVariable(target, context);
-  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (def?.type !== "Variable" || def.parent?.kind === "const") return false;
-  return requireResolution(def.node?.init, context)?.source === null;
-}
 
 function exportPattern(pattern) {
   if (pattern === undefined) return null;
@@ -129,7 +119,12 @@ module.exports = rule(
       }
       if (typeNode?.type === "TSTypeQuery") {
         if (excludedExport(typeNode.exprName)) return false;
-        const target = typeNode.exprName.left ?? typeNode.exprName;
+        const { left } = typeNode.exprName;
+        if (left) {
+          const def = resolveVariable(left, lintContext)?.defs[0];
+          if (def?.type === "Variable" && def.node?.id?.type !== "Identifier") return false;
+        }
+        const target = left ?? typeNode.exprName;
         return isUnresolved(moduleLoad(target, lintContext)) || stableLetLoad(target, lintContext);
       }
       if (typeNode?.type !== "TSTypeReference") return false;

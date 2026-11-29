@@ -3,6 +3,7 @@
 const { unwrapExpression } = require("./async-ast");
 const { filesystemPathCount } = require("./test-no-fixed-temp-paths-sinks");
 const { literalString } = require("./logical-call");
+const { patternExport } = require("./ast-property-name");
 const { isReassigned, memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { importSpecifierName, requireResolution, requireSource } = require("./async-target-sources");
 
@@ -71,17 +72,6 @@ function importedBinding(definition, extraModules) {
   return name === "default" ? source : memberBinding(source, name);
 }
 
-function destructuredMember(pattern, name) {
-  const property = pattern.properties.find(
-    (item) =>
-      item.type === "Property" && item.value.type === "Identifier" && item.value.name === name,
-  );
-  if (!property) return null;
-  return !property.computed && property.key.type === "Identifier"
-    ? property.key.name
-    : literalString(property.key);
-}
-
 function isReassignedGlobal(node, context) {
   return (
     isReassigned(node, context) ||
@@ -134,16 +124,9 @@ function bindingResolver(context, extraModules) {
       const value = resolve(init);
       if (id.type === "Identifier") binding = value;
       else if (id.type === "ObjectPattern") {
-        const member = destructuredMember(id, node.name);
-        const unknownKey = id.properties.some(
-          (item) =>
-            item.type === "Property" &&
-            item.computed &&
-            item.value?.name === node.name &&
-            literalString(item.key) == null,
-        );
+        const member = patternExport(id, node.name);
         if (value === UNRESOLVED || value === UNRESOLVED_REALPATH)
-          binding = unknownKey ? null : unresolvedMember(value, member);
+          binding = member === null ? null : unresolvedMember(value, member);
         else if (value) binding = member ? memberBinding(value, member) : null;
       } else if (value === UNRESOLVED) binding = UNRESOLVED;
     }

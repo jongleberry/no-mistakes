@@ -14,3 +14,7 @@ const { native: nativeRealpath } = fs.realpath;
 nativeRealpath("/tmp/demo");
 const { native: unrelatedNative } = fs.readFile;
 unrelatedNative("/tmp/demo");
+
+declare const fallback: typeof import("node:fs").realpath;
+const { realpath = fallback } = require(moduleName);
+realpath.native("/tmp/demo");

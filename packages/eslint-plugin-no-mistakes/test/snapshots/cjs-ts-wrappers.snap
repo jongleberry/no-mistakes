@@ -719,6 +719,17 @@
           "messageId": "sequential",
           "ruleId": "no-mistakes/no-vitest-sequential",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 20,
+          "endLine": 11,
+          "file": "extended-require.test.ts",
+          "line": 11,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -2554,6 +2565,17 @@
           "endLine": 14,
           "file": "native-dynamic.test.ts",
           "line": 14,
+          "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-fixed-temp-paths",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 20,
+          "file": "native-dynamic.test.ts",
+          "line": 20,
           "message": "Cannot tell whether this call writes a fixed temporary path. Use a static fs or path binding.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-fixed-temp-paths",

@@ -6,3 +6,6 @@ run.sequential("unknown", () => {});
 const known = require("vitest");
 const knownRun = known.test.extend({});
 knownRun.sequential("known", () => {});
+
+const commaRun = (0, ns.test.extend)({});
+commaRun.sequential("comma wrapped", () => {});

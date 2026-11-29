@@ -89,7 +89,10 @@ function unstableBinding(root, context, namespaces, seen = new Set()) {
   if (!init) return false;
   const value = unwrapSequence(init);
   if (value !== init && isUnresolved(moduleLoad(value, context))) return true;
-  if (value?.type === "CallExpression" && isUnresolved(moduleLoad(value.callee, context))) {
+  if (
+    value?.type === "CallExpression" &&
+    isUnresolved(moduleLoad(unwrapSequence(value.callee), context))
+  ) {
     return true;
   }
   return unstableBinding(bindingRoot(value), context, namespaces, seen);

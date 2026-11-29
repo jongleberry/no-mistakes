@@ -1,7 +1,7 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { isReassigned } = require("./async-target-bindings");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
 const { memberPropertyName } = require("./logical-call");
 const {
@@ -10,6 +10,15 @@ const {
   referenceBinding,
   scopeContext,
 } = require("./test-no-typed-enqueue-fake-helpers");
+
+function stableLetLoad(node, context) {
+  const target = unwrapExpression(node);
+  if (target?.type !== "Identifier" || isReassigned(target, context)) return false;
+  const variable = resolveVariable(target, context);
+  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
+  if (def?.type !== "Variable" || def.parent?.kind === "const") return false;
+  return requireResolution(def.node?.init, context)?.source === null;
+}
 
 function unresolvedRequire(node, context) {
   node = unwrapExpression(node);
@@ -54,4 +63,4 @@ function opaqueFrameworkReceiver(receiver, sourceCode) {
   );
 }
 
-module.exports = { opaqueFrameworkReceiver };
+module.exports = { opaqueFrameworkReceiver, stableLetLoad };

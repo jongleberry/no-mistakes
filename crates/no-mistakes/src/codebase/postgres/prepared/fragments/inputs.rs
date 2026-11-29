@@ -1,4 +1,6 @@
-use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use crate::codebase::postgres::embedded::{
+    CallSqlFragment, CallSqlFragmentAssembly, CallSqlPrefixEnd,
+};
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, SqlByteOrigins, MAX_EMBEDDED_SQL_VARIANTS};
 mod executed;
 
@@ -111,10 +113,14 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
                 && fragment.span.1 <= span.1;
             if fragment.deferred_append
                 || !follows_prefix && !inline_suffix
-                || !prefixes
-                    .entry(known_context.as_str())
-                    .or_insert_with(|| prefix_end(known_context))
-                    .permits(fragment.sql.as_str())
+                || !fragment
+                    .preceding_tokens
+                    .unwrap_or_else(|| {
+                        *prefixes
+                            .entry(known_context.as_str())
+                            .or_insert_with(|| CallSqlPrefixEnd::from_sql(known_context))
+                    })
+                    .permits(&fragment.sql)
             {
                 continue;
             }
@@ -142,42 +148,6 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
         }
     }
     out
-}
-
-enum PrefixEnd {
-    TokenBoundary,
-    LineComment,
-    Unclosed,
-}
-
-impl PrefixEnd {
-    fn permits(&self, sql: &str) -> bool {
-        match self {
-            Self::TokenBoundary => true,
-            Self::LineComment => sql.trim_start_matches([' ', '\t', '\r']).starts_with('\n'),
-            Self::Unclosed => false,
-        }
-    }
-}
-
-fn prefix_end(prefix: &str) -> PrefixEnd {
-    use sqlparser::dialect::PostgreSqlDialect;
-    use sqlparser::tokenizer::{Token, Whitespace};
-    match crate::codebase::postgres::parse::operator_boundary::tokenize(
-        &PostgreSqlDialect {},
-        prefix,
-    ) {
-        Ok(tokens)
-            if matches!(
-                tokens.last(),
-                Some(Token::Whitespace(Whitespace::SingleLineComment { .. }))
-            ) =>
-        {
-            PrefixEnd::LineComment
-        }
-        Ok(_) => PrefixEnd::TokenBoundary,
-        Err(_) => PrefixEnd::Unclosed,
-    }
 }
 
 fn alternative_group(fragment: &CallSqlFragment) -> (u32, Option<(u32, u32)>) {

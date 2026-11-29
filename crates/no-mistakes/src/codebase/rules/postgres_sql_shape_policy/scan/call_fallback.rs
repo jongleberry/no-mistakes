@@ -22,9 +22,22 @@ pub(super) fn findings(
     let suppressed = fragment.suppressed_executor_line(source, super::RULE_ID);
     let line_at =
         |line: usize| suppressed.unwrap_or(fragment.line.saturating_sub(1) as usize + line);
-    let locate = |(site, finding)| LocatedRuleFinding {
-        finding,
-        source_offset: fragment.fragment_source_position(source, site),
+    let locate = |(site, mut finding): (_, no_mistakes_rule_kernel::finding::RuleFinding)| {
+        let source_offset = fragment.fragment_source_position(source, site);
+        if let Some((source, offset)) = source.zip(source_offset).filter(|_| suppressed.is_none()) {
+            let line = crate::codebase::ts_source::byte_offset_to_line(source, offset) as usize;
+            let prefix = format!("{}:{}:", finding.file, finding.line);
+            finding.message = format!(
+                "{}:{line}:{}",
+                finding.file,
+                &finding.message[prefix.len()..]
+            );
+            finding.line = line;
+        }
+        LocatedRuleFinding {
+            finding,
+            source_offset,
+        }
     };
     let mut output = Vec::new();
     for (index, select) in statements.selects.iter().enumerate() {

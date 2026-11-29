@@ -130,3 +130,11 @@ export function deferredIdentifier(table: "retired_entries" | "ignored_entries",
   q += filter;
   return query(q);
 }
+
+export function afterStaticComment(filter: string) {
+  return query("SELECT id FROM entries WHERE " + filter + " -- " + " OFFSET 10");
+}
+
+export function escapedShapeLine(filter: string) {
+  return query("SELECT id FROM entries WHERE active " + filter + " \n AND lower(note) = 'x'");
+}

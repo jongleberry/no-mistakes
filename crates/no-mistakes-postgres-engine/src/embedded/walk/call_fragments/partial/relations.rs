@@ -183,6 +183,7 @@ fn apply_relation_append(
             deferred_append: false,
             assembly: Default::default(),
             source_origins: Default::default(),
+            preceding_tokens: None,
         });
     }
 }

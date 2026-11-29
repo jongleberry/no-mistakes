@@ -27,6 +27,7 @@ pub struct CallSqlFragment {
     pub deferred_append: bool,
     pub assembly: CallSqlFragmentAssembly,
     pub source_origins: super::SqlByteOrigins,
+    pub preceding_tokens: Option<CallSqlPrefixEnd>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -35,6 +36,43 @@ pub enum CallSqlFragmentAssembly {
     Whole,
     OpaqueConcatenation,
     TrailingPiece,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallSqlPrefixEnd {
+    TokenBoundary,
+    LineComment,
+    Unclosed,
+}
+
+impl CallSqlPrefixEnd {
+    pub fn from_sql(sql: &str) -> Self {
+        use sqlparser::dialect::PostgreSqlDialect;
+        use sqlparser::tokenizer::{Token, Whitespace};
+        match no_mistakes_postgres_sql::parse::operator_boundary::tokenize(
+            &PostgreSqlDialect {},
+            sql,
+        ) {
+            Ok(tokens)
+                if matches!(
+                    tokens.last(),
+                    Some(Token::Whitespace(Whitespace::SingleLineComment { .. }))
+                ) =>
+            {
+                Self::LineComment
+            }
+            Ok(_) => Self::TokenBoundary,
+            Err(_) => Self::Unclosed,
+        }
+    }
+
+    pub fn permits(self, sql: &str) -> bool {
+        match self {
+            Self::TokenBoundary => true,
+            Self::LineComment => sql.trim_start_matches([' ', '\t', '\r']).starts_with('\n'),
+            Self::Unclosed => false,
+        }
+    }
 }
 
 /// Embedded-SQL facts for one source file.

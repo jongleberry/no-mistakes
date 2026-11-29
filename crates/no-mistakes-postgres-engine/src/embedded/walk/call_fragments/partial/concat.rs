@@ -1,7 +1,7 @@
 mod relation;
 
 use self::relation::strip_relation_identifier;
-use super::fragment::push_clean;
+use super::fragment::{preceding_tokens, push_clean};
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::{resolve::compose, ScopeVisitor};
 use crate::embedded::{placeholders, tags, CallSqlFragment, CallSqlFragmentAssembly};
@@ -30,13 +30,14 @@ pub(super) fn collect_addition<'a>(
     for leaf in leaves {
         let pieces = super::relations::leaf_pieces(visitor, leaf, &combined, context_sql, depth);
         if let Some(pieces) = pieces {
+            let preceding = seen_opaque.then(|| preceding_tokens(context_sql, &combined));
             if pieces.len() == 1 {
                 let piece = &pieces[0];
                 combined.iter_mut().for_each(|c| c.push_str(piece));
                 if !seen_opaque {
                     leading_static.push_str(piece);
                 } else {
-                    trailing.push((piece.clone(), leaf));
+                    trailing.push((piece.clone(), leaf, preceding));
                 }
                 continue;
             }
@@ -50,7 +51,7 @@ pub(super) fn collect_addition<'a>(
                 combined = next;
                 if seen_opaque {
                     for piece in pieces {
-                        trailing.push((piece, leaf));
+                        trailing.push((piece, leaf, preceding));
                     }
                 }
                 continue;
@@ -90,7 +91,7 @@ pub(super) fn collect_addition<'a>(
         } else {
             context_sql
         };
-        for (piece, leaf) in trailing {
+        for (piece, leaf, preceding) in trailing {
             let span = leaf.span();
             let first = out.len();
             push_clean(
@@ -103,6 +104,7 @@ pub(super) fn collect_addition<'a>(
             );
             for fragment in &mut out[first..] {
                 fragment.assembly = CallSqlFragmentAssembly::TrailingPiece;
+                fragment.preceding_tokens = preceding;
                 if matches!(leaf, Expression::StringLiteral(_)) {
                     fragment.source_origins =
                         crate::embedded::source_positions::origins::expression(

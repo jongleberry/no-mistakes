@@ -120,6 +120,7 @@ impl ScopeVisitor<'_> {
                             deferred_append: false,
                             assembly: Default::default(),
                             source_origins: Default::default(),
+                            preceding_tokens: None,
                         }];
                     }
                 }

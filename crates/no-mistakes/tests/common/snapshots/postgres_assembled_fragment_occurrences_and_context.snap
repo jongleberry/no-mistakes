@@ -61,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "query.ts",
+          "line": 139,
+          "message": "query.ts:139: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + \" \\n AND lower(note) = 'x'\");",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
           "line": 20,
           "message": "query.ts:20: uuidv7() is banned in WHERE",
           "rule": "postgres-sql-shape-policy",

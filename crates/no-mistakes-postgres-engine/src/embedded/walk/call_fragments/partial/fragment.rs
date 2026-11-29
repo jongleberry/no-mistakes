@@ -1,4 +1,4 @@
-use crate::embedded::{helpers::sentinel, CallSqlFragment};
+use crate::embedded::{helpers::sentinel, CallSqlFragment, CallSqlPrefixEnd};
 
 pub(super) fn push_clean(
     out: &mut Vec<CallSqlFragment>,
@@ -20,5 +20,22 @@ pub(super) fn push_clean(
         deferred_append: false,
         assembly: Default::default(),
         source_origins: Default::default(),
+        preceding_tokens: None,
     });
+}
+
+pub(super) fn preceding_tokens(context: Option<&str>, alternatives: &[String]) -> CallSqlPrefixEnd {
+    let context = context.unwrap_or_default();
+    let mut states = alternatives.iter().map(|prefix| {
+        if context.len() + prefix.len() > super::super::MAX_PREFIX_BYTES {
+            return CallSqlPrefixEnd::Unclosed;
+        }
+        CallSqlPrefixEnd::from_sql(&format!("{context}{prefix}"))
+    });
+    let first = states.next().unwrap_or(CallSqlPrefixEnd::Unclosed);
+    if states.all(|state| state == first) {
+        first
+    } else {
+        CallSqlPrefixEnd::Unclosed
+    }
 }

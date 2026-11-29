@@ -28,6 +28,8 @@ The optional formatting argument to `row_to_json` is supported. Use a qualified
 whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the alias, or when column ownership is
 unknown. When the relation has a column alias list, the
 catalog must show that the view's original ID remains exposed as `id`.
+In a `LATERAL` item, only preceding inputs in the same query can affect the
+whole-row alias binding.
 
 ```sql
 SELECT n.id, to_jsonb(v.*)
@@ -35,7 +37,8 @@ FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
 ```
 
 A column projection, filter, sort, or lookup on a different view column
-reports the relation. Read the base relations to fetch individual columns
+reports the relation. This includes extra view columns in `JOIN ... USING`.
+Read the base relations to fetch individual columns
 and preserve the view's relevant expressions, joins, grouping, and required
 predicates. If the rewrite cannot preserve the view's access checks, keep the
 view and use a rule suppression that records the permission boundary.

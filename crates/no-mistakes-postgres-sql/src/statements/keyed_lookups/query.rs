@@ -1,6 +1,6 @@
 mod ctes;
 mod limits;
-mod outputs;
+pub(super) mod outputs;
 
 use super::conditions::cannot_match;
 use super::select_exprs::walk_select;

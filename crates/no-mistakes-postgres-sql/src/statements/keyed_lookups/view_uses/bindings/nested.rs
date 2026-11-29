@@ -1,6 +1,7 @@
 use super::{ident_key, relation_part_key, Bindings, FxHashSet, PhysicalInput};
 use sqlparser::ast::{Expr, JoinConstraint, TableAlias, TableFactor, TableWithJoins};
 
+#[derive(Clone)]
 pub(in super::super) struct JoinOutput {
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) opaque_input: bool,

@@ -1,3 +1,4 @@
+use super::super::{bindings::JoinOutput, Candidate};
 use super::Audit;
 use crate::idents::{ident_key, relation_part_key};
 use sqlparser::ast::Ident;
@@ -30,17 +31,27 @@ impl Audit {
         let Some(output) = scope.join_outputs.get(&qualifier) else {
             return;
         };
-        let column = ident_key(column);
-        if output.known_columns.contains(&column) {
-            return;
-        }
-        for &index in &output.candidates {
-            let candidate = &mut self.candidates[index];
-            if output.renamed {
-                candidate.unresolved_column_ownership = true;
-            } else if let Err(at) = candidate.unqualified_columns.binary_search(&column) {
-                candidate.unqualified_columns.insert(at, column.clone());
-            }
+        record_output_column(output, &ident_key(column), &mut self.candidates);
+    }
+}
+
+pub(super) fn record_output_column(
+    output: &JoinOutput,
+    column: &str,
+    candidates: &mut [Candidate],
+) {
+    if output.known_columns.contains(column) {
+        return;
+    }
+    for &index in &output.candidates {
+        let candidate = &mut candidates[index];
+        if output.renamed {
+            candidate.unresolved_column_ownership = true;
+        } else if let Err(at) = candidate
+            .unqualified_columns
+            .binary_search_by(|name| name.as_str().cmp(column))
+        {
+            candidate.unqualified_columns.insert(at, column.to_owned());
         }
     }
 }

@@ -1,6 +1,6 @@
 use sqlparser::ast::{
-    ArrayElemTypeDef, DataType, ExactNumberInfo, Function, FunctionArguments, Query, SelectItem,
-    SetExpr, TimezoneInfo,
+    ArrayElemTypeDef, DataType, ExactNumberInfo, Function, FunctionArguments, Query, Select,
+    SelectItem, SetExpr, TableFactor, TableWithJoins, TimezoneInfo,
 };
 
 pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
@@ -19,13 +19,44 @@ pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
             .is_some_and(|row| row.len() == 1)
             .then(|| ("column1".to_owned(), true));
     }
-    match body.as_select()?.projection.as_slice() {
+    let select = body.as_select()?;
+    match select.projection.as_slice() {
         [SelectItem::ExprWithAlias { alias, .. }] => Some((super::idents::ident_key(alias), true)),
         [SelectItem::UnnamedExpr(expr)] => {
             super::idents::output_label(expr).map(|(name, _)| (name, true))
         }
+        [SelectItem::Wildcard(options)] if *options == Default::default() => {
+            single_values_label(select).map(|name| (name, true))
+        }
         _ => None,
     }
+}
+
+fn single_values_label(select: &Select) -> Option<String> {
+    let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
+        return None;
+    };
+    let TableFactor::Derived {
+        subquery, alias, ..
+    } = relation
+    else {
+        return None;
+    };
+    let SetExpr::Values(values) = subquery.body.as_ref() else {
+        return None;
+    };
+    if !joins.is_empty() || values.rows.first()?.len() != 1 {
+        return None;
+    }
+    Some(
+        alias
+            .as_ref()
+            .and_then(|alias| alias.columns.first())
+            .map_or_else(
+                || "column1".to_owned(),
+                |column| super::idents::ident_key(&column.name),
+            ),
+    )
 }
 
 pub(super) fn function_label(function: &Function) -> Option<String> {

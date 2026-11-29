@@ -131,10 +131,17 @@ pub(super) fn relation_qualifiers(
 }
 
 fn using_id(constraint: Option<&JoinConstraint>) -> bool {
+    using_columns(constraint).any(|name| object_name_identity(name) == "id")
+}
+
+pub(super) fn using_columns(
+    constraint: Option<&JoinConstraint>,
+) -> impl Iterator<Item = &ObjectName> {
     match constraint {
-        Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => columns
-            .iter()
-            .any(|name| object_name_identity(name) == "id"),
-        _ => false,
+        Some(JoinConstraint::Using(columns) | JoinConstraint::UsingAlias(columns, _)) => {
+            columns.as_slice()
+        }
+        _ => &[],
     }
+    .iter()
 }

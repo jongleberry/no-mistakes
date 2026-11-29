@@ -1,32 +1,13 @@
 mod derived;
 mod nested;
+mod prefix;
 
 use super::{key, Candidate};
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use nested::JoinOutput;
+pub(super) use nested::JoinOutput;
+pub(super) use prefix::{PhysicalInput, Scope};
 use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor, TableWithJoins};
-
-#[derive(Default)]
-pub(super) struct Scope {
-    pub(super) unqualified_columns: std::collections::BTreeSet<String>,
-    pub(super) candidates: Vec<usize>,
-    pub(super) join_outputs: FxHashMap<String, JoinOutput>,
-    pub(super) nested_joins: FxHashMap<*const TableFactor, Scope>,
-    pub(super) physical_inputs: Vec<PhysicalInput>,
-    pub(super) bindings: FxHashMap<String, Option<usize>>,
-    pub(super) output_aliases: FxHashSet<String>,
-    pub(super) inputs: usize,
-    pub(super) known_inputs: usize,
-    pub(super) known_columns: FxHashSet<String>,
-}
-
-#[derive(Clone)]
-pub(super) struct PhysicalInput {
-    pub(super) candidate: Option<usize>,
-    pub(super) relation: String,
-    pub(super) renamed: bool,
-}
 
 pub(super) fn collect_bindings(
     select: &Select,
@@ -118,6 +99,13 @@ impl<'a> Bindings<'a> {
         constraint: Option<&'a JoinConstraint>,
         selection: Option<(&Expr, bool)>,
     ) {
+        if matches!(
+            factor,
+            TableFactor::Derived { lateral: true, .. }
+                | TableFactor::NestedJoin { alias: Some(_), .. }
+        ) {
+            self.scope.save_prefix(factor);
+        }
         let name = match factor {
             TableFactor::Table {
                 name, args: None, ..
@@ -167,6 +155,8 @@ impl<'a> Bindings<'a> {
             let index = self.candidates.len();
             let mut candidate = Candidate::unembedded(relation, at);
             candidate.key_proof = key_proof;
+            candidate.other_use =
+                key::using_columns(constraint).any(|name| object_name_identity(name) != "id");
             candidate.column_aliases = alias
                 .into_iter()
                 .flat_map(|alias| &alias.columns)

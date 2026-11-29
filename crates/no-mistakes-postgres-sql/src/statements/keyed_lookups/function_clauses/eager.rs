@@ -1,7 +1,10 @@
 use super::super::conditions::collect_pruned_children;
+use super::super::query::outputs::wildcard_owners::WildcardOwners;
 use super::{is_eager, known_aggregate_name};
 use crate::fx::FxHashSet;
-use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Query};
+use sqlparser::ast::{Expr, Function, FunctionArguments, Query};
+
+mod outer;
 
 pub(in crate::statements::keyed_lookups) fn visit_eager_functions(
     expr: &Expr,
@@ -35,28 +38,12 @@ fn qualified_outer_argument(function: &Function) -> bool {
         return function
             .within_group
             .iter()
-            .any(|item| qualified_reference(&item.expr))
-            || function.filter.as_deref().is_some_and(qualified_reference);
+            .any(|item| outer::has_reference(&item.expr))
+            || function.filter.as_deref().is_some_and(outer::has_reference);
     }
-    let FunctionArguments::List(list) = &function.args else {
-        return false;
-    };
-    list.args.iter().any(|arg| {
-        let arg = match arg {
-            FunctionArg::Unnamed(arg)
-            | FunctionArg::Named { arg, .. }
-            | FunctionArg::ExprNamed { arg, .. } => arg,
-        };
-        matches!(arg, FunctionArgExpr::QualifiedWildcard(_))
-            || matches!(arg, FunctionArgExpr::Expr(expr) if qualified_reference(expr))
-    })
-}
-
-fn qualified_reference(expr: &Expr) -> bool {
-    matches!(
-        crate::idents::unwrap_expr(expr),
-        Expr::CompoundIdentifier(_) | Expr::QualifiedWildcard(..)
-    )
+    matches!(&function.args, FunctionArguments::List(list) if outer::has_reference(list))
+        || WildcardOwners::default().uses_outside_wildcard(function) == Some(true)
+        || function.filter.as_deref().is_some_and(outer::has_reference)
 }
 
 fn visit_early_functions(expr: &Expr, phase: Phase, visit: &mut impl FnMut(&Expr)) {

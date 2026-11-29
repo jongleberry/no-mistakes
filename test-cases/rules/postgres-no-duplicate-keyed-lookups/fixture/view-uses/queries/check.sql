@@ -577,3 +577,71 @@ JOIN (
     (VALUES (1, 'scalar')) x(owner_id, peer_col)
     CROSS JOIN (VALUES (1)) y(dummy)
 ) j ON v.id = j.owner_id;
+
+SELECT display_name
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+
+SELECT payload
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j;
+
+SELECT p.payload
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+CROSS JOIN LATERAL (SELECT to_jsonb(v) AS payload) p
+CROSS JOIN (VALUES (123)) later(v);
+
+SELECT p.payload
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+CROSS JOIN (VALUES (123)) earlier(v)
+CROSS JOIN LATERAL (SELECT to_jsonb(v) AS payload) p;
+
+SELECT to_jsonb(v.*), (SELECT * FROM (VALUES (1)) AS q(k))
+FROM (VALUES (1)) AS n(owner_id)
+JOIN view_people AS v ON v.id = n.owner_id
+ORDER BY k;
+
+SELECT to_jsonb(v.*), (SELECT * FROM (VALUES (1)) AS q)
+FROM (VALUES (1)) AS n(owner_id)
+JOIN view_people AS v ON v.id = n.owner_id
+ORDER BY column1;
+
+SELECT j.payload
+FROM (VALUES (1)) parent(dummy)
+CROSS JOIN (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v) AS payload) p
+) j
+CROSS JOIN (VALUES (123)) later(v);
+
+SELECT j.payload
+FROM (
+    (VALUES (1)) n(owner_id)
+    JOIN view_people v ON v.id = n.owner_id
+    CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p
+) j(owner_key, person_id, public_name, active, payload)
+ORDER BY public_name;
+
+MERGE INTO notes n
+USING view_people v ON v.id = n.owner_id
+WHEN MATCHED AND n.owner_id = 1 THEN DELETE
+WHEN MATCHED THEN UPDATE SET display_name = row_to_json(v.*, true)::text
+WHEN NOT MATCHED THEN INSERT (owner_id, display_name) VALUES (1, to_json(v.*)::text)
+RETURNING v.display_name;
+
+SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY to_jsonb(v.*))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+SELECT jsonb_agg(to_jsonb(v.*) ORDER BY n.owner_id)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;

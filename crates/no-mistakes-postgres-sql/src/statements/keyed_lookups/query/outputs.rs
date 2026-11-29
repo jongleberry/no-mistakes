@@ -1,4 +1,4 @@
-mod wildcard_owners;
+pub(in crate::statements::keyed_lookups) mod wildcard_owners;
 use self::wildcard_owners::WildcardOwners;
 use super::super::expr_norm::function::pure_name;
 use super::super::select_item_expr;
@@ -39,8 +39,10 @@ fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> Co
     if function.over.is_some() || known_scalar(function) {
         return ControlFlow::Continue(());
     }
-    if wildcard_owners.function_may_use_outside_row(function) {
-        return ControlFlow::Break(());
+    match wildcard_owners.uses_outside_wildcard(function) {
+        Some(true) => return ControlFlow::Break(()),
+        Some(false) => return ControlFlow::Continue(()),
+        None => {}
     }
     visit_expressions(function, |input| match input {
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) => ControlFlow::Break(()),
@@ -69,34 +71,19 @@ pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool 
 
 #[derive(Default)]
 struct AggregateOwners {
-    queries: Vec<OutputQuery>,
     wildcard_owners: WildcardOwners,
-}
-
-struct OutputQuery {
-    direct_select: Option<*const Select>,
-    retaining_select: bool,
 }
 
 impl Visitor for AggregateOwners {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        self.queries.push(OutputQuery {
-            direct_select: query.body.as_select().map(std::ptr::from_ref),
-            retaining_select: false,
-        });
+        self.wildcard_owners.enter_query(query);
         ControlFlow::Continue(())
     }
 
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        if self
-            .queries
-            .pop()
-            .is_some_and(|query| query.retaining_select)
-        {
-            self.wildcard_owners.leave_scope();
-        }
+        self.wildcard_owners.leave_query();
         ControlFlow::Continue(())
     }
 
@@ -106,39 +93,22 @@ impl Visitor for AggregateOwners {
     }
 
     fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        if let Some(query) = self
-            .queries
-            .last_mut()
-            .filter(|query| query.direct_select == Some(std::ptr::from_ref(select)))
-        {
-            query.retaining_select = true;
-        } else {
-            self.wildcard_owners.leave_scope();
-        }
+        self.wildcard_owners.leave_select(select);
         ControlFlow::Continue(())
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if let TableFactor::NestedJoin {
-            table_with_joins,
-            alias: Some(_),
-        } = factor
-        {
-            self.wildcard_owners
-                .enter_chains(std::slice::from_ref(table_with_joins));
-        }
+        self.wildcard_owners.enter_factor(factor);
         ControlFlow::Continue(())
     }
 
     fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if matches!(factor, TableFactor::NestedJoin { alias: Some(_), .. }) {
-            self.wildcard_owners.leave_scope();
-        }
+        self.wildcard_owners.leave_factor(factor);
         ControlFlow::Continue(())
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if !self.queries.is_empty() {
+        if self.wildcard_owners.in_query() {
             return possible_outer_aggregate(expr, &self.wildcard_owners);
         }
         if matches!(expr, Expr::Function(function)

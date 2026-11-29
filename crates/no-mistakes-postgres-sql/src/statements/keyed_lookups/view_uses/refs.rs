@@ -118,6 +118,9 @@ impl Audit {
                 return;
             }
             if scope.inputs > scope.known_inputs {
+                for output in scope.join_outputs.values() {
+                    qualified::record_output_column(output, name, &mut self.candidates);
+                }
                 if let Some(index) = scope.sole_candidate() {
                     self.candidates[index].other_use = true;
                 } else if !scope.candidates.is_empty() {

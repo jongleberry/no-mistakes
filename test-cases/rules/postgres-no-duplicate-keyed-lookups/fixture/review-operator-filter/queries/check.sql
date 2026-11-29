@@ -1006,3 +1006,41 @@ FROM orders o GROUP BY o.enabled;
 SELECT COALESCE(NULL, pg_catalog.min((SELECT a.n FROM accounts a WHERE a.id = o.id))),
        pg_catalog.max((SELECT b.n FROM accounts b WHERE b.id = o.id))
 FROM orders o;
+
+SELECT pg_catalog.first_value((
+    SELECT pg_catalog.count(*) FILTER (
+        WHERE
+            (SELECT a.id FROM accounts a WHERE a.id = o.account_id) =
+            (SELECT b.id FROM accounts b WHERE b.id = o.account_id)
+    )
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM orders o;
+
+SELECT pg_catalog.first_value((
+    SELECT pg_catalog.count(*) FILTER (
+        WHERE EXISTS (
+            SELECT 1 FROM orders local
+            LEFT JOIN accounts a ON a.id = local.account_id
+            LEFT JOIN accounts b ON b.id = local.account_id
+            WHERE a.id = b.id
+            ORDER BY local.account_id
+        )
+    )
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM orders o;
+
+SELECT pg_catalog.first_value((
+    SELECT pg_catalog.count(CASE WHEN o.account_id + 0 > 0 THEN
+        (SELECT a.id FROM accounts a WHERE a.id = o.account_id) =
+        (SELECT b.id FROM accounts b WHERE b.id = o.account_id)
+    END)
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM orders o;
+
+SELECT
+    (SELECT pg_catalog.jsonb_object_agg(z.*, o.*) FROM accounts z),
+    a.id, b.id
+FROM orders o
+LEFT JOIN accounts a ON a.id = o.account_id
+LEFT JOIN accounts b ON b.id = o.account_id
+WHERE false;

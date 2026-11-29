@@ -15,25 +15,7 @@ fn compile_yaml(yaml: &str) -> options::CompiledOptions {
 
 fn default_policy() -> options::CompiledOptions {
     compile_yaml(
-        r#"
-commands:
-  - command: [gh, api]
-    valueFlags: [-f, -F, --field, --raw-field, -X, --method, -q, --jq]
-    whenAnyArgs: [-f, -F, --field, --raw-field]
-    requireAnyArgs: [--method, -X]
-    message: "Specify --method or -X with field flags."
-  - command: [gh, api]
-    valueFlags: [-f, -F, --field, --raw-field, -X, --method, -q, --jq]
-    forbidArgPatterns:
-      - pattern: '\?'
-        scope: positional
-    message: "Avoid query strings in gh api endpoints."
-  - command: [git, commit]
-    valueFlags: [-c, -C, --git-dir]
-    requireArgs:
-      - [-c, core.hooksPath=/dev/null]
-    message: "Disable repository hooks on CI commits."
-"#,
+        include_str!("../../../../../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/policy.yml"),
     )
 }
 
@@ -202,10 +184,7 @@ commands:
 fn quoted_scalar_value_does_not_hide_missing_required_arg() {
     let compiled = default_policy();
     let hits = scan_script(
-        r#"
-git commit -m "$COMMIT_MSG"
-gh api -f "title=${TITLE}" repos/my-org/my-repo/labels
-"#,
+        include_str!("../../../../../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/run.sh"),
         &compiled,
     );
     assert_eq!(hits.len(), 2);

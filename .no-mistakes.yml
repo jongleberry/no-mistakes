@@ -38,28 +38,29 @@ checks:
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
       fileArgs: none
+    - name: rust-complexity-validation
+      include:
+        - "crates/no-mistakes-metrics/**"
+        - "crates/no-mistakes-rules-quality/**"
+        - "fixtures/metrics/complexity/**"
+      command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
         - "crates/no-mistakes/tests/**/*.rs"
         - "crates/no-mistakes-napi/**/*.rs"
-        - "crates/no-mistakes-metrics/**/*.rs"
-        - "crates/no-mistakes-metrics/**/*.snap"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "crates/no-mistakes-rule-kernel/**/*.rs"
         - "crates/no-mistakes-coverage/**/*.rs"
         - "crates/no-mistakes-coverage/**/*.snap"
         - "fixtures/coverage/**"
-        - "crates/no-mistakes-rules-quality/**/*.rs"
-        - "fixtures/metrics/**"
         - "test-cases/rules/complexity/fixture/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
-        - crates/no-mistakes-metrics/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - crates/no-mistakes-rule-kernel/Cargo.toml
         - crates/no-mistakes-coverage/Cargo.toml
-        - crates/no-mistakes-rules-quality/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml
@@ -69,16 +70,12 @@ checks:
       include:
         - "crates/no-mistakes/src/**/*.rs"
         - "crates/no-mistakes-napi/src/**/*.rs"
-        - "crates/no-mistakes-metrics/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "crates/no-mistakes-rule-kernel/**/*.rs"
-        - "crates/no-mistakes-rules-quality/**/*.rs"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
-        - crates/no-mistakes-metrics/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - crates/no-mistakes-rule-kernel/Cargo.toml
-        - crates/no-mistakes-rules-quality/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - rust-toolchain.toml

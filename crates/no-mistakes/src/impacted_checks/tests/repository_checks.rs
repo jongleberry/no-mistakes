@@ -243,3 +243,33 @@ fn repository_lockfile_changes_select_the_crate_and_native_contract() {
         assert_eq!(commands, expected, "{file}");
     }
 }
+
+#[test]
+fn repository_complexity_changes_select_only_focused_rust_tests() {
+    for file in [
+        "crates/no-mistakes-metrics/src/ts.rs",
+        "crates/no-mistakes-rules-quality/Cargo.toml",
+        "crates/no-mistakes-metrics/tests/snapshots/complexity_fixtures__rust_decision_points.snap",
+        "fixtures/metrics/complexity/rust_decision_points.rs",
+    ] {
+        let commands: Vec<_> = repository_report(&[file])
+            .checks
+            .into_iter()
+            .map(|check| check.command)
+            .filter(|command| command.first().is_some_and(|program| program == "cargo"))
+            .collect();
+        assert_eq!(
+            commands,
+            [vec![
+                "cargo",
+                "test",
+                "--locked",
+                "-p",
+                "no-mistakes-metrics",
+                "-p",
+                "no-mistakes-rules-quality",
+            ]],
+            "{file}"
+        );
+    }
+}

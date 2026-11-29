@@ -2054,6 +2054,26 @@ jobs:
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-lockfile
 
+  complexity-tests:
+    name: Complexity crate tests
+    needs: changes
+    if: ${{ needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the metrics and quality crates
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
+
   standalone-pr:
     name: Standalone PR library shard (${{ matrix.shard }}/3)
     needs: changes
@@ -2818,6 +2838,7 @@ jobs:
         standalone-shards,
         standalone-pr,
         lockfile-tests,
+        complexity-tests,
       ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-slim

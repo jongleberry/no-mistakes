@@ -4,16 +4,12 @@ checks:
       include:
         - "crates/no-mistakes/src/**/*.rs"
         - "crates/no-mistakes-napi/src/**/*.rs"
-        - "crates/no-mistakes-metrics/**/*.rs"
         - "crates/no-mistakes-ts-facts/**/*.rs"
         - "crates/no-mistakes-rule-kernel/**/*.rs"
-        - "crates/no-mistakes-rules-quality/**/*.rs"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
-        - crates/no-mistakes-metrics/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml
         - crates/no-mistakes-rule-kernel/Cargo.toml
-        - crates/no-mistakes-rules-quality/Cargo.toml
         - Cargo.toml
         - Cargo.lock
         - rust-toolchain.toml

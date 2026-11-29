@@ -121,14 +121,27 @@ fn run_application(
         facts,
         sources,
     )?;
-    let baseline_doc = options
-        .limits
-        .baseline_file
-        .as_deref()
-        .map(|file| read_baseline_file(root, RULE_ID, file, sources))
-        .transpose()?;
-    let baseline =
-        BaselineIndex::build(RULE_ID, baseline_doc.as_ref(), &options.limits.exceptions)?;
+    let mut baseline_problem = None;
+    let baseline = match options.limits.baseline_file.as_deref() {
+        Some(file) => match read_baseline_file(root, RULE_ID, file, sources)
+            .and_then(|doc| BaselineIndex::build(RULE_ID, Some(&doc), &options.limits.exceptions))
+        {
+            Ok(baseline) => baseline,
+            Err(error) => {
+                baseline_problem = Some(RuleFinding {
+                    rule: RULE_ID.to_owned(),
+                    file: file.to_owned(),
+                    line: 1,
+                    message: format!("could not use CRAP baseline: {error:#}"),
+                    import: None,
+                    target: Some("invalid-baseline".to_owned()),
+                    causes: Vec::new(),
+                });
+                BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?
+            }
+        },
+        None => BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?,
+    };
     let coverage = load_coverage(root, &options.lcov_files, sources);
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut output = evaluate(EvaluateRequest {
@@ -140,6 +153,7 @@ fn run_application(
         message: rule.message.as_deref(),
         includes: &|function| selection.includes(function),
     });
+    output.findings.extend(baseline_problem);
     for missing in selection.unmatched_files(root, &paths) {
         output.unanalyzable(policy, RuleFinding {
             rule: RULE_ID.to_owned(),

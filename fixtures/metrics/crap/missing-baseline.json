@@ -2,7 +2,7 @@
   "version": 1,
   "entries": [
     { "file": "fixtures/metrics/crap/repeated.rs", "symbol": "removed", "max": 6 },
-    { "file": "fixtures/metrics/crap/repeated.rs", "symbol": "Value::fmt#d424b8a7aff4a66c", "max": 6 },
+    { "file": "fixtures/metrics/crap/repeated.rs", "symbol": "<Value as Debug>::fmt", "max": 6 },
     { "file": "outside.rs", "symbol": "unknown", "max": 6 }
   ]
 }

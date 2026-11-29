@@ -53,9 +53,12 @@ matches no eligible source follows the rule's unanalyzable policy.
 Use positive integer ceilings for the default `max` (30), folder thresholds
 (first match wins), and per-symbol entries in the shared version 1 baseline.
 Set `baselineFile` to a repository-relative path such as
-`.no-mistakes/crap-baseline.json`. Inline `exceptions` use the same `file`,
-`symbol`, `max`, and optional `reason` format. Use `countOptionalChaining: true` to count optional chaining as a
-decision point, as with [complexity](complexity.md). Project and file scopes
+`.no-mistakes/crap-baseline.json`. An unreadable or invalid baseline produces a
+finding on that file. Evaluation continues with the configured thresholds and
+inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
+`max`, and optional `reason` format. Use `countOptionalChaining: true` to count
+optional chaining as a decision point, as with [complexity](complexity.md).
+Project and file scopes
 report baseline entries whose symbols disappeared from fully analyzed files.
 
 ## Valid example

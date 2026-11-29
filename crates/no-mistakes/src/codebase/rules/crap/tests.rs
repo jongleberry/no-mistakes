@@ -38,7 +38,7 @@ fn standalone_crap_keeps_valid_records_and_routes_source_diagnostics() {
 }
 
 #[test]
-fn standalone_crap_propagates_baseline_and_diff_setup_errors() {
+fn standalone_crap_reports_bad_baseline_and_propagates_diff_setup_errors() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let fixture =
         materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/coverage-paths"));
@@ -48,13 +48,11 @@ fn standalone_crap_propagates_baseline_and_diff_setup_errors() {
     let paths = [root.join("src/before.ts")];
     let baseline =
         crate::config::v2::load_v2_config(root, Some(&root.join("bad-baseline.yml"))).unwrap();
-    let error = check_with_files(root, &baseline, &paths).unwrap_err();
-    assert!(
-        error
-            .chain()
-            .any(|cause| cause.to_string().contains("broken.json")),
-        "{error:#}"
-    );
+    let findings = check_with_files(root, &baseline, &paths).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].file, "broken.json");
+    assert_eq!(findings[0].target.as_deref(), Some("invalid-baseline"));
+    assert!(findings[0].message.contains("invalid baseline contents"));
 
     let diff = crate::config::v2::load_v2_config(root, Some(&root.join("diff.yml"))).unwrap();
     let error = check_with_files(root, &diff, &paths).unwrap_err();

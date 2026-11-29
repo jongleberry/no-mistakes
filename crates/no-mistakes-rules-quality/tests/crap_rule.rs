@@ -93,10 +93,11 @@ fn exact_score_ceiling_does_not_report_a_floating_point_overage() {
 #[test]
 fn stale_baseline_is_decided_once_for_all_occurrences_of_a_symbol() {
     let file = "fixtures/metrics/crap/repeated.rs";
+    let doc = parse_baseline_json(RULE_ID, &fixture("repeated-baseline.json")).unwrap();
     let mut functions = collect_rust_complexity(&fixture("repeated.rs"), file).unwrap();
     assert_eq!(functions.len(), 2);
     for function in &mut functions {
-        function.name = function.name.split('#').next().unwrap().to_owned();
+        function.name.clone_from(&doc.entries[0].symbol);
     }
     let files = [FileComplexityInput {
         file: file.to_owned(),
@@ -105,7 +106,6 @@ fn stale_baseline_is_decided_once_for_all_occurrences_of_a_symbol() {
     }];
     let mut coverage = LineCoverage::new("/repository");
     coverage.add_lcov(fixture("repeated.lcov").as_bytes());
-    let doc = parse_baseline_json(RULE_ID, &fixture("repeated-baseline.json")).unwrap();
     let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
     let findings_at = |max| {
         let options = CompiledCrapOptions::compile(CrapRuleOptions {
@@ -217,17 +217,17 @@ fn orphan_lcov_data_makes_otherwise_valid_coverage_unusable() {
 #[test]
 fn file_baseline_ties_anchor_on_the_earliest_occurrence() {
     let file = "fixtures/metrics/crap/tied.rs";
+    let document = parse_baseline_json(RULE_ID, &fixture("tied-baseline.json")).unwrap();
     let mut functions = collect_rust_complexity(&fixture("tied.rs"), file).unwrap();
     assert_eq!(functions.len(), 2);
     for function in &mut functions {
-        function.name = function.name.split('#').next().unwrap().to_owned();
+        function.name.clone_from(&document.entries[0].symbol);
     }
     let options = CompiledCrapOptions::compile(CrapRuleOptions {
         baseline_file: Some("tied-baseline.json".to_owned()),
         ..Default::default()
     })
     .unwrap();
-    let document = parse_baseline_json(RULE_ID, &fixture("tied-baseline.json")).unwrap();
     let inline = BaselineIndex::build(RULE_ID, None, &document.entries).unwrap();
     let saved = BaselineIndex::build(RULE_ID, Some(&document), &[]).unwrap();
     let mut coverage = LineCoverage::new("/repository");

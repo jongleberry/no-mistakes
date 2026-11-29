@@ -865,6 +865,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "isolated-functions.sh",
+          "line": 19,
+          "message": "Array `forward_items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${forward_items[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "show_forward() ( printf '%s\\n' \"${forward_items[@]}\"; )",
+          "target": "forward_items"
+        },
+        {
+          "file": "isolated-functions.sh",
           "line": 7,
           "message": "Array `isolated_items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${isolated_items[@]+...} to guard it and keep the original array selector.",
           "rule": "bash-empty-array-nounset",

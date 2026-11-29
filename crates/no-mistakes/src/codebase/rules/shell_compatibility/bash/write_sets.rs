@@ -44,7 +44,7 @@ impl WriteSets {
         let mut summary = Self::default();
         for command in commands {
             if let Boundary::Open {
-                function: Some((name, true)),
+                function: Some((name, _)),
                 ..
             } = command.boundary
             {

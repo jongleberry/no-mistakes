@@ -14,3 +14,8 @@ printf '%s\n' "${caller_items[@]}"
 set +u
 enable_isolated
 printf '%s\n' "${outside_items[@]}"
+forward_items=()
+forward_wrapper() { show_forward; }
+show_forward() ( printf '%s\n' "${forward_items[@]}"; )
+set -u
+forward_wrapper

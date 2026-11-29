@@ -123,6 +123,7 @@ impl<'a> Flow<'a> {
         (visited, budget): (&mut FxHashSet<String>, &mut usize),
     ) {
         let Some(&callee_idx) = self.active_functions.get(call.callee.as_str()) else {
+            self.record_call_time_expansions(&call.callee, write_sets);
             return;
         };
         let mut child_blocked = blocked_nonempty.clone();

@@ -13,6 +13,7 @@ checks:
         - "fixtures/coverage/**"
         - "crates/no-mistakes-rules-quality/**/*.rs"
         - "fixtures/metrics/**"
+        - "test-cases/rules/complexity/fixture/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-metrics/Cargo.toml

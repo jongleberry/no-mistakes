@@ -394,7 +394,8 @@ fn with_const_and_static(flag: bool) -> usize {
         if true { const_helper(true) } else { 0 }
     };
     static S: usize = if true { 2 } else { 0 };
-    let runtime = if flag { VALUE } else { S };
+    let inline_const = const { if true { 3 } else { 0 } };
+    let runtime = if flag { VALUE } else { S + inline_const };
     runtime
 }
 "#;

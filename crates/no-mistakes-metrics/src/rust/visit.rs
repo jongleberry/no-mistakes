@@ -4,14 +4,18 @@ use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
-    Arm, BinOp, ExprBinary, ExprClosure, ExprForLoop, ExprIf, ExprLoop, ExprTry, ExprWhile,
-    ImplItemFn, ItemConst, ItemFn, ItemImpl, ItemMod, ItemStatic, ItemTrait, LocalInit, Pat,
-    TraitItemFn,
+    Arm, BinOp, ExprBinary, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprLoop, ExprTry,
+    ExprWhile, ImplItemFn, ItemConst, ItemFn, ItemImpl, ItemMod, ItemStatic, ItemTrait, LocalInit,
+    Pat, TraitItemFn,
 };
 
 impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
     fn visit_item_const(&mut self, item: &'ast ItemConst) {
         self.with_isolated_frame(|this| visit::visit_item_const(this, item));
+    }
+
+    fn visit_expr_const(&mut self, expr: &'ast ExprConst) {
+        self.with_isolated_frame(|this| visit::visit_expr_const(this, expr));
     }
 
     fn visit_item_static(&mut self, item: &'ast ItemStatic) {

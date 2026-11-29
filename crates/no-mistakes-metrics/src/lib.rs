@@ -1,5 +1,6 @@
 //! Per-function McCabe cyclomatic complexity for TS/JS (`oxc`) and Rust (`syn`).
 
+pub mod duplication;
 pub mod model;
 pub mod rust;
 pub mod ts;

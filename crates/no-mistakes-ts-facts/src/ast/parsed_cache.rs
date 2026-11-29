@@ -17,6 +17,7 @@ struct ProgramOwner {
 
 struct ParsedProgram<'a> {
     program: Program<'a>,
+    tokens: Option<oxc_allocator::Vec<'a, oxc_parser::Token>>,
     strict_error: Option<String>,
     diagnostic_error: Option<String>,
     panic_error: Option<String>,
@@ -51,8 +52,10 @@ pub struct ParsedProgramCache {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 pub(super) mod tests;
 
+mod fallback;
 mod intern;
 mod parse;
+mod tokens;
 use parse::parse_program;
 
 impl ParsedProgramCache {
@@ -135,23 +138,6 @@ impl ParsedProgramCache {
                 owner.source.as_ref(),
                 parsed.diagnostic_error.clone(),
                 parsed.panic_error.is_some(),
-            )
-        }))
-    }
-
-    pub fn with_recovered_typescript_program_observed<T>(
-        &self,
-        path: &Path,
-        source: Arc<str>,
-        on_parse: impl FnOnce(),
-        analyze: impl for<'a> FnOnce(&'a Program<'a>, &'a str, Option<String>) -> T,
-    ) -> Result<T, String> {
-        let cached = self.cached_program(path, source, ParseMode::TypeScriptFallback, on_parse)?;
-        Ok(cached.with_dependent(|owner, parsed| {
-            analyze(
-                &parsed.program,
-                owner.source.as_ref(),
-                parsed.diagnostic_error.clone(),
             )
         }))
     }

@@ -126,13 +126,21 @@ fn collect_file_facts_from_source(
                         .then(|| Arc::clone(&source)),
                     )
                 };
-                let collected = if legacy_symbols {
-                    session.with_legacy_symbols_program(path, &source, |program, source, error| {
-                        collect(program, source, error, false)
-                    })
-                } else {
-                    session.with_recovered_program_status(path, &source, collect)
-                };
+                let tokens = plan
+                    .complexity_paths
+                    .get(path)
+                    .is_some_and(|demand| demand.duplication);
+                let collected = crate::ast::with_token_demand(path, tokens, || {
+                    if legacy_symbols {
+                        session.with_legacy_symbols_program(
+                            path,
+                            &source,
+                            |program, source, error| collect(program, source, error, false),
+                        )
+                    } else {
+                        session.with_recovered_program_status(path, &source, collect)
+                    }
+                });
                 let facts = match collected {
                     Ok(facts) => Some(facts),
                     Err(error) => {

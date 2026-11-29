@@ -18,6 +18,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         CSP_ALLOWED_ORIGINS,
         COMPLEXITY,
         CRAP,
+        DUPLICATION,
         PRODUCTION_DEPENDENCY_DECLARATIONS,
         REQUIRED_COMPANION_IMPORTS,
     ]

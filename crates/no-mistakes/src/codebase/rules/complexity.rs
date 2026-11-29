@@ -30,18 +30,21 @@ pub const RULE_ID: &str = "complexity";
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ComplexityDemand {
     pub standard: bool,
+    pub duplication: bool,
     pub optional_chaining: bool,
 }
 
 impl ComplexityDemand {
     pub fn include(&mut self, other: Self) {
         self.standard |= other.standard;
+        self.duplication |= other.duplication;
         self.optional_chaining |= other.optional_chaining;
     }
 
     pub fn for_optional_chaining(count_optional_chaining: bool) -> Self {
         Self {
             standard: !count_optional_chaining,
+            duplication: false,
             optional_chaining: count_optional_chaining,
         }
     }
@@ -51,6 +54,7 @@ impl ComplexityDemand {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CollectedComplexity {
     pub(crate) standard: Option<Vec<FunctionComplexity>>,
+    pub(crate) duplication: Option<Vec<no_mistakes_metrics::duplication::SourceToken>>,
     pub(crate) optional_chaining: Option<Vec<FunctionComplexity>>,
 }
 
@@ -85,7 +89,16 @@ pub(crate) fn collect_for_plan(
             },
         )
     });
+    let duplication = demand
+        .duplication
+        .then(|| {
+            crate::ast::with_cached_tokens(path, program, |tokens| {
+                no_mistakes_metrics::duplication::collect_tokens(source, tokens)
+            })
+        })
+        .flatten();
     CollectedComplexity {
+        duplication,
         standard,
         optional_chaining,
     }
@@ -107,6 +120,7 @@ pub fn required_files(
         }
     }
     super::crap::add_demands(root, config, files, &mut demand_map)?;
+    super::duplication::add_demands(root, config, files, &mut demand_map)?;
     Ok(Arc::new(demand_map))
 }
 

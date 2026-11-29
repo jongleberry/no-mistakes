@@ -1,7 +1,7 @@
 use anyhow::Result;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody, Program, Statement};
-use oxc_parser::{Parser, ParserReturn};
+use oxc_parser::{config::TokensParserConfig, Parser, ParserReturn};
 use oxc_span::SourceType;
 use std::{cell::RefCell, path::Path, sync::Arc};
 
@@ -101,6 +101,9 @@ pub fn with_owned_request_parse_cache<T>(collect: impl FnOnce() -> T) -> T {
     collect()
 }
 
+mod token_demand;
+pub use token_demand::{with_cached_tokens, with_token_demand};
+
 pub fn parse<'a>(
     path: &Path,
     allocator: &'a Allocator,
@@ -114,7 +117,14 @@ pub fn parse<'a>(
             crate::hooks::FilePass::Parse,
             path,
             source.len() as u64,
-            || Parser::new(allocator, source, source_type).parse(),
+            || {
+                let parser = Parser::new(allocator, source, source_type);
+                if token_demand::requested(path) {
+                    parser.with_config(TokensParserConfig).parse()
+                } else {
+                    parser.parse()
+                }
+            },
         ),
         allocator,
     )
@@ -164,34 +174,10 @@ pub fn with_recovered_program_status_observed<T>(
         .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
 }
 
-/// Parse recovered source with an explicit TypeScript fallback for unknown
-/// extensions. `on_parse` has the same physical-work semantics as above.
-pub fn with_recovered_typescript_program_observed<T>(
-    path: &Path,
-    source: Arc<str>,
-    on_parse: impl FnOnce(),
-    analyze: impl for<'a> FnOnce(&'a Program<'a>, &'a str, Option<String>) -> T,
-) -> Result<T> {
-    let cache = current_request_parse_cache().unwrap_or_default();
-    cache
-        .with_recovered_typescript_program_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
-}
-
-/// Parse with the historical symbols source type: TypeScript for every file
-/// except `.tsx` and `.jsx`, which use TSX. Recovered diagnostics remain
-/// available to the caller; only a parser panic is fatal.
-pub fn with_legacy_symbols_program_observed<T>(
-    path: &Path,
-    source: Arc<str>,
-    on_parse: impl FnOnce(),
-    analyze: impl for<'a> FnOnce(&'a Program<'a>, &'a str, Option<String>) -> T,
-) -> Result<T> {
-    let cache = current_request_parse_cache().unwrap_or_default();
-    cache
-        .with_legacy_symbols_program_observed(path, source, on_parse, analyze)
-        .map_err(|detail| anyhow::anyhow!("failed to parse {}: {detail}", path.display()))
-}
+mod compatibility;
+pub use compatibility::{
+    with_legacy_symbols_program_observed, with_recovered_typescript_program_observed,
+};
 
 #[cfg(test)]
 pub(crate) mod tests;

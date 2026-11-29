@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: [src/**]
+  - rule: duplication
+    scope: repository
+    include: [src/**]
+    options:
+      minTokens: 20
+      minLines: 4
+      minSimilarity: 1
+      maxGapLines: 0

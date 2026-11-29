@@ -1,0 +1,24 @@
+---
+source: crates/no-mistakes-metrics/tests/duplication_fixtures.rs
+expression: "serde_json::to_string_pretty(&result).unwrap()"
+---
+[
+  {
+    "first": {
+      "file": "refund.ts",
+      "startLine": 1,
+      "endLine": 7,
+      "matchedLines": 7,
+      "fingerprint": "2711a9bd59b4b638"
+    },
+    "second": {
+      "file": "send.ts",
+      "startLine": 1,
+      "endLine": 7,
+      "matchedLines": 7,
+      "fingerprint": "1ee08c8b47d7bdd1"
+    },
+    "tokenCount": 43,
+    "similarity": 1.0
+  }
+]

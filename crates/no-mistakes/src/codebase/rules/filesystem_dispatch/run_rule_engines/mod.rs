@@ -30,6 +30,18 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     if rule_id == CSP_ALLOWED_ORIGINS {
         return csp_allowed_origins::check_prepared(root, config, files, facts, sources, session);
     }
+    if rule_id == DUPLICATION {
+        return duplication::diagnostics_prepared(
+            root,
+            config,
+            files,
+            facts,
+            sources,
+            session,
+            defer_suppression,
+        )
+        .map(|output| output.findings);
+    }
     if rule_id == CRAP {
         return crap::diagnostics_prepared(
             root,

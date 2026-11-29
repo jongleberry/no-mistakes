@@ -1,0 +1,100 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "folder": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "gapped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/refund.ts",
+          "line": 1,
+          "message": "duplicated code also appears at src/send.ts:1–9 (62 matching tokens, 98.4% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "export function refund(order: Order) {",
+          "target": "src/send.ts#ddc58d60888ec2fa:375dcba66372edb5"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/refund.ts",
+          "line": 1,
+          "message": "duplicated code also appears at src/send.ts:1–7 (43 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "export function refundOrder(refund: Refund) {",
+          "target": "src/send.ts#2711a9bd59b4b638:1ee08c8b47d7bdd1"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/refund.ts",
+          "line": 1,
+          "message": "duplicated code also appears at src/send.ts:1–5 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "export function refund(order: Order) {",
+          "target": "src/send.ts#4bc42605ab941091:19feb9a5d686b430"
+        },
+        {
+          "file": "src/refund.ts",
+          "line": 5,
+          "message": "duplicated code also appears at src/send.ts:5–9 (30 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "audit(\"refund\");",
+          "target": "src/send.ts#ad7f638056c64727:ad7f638056c64727"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

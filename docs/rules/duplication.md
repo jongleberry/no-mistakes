@@ -1,0 +1,99 @@
+# `duplication`
+
+## Why and when
+
+Duplicated logic can drift as each copy changes. Enable this rule to find
+JavaScript and TypeScript blocks that should share an implementation.
+
+## What it catches
+
+The rule compares prepared OXC tokens within and across selected files.
+It ignores formatting and tolerates consistent identifier renaming. Member
+names and literal text still distinguish otherwise similar blocks. The
+similarity of a clone joined across unmatched lines is the ratio of matched
+tokens to tokens in the longer joined span.
+
+## Options
+
+```yaml
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    options:
+      minLines: 4
+      minTokens: 20
+      minSimilarity: 1
+      maxGapLines: 0
+```
+
+The defaults are 5 matched lines per fragment, 25 matching tokens,
+0.85 minimum similarity, and up to 2 unmatched lines between segments.
+Set `maxGapLines` to zero to disable joining across gaps. The first
+matching `thresholds` entry supplies `minLines` or `minSimilarity` for
+its `paths` globs. Both fragments must meet their configured thresholds.
+
+Set `baselineFile` to a committed version 1 baseline JSON file. Use the
+finding's `file` and `target` for the entry's `file` and `symbol`.
+The `max` sets the greatest number of matched lines allowed in either
+fragment. Inline `exceptions` take the same entries. Both default to
+empty. The target combines the partner path with both token fingerprints.
+
+## Valid example
+
+```ts
+// src/payment.ts
+export function validatePayment(order: Order) {
+  const id = order.id;
+  const amount = order.amount;
+  if (!id || amount < 0) {
+    throw new Error("Invalid payment");
+  }
+  return { id, amount };
+}
+```
+
+## Counterexample
+
+```ts
+// src/payment.ts
+export function validatePayment(order: Order) {
+  const id = order.id;
+  const amount = order.amount;
+  if (!id || amount < 0) {
+    throw new Error("Invalid payment");
+  }
+  return { id, amount };
+}
+```
+
+```ts
+// src/refund.ts
+export function validateRefund(order: Order) {
+  const id = order.id;
+  const amount = order.amount;
+  if (!id || amount < 0) {
+    throw new Error("Invalid payment");
+  }
+  return { id, amount };
+}
+```
+
+## Fix
+
+Extract the shared validation and call it from both modules.
+
+## Suppression
+
+Use `no-mistakes-disable-file duplication` at the top of a source file,
+`no-mistakes-disable-line duplication` on a line, or
+`no-mistakes-disable-next-line duplication` directly before it. Suppressed
+lines split the token input before detection.
+
+## Related rules
+
+[`complexity`](complexity.md) evaluates branching within a function.
+[`crap`](crap.md) combines that complexity with line coverage.
+
+The rule runs through CLI `check`, async Node `check()`, and
+`analyzeProject()`.

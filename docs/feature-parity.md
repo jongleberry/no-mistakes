@@ -10,6 +10,8 @@ the async `complexity()` programmatic API.
 The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS and Rust
 complexity against LCOV line coverage in CLI and async Node check reports.
 
+[`duplication`](rules/duplication.md) shares the same prepared token analysis in CLI and Node check reports.
+
 The opt-in [`package-json-export-target-prefix`](rules/package-json-export-target-prefix.md)
 rule checks Node package export target syntax in both CLI and async Node reports.
 

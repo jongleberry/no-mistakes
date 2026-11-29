@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: [src/**]
+    options:
+      minTokens: 20
+      minLines: 4
+      minSimilarity: 1
+      maxGapLines: 0
+      baselineFile: baseline.json

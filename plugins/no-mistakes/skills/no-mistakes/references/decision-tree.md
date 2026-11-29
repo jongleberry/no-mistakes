@@ -91,6 +91,8 @@ What are you trying to find?
 ├─ Effective resolved config
 │   └─ no-mistakes config resolve [--view declared]
 │
+├─ Duplicate JavaScript or TypeScript code
+│   └─ `no-mistakes check --format json` with the `duplication` rule
 ├─ Risk from complexity and low line coverage
 │   └─ `no-mistakes check --format json` with the `crap` rule and LCOV reports
 ├─ Per-function cyclomatic complexity (TS/JS and Rust)

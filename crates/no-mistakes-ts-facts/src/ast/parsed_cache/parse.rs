@@ -39,6 +39,7 @@ pub(super) fn parse_program(
         });
         Ok(ParsedProgram {
             program: parsed.program,
+            tokens: crate::ast::token_demand::requested(path).then_some(parsed.tokens),
             strict_error,
             diagnostic_error,
             panic_error,

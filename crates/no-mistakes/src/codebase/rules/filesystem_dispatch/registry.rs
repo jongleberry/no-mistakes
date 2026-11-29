@@ -32,6 +32,7 @@ macro_rules! filesystem_rules {
             GITHUB_ACTIONS_DOWNLOAD_INTEGRITY => github_actions_download_integrity::check_with_files => "",
             GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS => github_actions_test_timeout_literals::check_with_files => "",
             VERSION_PIN_CONSISTENCY => version_pin_consistency::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/version-pin-options.yml")),
+            DUPLICATION => duplication::check_with_files => "",
             COMPLEXITY => complexity::check_with_files => "",
             CRAP => crap::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/crap-options.yml")),
             CONFIG_PATH_REFERENCES => config_path_references::check_with_files => "",

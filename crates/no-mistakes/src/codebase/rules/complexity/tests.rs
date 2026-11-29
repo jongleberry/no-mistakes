@@ -30,7 +30,10 @@ fn complexity_shares_single_oxc_parse_with_other_ts_rules() {
         ..Default::default()
     };
     let mut demand = BTreeMap::new();
-    demand.insert(ts_file.clone(), ComplexityDemand::for_optional_chaining(false));
+    demand.insert(
+        ts_file.clone(),
+        ComplexityDemand::for_optional_chaining(false),
+    );
     plan.complexity_paths = Arc::new(demand);
 
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(
@@ -112,6 +115,7 @@ rules:
     assert_eq!(
         required.get(&ts_file),
         Some(&ComplexityDemand {
+            duplication: false,
             standard: true,
             optional_chaining: true,
         })
@@ -278,16 +282,23 @@ rules:
 
     let mut plan_a = CheckFactPlan::default();
     let mut demand_a = BTreeMap::new();
-    demand_a.insert(ts_file.clone(), ComplexityDemand::for_optional_chaining(false));
+    demand_a.insert(
+        ts_file.clone(),
+        ComplexityDemand::for_optional_chaining(false),
+    );
     plan_a.complexity_paths = Arc::new(demand_a);
     let mut plan_b = CheckFactPlan::default();
     let mut demand_b = BTreeMap::new();
-    demand_b.insert(ts_file.clone(), ComplexityDemand::for_optional_chaining(true));
+    demand_b.insert(
+        ts_file.clone(),
+        ComplexityDemand::for_optional_chaining(true),
+    );
     plan_b.complexity_paths = Arc::new(demand_b);
     plan_a.include(plan_b);
     assert_eq!(
         plan_a.complexity_paths.get(&ts_file),
         Some(&ComplexityDemand {
+            duplication: false,
             standard: true,
             optional_chaining: true,
         })

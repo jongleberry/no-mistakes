@@ -21,7 +21,7 @@ pub use bounds::{
 pub use grouping::SqlGroupingQuery;
 pub use insert::SqlInsertFact;
 #[doc(hidden)]
-pub use isolation::{SqlIsolation, SqlIsolationChanges};
+pub use isolation::{SqlIsolation, SqlIsolationChanges, SqlIsolationEffect};
 pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlSweepFact};
 pub use json_writes::SqlJsonWriteFact;
 pub use keyed_lookups::SqlDuplicateKeyedLookupFact;

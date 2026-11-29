@@ -1,12 +1,49 @@
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
 use crate::fx::{FxHashMap, FxHashSet};
-use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
+use no_mistakes_postgres_sql::statement_facts::{SqlIsolation, SqlIsolationEffect};
 
 #[derive(Default)]
 pub(super) struct Isolation {
-    current: FxHashMap<(u32, u32), SqlIsolation>,
+    current: FxHashMap<(u32, u32), Transaction>,
     effects: FxHashMap<u32, Scopes>,
     loop_effects: FxHashSet<(u32, u32, u32)>,
+}
+
+#[derive(PartialEq, Eq)]
+enum Phase {
+    Open,
+    Closed,
+    Unknown,
+}
+
+struct Transaction {
+    isolation: SqlIsolation,
+    phase: Phase,
+}
+
+impl Transaction {
+    fn apply(&mut self, effect: SqlIsolationEffect) {
+        match effect {
+            SqlIsolationEffect::Existing(isolation) if self.phase == Phase::Open => {
+                self.isolation = isolation;
+            }
+            SqlIsolationEffect::Existing(_) => {}
+            SqlIsolationEffect::Open(isolation) => {
+                self.phase = Phase::Open;
+                if let Some(isolation) = isolation {
+                    self.isolation = isolation;
+                }
+            }
+            SqlIsolationEffect::Closed => {
+                self.phase = Phase::Closed;
+                self.isolation = SqlIsolation::Unknown;
+            }
+            SqlIsolationEffect::Unknown => {
+                self.phase = Phase::Unknown;
+                self.isolation = SqlIsolation::Unknown;
+            }
+        }
+    }
 }
 
 struct Scopes {
@@ -20,7 +57,7 @@ impl Isolation {
         call: &EmbeddedSqlCall,
         versions: &[SqlStatementFileFacts],
         unresolved: bool,
-    ) -> Option<SqlIsolation> {
+    ) -> Option<SqlIsolationEffect> {
         let id = call.transaction_id?;
         let effect = effect(call, versions, unresolved)?;
         self.effects
@@ -39,7 +76,7 @@ impl Isolation {
     pub(super) fn record(
         &mut self,
         call: &EmbeddedSqlCall,
-        effect: Option<SqlIsolation>,
+        effect: Option<SqlIsolationEffect>,
     ) -> Option<SqlIsolation> {
         let id = transaction_id(call)?;
         let unknown = self
@@ -49,7 +86,10 @@ impl Isolation {
         let current = self
             .current
             .entry((id, call.execution_scope))
-            .or_insert(call.transaction_isolation);
+            .or_insert(Transaction {
+                isolation: call.transaction_isolation,
+                phase: Phase::Open,
+            });
         let inherited = if unknown
             || call.execution_loop.is_some_and(|start| {
                 self.loop_effects
@@ -57,14 +97,14 @@ impl Isolation {
             }) {
             SqlIsolation::Unknown
         } else {
-            *current
+            current.isolation
         };
         if let Some(effect) = effect {
-            *current = if call.execution_unconditional && call.execution_awaited {
+            current.apply(if call.execution_unconditional && call.execution_awaited {
                 effect
             } else {
-                SqlIsolation::Unknown
-            };
+                SqlIsolationEffect::Unknown
+            });
         }
         Some(inherited)
     }
@@ -79,26 +119,26 @@ fn effect(
     call: &EmbeddedSqlCall,
     versions: &[SqlStatementFileFacts],
     unresolved: bool,
-) -> Option<SqlIsolation> {
+) -> Option<SqlIsolationEffect> {
     if unresolved
         || call
             .variants
             .iter()
             .any(|version| version.variants_truncated)
     {
-        return Some(SqlIsolation::Unknown);
+        return Some(SqlIsolationEffect::Unknown);
     }
     let mut effects = versions.iter().map(|version| {
         if version.parse_failed {
-            Some(SqlIsolation::Unknown)
+            Some(SqlIsolationEffect::Unknown)
         } else {
-            version.lock_isolation.after_call()
+            version.lock_isolation.after_call_effect()
         }
     });
     let first = effects.next()?;
     if effects.all(|effect| effect == first) {
         first
     } else {
-        Some(SqlIsolation::Unknown)
+        Some(SqlIsolationEffect::Unknown)
     }
 }

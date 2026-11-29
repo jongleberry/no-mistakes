@@ -40,6 +40,14 @@ impl State {
         Some(SqlIsolation::Unknown)
     }
 
+    pub(super) fn ends_call_transaction(self) -> bool {
+        self.ended_transaction && (self.active.is_none() || self.implicit)
+    }
+
+    pub(super) fn has_explicit_transaction(self) -> bool {
+        self.active.is_some() && !self.implicit
+    }
+
     pub(super) fn isolation(self, inherited: Option<SqlIsolation>) -> SqlIsolation {
         let before_begin = inherited
             .filter(|_| !self.ended_transaction)

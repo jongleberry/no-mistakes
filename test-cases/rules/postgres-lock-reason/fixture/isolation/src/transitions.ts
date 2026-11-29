@@ -70,3 +70,16 @@ export async function doNotTightenActiveImplicitTransaction() {
     SELECT pg_advisory_xact_lock(15);
   `);
 }
+
+export async function keepEndedStateAcrossCalls() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query("SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+  await tx.query("COMMIT WORK");
+  await tx.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(16)");
+  await tx.query("BEGIN");
+  await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+  // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+  await tx.query("SELECT pg_advisory_xact_lock(17)");
+}

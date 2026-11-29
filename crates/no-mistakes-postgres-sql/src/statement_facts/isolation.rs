@@ -1,6 +1,8 @@
+mod effect;
 mod set_config;
 mod settings;
 mod state;
+pub use effect::SqlIsolationEffect;
 use settings::{mode, resets_default, setting, Setting};
 use sqlparser::ast::{DiscardObject, Statement};
 use sqlparser::tokenizer::Location;

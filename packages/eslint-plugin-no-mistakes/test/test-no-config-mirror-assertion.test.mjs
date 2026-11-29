@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
+import pathIdentity from "../src/rules/test-no-config-mirror-path-identity.js";
 import { __dirname, fixture, plugin } from "./helpers.mjs";
 import {
   oxlintFindings,
@@ -132,6 +133,15 @@ it("uses the same identity for paths relative to cwd and to the test file", asyn
   await expect(snapshotDocument({ eslint, oxlint })).toMatchFileSnapshot(
     "snapshots/test-no-config-mirror-path-identity.snap",
   );
+});
+
+it("uses the path style of the analyzed path when building identity keys", () => {
+  const paths = JSON.parse(fixture(`${rule}/path-separators.json`));
+  for (const { cwd, literal, key, hasDirectory } of paths) {
+    const result = pathIdentity.normalizePathResult("cwd", [literal], new Set(), { cwd });
+    expect(result.key).toBe(key);
+    expect(pathIdentity.hasDirectorySeparator(literal, cwd)).toBe(hasDirectory);
+  }
 });
 
 it("exports the rule for opt-in use", () => {

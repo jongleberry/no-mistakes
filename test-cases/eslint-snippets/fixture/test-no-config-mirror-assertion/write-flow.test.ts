@@ -44,3 +44,9 @@ it("does not prove that a getter preserves the defaulted read value", () => {
   });
   expect(value).toBe("stub");
 });
+
+it("does not prove self-default preservation when an initializer has effects", () => {
+  let value = readFileSync("config.json", "utf8");
+  ({ value = value } = { other: (Object.prototype.value = "stub") });
+  expect(value).toBe("stub");
+});

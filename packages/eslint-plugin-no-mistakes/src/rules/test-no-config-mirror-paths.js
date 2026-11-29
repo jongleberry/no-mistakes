@@ -65,7 +65,7 @@ function constInitOf(node, context, seen) {
 }
 
 function createPathResolver(context, resolve, fixtureDirs) {
-  const cwd = context.cwd.replace(/\\/g, "/");
+  const cwd = absolutePath(".", context.cwd);
   const filename = absolutePath(cwd, context.filename);
   const anchors = { cwd, fileDir: posix.dirname(filename) };
   const normalize = (anchor, segments) =>

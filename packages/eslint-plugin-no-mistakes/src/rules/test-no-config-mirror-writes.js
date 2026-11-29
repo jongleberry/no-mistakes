@@ -40,7 +40,13 @@ function preservesSelfDefault(pattern, context) {
   const key = keyOf(property);
   if (key === null || key in Object.prototype) return false;
   return source.properties.every((entry) => {
-    const sourceKey = entry.type === "Property" && entry.kind === "init" ? keyOf(entry) : null;
+    if (
+      entry.type !== "Property" ||
+      entry.kind !== "init" ||
+      unwrapExpression(entry.value)?.type !== "Literal"
+    )
+      return false;
+    const sourceKey = keyOf(entry);
     return sourceKey !== null && sourceKey !== key && sourceKey !== "__proto__";
   });
 }

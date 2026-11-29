@@ -8,6 +8,7 @@ const {
   stableConstInitializer,
 } = require("./async-target-bindings");
 const { propertyName } = require("./logical-call");
+const { hasDirectorySeparator } = require("./test-no-config-mirror-path-identity");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
 
 const EXEC_ARGV_METHODS = new Set([
@@ -30,7 +31,7 @@ function scriptArgument(interpreter, args, textOf) {
 }
 
 function staticShellScript(command) {
-  if (/[\\$`\r\n]/.test(command)) return null;
+  if (/[\\$`%!^'\r\n]/.test(command)) return null;
   const words = parseShell(command);
   if (!words.every((word) => typeof word === "string")) return null;
   const [executable, ...args] = words;
@@ -56,18 +57,41 @@ function hasOtherContainerUses(input, context, array = false) {
   );
 }
 
-function executionCwd(input, context) {
+function isOmitted(node, context) {
+  return (
+    !node ||
+    (node.type === "Literal" && node.value === null) ||
+    isUnshadowedGlobal(node, "undefined", context)
+  );
+}
+
+function executionOptions(input, context) {
   if (hasOtherContainerUses(input, context)) return null;
   const node = unwrapContainer(input, context);
-  if (!node || isFunction(node)) return undefined;
+  if (isOmitted(node, context) || isFunction(node)) return [];
   if (node.type !== "ObjectExpression") return null;
-  if (node.properties.some((property) => property.type !== "Property" || property.computed))
-    return null;
-  const cwd = node.properties.findLast((property) => propertyName(property.key) === "cwd");
-  if (cwd?.kind === "get") return null;
-  const value = unwrapExpression(cwd?.value);
-  if (value?.type === "Literal" && value.value === null) return undefined;
-  return isUnshadowedGlobal(value, "undefined", context) ? undefined : value;
+  return node.properties.every(
+    (property) => property.type === "Property" && property.kind === "init" && !property.computed,
+  )
+    ? node.properties
+    : null;
+}
+
+function optionValue(options, name) {
+  const property = options.findLast((entry) => propertyName(entry.key) === name);
+  return unwrapExpression(property?.value);
+}
+
+function executionCwd(options, context) {
+  if (options === null) return null;
+  const value = optionValue(options, "cwd");
+  return isOmitted(value, context) ? undefined : value;
+}
+
+function exactArgumentVector(options, context) {
+  if (options === null) return false;
+  const shell = optionValue(options, "shell");
+  return isOmitted(shell, context) || (shell.type === "Literal" && shell.value === false);
 }
 
 function templateScriptArgument(template, executionText) {
@@ -93,10 +117,19 @@ function argvInterpreter(executable, executionText, context) {
 
 function collectExecutedArguments(node, binding, context, executionText, visit) {
   if (EXEC_ARGV_METHODS.has(binding)) {
-    const [cmd, argv, options] = node.arguments;
+    const [cmd, argv, optionsArgument] = node.arguments;
     const argsNode = unwrapContainer(argv, context);
-    const cwd = executionCwd(argsNode?.type === "ArrayExpression" ? options : argv, context);
-    if (binding === "child_process.fork" || /[/\\]/.test(executionText(cmd) ?? "")) visit(cmd, cwd);
+    const options = executionOptions(
+      argsNode?.type === "ArrayExpression" ? optionsArgument : argv,
+      context,
+    );
+    const cwd = executionCwd(options, context);
+    if (binding === "child_process.fork") {
+      if (cmd?.type !== "SpreadElement") visit(cmd, cwd);
+      return;
+    }
+    if (!exactArgumentVector(options, context)) return;
+    if (hasDirectorySeparator(executionText(cmd) ?? "", context.cwd)) visit(cmd, cwd);
     const interpreter = argvInterpreter(unwrapContainer(cmd, context), executionText, context);
     if (
       interpreter &&
@@ -107,7 +140,7 @@ function collectExecutedArguments(node, binding, context, executionText, visit) 
       if (script) visit(script, cwd);
     }
   } else if (EXEC_SHELL_METHODS.has(binding)) {
-    const cwd = executionCwd(node.arguments[1], context);
+    const cwd = executionCwd(executionOptions(node.arguments[1], context), context);
     if (cwd === null) return;
     const cmd = unwrapContainer(node.arguments[0], context);
     if (cmd?.type === "TemplateLiteral" && cmd.expressions.length) {

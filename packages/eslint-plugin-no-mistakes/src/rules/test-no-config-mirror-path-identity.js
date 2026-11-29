@@ -5,17 +5,29 @@ const { fileURLToPath, pathToFileURL } = require("node:url");
 
 const TEMP_PREFIXES = /^\/(?:var\/)?tmp(?:\/|$)/;
 
+function isDrivePath(path) {
+  return /^[A-Za-z]:[/\\]/.test(path);
+}
+
 function isAbsolute(path) {
-  return posix.isAbsolute(path) || /^[A-Za-z]:[/\\]/.test(path);
+  return posix.isAbsolute(path) || isDrivePath(path);
+}
+
+function pathSeparators(path, base) {
+  return isDrivePath(base) || isDrivePath(path) ? path.replaceAll("\\", "/") : path;
+}
+
+function hasDirectorySeparator(path, base) {
+  return pathSeparators(path, base).includes("/");
 }
 
 function absolutePath(base, path) {
-  const value = path.replace(/\\/g, "/");
+  const value = pathSeparators(path, base);
   return isAbsolute(value) ? posix.normalize(value) : posix.join(base, value);
 }
 
 function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
-  const joined = rawSegments.join("/").replace(/\\/g, "/");
+  const joined = pathSeparators(rawSegments.join("/"), anchors[anchor]);
   if (anchor === "cwd" && TEMP_PREFIXES.test(joined)) return { kind: "temp" };
   const normalized = posix.normalize(joined);
   const segments = normalized.split("/").filter((s) => s && s !== ".");
@@ -28,7 +40,7 @@ function markAbsolute(resolved, absolute) {
 }
 
 function relativeFileUrl(input, filename) {
-  const windows = /^[A-Za-z]:[/\\]/.test(filename);
+  const windows = isDrivePath(filename);
   const path = windows ? win32 : posix;
   try {
     const url = new URL(input, pathToFileURL(filename, { windows }));
@@ -38,4 +50,11 @@ function relativeFileUrl(input, filename) {
   }
 }
 
-module.exports = { absolutePath, isAbsolute, markAbsolute, normalizePathResult, relativeFileUrl };
+module.exports = {
+  absolutePath,
+  hasDirectorySeparator,
+  isAbsolute,
+  markAbsolute,
+  normalizePathResult,
+  relativeFileUrl,
+};

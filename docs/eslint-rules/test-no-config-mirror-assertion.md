@@ -137,7 +137,9 @@ A static shell command passed to `exec` or `execSync` can exempt its script.
 For example, `execSync('node "scripts/check service.js"')` exempts the quoted
 script path. For argument-vector calls, the rule recognizes an explicit
 executable path, the module passed to `fork`, or the script position for
-`node`, `bash`, or `sh`. A known child `cwd` anchors relative script paths.
+`node`, `bash`, or `sh`. These calls must use direct arguments with shell mode
+disabled for the rule to establish exact path boundaries. A known child `cwd`
+anchors relative script paths.
 An omitted `cwd`, literal `null`, or the global `undefined` value uses the lint
 working directory. An unproved child directory leaves the mirror finding in
 place. Commands with backslashes, shell substitutions, or operators require

@@ -200,3 +200,18 @@ it("only exempts the script position in interpreter argv", () => {
   expect(readFileSync("scripts/script.js", "utf8")).toContain("exit 0");
   expect(readFileSync("scripts/config.json", "utf8")).toContain("value");
 });
+
+it("does not treat shell-enabled argv elements as exact paths", () => {
+  execFileSync("node", ["config.js extra"], { cwd: "scripts", shell: true });
+  expect(readFileSync("scripts/config.js extra", "utf8")).toContain("value");
+});
+
+it("preserves exact argv paths when the shell is disabled", () => {
+  execFileSync("node", ["config.js extra"], { cwd: "scripts", shell: false });
+  expect(readFileSync("scripts/config.js extra", "utf8")).toContain("value");
+});
+
+it("does not exempt filenames with shell-dependent substitutions", () => {
+  execSync("node %SCRIPT%", { env: { ...process.env, SCRIPT: "other.js" } });
+  expect(readFileSync("%SCRIPT%", "utf8")).toContain("value");
+});

@@ -21,6 +21,7 @@ const groups = [
     invalid: [
       "helper.js",
       "default-import.test.ts",
+      "sequence-require.test.ts",
       "wrappers.test.ts",
       "dynamic.test.ts",
       "shapes.test.ts",

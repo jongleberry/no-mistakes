@@ -4,7 +4,7 @@ const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { stableConstInitializer } = require("./async-target-bindings");
 const { requireResolution, requireSource } = require("./async-target-sources");
 const { literalString, patternExport } = require("./ast-property-name");
-const { moduleLoad } = require("./module-load");
+const { isUnresolved, moduleLoad } = require("./module-load");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
 const TEST_NAMES = new Set(["test", "it", "describe"]);
@@ -74,8 +74,11 @@ function unstableBinding(root, context, seen = new Set()) {
   ) {
     return true;
   }
-  const init = stableConstInitializer(root, context, seen);
-  return Boolean(init && unstableBinding(loads().bindingRoot(init), context, seen));
+  const init = unwrapExpression(stableConstInitializer(root, context, seen));
+  if (!init) return false;
+  const value = unwrapSequence(init);
+  if (value !== init && isUnresolved(moduleLoad(value, context))) return true;
+  return unstableBinding(loads().bindingRoot(value), context, seen);
 }
 
 function unknownComputedExport(root, context) {

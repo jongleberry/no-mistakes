@@ -130,3 +130,46 @@ fn stale_baseline_is_decided_once_for_all_occurrences_of_a_symbol() {
     assert_eq!(stale[0].target.as_deref(), Some("stale-baseline"));
     assert_eq!(stale[0].line, 4);
 }
+
+#[test]
+fn reports_a_missing_symbol_only_in_a_fully_analyzed_file() {
+    use no_mistakes_rules_quality::crap::CrapScope;
+    let file = "fixtures/metrics/crap/repeated.rs";
+    let functions = collect_rust_complexity(&fixture("repeated.rs"), file).unwrap();
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions,
+        unanalyzable: None,
+    }];
+    let doc = parse_baseline_json(RULE_ID, &fixture("missing-baseline.json")).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let coverage = LineCoverage::new("/repository");
+    let evaluate_scope = |scope| {
+        let options = CompiledCrapOptions::compile(CrapRuleOptions {
+            scope,
+            baseline_file: Some("missing-baseline.json".to_owned()),
+            ..Default::default()
+        })
+        .unwrap();
+        evaluate(EvaluateRequest {
+            files: &files,
+            coverage: &coverage,
+            options: &options,
+            baseline: &baseline,
+            unanalyzable: Unanalyzable::Report,
+            message: None,
+            includes: &|_| false,
+        })
+        .findings
+    };
+    assert!(evaluate_scope(CrapScope::Diff {
+        base: "HEAD".to_owned()
+    })
+    .is_empty());
+    let findings = evaluate_scope(CrapScope::Project);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].file, "missing-baseline.json");
+    assert_eq!(findings[0].line, 1);
+    assert_eq!(findings[0].target.as_deref(), Some("stale-baseline"));
+    insta::assert_snapshot!("missing_baseline_symbol", findings[0].message);
+}

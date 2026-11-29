@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes-rules-quality/tests/crap_rule.rs
+expression: "findings[0].message"
+---
+stale baseline entry for `removed` in `fixtures/metrics/crap/repeated.rs`: function no longer exists; remove the entry

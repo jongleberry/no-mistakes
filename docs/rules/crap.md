@@ -52,7 +52,8 @@ Use positive integer ceilings for the default `max` (30), folder thresholds
 Set `baselineFile` to a repository-relative path such as
 `.no-mistakes/crap-baseline.json`. Inline `exceptions` use the same `file`,
 `symbol`, `max`, and optional `reason` format. Use `countOptionalChaining: true` to count optional chaining as a
-decision point, as with [complexity](complexity.md).
+decision point, as with [complexity](complexity.md). Project and file scopes
+report baseline entries whose symbols disappeared from fully analyzed files.
 
 ## Valid example
 

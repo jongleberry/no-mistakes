@@ -1,10 +1,10 @@
-use super::{CompiledCrapOptions, LineCoverage, RULE_ID};
+use super::{CompiledCrapOptions, CrapScope, LineCoverage, RULE_ID};
 use crate::complexity::FileComplexityInput;
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct EvaluateRequest<'a> {
     pub files: &'a [FileComplexityInput],
@@ -19,6 +19,7 @@ pub struct EvaluateRequest<'a> {
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
     let mut output = AnalysisDiagnostics::default();
     let mut stale = BTreeMap::new();
+    let mut analyzed = BTreeMap::new();
     for input in request.files {
         if let Some(mut failure) = input.unanalyzable.clone() {
             failure.rule = RULE_ID.to_owned();
@@ -26,7 +27,16 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
                 failure.message = message.to_owned();
             }
             output.unanalyzable(request.unanalyzable, failure);
-            continue;
+        } else {
+            analyzed
+                .entry(input.file.as_str())
+                .or_insert_with(BTreeSet::new)
+                .extend(
+                    input
+                        .functions
+                        .iter()
+                        .map(|function| function.name.as_str()),
+                );
         }
         for function in input
             .functions
@@ -57,7 +67,48 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
     for (function, score) in stale.into_values().flatten() {
         append_stale(&request, function, score, &mut output);
     }
+    if !matches!(request.options.scope, CrapScope::Diff { .. }) {
+        append_missing(&request, &analyzed, &mut output);
+    }
     sorted(output)
+}
+
+fn append_missing(
+    request: &EvaluateRequest<'_>,
+    analyzed: &BTreeMap<&str, BTreeSet<&str>>,
+    output: &mut AnalysisDiagnostics,
+) {
+    for indexed in request.baseline.entries() {
+        let entry = &indexed.entry;
+        if !analyzed
+            .get(entry.file.as_str())
+            .is_some_and(|names| !names.contains(entry.symbol.as_str()))
+        {
+            continue;
+        }
+        let file = match indexed.source {
+            BaselineSource::File => request
+                .options
+                .limits
+                .baseline_file
+                .as_ref()
+                .unwrap_or(&entry.file),
+            BaselineSource::Inline => &entry.file,
+        };
+        let message = format!(
+            "stale baseline entry for `{}` in `{}`: function no longer exists; remove the entry",
+            entry.symbol, entry.file,
+        );
+        output.findings.push(RuleFinding {
+            rule: RULE_ID.to_owned(),
+            file: file.clone(),
+            line: 1,
+            message: request.message.unwrap_or(&message).to_owned(),
+            import: None,
+            target: Some("stale-baseline".to_owned()),
+            causes: Vec::new(),
+        });
+    }
 }
 
 fn score_function(

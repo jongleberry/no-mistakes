@@ -1,6 +1,7 @@
-use super::{Checks, SqlFactSite, SqlStatementFileFacts};
+use super::{locations::CatalogSite, Checks, SqlFactSite, SqlStatementFileFacts};
 use crate::codebase::postgres::{
-    CatalogTable, SqlConflictArbiter, SqlInsertFact, SqlOnConflictAction, SqlValueForm,
+    normalize_catalog_identifier, CatalogTable, SqlConflictArbiter, SqlInsertFact,
+    SqlOnConflictAction, SqlValueForm, SqlVerdictStatus,
 };
 
 fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
@@ -15,7 +16,7 @@ fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
         SqlConflictArbiter::Columns(columns) => columns.iter().map(String::as_str).collect(),
         SqlConflictArbiter::Constraint(name) => {
             let Some(index) = table.indexes.iter().find(|index| {
-                index.name == *name
+                normalize_catalog_identifier(&index.name) == *name
                     && index.constraint_backed
                     && index.unique
                     && index.immediate
@@ -72,7 +73,7 @@ impl Checks<'_> {
         statements: &SqlStatementFileFacts,
     ) {
         for (index, insert) in statements.inserts.iter().enumerate() {
-            let Some(table) = self.catalog.relation(&insert.table) else {
+            let Some(table) = self.catalog.relation(&insert.catalog_table) else {
                 continue;
             };
             if self
@@ -80,21 +81,29 @@ impl Checks<'_> {
                 .upsert_overwrite_reasons
                 .iter()
                 .any(|(relation, reason)| {
-                    !reason.trim().is_empty() && self.catalog.same_relation(relation, &table.name)
+                    !reason.trim().is_empty()
+                        && self.catalog.same_relation(relation, &insert.catalog_table)
                 })
                 || !overwrites_all(insert, table)
             {
                 continue;
             }
-            let location = statements
-                .variant_locations
-                .as_ref()
-                .and_then(|locations| locations.position(SqlFactSite::Insert(index)));
-            let line = location.map_or(insert.line, |position| position.source_line);
-            self.advise(file, source, line, super::super::UPSERT_OVERWRITES_ALL, format!(
-                "The upsert replaces every inserted non-key column on {}. Update only the columns this writer owns, or document why it owns the whole row.",
-                insert.table,
-            ));
+            let location = CatalogSite::new(
+                statements,
+                None,
+                &SqlFactSite::Insert(index),
+                insert.line,
+                source,
+            );
+            let Some(source) = source.filter(|source| !location.is_disabled(source)) else {
+                continue;
+            };
+            self.advise(file, source, location.advisory_line, super::super::UPSERT_OVERWRITES_ALL,
+                SqlVerdictStatus::Violation, format!(
+                    "The upsert replaces every inserted non-key column on {}. Update only the columns this writer owns, or document why it owns the whole row.",
+                    table.name,
+                ),
+            );
         }
     }
 }

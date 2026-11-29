@@ -25,3 +25,12 @@ ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;
 INSERT INTO public.events (id, user_id, item_id)
 SELECT * FROM (VALUES ($1::uuid, $2::uuid, $3::uuid)) AS staging (id, user_id, item_id)
 ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;
+
+INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
+ON CONFLICT (id) DO UPDATE SET auditor_id = EXCLUDED.auditor_id;
+
+INSERT INTO PUBLIC.EVENTS (ID, USER_ID) VALUES ($1, $2)
+ON CONFLICT (ID) DO UPDATE SET USER_ID = EXCLUDED.USER_ID;
+
+INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE SET (user_id, item_id) = (EXCLUDED.user_id, EXCLUDED.item_id);

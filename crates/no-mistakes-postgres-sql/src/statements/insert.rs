@@ -37,14 +37,22 @@ pub(super) fn from_insert_prepared(
     executed: bool,
     positions: super::value::PlaceholderPositions<'_>,
 ) -> SqlInsertFact {
-    let table = match &insert.table {
-        TableObject::TableName(name) => relation_name(name),
-        _ => String::new(),
+    let (table, catalog_table) = match &insert.table {
+        TableObject::TableName(name) => (
+            relation_name(name),
+            crate::idents::catalog_object_name(name).unwrap_or_default(),
+        ),
+        _ => (String::new(), String::new()),
     };
-    let target_columns: Vec<_> = insert.columns.iter().map(relation_name).collect();
+    let target_columns: Vec<_> = insert
+        .columns
+        .iter()
+        .map(super::value::column_name)
+        .collect();
     let assignments = insert_assignments(sources, insert, n, positions, &target_columns);
     SqlInsertFact {
         table,
+        catalog_table,
         line: sources.line(insert, n),
         column: sources.column(insert, n),
         executed,
@@ -80,7 +88,7 @@ fn from_conflict(
             assignments: update
                 .assignments
                 .iter()
-                .map(|assignment| super::value::from_assignment_at(assignment, positions))
+                .flat_map(|assignment| super::value::conflict_assignment_at(assignment, positions))
                 .collect(),
             where_proof: super::conflict::where_proof_at(update.selection.as_ref(), positions),
             copies_conflict_keys_only: super::conflict::copies_conflict_keys_only(

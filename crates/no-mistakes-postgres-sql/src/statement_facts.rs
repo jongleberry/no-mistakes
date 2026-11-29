@@ -104,6 +104,7 @@ pub struct SqlStatementFileFacts {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlInsertFact {
     pub table: String,
+    pub catalog_table: String,
     pub line: usize,
     pub column: usize,
     pub executed: bool,

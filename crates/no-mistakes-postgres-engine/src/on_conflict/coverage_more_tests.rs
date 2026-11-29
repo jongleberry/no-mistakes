@@ -65,6 +65,7 @@ fn convergence_judge_covers_disabled_flag_arms() {
 fn arbiter_self_assignments_are_safe() {
     let insert = SqlInsertFact {
         table: "items".into(),
+        catalog_table: "items".into(),
         line: 1,
         column: 1,
         executed: true,

@@ -542,3 +542,19 @@ test("release caches and superseded populated pnpm lockfiles are pruned per targ
   );
   assert.deepEqual(plan([...entries].reverse(), fixture.states).remove, result.remove);
 });
+
+test("prefers the trimmed coverage generation and still enforces the workspace budget", () => {
+  const caches = require("../../test-cases/cache-retention/coverage-workspace-generations.json");
+  assert.deepEqual(
+    plan(caches, {}).kept.map(({ id }) => id),
+    [112],
+  );
+  assert.deepEqual(
+    plan(caches, {}).remove.map(({ id }) => id),
+    [111],
+  );
+  assert.deepEqual(
+    plan(caches, {}, 0).remove.map(({ id }) => id),
+    [111, 112],
+  );
+});

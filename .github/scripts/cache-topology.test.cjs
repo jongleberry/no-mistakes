@@ -7,13 +7,6 @@ const workflow = readFileSync(path.join(__dirname, "../workflows/ci.yml"), "utf8
 const job = (name) => workflow.split(`\n  ${name}:\n`)[1]?.split(/\n  [a-z][a-z-]*:\n/)[0];
 const benchmarkWorkflow = readFileSync(path.join(__dirname, "../workflows/benchmarks.yml"), "utf8");
 const steps = (body) => body.split("      - name: ").slice(1);
-const paths = (step) =>
-  step
-    .split("          path: |\n")[1]
-    .split("\n")
-    .filter((line) => line.startsWith("            "))
-    .map((line) => line.trim())
-    .join("\n");
 const producers = [
   "linux-runtime",
   "native-api-tests",
@@ -22,25 +15,42 @@ const producers = [
   "rust-coverage-build",
 ];
 
-test("all large workspace snapshots restore on PRs but save only successful main builds", () => {
+test("workspace caches restore on PRs and save only on main or the explicit coverage seed dispatch", () => {
+  const model = YAML.parse(workflow);
+  const seed = model.on.workflow_dispatch.inputs.seed_coverage_cache;
+  assert.equal(seed.type, "boolean");
+  assert.equal(seed.default, false);
   for (const name of producers) {
-    const body = job(name);
-    const restore = steps(body).find((step) => /uses: actions\/cache\/restore@/.test(step));
-    const save = steps(body).find((step) => /uses: actions\/cache\/save@/.test(step));
+    const jobSteps = model.jobs[name].steps;
+    const restore = jobSteps.find((step) => step.uses?.startsWith("actions/cache/restore@"));
+    const save = jobSteps.find((step) => step.uses?.startsWith("actions/cache/save@"));
     assert.ok(restore && save, name);
-    const restoreRef = restore.match(/uses: actions\/cache\/restore@([a-f0-9]{40})/)[1];
-    const saveRef = save.match(/uses: actions\/cache\/save@([a-f0-9]{40})/)[1];
+    const restoreRef = restore.uses.match(/^actions\/cache\/restore@([a-f0-9]{40})$/)[1];
+    const saveRef = save.uses.match(/^actions\/cache\/save@([a-f0-9]{40})$/)[1];
     assert.equal(restoreRef, saveRef, name);
-    assert.match(restore, /if: \$\{\{ [^\n]*env.COLD_BUILD != 'true'/);
-    assert.doesNotMatch(restore, /if:.*github.ref/);
-    assert.match(save, /if: \$\{\{ [^\n]*github.ref == 'refs\/heads\/main'/);
-    assert.match(save, /success\(\)/);
-    assert.match(save, /env.COLD_BUILD != 'true'/);
-    assert.match(save, /outputs.cache-hit != 'true'/);
-    assert.match(save, /key: \$\{\{ steps\.[a-z-]+.outputs.cache-primary-key \}\}/);
-    assert.equal(paths(restore), paths(save));
-    assert.ok(body.indexOf("cargo-cache-inputs.cjs capture") < body.indexOf(save), name);
-    assert.doesNotMatch(restore, /profraw|profdata/);
+    assert.match(restore.if, /env.COLD_BUILD != 'true'/);
+    assert.doesNotMatch(restore.if, /github.ref/);
+
+    let saveGuard = save.if;
+    let expectedRef = "github.ref == 'refs/heads/main'";
+    if (name === "rust-coverage-build") {
+      const trim = jobSteps.find((step) => step.id === "trim-coverage-cache");
+      assert.equal(save.if, "${{ steps.trim-coverage-cache.outcome == 'success' }}");
+      assert.ok(jobSteps.indexOf(trim) < jobSteps.indexOf(save));
+      saveGuard = trim.if;
+      expectedRef = `(${expectedRef} || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache))`;
+    }
+    assert.ok(saveGuard.includes(expectedRef), name);
+    assert.match(saveGuard, /success\(\)/);
+    assert.match(saveGuard, /env.COLD_BUILD != 'true'/);
+    assert.match(saveGuard, /outputs.cache-hit != 'true'/);
+    assert.match(save.with.key, /\$\{\{ steps\.[a-z-]+\.outputs\.cache-primary-key \}\}/);
+    assert.equal(restore.with.path, save.with.path);
+    const capture = jobSteps.findIndex((step) =>
+      step.run?.includes("cargo-cache-inputs.cjs capture"),
+    );
+    assert.ok(capture >= 0 && capture < jobSteps.indexOf(save), name);
+    assert.doesNotMatch(restore.with.path, /profraw|profdata/);
   }
   assert.doesNotMatch(workflow, /uses: actions\/cache@[a-f0-9]{40}/);
 });

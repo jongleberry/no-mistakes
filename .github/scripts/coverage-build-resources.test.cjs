@@ -96,6 +96,11 @@ test("coverage cache restore is bounded and optional in both producers", () => {
     const build = steps.find((step) => step.name === "Build and archive instrumented Rust tests");
     assert.doesNotMatch(build.if, /coverage-workspace-cache/);
   }
+  const steps = jobs["rust-coverage-build"].steps;
+  const trim = steps.findIndex((step) => step.id === "trim-coverage-cache");
+  assert.equal(steps[trim - 1].name, "Build and archive instrumented Rust tests");
+  assert.match(steps[trim].run, /drop-rust-test-executables\.sh.*--include-profile-binaries/);
+  assert.match(steps[trim + 1].if, /trim-coverage-cache\.outcome == 'success'/);
 });
 
 test("only the timed-out workspace cache extractor matches the hosted process arguments", () => {

@@ -11,6 +11,10 @@ on:
         description: Successful same-commit dispatch whose build artifacts should be reused
         type: string
         default: ""
+      seed_coverage_cache:
+        description: Save a trimmed Rust coverage cache on this dispatch branch
+        type: boolean
+        default: false
       profile_native_compile:
         description: Measure cold macOS runtime then test compilation in one target directory
         type: boolean
@@ -2195,10 +2199,9 @@ jobs:
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: &coverage-cache
-          key: coverage-workspace-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          key: coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
           restore-keys: |
-            coverage-workspace-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
-            coverage-workspace-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+            coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
           path: |
             target/coverage/target/debug
             target/coverage/target/.rustc_info.json
@@ -2245,8 +2248,17 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
           fi
+      - name: Trim coverage cache after archiving tests
+        if: ${{ success() && env.COLD_BUILD != 'true' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) && steps.coverage-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        id: trim-coverage-cache
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          du -sh "$CARGO_TARGET_DIR/debug"
+          bash .github/scripts/drop-rust-test-executables.sh "$CARGO_TARGET_DIR" --include-profile-binaries
+          du -sh "$CARGO_TARGET_DIR/debug"
       - name: Save verified workspace artifacts
-        if: ${{ (success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.coverage-workspace-cache.outputs.cache-hit != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: ${{ steps.trim-coverage-cache.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

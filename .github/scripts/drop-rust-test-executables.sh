@@ -15,4 +15,8 @@ if [[ $found == 0 ]]; then
   echo "::error::No Cargo artifact directory under $profile_dir (expected deps/ or build/)." >&2
   exit 1
 fi
+if [[ ${2:-} == --include-profile-binaries ]]; then
+  count=$(find "$profile_dir" -maxdepth 1 -type f -perm -u+x ! -name '*.*' -print -delete | wc -l)
+  dropped=$((dropped + count))
+fi
 echo "Dropped $dropped Rust test executables from $profile_dir"

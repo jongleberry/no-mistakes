@@ -650,7 +650,7 @@ test("catalog count options expose the baseline and named selectors", () => {
   assert.match(types, /export interface PostgresCatalogCountsOptions/);
   assert.match(types, /baselineFile: string;/);
   assert.match(types, /select: PostgresCatalogCountSelector;/);
-  assert.match(types, /shapes: PostgresCatalogCountShape\[\];/);
+  assert.match(types, /shapes\?: PostgresCatalogCountShape\[\];/);
   const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
   assert.ok(exports.includes('export type * from "./postgres-catalog-counts-types";'));
 });

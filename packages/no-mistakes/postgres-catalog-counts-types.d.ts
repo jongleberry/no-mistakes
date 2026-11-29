@@ -16,5 +16,5 @@ export interface PostgresCatalogCountShape {
 export interface PostgresCatalogCountsOptions {
   schemaCatalogPath: string;
   baselineFile: string;
-  shapes: PostgresCatalogCountShape[];
+  shapes?: PostgresCatalogCountShape[];
 }

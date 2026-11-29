@@ -31,8 +31,14 @@ function normalizeFixtureDirs(configured) {
 }
 
 function pathVariable(node, context) {
-  const expr = unwrapExpression(node);
-  return expr?.type === "Identifier" ? resolveVariable(expr, context) : null;
+  const seen = new Set();
+  let expr = unwrapExpression(node);
+  while (expr?.type === "Identifier") {
+    const init = unwrapExpression(stableConstInitializer(expr, context, seen));
+    if (init?.type !== "Identifier") return resolveVariable(expr, context);
+    expr = init;
+  }
+  return null;
 }
 
 function isImportMetaProp(node, prop) {
@@ -185,7 +191,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
     return resolved.absolute ? resolved.key : resolved.normalized;
   }
 
-  function resolveExecutedPath(arg, childCwd) {
+  function resolveExecutedPath(arg, childCwd, unstableCwd = false) {
     const resolved = resolvePath(arg);
     if (
       childCwd === undefined ||
@@ -195,7 +201,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
       hasIndependentRoot(resolved.normalized, cwd)
     )
       return resolved;
-    const directory = resolvePath(childCwd);
+    const directory = unstableCwd ? null : resolvePath(childCwd);
     if (directory?.kind === "repo" || directory?.kind === "anchor") {
       const base = directory.key ?? anchors[directory.anchor];
       return { ...resolved, key: absolutePath(base, resolved.normalized) };

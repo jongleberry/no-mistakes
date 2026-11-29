@@ -156,8 +156,8 @@ module.exports = rule(
         const writeArg = writePathArgument(node, binding);
         if (writeArg) recordExemption(scope, writeArg, resolvePath(writeArg));
         collectExecutedArguments(node, binding, context, executionText, (arg, cwd) => {
-          if (!unstablePath(cwd))
-            recordExemption(scope, arg, resolveExecutedPath(arg, cwd), cwd === undefined);
+          const path = resolveExecutedPath(arg, cwd, unstablePath(cwd));
+          recordExemption(scope, arg, path, cwd === undefined);
         });
       },
       "Program:exit"() {

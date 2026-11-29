@@ -1,5 +1,5 @@
 import { execFileSync, execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
@@ -30,4 +30,39 @@ it("exempts a captured string used for both Node execution and a read", () => {
   location.pathname = "/C:/synthetic-repo/scripts/other.js";
   execFileSync("node", [script]);
   expect(readFileSync(script, "utf8")).toContain("value");
+});
+
+it("matches a captured path string through an immutable alias", () => {
+  const location = new URL("./generated.json", import.meta.url);
+  const output = fileURLToPath(location);
+  const input = output;
+  location.pathname = "/different.json";
+  writeFileSync(output, "value");
+  expect(readFileSync(input, "utf8")).toBe("value");
+});
+
+it("keeps two strings captured on either side of a URL mutation distinct", () => {
+  const location = new URL("./generated.json", import.meta.url);
+  const output = fileURLToPath(location);
+  location.pathname = "/different.json";
+  const input = fileURLToPath(location);
+  writeFileSync(output, "value");
+  expect(readFileSync(input, "utf8")).toBe("value");
+});
+
+it("allows reading an absolute script run with an unstable working directory", () => {
+  const script = fileURLToPath(new URL("./scripts/worker.js", import.meta.url));
+  const location = new URL("./scripts/", import.meta.url);
+  const cwd = fileURLToPath(location);
+  location.pathname = "/different/";
+  execFileSync("node", [script], { cwd });
+  expect(readFileSync(script, "utf8")).toContain("value");
+});
+
+it("keeps a relative script reportable when its working directory is unstable", () => {
+  const location = new URL("./scripts/", import.meta.url);
+  const cwd = fileURLToPath(location);
+  location.pathname = "/different/";
+  execFileSync("node", ["worker.js"], { cwd });
+  expect(readFileSync(new URL("./scripts/worker.js", import.meta.url), "utf8")).toContain("value");
 });

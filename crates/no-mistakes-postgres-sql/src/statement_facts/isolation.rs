@@ -80,17 +80,17 @@ impl SqlIsolationChanges {
                                 result.effect = Some(level);
                             }
                         }
-                        Setting::Session(level) => state.session = level,
+                        Setting::Session(level) => state.change_session(level, batch),
                     }
                 }
                 Statement::Query(query) => {
                     let Some(level) = set_config::default_isolation(query) else {
                         continue;
                     };
-                    state.session = level;
+                    state.change_session(level, batch);
                 }
                 Statement::Reset(reset) if resets_default(&reset.reset) => {
-                    state.session = SqlIsolation::Unknown;
+                    state.change_session(SqlIsolation::Unknown, batch);
                 }
                 Statement::Discard {
                     object_type: DiscardObject::ALL,

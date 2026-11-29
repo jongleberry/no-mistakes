@@ -13,6 +13,15 @@ pub(super) struct State {
 }
 
 impl State {
+    pub(super) fn change_session(&mut self, level: SqlIsolation, batch: bool) {
+        if batch && self.ended_transaction && self.active.is_none() {
+            self.active = Some(self.committed_session);
+            self.start_session = Some(self.committed_session);
+            self.implicit = true;
+        }
+        self.session = level;
+    }
+
     pub(super) fn finish(&mut self, chain: bool) -> Option<SqlIsolation> {
         self.implicit = false;
         if chain {

@@ -48,3 +48,25 @@ export async function keepImplicitIsolationInsideBatch() {
   // lock-reason: category: ux; prevents: duplicate actions; writer: request retry
   await tx.query("SELECT pg_advisory_xact_lock(13)");
 }
+
+export async function changeDefaultWhileImplicit() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query(`
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+    COMMIT;
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    SELECT pg_advisory_xact_lock(14);
+  `);
+}
+
+export async function doNotTightenActiveImplicitTransaction() {
+  const tx = await beginTransaction({ isolationLevel: "read committed" });
+  await tx.query(`
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    COMMIT;
+    SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+    -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+    SELECT pg_advisory_xact_lock(15);
+  `);
+}

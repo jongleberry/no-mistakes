@@ -34,6 +34,7 @@ no-mistakes lockfile diff --base <ref> [--head <ref>] [--lockfile <path>] [--roo
 | `Gemfile.lock` | gemfile |
 | `composer.lock` | composer |
 
+Text `bun.lock` files can include comments and trailing commas.
 Auto-detection ignores `bun.lockb`. `--lockfile bun.lockb` warns that the
 binary lockfile cannot be parsed, omits it, and still exits 0. In Node,
 `lockfileDiff({ base, lockfile: "bun.lockb", includeWarnings: true })` returns

@@ -1415,6 +1415,7 @@ dependencies = [
  "anyhow",
  "base64",
  "insta",
+ "jsonc-parser",
  "no-mistakes-invocation",
  "pep440_rs",
  "regex",

@@ -141,10 +141,22 @@ fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     let bare_topic =
         key_text == "topic" && (key.kind() == "hash_key_symbol" || node.kind() == "named_argument");
     let topic_key = bare_topic
-        || (dart_string_key
-            && static_topic(key_text, file.dollar_scope()).as_deref() == Some("topic"));
+        || (dart_string_key && literal_topic(key_text, file).as_deref() == Some("topic"));
     if !topic_key || value.has_error() || !matches!(value.kind(), "string" | "string_literal") {
         return None;
     }
-    static_topic(text(value, source), file.dollar_scope())
+    literal_topic(text(value, source), file)
+}
+
+fn literal_topic(literal: &str, file: KafkaFile) -> Option<String> {
+    if matches!(file, KafkaFile::Dart) {
+        if let Some(raw) = literal.strip_prefix('r') {
+            let delimiter = ["\"\"\"", "'''", "\"", "'"]
+                .into_iter()
+                .find(|delimiter| raw.starts_with(delimiter))?;
+            let body = raw.strip_prefix(delimiter)?.strip_suffix(delimiter)?;
+            return (!body.is_empty() && !body.contains(['\n', '\r'])).then(|| body.to_string());
+        }
+    }
+    static_topic(literal, file.dollar_scope())
 }

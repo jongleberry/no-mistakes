@@ -7,6 +7,8 @@ void publish() {
   producer.produce({'topic': "dart.map", topic: 'ghost.dynamic_key'}, flush: true);
   producer.produce({'topic': 'ghost.earlier_positional'}, payload, flush: true);
   producer.produce({'topic': 'dart.quoted_key'});
+  producer.produce(topic: r'dart.raw.$tenant');
+  producer.produce({r'topic': r"dart.raw_map"});
   producer..produce(topic: "dart.cascade");
   producer.produce(payload: {topic: "ghost.nested"});
   final example = 'producer.produce(topic: "ghost.example")';

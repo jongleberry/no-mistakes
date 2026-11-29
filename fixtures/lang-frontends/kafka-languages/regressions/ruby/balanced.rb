@@ -23,6 +23,7 @@ example = <<~EXAMPLE
 EXAMPLE
 # producer.send("ghost.comment")
 result = "#{producer.send('ruby.interpolation')}"
+producer.send("#{producer.send("ruby.nested_interpolation")}")
 result = "#{'producer.send("ghost.interpolated_example")'}"
 example = 'consumer.subscribe({'; consumer.subscribe({ topic: "ruby.after_example" })
 example = :'producer.send("ghost.symbol")'

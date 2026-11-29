@@ -18,10 +18,11 @@ impl CodePattern {
         source: &'a str,
         code: &'a str,
     ) -> impl Iterator<Item = (usize, Captures<'a>)> {
+        let masked = source != code;
         let mut end = 0;
         self.prefix.find_iter(code).filter_map(move |candidate| {
             let start = candidate.start();
-            if start < end {
+            if !masked && start < end {
                 return None;
             }
             let captures = self.call.captures(&source[start..])?;

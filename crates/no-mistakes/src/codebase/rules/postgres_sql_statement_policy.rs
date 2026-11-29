@@ -30,6 +30,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     banned: HashSet<String>,
     settings: HashSet<String>,
     clauses: HashSet<SqlPolicyClause>,
+    single_statement_transactions: bool,
     embedded: EmbeddedSqlOptions,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
@@ -140,6 +141,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         .collect::<Result<_>>()?;
     Ok(CompiledOptions {
         clauses,
+        single_statement_transactions: opts.single_statement_transactions,
         paths: super::RuleGlobFilter::new(RULE_ID, &opts.include, &opts.exclude)?,
         schema: PostgresSchemaOptions {
             sql_include: crate::codebase::postgres::effective_sql_include(

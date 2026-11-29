@@ -1,11 +1,12 @@
 use super::{clauses::clause_finding, sql_rel, CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{collect_prepared_schema_facts, statements::SqlFactSite};
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Context;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
+mod single_transaction;
 mod verdicts;
 
 pub(super) fn scan(
@@ -23,6 +24,7 @@ pub(super) fn scan(
     for file in &schema_facts {
         let rel = sql_rel(root, &file.path);
         findings.extend(settings(&rel, &file.setting_uses, opts));
+        single_transaction::collect(&mut findings, &rel, file, opts);
         findings.extend(
             file.clause_uses
                 .iter()

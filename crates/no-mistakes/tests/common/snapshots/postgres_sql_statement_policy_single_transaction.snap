@@ -1,0 +1,87 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/jobs.sql",
+          "line": 34,
+          "message": "directive for `postgres-sql-statement-policy` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-sql-statement-policy",
+          "target": "postgres-sql-statement-policy"
+        },
+        {
+          "file": "sql/uncertain.sql",
+          "line": 3,
+          "message": "sql/uncertain.sql:3: SQL statement `THIS IS NOT POSTGRESQL` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "THIS IS NOT POSTGRESQL;",
+          "target": "THIS IS NOT POSTGRESQL"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "enabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/jobs.sql",
+          "line": 2,
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "BEGIN;",
+          "target": "single-statement-transaction"
+        },
+        {
+          "file": "sql/jobs.sql",
+          "line": 44,
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DO $body$ BEGIN PERFORM 1; END $body$; BEGIN; SELECT id FROM jobs; COMMIT;",
+          "target": "single-statement-transaction"
+        },
+        {
+          "file": "sql/jobs.sql",
+          "line": 45,
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "BEGIN; SELECT id FROM jobs; COMMIT; DO $body$ BEGIN PERFORM 1; END $body$;",
+          "target": "single-statement-transaction"
+        },
+        {
+          "file": "sql/jobs.sql",
+          "line": 6,
+          "message": "This transaction wraps one already-atomic statement. Run it on its own to avoid extra transaction commands unless it needs an explicit transaction.",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "START TRANSACTION;",
+          "target": "single-statement-transaction"
+        },
+        {
+          "file": "sql/uncertain.sql",
+          "line": 3,
+          "message": "sql/uncertain.sql:3: SQL statement `THIS IS NOT POSTGRESQL` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "THIS IS NOT POSTGRESQL;",
+          "target": "THIS IS NOT POSTGRESQL"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

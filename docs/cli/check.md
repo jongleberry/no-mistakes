@@ -50,6 +50,10 @@ cascading drops through `options.bannedClauses`. The setting applies to matching
 SQL files and configured executor calls. See the
 [statement policy](../rules/postgres-sql-statement-policy.md#options-and-defaults).
 
+For standalone SQL files, set `options.singleStatementTransactions: true` on
+an advisory statement-policy application to flag redundant transaction wrappers.
+[Single-statement transactions](../rules/postgres-sql-statement-policy.md#single-statement-transactions)
+
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and
 callback forwarding. Unknown leading SQL reports by default; use the rule option
 `unanalyzableSql: ignore` explicitly to skip opaque executor arguments. Findings

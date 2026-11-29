@@ -1,7 +1,6 @@
 use super::schema::{index_column_name, relation_name};
 use super::types::SqlSchemaFileFacts;
 use sqlparser::ast::{ObjectName, ObjectNamePart, ObjectType, Statement};
-
 mod constraints;
 mod dynamic;
 mod dynamic_merge;
@@ -15,7 +14,6 @@ mod statements;
 mod table_events;
 #[doc(hidden)]
 pub use recovery::recovery_failures;
-
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
     extract_located_migration_facts(sql, parsed, false)
@@ -25,7 +23,6 @@ pub(super) fn extract_migration_body_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_body_with_function_sources(sql);
     extract_located_migration_facts(sql, parsed, true)
 }
-
 fn extract_located_migration_facts(
     sql: &str,
     parsed: Vec<super::parse::LocatedStatement>,
@@ -78,7 +75,6 @@ pub fn extract_from_parsed_with_failures(
 pub(crate) use statements::policy_facts_with_locations;
 #[doc(hidden)]
 pub use statements::{policy_facts, SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
-
 fn extract_parsed_migration_facts(
     sql: &str,
     statements: &[Statement],
@@ -103,7 +99,12 @@ fn extract_parsed_migration_facts(
             .collect(),
         ..Default::default()
     };
-    statements::record_new(sql, &mut facts);
+    let transactions = (!procedural_body && failures.is_empty()).then_some((
+        statements,
+        tokens,
+        statement_locations,
+    ));
+    statements::record_migration_policy(sql, &mut facts, transactions);
     let mut identifier_locations = identifiers::Locations::new(sql);
     facts
         .declared_identifiers

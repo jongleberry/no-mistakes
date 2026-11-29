@@ -29,7 +29,8 @@ an explicit empty array bans no statement kinds. `bannedSettings` and
 `bannedClauses` apply independently. `PostgresSqlStatementPolicyOptions` describes
 the YAML rule options, including the values of `PostgresSqlStatementPolicyClause`
 accepted by `bannedClauses`. Set these options in the configuration file selected
-by `config`.
+by `config`. The same type exposes `singleStatementTransactions` for selected
+standalone SQL files.
 
 `check()` and check reports in `analyzeProject()` share the CLI's
 [integration annotation discovery scope](cli/check.md#integration-annotation-discovery).

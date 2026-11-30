@@ -80,3 +80,17 @@ BEGIN
   RETURN NEW;
 END;
 $body$;
+
+CREATE FUNCTION locking_trigger_procedural_values() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  first_lock bigint DEFAULT (SELECT id FROM links WHERE id = NEW.id FOR SHARE);
+BEGIN
+  first_lock := (SELECT id FROM links WHERE id = NEW.id FOR UPDATE);
+  IF NEW.id IS NOT NULL THEN
+    NEW.parent_id := (SELECT id FROM links WHERE id = NEW.id FOR UPDATE);
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER locking_trigger_procedural_values BEFORE UPDATE ON links
+FOR EACH ROW EXECUTE FUNCTION locking_trigger_procedural_values();

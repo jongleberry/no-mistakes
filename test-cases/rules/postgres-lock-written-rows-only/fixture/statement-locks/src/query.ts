@@ -139,3 +139,8 @@ await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM (WITH
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS (WITH c AS (SELECT id FROM guards FOR UPDATE) TABLE c UNION ALL SELECT id FROM jobs)");
 await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (WITH RECURSIVE picked AS (SELECT id FROM guards) SELECT id FROM picked) DELETE FROM links WHERE id IN (SELECT id FROM picked)");
 await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (SELECT id FROM guards ORDER BY (SELECT max(id) FROM picked)) DELETE FROM links WHERE id IN (SELECT id FROM picked)");
+await query("UPDATE links AS a SET parent_id = NULL WHERE a.id IN (SELECT b.id FROM links b WHERE b.id IS NOT NULL AND to_jsonb(a)->>'parent_id' = '4' FOR SHARE)");
+await query("DELETE FROM links USING guards WHERE links.id IN (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL FROM guards WHERE links.id IN (SELECT id FROM links WHERE id IS NOT NULL FOR SHARE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT (SELECT id FROM guards FOR UPDATE) FROM jobs)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM jobs WHERE (SELECT id FROM guards FOR UPDATE) = jobs.id)");

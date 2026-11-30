@@ -14,14 +14,17 @@ pub(super) fn matches(code: &[&Token]) -> bool {
     if let Some(cursor_at) = tail.iter().position(|token| word(token, "CURSOR")) {
         return cursor(tail, cursor_at);
     }
-    let default = tail
-        .iter()
-        .position(|token| word(token, "DEFAULT") || matches!(token, Token::Assignment | Token::Eq));
+    let default = initializer(tail);
     let (datatype, initializer) = match default {
         Some(at) => (&tail[..at], Some(&tail[at + 1..])),
         None => (tail, None),
     };
     type_shape(datatype) && initializer.is_none_or(assignment::expression)
+}
+
+pub(super) fn initializer(tail: &[&Token]) -> Option<usize> {
+    tail.iter()
+        .position(|token| word(token, "DEFAULT") || matches!(token, Token::Assignment | Token::Eq))
 }
 
 fn cursor(tail: &[&Token], cursor: usize) -> bool {

@@ -11,7 +11,7 @@ pub(crate) use function_sources::orphan_chunk_tokens;
 #[doc(hidden)]
 pub use function_sources::partition as partition_function_sources;
 mod lenient;
-pub(crate) use lenient::{extension_has_version, procedural_assignment_value};
+pub(crate) use lenient::{extension_has_version, procedural_values};
 mod lock_of_list;
 mod lock_strength;
 mod named_arguments;

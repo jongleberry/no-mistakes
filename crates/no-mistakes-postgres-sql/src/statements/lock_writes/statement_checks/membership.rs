@@ -5,7 +5,12 @@ use sqlparser::ast::{
     BinaryOperator, Expr, FunctionArguments, ObjectName, Query, SetExpr, TableFactor,
     UnaryOperator, Visit, Visitor,
 };
-use std::{collections::BTreeMap, ops::ControlFlow};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::ControlFlow,
+};
+
+mod discarded;
 
 pub(super) fn membership_query(expr: &Expr) -> Option<&Query> {
     match unwrap_expr(expr) {
@@ -77,6 +82,7 @@ pub(super) fn contains_guard_bindings(node: &impl Visit, guards: &BTreeMap<Strin
     node.visit(&mut Guard {
         initial: guards,
         scopes: Vec::new(),
+        discarded_queries: BTreeSet::new(),
     })
     .is_break()
 }
@@ -91,6 +97,7 @@ struct Scope {
 struct Guard<'a> {
     initial: &'a BTreeMap<String, bool>,
     scopes: Vec<Scope>,
+    discarded_queries: BTreeSet<*const Query>,
 }
 
 impl Guard<'_> {
@@ -110,11 +117,16 @@ impl Guard<'_> {
 impl Visitor for Guard<'_> {
     type Break = ();
 
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        discarded::collect(expr, &mut self.discarded_queries);
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         let parent = self.scopes.last();
         let address = query as *const Query;
-        let ignored =
-            parent.is_some_and(|scope| scope.ignored || scope.cte_bodies.contains(&address));
+        let ignored = self.discarded_queries.contains(&address)
+            || parent.is_some_and(|scope| scope.ignored || scope.cte_bodies.contains(&address));
         let skip = parent.is_some_and(|scope| scope.skipped_locks.contains(&address));
         let bindings = (!ignored && query.with.is_some())
             .then(|| super::cte_scope::guard_bindings(query, self.bindings()));

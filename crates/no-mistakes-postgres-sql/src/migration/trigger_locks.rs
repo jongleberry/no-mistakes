@@ -17,7 +17,7 @@ pub(crate) fn body_facts(
             let _ = statement.statement.visit(&mut locks);
         }
         if procedural {
-            if let Some(value) = crate::parse::procedural_assignment_value(sql) {
+            for value in crate::parse::procedural_values(sql) {
                 let _ = value.visit(&mut locks);
             }
         }

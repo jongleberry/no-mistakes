@@ -1,6 +1,6 @@
-use super::{cte_delete, helpers, simple_select_table, StatementLockCheck};
+use super::{cte_delete, helpers, simple_select_table, PlaceholderPositions, StatementLockCheck};
 use crate::idents::ident_key;
-use sqlparser::ast::{Expr, Query, SetExpr, TableFactor, Visit, Visitor};
+use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn redundancy(query: &Query, relation: &str, column: String) -> StatementLockCheck {
@@ -20,14 +20,23 @@ pub(super) fn explicit_non_null(query: &Query, column: &str) -> bool {
         })
 }
 
-pub(super) fn uncorrelated(query: &Query, table: &TableFactor) -> bool {
-    helpers::qualifier(table)
-        .is_some_and(|name| query.visit(&mut Local { query, name: &name }).is_continue())
+pub(super) fn uncorrelated(query: &Query, table: &TableFactor, outer: Option<&str>) -> bool {
+    helpers::qualifier(table).is_some_and(|name| {
+        let outer = outer.filter(|outer| *outer != name);
+        query
+            .visit(&mut Local {
+                query,
+                name: &name,
+                outer,
+            })
+            .is_continue()
+    })
 }
 
 struct Local<'a> {
     query: &'a Query,
     name: &'a str,
+    outer: Option<&'a str>,
 }
 
 impl Visitor for Local<'_> {
@@ -42,11 +51,26 @@ impl Visitor for Local<'_> {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if let Expr::CompoundIdentifier(parts) = expr {
-            if !matches!(parts.as_slice(), [table, _] if ident_key(table) == self.name) {
-                return ControlFlow::Break(());
+        match expr {
+            Expr::CompoundIdentifier(parts) if !matches!(parts.as_slice(), [table, _] if ident_key(table) == self.name) => {
+                ControlFlow::Break(())
             }
+            Expr::Identifier(name) if self.outer.is_some_and(|outer| ident_key(name) == outer) => {
+                ControlFlow::Break(())
+            }
+            _ => ControlFlow::Continue(()),
         }
-        ControlFlow::Continue(())
     }
+}
+
+pub(super) fn projects_only(query: &Query, key: &str, positions: PlaceholderPositions<'_>) -> bool {
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return false;
+    };
+    let [SelectItem::UnnamedExpr(expr)] = select.projection.as_slice() else {
+        return false;
+    };
+    let qualifier =
+        simple_select_table(query).and_then(|table| helpers::qualifier(&table.relation));
+    helpers::column(expr, qualifier.as_deref(), positions).as_deref() == Some(key)
 }

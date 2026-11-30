@@ -60,7 +60,7 @@ pub(super) fn classify(
         ))
     };
     let (target_key, cte_key) = join(left, right).or_else(|| join(right, left))?;
-    if !super::key_proof::uncorrelated(query, &locked.relation) {
+    if !super::key_proof::uncorrelated(query, &locked.relation, Some(&target)) {
         return None;
     }
     let SetExpr::Select(select) = query.body.as_ref() else {

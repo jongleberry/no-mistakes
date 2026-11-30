@@ -15,10 +15,12 @@ pub(super) use bodies::concatenated_strings;
 use bodies::{peel_do_body, recover_chr_encoded};
 use partition::recover_partition_change;
 pub(crate) use procedural::BodyState;
-pub(crate) fn procedural_assignment_value(sql: &str) -> Option<sqlparser::ast::Expr> {
-    procedural::procedural_assignment_value(&super::super::unicode::tokenize_with_location(
-        sql, false,
-    ))
+pub(crate) fn procedural_values(sql: &str) -> Vec<sqlparser::ast::Expr> {
+    let tokens = super::super::unicode::tokenize_with_location(sql, false);
+    let mut body = BodyState::default();
+    super::chunks::located_chunks(&tokens)
+        .filter_map(|chunk| body.lock_value(chunk))
+        .collect()
 }
 use sqlparser::ast::Statement;
 use sqlparser::dialect::PostgreSqlDialect;

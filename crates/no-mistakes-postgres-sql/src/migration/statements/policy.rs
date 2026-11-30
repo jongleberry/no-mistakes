@@ -174,11 +174,17 @@ fn statement_start(code: &[&TokenWithSpan], procedural: bool) -> Option<usize> {
             }
         }
         if word(code[at], "IF") || word(code[at], "ELSIF") {
-            if let Some(action) = atomic::if_action(&code[at..]) {
+            if let Some(action) = atomic::conditional_action(&code[at..], "THEN") {
                 at += action;
                 continue;
             }
             at += code[at..].iter().position(|token| word(token, "THEN"))?;
+        }
+        if procedural && word(code[at], "WHILE") {
+            if let Some(action) = atomic::conditional_action(&code[at..], "LOOP") {
+                at += action;
+                continue;
+            }
         }
         at += 1;
     }

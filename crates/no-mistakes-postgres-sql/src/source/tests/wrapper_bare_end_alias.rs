@@ -72,8 +72,14 @@ fn bare_end_labels_preserve_atomic_ownership_and_case_closers() {
 
 #[test]
 fn nested_case_expressions_preserve_atomic_body_and_following_child() {
-    let sql = fixture("wrapper-nested-case.sql");
-    let result = facts("wrapper-nested-case.sql");
+    for name in ["wrapper-nested-case.sql", "wrapper-case-like.sql"] {
+        assert_atomic_case_body(name);
+    }
+}
+
+fn assert_atomic_case_body(name: &str) {
+    let sql = fixture(name);
+    let result = facts(name);
     let [statement] = result.statements.as_slice() else {
         panic!("expected one routine: {:?}", result.statements);
     };

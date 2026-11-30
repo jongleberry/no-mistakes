@@ -70,12 +70,13 @@ fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
     {
         return None;
     }
-    let tokens = if word(first, "ALTER") {
+    let mut tokens = if word(first, "ALTER") {
         let code = code.into_iter().cloned().collect::<Vec<_>>();
         normalize_inherited_alter_table(&code).unwrap_or(code)
     } else {
         tokens.to_vec()
     };
+    crate::parse::rewrite_virtual_generated_columns_located(&mut tokens);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
     let statement = parser.parse_statement().ok()?;
     if parser.peek_token().token != Token::EOF {
@@ -126,11 +127,15 @@ pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {
     parser.parse_keyword(Keyword::THEN).then(|| parser.index())
 }
 
-pub(super) fn if_action(code: &[&TokenWithSpan]) -> Option<usize> {
+pub(super) fn conditional_action(code: &[&TokenWithSpan], delimiter: &str) -> Option<usize> {
     let mut parser = header_parser(code);
     parser.next_token();
     parser.parse_expr().ok()?;
-    parser.parse_keyword(Keyword::THEN).then(|| parser.index())
+    if word(&parser.peek_token(), delimiter) {
+        parser.next_token();
+        return Some(parser.index());
+    }
+    None
 }
 
 fn header_parser(code: &[&TokenWithSpan]) -> Parser<'static> {

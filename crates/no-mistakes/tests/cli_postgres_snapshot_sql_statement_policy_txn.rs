@@ -287,6 +287,17 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
             ("migrations/011_if_nested_case.sql", 6, "DROP TABLE"),
             ("migrations/011_if_nested_case.sql", 11, "DROP TABLE"),
             ("migrations/012_deep_searched_case.sql", 4, "DROP TABLE"),
+            (
+                "migrations/013_atomic_generated_column.sql",
+                3,
+                "ALTER TABLE"
+            ),
+            (
+                "migrations/013_atomic_generated_column.sql",
+                4,
+                "ALTER TABLE"
+            ),
+            ("migrations/014_while_atomic.sql", 6, "DROP TABLE"),
             ("src/runner.ts", 4, "unanalyzable-sql"),
             ("src/runner.ts", 7, "COMMIT"),
             ("src/runner.ts", 8, "COMMIT"),

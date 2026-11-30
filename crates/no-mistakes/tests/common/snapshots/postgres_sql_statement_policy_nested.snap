@@ -13,6 +13,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "FOR rec IN SELECT 1 LOOP",
           "target": "FOR rec IN SELECT 1 LOOP CREATE PROCEDURE"
+        },
+        {
+          "file": "migrations/014_while_atomic.sql",
+          "line": 3,
+          "message": "migrations/014_while_atomic.sql:3: SQL statement `WHILE EXISTS (SELECT 1) LOOP CREATE` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "WHILE EXISTS (SELECT 1) LOOP",
+          "target": "WHILE EXISTS (SELECT 1) LOOP CREATE"
         }
       ],
       "codebase": [],
@@ -264,6 +272,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "migrations/012_deep_searched_case.sql",
           "line": 4,
           "message": "migrations/012_deep_searched_case.sql:4: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 3,
+          "message": "migrations/013_atomic_generated_column.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN n integer;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 4,
+          "message": "migrations/013_atomic_generated_column.sql:4: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN g integer GENERATED ALWAYS AS (1) VIRTUAL;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/014_while_atomic.sql",
+          "line": 6,
+          "message": "migrations/014_while_atomic.sql:6: SQL files matching this rule must not use DROP TABLE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "DROP TABLE protected;",
           "target": "DROP TABLE"

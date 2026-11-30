@@ -181,6 +181,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE"
         },
         {
+          "file": "migrations/007_atomic_terminal_labels.sql",
+          "line": 6,
+          "message": "migrations/007_atomic_terminal_labels.sql:6: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_items;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/007_atomic_terminal_labels.sql",
+          "line": 7,
+          "message": "migrations/007_atomic_terminal_labels.sql:7: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_history;",
+          "target": "TRUNCATE"
+        },
+        {
           "file": "src/runner.ts",
           "line": 10,
           "message": "src/runner.ts:10: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",

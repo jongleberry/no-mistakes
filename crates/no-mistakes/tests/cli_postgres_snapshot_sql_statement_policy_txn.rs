@@ -260,6 +260,8 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
             ("migrations/006_atomic_policy_heads.sql", 3, "ALTER TABLE"),
             ("migrations/006_atomic_policy_heads.sql", 4, "ALTER TABLE"),
             ("migrations/006_atomic_policy_heads.sql", 13, "ALTER TABLE"),
+            ("migrations/007_atomic_terminal_labels.sql", 6, "TRUNCATE"),
+            ("migrations/007_atomic_terminal_labels.sql", 7, "TRUNCATE"),
             ("src/runner.ts", 4, "unanalyzable-sql"),
             ("src/runner.ts", 7, "COMMIT"),
             ("src/runner.ts", 8, "COMMIT"),

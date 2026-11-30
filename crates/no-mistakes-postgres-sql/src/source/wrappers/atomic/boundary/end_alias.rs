@@ -7,7 +7,7 @@ pub(super) fn continues_query(parser: &Parser<'_>, index: usize) -> bool {
         return false;
     }
     match &parser.token_at(next(parser, index)).token {
-        Token::Comma | Token::RParen => true,
+        Token::SemiColon | Token::Comma | Token::RParen => true,
         Token::Word(word) if word.quote_style.is_none() => [
             Keyword::FROM,
             Keyword::INTO,

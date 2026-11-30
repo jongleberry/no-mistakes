@@ -10,10 +10,9 @@ fn parse_valid(source: &str) -> Document {
 fn lines_for(source: &str) -> Vec<usize> {
     let doc = parse_valid(source);
     let source_lines: Vec<&str> = source.lines().collect();
-    collect_uses(&doc, &source_lines)
-        .into_iter()
-        .map(|item| item.line)
-        .collect()
+    let (uses, incomplete) = collect_uses(&doc, &source_lines);
+    assert!(incomplete.is_empty());
+    uses.into_iter().map(|item| item.line).collect()
 }
 
 #[test]
@@ -40,7 +39,8 @@ fn flow_block_and_comment_shapes_resolve_to_exact_lines() {
 fn block_header_and_folded_quote_preserve_version_comment_lines() {
     let block = "- uses: >- # v6.0.2\n    actions/checkout@sha\n";
     let doc = parse_valid(block);
-    let uses = collect_uses(&doc, &block.lines().collect::<Vec<_>>());
+    let (uses, incomplete) = collect_uses(&doc, &block.lines().collect::<Vec<_>>());
+    assert!(incomplete.is_empty());
     assert_eq!(uses.len(), 1);
     assert_eq!(uses[0].line, 2);
     assert_eq!(doc.comment(uses[0].comment_line), Some("# v6.0.2"));
@@ -48,7 +48,8 @@ fn block_header_and_folded_quote_preserve_version_comment_lines() {
     let folded =
         "- { uses: \"actions/checkout@\\\nde0fac2e4500dabe0009e67214ff5f5447ce83dd\" } # v6.0.2\n";
     let doc = parse_valid(folded);
-    let uses = collect_uses(&doc, &folded.lines().collect::<Vec<_>>());
+    let (uses, incomplete) = collect_uses(&doc, &folded.lines().collect::<Vec<_>>());
+    assert!(incomplete.is_empty());
     assert_eq!(uses.len(), 1);
     assert_eq!(uses[0].line, 1);
     assert_eq!(doc.comment(uses[0].comment_line), Some("# v6.0.2"));
@@ -84,7 +85,8 @@ fn aliased_steps_and_jobs_use_the_defining_comment_line() {
         "/../../test-cases/rules/github-actions-pinned-hash/fixture/pass/.github/workflows/aliased-container.yml"
     ));
     let doc = parse_valid(source);
-    let uses = collect_uses(&doc, &source.lines().collect::<Vec<_>>());
+    let (uses, incomplete) = collect_uses(&doc, &source.lines().collect::<Vec<_>>());
+    assert!(incomplete.is_empty());
     assert_eq!(
         uses.iter()
             .map(|item| (item.line, item.comment_line))
@@ -103,4 +105,18 @@ fn cyclic_steps_stop_at_the_active_node_and_keep_alias_occurrences() {
         "/../../test-cases/rules/github-actions-pinned-hash/fixture/cases/alias-paths.yml"
     ));
     assert_eq!(lines_for(source), vec![8, 9, 10]);
+}
+
+#[test]
+fn alias_budget_reports_one_document_and_keeps_later_actions() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/cases/alias-budget/.github/workflows/ci.yml"
+    ));
+    let doc = parse_valid(source);
+    let source_lines: Vec<_> = source.lines().collect();
+    let (uses, incomplete) = collect_uses(&doc, &source_lines);
+    assert_eq!(incomplete, vec![1]);
+    assert!(uses.len() < 81);
+    assert_eq!(uses.last().map(|usage| usage.line), Some(14));
 }

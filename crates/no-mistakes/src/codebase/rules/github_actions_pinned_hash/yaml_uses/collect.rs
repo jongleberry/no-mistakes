@@ -12,87 +12,106 @@ enum Place {
     Step,
 }
 
-pub(super) fn collect_uses(doc: &Document, source_lines: &[&str]) -> Vec<ActionUse> {
-    let mut out = Vec::new();
-    let mut active = FxHashSet::default();
-    for &root in doc.roots() {
-        collect_in(
-            doc,
-            source_lines,
-            root,
-            Place::Root,
-            None,
-            &mut out,
-            &mut active,
-        );
+pub(super) fn collect_uses(doc: &Document, source_lines: &[&str]) -> (Vec<ActionUse>, Vec<usize>) {
+    let mut walker = Walker {
+        doc,
+        source_lines,
+        active: FxHashSet::default(),
+        actions: Vec::new(),
+        remaining: 0,
+        limited: false,
+    };
+    let mut incomplete = Vec::new();
+    for (index, &root) in doc.roots().iter().enumerate() {
+        let end = doc
+            .roots()
+            .get(index + 1)
+            .copied()
+            .unwrap_or(doc.nodes.len());
+        walker.remaining = end.saturating_sub(root).saturating_mul(4);
+        walker.limited = false;
+        walker.visit(root, Place::Root, None);
+        if walker.limited {
+            incomplete.push(doc.nodes[root].line);
+        }
     }
-    out
+    (walker.actions, incomplete)
 }
 
-/// Job `uses` and step `uses` only (plus snippet fixtures with a root sequence or root `uses`).
-/// Inputs under `with`, `env`, and `strategy.matrix` are not action references.
-fn collect_in(
-    doc: &Document,
-    source_lines: &[&str],
-    id: usize,
-    place: Place,
-    inherited_line: Option<usize>,
-    out: &mut Vec<ActionUse>,
-    active: &mut FxHashSet<usize>,
-) {
-    let node = doc.resolved_id(id);
-    if !active.insert(node) {
-        return;
-    }
-    let alias_line = inherited_line.or_else(|| doc.is_alias(id).then(|| doc.nodes[id].line));
-    match &doc.resolved(id).kind {
-        Kind::Mapping(children) => {
-            if matches!(place, Place::Root | Place::Job | Place::Step) {
+struct Walker<'a> {
+    doc: &'a Document,
+    source_lines: &'a [&'a str],
+    active: FxHashSet<usize>,
+    actions: Vec<ActionUse>,
+    remaining: usize,
+    limited: bool,
+}
+
+impl Walker<'_> {
+    fn visit(&mut self, id: usize, place: Place, inherited_line: Option<usize>) {
+        if self.remaining == 0 || self.active.len() == 256 {
+            self.limited = true;
+            return;
+        }
+        let doc = self.doc;
+        let node = doc.resolved_id(id);
+        let kind = &doc.nodes[node].kind;
+        let child_count = match kind {
+            Kind::Mapping(children) | Kind::Sequence(children) => children.len(),
+            _ => 0,
+        };
+        let Some(remaining) = self.remaining.checked_sub(child_count + 1) else {
+            self.remaining = 0;
+            self.limited = true;
+            return;
+        };
+        self.remaining = remaining;
+        if !self.active.insert(node) {
+            return;
+        }
+        let alias_line = inherited_line.or_else(|| doc.is_alias(id).then(|| doc.nodes[id].line));
+        match kind {
+            Kind::Mapping(children) => {
+                if matches!(place, Place::Root | Place::Job | Place::Step) {
+                    for pair in children.as_chunks::<2>().0 {
+                        if doc.key(pair[0]) == Some("uses") {
+                            push_use(
+                                doc,
+                                self.source_lines,
+                                pair[0],
+                                pair[1],
+                                alias_line,
+                                &mut self.actions,
+                            );
+                        }
+                    }
+                }
                 for pair in children.as_chunks::<2>().0 {
-                    if doc.key(pair[0]) == Some("uses") {
-                        push_use(doc, source_lines, pair[0], pair[1], alias_line, out);
+                    let key = doc.key(pair[0]);
+                    let next = match (place, key) {
+                        (Place::Root, Some("jobs")) => Some(Place::Jobs),
+                        (Place::Root, Some("runs")) => Some(Place::Runs),
+                        (Place::Root | Place::Runs | Place::Job, Some("steps")) => {
+                            Some(Place::Steps)
+                        }
+                        (Place::Step, Some("parallel")) => Some(Place::Steps),
+                        (Place::Jobs, _) => Some(Place::Job),
+                        _ => None,
+                    };
+                    if let Some(next_place) = next {
+                        self.visit(pair[1], next_place, alias_line);
                     }
                 }
             }
-            for pair in children.as_chunks::<2>().0 {
-                let key = doc.key(pair[0]);
-                let next = match (place, key) {
-                    (Place::Root, Some("jobs")) => Some(Place::Jobs),
-                    (Place::Root, Some("runs")) => Some(Place::Runs),
-                    (Place::Root | Place::Runs | Place::Job, Some("steps")) => Some(Place::Steps),
-                    (Place::Step, Some("parallel")) => Some(Place::Steps),
-                    (Place::Jobs, _) => Some(Place::Job),
-                    _ => None,
-                };
-                if let Some(next_place) = next {
-                    collect_in(
-                        doc,
-                        source_lines,
-                        pair[1],
-                        next_place,
-                        alias_line,
-                        out,
-                        active,
-                    );
+            Kind::Sequence(items) => {
+                if matches!(place, Place::Root | Place::Steps) {
+                    for &item in items {
+                        self.visit(item, Place::Step, alias_line);
+                    }
                 }
             }
+            _ => {}
         }
-        Kind::Sequence(items) => {
-            if matches!(place, Place::Root | Place::Steps) {
-                for &item in items {
-                    collect_in(
-                        doc,
-                        source_lines,
-                        item,
-                        Place::Step,
-                        alias_line,
-                        out,
-                        active,
-                    );
-                }
-            }
-        }
-        _ => {}
+        self.active.remove(&node);
     }
-    active.remove(&node);
 }

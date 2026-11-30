@@ -130,7 +130,7 @@ fn push_field(
     block_key: bool,
     fields: &mut Vec<Field>,
 ) {
-    if let Some((value_line, value)) = extract_value(doc, key_line, val_id) {
+    if let Some((value_line, value)) = extract_value(doc, key_line, val_id, block_key) {
         fields.push(Field {
             name: name.to_string(),
             line: key_line,
@@ -149,18 +149,26 @@ fn push_field(
     }
 }
 
-fn extract_value(doc: &Document, key_line: usize, val_id: usize) -> Option<(usize, String)> {
-    if doc.is_alias(val_id) {
+fn extract_value(
+    doc: &Document,
+    key_line: usize,
+    val_id: usize,
+    block_key: bool,
+) -> Option<(usize, String)> {
+    if block_key && doc.is_alias(val_id) {
         return None;
     }
     if let Some(text) = doc.scalar_or_primitive(val_id) {
-        let value = match doc.nodes[val_id].scalar_style {
+        let value = match doc.resolved(val_id).scalar_style {
             Some(ScalarStyle::Literal | ScalarStyle::Folded) => {
                 text.trim_end_matches('\n').to_string()
             }
             _ => text.to_string(),
         };
         return Some((key_line, value));
+    }
+    if doc.is_alias(val_id) {
+        return None;
     }
     let items = doc.sequence(val_id)?;
     let first_line = if doc.nodes[val_id].flow {

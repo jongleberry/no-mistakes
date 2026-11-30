@@ -1,0 +1,4 @@
+jobs:
+  unit:
+    steps:
+      - {name: &p .cache/widgets, uses: actions/cache@v4, with: {path: *p, key: widgets}}

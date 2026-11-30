@@ -159,3 +159,17 @@ jobs:
     assert_eq!(value(&jobs[0].steps[3], "path"), Some("---"));
     assert!(value(&jobs[0].steps[3], "key").is_none());
 }
+
+#[test]
+fn scalar_alias_uses_the_flow_step_location() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/flow-scalar-alias.yml"
+    ));
+    let jobs = walk_steps(source, false);
+    assert_eq!(value(&jobs[0].steps[0], "path"), Some(".cache/widgets"));
+    assert_eq!(
+        first_input_key_line(source, "unit", 0, "path", &["uses"]),
+        4
+    );
+}

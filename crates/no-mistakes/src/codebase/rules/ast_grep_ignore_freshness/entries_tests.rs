@@ -171,3 +171,21 @@ ignores:
     assert_eq!(entries[2].pattern, "src/direct.ts");
     assert_eq!(entries[2].line, 10);
 }
+
+#[test]
+fn inherited_glob_keeps_its_definition_line() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/inherited-ignore-glob.yml"
+    ));
+    let documents = crate::codebase::structured_value::parse_yaml_documents(source);
+    assert!(documents.errors.is_empty());
+    let entries = ignores_all(documents.indexed_values(), source);
+    assert_eq!(
+        entries.iter().map(|entry| entry.line).collect::<Vec<_>>(),
+        [3, 5, 11]
+    );
+    assert_eq!(entries[0].pattern, "src/missing.ts");
+    assert!(entries[1].invalid_shape);
+    assert_eq!(entries[2].pattern, "src/own.ts");
+}

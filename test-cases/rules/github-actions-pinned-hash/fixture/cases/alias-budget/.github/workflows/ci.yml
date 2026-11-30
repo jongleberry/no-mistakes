@@ -1,0 +1,14 @@
+defs:
+  start: &start {uses: ./.github/actions/local}
+  first: &first {parallel: [*start, *start, *start]}
+  second: &second {parallel: [*first, *first, *first]}
+  third: &third {parallel: [*second, *second, *second]}
+  fourth: &fourth {parallel: [*third, *third, *third]}
+jobs:
+  unit:
+    steps: [*fourth, *fourth, *fourth]
+---
+jobs:
+  later:
+    steps:
+      - uses: actions/setup-node@v4

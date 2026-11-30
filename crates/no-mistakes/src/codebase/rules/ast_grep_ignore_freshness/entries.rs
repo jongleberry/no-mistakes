@@ -109,22 +109,15 @@ fn mapping_entry(
         .get("caseInsensitive")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let glob = node
+        .filter(|_| !from_alias)
+        .and_then(|id| doc.field_pair_merged(id, "glob"));
+    let line = glob
+        .and_then(|(key, value)| doc.node_line(if pattern.is_empty() { key } else { value }))
+        .unwrap_or(fallback_line);
     if pattern.is_empty() {
-        let line = if from_alias {
-            fallback_line
-        } else {
-            node.and_then(|id| doc.field_line(id, "glob"))
-                .unwrap_or(fallback_line)
-        };
         return invalid(line, pattern, case_insensitive);
     }
-    let line = if from_alias {
-        fallback_line
-    } else {
-        node.and_then(|id| doc.field(id, "glob"))
-            .and_then(|val| doc.node_line(val))
-            .unwrap_or(fallback_line)
-    };
     IgnoreEntry {
         line,
         pattern,

@@ -2,6 +2,34 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "alias-budget": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-pinned-hash: YAML action traversal exceeded its budget; simplify nested aliases so this check can verify the file",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "defs:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": ".github/workflows/ci.yml:14: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
+          "rule": "github-actions-pinned-hash",
+          "sourceLine": "- uses: actions/setup-node@v4"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "branch-ref": {
     "exitCode": 1,
     "report": {

@@ -22,7 +22,17 @@ pub(super) fn append_uses(
     findings: &mut Vec<RuleFinding>,
 ) {
     let source_lines: Vec<&str> = content.lines().collect();
-    for action in collect_uses(doc, &source_lines) {
+    let (actions, incomplete) = collect_uses(doc, &source_lines);
+    findings.extend(incomplete.into_iter().map(|line| RuleFinding {
+        causes: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line,
+        message: "cannot verify github-actions-pinned-hash: YAML action traversal exceeded its budget; simplify nested aliases so this check can verify the file".to_string(),
+        import: None,
+        target: Some("unanalyzable".to_string()),
+    }));
+    for action in actions {
         if exempt(&action.value) {
             continue;
         }

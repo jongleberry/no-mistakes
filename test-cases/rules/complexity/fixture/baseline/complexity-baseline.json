@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "src/legacy.ts",
+      "symbol": "grandfatheredOk",
+      "max": 5,
+      "reason": "legacy dispatch"
+    },
+    {
+      "file": "src/legacy.ts",
+      "symbol": "grandfatheredExceeded",
+      "max": 4,
+      "reason": "must not grow"
+    },
+    {
+      "file": "src/legacy.ts",
+      "symbol": "nowClean",
+      "max": 5,
+      "reason": "refactored"
+    },
+    {
+      "file": "src/legacy.ts",
+      "symbol": "removedSymbol",
+      "max": 6,
+      "reason": "deleted"
+    }
+  ]
+}

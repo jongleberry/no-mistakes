@@ -29,6 +29,7 @@ const jsonApis = createJsonApis({
   callSites: "callSitesJson",
   check: "checkJson",
   changesDiff: "changesDiffJson",
+  complexity: "complexityJson",
   resolveConfig: "resolveConfigJson",
   ciEnv: "ciEnvJson",
   ciImpact: "ciImpactJson",
@@ -125,6 +126,7 @@ module.exports.extractExecutedPostgresSql = jsonApis.extractExecutedPostgresSql;
 module.exports.writePlanningImpactArtifacts = writePlanningImpactArtifacts;
 module.exports.callSites = jsonApis.callSites;
 module.exports.check = jsonApis.check;
+module.exports.complexity = jsonApis.complexity;
 module.exports.resolveConfig = jsonApis.resolveConfig;
 module.exports.lockStatus = jsonApis.lockStatus;
 module.exports.ciEnv = jsonApis.ciEnv;

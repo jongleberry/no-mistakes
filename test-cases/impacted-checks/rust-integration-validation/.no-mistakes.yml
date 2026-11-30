@@ -9,6 +9,7 @@ checks:
         - "crates/no-mistakes-coverage/**/*.rs"
         - "crates/no-mistakes-coverage/**/*.snap"
         - "fixtures/coverage/**"
+        - "test-cases/rules/complexity/fixture/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml

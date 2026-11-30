@@ -1,0 +1,154 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn complexity_json_matches_snapshot() {
+    let mixed = rules_path("complexity", "fixture", "mixed");
+    let baseline = rules_path("complexity", "fixture", "baseline");
+    let unanalyzable = rules_path("complexity", "fixture", "unanalyzable");
+    assert_saved_fixture(
+        "complexity",
+        &[
+            ("mixed", mixed.clone(), mixed.join(".no-mistakes.yml")),
+            ("default-off", mixed.clone(), mixed.join("default-off.yml")),
+            (
+                "optional-chaining-off",
+                mixed.clone(),
+                mixed.join("optional-chaining-off.yml"),
+            ),
+            (
+                "optional-chaining-on",
+                mixed.clone(),
+                mixed.join("optional-chaining-on.yml"),
+            ),
+            (
+                "baseline",
+                baseline.clone(),
+                baseline.join(".no-mistakes.yml"),
+            ),
+            (
+                "invalid-baseline",
+                baseline.clone(),
+                baseline.join("invalid-baseline.yml"),
+            ),
+            (
+                "unanalyzable-report",
+                unanalyzable.clone(),
+                unanalyzable.join("report.yml"),
+            ),
+            (
+                "unanalyzable-advise",
+                unanalyzable.clone(),
+                unanalyzable.join("advise.yml"),
+            ),
+            (
+                "unanalyzable-ignore",
+                unanalyzable.clone(),
+                unanalyzable.join("ignore.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn complexity_invalid_options_fail_early_with_exit_2() {
+    let root = rules_path("complexity", "fixture", "errors");
+    for (config, expected) in [
+        ("unknown-option.yml", "bogusOption"),
+        ("zero-max.yml", "options.max"),
+        ("empty-threshold-paths.yml", "options.thresholds[0]"),
+        ("escaping-baseline.yml", "options.baselineFile"),
+        ("duplicate-exception.yml", "duplicate entry"),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "--jobs", "1", "check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{config}: {stderr}");
+        assert!(output.stdout.is_empty(), "{config}: {stderr}");
+        assert!(stderr.contains(expected), "{config}: {stderr}");
+    }
+}
+
+#[test]
+fn complexity_check_with_files_matches_mixed_fixture() {
+    let root = rules_path("complexity", "fixture", "mixed");
+    let config: no_mistakes::config::v2::NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
+    let files = vec![root.join("src/app.ts"), root.join("src/service.rs")];
+    let findings =
+        no_mistakes::codebase::rules::complexity::check_with_files(&root, &config, &files).unwrap();
+    let summary: Vec<(&str, Option<&str>, usize)> = findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.target.as_deref(), f.line))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            ("src/app.ts", Some("branchy"), 5),
+            ("src/service.rs", Some("check_access"), 1),
+        ]
+    );
+    assert!(findings[0].message.contains("cyclomatic complexity 5"));
+    assert!(findings[1].message.contains("cyclomatic complexity 4"));
+}
+
+#[test]
+fn complexity_rust_macro_review_matches_snapshot() {
+    let root = rules_path("complexity", "fixture", "rust-review");
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "complexity_rust_macro_review",
+        &[("report", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-suppressed"],
+    );
+    let report = &result["report"]["report"];
+    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
+        finding["file"] == "src/opaque.rs" && finding["target"] == "understood"
+    }));
+    assert!(report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| { finding["file"] == "src/annotated.rs" && finding["line"] == 10 }));
+    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
+        finding["file"] == "src/opaque.rs"
+            && finding["target"] == "unanalyzable"
+            && finding["line"] == 15
+    }));
+    assert!(report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["file"] == "src/opaque.rs" && finding["line"] == 2));
+    assert!(report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| { finding["file"] == "src/annotated.rs" && finding["line"] == 4 }));
+}
+
+#[test]
+fn complexity_programmatic_report_preserves_partial_rust_scores() {
+    use no_mistakes::codebase::rules::complexity::{analyze_complexity, ComplexityApiOptions};
+    let root = rules_path("complexity", "fixture", "rust-review");
+    let report = analyze_complexity(&ComplexityApiOptions {
+        root: Some(root),
+        files: vec!["src/opaque.rs".into()],
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(report.files_analyzed, 0);
+    assert_eq!(report.functions.len(), 1);
+    assert_eq!(report.functions[0].name, "understood");
+    assert_eq!(report.unanalyzable.len(), 2);
+    assert!(report
+        .unanalyzable
+        .iter()
+        .all(|finding| finding.file == "src/opaque.rs"));
+}

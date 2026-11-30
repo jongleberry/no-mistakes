@@ -58,6 +58,7 @@ export interface DiagnosticOperations {
   ciImpact: typeof Api.ciImpact;
   ciTopology: typeof Api.ciTopology;
   ciTopologyImpact: typeof Api.ciTopologyImpact;
+  complexity: typeof Api.complexity;
   dataPw: typeof Api.dataPw;
   deadExports: typeof Api.deadExports;
   dependencies: typeof Api.dependencies;

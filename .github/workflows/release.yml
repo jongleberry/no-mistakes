@@ -990,6 +990,9 @@ jobs:
           if [ -d crates/no-mistakes-ts-analysis ]; then
             pkgs+=(no-mistakes-ts-analysis)
           fi
+          if [ -d crates/no-mistakes-metrics ]; then
+            pkgs+=(no-mistakes-metrics)
+          fi
           if [ -d crates/no-mistakes-rule-kernel ]; then
             pkgs+=(no-mistakes-rule-kernel)
           fi
@@ -1001,6 +1004,9 @@ jobs:
           fi
           if [ -d crates/no-mistakes-coverage ]; then
             pkgs+=(no-mistakes-coverage)
+          fi
+          if [ -d crates/no-mistakes-rules-quality ]; then
+            pkgs+=(no-mistakes-rules-quality)
           fi
           pkgs+=(no-mistakes)
           for pkg in "${pkgs[@]}"; do

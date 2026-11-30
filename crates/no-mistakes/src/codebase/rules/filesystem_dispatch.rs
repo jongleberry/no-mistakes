@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::github_actions_workflow_files::{no_poll_wait_job, pr_diff_range};
 use super::{
-    agents_md_max_size, ast_grep_ignore_freshness, banned_paths, banned_renamed_files,
+    agents_md_max_size, ast_grep_ignore_freshness, banned_paths, banned_renamed_files, complexity,
     config_path_references, csharp_max_lines_per_file, csharp_no_async_void_delegate,
     csp_allowed_origins, declared_payload_compatibility, doc_consistency, file_extension_policy,
     finite_set_consistency, forbidden_lint_suppressions, forbidden_workspace_closure,
@@ -70,7 +70,7 @@ mod registry;
 use super::{
     github_actions_workflow_files, rule_enabled, suppress_rule_findings_with_sources_except,
     RuleFinding, AGENTS_MD_MAX_SIZE, AST_GREP_IGNORE_FRESHNESS, BANNED_PATHS, BANNED_RENAMED_FILES,
-    BASH_EMPTY_ARRAY_NOUNSET, CONFIG_PATH_REFERENCES, CSHARP_MAX_LINES_PER_FILE,
+    BASH_EMPTY_ARRAY_NOUNSET, COMPLEXITY, CONFIG_PATH_REFERENCES, CSHARP_MAX_LINES_PER_FILE,
     CSHARP_NO_ASYNC_VOID_DELEGATE, CSP_ALLOWED_ORIGINS, DECLARED_PAYLOAD_COMPATIBILITY,
     DEPENDABOT_COOLDOWN_POLICY, DOC_CONSISTENCY, FILE_EXTENSION_POLICY, FINITE_SET_CONSISTENCY,
     FORBIDDEN_LINT_SUPPRESSIONS, FORBIDDEN_WORKSPACE_CLOSURE, INTEGRATION_TEST_NO_MOCKS,

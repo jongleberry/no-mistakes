@@ -4,6 +4,7 @@ members = [
     "crates/no-mistakes-napi",
     "crates/no-mistakes-invocation",
     "crates/no-mistakes-lockfile",
+    "crates/no-mistakes-metrics",
     "crates/no-mistakes-postgres-sql",
     "crates/no-mistakes-ts-facts",
     "crates/no-mistakes-ts-analysis",
@@ -11,6 +12,7 @@ members = [
     "crates/no-mistakes-postgres-engine",
     "crates/no-mistakes-postgres-rules",
     "crates/no-mistakes-coverage",
+    "crates/no-mistakes-rules-quality",
 ]
 resolver = "2"
 
@@ -22,7 +24,9 @@ license = "MIT"
 repository = "https://github.com/jongleberry/no-mistakes"
 
 [workspace.dependencies]
+no-mistakes-metrics = { version = "=0.109.124", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.109.124", path = "crates/no-mistakes-rule-kernel" }
+no-mistakes-rules-quality = { version = "=0.109.124", path = "crates/no-mistakes-rules-quality" }
 no-mistakes-invocation = { version = "=0.109.124", path = "crates/no-mistakes-invocation" }
 no-mistakes-lockfile = { version = "=0.109.124", path = "crates/no-mistakes-lockfile" }
 no-mistakes-postgres-sql = { version = "=0.109.124", path = "crates/no-mistakes-postgres-sql" }

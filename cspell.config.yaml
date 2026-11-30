@@ -195,4 +195,6 @@ words:
   - walkdir
   - worktree
   - worktrees
+  - McCabe
+  - hotspots
   - zeitwerk

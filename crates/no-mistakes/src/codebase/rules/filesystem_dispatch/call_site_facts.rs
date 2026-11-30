@@ -16,6 +16,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         REACT_NO_NESTED_BUTTONS_AND_LINKS,
         VITEST_DEFAULT_EXCLUDES,
         CSP_ALLOWED_ORIGINS,
+        COMPLEXITY,
         PRODUCTION_DEPENDENCY_DECLARATIONS,
         REQUIRED_COMPANION_IMPORTS,
     ]
@@ -56,6 +57,7 @@ pub(super) fn prepare_call_site_facts(
         super::vitest_default_excludes::required_files(root, config, files)?;
     plan.csp_allowed_origins_paths =
         super::csp_allowed_origins::required_files(root, config, files)?;
+    plan.complexity_paths = super::complexity::required_files(root, config, files)?;
     plan.nested_control_paths =
         super::nested_controls::required_files(root, config, files, sources)?;
     plan.test_reliability_paths =
@@ -107,6 +109,7 @@ fn has_fact_demand(plan: &CheckFactPlan, needs_call_sites: bool) -> bool {
         || !plan.lint_suppression_paths.is_empty()
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()
+        || !plan.complexity_paths.is_empty()
         || !plan.nested_control_paths.is_empty()
         || !plan.test_reliability_paths.is_empty()
         || !plan.companion_import_plans.is_empty()
@@ -129,6 +132,7 @@ fn collect_fact_files(
     files.extend(plan.lint_suppression_paths.iter().cloned());
     files.extend(plan.vitest_default_exclude_paths.iter().cloned());
     files.extend(plan.csp_allowed_origins_paths.iter().cloned());
+    files.extend(plan.complexity_paths.keys().cloned());
     files.extend(plan.nested_control_paths.iter().cloned());
     files.extend(plan.test_reliability_paths.keys().cloned());
     files.extend(plan.production_import_paths.iter().cloned());

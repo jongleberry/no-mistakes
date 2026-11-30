@@ -140,5 +140,6 @@ fn scoped_rule_requires_parse(plan: &CheckFactPlan, path: &Path) -> bool {
         || plan.nested_control_paths.contains(path)
         || plan.vitest_default_exclude_paths.contains(path)
         || plan.csp_allowed_origins_paths.contains(path)
+        || plan.complexity_paths.contains_key(path)
         || plan.test_reliability_paths.contains_key(path)
 }

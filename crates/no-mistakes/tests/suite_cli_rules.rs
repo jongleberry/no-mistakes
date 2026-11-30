@@ -322,6 +322,9 @@ mod cli_gha_snapshot_required_pr_path_filters;
 #[path = "cli_snapshot_dependabot_cooldown_policy.rs"]
 mod cli_snapshot_dependabot_cooldown_policy;
 
+#[path = "cli_snapshot_complexity.rs"]
+mod cli_snapshot_complexity;
+
 #[path = "cli_snapshot_csp_allowed_origins.rs"]
 mod cli_snapshot_csp_allowed_origins;
 

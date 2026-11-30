@@ -1,0 +1,227 @@
+# `complexity`
+
+## Why and when
+
+Functions with high McCabe cyclomatic complexity hide control-flow branches, make
+unit testing expensive, and increase agent edit mistakes. Enable `complexity`
+when you want deterministic, AST-based per-function complexity limits across
+TypeScript/JavaScript and Rust with folder-level caps and a committed baseline
+ratchet for legacy hotspots.
+
+TS/JS files are walked from the shared `oxc` AST already parsed during the
+request's `CheckFactMap` pass (no second parse). Rust files are parsed with
+`syn` through the request's `SourceStore`.
+
+The rule is **opt-in** (disabled by default).
+
+```yaml
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include:
+      - src/**/*.{ts,tsx,js,jsx,rs}
+    options:
+      max: 4
+      thresholds:
+        - paths: ["src/parsers/**"]
+          max: 8
+```
+
+## What it catches
+
+Each function, method, arrow function, closure, or default trait method starts
+at complexity `1` and adds `1` for every decision point inside its body (nested
+functions, callbacks, and closures are counted separately so inner helpers do
+not inflate the outer function):
+
+- **TypeScript / JavaScript (`oxc`)**:
+  - `if` / `else if` (plain `else` adds `0`)
+  - conditional ternary (`? :`)
+  - logical short-circuit operators (`&&`, `||`, `??`)
+  - logical assignment operators (`&&=`, `||=`, `??=`)
+  - `switch` `case` clauses (`default` adds `0`)
+  - loops (`for`, `for..in`, `for..of`, `while`, `do..while`)
+  - `try` / `catch` clauses (Promise `.catch()` method calls add `0`)
+  - optional chaining (`?.`, `?.[ ]`, `?.( )`) when `options.countOptionalChaining: true` (default `false`)
+  - TypeScript type annotations, conditional types, and overload signatures without bodies add `0`
+- **Rust (`syn`)**:
+  - `if` / `else if` (including `if let`) and `let ... else` diverging branches
+  - `while` (including `while let`), `for`, and `loop`
+  - non-wildcard `match` arms (`_` adds `0`) plus `match` arm guards (`if cond`)
+  - try operator (`?`)
+  - logical short-circuit operators (`&&`, `||`)
+  - free `fn`, `impl` methods, trait default methods, nested `fn`, and closures (each counted separately; nested symbols are qualified with `::` by enclosing scope in both TS/JS and Rust)
+
+Files that fail to read or parse emit an `unanalyzable` diagnostic routed
+through `options.unanalyzable` (`report`, `advise`, or `ignore`) without
+aborting analysis of valid files.
+
+Rust macro arguments that parse as comma-separated expressions contribute
+their decision points, as do the value and count in a `vec!` repetition.
+Opaque macro arguments follow the rule's unanalyzable policy at their source
+location. Other functions in the file still receive scores. Macro expansions
+are outside the analysis.
+
+## Options
+
+The configuration loader rejects unknown option names before scanning any files.
+
+- `max` (`number`, optional, default: `15`): Default maximum cyclomatic
+  complexity allowed per function. Must be a positive integer (`>= 1`).
+- `thresholds` (`Array<{ paths: string[], max: number }>`, optional, default:
+  `[]`): Ordered per-folder overrides. The **first** entry whose repository-relative
+  glob matches a file determines that file's threshold; unmatched files fall
+  back to `options.max`.
+- `baselineFile` (`string`, optional): Repository-relative path to a committed
+  JSON baseline file (`version: 1`). Each entry `{ file, symbol, max, reason? }`
+  sets a ratchet ceiling for an existing complex function (using `::`-qualified
+  names for nested or member symbols, and line-independent scope-local ordinals
+  such as `arrow#1`, `anon#1`, `class#1`, or `closure#1` for anonymous
+  callables). Same-named callables use a fingerprint of their source text
+  after the qualified name, so inserting another same-named callable preserves
+  existing keys. Byte-identical callables with the same qualified name share
+  a baseline key. Rust trait implementations include the trait in the
+  qualified name, such as `<Value as Display>::fmt`. Editing a fingerprinted
+  callable can change its key. Use the
+  reported symbol when updating older ordinal entries. Exceeding `max` fails. For files analyzed
+  in the current run, once a recorded function drops to or below its folder
+  threshold or is removed from that file, the rule flags the stale baseline entry
+  so the ratchet tightens. Files omitted from a partial run (or unanalyzable files)
+  are skipped for stale-entry checks so partial runs never report false positives.
+- `exceptions` (`Array<{ file: string, symbol: string, max: number, reason?: string }>`,
+  optional, default: `[]`): Inline per-function baseline ceilings using the same
+  schema and stale-entry ratchet as `baselineFile`. Duplicate `(file, symbol)`
+  entries across `baselineFile` and `exceptions` are rejected.
+- `countOptionalChaining` (`boolean`, optional, default: `false`): When `true`,
+  each TS/JS optional-chaining step (`?.`, `?.[ ]`, `?.( )`) counts as `+1`.
+- `unanalyzable` (`"report" | "advise" | "ignore"`, optional, default: `"report"`):
+  Controls how files that fail to read or parse are handled (`report` fails the
+  check, `advise` emits a non-failing advisory, `ignore` omits the diagnostic).
+
+### Baseline and exceptions
+
+Commit a baseline JSON file to ratchet legacy hotspots without loosening the
+repository threshold for new code:
+
+```json
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "src/legacy.ts",
+      "symbol": "legacyDispatch",
+      "max": 22,
+      "reason": "Tracked refactor"
+    }
+  ]
+}
+```
+
+```yaml
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      max: 15
+      baselineFile: .no-mistakes/complexity-baseline.json
+```
+
+## Valid example
+
+```ts
+// src/clean.ts
+export function classify(score: number): string {
+  if (score >= 90) {
+    return "high";
+  }
+  if (score >= 60) {
+    return "medium";
+  }
+  return "low";
+}
+```
+
+## Counterexample
+
+```ts
+// src/branchy.ts
+export function routeRequest(
+  method: string,
+  auth: boolean,
+  admin: boolean,
+  retry: boolean,
+  cached: boolean,
+): string {
+  // Reported: complexity 6 exceeds threshold 4
+  if (method === "POST" && auth) {
+    return admin ? "admin-write" : "user-write";
+  }
+  if (retry || cached) {
+    return "fallback";
+  }
+  return "read";
+}
+```
+
+## Fix
+
+Extract cohesive branches into focused helper functions (each helper has its own
+complexity budget) or simplify redundant conditionals:
+
+```ts
+// src/branchy.ts
+function handleWrite(admin: boolean): string {
+  return admin ? "admin-write" : "user-write";
+}
+
+function handleRead(retry: boolean, cached: boolean): string {
+  return retry || cached ? "fallback" : "read";
+}
+
+export function routeRequest(
+  method: string,
+  auth: boolean,
+  admin: boolean,
+  retry: boolean,
+  cached: boolean,
+): string {
+  if (method === "POST" && auth) {
+    return handleWrite(admin);
+  }
+  return handleRead(retry, cached);
+}
+```
+
+## Suppression
+
+Use `// no-mistakes-disable-file complexity` at the top of a TS/JS or Rust file,
+`// no-mistakes-disable-line complexity` on the function declaration line, or
+`// no-mistakes-disable-next-line complexity` directly above it:
+
+```ts
+// no-mistakes-disable-next-line complexity
+export function legacyDispatch(a: boolean, b: boolean, c: boolean, d: boolean) {
+  return a && b && c && d;
+}
+```
+
+## Node API
+
+The configured `complexity` rule runs through asynchronous `check()` and
+`analyzeProject()` check reports. For direct per-function complexity metrics
+without configuring a rule, call asynchronous `complexity(options)` (`complexityJson`),
+which returns a `ComplexityReport` containing `filesAnalyzed`, `functions`
+(`FunctionComplexity[]`), and `unanalyzable` (`ComplexityUnanalyzableFile[]`).
+`filesAnalyzed` counts fully analyzed files. A partially analyzed Rust file can
+contribute completed function scores and one unanalyzable entry per opaque macro.
+Rule configuration types `ComplexityRuleOptions`, `ComplexityFolderThreshold`,
+`ComplexityBaselineEntry`, `ComplexityBaseline`, `ComplexityOptions`,
+`ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
+exported from `no-mistakes`.
+
+## Related rules
+
+- [`rust-max-lines-per-file`](rust-max-lines-per-file.md) — cap physical line counts of Rust source and test files.
+- [`csharp-max-lines-per-file`](csharp-max-lines-per-file.md) — cap physical line counts of C# source and test files.

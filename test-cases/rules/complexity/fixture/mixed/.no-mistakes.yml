@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include:
+      - "src/**/*.{ts,rs}"
+    options:
+      max: 3
+      thresholds:
+        - paths: ["src/parsers/**"]
+          max: 6

@@ -29,6 +29,7 @@ pub(crate) use diagnostics::diagnostics_snapshot_impl;
 #[cfg(not(coverage))]
 pub use diagnostics::diagnostics_snapshot_json;
 mod changes_diff;
+mod complexity;
 mod filesystem;
 pub(crate) mod infra_swift;
 mod lock_status;
@@ -46,6 +47,8 @@ mod mermaid;
 pub(crate) mod options;
 mod postgres_source;
 mod typescript_modules;
+#[cfg(not(coverage))]
+pub use complexity::complexity_json;
 #[cfg(not(coverage))]
 pub use postgres_source::extract_executed_postgres_sql_json;
 #[cfg(not(coverage))]

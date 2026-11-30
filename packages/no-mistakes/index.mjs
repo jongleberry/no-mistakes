@@ -11,6 +11,7 @@ export const {
   check,
   changesDiff,
   collectDiagnostics,
+  complexity,
   ciEnv,
   ciImpact,
   ciTopology,

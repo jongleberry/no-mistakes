@@ -38,6 +38,13 @@ checks:
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
       fileArgs: none
+    - name: rust-complexity-validation
+      include:
+        - "crates/no-mistakes-metrics/**"
+        - "crates/no-mistakes-rules-quality/**"
+        - "fixtures/metrics/complexity/**"
+      command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
+      fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
@@ -48,6 +55,7 @@ checks:
         - "crates/no-mistakes-coverage/**/*.rs"
         - "crates/no-mistakes-coverage/**/*.snap"
         - "fixtures/coverage/**"
+        - "test-cases/rules/complexity/fixture/**"
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-napi/Cargo.toml
         - crates/no-mistakes-ts-facts/Cargo.toml

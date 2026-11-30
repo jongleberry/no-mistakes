@@ -1322,10 +1322,12 @@ dependencies = [
  "nix 0.32.0",
  "no-mistakes-invocation",
  "no-mistakes-lockfile",
+ "no-mistakes-metrics",
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
+ "no-mistakes-rules-quality",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "num_cpus",
@@ -1414,6 +1416,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "no-mistakes-metrics"
+version = "0.109.124"
+dependencies = [
+ "insta",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_parser",
+ "oxc_span",
+ "oxc_syntax",
+ "proc-macro2",
+ "serde",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "no-mistakes-napi"
 version = "0.109.124"
 dependencies = [
@@ -1493,6 +1512,17 @@ dependencies = [
  "anyhow",
  "globset",
  "no-mistakes-ts-facts",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "no-mistakes-rules-quality"
+version = "0.109.124"
+dependencies = [
+ "anyhow",
+ "no-mistakes-metrics",
+ "no-mistakes-rule-kernel",
  "serde",
 ]
 

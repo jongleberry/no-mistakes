@@ -75,6 +75,7 @@ export type { QueueRateLimitFindingKind, QueueWaitFindingKind } from "./queue-re
 export type * from "./queue-factory-types";
 export * from "./types";
 export * from "./index-ci-infra";
+export * from "./index-complexity";
 export * from "./index-postgres-lock-inventory";
 export * from "./index-queues";
 

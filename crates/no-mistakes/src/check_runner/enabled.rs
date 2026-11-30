@@ -66,6 +66,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         nested_control_paths: Default::default(),
         vitest_default_exclude_paths: Default::default(),
         csp_allowed_origins_paths: Default::default(),
+        complexity_paths: Default::default(),
         test_reliability_paths: Default::default(),
         playwright_fixture_support: false,
         companion_import_plans: Default::default(),

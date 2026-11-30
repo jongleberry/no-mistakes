@@ -139,6 +139,9 @@ pub(crate) fn collect_with_postgres(
         csp_allowed_origins: crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins(
             path, source, program, plan,
         ),
+        complexity: crate::codebase::rules::complexity::collect_for_plan(
+            root, path, source, program, plan,
+        ),
         ts: ts.into(),
         production_imports: None,
         source: stored_source,

@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include:
+      - "src/**/*.ts"
+    options:
+      max: 3
+      baselineFile: complexity-baseline.json
+      exceptions:
+        - file: src/legacy.ts
+          symbol: inlineAllowed
+          max: 5
+          reason: tracked inline

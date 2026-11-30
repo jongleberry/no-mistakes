@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "src/legacy.ts",
+      "symbol": "legacyDispatch",
+      "max": 22,
+      "reason": "scheduled refactor"
+    }
+  ]
+}

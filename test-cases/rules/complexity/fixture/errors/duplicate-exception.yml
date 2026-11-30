@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      exceptions:
+        - file: src/a.ts
+          symbol: duplicate
+          max: 10
+        - file: src/a.ts
+          symbol: duplicate
+          max: 12

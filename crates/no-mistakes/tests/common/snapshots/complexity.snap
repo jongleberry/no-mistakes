@@ -1,0 +1,241 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "complexity-baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for `nowClean` in `src/legacy.ts`: cyclomatic complexity 2 is already within threshold 3; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "complexity-baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for `removedSymbol` in `src/legacy.ts`: function no longer exists; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "src/legacy.ts",
+          "line": 8,
+          "message": "function `grandfatheredExceeded` has cyclomatic complexity 5 which exceeds baseline limit 4 (threshold 3); split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function grandfatheredExceeded(a: boolean, b: boolean, c: boolean, d: boolean): number {",
+          "target": "grandfatheredExceeded"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "invalid-baseline.json",
+          "line": 1,
+          "message": "read complexity baseline `invalid-baseline.json`: invalid baseline contents: complexity: unsupported baseline version 99 (expected 1). Repair the baseline file before evaluating complexity",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "invalid-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/app.ts",
+          "line": 5,
+          "message": "function `branchy` has cyclomatic complexity 5 which exceeds threshold 3; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function branchy(a: boolean, b: boolean, c: boolean, d: boolean): number {",
+          "target": "branchy"
+        },
+        {
+          "file": "src/parsers/lex.rs",
+          "line": 10,
+          "message": "function `lex_over_parser_cap` has cyclomatic complexity 9 which exceeds threshold 6; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "pub fn lex_over_parser_cap(items: &[i32]) -> i32 {",
+          "target": "lex_over_parser_cap"
+        },
+        {
+          "file": "src/service.rs",
+          "line": 1,
+          "message": "function `check_access` has cyclomatic complexity 4 which exceeds threshold 3; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "pub fn check_access(a: bool, b: bool, c: bool) -> bool {",
+          "target": "check_access"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "optional-chaining-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "optional-chaining-on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/optional.ts",
+          "line": 8,
+          "message": "function `readChain` has cyclomatic complexity 4 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function readChain(holder?: Holder): string | undefined {",
+          "target": "readChain"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unanalyzable-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/broken.rs",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse Rust source: cannot parse string into token stream; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "pub fn broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/broken.ts",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse TS/JS source; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "export function broken( {",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/valid.ts",
+          "line": 1,
+          "message": "function `stillAnalyzed` has cyclomatic complexity 5 which exceeds threshold 3; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function stillAnalyzed(a: boolean, b: boolean, c: boolean, d: boolean): number {",
+          "target": "stillAnalyzed"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unanalyzable-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/valid.ts",
+          "line": 1,
+          "message": "function `stillAnalyzed` has cyclomatic complexity 5 which exceeds threshold 3; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function stillAnalyzed(a: boolean, b: boolean, c: boolean, d: boolean): number {",
+          "target": "stillAnalyzed"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unanalyzable-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/broken.rs",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse Rust source: cannot parse string into token stream; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "pub fn broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/broken.ts",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse TS/JS source; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "export function broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/valid.ts",
+          "line": 1,
+          "message": "function `stillAnalyzed` has cyclomatic complexity 5 which exceeds threshold 3; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function stillAnalyzed(a: boolean, b: boolean, c: boolean, d: boolean): number {",
+          "target": "stillAnalyzed"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

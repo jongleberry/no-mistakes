@@ -1,5 +1,12 @@
 # Feature Parity
 
+The opt-in [`complexity`](rules/complexity.md) rule computes per-function
+McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse)
+and Rust (`syn`) with per-folder `thresholds`, committed `baselineFile` and
+inline `exceptions` ratchets, and configurable `countOptionalChaining` across
+Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
+the async `complexity()` programmatic API.
+
 The opt-in [`package-json-export-target-prefix`](rules/package-json-export-target-prefix.md)
 rule checks Node package export target syntax in both CLI and async Node reports.
 

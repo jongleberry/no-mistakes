@@ -74,3 +74,35 @@ fn identity_changes_in_saved_migrations_are_explicit_barriers() {
         assert_eq!(resets, expected_resets, "{sql}");
     }
 }
+
+#[test]
+fn call_barrier_and_temporary_table_lifetime_are_parsed() {
+    let setup = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0023-call-setup.sql"
+    )));
+    let call = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0024-call-barrier.sql"
+    )));
+    let temporary = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0025-on-commit-drop.sql"
+    )));
+    assert!(setup.unanalyzable_statements.is_empty());
+    assert!(call.unanalyzable_statements.is_empty());
+    assert!(temporary.unanalyzable_statements.is_empty());
+    assert!(matches!(
+        setup.definition_events.as_slice(),
+        [Event::Create { line: 1, .. }]
+    ));
+    assert!(matches!(
+        call.definition_events.as_slice(),
+        [Event::Reset, Event::Create { line: 2, .. }]
+    ));
+    assert!(matches!(
+        temporary.definition_events.as_slice(),
+        [Event::Create { .. }, Event::TransactionStart, Event::TemporaryTableOnCommitDrop(name), Event::Create { unqualified_index_table: Some(table), .. }, Event::TransactionEnd { rolled_back: false, .. }]
+            if name == "scratch" && table == name
+    ));
+}

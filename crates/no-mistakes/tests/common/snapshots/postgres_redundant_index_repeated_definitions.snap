@@ -138,6 +138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE OR REPLACE FUNCTION after_path_reset(public.status) RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0026-on-commit-recreate.sql",
+          "line": 6,
+          "message": "index \"public\".\"permanent_scratch_idx\" was already created in migrations/0025-on-commit-drop.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS permanent_scratch_idx ON permanent_scratch (id);",
+          "target": "repeated-migration-definition"
         }
       ],
       "warnings": []

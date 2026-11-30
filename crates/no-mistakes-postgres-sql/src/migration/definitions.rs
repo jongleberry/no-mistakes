@@ -2,7 +2,7 @@ use crate::idents::ident_key;
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
     AlterTypeOperation, AlterViewOperation, ArgMode, DropBehavior, ObjectName, ObjectType,
-    OperateFunctionArg, ReferentialAction, Statement,
+    OnCommit, OperateFunctionArg, ReferentialAction, Statement,
 };
 
 mod barriers;
@@ -18,24 +18,41 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     }
     match statement {
         Statement::CreateIndex(index) => {
-            let Some([schema, _]) = qualified_name(&index.table_name) else {
+            let Some([schema, table]) = qualified_name(&index.table_name) else {
                 return;
             };
+            if schema == "pg_temp" {
+                return;
+            }
             if let Some([name]) = index.name.as_ref().and_then(identifier_parts) {
                 out.push(Event::Create {
                     definition: SqlMigrationDefinition {
                         name: vec![schema, name],
                         argument_types: None,
                     },
+                    unqualified_index_table: (index.table_name.0.len() == 1).then_some(table),
                     line,
                 });
+            }
+        }
+        Statement::CreateTable(table)
+            if table.temporary && table.on_commit == Some(OnCommit::Drop) =>
+        {
+            if let Some([schema, name]) = qualified_name(&table.name) {
+                if table.name.0.len() == 1 || schema == "pg_temp" {
+                    out.push(Event::TemporaryTableOnCommitDrop(name));
+                }
             }
         }
         Statement::CreateFunction(function) if !function.temporary => {
             if let Some(definition) =
                 function_identity(&function.name, function.args.as_deref().unwrap_or(&[]))
             {
-                out.push(Event::Create { definition, line });
+                out.push(Event::Create {
+                    definition,
+                    unqualified_index_table: None,
+                    line,
+                });
             }
         }
         Statement::DropFunction(drop) => {
@@ -103,7 +120,8 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         | Statement::AlterFunction(_)
         | Statement::AlterIndex { .. }
         | Statement::Rollback { .. }
-        | Statement::Execute { .. } => out.push(Event::Reset),
+        | Statement::Execute { .. }
+        | Statement::Call(_) => out.push(Event::Reset),
         _ => {}
     }
 }

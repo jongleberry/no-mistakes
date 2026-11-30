@@ -62,6 +62,7 @@ impl<'a> Locations<'a> {
             sqlparser::ast::Statement::Set(_) => "SET",
             sqlparser::ast::Statement::Reset(_) => "RESET",
             sqlparser::ast::Statement::Execute { .. } => "EXECUTE",
+            sqlparser::ast::Statement::Call(_) => "CALL",
             sqlparser::ast::Statement::Truncate(_) => "TRUNCATE",
             sqlparser::ast::Statement::StartTransaction { begin: true, .. } => "BEGIN",
             sqlparser::ast::Statement::StartTransaction { begin: false, .. } => "START",

@@ -133,7 +133,9 @@ with an unresolved key is skipped.
 An explicit drop allows a later definition. Operations whose effects on tracked
 identities are uncertain clear the comparison. These include table drops,
 schema moves, type renames, cascading drops, executable `DO` blocks, and
-`EXECUTE` statements. Unrecognized schema statements clear tracking as well.
+`EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
+as well. Indexes on `ON COMMIT DROP` temporary tables are excluded from
+cross-migration comparison.
 A change to `search_path` suspends tracking across files until the default
 path is restored. Review intentional `CREATE OR REPLACE` statements and
 record the reason next to their disable directives.

@@ -4,7 +4,7 @@ use no_mistakes_postgres_sql::types::{
     SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub(super) fn scan(
@@ -25,6 +25,7 @@ pub(super) fn scan(
     let mut search_path_known = true;
     let mut transaction_open = false;
     let mut pending_default_path = false;
+    let mut temporary_tables = BTreeSet::new();
     for (rel, file) in &files {
         let search_path_settings = file
             .setting_uses
@@ -64,6 +65,7 @@ pub(super) fn scan(
                         search_path_known = true;
                     }
                     transaction_open = *chain;
+                    temporary_tables.clear();
                     pending_default_path = false;
                     if *rolled_back {
                         live.clear();
@@ -73,8 +75,21 @@ pub(super) fn scan(
                     live.clear();
                     pending_default_path = false;
                 }
+                Event::TemporaryTableOnCommitDrop(name) => {
+                    temporary_tables.insert(name);
+                }
                 _ if skip_definitions || !search_path_known => {}
-                Event::Create { definition, line } => {
+                Event::Create {
+                    definition,
+                    unqualified_index_table,
+                    line,
+                } => {
+                    if unqualified_index_table
+                        .as_ref()
+                        .is_some_and(|table| temporary_tables.contains(table))
+                    {
+                        continue;
+                    }
                     let original = live.entry(definition).or_insert(rel);
                     if *original != rel.as_str() {
                         findings.push(repeated(rel, *line, definition, original));

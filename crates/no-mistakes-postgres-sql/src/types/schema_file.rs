@@ -44,6 +44,7 @@ pub struct SqlMigrationDefinition {
 pub enum SqlMigrationDefinitionEvent {
     Create {
         definition: SqlMigrationDefinition,
+        unqualified_index_table: Option<String>,
         line: usize,
     },
     Drop(SqlMigrationDefinition),
@@ -53,6 +54,7 @@ pub enum SqlMigrationDefinitionEvent {
         default: bool,
         assignment: bool,
     },
+    TemporaryTableOnCommitDrop(String),
     TransactionStart,
     TransactionEnd {
         chain: bool,

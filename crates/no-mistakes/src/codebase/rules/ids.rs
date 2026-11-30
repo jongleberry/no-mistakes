@@ -32,6 +32,7 @@ pub use super::github_actions_test_timeout_literals::RULE_ID as GITHUB_ACTIONS_T
 pub use super::github_actions_workflow_files::env_policy::RULE_ID as GITHUB_ACTIONS_ENV_POLICY;
 pub use super::github_actions_workflow_script_paths::RULE_ID as GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS;
 pub use super::integration_test_no_mocks::RULE_ID as INTEGRATION_TEST_NO_MOCKS;
+pub use super::lint_rule_enforcement::RULE_ID as LINT_RULE_ENFORCEMENT;
 pub use super::lockfile_allowlist::RULE_ID as LOCKFILE_ALLOWLIST;
 pub use super::markdown_child_links::RULE_ID as MARKDOWN_CHILD_LINKS;
 pub use super::markdown_eval_tests::RULE_ID as MARKDOWN_EVAL_TESTS;

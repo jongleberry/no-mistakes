@@ -492,3 +492,8 @@ default-plus-extra selection and suppress omitted-default warnings for those
 names. `check` warns when an exclusion is not a default name or is never imported
 from the configured module and called in scoped files. See
 [executor selection](../configuration/rules.md#postgresql-executor-selection).
+
+Use [`lint-rule-enforcement`](../rules/lint-rule-enforcement.md) to verify
+error-level lint prerequisites for the selected JavaScript and TypeScript
+files. The JSON finding includes the lint rule in `target` and configuration
+path in `import`.

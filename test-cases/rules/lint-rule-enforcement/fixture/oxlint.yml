@@ -1,0 +1,8 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["src/**"]
+    options:
+      linter: oxlint
+      configFile: .oxlintrc.json
+      requiredRules: [no-var]

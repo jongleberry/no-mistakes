@@ -238,6 +238,15 @@ test("forbidden lint suppression options expose exact directive choices", () => 
   );
 });
 
+test("lint rule enforcement exposes the shared check options", () => {
+  const declaration = readFileSync(join(packageRoot, "lint-suppression-types.d.ts"), "utf8");
+  assert.match(declaration, /export type LintRuleEnforcementLinter = "eslint" \| "oxlint";/);
+  assert.match(
+    declaration,
+    /export interface LintRuleEnforcementOptions[\s\S]*linter: LintRuleEnforcementLinter;[\s\S]*configFile: string;[\s\S]*requiredRules: string\[\];/,
+  );
+});
+
 test("Dependabot cooldown policy has exported option types", () => {
   const declaration = readFileSync(
     join(packageRoot, "dependabot-cooldown-policy-types.d.ts"),

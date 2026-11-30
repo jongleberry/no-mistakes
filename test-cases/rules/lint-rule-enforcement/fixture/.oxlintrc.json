@@ -1,0 +1,7 @@
+{
+  "extends": ["./configs/base.jsonc"],
+  "overrides": [
+    { "files": ["src/off.js"], "rules": { "no-var": "off" } },
+    { "files": ["src/warn.js"], "rules": { "no-var": "warn" } }
+  ]
+}

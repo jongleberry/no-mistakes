@@ -1,0 +1,112 @@
+use super::{allowed_keys, flat, layer, Object, StaticConfig};
+use crate::codebase::rules::lint_rule_enforcement::{relative_path, Linter, Options, SourceStore};
+use anyhow::{ensure, Context, Result};
+use serde_json::Value;
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
+
+pub(in crate::codebase::rules::lint_rule_enforcement) fn load(
+    root: &Path,
+    options: &Options,
+    sources: &SourceStore,
+) -> Result<StaticConfig> {
+    let root = root.canonicalize()?;
+    let path = root.join(&options.config_file);
+    match options.linter.context("missing linter")? {
+        Linter::Oxlint => {
+            let mut config = StaticConfig::default();
+            load_oxlint(&root, &path, sources, &mut BTreeSet::new(), &mut config)?;
+            Ok(config)
+        }
+        Linter::Eslint => {
+            let path = within(&root, &path)?;
+            let text = sources.read_path(&path)?;
+            let layers = flat::parse(&path, &text)?;
+            Ok(StaticConfig {
+                levels: layers,
+                flat: true,
+            })
+        }
+    }
+}
+
+fn within(root: &Path, path: &Path) -> Result<PathBuf> {
+    let canonical = path.canonicalize()?;
+    ensure!(
+        canonical.starts_with(root) && canonical == path,
+        "config must be a repository file with no symlink components"
+    );
+    Ok(canonical)
+}
+
+fn load_oxlint(
+    root: &Path,
+    path: &Path,
+    sources: &SourceStore,
+    active: &mut BTreeSet<PathBuf>,
+    config: &mut StaticConfig,
+) -> Result<()> {
+    let path = within(root, path)?;
+    ensure!(
+        matches!(
+            path.extension().and_then(|v| v.to_str()),
+            Some("json" | "jsonc")
+        ),
+        "expected JSON or JSONC"
+    );
+    ensure!(
+        active.len() < 32 && active.insert(path.clone()),
+        "cyclic or too deeply nested extends"
+    );
+    let text = sources.read_path(&path)?;
+    let parsed: Option<Value> = jsonc_parser::parse_to_serde_value(&text, &Default::default())?;
+    let object = parsed
+        .as_ref()
+        .and_then(Value::as_object)
+        .context("expected config object")?;
+    allowed_keys(object, &["$schema", "rules", "extends", "overrides"])?;
+    for entry in array(object, "extends")? {
+        let name = entry.as_str().context("expected relative extends path")?;
+        let relative = Path::new(name);
+        ensure!(relative_path(relative), "unsupported extends path");
+        let parent = path.parent().context("missing config directory")?;
+        let relative: PathBuf = relative
+            .components()
+            .filter(|c| !matches!(c, std::path::Component::CurDir))
+            .collect();
+        let mut inherited = StaticConfig::default();
+        load_oxlint(
+            root,
+            &parent.join(relative),
+            sources,
+            active,
+            &mut inherited,
+        )?;
+        // Inherited path overrides require the linter's merge and rebasing semantics.
+        ensure!(
+            inherited.levels.iter().all(|layer| layer.files.is_none()),
+            "unsupported inherited overrides"
+        );
+        config.levels.extend(inherited.levels);
+    }
+    config.levels.push(layer(object, false)?);
+    for entry in array(object, "overrides")? {
+        let entry = entry.as_object().context("expected override object")?;
+        allowed_keys(entry, &["files", "rules"])?;
+        ensure!(entry.contains_key("files"), "missing override files");
+        config.levels.push(layer(entry, false)?);
+    }
+    active.remove(&path);
+    Ok(())
+}
+
+fn array<'a>(object: &'a Object, key: &str) -> Result<&'a [Value]> {
+    object.get(key).map_or(Ok(&[]), |value| {
+        value
+            .as_array()
+            .map(Vec::as_slice)
+            .context("expected an array")
+    })
+}

@@ -164,3 +164,10 @@ cross-file uniqueness.
 See the [agent guide](agent-guide.md) for the change lifecycle, the
 [CLI index](cli/README.md) for commands, and
 [feature parity](feature-parity.md) for language coverage.
+
+### Configured lint prerequisites
+
+[`lint-rule-enforcement`](rules/lint-rule-enforcement.md) can establish a
+lint prerequisite for each selected file using static config and parsed
+comments. Analyzer consumers can retain their existing uncertainty fallback
+where an error-level ban is unproven.

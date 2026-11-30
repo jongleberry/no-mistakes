@@ -10,6 +10,7 @@ beforeAll(async () => {
 });
 
 require("./api-tests/forbidden-lint-suppressions-native");
+require("./api-tests/lint-rule-enforcement-native");
 require("./api-tests/pnpm-release-age-policy-native");
 require("./integration-route-coverage.test.js");
 require("./typescript-module-api.test.js");

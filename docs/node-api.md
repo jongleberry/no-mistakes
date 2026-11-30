@@ -558,7 +558,7 @@ and `importers` stay TypeScript.
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
 | Global `--verbose-timings` | `collectDiagnostics(operation, ...args)` returns `{ result, diagnostics }` without stderr |
 | Global `--progress` | Pass `diagnosticsId` and poll `diagnosticsSnapshot({ id })`; stderr-free live snapshots |
-| `check` | `check(options)`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
+| `check` | `check(options)`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
 | `config resolve [--view declared]`           | `resolveConfig(options)`                                                                                                                                                                                                                                                   |
 | `lock status` | `lockStatus()` (shared-lock probe of the selected location without waiting) |
 | `data-pw`                                  | `dataPw(options)`                                                                                                                                                                                                                                                          |
@@ -1393,3 +1393,9 @@ uses `attributePaths` to narrow matching fixture tests when it can trace their
 reads and all loader uses in the file; by default it selects all matching
 tests. Configured matchers reuse prepared source contents. See
 [changes configuration](configuration/changes.md).
+
+Configured [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) applications
+run through `check()` and `analyzeProject()` check reports. Use
+`LintRuleEnforcementOptions` and `LintRuleEnforcementLinter` for configuration.
+The existing asynchronous `checkJson` binding returns the same `RuleFinding`
+rows as the CLI.

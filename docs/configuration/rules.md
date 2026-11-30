@@ -1160,3 +1160,11 @@ so missing or incomplete `lock-reason:` comments report without failing `check`
 until raised to `severity: error`. `options.unanalyzable` (`report`, `advise`,
 or `ignore`; default `advise`) controls unresolved SQL, parse errors, stored
 routine bodies, and unresolved executor receivers.
+
+### Lint rule enforcement
+
+Opt in once per lint scope with
+[`lint-rule-enforcement`](../rules/lint-rule-enforcement.md). Set `linter` to
+`oxlint` or `eslint`, `configFile` to the repository-relative config path, and
+`requiredRules` to the rule IDs to verify. The application include and exclude
+filters select the files over which the guarantee is checked.

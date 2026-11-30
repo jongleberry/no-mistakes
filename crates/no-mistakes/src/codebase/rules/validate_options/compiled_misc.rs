@@ -45,6 +45,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::forbidden_calls::RULE_ID, |rule, _| {
         rules::forbidden_calls::config::validate(&rule.strict_rule_options()?).map(drop)
     }),
+    (rules::lint_rule_enforcement::RULE_ID, |rule, _| {
+        rule.strict_rule_options::<rules::lint_rule_enforcement::Options>()?
+            .validate()
+    }),
     (rules::forbidden_lint_suppressions::RULE_ID, |rule, _| {
         rule.strict_rule_options::<rules::forbidden_lint_suppressions::options::Options>()?
             .validate()

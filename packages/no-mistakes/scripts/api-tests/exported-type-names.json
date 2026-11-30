@@ -152,6 +152,8 @@
   "ForbiddenDependencyException",
   "ForbiddenLintSuppressionDirective",
   "ForbiddenLintSuppressionsOptions",
+  "LintRuleEnforcementLinter",
+  "LintRuleEnforcementOptions",
   "FunctionComplexity",
   "GitDiffRevisions",
   "GitHubActionsCacheKeyShape",

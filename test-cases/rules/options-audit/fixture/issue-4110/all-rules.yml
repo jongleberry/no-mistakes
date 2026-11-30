@@ -22,6 +22,7 @@ rules:
   - {rule: forbidden-calls, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-dependencies, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-lint-suppressions, scope: repository, options: {bogusOption: true}}
+  - {rule: lint-rule-enforcement, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-workspace-closure, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-action-input-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-action-timeout-pair, scope: repository, options: {bogusOption: true}}

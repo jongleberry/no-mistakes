@@ -27,6 +27,25 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
             let raw = source.get(span.start as usize..span.end as usize)?;
             let text = raw.trim_start();
             // Leading prose and JSDoc stars are not lint directive headers.
+            let inline = ["eslint", "oxlint"]
+                .iter()
+                .any(|name| syntax::header(text, name));
+            let suspicious = ["eslint-disable", "oxlint-disable"]
+                .iter()
+                .any(|name| text.starts_with(name));
+            if inline
+                || (suspicious
+                    && !DEFAULT_DIRECTIVES
+                        .iter()
+                        .any(|name| syntax::header(text, name)))
+            {
+                let at = span.start as usize + raw.len() - text.len();
+                return Some(Suppression {
+                    directive: "lint-proof-unknown".into(),
+                    rules: Vec::new(),
+                    line: lines.partition_point(|start| *start <= at),
+                });
+            }
             let lint = DEFAULT_DIRECTIVES
                 .iter()
                 .copied()

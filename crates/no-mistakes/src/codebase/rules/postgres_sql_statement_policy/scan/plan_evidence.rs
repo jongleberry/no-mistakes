@@ -2,7 +2,7 @@ use super::{RuleFinding, RULE_ID};
 use crate::codebase::postgres::{normalize_schema_catalog_path, SqlSchemaFileFacts};
 use crate::codebase::rules::PostgresFindings;
 use crate::codebase::ts_source::{is_portably_absolute_path, relative_slash_path, SourceStore};
-use anyhow::{ensure, Context, Result};
+use anyhow::{anyhow, ensure, Context, Result};
 use no_mistakes_postgres_sql::SqlQueryComplexity;
 use serde::Deserialize;
 use std::collections::{BTreeSet, HashMap};
@@ -29,8 +29,11 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<Compiled>
     let directory = if matches!(options.directory.as_str(), "." | "./") {
         PathBuf::from(".")
     } else {
-        normalize_schema_catalog_path(&options.directory)
-            .context("postgres-sql-statement-policy option planEvidence.directory")?
+        normalize_schema_catalog_path(&options.directory).map_err(|_| {
+            anyhow!(
+                "{RULE_ID} option planEvidence.directory: expected a repository-relative directory"
+            )
+        })?
     };
     ensure!(
         !options.shapes.is_empty(),
@@ -81,6 +84,9 @@ pub(super) fn collect(
                 Some(id) => format!(
                     "plan scenario `{id}` for {names} has no JSON artifact in {}",
                     options.directory.display()
+                ),
+                None if file.query_marker_tokens_unavailable => format!(
+                    "unanalyzable plan evidence for {names}: SQL tokenization failed, so the plan-scenario marker cannot be verified"
                 ),
                 None => format!(
                     "add a `-- plan-scenario: <id>` comment above this {names} query and check in its JSON plan artifact"

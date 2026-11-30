@@ -174,6 +174,18 @@ fn query_plan_evidence_check_json_snapshot() {
     assert!(recovery
         .iter()
         .any(|finding| finding["target"] == "SELEC 1"));
+    let untokenizable = recovery
+        .iter()
+        .find(|finding| {
+            finding["file"] == "recovery-sql/unterminated.sql"
+                && finding["target"] == "plan-evidence"
+        })
+        .unwrap();
+    assert_eq!(untokenizable["line"], 2);
+    assert!(untokenizable["message"]
+        .as_str()
+        .unwrap()
+        .contains("cannot be verified"));
     let mut locations: Vec<_> = recovery
         .iter()
         .filter(|finding| finding["target"] == "plan-evidence")
@@ -191,6 +203,7 @@ fn query_plan_evidence_check_json_snapshot() {
             ("recovery-sql/forms.sql", 1),
             ("recovery-sql/forms.sql", 2),
             ("recovery-sql/trailing.sql", 3),
+            ("recovery-sql/unterminated.sql", 2),
         ]
     );
     for invalid in ["empty_shapes", "outside", "absolute"] {

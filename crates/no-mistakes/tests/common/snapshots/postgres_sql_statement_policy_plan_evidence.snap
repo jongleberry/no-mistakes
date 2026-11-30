@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "outside": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/plan-evidence-outside.yml:6: postgres-sql-statement-policy option planEvidence.directory: schemaCatalogPath must be a non-empty repository-relative path\n"
+    "stderr": "error: ../../configs/plan-evidence-outside.yml:6: postgres-sql-statement-policy option planEvidence.directory: expected a repository-relative directory\n"
   },
   "recovery": {
     "exitCode": 1,
@@ -176,6 +176,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SELECT DISTINCT id FROM jobs;",
           "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/unterminated.sql",
+          "line": 2,
+          "message": "unanalyzable plan evidence for distinct: SQL tokenization failed, so the plan-scenario marker cannot be verified",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/unterminated.sql",
+          "line": 3,
+          "message": "recovery-sql/unterminated.sql:3: SQL statement `SELECT 'unterminated` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT 'unterminated",
+          "target": "SELECT 'unterminated"
         }
       ],
       "warnings": []

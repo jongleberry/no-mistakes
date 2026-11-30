@@ -114,8 +114,10 @@ pub(super) fn collect(
                                 );
                         }
                         if plan.postgres_query_complexity {
+                            let marker_tokens = prepared.tokens();
+                            value.query_marker_tokens_unavailable = marker_tokens.is_empty();
                             value.complex_queries = no_mistakes_postgres_sql::migration::collect_query_complexity(
-                                statements, &tokens, locs, prepared.tokens(),
+                                statements, &tokens, locs, marker_tokens,
                             );
                         }
                         value.set_path(path.clone());

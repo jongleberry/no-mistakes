@@ -58,3 +58,35 @@ await run(async ({ query }) => {
 await database.withTransaction(async (session) => {
   await Promise.all([claim({ query: session.query }), record({ query: session.query })]);
 });
+
+type Query = typeof read;
+
+await run(async (session) => {
+  await Promise.all([claim({ query: session.query as Query }), record({ query: session.query })]);
+});
+
+await run(async (session) => {
+  await Promise.all([(session.query as Query)("SELECT 1"), session.query("SELECT 2")]);
+});
+
+await run(async (session) => {
+  ({ query: session.query } = { query: read });
+  await Promise.all([session.query("SELECT 1"), session.query("SELECT 2")]);
+});
+
+const defaults = { query: read };
+
+function claimDefault({ query } = defaults) {
+  return query("SELECT 1");
+}
+
+function recordDefault(options = defaults) {
+  return options.query("SELECT 2");
+}
+
+await run(async (session) => {
+  await Promise.all([
+    claimDefault({ query: session.query }),
+    recordDefault({ query: session.query }),
+  ]);
+});

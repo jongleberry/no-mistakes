@@ -207,7 +207,9 @@ Set `transactionCallbackNames` to the transaction-wrapper exports of
 `importSpecifier`. The list defaults to empty. The rule reports
 `Promise.all([…])` when two calls use the same inline transaction callback's
 first parameter, either directly through `session.query` or through a literal
-`{ query }` argument forwarded by a single-call local helper.
+`{ query }` argument forwarded by a single-call local helper. TypeScript
+assertions preserve read-only references to `session.query`. A helper with
+default parameters is checked when the caller supplies the executor explicitly.
 
 ```ts
 import { withTransaction } from "@example/db";

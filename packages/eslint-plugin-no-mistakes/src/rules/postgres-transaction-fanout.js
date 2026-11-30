@@ -32,7 +32,10 @@ function immutableParameter(id, context) {
   if (id?.type !== "Identifier") return null;
   const variable = resolveVariable(id, context);
   const definition = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (definition?.type !== "Parameter" || variable.references.some((ref) => ref.isWrite())) {
+  if (
+    definition?.type !== "Parameter" ||
+    variable.references.some((ref) => ref.isWrite() && !ref.init)
+  ) {
     return null;
   }
   return { definition, variable };
@@ -52,6 +55,10 @@ function queryProperty(pattern) {
     : null;
 }
 
+function parameterPattern(parameter) {
+  return parameter.type === "AssignmentPattern" ? parameter.left : parameter;
+}
+
 function parameterSource(expression, context) {
   const value = unwrapExpression(expression);
   if (value?.type === "Identifier") {
@@ -59,7 +66,7 @@ function parameterSource(expression, context) {
     if (!param) return null;
     const { definition } = param;
     const index = definition.node.params.findIndex(
-      (pattern) => queryProperty(pattern) === definition.name,
+      (pattern) => queryProperty(parameterPattern(pattern)) === definition.name,
     );
     return index >= 0 ? { fn: definition.node, index } : null;
   }
@@ -69,19 +76,24 @@ function parameterSource(expression, context) {
   if (!param) return null;
   const { definition, variable } = param;
   if (
-    !variable.references.every(({ identifier }) => {
+    !variable.references.every(({ identifier, init }) => {
+      if (init) return true;
       const member = identifier.parent;
-      const consumer = member?.parent;
+      if (member?.object !== identifier || memberPropertyName(member) !== "query") return false;
+      const usage = unwrapTransparentParent(member);
+      const consumer = usage.parent;
       return (
-        member?.object === identifier &&
-        memberPropertyName(member) === "query" &&
-        ((consumer?.type === "CallExpression" && consumer.callee === member) ||
-          (consumer?.type === "Property" && queryProperty(consumer.parent) === member))
+        (consumer?.type === "CallExpression" && unwrapExpression(consumer.callee) === member) ||
+        (consumer?.type === "Property" &&
+          consumer.parent.type === "ObjectExpression" &&
+          unwrapExpression(queryProperty(consumer.parent)) === member)
       );
     })
   )
     return null;
-  const index = definition.node.params.indexOf(definition.name);
+  const index = definition.node.params.findIndex(
+    (pattern) => parameterPattern(pattern) === definition.name,
+  );
   return index >= 0 ? { fn: definition.node, index } : null;
 }
 

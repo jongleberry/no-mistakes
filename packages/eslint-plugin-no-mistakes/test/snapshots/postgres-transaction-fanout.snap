@@ -44,6 +44,39 @@
         "messageId": "concurrentTransactionQueries",
         "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
         "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 98,
+        "endLine": 65,
+        "file": "",
+        "line": 65,
+        "message": "These queries share one transaction executor. Await each query in order or combine them into one statement.",
+        "messageId": "concurrentTransactionQueries",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 87,
+        "endLine": 69,
+        "file": "",
+        "line": 69,
+        "message": "These queries share one transaction executor. Await each query in order or combine them into one statement.",
+        "messageId": "concurrentTransactionQueries",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 5,
+        "endLine": 91,
+        "file": "",
+        "line": 88,
+        "message": "These queries share one transaction executor. Await each query in order or combine them into one statement.",
+        "messageId": "concurrentTransactionQueries",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
       }
     ],
     "kind": "invalid",

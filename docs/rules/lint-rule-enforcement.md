@@ -1,5 +1,7 @@
 # `lint-rule-enforcement`
 
+## Why and when
+
 This opt-in check verifies that required JavaScript and TypeScript lint rules
 are configured at error for every selected file and have no local suppression.
 Use it when an analyzer depends on a language feature being banned by lint.
@@ -15,16 +17,17 @@ rules:
       requiredRules: [no-var]
 ```
 
-For example, `{"rules":{"no-var":"error"}}` proves the configured ban for a
-selected file with ordinary source comments. A matching override of
-`"no-var": "warn"`, a file-level `/* eslint-disable no-var */`, or a
-line-level `// oxlint-disable-next-line no-var` leaves it unproven. Enable the
-rule at error in the selected configuration and remove the directive. Rewrite
-a `var` declaration as `const` or `let` according to whether it is reassigned.
+## What it requires
 
 Run the chosen linter as a blocking check over the same files with the selected
 `--config`. Keep its CLI severity flags and ignore settings consistent with
 this scope. The analyzer checks the configuration and source directives.
+
+## Options and defaults
+
+All three options in the example are required. The rule has no option defaults.
+Set `linter` to `oxlint` or `eslint`, `configFile` to the repository-relative
+path, and `requiredRules` to a nonempty list of rule IDs.
 
 The supported static subset is:
 
@@ -47,7 +50,47 @@ the lint configuration file in `import`. Unreadable configuration, unknown
 settings, and ambiguous directives leave the proof unavailable. The check is
 available through the CLI and the async Node check API.
 
+## Valid example
+
+```json
+// .oxlintrc.json
+{"rules": {"no-var": "error"}}
+```
+
+```js
+// src/jobs.js
+export const ready = true;
+```
+
+## Counterexample
+
+```json
+// .oxlintrc.json
+{"rules": {"no-var": "error"}}
+```
+
+```js
+// src/jobs.js
+/* eslint-disable no-var */
+export var ready = true;
+```
+
+A warning-level override or a line-level disable also leaves the ban unproven.
+
+## Fix
+
+Enable the required rule at error and remove its lint directives. Rewrite a
+`var` declaration as `const` or `let` according to whether it is reassigned.
+
+## Suppression
+
 Suppress the finding with `no-mistakes-disable-file lint-rule-enforcement`,
 `no-mistakes-disable-line lint-rule-enforcement`, or
 `no-mistakes-disable-next-line lint-rule-enforcement`. Suppressing a diagnostic
 does not supply the proof.
+
+
+## Related rules
+
+[`forbidden-lint-suppressions`](forbidden-lint-suppressions.md) checks selected
+comment directives independently of the effective lint configuration.

@@ -22,6 +22,7 @@ pub fn matches(reference: &str, defined_pattern: &str) -> bool {
         .next()
         .unwrap_or(reference);
 
+    let at_root = ref_path == "/";
     // Strip trailing slash (unless it is the root "/")
     let ref_path = if ref_path.len() > 1 && ref_path.ends_with('/') {
         &ref_path[..ref_path.len() - 1]
@@ -32,6 +33,9 @@ pub fn matches(reference: &str, defined_pattern: &str) -> bool {
     let ref_segs: Vec<&str> = ref_path.split('/').collect();
     let def_segs: Vec<&str> = defined_pattern.split('/').collect();
 
+    if at_root && def_segs.first() == Some(&"") && can_omit(&def_segs[1..]) {
+        return true;
+    }
     matches_segments(&ref_segs, &def_segs)
 }
 
@@ -46,11 +50,7 @@ fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
         (["**"], []) => true,
         (_, []) => false,
         ([], ["**"]) => true,
-        ([], remaining) | ([""], remaining)
-            if remaining.iter().all(|seg| *seg == "**" || is_optional(seg)) =>
-        {
-            true
-        }
+        ([], remaining) if can_omit(remaining) => true,
         ([ref_head, ref_rest @ ..], defined)
             if (*ref_head == "**" || *ref_head == "*") && ref_rest.is_empty() =>
         {
@@ -94,6 +94,10 @@ fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
 
 fn is_optional(segment: &str) -> bool {
     segment.starts_with(':') && segment.ends_with('?')
+}
+
+fn can_omit(segments: &[&str]) -> bool {
+    segments.iter().all(|seg| *seg == "**" || is_optional(seg))
 }
 
 fn is_dynamic_definition_segment(segment: &str) -> bool {

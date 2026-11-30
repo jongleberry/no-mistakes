@@ -1,6 +1,19 @@
 use super::*;
 
 #[test]
+fn optional_route_segments_distinguish_empty_and_omitted() {
+    let cases = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/optional-route-segments.tsv"
+    ));
+    for line in cases.lines() {
+        let [expected, reference, pattern] =
+            line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        assert_eq!(matches(reference, pattern), expected == "true", "{line}");
+    }
+}
+
+#[test]
 fn exact_match() {
     assert!(matches("/api/v1/users", "/api/v1/users"));
 }

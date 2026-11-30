@@ -69,8 +69,11 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
     assert_eq!(
         clients,
         [
+            "/constraints",
+            "/constraints/aa",
             "/files",
             "/files/monthly/report.csv",
+            "/pairs",
             "/reports",
             "/reports/42"
         ]
@@ -83,20 +86,28 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
         routes,
         [
             "/complex/:name",
+            "/constraints/:id?",
             "/files/**",
             "/folders/:folder?/**",
-            "/reports/:id?"
+            "/reports/:id?",
         ]
     );
-    for (path, pattern) in clients
-        .iter()
-        .zip([&routes[1], &routes[1], &routes[3], &routes[3]])
-    {
+    for (path, pattern) in [
+        ("/constraints", "/constraints/:id?"),
+        ("/constraints/aa", "/constraints/:id?"),
+        ("/files", "/files/**"),
+        ("/files/monthly/report.csv", "/files/**"),
+        ("/reports", "/reports/:id?"),
+        ("/reports/42", "/reports/:id?"),
+    ] {
         assert!(matcher::matches(path, pattern), "{path} and {pattern}");
     }
-    assert!(matcher::matches("/folders", &routes[2]));
-    assert!(matcher::matches("/folders/monthly/report.csv", &routes[2]));
-    assert!(matcher::matches("/complex/report", &routes[0]));
-    assert!(!matcher::matches("/complex", &routes[0]));
-    assert!(!matcher::matches("/reports/42/extra", &routes[3]));
+    assert!(matcher::matches("/folders", "/folders/:folder?/**"));
+    assert!(matcher::matches(
+        "/folders/monthly/report.csv",
+        "/folders/:folder?/**"
+    ));
+    assert!(matcher::matches("/complex/report", "/complex/:name"));
+    assert!(!matcher::matches("/complex", "/complex/:name"));
+    assert!(!matcher::matches("/reports/42/extra", "/reports/:id?"));
 }

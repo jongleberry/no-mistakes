@@ -1,16 +1,24 @@
+use super::code_captures;
 use regex::Regex;
 use std::sync::OnceLock;
 
-pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
-    let mut routes = extract_pairs(source, net_http_route_re());
-    routes.extend(extract_pairs(source, mux_route_re()));
+pub(super) fn extract_http_routes(
+    source: &str,
+    in_code: &dyn Fn(usize) -> bool,
+) -> Vec<(String, String)> {
+    let mut routes = extract_pairs(source, net_http_route_re(), in_code);
+    routes.extend(extract_pairs(source, mux_route_re(), in_code));
     routes.sort();
     routes.dedup();
     routes
 }
 
-fn extract_pairs(source: &str, re: &Regex) -> Vec<(String, String)> {
-    re.captures_iter(source)
+fn extract_pairs(
+    source: &str,
+    re: &Regex,
+    in_code: &dyn Fn(usize) -> bool,
+) -> Vec<(String, String)> {
+    code_captures(source, re, in_code)
         .filter_map(|cap| {
             let path = cap.get(1).or(cap.get(2))?.as_str();
             Some((path.to_string(), cap.get(3)?.as_str().to_string()))

@@ -1,4 +1,9 @@
-use super::*;
+fn extract_http_routes(source: &str) -> Vec<(String, String)> {
+    super::extract_http_routes(
+        source,
+        &super::super::super::http_clients::go_in_code(source),
+    )
+}
 
 #[test]
 fn literal_net_http_and_mux_registrations_extract_handlers() {

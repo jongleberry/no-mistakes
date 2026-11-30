@@ -164,6 +164,21 @@ fn go_collects_http_literal_routes() {
 }
 
 #[test]
+fn go_raw_string_examples_do_not_create_graph_facts() {
+    let root = fixture("../../test-cases/lang-frontends/http-client-boundaries/fixture");
+    let path = root.join("client.go");
+    let files = [path.clone()];
+    let store = store_for(&files);
+    let facts = collect_go_facts(&root, &files, &[".".into()], &store);
+    let file = &facts.files[&path];
+    assert_eq!(file.queue_enqueues, ["mail:welcome"]);
+    assert_eq!(file.queue_workers, ["mail:welcome"]);
+    assert_eq!(file.route_handlers, [("/ready".into(), "Ready".into())]);
+    assert_eq!(file.http_calls, ["/exports", "/reports"]);
+    assert!(!file.imports.iter().any(|import| import.contains("ghost")));
+}
+
+#[test]
 fn go_collects_asynq_task_and_handler() {
     let root = fixture("go-asynq");
     let files = all_files(&root);

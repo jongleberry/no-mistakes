@@ -15,15 +15,18 @@ pub(crate) fn extract_python(source: &str, masked: &str) -> Vec<String> {
     })
 }
 
-pub(crate) fn extract_go(source: &str) -> Vec<String> {
+pub(super) fn go_in_code(source: &str) -> impl Fn(usize) -> bool + '_ {
     let strings: Vec<_> = regexes::go_context_tokens()
         .find_iter(source)
         .filter(|token| token.len() > 1 && token.as_str().starts_with(['"', '\'', '`']))
         .collect();
-    let in_code = |offset| {
+    move |offset| {
         let following = strings.partition_point(|token| token.start() <= offset);
         following == 0 || strings[following - 1].end() <= offset
-    };
+    }
+}
+
+pub(super) fn extract_go(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {
     let mut paths =
         paths_from_matching(source, &[regexes::go_get(), regexes::go_request()], in_code);
     paths.extend(

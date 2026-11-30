@@ -1,4 +1,5 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
+use super::http_clients;
 use super::strip::strip_comments_keep_strings_go;
 #[path = "go_declarations.rs"]
 mod declarations;
@@ -36,6 +37,7 @@ fn parse_go_file(
 ) -> Option<LangFileFacts> {
     let source = sources.read_path(path).ok()?;
     let text = strip_comments_keep_strings_go(&source);
+    let in_code = http_clients::go_in_code(&text);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, modules);
     let module = go_import_path(path, roots, manifests);
@@ -45,14 +47,14 @@ fn parse_go_file(
         path: path.to_path_buf(),
         package,
         module,
-        imports: extract_go_imports(&text),
+        imports: extract_go_imports(&text, &in_code),
         declarations,
         declaration_lines,
-        references: extract_named(&symbols, go_ref_re()),
-        route_handlers: http::extract_http_routes(&text),
-        http_calls: super::http_clients::extract_go(&text),
-        queue_enqueues: extract_named(&text, asynq_task_re()),
-        queue_workers: extract_named(&text, asynq_handle_re()),
+        references: extract_named(&symbols, go_ref_re(), |_| true),
+        route_handlers: http::extract_http_routes(&text, &in_code),
+        http_calls: http_clients::extract_go(&text, &in_code),
+        queue_enqueues: extract_named(&text, asynq_task_re(), &in_code),
+        queue_workers: extract_named(&text, asynq_handle_re(), &in_code),
         mods: Vec::new(),
     })
 }
@@ -121,12 +123,13 @@ fn go_import_path(
     }
 }
 
-fn extract_go_imports(source: &str) -> Vec<String> {
-    let mut imports = extract_named(source, go_single_import_re());
-    for block in go_import_block_re().captures_iter(source) {
+fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {
+    let mut imports = extract_named(source, go_single_import_re(), in_code);
+    for block in code_captures(source, go_import_block_re(), in_code) {
         imports.extend(extract_named(
             block.get(1).map(|m| m.as_str()).unwrap_or(""),
             go_quoted_re(),
+            |_| true,
         ));
     }
     imports.sort();
@@ -134,14 +137,22 @@ fn extract_go_imports(source: &str) -> Vec<String> {
     imports
 }
 
-fn extract_named(source: &str, re: &Regex) -> Vec<String> {
-    let mut values: Vec<String> = re
-        .captures_iter(source)
+fn extract_named(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> Vec<String> {
+    let mut values: Vec<String> = code_captures(source, re, in_code)
         .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string()))
         .collect();
     values.sort();
     values.dedup();
     values
+}
+
+fn code_captures<'a>(
+    source: &'a str,
+    re: &'a Regex,
+    in_code: impl Fn(usize) -> bool + 'a,
+) -> impl Iterator<Item = regex::Captures<'a>> + 'a {
+    re.captures_iter(source)
+        .filter(move |cap| cap.get(0).is_some_and(|call| in_code(call.start())))
 }
 
 fn go_single_import_re() -> &'static Regex {

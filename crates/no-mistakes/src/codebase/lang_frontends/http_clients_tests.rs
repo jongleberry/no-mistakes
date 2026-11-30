@@ -1,10 +1,14 @@
 use super::{
-    extract_dotnet, extract_elixir, extract_go, extract_jvm, extract_php, extract_ruby,
-    extract_rust, normalize_route_pattern,
+    extract_dotnet, extract_elixir, extract_jvm, extract_php, extract_ruby, extract_rust,
+    normalize_route_pattern,
 };
 
 fn python_paths(source: &str) -> Vec<String> {
     super::extract_python(source, &super::super::strip::mask_strings(source))
+}
+
+fn extract_go(source: &str) -> Vec<String> {
+    super::extract_go(source, &super::go_in_code(source))
 }
 
 #[test]

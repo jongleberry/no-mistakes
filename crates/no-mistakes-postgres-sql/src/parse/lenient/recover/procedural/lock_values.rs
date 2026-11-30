@@ -1,24 +1,22 @@
-use super::{assignment, boundary, declaration, labels::unlabeled, word, BodyState};
+use super::{assignment, boundary, declaration, labels::unlabeled, word};
 use sqlparser::ast::Expr;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::ops::Range;
 
-impl BodyState {
-    pub(in super::super) fn lock_values(&mut self, tokens: &[TokenWithSpan]) -> Vec<Expr> {
-        let located: Vec<_> = tokens
-            .iter()
-            .filter(|token| !matches!(token.token, Token::Whitespace(_)))
-            .collect();
-        let bare: Vec<_> = located.iter().map(|token| &token.token).collect();
-        let mut ranges = Vec::new();
-        value_ranges(self, &bare, 0, &mut ranges);
-        ranges
-            .into_iter()
-            .filter_map(|range| parse_value(&located[range]))
-            .collect()
-    }
+pub(in super::super) fn lock_values(tokens: &[TokenWithSpan]) -> Vec<Expr> {
+    let located: Vec<_> = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
+        .collect();
+    let bare: Vec<_> = located.iter().map(|token| &token.token).collect();
+    let mut ranges = Vec::new();
+    value_ranges(&bare, 0, &mut ranges);
+    ranges
+        .into_iter()
+        .filter_map(|range| parse_value(&located[range]))
+        .collect()
 }
 
 fn parse_value(located: &[&TokenWithSpan]) -> Option<Expr> {
@@ -29,51 +27,41 @@ fn parse_value(located: &[&TokenWithSpan]) -> Option<Expr> {
     (parser.peek_token().token == Token::EOF).then_some(value)
 }
 
-fn value_ranges(
-    state: &mut BodyState,
-    code: &[&Token],
-    origin: usize,
-    ranges: &mut Vec<Range<usize>>,
-) {
+fn value_ranges(code: &[&Token], origin: usize, ranges: &mut Vec<Range<usize>>) {
     let body = unlabeled(code);
     let offset = origin + code.len() - body.len();
     let Some((first, tail)) = body.split_first() else {
         return;
     };
     let value = if word(first, "DECLARE") {
-        state.declarations = true;
         declaration_value(tail).map(|at| at + 1)
     } else if word(first, "BEGIN") {
-        state.declarations = false;
-        value_ranges(state, tail, offset + 1, ranges);
+        value_ranges(tail, offset + 1, ranges);
         None
     } else if word(first, "END") {
-        state.declarations = false;
         None
-    } else if state.declarations {
-        declaration_value(body)
     } else if ["ELSE", "LOOP", "EXCEPTION"]
         .iter()
         .any(|name| word(first, name))
     {
-        value_ranges(state, tail, offset + 1, ranges);
+        value_ranges(tail, offset + 1, ranges);
         None
     } else if word(first, "CASE") {
         if let Some(at) = boundary(body, "WHEN") {
             if at > 1 {
                 ranges.push(offset + 1..offset + at);
             }
-            value_ranges(state, &body[at..], offset + at, ranges);
+            value_ranges(&body[at..], offset + at, ranges);
         }
         None
     } else if ["IF", "ELSIF", "WHEN"].iter().any(|name| word(first, name)) {
-        control_ranges(state, body, offset, "THEN", ranges);
+        control_ranges(body, offset, "THEN", ranges);
         None
     } else if ["FOR", "WHILE", "FOREACH"]
         .iter()
         .any(|name| word(first, name))
     {
-        control_ranges(state, body, offset, "LOOP", ranges);
+        control_ranges(body, offset, "LOOP", ranges);
         None
     } else if word(first, "RAISE") {
         ranges.extend(raise_arguments(tail, offset + 1));
@@ -82,6 +70,7 @@ fn value_ranges(
         assignment::operator(body)
             .filter(|&at| assignment::target(&body[..at]))
             .map(|at| at + 1)
+            .or_else(|| declaration_value(body))
     };
     if let Some(at) = value {
         ranges.push(offset + at..offset + body.len());
@@ -89,7 +78,6 @@ fn value_ranges(
 }
 
 fn control_ranges(
-    state: &mut BodyState,
     body: &[&Token],
     offset: usize,
     boundary_word: &str,
@@ -102,7 +90,7 @@ fn control_ranges(
         {
             ranges.push(offset + 1..offset + at);
         }
-        value_ranges(state, &body[at + 1..], offset + at + 1, ranges);
+        value_ranges(&body[at + 1..], offset + at + 1, ranges);
     }
 }
 

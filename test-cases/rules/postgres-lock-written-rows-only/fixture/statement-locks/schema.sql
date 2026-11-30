@@ -145,3 +145,18 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION locking_trigger_simple_case() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  first_lock bigint;
+  second_lock bigint := (SELECT id FROM links WHERE id = NEW.id FOR UPDATE);
+BEGIN
+  CASE (SELECT id FROM links WHERE id = NEW.id FOR SHARE)
+  WHEN 1 THEN
+    RAISE NOTICE 'one row';
+  ELSE
+    RAISE NOTICE '%', second_lock;
+  END CASE;
+  RETURN NEW;
+END;
+$$;

@@ -166,3 +166,14 @@ await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT (SELECT abs(
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM ((SELECT id FROM jobs)) AS pending FOR UPDATE)");
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM ((SELECT id FROM jobs FOR UPDATE SKIP LOCKED)) AS pending FOR UPDATE)");
 await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM ((SELECT id FROM jobs FOR UPDATE)) AS pending FOR UPDATE SKIP LOCKED)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (TABLE public.guards FOR SHARE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM generate_series(1, 2) AS g(id) FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT DISTINCT ON (1) (SELECT id FROM guards WHERE id = 1 FOR UPDATE) FROM jobs)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT (SELECT id FROM guards WHERE id = 1 FOR UPDATE) FROM jobs OFFSET 1)");
+await query("WITH p AS (SELECT s.id, s.score FROM ONLY scores s CROSS JOIN guards g FOR UPDATE OF s) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.score");
+await query("WITH p AS (SELECT id, score FROM (SELECT id, score FROM ONLY scores) s FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.score");
+await query("WITH p AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.score RETURNING p.score");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT p.previous FROM guards g CROSS JOIN (SELECT score AS previous FROM archived_scores LIMIT 1) p LIMIT 1)");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT previous FROM (archived_scores a CROSS JOIN guards g) LIMIT 1)");
+await query("WITH picked AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links WHERE id IN (SELECT id FROM picked) AND EXISTS (TABLE picked)");
+await query("WITH p AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE), other AS (SELECT id FROM guards) DELETE FROM links USING p, other WHERE links.id = p.id");

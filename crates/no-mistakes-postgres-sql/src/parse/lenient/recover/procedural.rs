@@ -9,6 +9,7 @@ mod commands;
 mod declaration;
 mod labels;
 mod lock_values;
+pub(super) use lock_values::lock_values;
 mod ranges;
 use labels::unlabeled;
 mod sql;

@@ -98,7 +98,12 @@ fn proof_obeys_native_severity_aliases_and_exclusions() {
         assert!(!config.enforces("configs/validation/clean.js", id), "{id}");
     }
     assert!(!config.enforces("node_modules/lib.js", "no-var"));
-    for file in ["configs/validation/off.js", "configs/validation/line.js"] {
+    for file in [
+        "configs/validation/off.js",
+        "configs/validation/line.js",
+        "configs/validation/dashed.js",
+        "configs/validation/underscored.js",
+    ] {
         assert!(!config.enforces(file, "no-redeclare"), "{file}");
     }
 }

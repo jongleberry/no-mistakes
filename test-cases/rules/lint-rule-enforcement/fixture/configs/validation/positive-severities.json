@@ -9,6 +9,8 @@
   },
   "overrides": [
     {"files": ["**/off.js"], "rules": {"typescript/no-redeclare": "off"}},
-    {"files": ["**/line.js"], "rules": {"@typescript-eslint/no-redeclare": "allow"}}
+    {"files": ["**/line.js"], "rules": {"@typescript-eslint/no-redeclare": "allow"}},
+    {"files": ["**/dashed.js"], "rules": {"typescript-eslint/no-redeclare": "off"}},
+    {"files": ["**/underscored.js"], "rules": {"typescript_eslint/no-redeclare": "off"}}
   ]
 }

@@ -41,7 +41,12 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
             {
                 let at = span.start as usize + raw.len() - text.len();
                 return Some(Suppression {
-                    directive: "lint-proof-unknown".into(),
+                    directive: if text.starts_with("oxlint") {
+                        "oxlint-proof-unknown"
+                    } else {
+                        "eslint-proof-unknown"
+                    }
+                    .into(),
                     rules: Vec::new(),
                     line: lines.partition_point(|start| *start <= at),
                 });

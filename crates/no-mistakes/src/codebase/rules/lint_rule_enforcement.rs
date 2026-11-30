@@ -168,13 +168,12 @@ fn unproven(
     comments
         .iter()
         .find(|comment| {
-            comment.directive == "lint-proof-unknown"
-                || (!comment.directive.starts_with('@')
-                    && (comment.rules.is_empty()
-                        || comment.rules.iter().any(|rule| {
-                            !config::valid_rule_id(rule)
-                                || config::canonical_rule(rule) == config::canonical_rule(id)
-                        })))
+            config.sees_directive(&comment.directive)
+                && (comment.rules.is_empty()
+                    || comment.rules.iter().any(|rule| {
+                        !config::valid_rule_id(rule)
+                            || config.rule_identity(rule) == config.rule_identity(id)
+                    }))
         })
         .map(|comment| {
             (

@@ -59,12 +59,27 @@ pub(super) fn valid_rule_id(id: &str) -> bool {
 
 pub(super) fn canonical_rule(id: &str) -> &str {
     match id {
-        "typescript/no-redeclare" | "@typescript-eslint/no-redeclare" => "no-redeclare",
+        "typescript/no-redeclare"
+        | "@typescript-eslint/no-redeclare"
+        | "typescript-eslint/no-redeclare"
+        | "typescript_eslint/no-redeclare" => "no-redeclare",
         _ => id.strip_prefix("eslint/").unwrap_or(id),
     }
 }
 
 impl StaticConfig {
+    pub(super) fn rule_identity<'a>(&self, rule: &'a str) -> &'a str {
+        if self.flat {
+            rule
+        } else {
+            canonical_rule(rule)
+        }
+    }
+
+    pub(super) fn sees_directive(&self, directive: &str) -> bool {
+        directive.starts_with("eslint-") || (!self.flat && directive.starts_with("oxlint-"))
+    }
+
     pub(super) fn enforces(&self, file: &str, rule: &str) -> bool {
         if file
             .split('/')
@@ -72,11 +87,7 @@ impl StaticConfig {
         {
             return false;
         }
-        let rule = if self.flat {
-            rule
-        } else {
-            canonical_rule(rule)
-        };
+        let rule = self.rule_identity(rule);
         if !SUPPORTED_RULES.contains(&rule) {
             return false;
         }

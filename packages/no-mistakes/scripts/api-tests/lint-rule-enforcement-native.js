@@ -22,7 +22,7 @@ test(
     const lintFindings = report.rules.filter((finding) => finding.rule === "lint-rule-enforcement");
     assert.deepEqual(
       lintFindings.map(({ file, target, import: config }) => [file, target, config]),
-      ["bom", "file", "inline", "line", "next", "off", "warn"].map((name) => [
+      ["bom", "file", "inline", "line", "next", "off", "oxlint-only", "warn"].map((name) => [
         `src/${name}.js`,
         "no-var",
         ".oxlintrc.json",

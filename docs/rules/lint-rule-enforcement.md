@@ -4,6 +4,8 @@
 
 This opt-in check verifies that required JavaScript and TypeScript lint rules
 are configured at error for every selected file and have no local suppression.
+ESLint proof recognizes ESLint directives. Oxlint proof recognizes both ESLint
+and Oxlint directives.
 Use it when an analyzer depends on a language feature being banned by lint.
 
 ```yaml

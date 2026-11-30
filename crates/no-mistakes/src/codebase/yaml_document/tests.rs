@@ -186,4 +186,10 @@ fn shared_merge_paths_cache_misses_and_keep_precedence() {
         .last_field_pair_merged(direct, "name")
         .expect("direct field");
     assert_eq!(doc.scalar(value), Some("direct"));
+
+    let classified = doc.field(root, "classified").expect("classified mapping");
+    let (_, value) = doc
+        .field_pair_merged(classified, "name")
+        .expect("plain merge field");
+    assert_eq!(doc.scalar(value), Some("inherited"));
 }

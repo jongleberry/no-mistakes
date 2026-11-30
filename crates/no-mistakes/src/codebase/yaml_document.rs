@@ -1,7 +1,7 @@
-use crate::fx::FxHashSet;
 use granit_parser::ScalarStyle;
 use std::collections::BTreeMap;
 
+mod merge;
 mod number;
 mod parse;
 
@@ -19,6 +19,7 @@ pub(crate) struct Node {
     pub(crate) end_line: usize,
     pub(crate) flow: bool,
     pub(crate) scalar_style: Option<ScalarStyle>,
+    merge_key: bool,
     pub(crate) primitive: Option<String>,
 }
 
@@ -97,53 +98,6 @@ impl Document {
             .iter()
             .rfind(|pair| self.key(pair[0]) == Some(name))
             .map(|pair| (pair[0], pair[1]))
-    }
-
-    pub(crate) fn field_pair_merged(&self, id: usize, name: &str) -> Option<(usize, usize)> {
-        self.field_pair_merged_in(id, name, false, 0, &mut FxHashSet::default())
-    }
-
-    pub(crate) fn last_field_pair_merged(&self, id: usize, name: &str) -> Option<(usize, usize)> {
-        self.field_pair_merged_in(id, name, true, 0, &mut FxHashSet::default())
-    }
-
-    fn field_pair_merged_in(
-        &self,
-        id: usize,
-        name: &str,
-        last: bool,
-        depth: usize,
-        misses: &mut FxHashSet<(usize, usize)>,
-    ) -> Option<(usize, usize)> {
-        if depth > 16 {
-            return None;
-        }
-        self.nodes.get(id)?;
-        let key = (self.resolved_id(id), depth);
-        if misses.contains(&key) {
-            return None;
-        }
-        let direct = if last {
-            self.last_field_pair(id, name)
-        } else {
-            self.field_pair(id, name)
-        };
-        if direct.is_some() {
-            return direct;
-        }
-        let inherited = self.field_pair(id, "<<").and_then(|(_, merge)| {
-            if let Some(items) = self.sequence(merge) {
-                items.iter().find_map(|&item| {
-                    self.field_pair_merged_in(item, name, last, depth + 1, misses)
-                })
-            } else {
-                self.field_pair_merged_in(merge, name, last, depth + 1, misses)
-            }
-        });
-        if inherited.is_none() {
-            misses.insert(key);
-        }
-        inherited
     }
 
     pub(crate) fn field(&self, id: usize, name: &str) -> Option<usize> {

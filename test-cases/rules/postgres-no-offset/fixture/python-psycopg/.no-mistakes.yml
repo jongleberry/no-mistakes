@@ -32,3 +32,11 @@ rules:
       executorNames: [execute]
       schemaCatalogPath: schema.json
       unanalyzableSql: ignore
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      importSpecifier: psycopg
+      include: ['src/**/*.py']
+      executorNames: [execute]
+      bannedStatements: [TRUNCATE]
+      unanalyzableSql: ignore

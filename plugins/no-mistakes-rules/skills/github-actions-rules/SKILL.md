@@ -22,6 +22,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 ## Reliability
 
 - SHOULD NOT leave jobs without `timeout-minutes`, or set one at or above the platform cap.
+- MUST NOT give a step or job a timeout shorter than the waiter, rebuild, or task it runs plus cleanup. Derive it from that budget; the outer cap otherwise kills a legitimate wait before the code that handles the waiter's timeout runs, so recovery never starts.
 - MUST NOT path-filter a required check; skipped jobs look missing. Use an always-reporting gate.
 - MUST NOT report a required check as successful when its required validation failed or did not run.
 - SHOULD NOT make a third-party reporting service's status (such as Codecov) a required check; it can fail or never report for reasons the change did not cause. Enforce the threshold in a CI job of your own, make that job required, then remove the third-party requirement.
@@ -30,6 +31,10 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT use a local action before checking out its repository, or workflow-only keys in composite steps.
 - MUST NOT assume runner-local state survives on ephemeral runners; use keyed caches.
 - SHOULD NOT publish container ports to fixed host ports on a runner shared by concurrent jobs. Use dynamically allocated ports to avoid collisions.
+- MUST NOT use `continue-on-error` on a reporter whose output is the job's only result (such as a plan comment). Fail loudly when it cannot publish, and skip reporters on cancelled runs; otherwise reviewers never see the result, or a cancelled run posts a false failure.
+- MUST NOT hold a mutation lease, lock, or concurrency group across a step that can fail without a guaranteed cleanup path: an expiry, plus an automatic release conditional on the owner that does not depend on a later checkout. One early failure otherwise strands the lease and later runs are refused or stay pending indefinitely.
+- SHOULD NOT make one component's deploy wait for, share a lease or concurrency group with, or require the result of another component's deploy. Scope every lock to its component, and give a deliberately global operation its own path that blocks no component deploy; otherwise unrelated components serialize and one stuck run blocks them all.
+- SHOULD NOT make a deploy depend on a prior apply of another infrastructure root unless a check fails with the exact remedy.
 - MUST NOT hide stderr, quiet output, or add retries that mask a root cause.
 - SHOULD NOT rerun a flaky job without first checking the failure for a cause. A platform outage or job that never started may warrant a rerun.
 - SHOULD NOT use large or extra-OS runners without a runtime reason.

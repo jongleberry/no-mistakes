@@ -13,10 +13,11 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT create or first use a metrics client before a process forks; create it per process after the fork.
 - SHOULD NOT log personal data such as emails, names, postal addresses, or phone numbers in messages, structured fields, bound context, or payloads; omit or redact it, or use a stable pseudonymous identifier when needed for correlation. Pseudonymous identifiers remain linkable. Exceptions for necessary audit or security records need a documented purpose, minimal fields, restricted access, and a defined retention period.
 - SHOULD NOT alert only on errors for scheduled or queued work; also alert when expected work stops.
+- SHOULD NOT add a function or other custom compute without an error alarm on the existing alerts path; its failure otherwise becomes an outage with no signal.
 
 ## Evidence
 
-- MUST NOT treat an empty result from an unproven query as absence; first show the query can return rows.
+- MUST NOT treat a failed read, or an empty result from an unproven query, as absence, in a claim or in control flow; first show the query can return rows, and fail or retry on a failed read. Otherwise a self-healing path never fires and the failure is misreported.
 - MUST NOT state a rate without its denominator.
 - MUST NOT treat a capped page of results as the whole population.
 - MUST NOT repeat a number from a subagent's or tool's prose summary; read the raw output.

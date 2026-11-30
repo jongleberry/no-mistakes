@@ -182,3 +182,6 @@ impl Visitor for StaticWrites {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

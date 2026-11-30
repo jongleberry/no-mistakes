@@ -10,6 +10,8 @@ use sqlparser::tokenizer::Token;
 
 mod grouped;
 pub(super) use grouped::grouped_count;
+#[cfg(test)]
+mod tests;
 
 pub(super) struct Increment {
     pub table: String,

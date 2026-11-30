@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: [src/**]
+    options:
+      minLines: 4
+      minTokens: 20
+      thresholds:
+        - paths: [src/refund.ts]
+          minLines: 20
+        - paths: [src/**]
+          minLines: 3

@@ -70,6 +70,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`complexity`](complexity.md)                                                 | Enforce per-function cyclomatic complexity limits with per-folder thresholds and baseline ratchets. |
 | [`config-path-references`](config-path-references.md)                         | Validate path strings in structured config files, including well-known presets. |
 | [`crap`](crap.md) | Flag high per-function change risk using complexity and LCOV line coverage. |
+| [`duplication`](duplication.md) | Find repeated JavaScript and TypeScript code using prepared tokens. |
 | [`csharp-max-lines-per-file`](csharp-max-lines-per-file.md)                   | Cap C# source/test file length by physical lines.                               |
 | [`csharp-no-async-void-delegate`](csharp-no-async-void-delegate.md)           | Ban async lambdas passed to void Action APIs such as Command.                   |
 | [`csp-allowed-origins`](csp-allowed-origins.md)                               | Flag static third-party browser origins missing from declared CSP directives.   |

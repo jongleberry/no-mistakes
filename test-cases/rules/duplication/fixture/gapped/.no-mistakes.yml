@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: [src/**]
+    options:
+      minTokens: 16
+      minLines: 2
+      minSimilarity: 0.8
+      maxGapLines: 1

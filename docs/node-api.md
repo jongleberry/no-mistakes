@@ -17,6 +17,8 @@ The opt-in [`crap`](rules/crap.md) rule uses the same LCOV inputs and score
 limits in CLI `check`, async Node `check()`, and `analyzeProject()`.
 The package exports `CrapRuleOptions` and `CrapScope`.
 
+[`duplication`](rules/duplication.md) also runs in async check reports. The package exports its rule options.
+
 The opt-in [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
 rule uses the same YAML configuration and report fields in CLI `check`,
 Node `check()`, and `analyzeProject()` check reports.

@@ -1,0 +1,8 @@
+{
+  "belowFloor": { "minSimilarity": 0.49 },
+  "folderBelowFloor": { "thresholds": [{ "paths": ["src/**"], "minSimilarity": 0.49 }] },
+  "inclusiveFloor": {
+    "minSimilarity": 0.5,
+    "thresholds": [{ "paths": ["src/**"], "minSimilarity": 0.5 }]
+  }
+}

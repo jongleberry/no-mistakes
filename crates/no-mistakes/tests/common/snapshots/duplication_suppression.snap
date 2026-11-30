@@ -1,0 +1,81 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unused.ts",
+          "line": 1,
+          "message": "directive for `duplication` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file duplication",
+          "target": "duplication"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "filesystem",
+          "file": "src/a-visible.ts",
+          "line": 1,
+          "reason": "duplicated code also appears at src/z-suppressed.ts:2–8 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "src/z-suppressed.ts",
+          "sourceLine": "export function sendOrder(order: Order) {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "line",
+            "line": 4
+          },
+          "domain": "filesystem",
+          "file": "line/a-line.ts",
+          "line": 1,
+          "reason": "duplicated code also appears at line/z-next-line.ts:1–8 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "line/a-line.ts",
+          "sourceLine": "export function sendOrder(order: Order) {"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 4
+          },
+          "domain": "filesystem",
+          "file": "line/a-line.ts",
+          "line": 1,
+          "reason": "duplicated code also appears at line/z-next-line.ts:1–8 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "line/z-next-line.ts",
+          "sourceLine": "export function sendOrder(order: Order) {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

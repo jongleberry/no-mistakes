@@ -29,6 +29,8 @@ Rust (`syn`), with per-folder `thresholds`, committed `baselineFile` and inline
 Enable [`crap`](../rules/crap.md) to score functions using complexity and LCOV
 line coverage in project, file, or diff scope.
 
+Enable [`duplication`](../rules/duplication.md) to find repeated JavaScript or TypeScript code.
+
 Enable [`package-json-export-target-prefix`](../rules/package-json-export-target-prefix.md)
 to catch invalid Node export target prefixes in selected manifests before building packages.
 

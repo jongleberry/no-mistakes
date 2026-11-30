@@ -1,9 +1,6 @@
 use super::complexity::{collect_inputs, is_supported_source, is_ts_source, ComplexityDemand};
 use super::path_filter::RulePathFilter;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{
-    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
-};
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -17,7 +14,6 @@ use no_mistakes_rules_quality::crap::{
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -54,49 +50,7 @@ pub(super) fn add_demands(
     Ok(())
 }
 
-pub fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    let complexity_paths = super::complexity::required_files(root, config, files)?;
-    let sources = super::source_store_for_files(files);
-    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
-        root,
-        complexity_paths.keys().cloned().collect(),
-        Vec::new(),
-        CheckFactPlan {
-            complexity_paths,
-            ..Default::default()
-        },
-        None,
-        Arc::clone(&sources),
-    );
-    diagnostics_prepared(root, config, files, Some(&facts), &sources, None, false)
-        .map(|diagnostics| diagnostics.findings)
-}
-
-#[doc(hidden)]
-pub fn diagnostics_prepared(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    facts: Option<&CheckFactMap>,
-    sources: &SourceStore,
-    session: Option<&AnalysisSession>,
-    defer_suppression: bool,
-) -> Result<AnalysisDiagnostics> {
-    let root = normalize_path(root);
-    super::file_diagnostics::collect_prepared_applications(
-        RULE_ID,
-        &root,
-        config.rule_applications(RULE_ID),
-        sources,
-        session,
-        defer_suppression,
-        |rule| run_application(&root, config, files, facts, sources, rule),
-    )
-}
+super::quality_metrics::metric_rule!(RULE_ID, run_application);
 
 fn run_application(
     root: &Path,

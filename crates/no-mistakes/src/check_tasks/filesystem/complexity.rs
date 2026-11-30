@@ -14,7 +14,8 @@ pub(super) fn run(
 ) -> Result<AnalysisDiagnostics> {
     let complexity = enabled && config.rule_configured(rules::COMPLEXITY);
     let crap = enabled && config.rule_configured(rules::CRAP);
-    if !complexity && !crap {
+    let duplication = enabled && config.rule_configured(rules::DUPLICATION);
+    if !complexity && !crap && !duplication {
         return super::terraform::run(
             root,
             config,
@@ -58,9 +59,25 @@ pub(super) fn run(
             },
         )?);
     }
+    if duplication {
+        output.append(no_mistakes::perf_trace::rule(
+            "analysis.filesystem_rules.duplication",
+            || {
+                rules::duplication::diagnostics_prepared(
+                    root,
+                    config,
+                    files,
+                    facts,
+                    &prepared.sources,
+                    prepared.session,
+                    defer_suppression,
+                )
+            },
+        )?);
+    }
     let mut remaining = config.clone();
     super::handled::mark(&mut remaining, |id| {
-        matches!(id, rules::COMPLEXITY | rules::CRAP)
+        matches!(id, rules::COMPLEXITY | rules::CRAP | rules::DUPLICATION)
     });
     let rest = super::terraform::run(
         root,

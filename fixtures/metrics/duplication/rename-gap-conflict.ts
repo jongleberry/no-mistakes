@@ -1,0 +1,9 @@
+entry.alpha();
+entry.beta();
+entry.gamma();
+entry.delta();
+audit("right");
+target.epsilon();
+target.zeta();
+target.eta();
+target.theta();

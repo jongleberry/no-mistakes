@@ -9,9 +9,9 @@
 - `no-mistakes-rule-kernel` — findings, contexts, suppression, source access, diagnostics, path matching, validators.
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
-- `no-mistakes-postgres-rules` — Rules over prepared SQL facts.
+- `no-mistakes-postgres-rules` — SQL rules.
 - `no-mistakes-coverage` — LCOV.
-- `no-mistakes-metrics` — complexity. `no-mistakes-rules-quality` — rules.
+- `no-mistakes-metrics` — complexity, duplication. `no-mistakes-rules-quality` — rules.
 ## Performance Guidelines
 [Core optimization rules](no-mistakes/AGENTS.md). Rust Markdown: [CI inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants

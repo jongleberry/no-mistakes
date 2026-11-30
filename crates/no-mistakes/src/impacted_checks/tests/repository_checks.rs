@@ -253,6 +253,8 @@ fn repository_quality_metric_changes_select_only_focused_rust_tests() {
         "fixtures/metrics/complexity/rust_decision_points.rs",
         "crates/no-mistakes-rules-quality/src/crap.rs",
         "fixtures/metrics/crap/first.lcov",
+        "fixtures/metrics/duplication/send.ts",
+        "crates/no-mistakes-metrics/src/duplication.rs",
     ] {
         let commands: Vec<_> = repository_report(&[file])
             .checks

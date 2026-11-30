@@ -7,6 +7,7 @@ fn vitest_lint_prerequisite_controls_the_var_fallback() {
         "advisory",
         "before",
         "enforced",
+        "enforced-mixed",
         "unproven",
         "factories",
         "missing-lint",
@@ -32,6 +33,15 @@ fn vitest_lint_prerequisite_controls_the_var_fallback() {
     assert_eq!(before[0]["rule"], "vitest-default-excludes");
     assert_eq!(before[0]["target"], "unanalyzable");
     assert_eq!(report["enforced"]["exitCode"], 0);
+    let mixed = report["enforced-mixed"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(mixed.len(), 2);
+    for (finding, line) in mixed.iter().zip([8, 9]) {
+        assert_eq!(finding["line"], line);
+        assert_eq!(finding["rule"], "vitest-default-excludes");
+        assert_eq!(finding["target"], "unanalyzable");
+    }
     let unproven = report["unproven"]["report"]["rules"].as_array().unwrap();
     assert_eq!(unproven.len(), 1);
     assert_eq!(unproven[0]["rule"], "lint-rule-enforcement");

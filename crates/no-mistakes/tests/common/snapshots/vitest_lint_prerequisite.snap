@@ -76,6 +76,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "enforced-mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "enforced-mixed.mjs",
+          "line": 8,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...exclusions, ...missing] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enforced-mixed.mjs",
+          "line": 9,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...exclusions, ...runtimeExclusions()] } },",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "factories": {
     "exitCode": 1,
     "report": {

@@ -70,7 +70,7 @@ fn compatible(path: &Path) -> bool {
         .is_some_and(|ext| ext == "js" || ext == "mjs" || ext == "cjs")
 }
 
-fn only_var_unknown(
+pub(super) fn only_var_unknown(
     array: &super::ExcludeArray,
     imports: Option<&super::FxHashMap<super::SpreadImport, super::FxHashSet<String>>>,
 ) -> bool {

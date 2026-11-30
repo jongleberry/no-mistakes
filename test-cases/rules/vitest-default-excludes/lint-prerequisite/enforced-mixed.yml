@@ -1,0 +1,12 @@
+rules:
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      files: ["enforced-mixed.mjs"]
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["enforced-mixed.mjs"]
+    options:
+      linter: oxlint
+      configFile: .oxlintrc.json
+      requiredRules: [no-var]

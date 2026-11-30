@@ -107,7 +107,7 @@ fn check_application(
     };
     Ok(arrays
         .iter()
-        .filter(|array| !(lint_covers_var && array.var_spread))
+        .filter(|array| !(lint_covers_var && prerequisites::only_var_unknown(array, imports)))
         .filter_map(|array| finding_for(array, &app, &file, imports))
         .collect())
 }

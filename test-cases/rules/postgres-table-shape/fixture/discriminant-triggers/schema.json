@@ -67,6 +67,30 @@
         "implicit_raise_control": {
           "definition": "CREATE TRIGGER implicit_raise_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.implicit_raise_control()"
         },
+        "compound_or_control": {
+          "definition": "CREATE TRIGGER compound_or_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.compound_or_control()"
+        },
+        "two_discriminants_control": {
+          "definition": "CREATE TRIGGER two_discriminants_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.two_discriminants_control()"
+        },
+        "no_predicate_control": {
+          "definition": "CREATE TRIGGER no_predicate_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.no_predicate_control()"
+        },
+        "new_alias_control": {
+          "definition": "CREATE TRIGGER new_alias_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.new_alias_control()"
+        },
+        "exception_using_control": {
+          "definition": "CREATE TRIGGER exception_using_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.exception_using_control()"
+        },
+        "extra_statement_control": {
+          "definition": "CREATE TRIGGER extra_statement_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.extra_statement_control()"
+        },
+        "declarations_control": {
+          "definition": "CREATE TRIGGER declarations_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.declarations_control()"
+        },
+        "exception_handler_control": {
+          "definition": "CREATE TRIGGER exception_handler_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.exception_handler_control()"
+        },
         "warning_guard": {
           "definition": "CREATE TRIGGER warning_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.warning_guard()"
         },
@@ -188,6 +212,30 @@
     },
     "implicit_raise_control()": {
       "definition": "CREATE FUNCTION public.implicit_raise_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents AS p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "compound_or_control()": {
+      "definition": "CREATE FUNCTION public.compound_or_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id OR p.kind = 'queue') THEN RAISE EXCEPTION 'bad parent'; END IF; RETURN NEW; END$$"
+    },
+    "two_discriminants_control()": {
+      "definition": "CREATE FUNCTION public.two_discriminants_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.kind = 'queue' AND p.kind = 'other') THEN RAISE EXCEPTION 'bad parent'; END IF; RETURN NEW; END$$"
+    },
+    "no_predicate_control()": {
+      "definition": "CREATE FUNCTION public.no_predicate_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p) THEN RAISE EXCEPTION 'bad parent'; END IF; RETURN NEW; END$$"
+    },
+    "new_alias_control()": {
+      "definition": "CREATE FUNCTION public.new_alias_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents AS new WHERE new.id = NEW.parent_id AND new.kind = 'queue') THEN RAISE EXCEPTION 'bad parent'; END IF; RETURN NEW; END$$"
+    },
+    "exception_using_control()": {
+      "definition": "CREATE FUNCTION public.exception_using_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION USING MESSAGE = 'bad parent'; END IF; RETURN NEW; END$$"
+    },
+    "extra_statement_control()": {
+      "definition": "CREATE FUNCTION public.extra_statement_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN UPDATE parents SET kind = 'queue' WHERE id = NEW.parent_id; RAISE EXCEPTION 'bad parent'; END IF; RETURN NEW; END$$"
+    },
+    "declarations_control()": {
+      "definition": "CREATE FUNCTION public.declarations_control() RETURNS trigger LANGUAGE plpgsql AS $$DECLARE expected_kind text := 'queue'; BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unknown parent'; END IF; RETURN NEW; END$$"
+    },
+    "exception_handler_control()": {
+      "definition": "CREATE FUNCTION public.exception_handler_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unknown parent'; END IF; RETURN NEW; EXCEPTION WHEN OTHERS THEN RETURN NEW; END$$"
     },
     "warning_guard()": {
       "definition": "CREATE FUNCTION public.warning_guard() RETURNS trigger LANGUAGE plpgsql AS $body$BEGIN IF (NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')))) THEN RAISE WARNING 'unexpected parent kind'; END IF; RETURN NEW; END$body$"

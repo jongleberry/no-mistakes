@@ -3,16 +3,20 @@ use super::super::super::{
     read_targets::targets,
 };
 use super::{
-    super::{frames::Group, write_sets::WriteSets},
+    super::{
+        assign::{has_expansion, single_word},
+        frames::Group,
+        write_sets::WriteSets,
+    },
     Flow, Frame,
 };
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
 pub(in super::super::super) struct DeferredExpansions<'a> {
     pub hits: Vec<(&'a str, usize)>,
     pub unanalyzable: Vec<(usize, String)>,
-    callees: FxHashSet<(&'a str, usize, Option<bool>)>,
+    callees: FxHashMap<(&'a str, usize, Option<bool>), FxHashSet<String>>,
 }
 
 pub(in super::super::super) fn dead_arm(frames: &[Frame<'_>]) -> bool {
@@ -47,12 +51,16 @@ impl<'a> Flow<'a> {
 
     pub(super) fn record_isolated_call(&mut self, words: &[Word<'_>], write_sets: &WriteSets) {
         let callback = targets(words).and_then(|read| read.callback).flatten();
-        let target = callback.as_deref().or_else(|| {
+        let target = callback.or_else(|| {
             command_words(words)
                 .find(|word| assignment(word.raw).is_none())
-                .map(|word| word.raw)
+                .filter(|word| !word.dynamic && !has_expansion(word.raw))
+                .and_then(|word| single_word(word.raw))
         });
-        if let Some(name) = target.filter(|name| self.isolated_function(name).is_some()) {
+        if let Some(name) = target
+            .as_deref()
+            .filter(|name| self.isolated_function(name).is_some())
+        {
             self.record_call_time_expansions(name, write_sets, &self.state.true_arrays());
         }
     }
@@ -73,7 +81,9 @@ impl<'a> Flow<'a> {
             group
                 .deferred_expansions
                 .callees
-                .insert((name, index, self.state.nounset_effect));
+                .entry((name, index, self.state.nounset_effect))
+                .and_modify(|known| known.retain(|array| entry_nonempty.contains(array)))
+                .or_insert_with(|| entry_nonempty.clone());
         } else {
             self.emit_deferred_expansions(index, self.state.active, write_sets, entry_nonempty);
         }
@@ -92,18 +102,14 @@ impl<'a> Flow<'a> {
         write_sets: &WriteSets,
         entry_nonempty: &FxHashSet<String>,
     ) {
-        let mut pending = vec![(root, active)];
+        let mut pending = vec![(root, active, entry_nonempty)];
         let mut seen = FxHashSet::default();
-        while let Some((index, active)) = pending.pop() {
-            if !seen.insert((index, active)) {
-                continue;
-            }
+        while let Some((index, active, entry_nonempty)) = pending.pop() {
             if let Some(expansions) = self.deferred_expansions.get(&index) {
                 if active {
                     self.call_time_hits
                         .extend(expansions.hits.iter().filter(|(name, _)| {
-                            index != root
-                                || !entry_nonempty.contains(*name)
+                            !entry_nonempty.contains(*name)
                                 || write_sets.touches(index).contains(*name)
                                 || write_sets.locals(index).contains(*name)
                         }));
@@ -118,16 +124,16 @@ impl<'a> Flow<'a> {
                             });
                     }
                 }
-                pending.extend(
-                    expansions
-                        .callees
-                        .iter()
-                        .filter_map(|(name, index, effect)| {
-                            self.diagnostic_function(name)
-                                .filter(|(_, current)| current == index)
-                                .map(|(_, current)| (current, effect.unwrap_or(active)))
-                        }),
-                );
+                if !seen.insert((index, active)) {
+                    continue;
+                }
+                pending.extend(expansions.callees.iter().filter_map(
+                    |((name, index, effect), nonempty)| {
+                        self.diagnostic_function(name)
+                            .filter(|(_, current)| current == index)
+                            .map(|(_, current)| (current, effect.unwrap_or(active), nonempty))
+                    },
+                ));
             }
         }
     }

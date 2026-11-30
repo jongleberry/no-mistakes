@@ -792,6 +792,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "live_items"
         },
         {
+          "file": "deferred-entry-arrays.sh",
+          "line": 7,
+          "message": "Array `empty` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${empty[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "read_empty() { printf '%s\\n' \"${empty[@]}\"; }",
+          "target": "empty"
+        },
+        {
+          "file": "deferred-entry-arrays.sh",
+          "line": 8,
+          "message": "Array `quoted` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${quoted[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "read_quoted() ( printf '%s\\n' \"${quoted[@]}\"; )",
+          "target": "quoted"
+        },
+        {
           "file": "definition-redirection.sh",
           "line": 5,
           "message": "Array `called_input` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${called_input[@]+...} to guard it and keep the original array selector.",
@@ -1053,6 +1069,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "[ \\( \"$left\" \"$op\" \"$right\" \\) ] && printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "parenthesized-operator-precedence.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "[ \\( \"$op\" \\) ] && printf '%s\\n' \"${items[@]}\"",
           "target": "unanalyzable"
         },
         {

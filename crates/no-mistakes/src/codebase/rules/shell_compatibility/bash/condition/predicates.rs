@@ -86,6 +86,11 @@ fn has_dynamic_test_operator(operands: &[&Word<'_>]) -> bool {
     } else {
         operands
     };
+    if let [_, operator, _] = operands {
+        if operator.dynamic || has_expansion(operator.raw) {
+            return true;
+        }
+    }
     let operands = match operands {
         [open, inner @ .., close]
             if matches!(open.raw, "(" | "\\(") && matches!(close.raw, ")" | "\\)") =>

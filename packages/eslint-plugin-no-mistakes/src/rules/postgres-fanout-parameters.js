@@ -59,6 +59,21 @@ function collectionParameter(source, context) {
   return null;
 }
 
+function argumentPrefix(argumentsList, limit, prefix = []) {
+  for (const argument of argumentsList) {
+    if (prefix.length === limit) break;
+    if (argument?.type !== "SpreadElement") {
+      prefix.push(argument);
+      continue;
+    }
+    const spread = unwrapTs(argument.argument);
+    if (spread?.type !== "ArrayExpression" || !argumentPrefix(spread.elements, limit, prefix)) {
+      return null;
+    }
+  }
+  return prefix;
+}
+
 function parameterCalls(identifier, source, context) {
   const parameter = resolveVariable(identifier, context);
   const definition = parameter?.defs.length === 1 ? parameter.defs[0] : null;
@@ -76,16 +91,11 @@ function parameterCalls(identifier, source, context) {
   for (const reference of binding.references) {
     const callee = unwrapTransparentParent(reference.identifier);
     const call = callee.parent;
-    if (call?.type !== "CallExpression" || call.callee !== callee || call.optional) continue;
-    const argument = call.arguments[index];
-    if (
-      !argument ||
-      call.arguments
-        .slice(0, Math.max(index, sourceIndex) + 1)
-        .some((arg) => arg.type === "SpreadElement")
-    )
-      continue;
-    argumentsAtCalls.push({ call, argument, collection: call.arguments[sourceIndex] });
+    if (call?.type !== "CallExpression" || call.callee !== callee) continue;
+    const args = argumentPrefix(call.arguments, Math.max(index, sourceIndex) + 1);
+    const argument = args?.[index];
+    if (!argument) continue;
+    argumentsAtCalls.push({ call, argument, collection: args[sourceIndex] });
   }
   return argumentsAtCalls;
 }

@@ -83,3 +83,11 @@ function runFactory(items: string[], update: (id: string) => unknown) {
 }
 
 await runFactory(["bounded"], write);
+
+await runBatch(ids, (id) => () => write("SELECT $1", [id]));
+await runBatch(ids, (id) => (() => write("SELECT $1", [id]))());
+
+await runBatch?.(ids, write);
+await runBatch?.(["bounded"], write);
+await runBatch(...[ids, write]);
+await runBatch(...[["bounded"], write]);

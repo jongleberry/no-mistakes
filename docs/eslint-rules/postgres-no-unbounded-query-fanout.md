@@ -110,7 +110,9 @@ A local wrapper can take the mapped callback as a plain parameter. The rule
 follows direct calls to a stable local function when `map` receives that
 parameter or invokes it from an inline callback. It reports at the call that
 supplies the configured executor. A statically bounded collection supplied
-through another parameter in the same call still passes.
+through another parameter in the same call still passes. Optional calls and
+literal array spreads preserve argument positions. The rule checks work the
+supplied callback invokes, including immediately invoked functions.
 
 ```ts
 async function runBatch(ids: string[], update: (id: string) => Promise<unknown>) {

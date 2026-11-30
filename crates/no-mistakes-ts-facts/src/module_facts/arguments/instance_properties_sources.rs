@@ -1,7 +1,10 @@
 use super::super::{ArgumentValue, Projector};
 use super::ast::{InstancePropertyEvidence, InstancePropertyValue};
 use super::InstanceWalk;
-use oxc_ast::ast::{Argument, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{
+    Argument, BindingPattern, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind,
+    VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
@@ -49,15 +52,23 @@ impl<'a> Projector<'a, '_> {
     ) {
         let (call_span, parent_id) =
             super::ast::non_transparent_parent(self.semantic, assign_call_id);
-        let AstKind::VariableDeclarator(decl) = self.semantic.nodes().kind(parent_id) else {
-            return;
-        };
-        if decl
-            .init
-            .as_ref()
-            .is_some_and(|init| init.span() == call_span)
-        {
-            self.enqueue_binding(decl, parent_id, ev, walk);
+        match self.semantic.nodes().kind(parent_id) {
+            AstKind::VariableDeclarator(decl)
+                if decl
+                    .init
+                    .as_ref()
+                    .is_some_and(|init| init.span() == call_span) =>
+            {
+                if stable_const_alias(self.semantic, decl, parent_id) {
+                    self.enqueue_binding(decl, parent_id, ev, walk);
+                } else {
+                    ev.alias();
+                }
+            }
+            AstKind::AssignmentExpression(assign) if assign.right.span() == call_span => {
+                ev.alias();
+            }
+            _ => {}
         }
     }
 
@@ -153,5 +164,25 @@ pub(super) fn is_unconditional_assign_initializer(
                 .ancestors(declarator)
                 .nth(1)
                 .is_some_and(|node| node.id() == block)
+        })
+}
+
+fn stable_const_alias(
+    semantic: &Semantic<'_>,
+    decl: &VariableDeclarator<'_>,
+    decl_id: NodeId,
+) -> bool {
+    let AstKind::VariableDeclaration(parent) = semantic.nodes().parent_kind(decl_id) else {
+        return false;
+    };
+    let BindingPattern::BindingIdentifier(binding) = &decl.id else {
+        return false;
+    };
+    parent.kind == VariableDeclarationKind::Const
+        && binding.symbol_id.get().is_some_and(|symbol| {
+            !semantic
+                .scoping()
+                .get_resolved_references(symbol)
+                .any(|reference| reference.flags().is_write())
         })
 }

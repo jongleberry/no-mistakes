@@ -144,10 +144,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unanalyzable.ts",
           "import": "Worker.RateLimitError",
+          "line": 164,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
           "line": 17,
           "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 172,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
           "target": "unanalyzable"
         },
         {
@@ -540,6 +558,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "let a = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "var-alias.js",
+          "import": "Worker.RateLimitError",
+          "line": 4,
+          "message": "queue-rate-limit-error-delay could not verify delay (call arguments and instance properties could not be statically analyzed); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
           "target": "unanalyzable"
         }
       ],
@@ -1033,10 +1060,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/unanalyzable.ts",
           "import": "Worker.RateLimitError",
+          "line": 164,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
           "line": 17,
           "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Worker.RateLimitError",
+          "line": 172,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance has an untracked alias, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "const error = new Worker.RateLimitError();",
           "target": "unanalyzable"
         },
         {

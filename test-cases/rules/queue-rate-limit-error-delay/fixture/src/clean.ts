@@ -67,3 +67,10 @@ declare const UninitializedConstructor: ErrorConstructor;
 export function throwFromExternalConstructor(): never {
   throw new UninitializedConstructor();
 }
+
+export function throwWithStableObjectAlias(): never {
+  const error = new Worker.RateLimitError();
+  const alias = Object.assign(error, { delayMs: 1000 });
+  alias.delayMs = 2000;
+  throw error;
+}

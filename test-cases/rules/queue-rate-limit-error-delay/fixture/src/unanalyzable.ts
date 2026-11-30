@@ -159,3 +159,19 @@ export function throwWithConditionalAssignAlias(flag: boolean): never {
   const alias = flag ? Object.assign(error, { delayMs: 1000 }) : error;
   throw alias;
 }
+
+export function throwWithReassignedObjectAlias(): never {
+  const error = new Worker.RateLimitError();
+  let alias: Error & { delayMs?: number };
+  alias = Object.assign(error, { delayMs: 1000 });
+  alias.delayMs = 0;
+  throw error;
+}
+
+export function throwWithMutableObjectAlias(): never {
+  const error = new Worker.RateLimitError();
+  let alias = Object.assign(error, { delayMs: 1000 });
+  alias.delayMs = 0;
+  alias = Object.assign(new Error(), { delayMs: 1000 });
+  throw error;
+}

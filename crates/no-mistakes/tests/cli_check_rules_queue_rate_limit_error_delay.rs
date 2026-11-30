@@ -91,7 +91,7 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
     let cycle_advisories = reports["cycles"]["report"]["advisories"]
         .as_array()
         .unwrap();
-    assert_eq!(cycle_advisories.len(), 2);
+    assert_eq!(cycle_advisories.len(), 3);
     assert!(cycle_advisories
         .iter()
         .all(|row| row["target"] == "unanalyzable"));

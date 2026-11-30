@@ -79,7 +79,7 @@ test("macOS jobs use a per-run concurrency slot on every event", () => {
   assert.match(profile, /cancel-in-progress: false/);
 });
 
-function gate(jobs, result, required, event, ref = "refs/heads/main") {
+function gate(jobs, result, required, event) {
   const results = { changes: { result: "success" } };
   for (const name of jobs) results[name] = { result };
   return spawnSync(process.execPath, [path.join(__dirname, "tests-gate.cjs")], {
@@ -89,7 +89,6 @@ function gate(jobs, result, required, event, ref = "refs/heads/main") {
       MACOS_REQUIRED: required,
       WINDOWS_REQUIRED: required,
       MACOS_EVENT: event,
-      MACOS_REF: ref,
       RUST_REQUIRED: required,
       RESULTS: JSON.stringify(results),
     },

@@ -2857,7 +2857,6 @@ jobs:
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
           MACOS_EVENT: ${{ github.event_name }}
-          MACOS_REF: ${{ github.ref }}
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
         run: node .github/scripts/tests-gate.cjs
   ast-analysis:

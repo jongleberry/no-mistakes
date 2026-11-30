@@ -1200,8 +1200,8 @@ discovery can inspect the fixture without reading the checkout's Git index.
 For each fixture it compares standalone CommonJS and ESM checks, batched
 reports from both facades, and the CLI report and exit status.
 
-Pull requests reach main only through the GitHub merge queue. The queue runs
-Test CI on the `merge_group` event with the full suite, on the exact commit main
+When the `main` ruleset requires the merge queue, pull requests reach main only
+through it. The queue runs Test CI on the `merge_group` event with the full suite, on the exact commit main
 receives, and both required checks must pass there. Test CI still runs on each
 push to main, because pull request runs restore only caches saved on main:
 caches saved on a merge queue ref are not visible to pull requests. Main pushes

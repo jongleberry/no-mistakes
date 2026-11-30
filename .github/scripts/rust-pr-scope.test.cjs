@@ -102,7 +102,6 @@ function gate(name, results, required, event = "pull_request") {
       MACOS_REQUIRED: required,
       WINDOWS_REQUIRED: required,
       MACOS_EVENT: event,
-      MACOS_REF: "refs/pull/1/merge",
     },
   });
 }

@@ -45,5 +45,5 @@ fn queue_transaction_dynamic_member_callbacks_are_unanalyzable() {
     let findings = reports["dynamic_members"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_escape_rows(findings, "src/index.ts", &[7, 8]);
+    assert_escape_rows(findings, "src/index.ts", &[8, 9, 11, 12, 13, 14, 25, 36]);
 }

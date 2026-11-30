@@ -1,5 +1,6 @@
 import { transaction } from "@sample/database";
 import { enqueue } from "@sample/jobs";
+import { beginTransaction } from "@sample/transactions";
 
 export function write(key: "send" | "clean") {
   const callbacks = { send: enqueue, clean: () => "clean" };
@@ -7,5 +8,31 @@ export function write(key: "send" | "clean") {
     Array.from(["job"], ({ send: enqueue, clean: callbacks.clean })[key]);
     JSON.stringify(["job"], callbacks[key]);
     Array.from(["job"], () => "clean");
+    Array.from(["job"], key === "send" ? enqueue : callbacks[key]);
+    Array.from(["job"], callbacks.clean || callbacks[key]);
+    Array.from(["job"], (callbacks.clean, callbacks[key]));
+    Array.from(["job"], ({ group: callbacks })[key].clean);
   });
+}
+
+function inspectJobs(key: "send" | "clean") {
+  const callbacks = { send: enqueue, clean: () => "clean" };
+  return JSON.stringify(["job"], callbacks[key]);
+}
+
+export async function writeWithHandle(key: "send" | "clean") {
+  const tx = await beginTransaction();
+  inspectJobs(key);
+  await tx.commit();
+}
+
+function executeJob(key: "send" | "clean") {
+  const executors = { send: () => enqueue("job"), clean: () => "clean" };
+  return new Promise(executors[key]);
+}
+
+export async function runWithHandle(key: "send" | "clean") {
+  const tx = await beginTransaction();
+  executeJob(key);
+  await tx.commit();
 }

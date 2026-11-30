@@ -48,7 +48,7 @@ impl FromStr for CatalogObjectRef {
         let object = match prefix {
             "table" => Self::Table(non_empty(rest)?),
             "column" => {
-                let (table, column) = column_pair(rest)?;
+                let (table, column) = pair(rest)?;
                 Self::Column { table, column }
             }
             "index" => {
@@ -79,15 +79,6 @@ fn non_empty(raw: &str) -> Result<String, ()> {
 fn pair(raw: &str) -> Result<(String, String), ()> {
     let (left, right) = raw.rsplit_once('.').ok_or(())?;
     Ok((non_empty(left)?, non_empty(right)?))
-}
-
-fn column_pair(raw: &str) -> Result<(String, String), ()> {
-    raw.rmatch_indices('.')
-        .find_map(|(index, _)| {
-            let (table, column) = raw.split_at(index);
-            Some((non_empty(table).ok()?, non_empty(&column[1..]).ok()?))
-        })
-        .ok_or(())
 }
 
 pub fn catalog_finding(
@@ -172,13 +163,22 @@ impl AllowList {
                     entry.object
                 );
             }
-            let Ok(object) = entry.object.parse() else {
-                bail!(
+            let table_key = match entry.object.parse() {
+                Ok(object) => TableKey::from_object(&object),
+                Err(())
+                    if entry
+                        .object
+                        .strip_prefix("column:")
+                        .is_some_and(Self::valid_column_selector) =>
+                {
+                    None
+                }
+                Err(()) => bail!(
                     "{rule_id} option allow: invalid object ref {}",
                     entry.object
-                );
+                ),
             };
-            table_keys.push(TableKey::from_object(&object));
+            table_keys.push(table_key);
             if !seen.insert(entry.object.clone()) {
                 bail!("{rule_id} option allow: duplicate entry {}", entry.object);
             }

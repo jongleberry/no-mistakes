@@ -1,6 +1,12 @@
 use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding, TableKey};
 
 impl AllowList {
+    pub fn valid_column_selector(selector: &str) -> bool {
+        selector.match_indices('.').any(|(index, _)| {
+            !selector[..index].trim().is_empty() && !selector[index + 1..].trim().is_empty()
+        })
+    }
+
     pub fn has_column_selectors(&self) -> bool {
         self.entries
             .iter()

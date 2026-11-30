@@ -251,9 +251,9 @@ types. [`postgres-column-naming`](postgres-column-naming.md) enforces configured
 column naming policies. This rule covers references hidden in JSON or unique
 fingerprints that those declared-column checks cannot see.
 
-A column exception must identify one table and column. With no catalog, the
-rule uses the column identities in the selected JSON writes to detect ambiguous
-exceptions. An ambiguous exception leaves each matching diagnostic visible.
+A column exception must identify one table and column. The rule checks the
+column identities in the selected JSON writes and any configured catalog for
+ambiguity. An ambiguous exception leaves each matching diagnostic visible.
 
 Unused `allow` entries become non-failing `unused-allow-entry` advisories only when `idKeyPattern` is unset and `schemaCatalogPath` is an exact checked file. When `idKeyPattern` is set, unused entries stay silent. An entry is used only when it suppresses a finding, and overlapping exceptions are all credited.
 

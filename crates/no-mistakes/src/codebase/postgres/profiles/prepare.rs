@@ -137,7 +137,7 @@ pub(crate) fn prepare_rule_sql_facts(
         postgres_index_probes: rule_ids.contains(&"postgres-required-predicates"),
         postgres_fragments: rule_ids.contains(&"postgres-sql-shape-policy")
             || rule_ids.contains(&"postgres-no-offset")
-                && super::plan::offset_fragments_requested(config),
+                && super::plan::projections::offset_fragments_requested(config),
         postgres_sql_include: patterns,
         postgres_write_sql_include: if rule_ids.contains(&"postgres-no-generated-column-writes") {
             super::plan::write_patterns(config)?

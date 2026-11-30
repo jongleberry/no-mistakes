@@ -1,7 +1,8 @@
 use super::*;
 use sqlparser::ast::{
-    FunctionArgumentClause, FunctionArguments, Ident, NamedWindowExpr, ObjectNamePart, OrderBy,
-    OrderByKind, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, WildcardAdditionalOptions,
+    FunctionArgumentClause, FunctionArguments, Ident, NamedWindowExpr, ObjectName, ObjectNamePart,
+    OrderBy, OrderByKind, SelectItem, SelectItemQualifiedWildcardKind, SetExpr,
+    WildcardAdditionalOptions,
 };
 
 fn seeds() -> Vec<Statement> {

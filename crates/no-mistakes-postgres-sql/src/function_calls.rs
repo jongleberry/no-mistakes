@@ -1,15 +1,15 @@
-use super::idents::ident_key;
-use sqlparser::ast::{
-    Expr, ObjectName, OrderBy, Query, Select, Spanned, Statement, TableFactor, Visit, Visitor,
-};
+//! Syntactic calls shared by SQL policies; names and locations retain SQL identity.
+use sqlparser::ast::{Expr, OrderBy, Query, Select, Statement, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 
 mod clause;
 mod clauses;
 mod cte;
 mod fact;
+mod record;
 pub use clause::SqlFunctionClause;
 pub use fact::SqlFunctionCallFact;
+use record::record;
 
 pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>) {
     collect_projected(statement, out, false);
@@ -157,31 +157,6 @@ impl Visitor for Calls<'_> {
             _ => {}
         }
         ControlFlow::Continue(())
-    }
-}
-
-fn record(
-    name: &ObjectName,
-    clause: Option<SqlFunctionClause>,
-    in_cte: bool,
-    out: &mut Vec<SqlFunctionCallFact>,
-) {
-    let parts: Option<Vec<_>> = name
-        .0
-        .iter()
-        .map(|part| part.as_ident().map(ident_key))
-        .collect();
-    if let Some(name_parts) = parts {
-        let start = name.span().start;
-        out.push(SqlFunctionCallFact {
-            in_cte,
-            ..SqlFunctionCallFact::new(
-                name_parts,
-                start.line.max(1) as usize,
-                start.column.max(1) as usize,
-                clause,
-            )
-        });
     }
 }
 

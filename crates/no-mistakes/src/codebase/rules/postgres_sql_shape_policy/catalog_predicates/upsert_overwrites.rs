@@ -3,7 +3,7 @@ use super::{
 };
 use crate::codebase::postgres::{
     normalize_catalog_identifier, CatalogTable, SqlConflictArbiter, SqlInsertFact,
-    SqlOnConflictAction, SqlValueForm, SqlVerdictStatus,
+    SqlOnConflictAction, SqlVerdictStatus,
 };
 
 fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
@@ -59,11 +59,7 @@ fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
                 .columns
                 .iter()
                 .any(|entry| entry.name == *column && entry.generated.is_none())
-                && conflict.assignments.iter().any(|assignment| {
-                    assignment.column == *column
-                        && matches!(&assignment.form, SqlValueForm::Excluded { column: source }
-                        if source == column)
-                })
+                && insert.overwritten_columns.contains(column)
         })
 }
 

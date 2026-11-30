@@ -13,7 +13,11 @@ architectural class. The class decides who may merge it.
 
 ## Breaking
 
-The public APIs are the CLI and N-API (including its `.d.ts` types). External struct literals for internal Rust facts fall outside that contract, so adding fields to those facts is outside the Breaking class.
+The public APIs are the CLI and N-API, including its `.d.ts` types. Workspace
+Rust crates are internal and pin one another to exact `=` versions. They are
+published solely to support publishing `no-mistakes`. External struct literals
+for internal Rust facts fall outside the public API contract, so adding fields
+to those facts is outside the Breaking class.
 
 A change that can break an existing caller or change documented output without
 the caller changing its own configuration:

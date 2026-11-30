@@ -37,3 +37,6 @@ CREATE TABLE text_events (
 );
 CREATE SCHEMA audit;
 CREATE TABLE audit.events (id uuid PRIMARY KEY, auditor_id uuid NOT NULL);
+
+CREATE TYPE event_meta AS (user_id uuid);
+ALTER TABLE public.events ADD COLUMN meta event_meta;

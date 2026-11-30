@@ -65,6 +65,7 @@ pub(super) fn from_insert_prepared(
             _ => None,
         },
         target_columns,
+        overwritten_columns: overwritten_columns(insert),
         assignments,
     }
 }
@@ -88,7 +89,7 @@ fn from_conflict(
             assignments: update
                 .assignments
                 .iter()
-                .flat_map(|assignment| super::value::conflict_assignment_at(assignment, positions))
+                .map(|assignment| super::value::from_assignment_at(assignment, positions))
                 .collect(),
             where_proof: super::conflict::where_proof_at(update.selection.as_ref(), positions),
             copies_conflict_keys_only: super::conflict::copies_conflict_keys_only(
@@ -133,4 +134,18 @@ fn has_overriding_user_value(
         .collect::<Vec<_>>()
         .join(" ");
     tokens.contains("overriding user value")
+}
+
+fn overwritten_columns(insert: &Insert) -> Vec<String> {
+    let Some(OnInsert::OnConflict(conflict)) = &insert.on else {
+        return Vec::new();
+    };
+    let OnConflictAction::DoUpdate(update) = &conflict.action else {
+        return Vec::new();
+    };
+    update
+        .assignments
+        .iter()
+        .flat_map(super::value::overwritten_columns)
+        .collect()
 }

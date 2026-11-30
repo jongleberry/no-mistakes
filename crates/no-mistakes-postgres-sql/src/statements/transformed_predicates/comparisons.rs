@@ -3,7 +3,7 @@ use super::{Clause, PlaceholderPositions};
 use crate::statements::select::uses::{columns::bare, scope::BaseRel};
 use crate::statements::SqlTransformedColumnProbeFact as Probe;
 use crate::statements::SqlTransformedColumnUseFact;
-use sqlparser::ast::{BinaryOperator as Op, Expr, Spanned, UnaryOperator};
+use sqlparser::ast::{BinaryOperator as Op, Expr, InTarget, Spanned, UnaryOperator};
 use std::{ops::ControlFlow, sync::Arc};
 
 pub(super) fn collect(
@@ -84,7 +84,15 @@ fn operand(
     let mut bare_anchors = None;
     let mut relation = None;
     let complete = sqlparser::ast::visit_expressions(expression, |expr| {
-        if matches!(expr, Expr::Subquery(_) | Expr::Exists { .. }) {
+        if matches!(
+            expr,
+            Expr::Subquery(_)
+                | Expr::Exists { .. }
+                | Expr::In {
+                    target: InTarget::Subquery(_),
+                    ..
+                }
+        ) {
             return ControlFlow::Break(());
         }
         if let Some((_, column)) = bare(expr, positions) {

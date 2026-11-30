@@ -446,19 +446,34 @@ fn postgres_index_evidence_check_json_snapshot() {
     let rule = "postgres-index-evidence";
     let report = assert_saved_fixture_report(
         "postgres_index_evidence",
-        &[(
-            "configured",
-            rules_path(rule, "fixture", "."),
-            rules_path(rule, "fixture", "config.yml"),
-        )],
+        &[
+            ("configured", "config.yml"),
+            ("unknown_target", "unknown-target.yml"),
+            ("unindexed_parent", "unindexed-parent.yml"),
+            ("duplicate_target", "duplicate-target.yml"),
+        ]
+        .map(|(label, config)| {
+            (
+                label,
+                rules_path(rule, "fixture", "."),
+                rules_path(rule, "fixture", config),
+            )
+        }),
         &[],
         &[],
     );
     assert_eq!(report["configured"]["exitCode"], 1);
+    for case in ["unknown_target", "unindexed_parent", "duplicate_target"] {
+        assert_eq!(report[case]["exitCode"], 1, "{case}");
+        assert_eq!(
+            report[case]["report"]["incomplete"][0]["consumer"], "postgres-bounded-statements",
+            "{case}"
+        );
+    }
     let findings = report["configured"]["report"]["rules"].as_array().unwrap();
     for (file, expected) in [
-        ("writes.sql", &[3, 4, 5, 6][..]),
-        ("joins.sql", &[1, 2, 7, 8, 9, 11, 12][..]),
+        ("writes.sql", &[3, 4, 5, 6, 7][..]),
+        ("joins.sql", &[1, 2, 7, 8, 9, 11, 12, 13][..]),
     ] {
         let mut lines: Vec<_> = findings
             .iter()

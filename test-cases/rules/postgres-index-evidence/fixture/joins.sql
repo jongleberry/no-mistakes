@@ -10,3 +10,5 @@ SELECT a.code FROM entries a WHERE EXISTS (SELECT 1 FROM labels b WHERE LOWER(b.
 SELECT a.code FROM entries a WHERE EXISTS (SELECT 1 FROM labels b WHERE LOWER(b.label) = LOWER(a.label));
 SELECT a.code FROM entries a JOIN LATERAL (SELECT b.code FROM labels b WHERE LOWER(b.code) = LOWER(a.code)) x ON TRUE;
 SELECT a.code FROM entries a, LATERAL (SELECT b.code FROM labels b WHERE LOWER(a.code) = LOWER(b.code)) x;
+SELECT a.code FROM entries a LEFT JOIN labels b ON LOWER(a.code) = LOWER(b.code) WHERE a.parent_id = $1;
+SELECT a.code FROM entries a LEFT JOIN labels b ON LOWER(a.label) = LOWER(b.label) WHERE a.parent_id = $1;

@@ -64,6 +64,7 @@ impl Collector<'_, '_> {
         }
         self.predicates(&tables, select.selection.as_ref(), ctes);
         if let Some(having) = &select.having {
+            self.correlated.register_predicate(having, &relations);
             expressions::collect(
                 having,
                 Clause::Having,

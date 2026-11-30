@@ -12,7 +12,10 @@ pub(super) struct Scopes {
 
 impl Scopes {
     pub(super) fn enter(&mut self, query: &Query) {
-        let relations = self.pending.remove(&identity(query)).unwrap_or_default();
+        let relations = self
+            .pending
+            .remove(&identity(query))
+            .unwrap_or_else(|| self.outer().to_vec());
         self.active.push(relations);
     }
 
@@ -38,14 +41,33 @@ impl Scopes {
         preceding: &[BaseRel],
         joined: &[BaseRel],
     ) {
-        if let TableFactor::Derived {
-            lateral: true,
-            subquery,
-            ..
-        } = factor
-        {
+        let mut queries = DirectQueries::default();
+        match factor {
+            TableFactor::Derived {
+                lateral: true,
+                subquery,
+                ..
+            } => {
+                queries.identities.push(identity(subquery));
+            }
+            TableFactor::Table {
+                args: Some(args), ..
+            } => {
+                let _ = args.visit(&mut queries);
+            }
+            TableFactor::Function { args, .. } => {
+                let _ = args.visit(&mut queries);
+            }
+            TableFactor::UNNEST { array_exprs, .. } => {
+                let _ = array_exprs.visit(&mut queries);
+            }
+            _ => return,
+        }
+        if !queries.identities.is_empty() {
             let local = preceding.iter().chain(joined).cloned().collect::<Vec<_>>();
-            self.register(identity(subquery), &local);
+            for query in queries.identities {
+                self.register(query, &local);
+            }
         }
     }
 

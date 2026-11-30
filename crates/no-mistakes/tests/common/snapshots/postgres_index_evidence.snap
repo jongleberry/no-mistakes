@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "joins.sql",
+          "line": 13,
+          "message": "joins.sql:13: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a LEFT JOIN labels b ON LOWER(a.code) = LOWER(b.code) WHERE a.parent_id = $1;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
           "line": 2,
           "message": "joins.sql:2: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
           "rule": "postgres-no-transformed-uuid-predicates",
@@ -98,8 +106,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM entries WHERE parent_id = $1 OR code = $2;",
           "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 7,
+          "message": "writes.sql:7: Update can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE entries SET label = labels.label FROM labels WHERE entries.code = labels.code AND entries.parent_id = $1;",
+          "target": "table:labels"
         }
       ],
+      "warnings": []
+    }
+  },
+  "duplicate_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option completeSetWrites: public.entries resolves to a duplicate catalog table"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unindexed_parent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option completeSetWrites: public.entries.code must lead a usable non-partial B-tree index"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option completeSetWrites: public.missing does not resolve to a catalog table"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

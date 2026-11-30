@@ -54,8 +54,8 @@ impl<'a> Columns<'a> {
             }
             let table = self.resolve_expression_owner(use_)?;
             let other_table = self.resolve_expression_owner(peer)?;
-            let supported = self.anchored(use_)
-                || self.anchored(peer)
+            let supported = (use_.index_operand && self.anchored(use_))
+                || (peer.index_operand && self.anchored(peer))
                 || self.expression_indexed(use_, table)
                 || self.expression_indexed(peer, other_table);
             return Ok((table, !supported));

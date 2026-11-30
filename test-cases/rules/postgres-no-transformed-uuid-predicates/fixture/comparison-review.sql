@@ -2,3 +2,11 @@ SELECT (SELECT count(*) FROM children c WHERE lower(c.name) = lower(p.name)) FRO
 SELECT a.id FROM parents a LEFT JOIN children b ON lower(a.name) = lower(b.name);
 SELECT a.id FROM parents a, children b WHERE NOT (abs(a.n) > abs(b.n));
 UPDATE accounts SET name = s.name FROM parents p, LATERAL (SELECT c.name FROM children c WHERE lower(c.name) = lower(p.name)) s WHERE accounts.id = 1;
+SELECT p.name FROM parents p GROUP BY p.name HAVING EXISTS (SELECT 1 FROM children c WHERE lower(c.name) = lower(p.name));
+SELECT 1 FROM parents p WHERE EXISTS (SELECT 1 FROM (SELECT 1 FROM children c WHERE lower(c.name) = lower(p.name)) s);
+SELECT 1 FROM parents p, unnest((SELECT array_agg(c.id) FROM children c WHERE lower(c.name) = lower(p.name))) AS u(id);
+SELECT 1 FROM parents a, children b WHERE (CASE WHEN a.id IN (SELECT 1) THEN a.name ELSE a.name END) = lower(b.name);
+SELECT 1 FROM parents p, generate_series(1, (SELECT count(*)::int FROM children c WHERE lower(c.name) = lower(p.name))) AS u(n);
+SELECT 1 FROM parents p, LATERAL generate_series(1, (SELECT count(*)::int FROM children c WHERE lower(c.name) = lower(p.name))) AS u(n);
+SELECT a.id FROM parents a RIGHT JOIN children b ON lower(a.name) = lower(b.name);
+SELECT a.id FROM parents a FULL JOIN children b ON lower(a.name) = lower(b.name);

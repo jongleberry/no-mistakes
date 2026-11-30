@@ -224,6 +224,13 @@ fn transformed_comparisons_preserve_correlation_and_join_side() {
             (2, "parents", "children", false, true),
             (3, "parents", "children", true, true),
             (4, "children", "parents", true, false),
+            (5, "children", "parents", true, false),
+            (6, "children", "parents", true, false),
+            (7, "children", "parents", true, false),
+            (9, "children", "parents", true, false),
+            (10, "children", "parents", true, false),
+            (11, "parents", "children", true, false),
+            (12, "parents", "children", false, false),
         ]
     );
 }

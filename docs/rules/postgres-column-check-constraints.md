@@ -151,9 +151,9 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 `allow` defaults to an empty list. For an intentional signed column, put
 `allow: [{ column: legacy_stats.delta_count, reason: signed delta by design }]`
-in the rule's options. Use entries with an exact `table.column` and a nonempty
-`reason` for
-intentional signed values. Duplicate entries and empty reasons are configuration
+in the rule's options. The table portion follows PostgreSQL identifier quoting
+rules. Spell the full column name as it appears in the catalog, including case
+and dots, and provide a nonempty `reason`. Duplicate entries and empty reasons are configuration
 errors; unused entries are reported as stale so exceptions stay current.
 
 Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,

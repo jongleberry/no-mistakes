@@ -75,7 +75,7 @@ pub(super) fn scan(
     }
     compiled
         .allow
-        .apply(&compiled.schema_catalog_path, findings)
+        .apply_objects(&compiled.schema_catalog_path, findings)
 }
 
 fn column_selected(compiled: &Compiled, name: &str) -> bool {
@@ -88,7 +88,7 @@ fn column_selected(compiled: &Compiled, name: &str) -> bool {
 }
 
 fn push(
-    findings: &mut Vec<RuleFinding>,
+    findings: &mut Vec<(CatalogObjectRef, RuleFinding)>,
     compiled: &Compiled,
     object: CatalogObjectRef,
     subject: &str,
@@ -99,14 +99,15 @@ fn push(
         None => return,
         Some(text) => text,
     };
-    findings.push(catalog_finding(
+    let finding = catalog_finding(
         RULE_ID,
         &compiled.schema_catalog_path,
         &object,
         &text
             .replace("{subject}", subject)
             .replace("{target}", sql_target),
-    ));
+    );
+    findings.push((object, finding));
 }
 
 fn comment_text(comment: Option<&str>, min_length: u64) -> Option<String> {

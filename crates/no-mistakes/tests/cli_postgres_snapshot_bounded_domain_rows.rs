@@ -86,6 +86,7 @@ fn postgres_bounded_domain_rows_redundant_allow_check_json_snapshot() {
         "postgres_bounded_domain_rows_redundant_allow",
         &[
             ("unset", root.clone(), root.join("redundant-unset.yml")),
+            ("quoted", root.clone(), root.join("redundant-quoted.yml")),
             ("rows_5000", root.clone(), root.join("redundant-5000.yml")),
         ],
     );

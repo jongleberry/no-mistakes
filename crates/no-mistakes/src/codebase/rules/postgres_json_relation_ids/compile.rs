@@ -1,6 +1,7 @@
 use super::{
     CompiledOptions, EmbeddedSqlOptions, GlobMatcher, Options, PostgresSchemaOptions, RULE_ID,
 };
+use crate::codebase::postgres::{AllowList, CatalogObjectRef};
 use anyhow::{bail, Result};
 use regex::Regex;
 
@@ -16,28 +17,20 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     if opts.schema_catalog_path.trim().is_empty()
         && (!opts.key_column_map.is_empty() || opts.fingerprint_name_pattern.is_some())
     {
-        bail!("{RULE_ID} option schemaCatalogPath: required when keyColumnMap or fingerprintNamePattern is set");
+        bail!(
+            "{RULE_ID} option schemaCatalogPath: required when keyColumnMap or fingerprintNamePattern is set"
+        );
     }
     let id_key_pattern = pattern("idKeyPattern", opts.id_key_pattern.as_deref())?;
     let fingerprint_name_pattern = pattern(
         "fingerprintNamePattern",
         opts.fingerprint_name_pattern.as_deref(),
     )?;
-    let mut allow = std::collections::BTreeSet::new();
+    let allow = AllowList::compile(RULE_ID, opts.allow.clone())?;
     for entry in &opts.allow {
-        if entry.reason.trim().is_empty() {
-            bail!(
-                "{RULE_ID} option allow: entry {} needs a reason",
-                entry.object
-            );
-        }
-        let object = entry
-            .object
-            .parse::<crate::codebase::postgres::CatalogObjectRef>();
         if !matches!(
-            object,
-            Ok(crate::codebase::postgres::CatalogObjectRef::Table(_)
-                | crate::codebase::postgres::CatalogObjectRef::Column { .. })
+            entry.object.parse::<CatalogObjectRef>(),
+            Ok(CatalogObjectRef::Table(_) | CatalogObjectRef::Column { .. })
         ) || entry.object.matches(':').count() != 1
         {
             bail!(
@@ -45,12 +38,10 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
                 entry.object
             );
         }
-        if !allow.insert(entry.object.clone()) {
-            bail!("{RULE_ID} option allow: duplicate entry {}", entry.object);
-        }
     }
     GlobMatcher::new(&opts.sql_include, &format!("{RULE_ID} sqlInclude"))?;
     Ok(CompiledOptions {
+        allow,
         schema_catalog_path: opts.schema_catalog_path.clone(),
         id_key_pattern,
         key_column_map: opts.key_column_map.clone(),

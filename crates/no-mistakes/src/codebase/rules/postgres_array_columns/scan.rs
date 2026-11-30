@@ -32,19 +32,15 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
                     &never_text(element),
                 ));
             } else {
-                ordinary.push(catalog_finding(
-                    RULE_ID,
-                    path,
-                    &object,
-                    &ordinary_text(&column.data_type),
-                ));
+                let finding =
+                    catalog_finding(RULE_ID, path, &object, &ordinary_text(&column.data_type));
+                ordinary.push((object, finding));
             }
         }
     }
-    apply_message(compiled, &mut ordinary);
-    apply_message(compiled, &mut never);
-    super::super::sort_findings(&mut ordinary);
-    let mut findings = compiled.allow.clone().apply(path, ordinary);
+    apply_message(compiled, ordinary.iter_mut().map(|(_, finding)| finding));
+    apply_message(compiled, never.iter_mut());
+    let mut findings = compiled.allow.clone().apply_objects(path, ordinary);
     let mut excused = Vec::new();
     findings.retain(|finding| {
         let Some(target) = finding.target.as_deref() else {
@@ -101,7 +97,7 @@ fn unqualified(name: &str) -> &str {
     name.rsplit_once('.').map(|(_, tail)| tail).unwrap_or(name)
 }
 
-fn apply_message(compiled: &Compiled, findings: &mut [RuleFinding]) {
+fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut RuleFinding>) {
     let Some(message) = compiled
         .message
         .as_deref()

@@ -13,6 +13,7 @@ fn postgres_column_check_constraints_check_json_snapshot() {
         ("severity_advisory", "fail", "severity-advisory.yml"),
         ("mixed_severities", "fail", "mixed-severities.yml"),
         ("allow", "fail", "allow.yml"),
+        ("dotted_allow", "dotted-allow", "dotted-allow.yml"),
         ("stale_allow", "fail", "stale-allow.yml"),
         ("off", "fail", "off.yml"),
         ("custom", "fail", "custom.yml"),

@@ -18,7 +18,7 @@ pub(super) fn consider(
     check: NameCheck<'_>,
     compiled: &Compiled,
     path: &str,
-    findings: &mut Vec<RuleFinding>,
+    findings: &mut Vec<(CatalogObjectRef, RuleFinding)>,
 ) {
     let NameCheck {
         kind,
@@ -142,7 +142,7 @@ fn push_tokens(
     object: &CatalogObjectRef,
     compiled: &Compiled,
     path: &str,
-    findings: &mut Vec<RuleFinding>,
+    findings: &mut Vec<(CatalogObjectRef, RuleFinding)>,
 ) {
     for token in tokens(name) {
         if covered_by_table(&token, middle, table) {
@@ -174,12 +174,13 @@ fn push_tokens(
 }
 
 pub(super) fn push(
-    findings: &mut Vec<RuleFinding>,
+    findings: &mut Vec<(CatalogObjectRef, RuleFinding)>,
     path: &str,
     object: CatalogObjectRef,
     text: &str,
 ) {
-    findings.push(catalog_finding(RULE_ID, path, &object, text));
+    let finding = catalog_finding(RULE_ID, path, &object, text);
+    findings.push((object, finding));
 }
 
 fn covered_by_table(

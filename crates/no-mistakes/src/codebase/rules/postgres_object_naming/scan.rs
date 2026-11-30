@@ -59,14 +59,13 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
             &mut findings,
         );
     }
-    super::super::sort_findings(&mut findings);
-    apply_message(compiled, &mut findings);
-    let mut findings = compiled.allow.clone().apply(path, findings);
+    apply_message(compiled, findings.iter_mut().map(|(_, finding)| finding));
+    let mut findings = compiled.allow.clone().apply_objects(path, findings);
     super::super::sort_findings(&mut findings);
     findings
 }
 
-fn apply_message(compiled: &Compiled, findings: &mut [RuleFinding]) {
+fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut RuleFinding>) {
     let Some(message) = compiled
         .message
         .as_deref()
@@ -84,7 +83,7 @@ fn scan_table(
     table: &CatalogTable,
     compiled: &Compiled,
     path: &str,
-    findings: &mut Vec<RuleFinding>,
+    findings: &mut Vec<(CatalogObjectRef, RuleFinding)>,
 ) {
     let relation = unqualified(&table.name);
     consider(
@@ -158,7 +157,7 @@ fn scan_index(
     index: &CatalogIndexInfo,
     compiled: &Compiled,
     path: &str,
-    findings: &mut Vec<RuleFinding>,
+    findings: &mut Vec<(CatalogObjectRef, RuleFinding)>,
 ) {
     let kind = if index.unique && compiled.patterns.contains_key("uniqueIndex") {
         "uniqueIndex"

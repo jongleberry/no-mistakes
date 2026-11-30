@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      columns:
+        - pattern: "*.count"
+          types: [integer]
+          require: non-negative
+      allow:
+        - column: '"orders".Amount.count'
+          reason: legacy signed counter

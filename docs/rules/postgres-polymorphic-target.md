@@ -36,8 +36,9 @@ rules:
 - `idSuffix` (optional, default `"_id"`): nonempty suffix that identifies the
   paired identifier column `<x><idSuffix>`. Must differ from `typeSuffix`.
 - `allow` (optional, default `[]`): list of `{ column, reason }` entries where
-  `column` is an exact `table.column` naming either column of an intentional
-  polymorphic pair and `reason` is nonempty.
+  `column` names either column of an intentional polymorphic pair and
+  `reason` is nonempty. In `table.column`, the table follows PostgreSQL
+  identifier quoting rules and the column preserves its full catalog spelling.
 
 The default severity is `error`. Set application-level `severity: advisory` to
 adopt without failing `check`. Custom rule `message` is supported.

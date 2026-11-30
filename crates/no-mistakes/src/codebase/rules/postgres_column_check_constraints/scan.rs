@@ -13,7 +13,7 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog, path: &str) -> V
         .par_iter()
         .flat_map_iter(|table| table_findings(&compiled, catalog, table, path))
         .collect();
-    let mut findings = compiled.allow.apply(path, findings);
+    let mut findings = compiled.allow.apply_objects(path, findings);
     super::super::sort_findings(&mut findings);
     findings
 }
@@ -23,7 +23,7 @@ fn table_findings(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     path: &str,
-) -> Vec<RuleFinding> {
+) -> Vec<(CatalogObjectRef, RuleFinding)> {
     let selected: Vec<_> = table
         .columns
         .iter()
@@ -51,6 +51,6 @@ fn table_findings(
         let default = format!("{}.{} lacks a validated CHECK proving {} >= 0; add and validate CHECK ({sql_column} >= 0) to enforce non-negative values", table.name, column.name, column.name);
         let mut finding = catalog_finding(RULE_ID, path, &object, compiled.message.as_deref().unwrap_or(&default));
         finding.line = catalog.column_line(&table.name, &column.name);
-        finding
+        (object, finding)
     }).collect()
 }

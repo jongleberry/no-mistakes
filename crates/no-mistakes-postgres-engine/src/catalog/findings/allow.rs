@@ -1,4 +1,4 @@
-use super::{slash_normalize, AllowList, RuleFinding};
+use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding, TableKey};
 
 impl AllowList {
     pub fn apply(self, catalog_path: &str, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
@@ -17,12 +17,11 @@ impl AllowList {
         mut findings: Vec<T>,
         finding: impl Fn(&T) -> &RuleFinding,
         wrap: impl Fn(RuleFinding) -> T,
-        consumed: &[String],
+        consumed: &[usize],
     ) -> Vec<T> {
-        let path = slash_normalize(catalog_path);
         let mut used = vec![false; self.entries.len()];
-        for object in consumed {
-            mark_used(&mut used, self.matching_entries([object]));
+        for &index in consumed {
+            used[index] = true;
         }
         findings.retain(|finding_value| {
             let Some(target) = finding(finding_value).target.as_deref() else {
@@ -30,12 +29,60 @@ impl AllowList {
             };
             !mark_used(&mut used, self.matching_entries([target]))
         });
-        for (index, was_used) in used.into_iter().enumerate() {
-            if was_used {
-                continue;
-            }
-            let entry = &self.entries[index];
-            findings.push(wrap(RuleFinding {
+        findings.extend(self.unused_findings(catalog_path, &used).map(wrap));
+        findings
+    }
+
+    pub fn matching_objects<'a, const N: usize>(
+        &'a self,
+        objects: [&'a CatalogObjectRef; N],
+    ) -> impl Iterator<Item = bool> + 'a {
+        let rendered = objects.map(ToString::to_string);
+        let keys = objects.map(TableKey::from_object);
+        self.entries
+            .iter()
+            .zip(&self.table_keys)
+            .map(move |(entry, key)| {
+                objects.iter().zip(rendered.iter().zip(&keys)).any(
+                    |(object, (target, target_key))| {
+                        entry.object == *target
+                            || key
+                                .as_ref()
+                                .is_some_and(|key| target_key.as_ref() == Some(key))
+                            || matches!(object, CatalogObjectRef::Column { table, column }
+                        if table_key::matches_column(&entry.object, table, column))
+                    },
+                )
+            })
+    }
+
+    pub fn apply_objects(
+        self,
+        catalog_path: &str,
+        findings: Vec<(CatalogObjectRef, RuleFinding)>,
+    ) -> Vec<RuleFinding> {
+        let mut used = vec![false; self.entries.len()];
+        let mut findings: Vec<_> = findings
+            .into_iter()
+            .filter_map(|(object, finding)| {
+                (!mark_used(&mut used, self.matching_objects([&object]))).then_some(finding)
+            })
+            .collect();
+        findings.extend(self.unused_findings(catalog_path, &used));
+        findings
+    }
+
+    fn unused_findings<'a>(
+        &'a self,
+        catalog_path: &str,
+        used: &'a [bool],
+    ) -> impl Iterator<Item = RuleFinding> + 'a {
+        let path = slash_normalize(catalog_path);
+        self.entries
+            .iter()
+            .zip(used)
+            .filter(|(_, used)| !**used)
+            .map(move |(entry, _)| RuleFinding {
                 causes: Vec::new(),
                 rule: self.rule_id.clone(),
                 file: path.clone(),
@@ -46,9 +93,7 @@ impl AllowList {
                 ),
                 import: None,
                 target: Some(entry.object.clone()),
-            }));
-        }
-        findings
+            })
     }
 }
 

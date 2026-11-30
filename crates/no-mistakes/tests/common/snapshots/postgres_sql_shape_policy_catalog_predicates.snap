@@ -120,6 +120,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/001.sql",
+          "line": 29,
+          "message": "sql/001.sql:29: postgres-sql-shape-policy application #0 has unresolved SQL for disjoint-target-or: Could not verify that the repeated parameter casts preserve equality.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM text_events WHERE user_id = $1 OR CAST($1 AS varchar(3)) = item_id;",
+          "target": "disjoint-target-or"
+        },
+        {
+          "file": "sql/001.sql",
           "line": 4,
           "message": "sql/001.sql:4: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: events.user_id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
@@ -162,6 +170,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/001.sql:1: The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM public.events AS e WHERE e.user_id = $1 OR $1 = e.item_id;",
+          "target": "disjoint-target-or"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 28,
+          "message": "sql/001.sql:28: The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM text_events WHERE user_id = $1::text OR $1 = item_id;",
+          "target": "disjoint-target-or"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 30,
+          "message": "sql/001.sql:30: The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM events WHERE user_id = $1::uuid OR item_id = CAST($1 AS uuid);",
           "target": "disjoint-target-or"
         },
         {

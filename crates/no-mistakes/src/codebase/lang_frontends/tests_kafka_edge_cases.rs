@@ -144,6 +144,10 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
             "dart/escaped-topics.dart",
             &[
                 "$orders",
+                "hash.#{tenant}",
+                "hash.raw.#{tenant}",
+                "hash.triple.#{tenant}",
+                "map.empty_key",
                 "map.last",
                 "orders",
                 "quoted.\"",

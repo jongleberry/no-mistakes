@@ -163,7 +163,7 @@ fn dart_map_key(entry: Node<'_>, source: &str) -> Option<bool> {
     let key = entry.child_by_field_name("key")?;
     match key.kind() {
         "string_literal" => {
-            kafka_string_literals::topic(key, source, KafkaFile::Dart).map(|value| value == "topic")
+            kafka_string_literals::dart_string(key, source).map(|value| value == "topic")
         }
         "decimal_integer_literal" | "hex_integer_literal" | "true" | "false" => Some(false),
         _ => None,

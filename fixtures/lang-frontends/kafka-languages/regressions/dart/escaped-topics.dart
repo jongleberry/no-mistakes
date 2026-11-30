@@ -13,5 +13,10 @@ void publish() {
   producer.produce({...overrides, 'topic': 'map.last', 'headers': headers});
   producer.produce({'topic': 'ghost.computed', key: value});
   producer.produce({'topic': 'ghost.duplicate', 'topic': configuredTopic});
+  producer.produce({'topic': 'map.empty_key', '': true, r"": false});
+  producer.produce(topic: '');
+  producer.produce(topic: "hash.#{tenant}");
+  producer.produce(topic: r"hash.raw.#{tenant}");
+  producer.produce(topic: """hash.triple.#{tenant}""");
   consumer.subscribe({topic: "orders"});
 }

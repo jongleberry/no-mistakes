@@ -3,6 +3,15 @@ use super::kafka_topic_text::static_topic;
 use tree_sitter::Node;
 
 pub(super) fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
+    let decoded = decode(node, source, file)?;
+    (!decoded.is_empty() && !decoded.contains(['\n', '\r'])).then_some(decoded)
+}
+
+pub(super) fn dart_string(node: Node<'_>, source: &str) -> Option<String> {
+    decode(node, source, KafkaFile::Dart)
+}
+
+fn decode(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     if node.has_error() {
         return None;
     }
@@ -23,10 +32,10 @@ pub(super) fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<Str
     let token = &source[literal.byte_range()];
     if let Some(raw) = token.strip_prefix('r').filter(|_| dart) {
         let (_, body) = delimited(raw, true)?;
-        return (!body.contains(['\n', '\r']) && !body.is_empty()).then(|| body.to_owned());
+        return (!body.contains(['\n', '\r'])).then(|| body.to_owned());
     }
-    if !token.contains('\\') {
-        return unescaped_topic(literal, token, file);
+    if !dart && !token.contains('\\') {
+        return static_topic(token, file.dollar_scope());
     }
     let (delimiter, body) = delimited(token, dart)?;
     if body.contains(['\n', '\r']) {
@@ -54,24 +63,7 @@ pub(super) fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<Str
         }
     }
     append_text(&mut decoded, source.get(previous..end)?, ruby_single)?;
-    let result = String::from_utf8(decoded).ok()?;
-    (!result.is_empty() && !result.contains(['\n', '\r'])).then_some(result)
-}
-
-fn unescaped_topic(literal: Node<'_>, token: &str, file: KafkaFile) -> Option<String> {
-    if matches!(file, KafkaFile::Dart) {
-        let (delimiter, body) = delimited(token, true)?;
-        if delimiter.len() == 3 {
-            let mut cursor = literal.walk();
-            return (!body.is_empty()
-                && !body.contains(['\n', '\r'])
-                && !literal
-                    .named_children(&mut cursor)
-                    .any(|child| child.kind() == "template_substitution"))
-            .then(|| body.to_owned());
-        }
-    }
-    static_topic(token, file.dollar_scope())
+    String::from_utf8(decoded).ok()
 }
 
 fn delimited(token: &str, triple: bool) -> Option<(&str, &str)> {

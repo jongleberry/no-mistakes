@@ -14,6 +14,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "deletion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test this changed line: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplicate-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: duplicate baseline entry for `uncovered-lines` in `src/main.ts`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "empty-base": {
     "exitCode": 2,
     "stderr": "error: empty-base.yml:5: coverage-patch: base must be a Git revision\n"
@@ -40,9 +79,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "invalid-exception": {
+    "exitCode": 2,
+    "stderr": "error: invalid-exception.yml:5: coverage-patch baseline entry `file` must be a non-empty repository-relative path\n"
+  },
   "invalid-threshold": {
     "exitCode": 2,
     "stderr": "error: invalid-threshold.yml:5: coverage-patch: min must be between 0 and 100\n"
+  },
+  "invalid-utf8": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: read invalid-utf8.lcov: invalid utf-8 sequence of 1 bytes from index 0"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   },
   "malformed": {
     "exitCode": 1,
@@ -70,6 +131,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "uncovered-lines"
         }
       ],
+      "warnings": []
+    }
+  },
+  "malformed-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "read coverage-patch baseline `malformed-baseline.json`: invalid baseline contents: coverage-patch: unsupported baseline version 0 (expected 1)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -183,6 +262,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "tight-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 2,
+          "message": "test this changed line: 0/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "const doubled = input * 2;",
+          "target": "uncovered-lines"
+        },
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test this changed line: 0/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines"
+        }
+      ],
       "warnings": []
     }
   },

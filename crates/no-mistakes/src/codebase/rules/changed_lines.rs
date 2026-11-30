@@ -49,7 +49,7 @@ pub(super) fn changed_lines(
             .with_context(|| format!("{label} diff target is outside its root"))?;
         options.pathspec(prefix.join(relative));
     }
-    let diff = repo.diff_tree_to_workdir_with_index(Some(&merge_base), Some(&mut options))?;
+    let diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut options))?;
     let mut changed: BTreeMap<String, ChangedLines> = BTreeMap::new();
     diff.foreach(
         &mut |_, _| true,

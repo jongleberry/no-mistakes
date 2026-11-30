@@ -50,8 +50,11 @@ pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
                     .position(|token| word(token, "AS"))
                     .map_or(code.len(), |index| index + 1)
             };
-            let parsed = routine.then(|| wrapper::routine(&code)).flatten();
-            leading_string_expression(&code[start..], Some(sql)).map(|decoded| RoutineBody {
+            let decoded = leading_string_expression(&code[start..], Some(sql))?;
+            let parsed = routine
+                .then(|| wrapper::routine(&code, start, &decoded))
+                .flatten();
+            Some(RoutineBody {
                 line: decoded.source_bytes.first().copied().unwrap_or(1),
                 sql: decoded.sql,
                 source_bytes: decoded.source_bytes,

@@ -27,6 +27,7 @@ pub(super) fn check_query<'a>(
         SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
             super::check_write(stmt, &visible, positions, out)
         }
+        SetExpr::Query(inner) => check_query(inner, &visible, positions, out),
         _ => {}
     }
 }

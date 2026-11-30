@@ -19,7 +19,7 @@ pub(crate) fn procedural_values(sql: &str) -> Vec<sqlparser::ast::Expr> {
     let tokens = super::super::unicode::tokenize_with_location(sql, false);
     let mut body = BodyState::default();
     super::chunks::located_chunks(&tokens)
-        .filter_map(|chunk| body.lock_value(chunk))
+        .flat_map(|chunk| body.lock_values(chunk))
         .collect()
 }
 use sqlparser::ast::Statement;

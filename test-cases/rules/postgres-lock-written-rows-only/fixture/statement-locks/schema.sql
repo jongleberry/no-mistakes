@@ -94,3 +94,33 @@ END;
 $$;
 CREATE TRIGGER locking_trigger_procedural_values BEFORE UPDATE ON links
 FOR EACH ROW EXECUTE FUNCTION locking_trigger_procedural_values();
+
+CREATE FUNCTION locking_trigger_concatenated() RETURNS trigger LANGUAGE plpgsql AS
+'BEGIN
+'
+'PERFORM id FROM links WHERE id = NEW.id FOR UPDATE; RETURN NEW; END;';
+
+CREATE FUNCTION locking_trigger_external_security() RETURNS trigger
+LANGUAGE plpgsql EXTERNAL SECURITY DEFINER AS $$
+BEGIN
+  WHILE EXISTS (SELECT id FROM links WHERE id = NEW.id FOR SHARE) LOOP
+    EXIT;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION locking_trigger_branch_values() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  first_lock bigint;
+BEGIN
+  IF NEW.id IS NULL THEN
+    first_lock := 0;
+  ELSIF EXISTS (SELECT id FROM links WHERE id = NEW.id FOR SHARE) THEN
+    first_lock := NEW.id;
+  ELSE
+    first_lock := (SELECT id FROM links WHERE id = NEW.id FOR UPDATE);
+  END IF;
+  RETURN NEW;
+END;
+$$;

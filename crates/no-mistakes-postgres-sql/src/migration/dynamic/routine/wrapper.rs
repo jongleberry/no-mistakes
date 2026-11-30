@@ -6,7 +6,11 @@ use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
 
-pub(super) fn routine(code: &[&TokenWithSpan]) -> Option<CreateFunction> {
+pub(super) fn routine(
+    code: &[&TokenWithSpan],
+    start: usize,
+    body: &super::super::literal::DecodedString,
+) -> Option<CreateFunction> {
     let kind = if code.get(1).is_some_and(|token| word(token, "OR"))
         && code.get(2).is_some_and(|token| word(token, "REPLACE"))
     {
@@ -27,6 +31,15 @@ pub(super) fn routine(code: &[&TokenWithSpan]) -> Option<CreateFunction> {
             procedure.keyword = Keyword::FUNCTION;
         }
     }
+    if body.literal_count > 1
+        && matches!(
+            tokens.get(start)?.token,
+            Token::SingleQuotedString(_) | Token::EscapedStringLiteral(_)
+        )
+    {
+        tokens[start].token = Token::SingleQuotedString(body.sql.clone());
+        tokens.drain(start + 1..start + body.literal_count);
+    }
     parse_with_header_options(tokens)
 }
 
@@ -41,10 +54,11 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
         if next.token == Token::EOF {
             return Some(function);
         }
-        if !word(&next, "COST") && !word(&next, "ROWS") {
+        if word(&next, "COST") || word(&next, "ROWS") {
+            parser.parse_number().ok()?;
+        } else if !word(&next, "EXTERNAL") || !word(&parser.peek_token(), "SECURITY") {
             return None;
         }
-        parser.parse_number().ok()?;
         let after = parser.peek_token();
         let position = |token: &TokenWithSpan| (token.span.start.line, token.span.start.column);
         let start = position(&next);

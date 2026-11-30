@@ -31,16 +31,51 @@ pub(super) fn blocks_guard(
     let skipped = skip_targets(query);
     query.locks.iter().any(|lock| match lock.nonblock {
         Some(NonBlock::SkipLocked) => false,
-        Some(NonBlock::Nowait) => true,
         None if inherited_skip || skipped.contains(&None) => false,
-        None => {
+        policy => {
             let target = lock.of.as_ref().and_then(object_name_ident).map(ident_key);
-            from(query)
-                .iter()
-                .flat_map(join_factors)
-                .any(|table| unskipped(table, &skipped, is_cte, target.as_deref()))
+            let (skipped, respect_wait_policy) = if policy == Some(NonBlock::Nowait) {
+                (&[][..], false)
+            } else {
+                (skipped.as_slice(), true)
+            };
+            has_source(
+                query,
+                skipped,
+                is_cte,
+                target.as_deref(),
+                respect_wait_policy,
+            )
         }
     })
+}
+
+fn has_source(
+    query: &Query,
+    skipped: &[Option<String>],
+    is_cte: &dyn Fn(&ObjectName) -> bool,
+    target: Option<&str>,
+    respect_wait_policy: bool,
+) -> bool {
+    if let SetExpr::Table(table) = query.body.as_ref() {
+        let Some(name) = &table.table_name else {
+            return false;
+        };
+        let relation = ObjectName(
+            table
+                .schema_name
+                .iter()
+                .chain(std::iter::once(name))
+                .cloned()
+                .map(sqlparser::ast::ObjectNamePart::Identifier)
+                .collect(),
+        );
+        return !is_cte(&relation) && applies_to(Some(ident_key(name)), skipped, target);
+    }
+    from(query)
+        .iter()
+        .flat_map(join_factors)
+        .any(|table| unskipped(table, skipped, is_cte, target, respect_wait_policy))
 }
 
 fn from(query: &Query) -> &[TableWithJoins] {
@@ -59,6 +94,7 @@ fn unskipped(
     skipped: &[Option<String>],
     is_cte: &dyn Fn(&ObjectName) -> bool,
     target: Option<&str>,
+    respect_wait_policy: bool,
 ) -> bool {
     match table {
         TableFactor::Table {
@@ -77,11 +113,13 @@ fn unskipped(
             subquery, alias, ..
         } => {
             let range = alias.as_ref().map(|alias| ident_key(&alias.name));
-            applies_to(range, skipped, target) && has_unskipped_source(subquery, is_cte)
+            applies_to(range, skipped, target)
+                && has_unskipped_source(subquery, is_cte, respect_wait_policy)
         }
         TableFactor::NestedJoin {
             table_with_joins, ..
-        } => join_factors(table_with_joins).any(|table| unskipped(table, skipped, is_cte, target)),
+        } => join_factors(table_with_joins)
+            .any(|table| unskipped(table, skipped, is_cte, target, respect_wait_policy)),
         _ => false,
     }
 }
@@ -90,8 +128,16 @@ fn applies_to(range: Option<String>, skipped: &[Option<String>], target: Option<
     target.is_none_or(|target| range.as_deref() == Some(target)) && !skipped.contains(&range)
 }
 
-fn has_unskipped_source(query: &Query, inherited_cte: &dyn Fn(&ObjectName) -> bool) -> bool {
-    let skipped = skip_targets(query);
+fn has_unskipped_source(
+    query: &Query,
+    inherited_cte: &dyn Fn(&ObjectName) -> bool,
+    respect_wait_policy: bool,
+) -> bool {
+    let skipped = if respect_wait_policy {
+        skip_targets(query)
+    } else {
+        Vec::new()
+    };
     let is_cte = |name: &ObjectName| {
         inherited_cte(name)
             || query.with.as_ref().is_some_and(|with| {
@@ -101,11 +147,7 @@ fn has_unskipped_source(query: &Query, inherited_cte: &dyn Fn(&ObjectName) -> bo
                 })
             })
     };
-    !skipped.contains(&None)
-        && from(query)
-            .iter()
-            .flat_map(join_factors)
-            .any(|table| unskipped(table, &skipped, &is_cte, None))
+    !skipped.contains(&None) && has_source(query, &skipped, &is_cte, None, respect_wait_policy)
 }
 
 pub(super) fn skipped_subqueries(query: &Query, inherited_skip: bool) -> Vec<*const Query> {

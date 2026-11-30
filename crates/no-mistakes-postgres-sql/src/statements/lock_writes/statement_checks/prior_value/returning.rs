@@ -1,6 +1,9 @@
 use super::qualified_column;
-use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, Query, Update, Visit, Visitor};
+use crate::idents::{ident_key, object_name_ident, unwrap_expr};
+use sqlparser::ast::{
+    Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor, TableWithJoins,
+    Update, Visit, Visitor,
+};
 use std::ops::ControlFlow;
 
 pub(super) fn prior_reads(update: &Update, alias: &str, prior: &[String]) -> Option<Vec<String>> {
@@ -11,6 +14,7 @@ pub(super) fn prior_reads(update: &Update, alias: &str, prior: &[String]) -> Opt
             columns: prior,
             assignments: true,
             query_depth: 0,
+            shadowed: Vec::new(),
             unqualified: Vec::new(),
         })
         .is_break()
@@ -22,9 +26,15 @@ pub(super) fn prior_reads(update: &Update, alias: &str, prior: &[String]) -> Opt
         columns: prior,
         assignments: false,
         query_depth: 0,
+        shadowed: Vec::new(),
         unqualified: Vec::new(),
     };
-    let qualified = update.returning.as_ref()?.visit(&mut returning).is_break();
+    let items = update.returning.as_ref()?;
+    let qualified = items.iter().any(|item| {
+        matches!(item,
+            SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _)
+            if object_name_ident(name).is_some_and(|name| ident_key(name) == alias))
+    }) || items.visit(&mut returning).is_break();
     if !qualified && returning.unqualified.is_empty() {
         return None;
     }
@@ -41,6 +51,7 @@ struct Referenced<'a> {
     assignments: bool,
     unqualified: Vec<String>,
     query_depth: usize,
+    shadowed: Vec<bool>,
 }
 
 impl Visitor for Referenced<'_> {
@@ -56,8 +67,24 @@ impl Visitor for Referenced<'_> {
         ControlFlow::Continue(())
     }
 
+    fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.shadowed.push(
+            self.shadowed.last() == Some(&true)
+                || select
+                    .from
+                    .iter()
+                    .any(|join| joined_alias(join, self.alias)),
+        );
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_select(&mut self, _: &Select) -> ControlFlow<()> {
+        self.shadowed.pop();
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if !self.assignments && self.query_depth != 0 {
+        if !self.assignments && self.shadowed.last() == Some(&true) {
             return ControlFlow::Continue(());
         }
         let column = match unwrap_expr(expr) {
@@ -67,6 +94,9 @@ impl Visitor for Referenced<'_> {
                     return ControlFlow::Break(());
                 }
                 if !self.assignments {
+                    if self.query_depth != 0 {
+                        return ControlFlow::Continue(());
+                    }
                     if name == self.alias
                         || self
                             .columns
@@ -88,5 +118,28 @@ impl Visitor for Referenced<'_> {
         } else {
             ControlFlow::Continue(())
         }
+    }
+}
+
+fn joined_alias(join: &TableWithJoins, alias: &str) -> bool {
+    std::iter::once(&join.relation)
+        .chain(join.joins.iter().map(|join| &join.relation))
+        .any(|table| factor_alias(table, alias))
+}
+
+fn factor_alias(table: &TableFactor, name: &str) -> bool {
+    match table {
+        TableFactor::Derived { alias, .. }
+        | TableFactor::NestedJoin {
+            alias: alias @ Some(_),
+            ..
+        } => alias
+            .as_ref()
+            .is_some_and(|alias| ident_key(&alias.name) == name),
+        TableFactor::NestedJoin {
+            table_with_joins,
+            alias: None,
+        } => joined_alias(table_with_joins, name),
+        _ => super::helpers::qualifier(table).as_deref() == Some(name),
     }
 }

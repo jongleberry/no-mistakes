@@ -9,6 +9,7 @@ pub(super) struct DecodedString {
     pub(super) sql: String,
     pub(super) source_bytes: Vec<usize>,
     pub(super) dollar_quoted: bool,
+    pub(super) literal_count: usize,
 }
 
 pub(super) fn string_expression(
@@ -42,6 +43,7 @@ pub(super) fn string_expression(
         sql,
         source_bytes,
         dollar_quoted,
+        literal_count: tokens.len(),
     })
 }
 

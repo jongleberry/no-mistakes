@@ -59,7 +59,7 @@ impl Nested<'_> {
         let visited_aggregates = std::mem::replace(&mut self.earlier_aggregates_visited, true);
         let guards = self
             .window_guards
-            .map_or_else(LookupHistory::new, LookupHistory::guard_only);
+            .map_or_else(LookupHistory::new, |guards| guards.for_argument(argument));
         self.walk_child_with_guards(argument, guards);
         self.earlier_aggregates_visited = visited_aggregates;
     }

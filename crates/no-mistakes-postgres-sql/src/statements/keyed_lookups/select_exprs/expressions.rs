@@ -1,4 +1,4 @@
-use super::{select_item_expr, target_identity, SelectTargets, WindowPlan};
+use super::{select_item_expr, target_identity, LookupHistory, SelectTargets, WindowPlan};
 use crate::fx::FxHashSet;
 use sqlparser::ast::{Distinct, Expr, Select};
 use std::borrow::Cow;
@@ -85,4 +85,40 @@ pub(super) fn expressions<'a>(
                 Some((Cow::Borrowed(expr), inspection))
             }
         })
+}
+
+pub(super) fn uses_pre_having_inputs(expr: &Expr) -> bool {
+    super::super::function_clauses::has_possible_ordinary_aggregate(expr)
+        || !super::super::query::per_row_output(expr)
+}
+
+#[derive(Clone, Copy)]
+pub(in super::super) struct WindowRowGuards<'a> {
+    grouped: &'a LookupHistory,
+    after_having: &'a LookupHistory,
+}
+
+impl<'a> WindowRowGuards<'a> {
+    pub(super) fn new(grouped: &'a LookupHistory, after_having: &'a LookupHistory) -> Self {
+        Self {
+            grouped,
+            after_having,
+        }
+    }
+
+    pub(in super::super) fn for_argument(self, expr: &Expr) -> LookupHistory {
+        if uses_pre_having_inputs(expr) {
+            self.grouped
+        } else {
+            self.after_having
+        }
+        .guard_only()
+    }
+}
+
+impl SelectTargets<'_> {
+    pub(in super::super) fn window_row_guards(&self, argument: &Expr) -> LookupHistory {
+        self.row_guards
+            .map_or_else(LookupHistory::new, |guards| guards.for_argument(argument))
+    }
 }

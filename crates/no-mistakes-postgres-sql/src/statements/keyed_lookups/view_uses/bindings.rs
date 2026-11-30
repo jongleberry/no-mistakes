@@ -1,4 +1,5 @@
 mod derived;
+mod group_aliases;
 mod natural;
 mod nested;
 mod prefix;
@@ -9,7 +10,7 @@ use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 pub(super) use nested::JoinOutput;
 pub(super) use prefix::{PhysicalInput, Scope};
-use sqlparser::ast::{Expr, GroupByExpr, JoinConstraint, Select, Spanned, TableFactor};
+use sqlparser::ast::{Expr, JoinConstraint, Select, Spanned, TableFactor};
 
 pub(super) fn collect_bindings(
     select: &Select,
@@ -38,14 +39,7 @@ pub(super) fn collect_bindings(
             .iter()
             .filter_map(super::query_frame::output_label),
     );
-    if let GroupByExpr::Expressions(expressions, _) = &select.group_by {
-        scope.group_names.extend(
-            expressions.iter().map(crate::idents::unwrap_expr).filter_map(|expr| {
-                matches!(expr, Expr::Identifier(ident) if scope.output_aliases.contains(&ident_key(ident)))
-                    .then_some(std::ptr::from_ref(expr))
-            }),
-        );
-    }
+    group_aliases::collect(&select.group_by, &mut scope);
     scope
 }
 
@@ -105,6 +99,8 @@ impl<'a> Bindings<'a> {
                 | TableFactor::TableFunction { .. }
                 | TableFactor::Function { .. }
                 | TableFactor::UNNEST { .. }
+                | TableFactor::XmlTable { .. }
+                | TableFactor::JsonTable { .. }
                 | TableFactor::NestedJoin { alias: Some(_), .. }
         ) {
             let mut prefix = self.finished_roots.snapshot();

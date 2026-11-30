@@ -3,6 +3,7 @@ use super::function_clauses::{
     coalesce_arguments, is_eager, split_coalesce_arguments, strict_null_arguments,
     visit_ordered_set_arguments,
 };
+use super::select_exprs::WindowRowGuards;
 use super::windows::WindowPlan;
 use super::{query::walk_exists, walk_query, LookupHistory, ScopeStack};
 use crate::idents::function_arg_expr;
@@ -27,7 +28,7 @@ pub(super) fn walk_nested_with_context(
     guards: LookupHistory,
     empty_input: bool,
     windows: Option<&WindowPlan>,
-    window_guards: Option<&LookupHistory>,
+    window_guards: Option<WindowRowGuards<'_>>,
 ) {
     Nested {
         query_depth: 0,
@@ -52,7 +53,7 @@ struct Nested<'a> {
     guards: LookupHistory,
     empty_input: bool,
     windows: Option<&'a WindowPlan>,
-    window_guards: Option<&'a LookupHistory>,
+    window_guards: Option<WindowRowGuards<'a>>,
     earlier_aggregates_visited: bool,
     earlier_windows_visited: bool,
 }

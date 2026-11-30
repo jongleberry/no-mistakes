@@ -61,7 +61,7 @@ fn key_is_topic(pair: Node<'_>, source: &str) -> Option<bool> {
         "string" => {
             let mut cursor = pair.walk();
             if pair.children(&mut cursor).any(|part| part.kind() == ":") {
-                kafka_string_literals::topic(key, source, KafkaFile::Ruby)
+                kafka_string_literals::static_string(key, source, KafkaFile::Ruby)
                     .map(|value| value == "topic")
             } else {
                 Some(false)

@@ -1,17 +1,12 @@
 use super::kafka::KafkaFile;
-use super::kafka_topic_text::static_topic;
 use tree_sitter::Node;
 
 pub(super) fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
-    let decoded = decode(node, source, file)?;
+    let decoded = static_string(node, source, file)?;
     (!decoded.is_empty() && !decoded.contains(['\n', '\r'])).then_some(decoded)
 }
 
-pub(super) fn dart_string(node: Node<'_>, source: &str) -> Option<String> {
-    decode(node, source, KafkaFile::Dart)
-}
-
-fn decode(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
+pub(super) fn static_string(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     if node.has_error() {
         return None;
     }
@@ -33,9 +28,6 @@ fn decode(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
     if let Some(raw) = token.strip_prefix('r').filter(|_| dart) {
         let (_, body) = delimited(raw, true)?;
         return (!body.contains(['\n', '\r'])).then(|| body.to_owned());
-    }
-    if !dart && !token.contains('\\') {
-        return static_topic(token, file.dollar_scope());
     }
     let (delimiter, body) = delimited(token, dart)?;
     if body.contains(['\n', '\r']) {

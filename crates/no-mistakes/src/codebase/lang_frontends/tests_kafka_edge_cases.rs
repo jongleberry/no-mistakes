@@ -188,6 +188,8 @@ fn kafka_ruby_producer_uses_only_the_final_provable_topic() {
     assert_eq!(
         produces,
         [
+            "ruby.empty_key",
+            "ruby.escaped_key",
             "ruby.explicit_last",
             "ruby.literal_last",
             "ruby.nested_last",

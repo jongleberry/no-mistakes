@@ -118,10 +118,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
-          "line": 584,
+          "line": 639,
           "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
           "rule": "postgres-redundant-index",
-          "sourceLine": "\"missing_index_inventory\": {\"materialized\": true, \"definition\": \"SELECT owner FROM events\"},",
+          "sourceLine": "\"missing_index_inventory\": {",
           "target": "unanalyzable"
         },
         {

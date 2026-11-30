@@ -170,10 +170,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/001.sql",
           "line": 5,
-          "message": "events.\"Idx_Events_Uncovered\": redundant index — its columns are a strict prefix of events_owner_time_idx with the same predicate; drop it",
+          "message": "events.Idx_Events_Uncovered: redundant index — its columns are a strict prefix of events_owner_time_idx with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX \"Idx_Events_Uncovered\" ON events (owner_id);",
-          "target": "events.\"Idx_Events_Uncovered\""
+          "target": "events.Idx_Events_Uncovered"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed_case_allowed_indexes_main_parity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "events.Idx_Events_Uncovered: redundant index — its columns are a strict prefix of events_owner_time_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"Idx_Events_Uncovered\" ON events (owner_id);",
+          "target": "events.Idx_Events_Uncovered"
         }
       ],
       "warnings": []

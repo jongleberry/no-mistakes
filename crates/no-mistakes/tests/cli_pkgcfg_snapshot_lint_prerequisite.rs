@@ -44,12 +44,19 @@ fn vitest_lint_prerequisite_controls_the_var_fallback() {
     assert_eq!(suppressed[0]["rule"], "vitest-default-excludes");
     assert_eq!(suppressed[0]["target"], "unanalyzable");
     let factories = report["factories"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(factories.len(), 2);
+    assert_eq!(factories.len(), 5);
     assert_eq!(factories[0]["rule"], "lint-rule-enforcement");
     assert_eq!(factories[0]["causes"][0]["line"], 7);
     assert_eq!(factories[0]["causes"][1]["line"], 9);
-    assert_eq!(factories[1]["rule"], "vitest-default-excludes");
-    assert_eq!(factories[1]["line"], 8);
+    let mut fallback_lines: Vec<_> = factories[1..]
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding["rule"], "vitest-default-excludes");
+            finding["line"].as_u64().unwrap()
+        })
+        .collect();
+    fallback_lines.sort_unstable();
+    assert_eq!(fallback_lines, [8, 11, 12, 13]);
     let other = report["other-rule"]["report"]["rules"].as_array().unwrap();
     assert_eq!(other.len(), 2);
     assert_eq!(other[0]["target"], "no-eval");

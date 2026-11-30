@@ -114,6 +114,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "factories.mjs",
+          "line": 11,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...defaultExclusions] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factories.mjs",
+          "line": 12,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...unresolvedGlobal] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factories.mjs",
+          "line": 13,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...[, \"tmp/**\"]] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factories.mjs",
           "line": 8,
           "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
           "rule": "vitest-default-excludes",

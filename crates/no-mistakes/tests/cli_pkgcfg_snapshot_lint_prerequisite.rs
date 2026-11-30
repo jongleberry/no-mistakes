@@ -3,9 +3,29 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 #[test]
 fn vitest_lint_prerequisite_controls_the_var_fallback() {
     let root = rules_path("vitest-default-excludes", "lint-prerequisite", ".");
-    let cases = ["before", "enforced", "unproven"]
-        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let cases = [
+        "advisory",
+        "before",
+        "enforced",
+        "unproven",
+        "factories",
+        "missing-lint",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let root = rules_path(
+        "vitest-default-excludes",
+        "lint-prerequisite-suppressed",
+        ".",
+    );
+    let cases = [
+        cases.as_slice(),
+        &[("suppressed", root.clone(), root.join("suppressed.yml"))],
+    ]
+    .concat();
     let report = assert_saved_fixture_report("vitest_lint_prerequisite", &cases, &[], &[]);
+    let advisory = &report["advisory"]["report"];
+    assert_eq!(advisory["advisories"][0]["rule"], "lint-rule-enforcement");
+    assert_eq!(advisory["rules"][0]["rule"], "vitest-default-excludes");
     let before = report["before"]["report"]["rules"].as_array().unwrap();
     assert_eq!(before.len(), 1);
     assert_eq!(before[0]["rule"], "vitest-default-excludes");
@@ -18,4 +38,20 @@ fn vitest_lint_prerequisite_controls_the_var_fallback() {
         unproven[0]["causes"][0]["callee"],
         "vitest-default-excludes"
     );
+    let suppressed = report["suppressed"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(suppressed.len(), 1);
+    assert_eq!(suppressed[0]["rule"], "vitest-default-excludes");
+    assert_eq!(suppressed[0]["target"], "unanalyzable");
+    let factories = report["factories"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(factories.len(), 2);
+    assert_eq!(factories[0]["rule"], "lint-rule-enforcement");
+    assert_eq!(factories[0]["causes"][0]["line"], 6);
+    assert_eq!(factories[1]["rule"], "vitest-default-excludes");
+    assert_eq!(factories[1]["line"], 7);
+    let missing = report["missing-lint"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(missing.len(), 1);
+    assert_eq!(missing[0]["rule"], "lint-rule-enforcement");
+    assert_eq!(missing[0]["causes"][0]["callee"], "vitest-default-excludes");
 }

@@ -3,7 +3,7 @@ use crate::codebase::{check_facts::CheckFactMap, ts_source::SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
 };
 
@@ -13,18 +13,15 @@ pub(super) fn prepare(
     apps: &[Application<'_>],
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
-    coalesce_lint_findings: bool,
-) -> Result<BTreeMap<PathBuf, bool>> {
+) -> Result<BTreeSet<PathBuf>> {
     let paths: Vec<_> = apps
         .iter()
         .filter(|app| compatible(&app.path))
         .map(|app| app.path.clone())
         .collect();
-    let mut statuses = super::super::lint_rule_enforcement::prerequisite_status(
+    super::super::lint_rule_enforcement::covered_files(
         root, config, &paths, "no-var", facts, sources,
-    )?;
-    statuses.retain(|_, proven| *proven || coalesce_lint_findings);
-    Ok(statuses)
+    )
 }
 
 pub(in crate::codebase::rules) fn fallback_files(
@@ -32,7 +29,7 @@ pub(in crate::codebase::rules) fn fallback_files(
     config: &NoMistakesConfig,
     files: &[PathBuf],
     facts: Option<&CheckFactMap>,
-) -> Result<BTreeMap<PathBuf, usize>> {
+) -> Result<BTreeMap<PathBuf, BTreeMap<usize, bool>>> {
     let Some(facts) = facts else {
         return Ok(BTreeMap::new());
     };
@@ -50,18 +47,19 @@ pub(in crate::codebase::rules) fn fallback_files(
             CheckMode::TestLiterals => &fact.vitest_default_excludes.test_literals,
         };
         let imports = facts.vitest_exclude_imports.get(&app.path);
-        if let Some(line) = arrays
-            .iter()
-            .filter(|array| {
-                only_var_unknown(array, imports) && finding_for(array, &app, "", imports).is_some()
-            })
-            .map(|array| array.line)
-            .min()
-        {
-            paths
-                .entry(app.path)
-                .and_modify(|earliest: &mut usize| *earliest = (*earliest).min(line))
-                .or_insert(line);
+        for array in arrays {
+            let Some(finding) = finding_for(array, &app, "", imports) else {
+                continue;
+            };
+            if finding.target.as_deref() == Some("unanalyzable") {
+                let only_var = only_var_unknown(array, imports);
+                paths
+                    .entry(app.path.clone())
+                    .or_insert_with(BTreeMap::new)
+                    .entry(array.line)
+                    .and_modify(|previous| *previous &= only_var)
+                    .or_insert(only_var);
+            }
         }
     }
     Ok(paths)
@@ -72,7 +70,7 @@ fn compatible(path: &Path) -> bool {
         .is_some_and(|ext| ext == "js" || ext == "mjs" || ext == "cjs")
 }
 
-pub(super) fn only_var_unknown(
+fn only_var_unknown(
     array: &super::ExcludeArray,
     imports: Option<&super::FxHashMap<super::SpreadImport, super::FxHashSet<String>>>,
 ) -> bool {

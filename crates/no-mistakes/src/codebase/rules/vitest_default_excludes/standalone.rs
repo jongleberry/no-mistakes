@@ -33,7 +33,7 @@ pub fn check_with_files(
             None,
             Arc::clone(&sources),
         );
-    let mut findings = check_prepared(root, config, files, Some(&facts), &sources, None, false)?;
+    let mut findings = check_prepared(root, config, files, Some(&facts), &sources, None)?;
     super::super::suppress_rule_findings_with_sources(root, &mut findings, sources.as_ref());
     Ok(findings)
 }

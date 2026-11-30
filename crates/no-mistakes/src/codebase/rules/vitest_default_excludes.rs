@@ -54,22 +54,14 @@ pub(crate) fn check_prepared(
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
-    coalesce_lint_findings: bool,
 ) -> Result<Vec<RuleFinding>> {
     let normalized_root = normalize_path(root);
     let apps = applications(&normalized_root, config, files)?;
-    let lint = prerequisites::prepare(
-        &normalized_root,
-        config,
-        &apps,
-        facts,
-        sources,
-        coalesce_lint_findings,
-    )?;
+    let lint = prerequisites::prepare(&normalized_root, config, &apps, facts, sources)?;
     let batches: Result<Vec<_>> = apps
         .into_par_iter()
         .map(|app| {
-            let coverage = lint.get(&app.path).copied();
+            let coverage = lint.contains(&app.path);
             let result = check_application(&normalized_root, app, facts, sources, coverage);
             match session {
                 Some(session) => session.capture_check_result(RULE_ID, result),
@@ -87,7 +79,7 @@ fn check_application(
     app: Application<'_>,
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
-    lint_covers_var: Option<bool>,
+    lint_covers_var: bool,
 ) -> Result<Vec<RuleFinding>> {
     let file = relative_slash_path(root, &app.path);
     let Some(file_facts) = facts.and_then(|facts| facts.ts.get(&app.path)) else {
@@ -115,11 +107,7 @@ fn check_application(
     };
     Ok(arrays
         .iter()
-        .filter(|array| match lint_covers_var {
-            Some(true) => !array.var_spread,
-            Some(false) => !prerequisites::only_var_unknown(array, imports),
-            None => true,
-        })
+        .filter(|array| !(lint_covers_var && array.var_spread))
         .filter_map(|array| finding_for(array, &app, &file, imports))
         .collect())
 }

@@ -14,7 +14,9 @@ use std::{
 mod config;
 mod directives;
 mod prerequisites;
-pub(super) use prerequisites::prerequisite_status;
+#[doc(hidden)]
+pub use prerequisites::coalesce;
+pub(super) use prerequisites::covered_files;
 
 pub const RULE_ID: &str = "lint-rule-enforcement";
 

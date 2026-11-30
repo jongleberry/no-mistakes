@@ -99,7 +99,6 @@ fn a_bad_config_retains_other_config_findings_and_records_its_failure() {
         Some(&facts),
         &sources,
         Some(&session),
-        false,
     )
     .unwrap();
     assert_eq!(findings.len(), 1);
@@ -253,13 +252,28 @@ fn overlapping_files_and_config_with_test_projects_report_every_line_once() {
 
 #[test]
 fn standalone_check_keeps_the_fallback_when_lint_is_unproven() {
-    let root = normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/vitest-default-excludes/lint-prerequisite"),
-    );
+    let root = lint_prerequisite_root();
     let files = [root.join("vitest.config.mjs")];
     let config = load(&root, "unproven.yml");
     let findings = check_with_files(&root, &config, &files).unwrap();
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+}
+
+#[test]
+fn combined_check_keeps_the_fallback_outside_the_candidate_inventory() {
+    let root = lint_prerequisite_root();
+    let config = load(&root, "unproven.yml");
+    let findings =
+        super::super::filesystem_dispatch::run_filesystem_rules_with_config(&root, &config, &[])
+            .unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+}
+
+fn lint_prerequisite_root() -> PathBuf {
+    normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/vitest-default-excludes/lint-prerequisite"),
+    )
 }

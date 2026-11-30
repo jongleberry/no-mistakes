@@ -15,7 +15,7 @@ pub(super) fn routine(code: &[&TokenWithSpan]) -> Option<CreateFunction> {
         1
     };
     // The parser below validates CREATE, the complete header/body, and EOF.
-    // Only the unsupported PROCEDURE keyword is normalized for this proof.
+    // PROCEDURE is normalized so the library can validate the same routine body.
     let mut tokens: Vec<_> = code.iter().map(|token| (*token).clone()).collect();
     if let Some(TokenWithSpan {
         token: Token::Word(procedure),
@@ -27,11 +27,33 @@ pub(super) fn routine(code: &[&TokenWithSpan]) -> Option<CreateFunction> {
             procedure.keyword = Keyword::FUNCTION;
         }
     }
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
-    let Statement::CreateFunction(function) = parser.parse_statement().ok()? else {
-        return None;
-    };
-    (parser.peek_token().token == Token::EOF).then_some(function)
+    parse_with_header_options(tokens)
+}
+
+fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFunction> {
+    loop {
+        let mut parser =
+            Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.clone());
+        let Statement::CreateFunction(function) = parser.parse_statement().ok()? else {
+            return None;
+        };
+        let next = parser.next_token();
+        if next.token == Token::EOF {
+            return Some(function);
+        }
+        if !word(&next, "COST") && !word(&next, "ROWS") {
+            return None;
+        }
+        parser.parse_number().ok()?;
+        let start = tokens.iter().position(|token| token.span == next.span)?;
+        let after = parser.peek_token();
+        let end = if after.token == Token::EOF {
+            tokens.len()
+        } else {
+            tokens.iter().position(|token| token.span == after.span)?
+        };
+        tokens.drain(start..end);
+    }
 }
 
 pub(super) fn returns_trigger(function: &CreateFunction) -> bool {

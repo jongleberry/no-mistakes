@@ -16,6 +16,11 @@ pub(crate) fn body_facts(
         for statement in &located {
             let _ = statement.statement.visit(&mut locks);
         }
+        if procedural {
+            if let Some(value) = crate::parse::procedural_assignment_value(sql) {
+                let _ = value.visit(&mut locks);
+            }
+        }
     }
     let mut facts = super::extract_located_migration_facts(sql, located, procedural);
     facts.trigger_row_lock_lines.extend(locks.0);

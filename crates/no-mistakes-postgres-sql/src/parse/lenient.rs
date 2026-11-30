@@ -18,7 +18,7 @@ pub(super) mod rewrite;
 pub(super) mod routine_failures;
 mod source;
 pub(super) use chr::{expand_chr_encoded_sql, rewrite_chr_tokens};
-pub(crate) use recover::BodyState as ProceduralBodyState;
+pub(crate) use recover::{procedural_assignment_value, BodyState as ProceduralBodyState};
 pub use source::LocatedStatement;
 
 use rewrite::{rewrite_drop_index_concurrently, rewrite_referential_set_column_lists};

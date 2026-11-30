@@ -1,6 +1,6 @@
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
-use sqlparser::tokenizer::Token;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn matches(code: &[&Token]) -> bool {
     let Some(at) = operator(code) else {
@@ -70,3 +70,28 @@ pub(in super::super) fn comma_parts<'a>(code: &'a [&'a Token]) -> Option<Vec<&'a
     Some(parts)
 }
 use sqlparser::ast::Expr;
+
+pub(crate) fn value_with_spans(tokens: &[TokenWithSpan]) -> Option<Expr> {
+    let code: Vec<_> = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+        .skip_while(|token| {
+            ["BEGIN", "ELSE", "LOOP"]
+                .iter()
+                .any(|kind| super::word(&token.token, kind))
+        })
+        .collect();
+    let bare: Vec<_> = code.iter().map(|token| &token.token).collect();
+    let at = operator(&bare)?;
+    if !target(&bare[..at]) {
+        return None;
+    }
+    let mut value: Vec<_> = code[at + 1..]
+        .iter()
+        .map(|token| (*token).clone())
+        .collect();
+    super::super::query_locks::rewrite_located(&mut value);
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(value);
+    let expr = parser.parse_expr().ok()?;
+    (parser.peek_token().token == Token::EOF).then_some(expr)
+}

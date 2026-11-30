@@ -1,11 +1,12 @@
 use super::{cte_delete, helpers, PlaceholderPositions};
 use crate::idents::unwrap_expr;
-use relation_references::VisibleCte;
+use cte_scope::VisibleCte;
 use sqlparser::ast::{
     BinaryOperator, Expr, FromTable, InTarget, Query, SelectItem, SetExpr, Statement,
     TableWithJoins,
 };
 use std::collections::BTreeMap;
+mod cte_scope;
 mod key_proof;
 mod lock_clause;
 mod membership;
@@ -53,7 +54,7 @@ pub(super) fn collect(
             }
         }
     }
-    relation_references::check_query(query, &BTreeMap::new(), positions, out);
+    cte_scope::check_query(query, &BTreeMap::new(), positions, out);
 }
 
 fn check_write(
@@ -119,7 +120,10 @@ fn check_write(
         };
         let cte = cte_projection(query, ctes, positions);
         let locked = cte.map_or(query, |cte| cte.query);
-        if !membership::contains_lock(locked) {
+        if !cte.map_or_else(
+            || membership::contains_guard(query, ctes),
+            |cte| cte.has_guard,
+        ) {
             membership::check_guard(predicate, ctes, out);
             continue;
         }

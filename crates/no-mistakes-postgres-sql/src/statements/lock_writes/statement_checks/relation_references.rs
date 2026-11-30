@@ -1,6 +1,6 @@
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{FromTable, Query, SetExpr, Statement, TableFactor, Visit, Visitor};
-use std::{collections::BTreeMap, ops::ControlFlow};
+use std::ops::ControlFlow;
 
 struct ReferenceCount<'a> {
     name: &'a str,
@@ -110,7 +110,7 @@ fn count_table_set(body: &SetExpr, name: &str) -> usize {
     }
 }
 
-fn single_reference(query: &Query, later: &[sqlparser::ast::Cte], name: &str) -> bool {
+pub(super) fn single_reference(query: &Query, later: &[sqlparser::ast::Cte], name: &str) -> bool {
     let mut references = ReferenceCount {
         name,
         count: count_table_set(&query.body, name),
@@ -127,53 +127,7 @@ fn single_reference(query: &Query, later: &[sqlparser::ast::Cte], name: &str) ->
     references.count == 1
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct VisibleCte<'a> {
-    pub query: &'a Query,
-    pub single_reference: bool,
-    pub has_guard: bool,
-}
-
-pub(super) fn check_query<'a>(
-    query: &'a Query,
-    inherited: &BTreeMap<String, VisibleCte<'a>>,
-    positions: super::PlaceholderPositions<'_>,
-    out: &mut Vec<super::StatementLockCheck>,
-) {
-    let mut visible = inherited.clone();
-    if let Some(with) = &query.with {
-        if with.recursive {
-            for cte in &with.cte_tables {
-                visible.remove(&cte_name(cte));
-            }
-        }
-        for (index, cte) in with.cte_tables.iter().enumerate() {
-            check_query(&cte.query, &visible, positions, out);
-            let name = cte_name(cte);
-            let has_guard = super::membership::contains_guard(&cte.query, &visible);
-            visible.insert(
-                name.clone(),
-                VisibleCte {
-                    query: &cte.query,
-                    has_guard,
-                    single_reference: has_guard
-                        && !with.recursive
-                        && cte.query.with.is_none()
-                        && cte.alias.columns.is_empty()
-                        && single_reference(query, &with.cte_tables[index + 1..], &name),
-                },
-            );
-        }
-    }
-    match query.body.as_ref() {
-        SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
-            super::check_write(stmt, &visible, positions, out)
-        }
-        _ => {}
-    }
-}
-
-fn cte_name(cte: &sqlparser::ast::Cte) -> String {
+pub(super) fn cte_name(cte: &sqlparser::ast::Cte) -> String {
     relation_part_key(&ident_key(&cte.alias.name))
 }
 

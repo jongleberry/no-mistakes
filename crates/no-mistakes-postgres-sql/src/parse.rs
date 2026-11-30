@@ -1,8 +1,8 @@
 use sqlparser::ast::Statement;
 use sqlparser::parser::ParserError;
 use std::fmt;
-
 mod copy_data;
+pub(crate) use lenient::procedural_assignment_value;
 mod ddl_compat;
 mod derived_table;
 mod distinct_group;

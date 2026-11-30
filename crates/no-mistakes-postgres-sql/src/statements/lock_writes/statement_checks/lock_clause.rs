@@ -33,7 +33,6 @@ pub(super) fn blocks_guard(
         Some(NonBlock::SkipLocked) => false,
         Some(NonBlock::Nowait) => true,
         None if inherited_skip || skipped.contains(&None) => false,
-        None if skipped.is_empty() => true,
         None => lock.of.as_ref().map_or_else(
             || {
                 from(query)

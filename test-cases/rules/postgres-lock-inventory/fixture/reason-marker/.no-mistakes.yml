@@ -8,5 +8,5 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       helpers: [lockAccountRow]
-      requireReasonComment: "deadlock-safe:"
+      requireReasonComment: " deadlock-safe:"
       reasonCommentWindow: 2

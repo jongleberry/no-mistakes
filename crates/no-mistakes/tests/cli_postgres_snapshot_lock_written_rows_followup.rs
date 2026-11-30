@@ -108,25 +108,6 @@ fn issue_4768_check_json_snapshot() {
         (name, root.clone(), root.join(".no-mistakes.yml"))
     });
     let reports = assert_saved_fixture_report("postgres_lock_checks_4768", &cases, &[], &[]);
-    let checks = reports["statement-locks"]["report"]["rules"]
-        .as_array()
-        .unwrap();
-    for (check, count) in [
-        ("redundant-subquery-lock", 9),
-        ("prelock-to-read-prior-value", 6),
-        ("guard-exists-lock", 30),
-        ("row-lock-in-trigger-function", 4),
-        ("annotation-claims-lock", 6),
-    ] {
-        assert_eq!(
-            checks
-                .iter()
-                .filter(|finding| finding["target"] == check)
-                .count(),
-            count,
-            "{check}: {checks:?}"
-        );
-    }
     let inventory = reports["reason-marker"]["report"]["rules"]
         .as_array()
         .unwrap();

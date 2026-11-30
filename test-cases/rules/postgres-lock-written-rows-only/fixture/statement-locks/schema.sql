@@ -38,3 +38,31 @@ BEGIN
   RETURN NEW;
 END;
 $body$;
+
+CREATE FUNCTION locking_trigger_default_cost() RETURNS trigger LANGUAGE plpgsql AS $body$
+BEGIN
+  PERFORM id FROM links WHERE id = NEW.id FOR UPDATE;
+  RETURN NEW;
+END;
+$body$;
+
+CREATE FUNCTION locking_trigger_explicit_cost() RETURNS trigger LANGUAGE plpgsql COST 100 AS $body$
+BEGIN
+  PERFORM id FROM links WHERE id = NEW.id FOR UPDATE;
+  RETURN NEW;
+END;
+$body$;
+
+CREATE FUNCTION locking_trigger_assignment() RETURNS trigger LANGUAGE plpgsql AS $body$
+DECLARE locked_id integer;
+BEGIN
+  locked_id := (SELECT id FROM links WHERE id = NEW.id FOR NO KEY UPDATE);
+  RETURN NEW;
+END;
+$body$;
+
+CREATE PROCEDURE explicit_cost_procedure() LANGUAGE plpgsql AS $body$
+BEGIN
+  PERFORM id FROM links FOR SHARE;
+END;
+$body$;

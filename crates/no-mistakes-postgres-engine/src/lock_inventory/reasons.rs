@@ -74,7 +74,7 @@ pub fn compile(
         .map(|marker| {
             anyhow::ensure!(!marker.trim().is_empty() && !marker.contains(['\r', '\n']),
             "postgres-lock-inventory requireReasonComment must be a nonempty single-line marker");
-            Ok((marker, window.unwrap_or(1)))
+            Ok((marker.trim_start().to_owned(), window.unwrap_or(1)))
         })
         .transpose()
 }

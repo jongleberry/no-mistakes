@@ -191,12 +191,18 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
   `gh variable set COVERAGE_CARGO_BUILD_JOBS --body 4 -R jongleberry/no-mistakes`
   and clear it with `gh variable delete COVERAGE_CARGO_BUILD_JOBS -R jongleberry/no-mistakes`.
 - Runners have 4 vCPU and 16 GB RAM, and the instrumented `no_mistakes` rustc
-  peaks near 9.4 GB. Raise the variable only after the peak-memory numbers are in:
+  peaks near 9.4 GB (an estimate from earlier observation with no recorded run;
+  `with-resource-samples.sh` replaces it with a measured figure). Raise the variable only after the peak-memory numbers are in:
   `with-resource-samples.sh` prints
   `[resources] peak-lower-bound peak_used_mib=... peak_top_rss_mib=...` at the end of
   the build step and writes it to the job summary. The figure is a lower bound: it
-  is the maximum of 15-second samples, so a shorter spike can exceed it. Merge-queue
-  builds took 14m19s with 1 job and 7m44s-9m00s with 2.
+  is the maximum of 15-second samples, so a shorter spike can exceed it. On
+  2026-11-30, the `Build instrumented Rust tests` job on merge-queue runs took
+  14m19s with 1 job
+  ([run 46502258059](https://github.com/jongleberry/no-mistakes/actions/runs/46502258059/job/142145114555))
+  and 9m00s and 7m44s with 2 jobs
+  ([run 46506008009](https://github.com/jongleberry/no-mistakes/actions/runs/46506008009/job/142156878290),
+  [run 46507363337](https://github.com/jongleberry/no-mistakes/actions/runs/46507363337/job/142161447405)).
 
 The coverage build keeps the default codegen units and debug info: unlike the
 standalone library job, changing them could change instrumented region counts.

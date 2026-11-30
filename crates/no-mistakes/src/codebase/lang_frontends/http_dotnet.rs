@@ -8,7 +8,10 @@ pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
     let mut paths: Vec<_> = code_captures(source, regexes::dotnet_message(), |start| {
         code.as_bytes()[start] == source.as_bytes()[start]
     })
-    .filter_map(|capture| dotnet_path(capture.get(1)?.as_str()))
+    .filter_map(|capture| {
+        let (_, [path]) = capture.extract();
+        dotnet_path(path)
+    })
     .collect();
     paths.extend(dotnet_method().find_iter(&code).filter_map(|method| {
         let tail = source[method.end()..].trim_start();
@@ -18,7 +21,8 @@ pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
             tail
         };
         let capture = literal_argument().captures(args)?;
-        dotnet_path(capture.get(1)?.as_str())
+        let (_, [path]) = capture.extract();
+        dotnet_path(path)
     }));
     paths.sort();
     paths.dedup();

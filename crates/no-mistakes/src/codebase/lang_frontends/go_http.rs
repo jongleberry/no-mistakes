@@ -19,9 +19,9 @@ fn extract_pairs(
     in_code: &dyn Fn(usize) -> bool,
 ) -> Vec<(String, String)> {
     code_captures(source, re, in_code)
-        .filter_map(|cap| {
-            let path = cap.get(1).or(cap.get(2))?.as_str();
-            Some((path.to_string(), cap.get(3)?.as_str().to_string()))
+        .map(|capture| {
+            let (_, [path, handler]) = capture.extract();
+            (path.to_string(), handler.to_string())
         })
         .collect()
 }

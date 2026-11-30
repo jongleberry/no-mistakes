@@ -52,4 +52,13 @@ export async function enqueueCases(
   await eventsQueue.add("dyn-mode", {}, { deduplication: { id: "n", mode: dynamicMode, ttl: 1000 } });
   await eventsQueue.add("dyn-dedup", {}, { deduplication: dynamicDedup });
   await eventsQueue.add("dyn-spread", {}, { deduplication: { id: "o", mode: "debounce", ...rest } });
+  await eventsQueue.add("dyn-accessor", {}, {
+    deduplication: { id: "p", mode: "debounce", get ttl() { return dynamicDedup.ttl; } },
+  });
+  await eventsQueue.add("spread-getter-mutation", {}, {
+    deduplication: { id: "q", ...{ get ttl() { this.mode = "throttle"; return 500; }, mode: "debounce" }, ttl: 1000 },
+  });
+  await eventsQueue.add("mode-getter", {}, {
+    deduplication: { id: "mode-getter", get mode() { return dynamicMode; }, ttl: 1000 },
+  });
 }

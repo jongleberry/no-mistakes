@@ -286,6 +286,31 @@ export async function cases(): Promise<void> {
   await queue.addBulk(bulkOptionalJobs);
   await queue.addBulk(bulkDeclared);
   await queue.addBulk(lateJobs);
+  await queue.add("spread-getter-mutation", {}, {
+    deduplication: { id: "getter", ...{ get ttl() { this.mode = "throttle"; return 500; }, mode: "debounce" }, ttl: 1000 },
+  });
+  await queue.add("spread-getter-overridden", {}, {
+    deduplication: { id: "overridden", ...{ get ttl() { return 500; } }, mode: "debounce", ttl: 1000 },
+  });
+  await queue.add("spread-replaced-inner-getter", {}, {
+    deduplication: { id: "replaced", ...{ get ttl() { return 500; }, ttl: 1000, mode: "debounce" } },
+  });
+  await queue.add("spread-alias-budget", {}, { deduplication: { id: "alias-budget", ...dedupChain69 } });
+  await queue.add("options-alias-budget", {}, { ...dedupChain69 });
+
+  const __proto__ = null;
+  await queue.add("computed-proto-replaces-getter", {}, {
+    deduplication: { id: "computed-proto", ...{ get ["__proto__"]() { return 0; }, ["__proto__"]: null, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("shorthand-proto-replaces-getter", {}, {
+    deduplication: { id: "shorthand-proto", ...{ get ["__proto__"]() { return 0; }, __proto__, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("method-proto-replaces-getter", {}, {
+    deduplication: { id: "method-proto", ...{ get ["__proto__"]() { return 0; }, __proto__() {}, mode: "debounce", ttl: 1000 } },
+  });
+  await queue.add("prototype-initializer-keeps-getter", {}, {
+    deduplication: { id: "prototype-init", ...{ get ["__proto__"]() { return 0; }, __proto__: null, mode: "debounce", ttl: 1000 } },
+  });
   await queue.add("ttl-late", {}, { deduplication: { id: "u12", mode: "debounce", ttl: lateTtl } });
 }
 

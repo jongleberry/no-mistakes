@@ -15,6 +15,8 @@ pub enum InstancePropertyValue {
 pub struct InstancePropertyEvidence {
     pub properties: FxHashMap<String, InstancePropertyValue>,
     pub opaque_mutation: bool,
+    pub untracked_alias: bool,
+    pub unordered_use: bool,
     pub throw_count: u32,
     pub positive_through_throws: FxHashSet<String>,
 }
@@ -32,19 +34,32 @@ impl InstancePropertyEvidence {
     }
 
     pub(super) fn note_throw(&mut self) {
+        self.throw_count += 1;
+        if self.untracked_alias || self.unordered_use {
+            self.positive_through_throws.clear();
+            return;
+        }
         let positive = self
             .properties
             .iter()
             .filter(|(_, value)| **value == InstancePropertyValue::Positive)
             .map(|(key, _)| key.clone())
             .collect::<FxHashSet<_>>();
-        if self.throw_count == 0 {
+        if self.throw_count == 1 {
             self.positive_through_throws = positive;
         } else {
             self.positive_through_throws
                 .retain(|key| positive.contains(key));
         }
-        self.throw_count += 1;
+    }
+
+    pub(super) fn record_write(&mut self, key: String, value: InstancePropertyValue) {
+        self.properties.insert(key, value);
+    }
+
+    pub(super) fn alias(&mut self) {
+        self.untracked_alias = true;
+        self.escape();
     }
 
     pub(super) fn invalidate_key(&mut self, key: Option<&str>) {
@@ -60,6 +75,7 @@ impl InstancePropertyEvidence {
     pub(super) fn escape(&mut self) {
         self.opaque_mutation = true;
         self.properties.clear();
+        self.positive_through_throws.clear();
     }
 }
 
@@ -151,44 +167,12 @@ pub(super) fn static_string_expr<'a>(expr: &'a Expression<'a>) -> Option<&'a str
     }
 }
 
-pub(crate) fn is_call_derived_construct(semantic: &Semantic<'_>, callee: &Expression<'_>) -> bool {
-    match callee.get_inner_expression() {
-        Expression::CallExpression(_) => true,
-        Expression::Identifier(id) => id
-            .reference_id
-            .get()
-            .and_then(|r| semantic.scoping().get_reference(r).symbol_id())
-            .is_some_and(|symbol| {
-                let AstKind::VariableDeclarator(decl) = semantic
-                    .nodes()
-                    .kind(semantic.scoping().symbol_declaration(symbol))
-                else {
-                    return false;
-                };
-                decl.init.as_ref().is_some_and(|init| {
-                    matches!(init.get_inner_expression(), Expression::CallExpression(_))
-                })
-            }),
-        _ => false,
-    }
-}
-
-pub(super) fn sorted_symbol_refs(
-    semantic: &Semantic<'_>,
-    symbol: oxc_syntax::symbol::SymbolId,
-) -> Vec<(NodeId, bool)> {
-    let mut refs: Vec<(u32, NodeId, bool)> = semantic
-        .scoping()
-        .get_resolved_references(symbol)
-        .map(|r| {
-            let id = r.node_id();
-            (
-                semantic.nodes().kind(id).span().start,
-                id,
-                r.flags().is_write(),
-            )
-        })
-        .collect();
-    refs.sort_by_key(|(start, _, _)| *start);
-    refs.into_iter().map(|(_, id, w)| (id, w)).collect()
+pub(super) fn nearest_function(semantic: &Semantic<'_>, node: NodeId) -> Option<NodeId> {
+    semantic.nodes().ancestors(node).find_map(|ancestor| {
+        matches!(
+            ancestor.kind(),
+            AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
+        )
+        .then_some(ancestor.id())
+    })
 }

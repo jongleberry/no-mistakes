@@ -1,7 +1,12 @@
 use super::super::{ArgumentValue, Projector};
 use super::ast::{InstancePropertyEvidence, InstancePropertyValue};
-use oxc_ast::ast::{Argument, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
+use super::InstanceWalk;
+use oxc_ast::ast::{
+    Argument, BindingPattern, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind,
+    VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_ast::AstKind;
+use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
 use serde_json::Value;
@@ -11,7 +16,12 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         assign_call_id: NodeId,
         ev: &mut InstancePropertyEvidence,
+        walk: &mut InstanceWalk,
     ) {
+        if !walk.visited.insert(assign_call_id) {
+            ev.alias();
+            return;
+        }
         let AstKind::CallExpression(call) = self.semantic.nodes().kind(assign_call_id) else {
             return;
         };
@@ -25,11 +35,41 @@ impl<'a> Projector<'a, '_> {
                     .first()
                     .is_some_and(|arg| arg.span() == call_span)
             {
-                self.fold_assign_chain(parent_id, ev);
+                self.fold_assign_chain(parent_id, ev, walk);
                 return;
             }
+            ev.escape();
+            return;
         }
-        self.absorb_assigned_binding(assign_call_id, ev);
+        self.absorb_assigned_binding(assign_call_id, ev, walk);
+    }
+
+    fn absorb_assigned_binding(
+        &mut self,
+        assign_call_id: NodeId,
+        ev: &mut InstancePropertyEvidence,
+        walk: &mut InstanceWalk,
+    ) {
+        let (call_span, parent_id) =
+            super::ast::non_transparent_parent(self.semantic, assign_call_id);
+        match self.semantic.nodes().kind(parent_id) {
+            AstKind::VariableDeclarator(decl)
+                if decl
+                    .init
+                    .as_ref()
+                    .is_some_and(|init| init.span() == call_span) =>
+            {
+                if stable_const_alias(self.semantic, decl, parent_id) {
+                    self.enqueue_binding(decl, parent_id, ev, walk);
+                } else {
+                    ev.alias();
+                }
+            }
+            AstKind::AssignmentExpression(assign) if assign.right.span() == call_span => {
+                ev.alias();
+            }
+            _ => {}
+        }
     }
 
     pub(super) fn fold_assign_sources(
@@ -47,7 +87,7 @@ impl<'a> Projector<'a, '_> {
                 continue;
             };
             for (key, value) in entries {
-                ev.properties.insert(key, value);
+                ev.record_write(key, value);
             }
         }
     }
@@ -85,4 +125,74 @@ impl<'a> Projector<'a, '_> {
             _ => InstancePropertyValue::Invalid,
         }
     }
+}
+
+pub(super) fn has_unordered_use(semantic: &Semantic<'_>, node: NodeId, decl: NodeId) -> bool {
+    let nodes = semantic.nodes();
+    let per_iteration = matches!(
+        nodes.parent_kind(decl),
+        AstKind::VariableDeclaration(declaration)
+            if matches!(declaration.kind, VariableDeclarationKind::Let | VariableDeclarationKind::Const)
+    );
+    let decl_span = nodes.kind(decl).span();
+    super::ast::nearest_function(semantic, node) != super::ast::nearest_function(semantic, decl)
+        || nodes
+            .ancestors(node)
+            .map(|ancestor| ancestor.kind())
+            .take_while(|kind| {
+                !matches!(
+                    kind,
+                    AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
+                )
+            })
+            .filter_map(loop_body)
+            .any(|body| !per_iteration || !body.span().contains_inclusive(decl_span))
+}
+
+fn loop_body<'a>(kind: AstKind<'a>) -> Option<&'a oxc_ast::ast::Statement<'a>> {
+    match kind {
+        AstKind::ForStatement(loop_) => Some(&loop_.body),
+        AstKind::ForInStatement(loop_) => Some(&loop_.body),
+        AstKind::ForOfStatement(loop_) => Some(&loop_.body),
+        AstKind::WhileStatement(loop_) => Some(&loop_.body),
+        AstKind::DoWhileStatement(loop_) => Some(&loop_.body),
+        _ => None,
+    }
+}
+
+pub(super) fn is_unconditional_assign_initializer(
+    semantic: &Semantic<'_>,
+    call: NodeId,
+    decl_block: Option<NodeId>,
+) -> bool {
+    let (span, declarator) = super::ast::non_transparent_parent(semantic, call);
+    matches!(semantic.nodes().kind(declarator), AstKind::VariableDeclarator(decl)
+        if decl.init.as_ref().is_some_and(|init| init.span() == span))
+        && decl_block.is_some_and(|block| {
+            semantic
+                .nodes()
+                .ancestors(declarator)
+                .nth(1)
+                .is_some_and(|node| node.id() == block)
+        })
+}
+
+fn stable_const_alias(
+    semantic: &Semantic<'_>,
+    decl: &VariableDeclarator<'_>,
+    decl_id: NodeId,
+) -> bool {
+    let AstKind::VariableDeclaration(parent) = semantic.nodes().parent_kind(decl_id) else {
+        return false;
+    };
+    let BindingPattern::BindingIdentifier(binding) = &decl.id else {
+        return false;
+    };
+    parent.kind == VariableDeclarationKind::Const
+        && binding.symbol_id.get().is_some_and(|symbol| {
+            !semantic
+                .scoping()
+                .get_resolved_references(symbol)
+                .any(|reference| reference.flags().is_write())
+        })
 }

@@ -120,6 +120,9 @@ pub fn argument_safe_diagnostic(diagnostic: &ModuleDiagnostic) -> bool {
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod argument_tests;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod instance_property_tests;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod argument_matrix_tests;
 

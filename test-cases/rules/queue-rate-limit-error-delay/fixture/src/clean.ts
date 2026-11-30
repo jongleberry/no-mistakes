@@ -48,3 +48,77 @@ export function cleanGroupAndCustomCases(retryAfterMs: number): never {
   }
   throw new LocalRateLimitError();
 }
+
+
+export function reassignedFactoryAlias(): never {
+  const Root = makeRateLimitConstructor();
+  let Alias: ErrorConstructor = Root;
+  Alias = TypeError;
+  throw new Alias();
+}
+
+function makeRateLimitConstructor(): ErrorConstructor {
+  return Error;
+}
+
+
+declare const UninitializedConstructor: ErrorConstructor;
+
+export function throwFromExternalConstructor(): never {
+  throw new UninitializedConstructor();
+}
+
+export function throwWithStableObjectAlias(): never {
+  const error = new Worker.RateLimitError();
+  const alias = Object.assign(error, { delayMs: 1000 });
+  alias.delayMs = 2000;
+  throw error;
+}
+
+export function throwAfterDestructuringDelayRead(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  let delay: number;
+  [delay = error.delayMs] = [];
+  void delay;
+  throw error;
+}
+
+export function throwFreshDelayInForOf(jobs: string[]): void {
+  for (const job of jobs) {
+    const error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    if (job) throw error;
+  }
+}
+
+export function throwFreshDelayInForIn(jobs: Record<string, unknown>): void {
+  for (const job in jobs) {
+    let error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    if (job) throw error;
+  }
+}
+
+export function throwFreshDelayInFor(count: number): void {
+  for (let index = 0; index < count; index++) {
+    const error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    if (index > 0) throw error;
+  }
+}
+
+export function throwFreshDelayInWhile(next: () => boolean): void {
+  while (next()) {
+    const error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    if (next()) throw error;
+  }
+}
+
+export function throwFreshDelayInDoWhile(next: () => boolean): void {
+  do {
+    const error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    if (next()) throw error;
+  } while (next());
+}

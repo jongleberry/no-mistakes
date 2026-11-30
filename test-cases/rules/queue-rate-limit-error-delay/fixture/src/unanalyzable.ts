@@ -7,6 +7,38 @@ import { ProviderRateLimitError, type ProviderLimitOptions } from "./custom-erro
 declare function attachDelay(err: Error): void;
 declare function getErr(): new () => Error;
 
+export function throwFactoryAlias(): never {
+  const Constructor = getErr();
+  const Alias = Constructor;
+  throw new Alias();
+}
+
+export function throwAfterAlias(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  const alias = error;
+  alias.delayMs = 0;
+  throw error;
+}
+
+export function throwAfterReplacement(): never {
+  let error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  error = new Error('replacement');
+  throw error;
+}
+
+export function throwWithCleanup(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  try {
+    throw error;
+  } finally {
+    error.delayMs = 0;
+  }
+}
+
+export function passAssignedError() {
+  attachDelay(Object.assign(new Worker.RateLimitError(), { delayMs: 1000 }));
+}
+
 export function triggerWorkerUnanalyzable(
   flag: boolean,
   extra: Record<string, unknown>,
@@ -71,4 +103,136 @@ export function triggerUnresolvedCallee(dynamicPkg: {
     throw new dynamicPkg.GroupRateLimitError(5000);
   }
   throw new dynamicPkg.GroupRateLimitError();
+}
+
+
+export function triggerDynamicFinalizerWrite(key: string): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 5000 });
+  try {
+    throw error;
+  } finally {
+    delete (error as unknown as Record<string, unknown>)[key];
+  }
+}
+
+
+export function triggerAssignedBoundEscape(): never {
+  const error = new Worker.RateLimitError();
+  attachDelay(Object.assign(error, { delayMs: 5000 }));
+  throw error;
+}
+
+export function throwBeforeConstructorReplacement(): never {
+  let Constructor = getErr();
+  const error = new Constructor();
+  Constructor = TypeError;
+  throw error;
+}
+
+export function throwAfterConditionalConstructorReplacement(flag: boolean): never {
+  let Constructor = getErr();
+  if (flag) {
+    Constructor = TypeError;
+  }
+  throw new Constructor();
+}
+
+export function throwWithUntrackedDelayAlias(): never {
+  const error = new Worker.RateLimitError();
+  const alias = error;
+  error.delayMs = 1000;
+  alias.delayMs = 0;
+  throw error;
+}
+
+export function throwInLoopAfterPossibleReset(retry: () => boolean): void {
+  const error = new Worker.RateLimitError();
+  error.delayMs = 1000;
+  while (retry()) {
+    if (retry()) throw error;
+    error.delayMs = 0;
+  }
+}
+
+export function throwWithConditionalAssignAlias(flag: boolean): never {
+  const error = new Worker.RateLimitError();
+  const alias = flag ? Object.assign(error, { delayMs: 1000 }) : error;
+  throw alias;
+}
+
+export function throwWithReassignedObjectAlias(): never {
+  const error = new Worker.RateLimitError();
+  let alias: Error & { delayMs?: number };
+  alias = Object.assign(error, { delayMs: 1000 });
+  alias.delayMs = 0;
+  throw error;
+}
+
+export function throwWithMutableObjectAlias(): never {
+  const error = new Worker.RateLimitError();
+  let alias = Object.assign(error, { delayMs: 1000 });
+  alias.delayMs = 0;
+  alias = Object.assign(new Error(), { delayMs: 1000 });
+  throw error;
+}
+
+export function rethrowAfterCatchDelayReset(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  try {
+    throw error;
+  } catch (caught) {
+    error.delayMs = 0;
+    throw caught;
+  }
+}
+
+export function throwAfterArrayDelayWrite(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  [error.delayMs] = [0];
+  throw error;
+}
+
+export function throwAfterDefaultedObjectDelayWrite(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  ({ delay: error.delayMs = 0 } = {});
+  throw error;
+}
+
+export function throwAfterRestDelayWrite(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  [...error.delayMs] = [];
+  throw error;
+}
+
+export function throwAfterHoistedConstructorInitializer(): never {
+  Constructor = TypeError;
+  var Constructor = getErr();
+  throw new Constructor();
+}
+
+export function throwFromForHeader(next: () => boolean): void {
+  for (let error = new Worker.RateLimitError(); next();) {
+    error.delayMs = 1000;
+    if (next()) throw error;
+    error.delayMs = 0;
+  }
+}
+
+export function throwFromLoopVar(next: () => boolean): void {
+  while (next()) {
+    var error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    if (next()) throw error;
+  }
+}
+
+export function throwFromNestedLoop(next: () => boolean): void {
+  while (next()) {
+    const error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    while (next()) {
+      if (next()) throw error;
+      error.delayMs = 0;
+    }
+  }
 }

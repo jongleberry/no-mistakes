@@ -423,3 +423,14 @@ rules:
     assert!(joined.contains("options.include"), "{joined}");
     assert!(joined.contains("options.actions"), "{joined}");
 }
+
+#[test]
+fn aliased_composite_runs_use_the_fallback_location() {
+    let source = include_str!(
+        "../../../../../../test-cases/rules/github-actions-action-input-policy/fixture/aliased-composite.yml"
+    );
+    assert_eq!(
+        super::lines::input_line(source, "(composite)", 0, "keep-days"),
+        1
+    );
+}

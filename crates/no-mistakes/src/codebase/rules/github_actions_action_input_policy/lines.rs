@@ -39,6 +39,7 @@ fn step_with_input_line(source: &str, job_id: &str, index: usize, key: &str) -> 
     let &root = doc.roots().first()?;
     let steps_node = if job_id == "(composite)" {
         doc.field(root, "runs")
+            .filter(|&runs| !doc.is_alias(runs))
             .and_then(|runs| doc.field(runs, "steps"))?
     } else {
         let jobs = doc.field(root, "jobs")?;

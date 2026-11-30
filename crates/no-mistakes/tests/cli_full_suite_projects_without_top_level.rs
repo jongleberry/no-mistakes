@@ -40,13 +40,24 @@ fn projects_entry_without_top_level_project_loads_warns_and_is_ignored() {
         );
 
         let plan = run(
-            &["tests", "plan", framework, "--changed-file", changed, "--json"],
+            &[
+                "tests",
+                "plan",
+                framework,
+                "--changed-file",
+                changed,
+                "--json",
+            ],
             &root,
         );
         assert!(plan.status.success(), "{framework} tests plan");
         let plan: serde_json::Value = serde_json::from_slice(&plan.stdout).unwrap();
         assert_eq!(plan["selected_tests"], serde_json::json!([]), "{framework}");
         assert_eq!(plan["fallback_triggered"], false, "{framework}: {plan}");
-        assert_eq!(plan["fallback_reason"], serde_json::Value::Null, "{framework}");
+        assert_eq!(
+            plan["fallback_reason"],
+            serde_json::Value::Null,
+            "{framework}"
+        );
     }
 }

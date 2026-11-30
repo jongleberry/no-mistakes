@@ -16,8 +16,6 @@ mod cli_changes_diff;
 mod cli_ci;
 #[path = "cli_codebase_acceptance.rs"]
 mod cli_codebase_acceptance;
-#[path = "cli_full_suite_projects_without_top_level.rs"]
-mod cli_full_suite_projects_without_top_level;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
 #[path = "cli_diagnostic_resources.rs"]
@@ -36,6 +34,8 @@ mod cli_flow;
 mod cli_format;
 #[path = "cli_format2.rs"]
 mod cli_format2;
+#[path = "cli_full_suite_projects_without_top_level.rs"]
+mod cli_full_suite_projects_without_top_level;
 #[path = "cli_import_usages.rs"]
 mod cli_import_usages;
 #[path = "cli_infra_swift.rs"]

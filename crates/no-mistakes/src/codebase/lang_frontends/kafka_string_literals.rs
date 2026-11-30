@@ -143,27 +143,42 @@ fn append_unicode_escape(output: &mut Vec<u8>, unicode: &str, dart: bool) -> Opt
     (!list.trim().is_empty()).then_some(())
 }
 
+const COMMON_BYTE_ESCAPES: &[(&str, u8)] = &[
+    ("\\", b'\\'),
+    ("\"", b'\"'),
+    ("'", b'\''),
+    ("b", 8),
+    ("f", 12),
+    ("n", b'\n'),
+    ("r", b'\r'),
+    ("t", b'\t'),
+    ("v", 11),
+];
+
 fn single_byte_escape(escape: &str, dart: bool) -> Option<u8> {
-    Some(match escape {
-        "\\" => b'\\',
-        "\"" => b'"',
-        "'" => b'\'',
-        "$" if dart => b'$',
-        "#" if !dart => b'#',
-        "b" => 8,
-        "f" => 12,
-        "n" => b'\n',
-        "r" => b'\r',
-        "t" => b'\t',
-        "v" => 11,
-        "a" if !dart => 7,
-        "e" if !dart => 27,
-        "s" if !dart => b' ',
-        octal if !dart && octal.bytes().all(|byte| (b'0'..=b'7').contains(&byte)) => {
-            u8::from_str_radix(octal, 8).ok()?
+    if let Some(byte) = COMMON_BYTE_ESCAPES
+        .iter()
+        .find_map(|&(encoded, byte)| (escape == encoded).then_some(byte))
+    {
+        return Some(byte);
+    }
+    if dart {
+        return (escape == "$").then_some(b'$');
+    }
+    ruby_byte_escape(escape)
+}
+
+fn ruby_byte_escape(escape: &str) -> Option<u8> {
+    match escape {
+        "#" => Some(b'#'),
+        "a" => Some(7),
+        "e" => Some(27),
+        "s" => Some(b' '),
+        octal if octal.bytes().all(|byte| (b'0'..=b'7').contains(&byte)) => {
+            u8::from_str_radix(octal, 8).ok()
         }
-        _ => return None,
-    })
+        _ => None,
+    }
 }
 
 fn append_scalar(output: &mut Vec<u8>, code: u32) -> Option<()> {

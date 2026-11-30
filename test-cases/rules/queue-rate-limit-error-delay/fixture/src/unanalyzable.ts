@@ -209,3 +209,30 @@ export function throwAfterHoistedConstructorInitializer(): never {
   var Constructor = getErr();
   throw new Constructor();
 }
+
+export function throwFromForHeader(next: () => boolean): void {
+  for (let error = new Worker.RateLimitError(); next();) {
+    error.delayMs = 1000;
+    if (next()) throw error;
+    error.delayMs = 0;
+  }
+}
+
+export function throwFromLoopVar(next: () => boolean): void {
+  while (next()) {
+    var error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    if (next()) throw error;
+  }
+}
+
+export function throwFromNestedLoop(next: () => boolean): void {
+  while (next()) {
+    const error = new Worker.RateLimitError();
+    error.delayMs = 1000;
+    while (next()) {
+      if (next()) throw error;
+      error.delayMs = 0;
+    }
+  }
+}

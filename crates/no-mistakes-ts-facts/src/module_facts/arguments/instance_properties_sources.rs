@@ -128,26 +128,36 @@ impl<'a> Projector<'a, '_> {
 }
 
 pub(super) fn has_unordered_use(semantic: &Semantic<'_>, node: NodeId, decl: NodeId) -> bool {
+    let nodes = semantic.nodes();
+    let per_iteration = matches!(
+        nodes.parent_kind(decl),
+        AstKind::VariableDeclaration(declaration)
+            if matches!(declaration.kind, VariableDeclarationKind::Let | VariableDeclarationKind::Const)
+    );
+    let decl_span = nodes.kind(decl).span();
     super::ast::nearest_function(semantic, node) != super::ast::nearest_function(semantic, decl)
-        || semantic
-            .nodes()
+        || nodes
             .ancestors(node)
-            .take_while(|ancestor| {
+            .map(|ancestor| ancestor.kind())
+            .take_while(|kind| {
                 !matches!(
-                    ancestor.kind(),
+                    kind,
                     AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
                 )
             })
-            .any(|ancestor| {
-                matches!(
-                    ancestor.kind(),
-                    AstKind::ForStatement(_)
-                        | AstKind::ForInStatement(_)
-                        | AstKind::ForOfStatement(_)
-                        | AstKind::WhileStatement(_)
-                        | AstKind::DoWhileStatement(_)
-                )
-            })
+            .filter_map(loop_body)
+            .any(|body| !per_iteration || !body.span().contains_inclusive(decl_span))
+}
+
+fn loop_body<'a>(kind: AstKind<'a>) -> Option<&'a oxc_ast::ast::Statement<'a>> {
+    match kind {
+        AstKind::ForStatement(loop_) => Some(&loop_.body),
+        AstKind::ForInStatement(loop_) => Some(&loop_.body),
+        AstKind::ForOfStatement(loop_) => Some(&loop_.body),
+        AstKind::WhileStatement(loop_) => Some(&loop_.body),
+        AstKind::DoWhileStatement(loop_) => Some(&loop_.body),
+        _ => None,
+    }
 }
 
 pub(super) fn is_unconditional_assign_initializer(

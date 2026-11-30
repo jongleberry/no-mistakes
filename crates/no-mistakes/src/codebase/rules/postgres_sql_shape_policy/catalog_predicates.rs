@@ -75,12 +75,30 @@ impl<'a> Checks<'a> {
                         if disjoint
                             && different_foreign_targets(table, &predicate.equal_parameter_columns)
                         {
-                            findings.push((site, finding(
+                            if predicate.parameter_cast_types.is_empty()
+                                || (predicate.parameter_cast_types.as_slice() == ["text"]
+                                    && predicate.equal_parameter_columns.iter().all(|name| {
+                                        table.columns.iter().any(|column| {
+                                            column.name == *name && column.data_type == "text"
+                                        })
+                                    }))
+                            {
+                                findings.push((site, finding(
                                 file,
                                 locations.finding_line,
                                 "The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
                                 DISJOINT_TARGET_OR,
-                            )));
+                                )));
+                            } else {
+                                self.advise(
+                                    file,
+                                    source,
+                                    &locations,
+                                    DISJOINT_TARGET_OR,
+                                    SqlVerdictStatus::Abstain,
+                                    "Could not verify that the repeated parameter casts preserve equality.".to_string(),
+                                );
+                            }
                         }
                         if vacuous {
                             self.advise_not_null_or(

@@ -28,3 +28,10 @@ CREATE TABLE inherited_events (
 );
 CREATE TABLE inherited_events_child () INHERITS (inherited_events);
 CREATE TABLE "QuotedRows" ("Code" uuid NOT NULL);
+CREATE TABLE text_users (id text PRIMARY KEY);
+CREATE TABLE text_items (id text PRIMARY KEY);
+CREATE TABLE text_events (
+    id uuid PRIMARY KEY,
+    user_id text NOT NULL REFERENCES text_users (id),
+    item_id text REFERENCES text_items (id)
+);

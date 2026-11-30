@@ -37,6 +37,7 @@ pub struct SqlCatalogPredicate {
     pub column: usize,
     pub vacuous_columns: Vec<String>,
     pub equal_parameter_columns: Vec<String>,
+    pub parameter_cast_types: Vec<String>,
 }
 
 /// Where a bare column reference was used.

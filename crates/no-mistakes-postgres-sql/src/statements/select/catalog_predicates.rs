@@ -1,6 +1,8 @@
 use crate::idents::{catalog_object_name, ident_key, unwrap_expr};
 use crate::statement_facts::SqlCatalogPredicate;
-use sqlparser::ast::{BinaryOperator, Expr, Select, Spanned, TableFactor, Value};
+use sqlparser::ast::{
+    BinaryOperator, CastKind, DataType, Expr, Select, Spanned, TableFactor, Value,
+};
 use std::collections::BTreeSet;
 
 pub(super) fn collect(select: &Select, ctes: &[String]) -> Vec<SqlCatalogPredicate> {
@@ -59,7 +61,7 @@ pub(super) fn collect(select: &Select, ctes: &[String]) -> Vec<SqlCatalogPredica
                 }
             }
         }
-        let equal_parameter_columns =
+        let (equal_parameter_columns, parameter_cast_types) =
             same_parameter_columns(&arms, qualifier.as_deref()).unwrap_or_default();
         if !vacuous_columns.is_empty() || !equal_parameter_columns.is_empty() {
             predicates.push(SqlCatalogPredicate {
@@ -68,6 +70,7 @@ pub(super) fn collect(select: &Select, ctes: &[String]) -> Vec<SqlCatalogPredica
                 column: position.column.max(1) as usize,
                 vacuous_columns: vacuous_columns.into_iter().collect(),
                 equal_parameter_columns,
+                parameter_cast_types,
             });
         }
     }
@@ -114,19 +117,37 @@ fn column(expr: &Expr, qualifier: Option<&str>) -> Option<String> {
     }
 }
 
-fn parameter(expr: &Expr) -> Option<&str> {
-    let Expr::Value(value) = unwrap_expr(expr) else {
-        return None;
-    };
-    match &value.value {
-        Value::Placeholder(name) if name.starts_with('$') => Some(name),
+fn parameter(expr: &Expr) -> Option<(&str, Vec<&str>)> {
+    match unwrap_expr(expr) {
+        Expr::Cast {
+            kind,
+            expr,
+            data_type,
+            format,
+        } => {
+            let (name, mut types) = parameter(expr)?;
+            // Only exact built-in casts can establish that the parameter is unchanged.
+            types.push(match (kind, data_type, format) {
+                (CastKind::Cast | CastKind::DoubleColon, DataType::Text, None) => "text",
+                _ => "",
+            });
+            Some((name, types))
+        }
+        Expr::Value(value) => match &value.value {
+            Value::Placeholder(name) if name.starts_with('$') => Some((name, Vec::new())),
+            _ => None,
+        },
         _ => None,
     }
 }
 
-fn same_parameter_columns(arms: &[&Expr], qualifier: Option<&str>) -> Option<Vec<String>> {
+fn same_parameter_columns(
+    arms: &[&Expr],
+    qualifier: Option<&str>,
+) -> Option<(Vec<String>, Vec<String>)> {
     let mut shared = None;
     let mut columns = BTreeSet::new();
+    let mut cast_types = BTreeSet::new();
     for arm in arms {
         let Expr::BinaryOp {
             left,
@@ -136,12 +157,16 @@ fn same_parameter_columns(arms: &[&Expr], qualifier: Option<&str>) -> Option<Vec
         else {
             return None;
         };
-        let (column, parameter) = column(left, qualifier)
+        let (column, (parameter, types)) = column(left, qualifier)
             .zip(parameter(right))
             .or_else(|| column(right, qualifier).zip(parameter(left)))?;
         if parameter != *shared.get_or_insert(parameter) || !columns.insert(column) {
             return None;
         }
+        cast_types.extend(types);
     }
-    Some(columns.into_iter().collect())
+    Some((
+        columns.into_iter().collect(),
+        cast_types.into_iter().map(str::to_owned).collect(),
+    ))
 }

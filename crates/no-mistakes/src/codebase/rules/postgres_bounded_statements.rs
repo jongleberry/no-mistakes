@@ -1,9 +1,9 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{
     AllowEntry, AllowList, EmbeddedSqlOptions, PostgresSchemaOptions, SqlBoundKind,
 };
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -21,6 +21,14 @@ use std::collections::BTreeMap;
 use view_bounds::ViewBoundMode;
 
 pub const RULE_ID: &str = "postgres-bounded-statements";
+
+pub(in crate::codebase) fn application_advice_requested(options: &serde_yaml::Value) -> bool {
+    body_advice_requested(options)
+        || options
+            .get("reportUnverifiedColumnBounds")
+            .and_then(serde_yaml::Value::as_bool)
+            == Some(true)
+}
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -43,6 +51,7 @@ pub(in crate::codebase::rules) struct Options {
     allow: Vec<AllowEntry>,
     view_bounds: BTreeMap<String, ViewBoundMode>,
     column_bounds: BTreeMap<String, column_bounds::ColumnBound>,
+    report_unverified_column_bounds: bool,
     materialized_bodies: bodies::Policy,
     max_domain_rows: Option<u64>,
 }
@@ -57,6 +66,7 @@ pub(crate) struct CompiledOptions {
     allow: AllowList,
     view_bounds: BTreeMap<String, ViewBoundMode>,
     column_bounds: BTreeMap<String, column_bounds::ColumnBound>,
+    report_unverified_column_bounds: bool,
     materialized_bodies: bodies::Policy,
     max_domain_rows: Option<u64>,
 }
@@ -110,6 +120,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         allow: AllowList::compile(RULE_ID, opts.allow.clone())?,
         view_bounds: opts.view_bounds.clone(),
         column_bounds: opts.column_bounds.clone(),
+        report_unverified_column_bounds: opts.report_unverified_column_bounds,
         materialized_bodies: opts.materialized_bodies,
         max_domain_rows: opts.max_domain_rows,
     })

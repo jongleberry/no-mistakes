@@ -6,10 +6,15 @@ use serde::Deserialize;
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod evidence;
+mod summary;
+pub(super) use summary::advise_unverified;
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ColumnBound {
     reason: String,
+    proof: Option<evidence::Evidence>,
 }
 
 #[derive(Default)]
@@ -39,6 +44,9 @@ impl ColumnBounds {
                 .any(|candidate| candidate.name == column)
             {
                 bail!("{RULE_ID} option columnBounds: {name} does not resolve to a catalog column");
+            }
+            if let Some(proof) = &bound.proof {
+                proof.verify(name, catalog, table, &column)?;
             }
             if !resolved
                 .entry(table.name.clone())

@@ -1,0 +1,45 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "jobs": {
+      "columns": {
+        "id": { "dataType": "integer" },
+        "account_id": { "dataType": "uuid" },
+        "priority": { "dataType": "integer" },
+        "queue_id": { "dataType": "integer" }
+      },
+      "indexes": {
+        "jobs_id_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }]
+        }
+      },
+      "checkConstraints": {
+        "jobs_priority_range": { "definition": "CHECK ((priority >= 0))", "validated": true },
+        "jobs_qualified_priority": {
+          "definition": "CHECK (jobs.priority BETWEEN 0 AND 9)",
+          "validated": true
+        },
+        "jobs_qualified_queue": {
+          "definition": "CHECK (public.jobs.queue_id BETWEEN 0 AND 9)",
+          "validated": true
+        },
+        "jobs_unvalidated": { "definition": "CHECK ((priority >= 0))", "validated": false },
+        "jobs_wrong_column": { "definition": "CHECK ((id >= 0))", "validated": true }
+      },
+      "triggers": {
+        "jobs_slots": {
+          "definition": "CREATE TRIGGER jobs_slots BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION check_slots()"
+        },
+        "jobs_after_insert": {
+          "definition": "CREATE TRIGGER jobs_after_insert AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION count_insert()"
+        }
+      }
+    }
+  }
+}

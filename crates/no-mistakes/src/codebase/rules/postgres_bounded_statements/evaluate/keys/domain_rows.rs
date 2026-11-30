@@ -110,7 +110,10 @@ fn date_domain(item: &SqlBoundItem, visible: &str, alternative: usize) -> Option
     arm_span(item, visible, alternative, Literal::Date)?.width()
 }
 
-fn check_qualifiers(catalog: &SchemaCatalog, table: &CatalogTable) -> Vec<Vec<String>> {
+pub(in crate::codebase::rules::postgres_bounded_statements) fn check_qualifiers(
+    catalog: &SchemaCatalog,
+    table: &CatalogTable,
+) -> Vec<Vec<String>> {
     let parts = crate::codebase::postgres::decoded_parts(&table.name);
     let bare = parts.last().cloned().unwrap_or_default();
     let mut names = vec![vec![bare.clone()]];

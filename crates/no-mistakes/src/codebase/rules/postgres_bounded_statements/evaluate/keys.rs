@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 mod domain_apply;
 mod domain_range;
 mod domain_rows;
+pub(in crate::codebase::rules::postgres_bounded_statements) use domain_range::names_column;
+pub(in crate::codebase::rules::postgres_bounded_statements) use domain_rows::check_qualifiers;
 mod domains;
 mod implied;
 mod indexes;

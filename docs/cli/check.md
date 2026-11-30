@@ -66,6 +66,10 @@ Use `reportDuplicateColumnSets` on a
 [PostgreSQL table shape](../rules/postgres-table-shape.md#duplicate-column-sets)
 to flag matching tables with identical column names in a catalog.
 
+Set `reportUnverifiedColumnBounds` on
+[`postgres-bounded-statements`](../rules/postgres-bounded-statements.md#per-column-bounds)
+to review declarations that carry a reason alone.
+
 The `postgres-sql-statement-policy` rule can ban extension version pins and
 cascading drops through `options.bannedClauses`. The setting applies to matching
 SQL files and configured executor calls. See the

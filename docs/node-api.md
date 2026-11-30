@@ -136,6 +136,11 @@ and pattern selection. The exported `NoSingleEnqueueInLoopOptions` and
 the runtime entrypoints and report fields are unchanged. See the
 [target selection contract](rules/no-single-enqueue-in-loop.md#options-and-defaults).
 
+The `postgres-bounded-statements` application accepts named catalog evidence
+through `PostgresColumnBoundEvidence` and can report reason-only declarations
+with `reportUnverifiedColumnBounds`.
+[Column bounds](rules/postgres-bounded-statements.md#per-column-bounds)
+
 [`postgres-table-shape`](rules/postgres-table-shape.md) accepts `matchColumns`,
 `commentReasonTokens`, `matchDefaultOnlyRangePartition`, and `reportDuplicateColumnSets` in the config loaded by asynchronous `check()` and
 `analyzeProject()` check reports. The package exports `PostgresTableShapeOptions`

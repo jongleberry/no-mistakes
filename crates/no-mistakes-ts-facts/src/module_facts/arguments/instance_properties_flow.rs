@@ -1,9 +1,10 @@
-use super::{InstancePropertyEvidence, Projector};
+use super::{ast, InstancePropertyEvidence, Projector};
 use crate::fx::FxHashSet;
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::Semantic;
-use oxc_span::GetSpan;
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::node::NodeId;
+use oxc_syntax::operator::AssignmentOperator;
 
 pub(crate) fn is_call_derived_construct(semantic: &Semantic<'_>, callee: &Expression<'_>) -> bool {
     let mut expr = callee;
@@ -128,6 +129,38 @@ pub(super) fn in_finalizer(semantic: &Semantic<'_>, node: NodeId) -> bool {
 }
 
 impl Projector<'_, '_> {
+    pub(super) fn fold_member_use(
+        &mut self,
+        member_id: NodeId,
+        member_span: Span,
+        key: Option<&str>,
+        decl_block: Option<NodeId>,
+        ev: &mut InstancePropertyEvidence,
+    ) {
+        match self.semantic.nodes().parent_kind(member_id) {
+            AstKind::UpdateExpression(_) => self.invalidate_member(member_id, key, ev),
+            AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
+                self.invalidate_member(member_id, key, ev);
+            }
+            AstKind::AssignmentExpression(assign) if assign.left.span() == member_span => {
+                if assign.operator != AssignmentOperator::Assign
+                    || !ast::same_unconditional_block(self.semantic, member_id, decl_block)
+                {
+                    self.invalidate_member(member_id, key, ev);
+                    return;
+                }
+                match key {
+                    Some(key) => {
+                        let state = self.classify_delay_value(&assign.right);
+                        ev.record_write(key.to_string(), state);
+                    }
+                    None => self.invalidate_member(member_id, None, ev),
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub(super) fn invalidate_member(
         &self,
         member_id: NodeId,

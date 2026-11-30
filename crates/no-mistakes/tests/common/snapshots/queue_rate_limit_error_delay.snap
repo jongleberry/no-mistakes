@@ -502,6 +502,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "cycles": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "redeclared.ts",
+          "import": "Worker.RateLimitError",
+          "line": 4,
+          "message": "queue-rate-limit-error-delay could not verify delay (call arguments and instance properties could not be statically analyzed); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "var error = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "two-bindings.ts",
+          "import": "Worker.RateLimitError",
+          "line": 4,
+          "message": "queue-rate-limit-error-delay could not verify delay (constructed instance escapes or is mutated opaquely, so `delayMs` could not be verified); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "let a = new Worker.RateLimitError();",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "default-off": {
     "exitCode": 0,
     "report": {

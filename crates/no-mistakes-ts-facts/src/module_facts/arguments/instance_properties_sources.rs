@@ -1,5 +1,6 @@
 use super::super::{ArgumentValue, Projector};
 use super::ast::{InstancePropertyEvidence, InstancePropertyValue};
+use crate::fx::FxHashSet;
 use oxc_ast::ast::{Argument, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
 use oxc_ast::AstKind;
 use oxc_span::GetSpan;
@@ -11,7 +12,12 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         assign_call_id: NodeId,
         ev: &mut InstancePropertyEvidence,
+        visited: &mut FxHashSet<NodeId>,
     ) {
+        if !visited.insert(assign_call_id) {
+            ev.alias();
+            return;
+        }
         let AstKind::CallExpression(call) = self.semantic.nodes().kind(assign_call_id) else {
             return;
         };
@@ -25,13 +31,13 @@ impl<'a> Projector<'a, '_> {
                     .first()
                     .is_some_and(|arg| arg.span() == call_span)
             {
-                self.fold_assign_chain(parent_id, ev);
+                self.fold_assign_chain(parent_id, ev, visited);
                 return;
             }
             ev.escape();
             return;
         }
-        self.absorb_assigned_binding(assign_call_id, ev);
+        self.absorb_assigned_binding(assign_call_id, ev, visited);
     }
 
     pub(super) fn fold_assign_sources(

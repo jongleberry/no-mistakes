@@ -1,7 +1,7 @@
 use super::*;
-use oxc_span::{GetSpan, Span};
+use crate::fx::FxHashSet;
+use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
-use oxc_syntax::operator::AssignmentOperator;
 
 #[path = "instance_properties_ast.rs"]
 mod ast;
@@ -34,7 +34,7 @@ impl<'a> Projector<'a, '_> {
                 );
                 if receives_assign {
                     let mut ev = InstancePropertyEvidence::default();
-                    self.fold_assign_chain(parent_id, &mut ev);
+                    self.fold_assign_chain(parent_id, &mut ev, &mut FxHashSet::default());
                     (!ev.is_empty()).then_some(ev)
                 } else {
                     Some(InstancePropertyEvidence::opaque())
@@ -55,7 +55,7 @@ impl<'a> Projector<'a, '_> {
         decl_id: NodeId,
     ) -> Option<InstancePropertyEvidence> {
         let mut ev = InstancePropertyEvidence::default();
-        self.fold_bound_declarator(decl, decl_id, &mut ev);
+        self.fold_bound_declarator(decl, decl_id, &mut ev, &mut FxHashSet::default());
         (!ev.is_empty()).then_some(ev)
     }
 
@@ -63,6 +63,7 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         assign_call_id: NodeId,
         ev: &mut InstancePropertyEvidence,
+        visited: &mut FxHashSet<NodeId>,
     ) {
         let (call_span, parent_id) = ast::non_transparent_parent(self.semantic, assign_call_id);
         let AstKind::VariableDeclarator(decl) = self.semantic.nodes().kind(parent_id) else {
@@ -73,7 +74,7 @@ impl<'a> Projector<'a, '_> {
             .as_ref()
             .is_some_and(|init| init.span() == call_span)
         {
-            self.fold_bound_declarator(decl, parent_id, ev);
+            self.fold_bound_declarator(decl, parent_id, ev, visited);
         }
     }
 
@@ -82,7 +83,12 @@ impl<'a> Projector<'a, '_> {
         decl: &VariableDeclarator<'a>,
         decl_id: NodeId,
         ev: &mut InstancePropertyEvidence,
+        visited: &mut FxHashSet<NodeId>,
     ) {
+        if !visited.insert(decl_id) {
+            ev.alias();
+            return;
+        }
         let BindingPattern::BindingIdentifier(binding) = &decl.id else {
             ev.escape();
             return;
@@ -101,7 +107,7 @@ impl<'a> Projector<'a, '_> {
                 ev.escape();
                 break;
             }
-            self.fold_binding_use(ref_id, decl_block, decl_id, ev);
+            self.fold_binding_use(ref_id, decl_block, decl_id, ev, visited);
         }
     }
 
@@ -111,6 +117,7 @@ impl<'a> Projector<'a, '_> {
         decl_block: Option<NodeId>,
         decl_id: NodeId,
         ev: &mut InstancePropertyEvidence,
+        visited: &mut FxHashSet<NodeId>,
     ) {
         let (child_span, use_id) = ast::non_transparent_parent(self.semantic, ref_id);
         match self.semantic.nodes().kind(use_id) {
@@ -146,7 +153,7 @@ impl<'a> Projector<'a, '_> {
                         .is_some_and(|a| a.span() == child_span) =>
             {
                 if ast::same_unconditional_block(self.semantic, use_id, decl_block) {
-                    self.fold_assign_chain(use_id, ev);
+                    self.fold_assign_chain(use_id, ev, visited);
                 } else {
                     ev.escape();
                 }
@@ -163,38 +170,6 @@ impl<'a> Projector<'a, '_> {
                 ev.alias();
             }
             _ => ev.escape(),
-        }
-    }
-
-    fn fold_member_use(
-        &mut self,
-        member_id: NodeId,
-        member_span: Span,
-        key: Option<&str>,
-        decl_block: Option<NodeId>,
-        ev: &mut InstancePropertyEvidence,
-    ) {
-        match self.semantic.nodes().parent_kind(member_id) {
-            AstKind::UpdateExpression(_) => self.invalidate_member(member_id, key, ev),
-            AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                self.invalidate_member(member_id, key, ev);
-            }
-            AstKind::AssignmentExpression(assign) if assign.left.span() == member_span => {
-                if assign.operator != AssignmentOperator::Assign
-                    || !ast::same_unconditional_block(self.semantic, member_id, decl_block)
-                {
-                    self.invalidate_member(member_id, key, ev);
-                    return;
-                }
-                match key {
-                    Some(key) => {
-                        let state = self.classify_delay_value(&assign.right);
-                        ev.record_write(key.to_string(), state);
-                    }
-                    None => self.invalidate_member(member_id, None, ev),
-                }
-            }
-            _ => {}
         }
     }
 }

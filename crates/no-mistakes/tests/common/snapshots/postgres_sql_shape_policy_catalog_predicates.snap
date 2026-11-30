@@ -88,6 +88,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/001.sql",
+          "line": 22,
+          "message": "sql/001.sql:22: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve column events.missing_column in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM events WHERE missing_column IS NULL OR item_id = $1;",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 23,
+          "message": "sql/001.sql:23: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve relation absent_events in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM absent_events WHERE user_id IS NULL OR item_id = $1;",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 24,
+          "message": "sql/001.sql:24: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether unknown_inheritance_events has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM unknown_inheritance_events WHERE user_id IS NULL OR item_id = $1;",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 27,
+          "message": "sql/001.sql:27: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify scalar or array null semantics for labels.legacy_code of catalog type bad 'type.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT legacy_code FROM labels WHERE legacy_code IS NULL OR legacy_code = $1;",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "sql/001.sql",
           "line": 4,
           "message": "sql/001.sql:4: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: events.user_id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
@@ -100,6 +132,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/catalog-builder.ts:20: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.recorded_at is NOT NULL. Remove its IS NULL arm from the OR predicate.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE recorded_at IS NULL OR recorded_at = $1`)",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "src/catalog-fragment.ts",
+          "line": 7,
+          "message": "src/catalog-fragment.ts:7: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: labels.amount is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": ": sql`SELECT amount FROM labels WHERE amount IS NULL OR amount = $1`)",
           "target": "vacuous-not-null-or"
         },
         {
@@ -122,6 +162,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/001.sql:1: The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM public.events AS e WHERE e.user_id = $1 OR $1 = e.item_id;",
+          "target": "disjoint-target-or"
+        },
+        {
+          "file": "src/catalog-fragment.ts",
+          "line": 6,
+          "message": "src/catalog-fragment.ts:6: The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "? sql`SELECT id FROM events WHERE user_id = $1 OR item_id = $1`",
           "target": "disjoint-target-or"
         }
       ],

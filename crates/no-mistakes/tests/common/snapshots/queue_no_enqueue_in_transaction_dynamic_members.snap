@@ -7,10 +7,53 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queue-no-enqueue-in-transaction",
+          "file": "src/broken.ts",
+          "message": "parsing src/broken.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 74, end: 75 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/builtin-helpers.ts",
+          "import": "<unknown>.run",
+          "line": 20,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "(await receiver).run();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/builtin-helpers.ts",
+          "import": "invokeBrokenImport",
+          "line": 19,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invokeBrokenImport();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/builtin-helpers.ts",
+          "import": "invokeDynamicCallback",
+          "line": 18,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invokeDynamicCallback(callbacks, key);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/builtin-helpers.ts",
+          "import": "send",
+          "line": 9,
+          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send(\"job\");",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/helper-paths.ts",
           "import": "registerBoundPublisher",

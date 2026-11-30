@@ -15,6 +15,7 @@ test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-covera
 fixtures/check/coverage-owner-partial/broken.ts text eol=lf
 fixtures/check/partial-source/template.js text eol=lf
 fixtures/check/partial-unique/bad/broken.ts text eol=lf
+test-cases/rules/queue-no-enqueue-in-transaction/fixture/dynamic-members/src/broken.ts text eol=lf
 test-cases/codebase-analysis/no-nextjs-caching/fixture/web/app/invalid.ts text eol=lf
 test-cases/codebase-analysis/unique-exports-edge-cases/fixture/src/disabled-invalid.ts text eol=lf
 test-cases/codebase-analysis/unique-exports-edge-cases/fixture/src/invalid.ts text eol=lf

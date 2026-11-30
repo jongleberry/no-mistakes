@@ -16,7 +16,7 @@ pub(super) struct ClassFrame {
 pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, FieldKind> {
     if class.heritage.is_some()
         || !class.decorators.is_empty()
-        || class.body.body.iter().any(ClassElement::computed)
+        || class.body.body.iter().any(blocks_field_proof)
         || !class.body.body.iter().any(|element| {
             matches!(element, ClassElement::PropertyDefinition(property) if !property.r#static && property.type_annotation.is_some())
         })
@@ -38,21 +38,13 @@ pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, Fiel
         else {
             continue;
         };
-        let kind = if property.decorators.is_empty() {
-            property
-                .type_annotation
-                .as_ref()
-                .zip(property.value.as_ref())
-                .and_then(|(annotation, initializer)| {
-                    class_field_values::matching_kind(
-                        names,
-                        initializer,
-                        &annotation.type_annotation,
-                    )
-                })
-        } else {
-            None
-        };
+        let kind = property
+            .type_annotation
+            .as_ref()
+            .zip(property.value.as_ref())
+            .and_then(|(annotation, initializer)| {
+                class_field_values::matching_kind(names, initializer, &annotation.type_annotation)
+            });
         record(&mut recorded, &name, kind);
     }
     let mut fields: FxHashMap<_, _> = recorded
@@ -67,6 +59,22 @@ pub(super) fn fields(names: &Names, class: &Class<'_>) -> FxHashMap<String, Fiel
     };
     fields.retain(|name, _| !unproven.contains(name));
     fields
+}
+
+fn blocks_field_proof(element: &ClassElement<'_>) -> bool {
+    element.computed()
+        || match element {
+            ClassElement::MethodDefinition(method) => {
+                !method.r#static && !method.decorators.is_empty()
+            }
+            ClassElement::PropertyDefinition(property) => {
+                !property.r#static && !property.decorators.is_empty()
+            }
+            ClassElement::AccessorProperty(accessor) => {
+                !accessor.r#static && !accessor.decorators.is_empty()
+            }
+            ClassElement::StaticBlock(_) | ClassElement::TSIndexSignature(_) => false,
+        }
 }
 
 /// `Some(None)` is a leaf built-in. `Some(Some(slots))` invokes those arguments.

@@ -98,9 +98,10 @@ initializers. A field keeps its proof only for these direct method calls on `thi
 
 Every other field use leaves it unproven. For example, storing or passing
 the result of `Map.set` exposes the original map. An escaping `this`, a
-computed `this` lookup, a computed member key, inheritance, or a class
-decorator leaves the class's fields unproven. This check covers the class body. Code outside the class
-can still mutate a public field at runtime.
+computed `this` lookup, a computed member key, inheritance, or a decorator on
+the class or an instance member leaves the class's fields unproven. This check
+covers the class body. Code outside the class can still mutate a public field
+at runtime.
 
 ### Scoped transaction handles
 

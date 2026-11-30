@@ -1,0 +1,47 @@
+class Decorated {
+  items: string[] = []
+  @mutateInstance marker = 0
+  run() { this.items.push('decorated') }
+}
+
+class ComputedMethod {
+  items: string[] = []
+  run() {
+    class Nested {
+      static [(Object.assign(this.items, replacement), 'key')]() {}
+    }
+    this.items.push('method')
+  }
+}
+
+class ComputedProperty {
+  items: string[] = []
+  run() {
+    class Nested {
+      static [(Object.assign(this.items, replacement), 'key')] = 0
+    }
+    this.items.push('property')
+  }
+}
+
+class DecoratedMethod {
+  items: string[] = []
+  @mutateInstance marker() {}
+  run() { this.items.push('decorated method') }
+}
+
+class DecoratedAccessor {
+  items: string[] = []
+  @mutateInstance accessor marker = 0
+  run() { this.items.push('decorated accessor') }
+}
+
+class ComputedAccessor {
+  items: string[] = []
+  run() {
+    class Nested {
+      static accessor [(Object.assign(this.items, replacement), 'key')] = 0
+    }
+    this.items.push('accessor')
+  }
+}

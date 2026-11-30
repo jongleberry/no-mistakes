@@ -16,6 +16,7 @@ mod kafka_named_produce;
 mod kafka_ruby_keywords;
 mod kafka_rust_records;
 mod kafka_string_literals;
+mod kafka_subscription;
 mod kafka_topic_text;
 mod kotlin;
 mod partition;

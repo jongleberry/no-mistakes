@@ -11,6 +11,7 @@ pub(super) struct Scan {
     pub(super) source: String,
     pub(super) code: String,
     pub(super) produces: Vec<String>,
+    pub(super) consumes: Vec<String>,
 }
 
 pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
@@ -34,6 +35,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         tree
     };
     let mut produces = Vec::new();
+    let mut consumes = Vec::new();
     let mut scan_source = source.as_bytes().to_vec();
     let mut code = source.as_bytes().to_vec();
     let mut pending = vec![tree.root_node()];
@@ -41,6 +43,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         if let Some(args) = arguments.and_then(|lookup| lookup(node, source)) {
             collect_arguments(&mut produces, args, source, file);
         }
+        super::kafka_subscription::collect(node, source, file, &mut consumes);
         match node.kind() {
             "comment"
             | "line_comment"
@@ -74,6 +77,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         source: String::from_utf8(scan_source).expect("comment mask preserves UTF-8"),
         code: String::from_utf8(code).expect("source mask preserves UTF-8"),
         produces,
+        consumes,
     })
 }
 
@@ -132,7 +136,7 @@ fn collect_arguments(values: &mut Vec<String>, args: Node<'_>, source: &str, fil
     }
 }
 
-fn dart_map_topic(map: Node<'_>, source: &str) -> Option<String> {
+pub(super) fn dart_map_topic(map: Node<'_>, source: &str) -> Option<String> {
     let mut cursor = map.walk();
     let mut topic = None;
     for entry in map

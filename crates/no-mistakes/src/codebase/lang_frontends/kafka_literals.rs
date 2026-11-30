@@ -173,3 +173,13 @@ fn elixir_subscribe_re() -> &'static CodePattern {
         )
     })
 }
+
+pub(super) fn kafka_produce_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| {
+        CodePattern::new(
+            r"(?:\.|#)\s*send\s*\(",
+            r#"\s*(?:\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']|["']([^"'\r\n]+)["'])"#,
+        )
+    })
+}

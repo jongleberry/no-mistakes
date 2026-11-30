@@ -3,7 +3,7 @@ fn publish() {
     let _ = vec![FutureRecord::to("shipp\x65d")];
     let _ = BaseRecord::to(r#"raw.\x65"#);
     let _ = BaseRecord::to("ghost.\u{110000}");
-    consumer.subscribe(&["orders"]);
+    consumer.subscribe(&["ord\u{65}rs", "ghost.\n", "\x5email.*"]);
 }
 fn raw_identifiers() {
     let _ = r#FutureRecord::r#to("raw.method");

@@ -763,8 +763,9 @@ by the configured producer and consumer globs. It emits the existing
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
 Rust record constructors and Ruby and Dart named producers decode supported
-string escapes before matching topics. Raw Rust and Dart literals preserve
-their backslashes. The scanner abstains when it cannot decode a literal.
+string escapes. Static subscription literals in those languages use the same
+decoding when matching topics. Raw Rust and Dart literals preserve their
+backslashes. The scanner abstains when it cannot decode a literal.
 Ruby producers use the last proven topic in keyword order. A later unresolved
 keyword splat makes the topic uncertain.
 The virtual job identity is `<cluster>:<topic>` when a configured logical

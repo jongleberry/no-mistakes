@@ -26,5 +26,7 @@ void publish() {
 multiline""");
   producer.produce(topic: r"""ghost.
 multiline""");
-  consumer.subscribe({topic: "orders"});
+  consumer.subscribe({"topic": "ord\x65rs"});
+  consumer.subscribe(['ord\u0065rs']);
+  consumer.subscribe({"topic": "ghost.\uD800"});
 }

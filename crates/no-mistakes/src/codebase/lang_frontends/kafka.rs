@@ -77,38 +77,53 @@ pub(crate) fn extract_kafka_topics_for(
     // The Ruby grammar also ends block comments at longer names starting with "=end".
     let ruby_source = matches!(file, KafkaFile::Ruby).then(|| blank_ruby_block_comments(source));
     let source = ruby_source.as_deref().unwrap_or(source);
-    let (source, code, mut produces) = prepare_source(source, file);
+    let super::kafka_named_produce::Scan {
+        source,
+        code,
+        mut produces,
+        consumes: parsed_consumes,
+    } = prepare_source(source, file);
     produces.extend(extract_named(
         &source,
         &code,
-        kafka_produce_re(),
+        super::kafka_literals::kafka_produce_re(),
         file.dollar_scope(),
     ));
     let mut consumes = extract_kafka_consumes(&source, &code, file.dollar_scope());
     super::kafka_literals::extend_topics(&source, &code, file, &mut produces, &mut consumes);
+    if matches!(file, KafkaFile::Ruby | KafkaFile::Dart | KafkaFile::Rust) {
+        consumes.retain(|topic| !topic.contains('\\'));
+    }
+    consumes.extend(parsed_consumes);
     dedup(&mut produces);
     dedup(&mut consumes);
     (produces, consumes)
 }
 
-fn prepare_source(source: &str, file: KafkaFile) -> (String, String, Vec<String>) {
+fn prepare_source(source: &str, file: KafkaFile) -> super::kafka_named_produce::Scan {
     let scan = if matches!(file, KafkaFile::Rust) {
         Some(super::kafka_rust_records::scan(source))
     } else {
         super::kafka_named_produce::scan_source(source, file)
     };
     if let Some(scan) = scan {
-        return (scan.source, scan.code, scan.produces);
+        return scan;
     }
     let stripped = file.strip(source);
-    if matches!(
+    let code = if matches!(
         file,
         KafkaFile::Shared | KafkaFile::Kotlin | KafkaFile::Elixir
     ) {
-        return (stripped.clone(), stripped, Vec::new());
+        stripped.clone()
+    } else {
+        super::strip::mask_strings_with_backticks(&stripped, !matches!(file, KafkaFile::Go))
+    };
+    super::kafka_named_produce::Scan {
+        source: stripped,
+        code,
+        produces: Vec::new(),
+        consumes: Vec::new(),
     }
-    let code = super::strip::mask_strings_with_backticks(&stripped, !matches!(file, KafkaFile::Go));
-    (stripped, code, Vec::new())
 }
 
 pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
@@ -163,16 +178,6 @@ fn extract_kafka_consumes(source: &str, code: &str, dollar_scope: DollarScope) -
     values.sort();
     values.dedup();
     values
-}
-
-fn kafka_produce_re() -> &'static CodePattern {
-    static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| {
-        CodePattern::new(
-            r"(?:\.|#)\s*send\s*\(",
-            r#"\s*(?:\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']|["']([^"'\r\n]+)["'])"#,
-        )
-    })
 }
 
 fn kafka_consume_re() -> &'static CodePattern {

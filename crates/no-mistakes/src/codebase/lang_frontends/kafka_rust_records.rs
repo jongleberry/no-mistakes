@@ -10,12 +10,16 @@ pub(super) fn scan(source: &str) -> Scan {
         .parse(source, None)
         .expect("source parse is not cancelled");
     let mut produces = Vec::new();
+    let mut consumes = Vec::new();
     let mut scan_source = source.as_bytes().to_vec();
     let mut code = source.as_bytes().to_vec();
     let mut pending = vec![tree.root_node()];
     while let Some(node) = pending.pop() {
         match node.kind() {
-            "call_expression" => produces.extend(call_topic(node, source)),
+            "call_expression" => {
+                produces.extend(call_topic(node, source));
+                super::kafka_subscription::collect_rust(node, source, &mut consumes);
+            }
             "token_tree" | "token_repetition" => macro_topics(node, source, &mut produces),
             "line_comment" | "block_comment" | "shebang" => {
                 blank(&mut scan_source[node.byte_range()]);
@@ -35,6 +39,7 @@ pub(super) fn scan(source: &str) -> Scan {
         source: String::from_utf8(scan_source).expect("comment mask preserves UTF-8"),
         code: String::from_utf8(code).expect("literal mask preserves UTF-8"),
         produces,
+        consumes,
     }
 }
 
@@ -94,7 +99,7 @@ fn macro_topics(tree: Node<'_>, source: &str, topics: &mut Vec<String>) {
     }
 }
 
-fn literal_topic(value: Node<'_>, source: &str) -> Option<String> {
+pub(super) fn literal_topic(value: Node<'_>, source: &str) -> Option<String> {
     if value.has_error() || !matches!(value.kind(), "string_literal" | "raw_string_literal") {
         return None;
     }

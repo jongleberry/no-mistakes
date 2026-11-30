@@ -2,9 +2,12 @@ effort: max
 rules:
   - rule: postgres-bounded-statements
     scope: repository
+    include: ['src/**/*.rs']
+    exclude: ['src/unconsumed.rs']
     options:
       importSpecifier: sqlx
-      include: ['src/invalid.rs']
+      include: ['src/**/*.rs', 'outside/**/*.rs']
+      exclude: ['src/statement-policy-only.rs']
       executorNames: [query]
       schemaCatalogPath: schema.json
       unanalyzableSql: ignore

@@ -54,21 +54,35 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppr
 }
 
 pub(super) fn report_embedded_parse_failures(
+    root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
-    failures: &[crate::codebase::check_outcome::CheckFailure],
+    files: &[PathBuf],
+    failures: &[crate::codebase::postgres::prepared::EmbeddedSqlParseFailure],
     session: Option<&AnalysisSession>,
 ) -> Result<()> {
-    for failure in failures
-        .iter()
-        .filter(|failure| config.rule_configured(&failure.consumer))
-    {
+    use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
+    use crate::codebase::rules::selected_rule_files;
+    for failure in failures {
+        let rule = &failure.application;
+        let path = &failure.path;
+        if !config.rule_configured(&rule.rule)
+            || !files.contains(path)
+            || selected_rule_files(root, config, rule, std::slice::from_ref(path))?.is_empty()
+        {
+            continue;
+        }
         if let Some(session) = session {
-            session.record_check_failure(failure.clone());
+            session.record_check_failure(CheckFailure {
+                consumer: rule.rule.clone(),
+                file: Some(path.clone()),
+                property: None,
+                message: failure.message.clone(),
+            });
         } else {
-            return Err(crate::codebase::check_outcome::CheckInputFailure {
-                file: failure.file.clone(),
-                property: failure.property.clone(),
-                message: format!("{}: {}", failure.consumer, failure.message),
+            return Err(CheckInputFailure {
+                file: Some(path.clone()),
+                property: None,
+                message: format!("{}: {}", rule.rule, failure.message),
             }
             .into());
         }

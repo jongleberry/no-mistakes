@@ -41,7 +41,7 @@ pub(super) fn configured_embedded_sql_options_with_annotation(
                     rule_id,
                     &options,
                     annotation_seed,
-                    reads_non_ts,
+                    reads_non_ts.then_some(rule),
                 )?;
             }
         }

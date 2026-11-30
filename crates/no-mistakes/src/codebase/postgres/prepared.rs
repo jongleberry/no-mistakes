@@ -28,10 +28,17 @@ pub(crate) struct PreparedPostgresFacts {
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,
-    pub(crate) embedded_parse_failures: Vec<crate::codebase::check_outcome::CheckFailure>,
+    pub(crate) embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
     pub(crate) rust_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct EmbeddedSqlParseFailure {
+    pub(crate) application: Arc<crate::config::v2::schema::RuleDef>,
+    pub(crate) path: PathBuf,
+    pub(crate) message: String,
 }
 
 pub(crate) fn prepare(

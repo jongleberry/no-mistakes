@@ -8,12 +8,12 @@ pub(super) fn record(
     rule_id: &str,
     options: &super::EmbeddedSqlRuleOptions,
     annotation_seed: bool,
-    reads_non_ts: bool,
+    non_ts_application: Option<&crate::config::v2::schema::RuleDef>,
 ) -> Result<()> {
     let include = include(rule_id, options);
     let mut scan = EmbeddedSqlRuleScan::new(rule_id, &include, &options.exclude)?;
     scan.annotation_seed = annotation_seed;
-    scan.reads_non_ts = reads_non_ts;
+    scan.non_ts_application = non_ts_application.cloned().map(std::sync::Arc::new);
     let scans = grouped.entry(profile).or_default();
     if !scans
         .iter()

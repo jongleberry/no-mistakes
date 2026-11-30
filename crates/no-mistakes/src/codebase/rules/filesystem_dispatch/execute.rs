@@ -167,7 +167,9 @@ fn run_prepared_filesystem_rules(
     }
     if let Some(facts) = facts {
         outcomes::report_embedded_parse_failures(
+            root,
             config,
+            files,
             &facts.postgres().embedded_parse_failures,
             session,
         )?;

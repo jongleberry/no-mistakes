@@ -269,7 +269,13 @@ fn repository_postgres_sql_changes_select_the_crate_and_consumer_contract() {
                     "suite_contracts",
                     "postgres_sql_contract::"
                 ],
-                vec!["cargo", "test", "--locked", "-p", "no-mistakes-postgres-sql"],
+                vec![
+                    "cargo",
+                    "test",
+                    "--locked",
+                    "-p",
+                    "no-mistakes-postgres-sql"
+                ],
             ],
             "{file}"
         );

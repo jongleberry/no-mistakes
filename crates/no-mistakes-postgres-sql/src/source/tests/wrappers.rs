@@ -120,7 +120,7 @@ fn unsupported_options_fail_closed_without_losing_neighboring_statements() {
 fn atomic_function_recovery_preserves_authoritative_end_and_neighbors() {
     let result = facts("wrapper-functions.sql");
     assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
-    assert_eq!(result.statements.len(), 12, "{:?}", result.statements);
+    assert_eq!(result.statements.len(), 14, "{:?}", result.statements);
     for statement in &result.statements {
         match &statement.facts {
             PostgresSqlStatementKind::CreateFunction { function } => {

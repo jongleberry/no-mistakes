@@ -8,10 +8,12 @@ pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
     let mut parentheses: usize = 0;
     let mut declaration = false;
     let mut index = start;
+    let mut child_start = start;
+    let mut unclosed_end = None;
     loop {
         let token = parser.token_at(index);
         if token.token == Token::EOF {
-            return index;
+            return unclosed_end.unwrap_or(index);
         }
         match token.token {
             Token::LParen => parentheses += 1,
@@ -22,6 +24,7 @@ pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
             declaration = declaration_start(parser, index);
         } else if token.token == Token::SemiColon {
             declaration = false;
+            child_start = next(parser, index);
         }
         // BEGIN and ATOMIC are unreserved PostgreSQL identifiers. Only the
         // initial body, child boundary, and nested declaration introduce blocks.
@@ -33,12 +36,17 @@ pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
         if block {
             declaration = false;
             depth += 1;
+            child_start = next(parser, next(parser, index));
         } else if keyword(&token.token, Keyword::CASE) && case_expression(parser, index) {
             cases.push(parentheses);
         } else if keyword(&token.token, Keyword::END) && !label(parser, index) {
             if cases.last() == Some(&parentheses) && !child_boundary(parser, index) {
                 cases.pop();
-            } else if !end_alias::continues_query(parser, index) {
+            } else if end_alias::continues_query(parser, child_start, index) {
+                if depth == 1 && parser.token_at(next(parser, index)).token == Token::SemiColon {
+                    unclosed_end.get_or_insert(index);
+                }
+            } else {
                 depth = depth.saturating_sub(1);
                 if depth == 0 {
                     return index;

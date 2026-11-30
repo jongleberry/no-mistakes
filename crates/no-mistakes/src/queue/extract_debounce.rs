@@ -137,10 +137,7 @@ pub(in crate::queue) fn emit_verdict(
             });
         }
         DebounceTtlVerdict::Abstain => {
-            visitor
-                .facts
-                .check_abstentions
-                .push((line, DEBOUNCE_TTL_ABSTENTION));
+            visitor.facts.debounce_ttl_abstentions.push(line);
         }
     }
 }

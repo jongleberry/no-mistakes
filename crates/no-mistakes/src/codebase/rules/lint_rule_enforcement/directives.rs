@@ -1,5 +1,5 @@
 use super::super::forbidden_lint_suppressions::Suppression;
-use super::config::{valid_rule_id, StaticConfig};
+use super::config::StaticConfig;
 
 pub(super) fn may_disable(config: &StaticConfig, comment: &Suppression, id: &str) -> bool {
     let eslint = config.uses_eslint_directives();
@@ -22,4 +22,11 @@ pub(super) fn may_disable(config: &StaticConfig, comment: &Suppression, id: &str
             let name = rule.rsplit('/').next().unwrap_or(rule);
             !valid_rule_id(rule) || name == id
         })
+}
+
+fn valid_rule_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_/@".contains(&byte))
 }

@@ -50,13 +50,6 @@ pub(super) const SUPPORTED_RULES: &[&str] = &[
     "prefer-object-spread",
 ];
 
-pub(super) fn valid_rule_id(id: &str) -> bool {
-    !id.is_empty()
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-_/@".contains(&byte))
-}
-
 pub(super) fn canonical_rule(id: &str) -> &str {
     match id {
         "typescript/no-redeclare"
@@ -179,13 +172,16 @@ fn layer(object: &Object, flat: bool) -> Result<Layer> {
                 value.as_array().is_none_or(|values| values.len() == 1),
                 "only default lint rule options are supported"
             );
-            let id = if flat {
-                id.as_str()
-            } else {
-                canonical_rule(id)
-            };
+            let key = if flat { id } else { canonical_rule(id) };
             ensure!(
-                rules.insert(id.into(), error).is_none(),
+                flat || key != id
+                    || id
+                        .rsplit_once('/')
+                        .is_none_or(|(_, name)| { !SUPPORTED_RULES.contains(&name) }),
+                "unsupported qualified Oxlint rule ID"
+            );
+            ensure!(
+                rules.insert(key.into(), error).is_none(),
                 "ambiguous lint rule aliases"
             );
         }

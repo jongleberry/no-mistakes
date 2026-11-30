@@ -49,6 +49,7 @@ The supported static subset is:
   `prefer-const`, `no-extend-native`, `no-proto`, `no-eval`, `no-new-func`,
   `no-with`, and `prefer-object-spread`. Numeric and string error severities
   and single-element severity arrays are accepted.
+  Unrecognized qualified aliases for these rules leave Oxlint enforcement unproven.
 
 A finding identifies the source file and line, the lint ID in `target`, and
 the lint configuration file in `import`. Unreadable configuration, unknown

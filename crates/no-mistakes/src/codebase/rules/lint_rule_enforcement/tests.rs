@@ -136,6 +136,11 @@ fn unsupported_oxlint_configs_leave_enforcement_unknown() {
         ("empty-severity.json", "empty rule configuration"),
         ("unsupported-options.json", "default lint rule options"),
         ("duplicate-alias.json", "ambiguous lint rule aliases"),
+        ("package-alias.json", "unsupported qualified Oxlint rule ID"),
+        (
+            "scoped-package-alias.json",
+            "unsupported qualified Oxlint rule ID",
+        ),
         ("wrong-format.txt", "expected JSON or JSONC"),
     ];
     assert_rejects(&root, &sources, Linter::Oxlint, &cases);

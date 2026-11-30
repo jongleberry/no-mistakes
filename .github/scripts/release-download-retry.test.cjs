@@ -15,8 +15,9 @@ test("every release-asset download in ci.yml retries transient errors and verifi
         downloads += 1;
         const where = `${jobId}: ${step.name}`;
         assert.match(line, /--retry \d+/, `${where} must pass --retry`);
-        assert.match(line, /--retry-all-errors/, `${where} must retry HTTP errors`);
+        assert.doesNotMatch(line, /--retry-all-errors/, `${where} must not retry 4xx or checksum-class errors`);
         assert.match(line, /--connect-timeout \d+/, `${where} must bound connect time`);
+        assert.match(line, /--max-time \d+/, `${where} must bound each attempt`);
         assert.match(step.run, /sha256sum -c/, `${where} must verify a checksum`);
         assert.ok(step["timeout-minutes"] <= 5, `${where} must keep its step timeout`);
       }

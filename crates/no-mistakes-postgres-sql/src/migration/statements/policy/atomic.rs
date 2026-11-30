@@ -2,6 +2,7 @@ use super::{new_kind, statement_start, word, SqlStatementKind};
 use crate::fx::FxHashSet;
 use crate::parse::{next_policy_chunk, normalize_inherited_alter_table};
 use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
@@ -104,4 +105,20 @@ fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
     }
     let start = code[head];
     tokens.iter().position(|token| std::ptr::eq(token, start))
+}
+
+pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {
+    let tokens = code.iter().map(|token| (*token).clone()).collect();
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
+    let searched_case = parser.parse_keyword(Keyword::CASE) && parser.parse_keyword(Keyword::WHEN);
+    if !searched_case {
+        if word(code[0], "CASE") {
+            parser.parse_expr().ok()?;
+        }
+        if !parser.parse_keyword(Keyword::WHEN) {
+            return None;
+        }
+    }
+    parser.parse_expr().ok()?;
+    parser.parse_keyword(Keyword::THEN).then(|| parser.index())
 }

@@ -1,14 +1,20 @@
 use super::*;
-use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::{dialect::PostgreSqlDialect, parser::ParserError};
 
 /// Bare END is a PostgreSQL query label, even where the native parser rejects
 /// it. Continuing query tokens preserve that child's full atomic ownership.
-pub(super) fn continues_query(parser: &Parser<'_>, child_start: usize, index: usize) -> bool {
+pub(super) fn continues_query(
+    parser: &Parser<'_>,
+    child_start: usize,
+    index: usize,
+    aliases: &[usize],
+    balanced: bool,
+) -> bool {
     if child_boundary(parser, index) {
         return false;
     }
     match &parser.token_at(next(parser, index)).token {
-        Token::SemiColon => parses_terminal_alias(parser, child_start, index),
+        Token::SemiColon => parses_terminal_alias(parser, child_start, index, aliases, balanced),
         Token::Comma | Token::RParen => true,
         Token::Word(word) if word.quote_style.is_none() => [
             Keyword::FROM,
@@ -39,13 +45,26 @@ pub(super) fn continues_query(parser: &Parser<'_>, child_start: usize, index: us
     }
 }
 
-fn parses_terminal_alias(parser: &Parser<'_>, child_start: usize, end: usize) -> bool {
-    let mut tokens: Vec<_> = (child_start..end)
-        .map(|index| parser.token_at(index).clone())
+fn parses_terminal_alias(
+    parser: &Parser<'_>,
+    child_start: usize,
+    end: usize,
+    aliases: &[usize],
+    balanced: bool,
+) -> bool {
+    let tokens = (child_start..=end)
+        .map(|index| {
+            let mut token = parser.token_at(index).clone();
+            if index == end || aliases.binary_search(&index).is_ok() {
+                token.token = Token::make_word("end", Some('"'));
+            }
+            token
+        })
         .collect();
-    let mut alias = parser.token_at(end).clone();
-    alias.token = Token::make_word("end", Some('"'));
-    tokens.push(alias);
     let mut child = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
-    child.parse_statement().is_ok() && child.peek_token().token == Token::EOF
+    match child.parse_statement() {
+        Ok(_) => child.peek_token().token == Token::EOF,
+        Err(ParserError::RecursionLimitExceeded) => balanced,
+        Err(_) => false,
+    }
 }

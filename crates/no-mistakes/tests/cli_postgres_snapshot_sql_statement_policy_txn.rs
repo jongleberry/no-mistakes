@@ -260,8 +260,29 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
             ("migrations/006_atomic_policy_heads.sql", 3, "ALTER TABLE"),
             ("migrations/006_atomic_policy_heads.sql", 4, "ALTER TABLE"),
             ("migrations/006_atomic_policy_heads.sql", 13, "ALTER TABLE"),
+            (
+                "migrations/007_atomic_terminal_labels.sql",
+                1,
+                "CREATE PROCEDURE clear_work_tables() LANGUAGE SQL BEGIN",
+            ),
             ("migrations/007_atomic_terminal_labels.sql", 6, "TRUNCATE"),
             ("migrations/007_atomic_terminal_labels.sql", 7, "TRUNCATE"),
+            (
+                "migrations/008_deep_atomic_terminal_label.sql",
+                1,
+                "CREATE PROCEDURE deeply_wrapped_work() LANGUAGE SQL BEGIN",
+            ),
+            (
+                "migrations/008_deep_atomic_terminal_label.sql",
+                5,
+                "TRUNCATE"
+            ),
+            (
+                "migrations/008_deep_atomic_terminal_label.sql",
+                6,
+                "TRUNCATE"
+            ),
+            ("migrations/009_procedural_case_atomic.sql", 6, "DROP TABLE"),
             ("src/runner.ts", 4, "unanalyzable-sql"),
             ("src/runner.ts", 7, "COMMIT"),
             ("src/runner.ts", 8, "COMMIT"),

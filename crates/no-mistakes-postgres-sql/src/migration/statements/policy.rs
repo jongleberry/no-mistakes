@@ -167,6 +167,10 @@ fn statement_start(code: &[&TokenWithSpan], procedural: bool) -> Option<usize> {
             // Once a SQL header starts, THEN/ELSE belong to its expressions.
             return Some(at);
         }
+        if procedural && (word(code[at], "CASE") || word(code[at], "WHEN")) {
+            at += atomic::case_action(&code[at..])?;
+            continue;
+        }
         if word(code[at], "IF") || word(code[at], "ELSIF") {
             at += code[at..].iter().position(|token| word(token, "THEN"))?;
         }

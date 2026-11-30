@@ -182,6 +182,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/007_atomic_terminal_labels.sql",
+          "line": 1,
+          "message": "migrations/007_atomic_terminal_labels.sql:1: SQL statement `CREATE PROCEDURE clear_work_tables() LANGUAGE SQL BEGIN` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE PROCEDURE clear_work_tables()",
+          "target": "CREATE PROCEDURE clear_work_tables() LANGUAGE SQL BEGIN"
+        },
+        {
+          "file": "migrations/007_atomic_terminal_labels.sql",
           "line": 6,
           "message": "migrations/007_atomic_terminal_labels.sql:6: SQL files matching this rule must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
@@ -195,6 +203,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "TRUNCATE work_history;",
           "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/008_deep_atomic_terminal_label.sql",
+          "line": 1,
+          "message": "migrations/008_deep_atomic_terminal_label.sql:1: SQL statement `CREATE PROCEDURE deeply_wrapped_work() LANGUAGE SQL BEGIN` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE PROCEDURE deeply_wrapped_work()",
+          "target": "CREATE PROCEDURE deeply_wrapped_work() LANGUAGE SQL BEGIN"
+        },
+        {
+          "file": "migrations/008_deep_atomic_terminal_label.sql",
+          "line": 5,
+          "message": "migrations/008_deep_atomic_terminal_label.sql:5: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_items;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/008_deep_atomic_terminal_label.sql",
+          "line": 6,
+          "message": "migrations/008_deep_atomic_terminal_label.sql:6: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_history;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/009_procedural_case_atomic.sql",
+          "line": 6,
+          "message": "migrations/009_procedural_case_atomic.sql:6: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
         },
         {
           "file": "src/runner.ts",

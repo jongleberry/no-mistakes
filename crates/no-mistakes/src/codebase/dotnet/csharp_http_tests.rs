@@ -55,3 +55,66 @@ var unused = "not a \"route\"";
         vec![("/users".into(), "ListUsers".into())]
     );
 }
+
+#[test]
+fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
+    use crate::codebase::lang_frontends::{extract_dotnet, normalize_route_pattern};
+    use crate::codebase::ts_routes::matcher;
+
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/Reports.cs"
+    ));
+    let clients = extract_dotnet(source);
+    assert_eq!(
+        clients,
+        [
+            "/constraints",
+            "/constraints/aa",
+            "/escaped-query",
+            "/files",
+            "/files/monthly/report.csv",
+            "/message-query",
+            "/pairs",
+            "/reports",
+            "/reports/42",
+            "/slugs",
+            "/slugs/abc"
+        ]
+    );
+    let routes: Vec<_> = super::extract_http_routes(source)
+        .into_iter()
+        .map(|(route, _)| normalize_route_pattern(&route))
+        .collect();
+    assert_eq!(
+        routes,
+        [
+            "/complex/:name",
+            "/constraints/:id?",
+            "/files/**",
+            "/folders/:folder?/**",
+            "/reports/:id?",
+            "/slugs/:slug?",
+        ]
+    );
+    for (path, pattern) in [
+        ("/constraints", "/constraints/:id?"),
+        ("/constraints/aa", "/constraints/:id?"),
+        ("/files", "/files/**"),
+        ("/files/monthly/report.csv", "/files/**"),
+        ("/reports", "/reports/:id?"),
+        ("/reports/42", "/reports/:id?"),
+        ("/slugs", "/slugs/:slug?"),
+        ("/slugs/abc", "/slugs/:slug?"),
+    ] {
+        assert!(matcher::matches(path, pattern), "{path} and {pattern}");
+    }
+    assert!(matcher::matches("/folders", "/folders/:folder?/**"));
+    assert!(matcher::matches(
+        "/folders/monthly/report.csv",
+        "/folders/:folder?/**"
+    ));
+    assert!(matcher::matches("/complex/report", "/complex/:name"));
+    assert!(!matcher::matches("/complex", "/complex/:name"));
+    assert!(!matcher::matches("/reports/42/extra", "/reports/:id?"));
+}

@@ -1,15 +1,16 @@
-use super::*;
+fn extract_http_routes(source: &str) -> Vec<(String, String)> {
+    super::extract_http_routes(
+        source,
+        &super::super::super::http_clients::go_in_code(source),
+    )
+}
 
 #[test]
 fn literal_net_http_and_mux_registrations_extract_handlers() {
-    let source = r#"
-http.HandleFunc("/health", Health)
-mux.Handle(`/ready`, Ready)
-r.Get("/users", Users)
-g.POST("/items", CreateItem)
-e.PUT("/ping", Ping)
-app.Delete("/status", Status)
-"#;
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/go-route-quote-forms.go.txt"
+    ));
     let routes = extract_http_routes(source);
     assert!(routes.contains(&("/health".into(), "Health".into())));
     assert!(routes.contains(&("/ready".into(), "Ready".into())));

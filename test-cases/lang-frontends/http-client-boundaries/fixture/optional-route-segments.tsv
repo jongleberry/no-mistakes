@@ -1,0 +1,9 @@
+true	/reports	/reports/:id?
+true	/reports/	/reports/:id?
+false	/reports//	/reports/:id?
+false	/reports///	/reports/:id?/:other?
+true	/	/:id?
+false	//	/:id?
+true	/	/
+false	/	/:id
+false	/	:id?

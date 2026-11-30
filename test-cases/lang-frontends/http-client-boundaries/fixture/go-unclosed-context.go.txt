@@ -1,0 +1,5 @@
+package reports
+
+func load() {
+    http.Get("/before-unclosed-context")
+    http.NewRequestWithContext(context.WithValue(ctx, "unterminated

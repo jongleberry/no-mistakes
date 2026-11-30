@@ -146,10 +146,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
+          "line": 166,
+          "message": "schema.sql:166: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM links WHERE id = NEW.id FOR !0055PDATE;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
           "line": 17,
           "message": "schema.sql:17: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "EXECUTE $definition$",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 175,
+          "message": "schema.sql:175: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "EXIT work WHEN EXISTS (SELECT id FROM links WHERE id = NEW.id FOR UPDATE);",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 176,
+          "message": "schema.sql:176: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "CONTINUE work WHEN EXISTS (SELECT id FROM links WHERE id = NEW.id FOR SHARE);",
           "target": "row-lock-in-trigger-function"
         },
         {

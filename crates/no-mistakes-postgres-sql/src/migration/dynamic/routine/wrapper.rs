@@ -31,14 +31,16 @@ pub(super) fn routine(
             procedure.keyword = Keyword::FUNCTION;
         }
     }
-    if body.literal_count > 1
+    if body.token_count > 1
         && matches!(
             tokens.get(start)?.token,
-            Token::SingleQuotedString(_) | Token::EscapedStringLiteral(_)
+            Token::SingleQuotedString(_)
+                | Token::EscapedStringLiteral(_)
+                | Token::UnicodeStringLiteral(_)
         )
     {
         tokens[start].token = Token::SingleQuotedString(body.sql.clone());
-        tokens.drain(start + 1..start + body.literal_count);
+        tokens.drain(start + 1..start + body.token_count);
     }
     parse_with_header_options(tokens)
 }

@@ -160,3 +160,21 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION locking_trigger_unicode() RETURNS trigger LANGUAGE plpgsql
+AS U&'BEGIN
+  PERFORM id FROM links WHERE id = NEW.id FOR !0055PDATE;
+  RETURN NEW;
+END;'
+UESCAPE '!';
+
+CREATE FUNCTION locking_trigger_loop_conditions() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  <<work>>
+  LOOP
+    EXIT work WHEN EXISTS (SELECT id FROM links WHERE id = NEW.id FOR UPDATE);
+    CONTINUE work WHEN EXISTS (SELECT id FROM links WHERE id = NEW.id FOR SHARE);
+  END LOOP work;
+  RETURN NEW;
+END;
+$$;

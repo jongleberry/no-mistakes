@@ -4,7 +4,7 @@ use super::{
     sequences::Pending,
     RowAccess, SequenceMode,
 };
-use crate::idents::object_name_identity;
+use crate::idents::{ident_key, object_name_ident};
 use crate::lock_inventory::tokens::RowLockMode;
 use crate::statements::value::PlaceholderPositions;
 use sqlparser::ast::{LockType, Query, SetExpr};
@@ -103,8 +103,10 @@ pub(super) fn collect_legacy(
             let valid = query.locks.iter().all(|lock| {
                 lock.of.as_ref().is_none_or(|target| {
                     !generated_name(target, positions)
-                        && qualifier(&from.relation)
-                            .is_some_and(|name| name == object_name_identity(target))
+                        && target.0.len() == 1
+                        && object_name_ident(target).is_some_and(|target| {
+                            qualifier(&from.relation) == Some(ident_key(target))
+                        })
                 })
             });
             if valid {

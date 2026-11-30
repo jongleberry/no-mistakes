@@ -63,6 +63,8 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut Vec<Range<usize>>) 
     {
         control_ranges(body, offset, "LOOP", ranges);
         None
+    } else if word(first, "EXIT") || word(first, "CONTINUE") {
+        boundary(body, "WHEN").map(|at| at + 1)
     } else if word(first, "RAISE") {
         ranges.extend(raise_arguments(tail, offset + 1));
         None

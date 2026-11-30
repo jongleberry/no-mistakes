@@ -1,8 +1,8 @@
 use super::{
-    access, generated_name, object_name_identity, sequence_mode, unknown_share, unresolved,
-    PlaceholderPositions, RowAccess, RowLockMode, SequenceMode,
+    access, generated_name, sequence_mode, unknown_share, unresolved, PlaceholderPositions,
+    RowAccess, RowLockMode, SequenceMode,
 };
-use crate::idents::{ident_key, relation_part_key};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
     BinaryOperator, Expr, LockClause, LockType, ObjectNamePart, Query, Select, SetExpr, TableFactor,
 };

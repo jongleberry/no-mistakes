@@ -48,6 +48,46 @@ function yieldedOrigin(node, context, modules, seen, classify) {
   return acc;
 }
 
+function returnedElements(node, context, modules, seen, classify) {
+  const local = localCallable(unwrap(node.callee), context);
+  if (!local || local.kind !== "function" || local.node.generator) return null;
+  if (seen.has(local.node)) return unknown();
+  const next = new Set(seen);
+  next.add(local.node);
+  if (local.node.body?.type !== "BlockStatement") {
+    return local.node.body
+      ? elementOrigin(local.node.body, context, modules, next, classify)
+      : unknown();
+  }
+  const values = [];
+  traverse(
+    context,
+    local.node.body,
+    (child) => {
+      if (child.type === "ReturnStatement") values.push(child.argument || null);
+    },
+    local.node,
+  );
+  if (values.length === 0) return null;
+  let acc = null;
+  for (const value of values) {
+    const origin = value ? elementOrigin(value, context, modules, next, classify) : other();
+    acc = acc ? merge(acc, origin) : origin;
+    if (acc.status === UNKNOWN) return acc;
+  }
+  return acc;
+}
+
+function nestedObjectPatterns(pattern, found = []) {
+  let current = pattern;
+  while (current?.type === "AssignmentPattern") current = current.left;
+  if (current?.type === "ObjectPattern") found.push(current);
+  else if (current?.type === "ArrayPattern") {
+    for (const element of current.elements) nestedObjectPatterns(element, found);
+  } else if (current?.type === "RestElement") nestedObjectPatterns(current.argument, found);
+  return found;
+}
+
 function elementOrigin(node, context, modules, seen, classify) {
   node = unwrap(node);
   if (!node || seen.has(node)) return unknown();
@@ -62,6 +102,16 @@ function elementOrigin(node, context, modules, seen, classify) {
   if (node.type === "CallExpression") {
     const yielded = yieldedOrigin(node, context, modules, seen, classify);
     if (yielded) return yielded;
+    const returned = returnedElements(node, context, modules, seen, classify);
+    if (returned) return returned;
+  }
+  if (node.type === "ConditionalExpression") {
+    const next = new Set(seen);
+    next.add(node);
+    return merge(
+      elementOrigin(node.consequent, context, modules, next, classify),
+      elementOrigin(node.alternate, context, modules, next, classify),
+    );
   }
   if (node.type !== "ArrayExpression") {
     const origin = classify(node, context, modules, seen);
@@ -97,4 +147,4 @@ function forOfBinding(statement, context, modules, classify) {
   return { pattern, status: origin.status, segments: origin.segments };
 }
 
-module.exports = { forOfBinding };
+module.exports = { forOfBinding, nestedObjectPatterns };

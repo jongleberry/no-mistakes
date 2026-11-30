@@ -45,3 +45,7 @@ local.create();
 function named({ responses }) {
   return responses.create({});
 }
+
+function useArray([{ chat: { completions } }]) {
+  return completions.create({});
+}

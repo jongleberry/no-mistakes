@@ -96,7 +96,12 @@ function moduleOrigin(fact, modules) {
     return unknown();
   }
   if (!fact.source || isLocalSpecifier(fact.source)) return unknown();
-  return modules.has(fact.source) ? sdk() : other();
+  if (!modules.has(fact.source)) return other();
+  // A named export is that member. The default export is the client root.
+  if (fact.status === "export" && fact.exported && fact.exported !== "default") {
+    return sdk([fact.exported]);
+  }
+  return sdk();
 }
 
 function importOrigin(node, modules) {

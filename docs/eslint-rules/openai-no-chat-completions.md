@@ -110,11 +110,14 @@ A static string key, a one-level `const` string key, optional chaining, and
 that reads the path is the same access. A `for...of` object pattern is that
 access when the iterable's elements are the SDK, and a member path on an
 element (`[client.chat]`) stays part of that access. A local generator's
-elements are the values it yields. `yield*` is unknown. An iterable this file
-cannot trace reports `unanalyzable`. A local array of other objects, or an
-iterable traced to another library, stays quiet. `import OpenAI = require("openai")`,
+elements are the values it yields. A function that returns an array uses those
+elements. `yield*` is unknown. An iterable this file cannot trace reports
+`unanalyzable`. A local array of other objects, or an iterable traced to
+another library, stays quiet. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
-the specifier is listed.
+the specifier is listed. A named export keeps that name, so
+`import { chat } from "openai"` starts at `chat`. The default export stays
+the client root.
 
 A dynamic property that could complete the path reports `unanalyzable` when
 the receiver is the SDK or is unknown. An unknown receiver whose visible
@@ -134,7 +137,9 @@ function or class (`const Alias = Factory`) is the same value, including a
 chain of aliases. An alias cycle is unknown. A return the rule cannot
 trace, a constructor that only sometimes returns, and a class that extends
 itself are unknown. An object pattern on a function parameter is an unknown
-receiver, with or without a default; the default is not the receiver. A call
+receiver, with or without a default; the default is not the receiver. An
+array parameter is checked the same way, including an object pattern nested
+in it. A `catch` binding that destructures the path is unknown. A call
 through a parameter is unknown even when the enclosing function returns the
 SDK. A `let` binding that is written again is unknown, including a function
 or class declaration that is assigned later and a rest binding that is

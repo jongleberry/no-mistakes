@@ -59,3 +59,17 @@ function* delegated() {
 for (const { chat: { completions } } of delegated()) {
   completions.create({});
 }
+
+function clients() {
+  return [new OpenAI()];
+}
+for (const { chat: { completions } } of clients()) {
+  completions.create({});
+}
+
+function localRows() {
+  return [{ chat: { completions: { create() {} } } }];
+}
+for (const { chat: { completions } } of localRows()) {
+  completions.create({});
+}

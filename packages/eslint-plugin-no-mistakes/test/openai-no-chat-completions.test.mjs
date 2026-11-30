@@ -27,6 +27,7 @@ const cases = [
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
   ["bind-call.mjs", [`5:${violation}`, `9:${unknown}`]],
   ["call-result.mjs", [`4:${unknown}`, `5:${violation}`]],
+  ["catch-pattern.mjs", [`4:${unknown}`]],
   [
     "client.mjs",
     [`4:${violation}`, `5:${violation}`, `8:${violation}`, `11:${violation}`, `13:${violation}`],
@@ -54,6 +55,7 @@ const cases = [
   ],
   ["dynamic-import.mjs", [`3:${violation}`, `6:${unknown}`, `8:${unknown}`]],
   ["dynamic.mjs", [`6:${unknown}`, `7:${unknown}`]],
+  ["export-member.mjs", [`4:${violation}`]],
   [
     "edges.mjs",
     [
@@ -87,6 +89,7 @@ const cases = [
       `38:${violation}`,
       `45:${violation}`,
       `59:${unknown}`,
+      `66:${violation}`,
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
@@ -110,6 +113,7 @@ const cases = [
       `27:${unknown}`,
       `34:${unknown}`,
       `36:${unknown}`,
+      `49:${unknown}`,
     ],
   ],
   ["reassigned-binding.mjs", [`9:${unknown}`, `13:${unknown}`, `17:${unknown}`]],
@@ -118,6 +122,7 @@ const cases = [
   ["short-destructure.mjs", [`2:${unknown}`]],
   ["require-call.cjs", [`1:${violation}`, `4:${unknown}`]],
   ["require-local.cjs", [`2:${unknown}`]],
+  ["require-member.cjs", [`3:${violation}`]],
   ["require-opaque.cjs", [`3:${unknown}`]],
   ["require.cjs", [`2:${violation}`]],
   ["responses.mjs", []],

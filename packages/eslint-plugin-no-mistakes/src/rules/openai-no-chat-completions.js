@@ -3,7 +3,7 @@
 const { isTransparentExpression, unwrapExpression } = require("./async-ast");
 const { literalString } = require("./ast-property-name");
 const { ruleSuppression } = require("../rule-suppression");
-const { forOfBinding } = require("./openai-chat-iterable");
+const { forOfBinding, nestedObjectPatterns } = require("./openai-chat-iterable");
 const { OTHER, SDK, UNKNOWN, classify, constString, pathOf } = require("./openai-chat-origin");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 
@@ -179,8 +179,7 @@ module.exports = {
     // A parameter's default is not the receiver: callers can pass the SDK.
     function checkParameters(fn) {
       for (const param of fn.params) {
-        const pattern = objectPattern(param);
-        if (pattern) walk(pattern, [], UNKNOWN);
+        for (const pattern of nestedObjectPatterns(param)) walk(pattern, [], UNKNOWN);
       }
     }
 
@@ -205,6 +204,9 @@ module.exports = {
         if (isParameter(node)) return;
         const pattern = objectPattern(node.left);
         if (pattern) checkPattern(pattern, node.right);
+      },
+      CatchClause(node) {
+        for (const pattern of nestedObjectPatterns(node.param)) walk(pattern, [], UNKNOWN);
       },
       FunctionDeclaration: checkParameters,
       FunctionExpression: checkParameters,

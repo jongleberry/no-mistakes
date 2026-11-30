@@ -65,8 +65,9 @@ stripped of repeated trailing `[]`, and stripped of numeric precision such as
 `(32)` or `(10, 2)`. `"char"` stays quoted so it does not collapse into `char`
 or `character`. A name that starts with `interval` and then ends or continues
 with a space is built in; `intervals` is not. Object references are
-case-sensitive against catalog names. Comparisons inside an alias expression
-are case-insensitive.
+case-sensitive against catalog names. An unquoted identifier in an alias
+expression folds to lowercase before that comparison. A quoted identifier
+matches the catalog name exactly.
 
 ## Valid example
 

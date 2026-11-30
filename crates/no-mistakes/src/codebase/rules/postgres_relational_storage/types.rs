@@ -91,7 +91,10 @@ fn strip_arrays(input: &str) -> (&str, u32) {
 
 fn strip_pg_catalog(input: &str) -> &str {
     let prefix = "pg_catalog.";
-    if input.len() >= prefix.len() && input[..prefix.len()].eq_ignore_ascii_case(prefix) {
+    if input
+        .get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+    {
         &input[prefix.len()..]
     } else {
         input

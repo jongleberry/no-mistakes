@@ -236,18 +236,55 @@ fn alias_shape_rejects_calls_casts_negation_and_unparsed_checks() {
 }
 
 #[test]
-fn identity_and_key_names_fold_case() {
+fn catalog_key_names_match_exactly_and_unquoted_sql_folds() {
     assert!(alias::is_identity(&Some(" A ".to_string())));
     assert!(alias::is_identity(&Some("by default".to_string())));
     assert!(alias::is_identity(&Some("always".to_string())));
     assert!(!alias::is_identity(&Some("generated".to_string())));
     assert!(!alias::is_identity(&None));
-    let mut table = bare(vec![column("ID", "uuid"), column("Customer_ID", "uuid")]);
-    table.primary_key = Some(vec!["id".to_string()]);
+    let mut table = bare(vec![
+        column("id", "uuid"),
+        column("ID", "uuid"),
+        column("customer_id", "uuid"),
+    ]);
     table.foreign_keys = vec![foreign_key(&["customer_id"])];
-    assert!(alias::is_primary_key(&table, "ID"));
-    assert!(alias::is_foreign_key(&table, "Customer_ID"));
-    assert!(!alias::is_foreign_key(&table, "ID"));
+    assert!(alias::is_primary_key(&table, "id"));
+    assert!(!alias::is_primary_key(&table, "ID"));
+    assert!(alias::is_foreign_key(&table, "customer_id"));
+    assert!(!alias::is_foreign_key(&table, "Customer_ID"));
+
+    let mut copy = bare(vec![
+        column("id", "uuid"),
+        column("ID", "uuid"),
+        with_expression(column("copy_id", "uuid"), Some("ID"), None),
+    ]);
+    assert!(alias::alias_matches(&copy, "copy_id"));
+    copy.columns[2].generated_expression = Some("\"ID\"".to_string());
+    assert!(!alias::alias_matches(&copy, "copy_id"));
+
+    let mut quoted = bare(vec![
+        column("ID", "uuid"),
+        with_expression(column("copy_id", "uuid"), Some("\"ID\""), None),
+    ]);
+    quoted.primary_key = Some(vec!["ID".to_string()]);
+    assert!(alias::alias_matches(&quoted, "copy_id"));
+    quoted.columns[1].generated_expression = Some("id".to_string());
+    assert!(!alias::alias_matches(&quoted, "copy_id"));
+}
+
+#[test]
+fn multibyte_prefixes_do_not_panic() {
+    let shape = types::type_shape("éééééé");
+    assert_eq!(shape.element, "éééééé");
+    assert_eq!(shape.depth, 0);
+    assert_eq!(types::type_shape("PG_CATALOG.UUID").element, "uuid");
+    let mut table = bare(vec![column("id", "uuid"), column("parent_id", "uuid")]);
+    table.check_constraints = vec![CatalogCheck {
+        name: "wide".to_string(),
+        definition: "ééé ((parent_id = id))".to_string(),
+        validated: true,
+    }];
+    assert!(!alias::alias_matches(&table, "parent_id"));
 }
 
 fn type_entry(type_name: &str, reason: &str) -> TypeEntry {

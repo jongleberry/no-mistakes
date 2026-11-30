@@ -16,6 +16,9 @@
         },
         "duplicated_count": {
           "dataType": "integer"
+        },
+        "live_count": {
+          "dataType": "integer"
         }
       }
     },
@@ -90,6 +93,9 @@
         },
         "missing_update": {
           "definition": "CREATE TRIGGER missing_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.missing_update()"
+        },
+        "live_count_task": {
+          "definition": "CREATE TRIGGER live_count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_live()"
         }
       }
     },
@@ -219,6 +225,9 @@
     },
     "missing_update()": {
       "definition": "CREATE FUNCTION public.missing_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$"
+    },
+    "increment_live()": {
+      "definition": "CREATE FUNCTION public.increment_live() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET live_count = p.live_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
     }
   },
   "views": {
@@ -281,6 +290,10 @@
     },
     "union_totals": {
       "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id UNION ALL SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id;"
+    },
+    "materialized_task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY t.project_id;",
+      "materialized": true
     }
   }
 }

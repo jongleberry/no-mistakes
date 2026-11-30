@@ -2,6 +2,7 @@ use super::{SchemaCatalog, TriggerEvent, TriggerTiming};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod shape;
+mod writers;
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct CatalogCountOwners {
@@ -22,7 +23,7 @@ impl SchemaCatalog {
 
     fn collect_count_owners(&self) -> Vec<CatalogCountOwners> {
         let mut computed = BTreeMap::<_, Vec<_>>::new();
-        for view in self.views() {
+        for view in self.views().filter(|view| !view.materialized) {
             let Some((table, key)) = self
                 .view_query(&view.name)
                 .as_deref()
@@ -41,25 +42,16 @@ impl SchemaCatalog {
             return Vec::new();
         }
 
-        let increments: BTreeMap<_, _> = self
-            .functions()
-            .filter(|function| {
-                function.returns_trigger && function.language.as_deref() == Some("plpgsql")
-            })
-            .filter_map(|function| {
-                Some((
-                    super::names::normalize_table_name(&function.name),
-                    shape::increment(function.body.as_deref()?)?,
-                ))
-            })
-            .collect();
+        let Some(effects) = writers::collect(self) else {
+            return Vec::new();
+        };
+        let increments = effects.increments();
         let inheritance_parents: BTreeSet<_> = self
             .tables()
             .flat_map(|table| &table.inherited_from)
             .filter_map(|parent| self.relation(parent).map(|table| &table.name))
             .collect();
         let mut findings = Vec::new();
-        let mut writer_counts = BTreeMap::<_, usize>::new();
         for source in self.logical_tables() {
             if inheritance_parents.contains(&source.name) {
                 continue;
@@ -72,21 +64,7 @@ impl SchemaCatalog {
                 {
                     continue;
                 }
-                let Some(identity) = self
-                    .trigger_function_identities
-                    .get(&source.name)
-                    .and_then(|identities| identities.get(&trigger.name))
-                else {
-                    continue;
-                };
-                let Some(increment) = increments.get(identity).or_else(|| {
-                    let (schema, bare) = super::names::split_key(identity);
-                    if schema.as_deref()? != self.declared_schema()? {
-                        return None;
-                    }
-                    let bare = format!("\"{}\"", bare.replace('"', "\"\""));
-                    increments.get(&super::names::normalize_table_name(&bare))
-                }) else {
+                let Some(increment) = increments.get(&(&source.name, &trigger.name)) else {
                     continue;
                 };
                 let Some(parent) = self.relation(&increment.table) else {
@@ -108,9 +86,6 @@ impl SchemaCatalog {
                 {
                     continue;
                 }
-                *writer_counts
-                    .entry((parent.name.as_str(), increment.counter.as_str()))
-                    .or_default() += 1;
                 if let Some(views) = computed.get(&(&source.name, increment.source_key.clone())) {
                     findings.extend(views.iter().map(|view| CatalogCountOwners {
                         table: parent.name.clone(),
@@ -123,9 +98,7 @@ impl SchemaCatalog {
                 }
             }
         }
-        findings.retain(|finding| {
-            writer_counts.get(&(finding.table.as_str(), finding.column.as_str())) == Some(&1)
-        });
+        findings.retain(|finding| effects.counts.has_one(&finding.table, &finding.column));
         findings.sort();
         findings.dedup();
         findings

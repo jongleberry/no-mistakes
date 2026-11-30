@@ -9,12 +9,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: column:projects.task_count: trigger count_task on tasks maintains a count by project_id that view task_totals also computes; choose one owner",
+          "message": "schema.json: column:projects.live_count: trigger live_count_task on tasks maintains a count by project_id that view task_totals also computes; choose one owner",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
-          "target": "column:projects.task_count"
+          "target": "column:projects.live_count"
         }
       ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown-writer": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],

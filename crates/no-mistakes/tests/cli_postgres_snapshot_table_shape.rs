@@ -193,16 +193,27 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
     let root = rules_path("postgres-table-shape", "fixture", "count-owners");
     let report = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_table_shape_duplicate_count_owners",
-        &[("counts", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("counts", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "unknown-writer",
+                root.clone(),
+                root.join("unknown-writer.yml"),
+            ),
+        ],
         &[],
         &[],
     );
     let advisories = report["counts"]["report"]["advisories"].as_array().unwrap();
     assert_eq!(advisories.len(), 1);
-    assert_eq!(advisories[0]["target"], "column:projects.task_count");
+    assert_eq!(advisories[0]["target"], "column:projects.live_count");
     assert!(advisories[0]["message"]
         .as_str()
         .unwrap()
-        .contains("trigger count_task on tasks"));
+        .contains("trigger live_count_task on tasks"));
     assert_eq!(report["counts"]["exitCode"], 0);
+    assert!(report["unknown-writer"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .is_empty());
 }

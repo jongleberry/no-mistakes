@@ -18,7 +18,7 @@ pub(super) struct Increment {
     pub source_key: String,
 }
 
-pub(super) fn increment(body: &str) -> Option<Increment> {
+pub(super) fn plain_block(body: &str) -> Option<Vec<Statement>> {
     let mut parser = Parser::new(&PostgreSqlDialect {}).try_with_sql(body).ok()?;
     if !parser.parse_keyword(Keyword::BEGIN) {
         return None;
@@ -35,7 +35,11 @@ pub(super) fn increment(body: &str) -> Option<Increment> {
     if parser.peek_token().token != Token::EOF {
         return None;
     }
-    let [Statement::Update(update), Statement::Return(result)] = statements.as_slice() else {
+    Some(statements)
+}
+
+pub(super) fn increment(statements: &[Statement]) -> Option<Increment> {
+    let [Statement::Update(update), Statement::Return(result)] = statements else {
         return None;
     };
     let ReturnStatementValue::Expr(value) = result.value.as_ref()?;

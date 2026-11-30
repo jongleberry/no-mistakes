@@ -29,5 +29,7 @@ public static class Reports {
         client.GetFromJsonAsync<Report>("/escaped-query?x=\")");
         _ = new HttpRequestMessage(HttpMethod.Get, "/ignored-message?x=\")" + suffix);
         _ = new HttpRequestMessage(HttpMethod.Get, "/message-query?x=\")");
+        client.GetFromJsonAsync<Report>("/ignored-path\u002fchild?x=\")");
+        _ = new HttpRequestMessage(HttpMethod.Get, "/ignored-message-path/\"hello\"");
     }
 }

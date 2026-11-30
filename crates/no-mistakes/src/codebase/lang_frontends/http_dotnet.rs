@@ -1,13 +1,15 @@
-use super::{paths_from_matching, regexes, static_path};
+use super::{code_captures, regexes, static_path};
 use crate::codebase::rules::csharp_code_mask;
 use regex::Regex;
 use std::sync::OnceLock;
 
 pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
     let code = csharp_code_mask(source);
-    let mut paths = paths_from_matching(source, &[regexes::dotnet_message()], |start| {
+    let mut paths: Vec<_> = code_captures(source, regexes::dotnet_message(), |start| {
         code.as_bytes()[start] == source.as_bytes()[start]
-    });
+    })
+    .filter_map(|capture| dotnet_path(capture.get(1)?.as_str()))
+    .collect();
     paths.extend(dotnet_method().find_iter(&code).filter_map(|method| {
         let tail = source[method.end()..].trim_start();
         let args = if tail.starts_with('<') {
@@ -16,11 +18,19 @@ pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
             tail
         };
         let capture = literal_argument().captures(args)?;
-        static_path(capture.get(1).map(|value| value.as_str()))
+        dotnet_path(capture.get(1)?.as_str())
     }));
     paths.sort();
     paths.dedup();
     paths
+}
+
+fn dotnet_path(raw: &str) -> Option<String> {
+    let path = raw.split_once('?').map_or(raw, |(path, _)| path);
+    if path.contains('\\') {
+        return None;
+    }
+    static_path(Some(raw))
 }
 
 fn after_type_arguments(tail: &str) -> Option<&str> {

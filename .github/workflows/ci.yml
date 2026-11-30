@@ -2920,15 +2920,43 @@ jobs:
         timeout-minutes: 2
         run: target/debug/no-mistakes check
 
+      - name: Restore ast-grep binary
+        id: ast-grep-cache
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ast-grep-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+          path: ${{ runner.temp }}/ast-grep-bin
+
       - name: Install ast-grep
         timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -sSfL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 -o ast-grep.zip https://github.com/ast-grep/ast-grep/releases/download/0.44.1/app-x86_64-unknown-linux-gnu.zip
-          echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  ast-grep.zip" | sha256sum -c -
-          unzip -o ast-grep.zip ast-grep
-          chmod +x ast-grep
-          sudo mv ast-grep /usr/local/bin/ast-grep
-          rm ast-grep.zip
+          bin="$RUNNER_TEMP/ast-grep-bin"
+          if [ ! -x "$bin/ast-grep" ]; then
+            zip="$RUNNER_TEMP/ast-grep.zip"
+            for attempt in 1 2 3; do
+              timeout 60 gh release download 0.44.1 -R ast-grep/ast-grep -p app-x86_64-unknown-linux-gnu.zip -O "$zip" --clobber && break
+              [ "$attempt" -lt 3 ] || { echo "ast-grep release download failed after $attempt attempts" >&2; exit 1; }
+              sleep 3
+            done
+            echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  $zip" | sha256sum -c -
+            mkdir -p "$bin"
+            unzip -o "$zip" ast-grep -d "$bin"
+            chmod +x "$bin/ast-grep"
+          fi
+          sudo install -m 0755 "$bin/ast-grep" /usr/local/bin/ast-grep
+
+      - name: Save ast-grep binary
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.ast-grep-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ast-grep-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+          path: ${{ runner.temp }}/ast-grep-bin
 
       - name: Run ast-grep rule tests
         timeout-minutes: 2

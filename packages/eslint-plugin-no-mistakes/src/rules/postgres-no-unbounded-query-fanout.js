@@ -4,6 +4,7 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const helpers = require("./postgres-runtime-helpers");
 const { fanoutMapCall } = require("./postgres-fanout-calls");
+const { mappedParameterCalls } = require("./postgres-fanout-parameters");
 const { reportUnanalyzable, unanalyzablePolicy } = require("./postgres-unanalyzable");
 
 const {
@@ -32,6 +33,8 @@ module.exports = Object.assign(
       messages: {
         unanalyzable:
           "This mapped query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the fan-out can be judged. A dynamic module is not a clean result.",
+        unanalyzableHelperCall:
+          "This helper's mapped callback cannot be traced. Call an immutable helper with explicit arguments or literal array spreads so the fan-out can be checked.",
         unboundedFanout:
           "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
       },
@@ -40,10 +43,25 @@ module.exports = Object.assign(
       const options = executorOptionDefaults(context.options?.[0] ?? {});
       const suppressed = ruleSuppression(context, "postgres-no-unbounded-query-fanout");
       let bindings = new Set();
+      const parameterCalls = new Map();
 
       return {
         Program(node) {
           bindings = executorBindings(node, options, context.filename, context);
+        },
+        "Program:exit"() {
+          for (const [call, status] of parameterCalls) {
+            if (status === true) {
+              context.report({ node: call, messageId: "unboundedFanout" });
+            } else {
+              reportUnanalyzable(
+                context,
+                call,
+                unanalyzablePolicy(context.options?.[0]),
+                status === "unresolved-helper" ? "unanalyzableHelperCall" : "unanalyzable",
+              );
+            }
+          }
         },
         CallExpression(node) {
           if (suppressed(node)) return;
@@ -58,8 +76,21 @@ module.exports = Object.assign(
             reportUnanalyzable(context, node, unanalyzablePolicy(context.options?.[0]));
             return;
           }
-          if (hit !== true) return;
-          context.report({ node, messageId: "unboundedFanout" });
+          if (hit === true) {
+            context.report({ node, messageId: "unboundedFanout" });
+            return;
+          }
+          for (const { call, argument, collection, unresolved } of mappedParameterCalls(
+            mapped,
+            context,
+          )) {
+            if (parameterCalls.get(call) === true || suppressed(call)) continue;
+            if (isStaticallyBounded(collection, options.chunkFunctionNames, context)) continue;
+            const argumentHit = unresolved
+              ? "unresolved-helper"
+              : callbackContainsExecutor(argument, bindings, context, true);
+            if (argumentHit) parameterCalls.set(call, argumentHit);
+          }
         },
       };
     },

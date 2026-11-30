@@ -72,7 +72,9 @@ for (const id of userIds) {
 - `unanalyzable` is `advise` (the default), `report`, or `ignore`. A dynamic
   module whose mapped callback calls a configured executor is reported as
   `unanalyzable` instead of `unboundedFanout`. `advise` and `report` use the
-  same message. `ignore` omits only that finding. A traced local stays quiet.
+  same message. A direct call of a helper that maps a callback parameter also
+  reports when the helper can be reassigned or an argument spread obscures the
+  parameter positions. `ignore` omits these findings. A traced local stays quiet.
 
 ## Limits
 
@@ -105,6 +107,21 @@ An executor reference passed directly to `map` is checked, including `db.read`.
 Passing `query.call` or `query.apply` as an unbound callback does not establish
 an executor invocation. Direct local callback bodies are also scanned for executor calls; that existing check does
 not need to recover SQL arguments through the callback's parameters.
+
+A local wrapper can take the mapped callback as a plain parameter. The rule
+follows direct calls to a stable local function when `map` receives that
+parameter or invokes it from an inline callback. It reports at the call that
+supplies the configured executor. A statically bounded collection supplied
+through another parameter in the same call still passes. Optional calls and
+literal array spreads preserve argument positions. The rule checks work the
+supplied callback invokes, including immediately invoked functions.
+
+```ts
+async function runBatch(ids: string[], update: (id: string) => Promise<unknown>) {
+  await Promise.all(ids.map((id) => update(id)));
+}
+await runBatch(userIds, (id) => query("UPDATE users SET ready = true WHERE id = $1", [id]));
+```
 
 `Promise["all"]` and a no-expression ``Promise[`all`]`` are `Promise.all`.
 Static `.call` and literal-array `.apply` wrappers on both `Promise.all` and

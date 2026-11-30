@@ -44,3 +44,33 @@ it("snapshots postgres-no-unbounded-query-fanout diagnostics", async () => {
     snapshotDocument(snapshotSuite("postgres-no-unbounded-query-fanout", languageOptions, suite)),
   ).toMatchFileSnapshot("snapshots/postgres-fanout-forwarding.snap");
 }, 30_000);
+
+it("reports configured queries passed to a local per-item callback parameter", async () => {
+  const actual = snapshotSuite("postgres-no-unbounded-query-fanout", languageOptions, {
+    valid: [],
+    invalid: [fanoutCase("fanout-callback-parameter")],
+  });
+  expect(actual[0].findings.map(({ line, messageId }) => ({ line, messageId }))).toEqual([
+    { line: 9, messageId: "unboundedFanout" },
+    { line: 16, messageId: "unboundedFanout" },
+    { line: 28, messageId: "unanalyzableHelperCall" },
+    { line: 32, messageId: "unanalyzable" },
+    { line: 33, messageId: "unanalyzable" },
+    { line: 40, messageId: "unboundedFanout" },
+    { line: 49, messageId: "unboundedFanout" },
+    { line: 62, messageId: "unboundedFanout" },
+    { line: 70, messageId: "unboundedFanout" },
+    { line: 77, messageId: "unboundedFanout" },
+    { line: 85, messageId: "unboundedFanout" },
+    { line: 88, messageId: "unboundedFanout" },
+    { line: 90, messageId: "unboundedFanout" },
+    { line: 92, messageId: "unboundedFanout" },
+    { line: 98, messageId: "unanalyzableHelperCall" },
+    { line: 103, messageId: "unboundedFanout" },
+    { line: 104, messageId: "unboundedFanout" },
+    { line: 105, messageId: "unboundedFanout" },
+  ]);
+  await expect(snapshotDocument(actual)).toMatchFileSnapshot(
+    "snapshots/postgres-fanout-callback-parameter.snap",
+  );
+});

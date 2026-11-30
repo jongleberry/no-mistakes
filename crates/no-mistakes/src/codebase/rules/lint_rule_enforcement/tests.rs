@@ -49,6 +49,19 @@ fn path_and_rule_configuration_are_required() {
             .to_string()
             .contains(diagnostic));
     }
+    let aliases = BTreeSet::from(["eslint/no-var".into(), "typescript/no-redeclare".into()]);
+    Options {
+        required_rules: aliases.clone(),
+        ..options(Linter::Oxlint, "positive-severities.json")
+    }
+    .validate()
+    .unwrap();
+    assert!(Options {
+        required_rules: aliases,
+        ..options(Linter::Eslint, "flat-dynamic.mjs")
+    }
+    .validate()
+    .is_err());
     valid.validate().unwrap();
 }
 
@@ -173,6 +186,10 @@ fn direct_check_reports_invalid_applications() {
         ("invalid-selector.yml", "unclosed"),
         ("invalid-options.yml", "unknown"),
         ("missing-options.yml", "configFile"),
+        (
+            "unsupported-rules.yml",
+            "requiredRules must use supported lint rule IDs",
+        ),
     ];
     for (file, diagnostic) in cases {
         let bytes = std::fs::read(root.join("configs/validation").join(file)).unwrap();

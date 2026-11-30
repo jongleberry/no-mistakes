@@ -32,17 +32,24 @@ pub(crate) struct Options {
 
 impl Options {
     pub(crate) fn validate(&self) -> Result<()> {
-        ensure!(
-            self.linter.is_some(),
-            "{RULE_ID}: set linter to eslint or oxlint"
-        );
+        let Some(linter) = self.linter else {
+            anyhow::bail!("{RULE_ID}: set linter to eslint or oxlint");
+        };
         ensure!(
             relative_path(&self.config_file),
             "{RULE_ID}: configFile must be repository-relative"
         );
         ensure!(
-            !self.required_rules.is_empty() && self.required_rules.iter().all(|id| rule_id(id)),
-            "{RULE_ID}: requiredRules must contain lint rule IDs"
+            !self.required_rules.is_empty()
+                && self.required_rules.iter().all(|id| {
+                    let id = match linter {
+                        Linter::Oxlint => config::canonical_rule(id),
+                        Linter::Eslint => id,
+                    };
+                    config::SUPPORTED_RULES.contains(&id)
+                }),
+            "{RULE_ID}: requiredRules must use supported lint rule IDs: {}",
+            config::SUPPORTED_RULES.join(", ")
         );
         Ok(())
     }
@@ -54,13 +61,6 @@ fn relative_path(path: &Path) -> bool {
             .components()
             .all(|part| matches!(part, Component::CurDir | Component::Normal(_)))
         && !path.to_string_lossy().contains(['\\', ':'])
-}
-
-fn rule_id(id: &str) -> bool {
-    !id.is_empty()
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-_/@".contains(&byte))
 }
 
 pub(crate) fn required_files(
@@ -172,7 +172,7 @@ fn unproven(
                 || (!comment.directive.starts_with('@')
                     && (comment.rules.is_empty()
                         || comment.rules.iter().any(|rule| {
-                            !rule_id(rule)
+                            !config::valid_rule_id(rule)
                                 || config::canonical_rule(rule) == config::canonical_rule(id)
                         })))
         })

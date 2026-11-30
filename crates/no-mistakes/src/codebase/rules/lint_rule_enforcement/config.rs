@@ -38,6 +38,25 @@ impl Layer {
     }
 }
 
+pub(super) const SUPPORTED_RULES: &[&str] = &[
+    "no-var",
+    "no-redeclare",
+    "prefer-const",
+    "no-extend-native",
+    "no-proto",
+    "no-eval",
+    "no-new-func",
+    "no-with",
+    "prefer-object-spread",
+];
+
+pub(super) fn valid_rule_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_/@".contains(&byte))
+}
+
 pub(super) fn canonical_rule(id: &str) -> &str {
     match id {
         "typescript/no-redeclare" | "@typescript-eslint/no-redeclare" => "no-redeclare",
@@ -58,18 +77,7 @@ impl StaticConfig {
         } else {
             canonical_rule(rule)
         };
-        if !matches!(
-            rule,
-            "no-var"
-                | "no-redeclare"
-                | "prefer-const"
-                | "no-extend-native"
-                | "no-proto"
-                | "no-eval"
-                | "no-new-func"
-                | "no-with"
-                | "prefer-object-spread"
-        ) {
+        if !SUPPORTED_RULES.contains(&rule) {
             return false;
         }
         if self.flat

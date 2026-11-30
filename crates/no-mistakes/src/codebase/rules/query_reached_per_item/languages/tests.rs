@@ -1,5 +1,5 @@
 use super::resolve::project;
-use super::selection::selected_files;
+use super::selection::{filtered, rooted_files, Files};
 use super::{collect, known, root_entries, sink_list, Ctx, Sink};
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::path_filter::RulePathFilter;
@@ -19,6 +19,16 @@ mod regressions;
 mod review_regressions;
 mod shadowed_helpers;
 mod shapes;
+
+fn selected_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    languages: &[String],
+    visible: &[PathBuf],
+    filter: &RulePathFilter,
+) -> Files {
+    filtered(&rooted_files(root, config, languages, visible), filter)
+}
 
 fn sinks() -> Vec<Sink> {
     vec![Sink {

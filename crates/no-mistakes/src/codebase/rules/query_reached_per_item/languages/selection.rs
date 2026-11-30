@@ -47,17 +47,6 @@ pub(super) fn filtered(rooted: &Files, filter: &RulePathFilter) -> Files {
         .collect()
 }
 
-#[cfg(test)]
-pub(super) fn selected_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    languages: &[String],
-    visible: &[PathBuf],
-    filter: &RulePathFilter,
-) -> Files {
-    filtered(&rooted_files(root, config, languages, visible), filter)
-}
-
 fn scan_roots(root: &Path, entries: &[String], language: &str) -> Vec<PathBuf> {
     if language != "dotnet" {
         return crate::codebase::lang_frontends::configured_roots(root, entries);

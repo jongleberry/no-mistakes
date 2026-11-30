@@ -35,3 +35,9 @@ CREATE TABLE text_events (
     user_id text NOT NULL REFERENCES text_users (id),
     item_id text REFERENCES text_items (id)
 );
+CREATE SCHEMA audit;
+CREATE TABLE audit.events (id uuid PRIMARY KEY, auditor_id uuid NOT NULL);
+
+CREATE TYPE event_meta AS (user_id uuid);
+ALTER TABLE public.events ADD COLUMN meta event_meta;
+ALTER TABLE events ADD CONSTRAINT "Events_Case_Key" UNIQUE (id);

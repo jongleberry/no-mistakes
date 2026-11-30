@@ -3,7 +3,7 @@ mod key_copies;
 pub(super) use key_copies::copies_conflict_keys_only;
 
 use super::{SqlConflictArbiter, SqlConflictWhereProof};
-use crate::schema::relation_name;
+use crate::idents::ident_key;
 use dependencies::collect_dependencies;
 use sqlparser::ast::{BinaryOperator, ConflictTarget, Expr, UnaryOperator};
 
@@ -35,10 +35,10 @@ pub(super) fn expression_arbiter(arbiter: &crate::source::PolicyArbiter) -> SqlC
 pub(super) fn arbiter(target: &Option<ConflictTarget>) -> SqlConflictArbiter {
     match target {
         Some(ConflictTarget::Columns { columns, .. }) => {
-            SqlConflictArbiter::Columns(columns.iter().map(|ident| ident.value.clone()).collect())
+            SqlConflictArbiter::Columns(columns.iter().map(ident_key).collect())
         }
         Some(ConflictTarget::OnConstraint(name)) => {
-            SqlConflictArbiter::Constraint(relation_name(name))
+            SqlConflictArbiter::Constraint(super::value::column_name(name))
         }
         None => SqlConflictArbiter::Unknown,
     }

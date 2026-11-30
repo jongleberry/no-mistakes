@@ -94,7 +94,7 @@ rules:
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
 `self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, and `vacuous-not-null-or` are opt-in.
+`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -160,7 +160,7 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
 `banned-function-call`, `noop-upsert`, `self-assignment-update`,
 `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, and `vacuous-not-null-or`.
+`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
@@ -312,7 +312,7 @@ Source text this rule reads, including standalone SQL, is decoded lossily, so a 
 ## Catalog-backed predicates
 
 Set `schemaCatalogPath` to a complete generated PostgreSQL catalog when
-enabling either of these shapes in `bannedShapes`.
+enabling any of these shapes in `bannedShapes`.
 
 - `disjoint-target-or` flags a single-relation `WHERE` disjunction when
   every arm compares the same parameter with a distinct column and each
@@ -323,6 +323,14 @@ enabling either of these shapes in `bannedShapes`.
   is a non-nullable scalar or array. Row-valued columns have different
   null-test semantics. An unresolved relation or column, or an unverified
   type, produces a non-failing advisory.
+- `upsert-overwrites-all` advises reviewing an upsert that copies each
+  explicitly inserted non-key column from its matching `EXCLUDED` column.
+  The check uses the INSERT target column list, including for sources that
+  use `SELECT *` or `UNION`.
+  Update the fields the writer owns, or record whole-row ownership by
+  adding a nonempty reason under `upsertOverwriteReasons` keyed by the
+  catalog's schema-qualified table name. For example,
+  `upsertOverwriteReasons: { public.events: The event ingestion process owns the entire row. }`.
 
 ### Disjunctions across foreign-key targets
 

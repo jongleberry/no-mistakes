@@ -76,10 +76,11 @@ impl<'a> Checks<'a> {
                             && different_foreign_targets(table, &predicate.equal_parameter_columns)
                         {
                             if predicate.parameter_cast_types.is_empty()
-                                || (predicate.parameter_cast_types.as_slice() == ["text"]
+                                || matches!(predicate.parameter_cast_types.as_slice(), [data_type]
+                                if !data_type.is_empty()
                                     && predicate.equal_parameter_columns.iter().all(|name| {
                                         table.columns.iter().any(|column| {
-                                            column.name == *name && column.data_type == "text"
+                                            column.name == *name && column.data_type == *data_type
                                         })
                                     }))
                             {

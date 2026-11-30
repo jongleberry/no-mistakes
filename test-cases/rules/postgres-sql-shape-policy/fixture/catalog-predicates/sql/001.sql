@@ -27,3 +27,4 @@ SELECT id FROM ambiguous_events WHERE user_id = $1 OR item_id = $1;
 SELECT legacy_code FROM labels WHERE legacy_code IS NULL OR legacy_code = $1;
 SELECT id FROM text_events WHERE user_id = $1::text OR $1 = item_id;
 SELECT id FROM text_events WHERE user_id = $1 OR CAST($1 AS varchar(3)) = item_id;
+SELECT id FROM events WHERE user_id = $1::uuid OR item_id = CAST($1 AS uuid);

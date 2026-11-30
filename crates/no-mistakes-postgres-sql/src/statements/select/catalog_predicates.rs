@@ -129,6 +129,7 @@ fn parameter(expr: &Expr) -> Option<(&str, Vec<&str>)> {
             // Only exact built-in casts can establish that the parameter is unchanged.
             types.push(match (kind, data_type, format) {
                 (CastKind::Cast | CastKind::DoubleColon, DataType::Text, None) => "text",
+                (CastKind::Cast | CastKind::DoubleColon, DataType::Uuid, None) => "uuid",
                 _ => "",
             });
             Some((name, types))

@@ -41,7 +41,12 @@ function reassignedDestructuredRunner(root, context, namespaces, seen = new Set(
   if (root?.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (!def || seen.has(variable) || def.type !== "Variable") return false;
+  if (
+    def?.type !== "Variable" ||
+    seen.has(variable) ||
+    !isModuleExecutionScope(variable.scope?.variableScope)
+  )
+    return false;
   if (def.node?.id?.type === "Identifier" && def.node.parent?.kind === "const" && def.node.init) {
     seen.add(variable);
     return reassignedDestructuredRunner(bindingRoot(def.node.init), context, namespaces, seen);
@@ -54,7 +59,6 @@ function reassignedDestructuredRunner(root, context, namespaces, seen = new Set(
   const init = unwrapExpression(def.node.init);
   if (
     hasLaterWrite(variable) &&
-    isModuleExecutionScope(variable.scope?.variableScope) &&
     (requireSource(init, context) === "vitest" ||
       (init?.type === "Identifier" && isUnshadowedNamespace(init, context, namespaces)))
   )

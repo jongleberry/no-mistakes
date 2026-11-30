@@ -200,15 +200,21 @@ fn allow_list_matches_quoted_and_unquoted_table_spellings() {
             .collect(),
     )
     .unwrap();
-    assert!(list.contains("table:Accounts"));
+    assert!(list.contains("table:\"Accounts\""));
     assert!(!list.contains("table:accounts"));
     assert!(list.contains("column:public.accounts.id"));
     assert!(list.contains("index:orders.orders_pkey"));
-    assert!(list.contains("table:Order Items"));
+    assert!(list.contains("table:\"Order Items\""));
     let keys: Vec<_> = list.entry_keys().map(|(_, key)| key).collect();
     assert_eq!(keys[0], "table:Accounts");
-    let kept = list.apply("db/schema.json", vec![finding("table:Accounts")]);
-    assert_eq!(kept.len(), 3, "{kept:#?}");
+    let kept = list.apply(
+        "db/schema.json",
+        vec![
+            finding("table:\"Accounts\""),
+            finding("table:\"Order Items\""),
+        ],
+    );
+    assert_eq!(kept.len(), 2, "{kept:#?}");
     assert!(kept.iter().all(|f| f.message.contains("stale")));
 }
 

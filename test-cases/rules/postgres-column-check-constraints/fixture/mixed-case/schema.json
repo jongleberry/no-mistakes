@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "\"Orders\"": {
+      "columns": {
+        "row_count": {
+          "dataType": "integer"
+        }
+      }
+    },
+    "\"Order Items\"": {
+      "columns": {
+        "item_count": {
+          "dataType": "integer"
+        }
+      }
+    }
+  }
+}

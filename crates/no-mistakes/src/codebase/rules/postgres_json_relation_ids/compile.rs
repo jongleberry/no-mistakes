@@ -45,7 +45,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
                 entry.object
             );
         }
-        if !allow.insert(entry.object.clone()) {
+        if !allow.insert(crate::codebase::postgres::canonical_key(&entry.object)) {
             bail!("{RULE_ID} option allow: duplicate entry {}", entry.object);
         }
     }

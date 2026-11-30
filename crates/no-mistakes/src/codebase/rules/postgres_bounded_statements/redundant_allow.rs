@@ -1,7 +1,7 @@
 //! An allow entry the domain proof makes redundant.
 use super::evaluate::DomainAccept;
 use super::{CompiledOptions, RULE_ID};
-use crate::codebase::postgres::CatalogObjectRef;
+use crate::codebase::postgres::{canonical_key, CatalogObjectRef};
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::rules::PostgresFindings;
 use std::collections::BTreeSet;
@@ -13,7 +13,9 @@ pub(super) struct Plan {
 
 pub(super) fn note(accepted: &mut BTreeSet<String>, accepts: &[DomainAccept]) {
     for accept in accepts {
-        accepted.insert(CatalogObjectRef::Table(accept.table.clone()).to_string());
+        accepted.insert(canonical_key(
+            &CatalogObjectRef::Table(accept.table.clone()).to_string(),
+        ));
     }
 }
 
@@ -27,7 +29,7 @@ pub(super) fn plan(
     let mut residual = BTreeSet::new();
     for located in findings.0.iter().chain(advice.0.iter()) {
         if let Some(target) = located.finding.target.as_deref() {
-            residual.insert(target.to_string());
+            residual.insert(canonical_key(target));
         }
     }
     let mut consumed = Vec::new();

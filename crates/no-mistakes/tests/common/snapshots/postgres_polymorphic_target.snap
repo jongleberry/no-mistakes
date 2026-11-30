@@ -277,6 +277,72 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: ../../configs/missing-path.yml:2: postgres-polymorphic-target option schemaCatalogPath: required\n"
   },
+  "mixed_case": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 26,
+          "message": "schema.json: table:\"Order Items\": columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "\"\\\"Order Items\\\"\": {",
+          "target": "table:\"Order Items\""
+        },
+        {
+          "file": "schema.json",
+          "line": 47,
+          "message": "schema.json: table:plain: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "\"plain\": {",
+          "target": "table:plain"
+        },
+        {
+          "file": "schema.json",
+          "line": 5,
+          "message": "schema.json: table:\"Orders\": columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "\"\\\"Orders\\\"\": {",
+          "target": "table:\"Orders\""
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed_case_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-polymorphic-target allow entry: column:orders.ref_id",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "{",
+          "target": "column:orders.ref_id"
+        },
+        {
+          "file": "schema.json",
+          "line": 47,
+          "message": "schema.json: table:plain: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "\"plain\": {",
+          "target": "table:plain"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "next_line_disable": {
     "exitCode": 1,
     "report": {

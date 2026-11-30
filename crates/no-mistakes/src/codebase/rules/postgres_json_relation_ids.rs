@@ -104,8 +104,10 @@ pub(crate) fn check_with_files_sources_and_facts(
                 .map(|entry| crate::codebase::postgres::canonical_key(&entry.object))
                 .collect();
             let allows = |table: &str, column: &str| {
-                let table_selector = format!("table:{table}");
-                let column_selector = format!("column:{table}.{column}");
+                let table_selector =
+                    crate::codebase::postgres::canonical_key(&format!("table:{table}"));
+                let column_selector =
+                    crate::codebase::postgres::canonical_key(&format!("column:{table}.{column}"));
                 audit.usage.suppress(
                     allow_keys
                         .iter()

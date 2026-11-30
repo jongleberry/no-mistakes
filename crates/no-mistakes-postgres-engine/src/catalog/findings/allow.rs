@@ -32,7 +32,7 @@ impl AllowList {
             };
             let mut matched = false;
             for (key, slot) in self.keys.iter().zip(&mut used) {
-                if key == target {
+                if *key == canonical_key(target) {
                     *slot = true;
                     matched = true;
                 }

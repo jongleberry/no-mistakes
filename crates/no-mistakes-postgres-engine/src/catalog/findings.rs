@@ -122,11 +122,13 @@ pub struct AllowList {
 
 impl AllowList {
     pub fn contains(&self, object: &str) -> bool {
-        self.keys.iter().any(|key| key == object)
+        let key = canonical_key(object);
+        self.keys.iter().any(|entry| *entry == key)
     }
 
-    /// Entries as the catalog spells them: the table part decoded the way the catalog reader
-    /// builds table keys, so `table:"users"` and `table:users` are one key.
+    /// Entries and finding targets share one key: the table part decoded the way the catalog
+    /// reader normalizes table names, so `table:"users"` and `table:users` are one key and
+    /// `table:"Orders"` (how `quote_ident` writes a mixed-case table) is `table:Orders`.
     pub fn entry_keys(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
         self.keys
             .iter()

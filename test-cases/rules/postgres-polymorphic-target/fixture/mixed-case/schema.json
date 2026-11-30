@@ -1,0 +1,69 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "\"Orders\"": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        },
+        "ref_type": {
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "ref_id": {
+          "dataType": "uuid",
+          "ordinalPosition": 3
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "\"Order Items\"": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        },
+        "ref_type": {
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "ref_id": {
+          "dataType": "uuid",
+          "ordinalPosition": 3
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "plain": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        },
+        "ref_type": {
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "ref_id": {
+          "dataType": "uuid",
+          "ordinalPosition": 3
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      }
+    }
+  }
+}

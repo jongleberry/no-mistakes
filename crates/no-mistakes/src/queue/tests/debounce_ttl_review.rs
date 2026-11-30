@@ -45,6 +45,7 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "spread-null-const",
         "bulk-elision",
         "spread-getter-overridden",
+        "spread-replaced-inner-getter",
     ] {
         assert!(
             findings.iter().any(|line| line.contains(marker)),

@@ -74,3 +74,11 @@ export function throwWithStableObjectAlias(): never {
   alias.delayMs = 2000;
   throw error;
 }
+
+export function throwAfterDestructuringDelayRead(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  let delay: number;
+  [delay = error.delayMs] = [];
+  void delay;
+  throw error;
+}

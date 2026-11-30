@@ -1,3 +1,4 @@
+use super::super::path_origin::member_mutations::member_assignment_target;
 use super::{ast, InstancePropertyEvidence, Projector};
 use crate::fx::FxHashSet;
 use oxc_ast::{ast::*, AstKind};
@@ -121,10 +122,20 @@ fn enclosing_block(semantic: &Semantic<'_>, node: NodeId) -> Option<NodeId> {
         .map(|node| node.id())
 }
 
-pub(super) fn in_finalizer(semantic: &Semantic<'_>, node: NodeId) -> bool {
-    let start = semantic.nodes().kind(node).span().start;
+fn in_exception_handler(semantic: &Semantic<'_>, node: NodeId) -> bool {
+    let span = semantic.nodes().kind(node).span();
     semantic.nodes().ancestors(node).any(|ancestor| {
-        matches!(ancestor.kind(), AstKind::TryStatement(statement) if statement.finalizer.as_ref().is_some_and(|block| block.span.start <= start && start < block.span.end))
+        let AstKind::TryStatement(statement) = ancestor.kind() else {
+            return false;
+        };
+        statement
+            .handler
+            .as_ref()
+            .is_some_and(|handler| handler.span.contains_inclusive(span))
+            || statement
+                .finalizer
+                .as_ref()
+                .is_some_and(|block| block.span.contains_inclusive(span))
     })
 }
 
@@ -157,6 +168,14 @@ impl Projector<'_, '_> {
                     None => self.invalidate_member(member_id, None, ev),
                 }
             }
+            AstKind::ArrayAssignmentTarget(_)
+            | AstKind::AssignmentTargetPropertyProperty(_)
+            | AstKind::AssignmentTargetRest(_)
+            | AstKind::AssignmentTargetWithDefault(_)
+                if member_assignment_target(self.semantic.nodes(), member_id) =>
+            {
+                self.invalidate_member(member_id, key, ev);
+            }
             _ => {}
         }
     }
@@ -168,7 +187,7 @@ impl Projector<'_, '_> {
         ev: &mut InstancePropertyEvidence,
     ) {
         ev.invalidate_key(key);
-        if in_finalizer(self.semantic, member_id) {
+        if in_exception_handler(self.semantic, member_id) {
             if let Some(key) = key {
                 ev.positive_through_throws.remove(key);
             } else {

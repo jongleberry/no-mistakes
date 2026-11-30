@@ -70,7 +70,7 @@ fn fold_spread(
     }
     *budget -= 1;
     match inner {
-        Expression::ObjectExpression(object) if object.properties.iter().any(is_getter) => {
+        Expression::ObjectExpression(object) if has_effective_getter(object) => {
             *mode = ModeState::Dynamic;
             *ttl = TtlState::Dynamic;
         }
@@ -121,6 +121,29 @@ fn noop_spread(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
     matches!(expr, Expression::NullLiteral(_)) || super::unbound_undefined(visitor, expr)
 }
 
-fn is_getter(property: &ObjectPropertyKind<'_>) -> bool {
-    matches!(property, ObjectPropertyKind::ObjectProperty(property) if property.kind == PropertyKind::Get)
+fn has_effective_getter(object: &ObjectExpression<'_>) -> bool {
+    let mut replaced = crate::fx::FxHashSet::default();
+    for property in object.properties.iter().rev() {
+        let ObjectPropertyKind::ObjectProperty(property) = property else {
+            continue;
+        };
+        let key = crate::ast::property_key_name(&property.key);
+        if property.kind == PropertyKind::Get
+            && key.as_ref().is_none_or(|key| !replaced.contains(key))
+        {
+            return true;
+        }
+        // A setter preserves a getter for the same key, and a prototype
+        // initializer is not an own property.
+        if let Some(key) = key.filter(|key| {
+            property.kind == PropertyKind::Init
+                && (key != "__proto__"
+                    || property.computed
+                    || property.shorthand
+                    || property.method)
+        }) {
+            replaced.insert(key);
+        }
+    }
+    false
 }

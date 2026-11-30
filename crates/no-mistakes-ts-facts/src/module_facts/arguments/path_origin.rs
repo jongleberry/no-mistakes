@@ -13,7 +13,7 @@ mod getters;
 mod identifier;
 mod loop_bindings;
 mod member_effects;
-mod member_mutations;
+pub(super) mod member_mutations;
 mod members;
 mod nested_reads;
 mod nullish;

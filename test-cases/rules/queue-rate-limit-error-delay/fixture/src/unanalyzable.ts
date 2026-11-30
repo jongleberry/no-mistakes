@@ -175,3 +175,31 @@ export function throwWithMutableObjectAlias(): never {
   alias = Object.assign(new Error(), { delayMs: 1000 });
   throw error;
 }
+
+export function rethrowAfterCatchDelayReset(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  try {
+    throw error;
+  } catch (caught) {
+    error.delayMs = 0;
+    throw caught;
+  }
+}
+
+export function throwAfterArrayDelayWrite(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  [error.delayMs] = [0];
+  throw error;
+}
+
+export function throwAfterDefaultedObjectDelayWrite(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  ({ delay: error.delayMs = 0 } = {});
+  throw error;
+}
+
+export function throwAfterRestDelayWrite(): never {
+  const error = Object.assign(new Worker.RateLimitError(), { delayMs: 1000 });
+  [...error.delayMs] = [];
+  throw error;
+}

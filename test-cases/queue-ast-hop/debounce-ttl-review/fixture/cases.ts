@@ -292,6 +292,9 @@ export async function cases(): Promise<void> {
   await queue.add("spread-getter-overridden", {}, {
     deduplication: { id: "overridden", ...{ get ttl() { return 500; } }, mode: "debounce", ttl: 1000 },
   });
+  await queue.add("spread-replaced-inner-getter", {}, {
+    deduplication: { id: "replaced", ...{ get ttl() { return 500; }, ttl: 1000, mode: "debounce" } },
+  });
   await queue.add("ttl-late", {}, { deduplication: { id: "u12", mode: "debounce", ttl: lateTtl } });
 }
 

@@ -28,11 +28,15 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     )?;
     let allow = AllowList::compile(RULE_ID, opts.allow.clone())?;
     for entry in &opts.allow {
-        if !matches!(
+        let valid_column = entry
+            .object
+            .strip_prefix("column:")
+            .is_some_and(AllowList::valid_column_selector);
+        let valid_table = matches!(
             entry.object.parse::<CatalogObjectRef>(),
-            Ok(CatalogObjectRef::Table(_) | CatalogObjectRef::Column { .. })
-        ) || entry.object.matches(':').count() != 1
-        {
+            Ok(CatalogObjectRef::Table(_))
+        );
+        if !(valid_column || valid_table) || entry.object.matches(':').count() != 1 {
             bail!(
                 "{RULE_ID} option allow: invalid object ref {}",
                 entry.object

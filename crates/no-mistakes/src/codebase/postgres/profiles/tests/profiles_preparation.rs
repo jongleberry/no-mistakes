@@ -97,3 +97,21 @@ fn every_embedded_rule_requires_explicit_executor_selection() {
         }
     }
 }
+
+#[test]
+fn standalone_no_offset_rejects_an_invalid_low_effort_include() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-no-offset/fixture/assembled-origin");
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join("invalid-low-include.yml")).unwrap())
+            .unwrap();
+    let files = vec![root.join("query.ts")];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let Err(error) = prepare_rule_sql_facts(&root, &files, sources, &config, &["postgres-no-offset"])
+    else {
+        panic!("an invalid low-effort include must stop standalone preparation");
+    };
+    let message = error.to_string();
+    assert!(message.contains("postgres-no-offset"), "{message}");
+    assert!(message.contains("include contains invalid glob"), "{message}");
+}

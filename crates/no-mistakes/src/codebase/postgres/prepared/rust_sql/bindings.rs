@@ -45,11 +45,16 @@ impl Bindings {
         bindings
     }
 
-    pub(super) fn nested(&self, items: &[Item]) -> Self {
+    pub(super) fn nested(&self, items: &[Item], local_scopes: &[Self]) -> Self {
         let mut bindings = Self::collect(items);
         bindings
             .macro_names
             .extend(self.macro_names.iter().cloned());
+        bindings.macro_names.extend(
+            local_scopes
+                .iter()
+                .flat_map(|scope| scope.macro_names.iter().cloned()),
+        );
         bindings
     }
 

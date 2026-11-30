@@ -80,7 +80,7 @@ impl<'ast> Visit<'ast> for Collector {
         let Some((_, items)) = &module.content else {
             return;
         };
-        let nested = self.bindings.nested(items);
+        let nested = self.bindings.nested(items, &self.locals);
         let outer = std::mem::replace(&mut self.bindings, nested);
         let locals = std::mem::take(&mut self.locals);
         syn::visit::visit_item_mod(self, module);

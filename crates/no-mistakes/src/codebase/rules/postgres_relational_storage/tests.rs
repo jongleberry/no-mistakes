@@ -117,9 +117,9 @@ fn type_shape_normalizes_arrays_catalog_and_numeric_typmods() {
 fn builtins_stay_sorted_and_interval_prefixes_stay_narrow() {
     assert!(builtins::BUILTINS.windows(2).all(|pair| pair[0] < pair[1]));
     let empty = BTreeSet::new();
-    assert!(types::classify("\"char\"", &empty, &empty, &empty).is_none());
-    assert!(types::classify("aclitem", &empty, &empty, &empty).is_none());
-    assert!(types::classify("aclitem[]", &empty, &empty, &empty).is_none());
+    for name in ["\"char\"", "aclitem", "aclitem[]", "jsonpath", "refcursor"] {
+        assert!(types::classify(name, &empty, &empty, &empty).is_none());
+    }
     assert!(types::classify("interval day to hour", &empty, &empty, &empty).is_none());
     assert!(matches!(
         types::classify("intervals", &empty, &empty, &empty),

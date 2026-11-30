@@ -9,6 +9,7 @@ mod partial;
 
 pub(super) struct Diagnostic {
     target: String,
+    allow_target: Option<String>,
     line: usize,
     message: String,
 }
@@ -65,9 +66,17 @@ fn partition_coverage(omitted: Option<u32>, has_descendants: Option<bool>) -> Op
 }
 
 impl Diagnostic {
+    fn unanalyzable_index(line: usize, target: String, message: String) -> Self {
+        Self {
+            allow_target: Some(target),
+            ..Self::unanalyzable(line, message)
+        }
+    }
+
     fn unanalyzable(line: usize, message: String) -> Self {
         Self {
             target: "unanalyzable".into(),
+            allow_target: None,
             line,
             message,
         }
@@ -82,8 +91,9 @@ pub(super) fn findings(
     let mut used = BTreeSet::new();
     let mut findings = Vec::new();
     for index in diagnostics {
-        if opts.allowed_indexes.contains(&index.target) {
-            used.insert(index.target.clone());
+        let target = index.allow_target.as_ref().unwrap_or(&index.target);
+        if opts.allowed_indexes.contains(target) {
+            used.insert(target.clone());
             continue;
         }
         findings.push(finding(
@@ -93,6 +103,11 @@ pub(super) fn findings(
             &index.target,
         ));
     }
-    findings.extend(stale_allowlist(opts, &used));
+    if diagnostics
+        .iter()
+        .all(|index| index.target != "unanalyzable")
+    {
+        findings.extend(stale_allowlist(opts, &used));
+    }
     findings
 }

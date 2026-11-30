@@ -27,7 +27,7 @@ partitioned parent are excluded from drop candidates. The rule can report a non-
 same-key primary or unique constraint. The covering index must preserve
 NULL placement in its forward or backward scan and cover the smaller
 index's included columns. Catalog findings identify the index in
-`schema.json`. Use `allowedIndexes` for catalog findings. Migration
+`schema.json`. Use `allowedIndexes` for catalog findings, including index-specific parse failures. The rule checks for stale entries when it can analyze the catalog completely. Migration
 directives apply to SQL-file mode.
 
 `vacuous-partial-predicate` reports an `IS NOT NULL` conjunct on a catalog

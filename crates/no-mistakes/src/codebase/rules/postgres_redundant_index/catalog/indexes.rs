@@ -1,7 +1,7 @@
 use super::Diagnostic;
 use crate::codebase::postgres::CatalogIndexInfo;
 use no_mistakes_postgres_sql::{order_by_ascending, parse_postgres_sql};
-use sqlparser::ast::Statement;
+use sqlparser::ast::{Expr, Statement};
 use std::collections::BTreeSet;
 
 struct Index<'a> {
@@ -14,6 +14,7 @@ struct Index<'a> {
 struct Key {
     name: String,
     operator_class: Option<sqlparser::ast::ObjectName>,
+    collation: Option<String>,
     ascending: bool,
     nulls_first: bool,
 }
@@ -29,11 +30,10 @@ pub(super) fn scan(
         match project(index) {
             Ok(value) => value,
             Err(()) => {
-                diagnostics.push(Diagnostic {
-                    target: "unanalyzable".into(),
-                    line,
-                    message: format!("{name}.{}: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.", index.name),
-                });
+                let target = format!("{name}.{}", index.name);
+                diagnostics.push(Diagnostic::unanalyzable_index(line, target.clone(), format!(
+                    "{target}: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+                )));
                 None
             }
         }
@@ -67,6 +67,7 @@ pub(super) fn scan(
                     covering.catalog.name,
                 ),
                 target,
+                allow_target: None,
             });
         }
     }
@@ -99,6 +100,13 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, ()> {
             Some(Key {
                 name: key.column.clone()?,
                 operator_class: parsed.operator_class.clone(),
+                collation: match no_mistakes_postgres_sql::idents::unwrap_expr(&parsed.column.expr)
+                {
+                    Expr::Collate { collation, .. } => Some(
+                        no_mistakes_postgres_sql::idents::object_name_identity(collation),
+                    ),
+                    _ => None,
+                },
                 ascending,
                 nulls_first: parsed.column.options.nulls_first.unwrap_or(!ascending),
             })
@@ -130,6 +138,7 @@ fn covers(index: &Index<'_>, covering: &Index<'_>) -> bool {
                 || (index.keys.len() == 1
                     && left.name == right.name
                     && left.operator_class == right.operator_class
+                    && left.collation == right.collation
                     && left.ascending != right.ascending
                     && left.nulls_first != right.nulls_first)
         })

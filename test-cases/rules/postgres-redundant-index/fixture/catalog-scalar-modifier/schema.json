@@ -211,7 +211,7 @@
         "order_totals_id_amount_idx": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX order_totals_id_amount_idx ON catalog_demo.order_totals USING btree (id, amount)",
+          "definition": "CREATE INDEX order_totals_id_amount_idx ON",
           "immediate": true,
           "keys": [
             {

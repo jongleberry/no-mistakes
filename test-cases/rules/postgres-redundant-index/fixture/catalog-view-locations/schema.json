@@ -1,0 +1,73 @@
+{
+  "coverage": "complete",
+  "enums": {},
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "catalog_demo",
+  "views": {
+    "order_totals": {
+      "materialized": true,
+      "definition": "SELECT id, amount FROM orders",
+      "comment": null,
+      "indexes": {
+        "order_totals_id_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX order_totals_id_idx ON order_totals (v)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "v",
+              "descending": false,
+              "expression": "v",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops"
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "order_totals_id_amount_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX order_totals_id_amount_idx ON order_totals (v COLLATE \"C\", amount)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "v",
+              "descending": false,
+              "expression": "v",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops"
+            },
+            {
+              "collation": null,
+              "column": "amount",
+              "descending": false,
+              "expression": "amount",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.numeric_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        }
+      }
+    },
+    "missing_index_inventory": {
+      "materialized": true,
+      "definition": "SELECT 1"
+    }
+  }
+}

@@ -5,3 +5,4 @@ rules:
       schemaCatalogPath: schema.json
       sqlInclude: [001.sql]
       unanalyzable: report
+      allowedIndexes: [orders.unparseable_index, order_totals.order_totals_id_idx]

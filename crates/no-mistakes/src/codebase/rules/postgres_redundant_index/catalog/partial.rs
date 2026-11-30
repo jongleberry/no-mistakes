@@ -22,10 +22,10 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
         let Some(predicate) = index.predicate.as_deref() else {
             continue;
         };
+        let target = format!("{}.{}", table.name, index.name);
         let Some(predicate) = parse_postgres_expression(predicate) else {
-            diagnostics.push(Diagnostic::unanalyzable(line, format!(
-                "{}.{}: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
-                table.name, index.name,
+            diagnostics.push(Diagnostic::unanalyzable_index(line, target.clone(), format!(
+                "{target}: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
             )));
             continue;
         };
@@ -42,7 +42,6 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
             })
             .filter(|column| nonnull.contains(column.as_str()))
             .collect();
-        let target = format!("{}.{}", table.name, index.name);
         for column in vacuous {
             diagnostics.push(Diagnostic {
                 line,
@@ -50,6 +49,7 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
                     "{target}: vacuous-partial-predicate — {column} is NOT NULL; remove its IS NOT NULL conjunct from the index predicate"
                 ),
                 target: target.clone(),
+                allow_target: None,
             });
         }
     }

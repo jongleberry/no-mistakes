@@ -10,6 +10,15 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
     let mut findings = Vec::new();
     for table in catalog.logical_tables() {
         let object = CatalogObjectRef::Table(table.name.clone());
+        if compiled.report_discriminant_triggers {
+            findings.extend(catalog.discriminant_triggers(table).map(|trigger| {
+                report(
+                    &compiled.schema_catalog_path,
+                    &CatalogObjectRef::Trigger { table: table.name.clone(), trigger: trigger.into() },
+                    "trigger checks a parent discriminant with a single lookup; use a composite foreign key and a CHECK constraint where they preserve the same invariant",
+                )
+            }));
+        }
         for shape in &compiled.shapes {
             if matches_shape(shape, table)
                 && partitions::matches(

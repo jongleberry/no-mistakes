@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 mod current_database;
 mod declared_returns;
+mod discriminant;
 mod edges;
 mod errors;
 mod expressions;

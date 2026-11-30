@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      reportDiscriminantTriggers: true
+      allow:
+        - object: trigger:jobs.kept_guard
+          reason: Existing trigger has a reviewed migration plan.

@@ -31,15 +31,26 @@ pub(in crate::statements::keyed_lookups) fn global_aggregate_output(
     select: &Select,
     order_by: &[&Expr],
 ) -> bool {
-    matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
-        if keys.is_empty() && modifiers.is_empty())
-        && select
-            .projection
-            .iter()
-            .filter_map(select_item_expr)
-            .chain(select.having.iter())
-            .chain(order_by.iter().copied())
-            .any(super::super::function_clauses::has_possible_ordinary_aggregate)
+    let GroupByExpr::Expressions(keys, modifiers) = &select.group_by else {
+        return false;
+    };
+    if !modifiers.is_empty() {
+        return false;
+    }
+    if !keys.is_empty() {
+        return !grouping_needs_rows(&select.group_by);
+    }
+    if select.having.is_some() {
+        return true;
+    }
+    let mut current = WildcardOwners::default();
+    current.enter_select(select);
+    select
+        .projection
+        .iter()
+        .filter_map(select_item_expr)
+        .chain(order_by.iter().copied())
+        .any(|expr| super::super::function_clauses::has_owned_ordinary_aggregate(expr, &current))
 }
 
 pub(in crate::statements::keyed_lookups) fn plain_output(expr: &Expr) -> bool {
@@ -68,7 +79,7 @@ fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> Co
     })
 }
 
-fn known_scalar(function: &Function) -> bool {
+pub(in crate::statements::keyed_lookups) fn known_scalar(function: &Function) -> bool {
     pure_name(function).is_some()
         || matches!(
             object_name_identity(&function.name).as_str(),

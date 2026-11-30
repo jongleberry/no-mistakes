@@ -1,5 +1,6 @@
 mod bare;
-mod qualified;
+mod grouping;
+pub(super) mod qualified;
 
 use super::{embedding, Audit, Scope};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
@@ -92,7 +93,7 @@ impl Audit {
                             .last()
                             .is_some_and(|scope| scope.output_aliases.contains(name)))
         });
-        if is_output_alias {
+        if is_output_alias || self.inspect_group_alias(name, expr) {
             return;
         }
         let qualifier = relation_part_key(name);

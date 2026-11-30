@@ -747,3 +747,42 @@ JOIN view_people v ON v.id = n.owner_id;
 SELECT to_jsonb(no_alias_columns.*), (SELECT no_alias_columns.display_name)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people no_alias_columns ON no_alias_columns.id = n.owner_id;
+
+-- GROUP BY resolves the output label when no input exposes that name.
+SELECT to_jsonb(v.*) AS v
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+GROUP BY v;
+
+-- An input column takes precedence over an output label in GROUP BY.
+SELECT to_jsonb(v.*) AS display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+GROUP BY display_name, to_jsonb(v.*);
+
+-- The table function's own alias is invisible to its arguments.
+SELECT to_jsonb(v.*),
+       (SELECT count(*)
+        FROM generate_series(1, length(v.display_name)) AS v(i))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+-- A preceding input alias is visible to the function's arguments.
+SELECT to_jsonb(v.*),
+       (SELECT count(*)
+        FROM (VALUES ('a')) p(display_name),
+             generate_series(1, length(p.display_name)) AS v(i))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+-- An unbacked right input can still read a column of the left-side view.
+SELECT to_jsonb(v.*)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+JOIN (VALUES ('Alice')) x(display_name) USING (display_name);
+
+-- An ID-only USING equality is permitted.
+SELECT to_jsonb(v.*)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+JOIN (VALUES (1)) x(id) USING (id);

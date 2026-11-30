@@ -35,7 +35,7 @@ impl Audit {
     }
 }
 
-pub(super) fn record_output_column(
+pub(in super::super) fn record_output_column(
     output: &JoinOutput,
     column: &str,
     candidates: &mut [Candidate],
@@ -47,11 +47,17 @@ pub(super) fn record_output_column(
         let candidate = &mut candidates[index];
         if output.renamed {
             candidate.unresolved_column_ownership = true;
-        } else if let Err(at) = candidate
-            .unqualified_columns
-            .binary_search_by(|name| name.as_str().cmp(column))
-        {
-            candidate.unqualified_columns.insert(at, column.to_owned());
+        } else {
+            record_candidate_column(candidate, column);
         }
+    }
+}
+
+pub(in super::super) fn record_candidate_column(candidate: &mut Candidate, column: &str) {
+    if let Err(at) = candidate
+        .unqualified_columns
+        .binary_search_by(|name| name.as_str().cmp(column))
+    {
+        candidate.unqualified_columns.insert(at, column.to_owned());
     }
 }

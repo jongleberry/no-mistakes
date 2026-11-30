@@ -69,3 +69,59 @@ SELECT public.total(
 FROM orders o
 GROUP BY ROLLUP(o.enabled, o.account_id)
 HAVING o.enabled IS TRUE;
+
+-- This aggregate belongs to the distant query. The intervening filter
+-- still prevents its lookup expressions from producing any rows.
+SELECT (
+  SELECT (SELECT pg_catalog.sum(o.id))
+       + (SELECT a.id FROM accounts a WHERE a.id = o.id)
+       + (SELECT b.id FROM accounts b WHERE b.id = o.id)
+  WHERE false
+)
+FROM orders o
+GROUP BY o.id;
+
+-- HAVING creates a global row even with no aggregate and no input rows.
+SELECT (
+  SELECT (SELECT a.id FROM accounts a WHERE a.id = o.id)
+       + (SELECT b.id FROM accounts b WHERE b.id = o.id)
+  FROM orders i
+  WHERE o.enabled IS FALSE
+  HAVING true
+)
+FROM orders o
+WHERE o.enabled IS TRUE;
+
+-- Explicit nonempty grouping keys still need input rows.
+SELECT (
+  SELECT (SELECT a.id FROM accounts a WHERE a.id = o.id)
+       + (SELECT b.id FROM accounts b WHERE b.id = o.id)
+  FROM orders i
+  WHERE o.enabled IS FALSE
+  GROUP BY i.id
+  HAVING true
+)
+FROM orders o
+WHERE o.enabled IS TRUE;
+
+-- An explicitly empty grouping set still produces its global row.
+SELECT (
+  SELECT (SELECT a.id FROM accounts a WHERE a.id = o.id)
+       + (SELECT b.id FROM accounts b WHERE b.id = o.id)
+  FROM orders i
+  WHERE o.enabled IS FALSE
+  GROUP BY ()
+)
+FROM orders o
+WHERE o.enabled IS TRUE;
+
+-- The local function can be a user-defined aggregate and return a group.
+SELECT (
+  SELECT public.total(i.id)
+       + (SELECT a.id FROM accounts a WHERE a.id = o.id)
+       + (SELECT b.id FROM accounts b WHERE b.id = o.id)
+  FROM orders i
+  WHERE o.enabled IS FALSE
+)
+FROM orders o
+WHERE o.enabled IS TRUE;

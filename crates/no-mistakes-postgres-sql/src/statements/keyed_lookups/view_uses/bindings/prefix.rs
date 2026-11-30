@@ -1,6 +1,6 @@
 use super::nested::JoinOutput;
 use crate::fx::{FxHashMap, FxHashSet};
-use sqlparser::ast::TableFactor;
+use sqlparser::ast::{Expr, TableFactor};
 
 #[derive(Default)]
 pub(in super::super) struct Scope {
@@ -11,6 +11,7 @@ pub(in super::super) struct Scope {
     pub(in super::super) preceding: FxHashMap<*const TableFactor, Scope>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) bindings: FxHashMap<String, Option<usize>>,
+    pub(in super::super) group_names: FxHashSet<*const Expr>,
     pub(in super::super) output_aliases: FxHashSet<String>,
     pub(in super::super) inputs: usize,
     pub(in super::super) known_inputs: usize,

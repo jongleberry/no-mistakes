@@ -145,3 +145,44 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
         _ => None,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests {
+    use super::*;
+    use sqlparser::ast::Statement;
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::parser::Parser;
+
+    #[test]
+    fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
+        let sql = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/output-labels.sql"
+        ));
+        let stmts = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+        let [Statement::Query(query)] = stmts.as_slice() else {
+            panic!("expected one saved SELECT");
+        };
+        let select = query.body.as_select().unwrap();
+        let labels: Vec<_> = select
+            .projection
+            .iter()
+            .map(|item| {
+                let SelectItem::UnnamedExpr(expr) = item else {
+                    panic!("expected unnamed output");
+                };
+                implicit_output_label(expr)
+            })
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                Some("inner_name".into()),
+                None,
+                None,
+                Some("case".into()),
+                None
+            ]
+        );
+    }
+}

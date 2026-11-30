@@ -50,26 +50,60 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
             })
         }
     };
-    if !usage.column_aliases.is_empty() {
-        let preserved = catalog
-            .and_then(|catalog| catalog.view_column_layout(&usage.relation))
-            .map(|layout| {
-                layout.iter().enumerate().any(|(index, column)| {
-                    column == "id" && usage.column_aliases.get(index).unwrap_or(column) == "id"
-                })
-            });
-        match preserved {
-            Some(false) => return Verdict::Invalid,
-            None => uncertain = true,
-            Some(true) => {}
-        }
+    let key = if !usage.column_aliases.is_empty() {
+        id_alias_is_preserved(usage, catalog)
     } else if usage.correlated_bare_id {
-        match owns_column("id") {
-            Some(false) => return Verdict::Invalid,
-            None => uncertain = true,
-            Some(true) => {}
+        owns_column("id")
+    } else {
+        Some(true)
+    };
+    match key {
+        Some(false) => return Verdict::Invalid,
+        None => uncertain = true,
+        Some(true) => {}
+    }
+    match extra_reads(usage, catalog, owns_column) {
+        Verdict::Invalid => return Verdict::Invalid,
+        Verdict::Uncertain(_) => uncertain = true,
+        Verdict::Clear => {}
+    }
+    let mut embedded = usage.qualified_embedding;
+    let mut maybe_embedded = false;
+    for argument in &usage.row_arguments {
+        let own_column = owns_column(&argument.name);
+        match bare_owner(argument, own_column, catalog) {
+            Some(RowOwner::ViewColumn) => return Verdict::Invalid,
+            Some(RowOwner::ViewRow) => embedded = true,
+            Some(RowOwner::PeerColumn) => {}
+            None => {
+                maybe_embedded = true;
+                uncertain |= own_column != Some(false);
+            }
         }
     }
+    if !embedded && !maybe_embedded {
+        Verdict::Invalid
+    } else if uncertain || !embedded {
+        Verdict::Uncertain(Uncertainty::Columns)
+    } else {
+        Verdict::Clear
+    }
+}
+
+fn id_alias_is_preserved(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>) -> Option<bool> {
+    catalog?.view_column_layout(&usage.relation).map(|layout| {
+        layout.iter().enumerate().any(|(index, column)| {
+            column == "id" && usage.column_aliases.get(index).unwrap_or(column) == "id"
+        })
+    })
+}
+
+fn extra_reads(
+    usage: &SqlViewUseFact,
+    catalog: Option<&SchemaCatalog>,
+    owns_column: impl Fn(&str) -> Option<bool>,
+) -> Verdict {
+    let mut uncertain = false;
     for name in &usage.unqualified_columns {
         match owns_column(name) {
             Some(true) => return Verdict::Invalid,
@@ -100,23 +134,7 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
             Some(RowOwner::PeerColumn) => {}
         }
     }
-    let mut embedded = usage.qualified_embedding;
-    let mut maybe_embedded = false;
-    for argument in &usage.row_arguments {
-        let own_column = owns_column(&argument.name);
-        match bare_owner(argument, own_column, catalog) {
-            Some(RowOwner::ViewColumn) => return Verdict::Invalid,
-            Some(RowOwner::ViewRow) => embedded = true,
-            Some(RowOwner::PeerColumn) => {}
-            None => {
-                maybe_embedded = true;
-                uncertain |= own_column != Some(false);
-            }
-        }
-    }
-    if !embedded && !maybe_embedded {
-        Verdict::Invalid
-    } else if uncertain || !embedded {
+    if uncertain {
         Verdict::Uncertain(Uncertainty::Columns)
     } else {
         Verdict::Clear

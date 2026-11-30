@@ -36,6 +36,7 @@ impl<'a> Bindings<'a> {
         for join in &table.joins {
             let constraint = join_constraint(&join.join_operator);
             let right_start = self.candidates.len();
+            self.record_left_using(first_candidate..right_start, constraint);
             self.register(
                 &join.relation,
                 true,

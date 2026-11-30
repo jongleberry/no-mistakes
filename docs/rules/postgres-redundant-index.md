@@ -130,9 +130,12 @@ modifiers do not affect a signature, and equivalent built-in spellings such
 as `int[]`, `integer[]`, and `pg_catalog._int4` share a key. A definition
 with an unresolved key is skipped.
 
-An explicit drop allows a later definition. Adding a column preserves earlier
-definitions. Dropping a column removes tracked indexes that depend on that
-column on the altered table and any descendants identified in the migrations.
+An explicit drop allows a later definition. When a tracked partitioned index
+is dropped, the comparison clears indexes on its known descendants because
+their attachment may be implicit. Detached partitions and ordinary inheritance
+are unaffected by that drop. Adding a column preserves earlier definitions.
+Dropping a column removes tracked indexes that depend on that column on the
+altered table and any descendants identified in the migrations.
 Table and column renames preserve index names and update their tracked owners
 or column references. A table rename also clears function signatures using
 its old row type. Operations whose effects on tracked
@@ -141,9 +144,11 @@ schema moves, type renames, cascading drops, executable `DO` blocks, and
 `EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
 as well. Indexes on temporary tables are excluded from cross-migration comparison.
 A change to `search_path` suspends tracking across files until the default
-path is restored. A transaction-local change restores the earlier session
-path when the transaction ends. Review intentional `CREATE OR REPLACE` statements and
-record the reason next to their disable directives.
+path is restored. Resetting the path preserves previously resolved table
+inheritance and partition relationships. A transaction-local change restores
+the earlier session path when the transaction ends. Review intentional
+`CREATE OR REPLACE` statements and record the reason next to their disable
+directives.
 
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to
 `redundant-index-allow`; `allowedIndexes` defaults to an empty list, and

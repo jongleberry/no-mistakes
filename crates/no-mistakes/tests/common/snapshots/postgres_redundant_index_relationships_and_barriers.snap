@@ -1,0 +1,87 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "repeated-opaque-search-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0005.sql",
+          "line": 1,
+          "message": "function \"public\".\"recovered_path\"() was already created in migrations/0004.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION public.recovered_path() RETURNS integer LANGUAGE SQL AS 'SELECT 2';",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0006.sql",
+          "line": 1,
+          "message": "migrations/0006.sql:1: SQL statement `CREATE INDEX broken_index ON` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX broken_index ON ;",
+          "target": "CREATE INDEX broken_index ON"
+        },
+        {
+          "file": "migrations/0008.sql",
+          "line": 1,
+          "message": "function \"public\".\"recovered_path\"() was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION public.recovered_path() RETURNS integer LANGUAGE SQL AS 'SELECT 4';",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repeated-partition-and-inheritance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 13,
+          "message": "function \"public\".\"draw_path\"(pg_catalog.int4) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION public.draw_path(integer) RETURNS integer LANGUAGE SQL AS 'SELECT 4';",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 15,
+          "message": "index \"public\".\"audit_child_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX audit_child_idx ON public.audit_child (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 8,
+          "message": "index \"public\".\"entries_second_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX entries_second_idx ON public.entries_second (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 9,
+          "message": "index \"public\".\"legacy_control_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX legacy_control_idx ON public.legacy_other (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

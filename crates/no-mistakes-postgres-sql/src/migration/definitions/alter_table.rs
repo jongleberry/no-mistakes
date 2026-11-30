@@ -40,16 +40,20 @@ impl Visitor for IndexColumns {
 }
 
 pub(super) fn record_parents(table: &CreateTable, name: [String; 2], out: &mut Vec<Event>) {
-    for parent in table.inherits.iter().flatten().chain(&table.partition_of) {
-        out.push(inheritance(&name, parent, true));
+    for parent in table.inherits.iter().flatten() {
+        out.push(inheritance(&name, parent, true, false));
+    }
+    if let Some(parent) = &table.partition_of {
+        out.push(inheritance(&name, parent, true, true));
     }
 }
 
-fn inheritance(table: &[String; 2], parent: &ObjectName, add: bool) -> Event {
+fn inheritance(table: &[String; 2], parent: &ObjectName, add: bool, partition: bool) -> Event {
     qualified_name(parent).map_or(Event::Reset, |parent| Event::TableInheritance {
         table: table.clone(),
         parent,
         add,
+        partition,
     })
 }
 
@@ -65,6 +69,7 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
                     &table,
                     parent,
                     matches!(operation, Operation::Inherit { .. }),
+                    false,
                 ));
                 continue;
             }
@@ -75,6 +80,7 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
                         table: partition,
                         parent: table.clone(),
                         add: matches!(operation, Operation::AttachPartitionOf { .. }),
+                        partition: true,
                     }
                 }));
                 continue;

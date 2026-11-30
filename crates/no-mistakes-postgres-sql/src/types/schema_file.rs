@@ -55,6 +55,7 @@ pub enum SqlMigrationDefinitionEvent {
         table: [String; 2],
         parent: [String; 2],
         add: bool,
+        partition: bool,
     },
     AlterIndexOwner {
         table: [String; 2],

@@ -66,7 +66,6 @@ pub(super) fn scan(
             match event {
                 Event::SearchPath { default, local, .. } => {
                     live.clear();
-                    parents = TableParents::default();
                     if skip_definitions {
                         search_path.invalidate();
                     } else {
@@ -94,9 +93,12 @@ pub(super) fn scan(
                     temporary_tables.insert(name, *on_commit_drop);
                 }
                 _ if skip_definitions || !search_path.known() => {}
-                Event::TableInheritance { table, parent, add } => {
-                    parents.update(table, parent, *add)
-                }
+                Event::TableInheritance {
+                    table,
+                    parent,
+                    add,
+                    partition,
+                } => parents.update(table, parent, *add, *partition),
                 Event::AlterIndexOwner { table, effect } => {
                     index_effects::apply(&mut live, table, effect, &mut parents)
                 }
@@ -123,7 +125,7 @@ pub(super) fn scan(
                     live.remove(definition);
                 }
                 Event::DropIndex(name) => {
-                    live.retain(|key, _| key.argument_types.is_some() || key.name != *name);
+                    index_effects::drop_index(&mut live, name, &parents);
                 }
                 Event::DropFunction(name) => {
                     live.retain(|key, _| key.argument_types.is_none() || key.name != *name);

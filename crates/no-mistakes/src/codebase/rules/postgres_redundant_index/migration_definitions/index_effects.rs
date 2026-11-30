@@ -28,13 +28,19 @@ impl<'a> LiveDefinition<'a> {
 }
 
 #[derive(Default)]
-pub(super) struct TableParents(BTreeMap<[String; 2], BTreeSet<[String; 2]>>);
+pub(super) struct TableParents(BTreeMap<[String; 2], BTreeMap<[String; 2], bool>>);
 
 impl TableParents {
-    pub(super) fn update(&mut self, table: &[String; 2], parent: &[String; 2], add: bool) {
+    pub(super) fn update(
+        &mut self,
+        table: &[String; 2],
+        parent: &[String; 2],
+        add: bool,
+        partition: bool,
+    ) {
         let parents = self.0.entry(table.clone()).or_default();
         if add {
-            parents.insert(parent.clone());
+            parents.insert(parent.clone(), partition);
         } else {
             parents.remove(parent);
         }
@@ -45,13 +51,13 @@ impl TableParents {
             self.0.insert(new.clone(), parents);
         }
         for parents in self.0.values_mut() {
-            if parents.remove(old) {
-                parents.insert(new.clone());
+            if let Some(partition) = parents.remove(old) {
+                parents.insert(new.clone(), partition);
             }
         }
     }
 
-    fn inherits(&self, table: &[String; 2], target: &[String; 2]) -> bool {
+    fn inherits(&self, table: &[String; 2], target: &[String; 2], partitions_only: bool) -> bool {
         let mut pending = vec![table];
         let mut visited = BTreeSet::new();
         while let Some(parent) = pending.pop() {
@@ -59,11 +65,33 @@ impl TableParents {
                 return true;
             }
             if visited.insert(parent) {
-                pending.extend(self.0.get(parent).into_iter().flatten());
+                pending.extend(self.0.get(parent).into_iter().flatten().filter_map(
+                    |(ancestor, partition)| (!partitions_only || *partition).then_some(ancestor),
+                ));
             }
         }
         false
     }
+}
+
+pub(super) fn drop_index(live: &mut LiveDefinitions<'_>, name: &[String], parents: &TableParents) {
+    let owner = live
+        .iter()
+        .find_map(|(definition, entry)| {
+            (definition.name == name)
+                .then_some(entry.owner.as_ref())
+                .flatten()
+        })
+        .map(|owner| owner.table);
+    live.retain(|definition, entry| {
+        let Some(index) = &entry.owner else {
+            return true;
+        };
+        definition.name != name
+            && !owner.is_some_and(|table| {
+                index.table != table && parents.inherits(index.table, table, true)
+            })
+    });
 }
 
 pub(super) fn apply<'a>(
@@ -95,7 +123,7 @@ pub(super) fn apply<'a>(
         let same_table = owner.table == table;
         match effect {
             Effect::DropColumns { names, only } => {
-                (!same_table && (*only || !parents.inherits(owner.table, table)))
+                (!same_table && (*only || !parents.inherits(owner.table, table, false)))
                     || names
                         .iter()
                         .all(|name| !owner.columns.contains(name.as_str()))
@@ -105,7 +133,7 @@ pub(super) fn apply<'a>(
                 owner.table = new;
                 true
             }
-            Effect::RenameColumn { from, to } if parents.inherits(owner.table, table) => {
+            Effect::RenameColumn { from, to } if parents.inherits(owner.table, table, false) => {
                 if owner.columns.remove(from.as_str()) {
                     owner.columns.insert(to);
                 }

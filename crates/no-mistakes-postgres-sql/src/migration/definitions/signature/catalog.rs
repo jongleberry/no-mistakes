@@ -61,6 +61,7 @@ const TYPES: &[(&str, bool)] = &[
     ("jsonb", true),
     ("jsonpath", true),
     ("language_handler", false),
+    ("line", true),
     ("lseg", true),
     ("macaddr", true),
     ("macaddr8", true),

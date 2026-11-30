@@ -342,3 +342,85 @@ fn postgres_redundant_index_repeated_after_alter_check_json_snapshot() {
         |message| !message.contains("items_old_idx") && !message.contains("child_removed_idx")
     ));
 }
+
+#[test]
+fn postgres_redundant_index_repeated_relationships_and_barriers() {
+    let fixture = |name| {
+        let root = rules_path("postgres-redundant-index", "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    };
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_redundant_index_relationships_and_barriers",
+        &[
+            fixture("repeated-partition-and-inheritance"),
+            fixture("repeated-opaque-search-path"),
+        ],
+        &[],
+        &[],
+    );
+    let lines = |case: &str| {
+        let mut lines = report[case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| {
+                (
+                    finding["file"].as_str().unwrap(),
+                    finding["line"].as_u64().unwrap(),
+                )
+            })
+            .collect::<Vec<_>>();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(
+        lines("repeated-partition-and-inheritance"),
+        [
+            ("migrations/0002.sql", 8),
+            ("migrations/0002.sql", 9),
+            ("migrations/0002.sql", 13),
+            ("migrations/0002.sql", 15)
+        ]
+    );
+    assert_eq!(
+        lines("repeated-opaque-search-path"),
+        [
+            ("migrations/0005.sql", 1),
+            ("migrations/0006.sql", 1),
+            ("migrations/0008.sql", 1)
+        ]
+    );
+}
+
+#[test]
+fn postgres_redundant_index_filesystem_runner_uses_only_selected_migrations() {
+    use no_mistakes::codebase::rules::run_filesystem_rules_with_files;
+
+    let root = rules_path(
+        "postgres-redundant-index",
+        "fixture",
+        "repeated-partition-and-inheritance",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let setup = root.join("migrations/0001.sql");
+    let check = root.join("migrations/0002.sql");
+    let findings =
+        run_filesystem_rules_with_files(&root, Some(&config), &[check.clone(), setup]).unwrap();
+    let mut lines: Vec<_> = findings
+        .iter()
+        .map(|rule| (rule.file.as_str(), rule.line))
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(
+        lines,
+        [
+            ("migrations/0002.sql", 8),
+            ("migrations/0002.sql", 9),
+            ("migrations/0002.sql", 13),
+            ("migrations/0002.sql", 15),
+        ]
+    );
+    let single = run_filesystem_rules_with_files(&root, Some(&config), &[check]).unwrap();
+    assert!(single.is_empty(), "{single:?}");
+}

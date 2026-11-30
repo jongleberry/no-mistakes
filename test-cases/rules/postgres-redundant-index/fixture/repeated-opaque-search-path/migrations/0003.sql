@@ -1,0 +1,2 @@
+ROLLBACK;
+CREATE FUNCTION public.opaque_path() RETURNS integer LANGUAGE SQL AS 'SELECT 1';

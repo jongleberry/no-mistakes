@@ -255,3 +255,63 @@ fn full_text_arguments_match_native_definitions_and_drop_signatures() {
         facts.definition_events
     );
 }
+
+#[test]
+fn unsupported_catalog_qualification_is_conservative_and_do_keeps_clause_lines() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/definition-projection-boundaries.sql"
+    )));
+    assert!(matches!(
+        facts.unanalyzable_statements.as_slice(),
+        [failure] if failure.procedural_body && failure.line == 10
+    ));
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [
+                Event::Create { line: 2, .. },
+                Event::Reset,
+                Event::Create { definition: function, line: 6, .. },
+                Event::Drop(dropped),
+                Event::Reset,
+            ] if function == dropped
+                && function.argument_types.as_deref().is_some_and(|types|
+                    types == ["pg_catalog.line", "pg_catalog.line[]"])
+        ),
+        "{:?}",
+        facts.definition_events
+    );
+    assert!(facts.clause_uses.iter().any(|clause| {
+        clause.clause == crate::types::SqlPolicyClause::CreateExtensionVersion
+            && clause.line == 10
+            && clause.column == 1
+    }));
+}
+
+#[test]
+fn native_aliases_and_user_types_resolve_without_merging_distinct_signatures() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/signature-alias-boundaries.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty());
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [Event::Create { definition, .. }, Event::Drop(dropped)]
+                if definition == dropped
+                    && definition.argument_types.as_deref().is_some_and(|types| types == [
+                        "pg_catalog.int4",
+                        "pg_catalog.float4",
+                        "pg_catalog.bpchar",
+                        "pg_catalog.timestamptz",
+                        "pg_catalog.bit",
+                        "pg_catalog.int4[]",
+                        "\"public\".\"_any\"",
+                    ])
+        ),
+        "{:?}",
+        facts.definition_events
+    );
+}

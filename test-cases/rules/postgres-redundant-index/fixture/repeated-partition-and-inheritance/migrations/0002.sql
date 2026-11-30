@@ -1,0 +1,15 @@
+ALTER TABLE public.entries DETACH PARTITION public.entries_second;
+DROP INDEX public.entries_idx;
+DROP INDEX public.legacy_idx;
+ALTER TABLE public.legacy_parent RENAME COLUMN id TO renamed;
+ALTER TABLE public.legacy_parent DROP COLUMN renamed;
+ALTER TABLE public.legacy_current ADD COLUMN local_id integer;
+CREATE INDEX entries_first_idx ON public.entries_first (id);
+CREATE INDEX entries_second_idx ON public.entries_second (id);
+CREATE INDEX legacy_control_idx ON public.legacy_other (id);
+CREATE INDEX legacy_child_idx ON public.legacy_current (local_id);
+DROP FUNCTION public.draw_path(pg_catalog.line, pg_catalog._line);
+CREATE FUNCTION public.draw_path(line, line[]) RETURNS integer LANGUAGE SQL AS 'SELECT 3';
+CREATE FUNCTION public.draw_path(integer) RETURNS integer LANGUAGE SQL AS 'SELECT 4';
+DROP INDEX public.audit_base_idx;
+CREATE INDEX audit_child_idx ON public.audit_child (id);

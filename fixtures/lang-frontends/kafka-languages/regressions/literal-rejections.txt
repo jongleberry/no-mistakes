@@ -1,0 +1,11 @@
+escape|dart|\xq0
+escape|dart|\u00q0
+escape|dart|\u{qq}
+escape|dart|\u{110000}
+escape|ruby|\u{0061 qq}
+escape|ruby|\u{D800}
+escape|ruby|x65
+text|dart|left\right
+delimiter|dart|'unfinished
+delimiter|dart|"""unfinished
+delimiter|ruby|"unfinished

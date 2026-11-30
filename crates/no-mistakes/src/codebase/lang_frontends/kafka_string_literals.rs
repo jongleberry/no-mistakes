@@ -162,3 +162,7 @@ fn append_scalar(output: &mut Vec<u8>, code: u32) -> Option<()> {
     output.extend_from_slice(char::from_u32(code)?.encode_utf8(&mut utf8).as_bytes());
     Some(())
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "kafka_string_literals_tests.rs"]
+mod tests;

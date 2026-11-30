@@ -3,8 +3,10 @@ use crate::catalog::{
     trigger_body_kinds::visit_body, trigger_functions::TriggerFunctions, trigger_writes::Writes,
     CatalogFunction, CatalogObjectRef, CatalogTriggerWrite, SchemaCatalog, TriggerEvent,
 };
-use no_mistakes_postgres_sql::{idents::relation_suffix_key, parse::parse_postgres_sql};
+use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 use sqlparser::ast::{Expr, Statement, Visitor};
+mod targets;
+
 use std::{
     collections::{btree_map::Entry, BTreeMap, BTreeSet},
     ops::ControlFlow,
@@ -89,7 +91,15 @@ pub(super) fn collect<'a>(
             };
             resolved.push(((&table.name, &trigger.name), &function.key));
             for write in &parsed_effects.writes {
-                record_write(catalog, &mut counts, write);
+                if !targets::record(catalog, &mut counts, write) {
+                    diagnostics.push((
+                        object(),
+                        format!(
+                            "trigger function {} writes through view {}",
+                            function.key, write.relation
+                        ),
+                    ));
+                }
             }
         }
     }
@@ -119,22 +129,6 @@ impl Collected<'_> {
                 ))
             })
             .collect()
-    }
-}
-
-fn record_write(catalog: &SchemaCatalog, counts: &mut WriterCounts, write: &CatalogTriggerWrite) {
-    let bare = relation_suffix_key(&write.relation);
-    if bare != write.relation {
-        if let Some(target) = catalog.relation(&write.relation) {
-            counts.record(&target.name, write);
-        }
-        return;
-    }
-    for target in catalog.logical_tables() {
-        let identity = crate::catalog::names::normalize_table_name(&target.name);
-        if relation_suffix_key(&identity) == bare {
-            counts.record(&target.name, write);
-        }
     }
 }
 

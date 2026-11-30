@@ -429,7 +429,8 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 An unreadable, empty, or invalid JSONC catalog is a hard error. Ordinary shape
 checks use the catalog's structured entries. With `reportDuplicateCountOwners`,
 the rule also parses catalog trigger functions and view definitions. An
-unresolvable trigger or an unsupported trigger body or language produces an
+unresolvable trigger, unsupported trigger body or language, or write through a
+view produces an
 advisory on the trigger and suppresses count ownership recommendations for
 that catalog. An unparseable regular view produces an advisory on the view
 and is skipped. These advisories use the count ownership option's advisory
@@ -480,7 +481,8 @@ trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
 Set `reportDuplicateCountOwners: true` on an application with `severity: advisory`
 to find overlap between an insert-maintained counter and a regular view. The check follows an
 `AFTER INSERT FOR EACH ROW` trigger that increments a column
-on a schema-qualified parent table by one through a validated foreign key. It
+on a schema-qualified regular parent table by one through a validated,
+non-deferrable foreign key. Inherited and partitioned counter tables are skipped. It
 looks for an unconditional `count(*)` grouped by that same foreign key, with
 projections limited to the key and count. A filtered view or a different
 grouping key is a separate count. Materialized views hold counts as of their

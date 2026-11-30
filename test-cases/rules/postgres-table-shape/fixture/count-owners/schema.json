@@ -22,6 +22,9 @@
         },
         "insert_delete_count": {
           "dataType": "integer"
+        },
+        "deferred_count": {
+          "dataType": "integer"
         }
       }
     },
@@ -105,6 +108,18 @@
         },
         "decrement_on_delete": {
           "definition": "CREATE TRIGGER decrement_on_delete AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.decrement_on_delete()"
+        },
+        "tuple_update": {
+          "definition": "CREATE TRIGGER tuple_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.tuple_update()"
+        },
+        "unqualified_columns_no_filter": {
+          "definition": "CREATE TRIGGER unqualified_columns_no_filter AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.unqualified_columns_no_filter()"
+        },
+        "returned_row": {
+          "definition": "CREATE TRIGGER returned_row AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.returned_row()"
+        },
+        "audit_writer": {
+          "definition": "CREATE TRIGGER audit_writer AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.audit_writer()"
         }
       }
     },
@@ -185,6 +200,105 @@
       "triggers": {
         "combined_count": {
           "definition": "CREATE TRIGGER combined_count AFTER INSERT ON public.issues FOR EACH ROW EXECUTE FUNCTION public.increment_combined_issues()"
+        },
+        "base_writer": {
+          "definition": "CREATE TRIGGER base_writer AFTER INSERT ON public.issues FOR EACH ROW EXECUTE FUNCTION public.base_writer()"
+        }
+      }
+    },
+    "deferred_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true,
+          "deferrable": true
+        }
+      },
+      "triggers": {
+        "deferred_count": {
+          "definition": "CREATE TRIGGER deferred_count AFTER INSERT ON public.deferred_tasks FOR EACH ROW EXECUTE FUNCTION public.deferred_count()"
+        }
+      }
+    },
+    "inherited_base": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "live_count": {
+          "dataType": "integer"
+        }
+      }
+    },
+    "inherited_projects": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "live_count": {
+          "dataType": "integer"
+        }
+      },
+      "inheritedFrom": [
+        "public.inherited_base"
+      ]
+    },
+    "inherited_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.inherited_projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true,
+          "deferrable": false
+        }
+      },
+      "triggers": {
+        "inherited_count": {
+          "definition": "CREATE TRIGGER inherited_count AFTER INSERT ON public.inherited_tasks FOR EACH ROW EXECUTE FUNCTION public.inherited_count()"
+        }
+      }
+    },
+    "audit_log": {
+      "columns": {
+        "task_id": {
+          "dataType": "uuid"
         }
       }
     }
@@ -243,6 +357,27 @@
     },
     "decrement_on_delete()": {
       "definition": "CREATE FUNCTION public.decrement_on_delete() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET insert_delete_count = p.insert_delete_count - 1 WHERE p.id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "deferred_count()": {
+      "definition": "CREATE FUNCTION public.deferred_count() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET deferred_count = p.deferred_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inherited_count()": {
+      "definition": "CREATE FUNCTION public.inherited_count() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.inherited_projects p SET live_count = p.live_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "base_writer()": {
+      "definition": "CREATE FUNCTION public.base_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.inherited_base p SET live_count = p.live_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "tuple_update()": {
+      "definition": "CREATE FUNCTION public.tuple_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects SET (task_count, combined_count) = (task_count + 1, combined_count + 1) WHERE id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "unqualified_columns_no_filter()": {
+      "definition": "CREATE FUNCTION public.unqualified_columns_no_filter() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects SET task_count = task_count + 1; RETURN NEW; END$$"
+    },
+    "returned_row()": {
+      "definition": "CREATE FUNCTION public.returned_row() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN (NEW.id, NEW.project_id, NEW.archived)::public.tasks; END$$"
+    },
+    "audit_writer()": {
+      "definition": "CREATE FUNCTION public.audit_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN INSERT INTO public.audit_log (task_id) VALUES (NEW.id); RETURN NULL; END$$"
     }
   },
   "views": {
@@ -309,6 +444,24 @@
     "materialized_task_totals": {
       "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY t.project_id;",
       "materialized": true
+    },
+    "deferred_tasks_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM deferred_tasks GROUP BY project_id;"
+    },
+    "inherited_tasks_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM inherited_tasks GROUP BY project_id;"
+    },
+    "view_without_relation": {
+      "definition": "SELECT 1;"
+    },
+    "grouping_sets_totals": {
+      "definition": "SELECT project_id, count(*) FROM tasks GROUP BY GROUPING SETS ((project_id));"
+    },
+    "star_totals": {
+      "definition": "SELECT t.*, count(*) FROM tasks t GROUP BY t.id;"
+    },
+    "qualified_count_totals": {
+      "definition": "SELECT project_id, pg_catalog.count(*) FROM tasks GROUP BY project_id;"
     }
   }
 }

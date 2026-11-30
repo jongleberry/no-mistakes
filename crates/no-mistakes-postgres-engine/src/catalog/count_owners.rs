@@ -1,4 +1,4 @@
-use super::{SchemaCatalog, TriggerEvent, TriggerTiming};
+use super::{CatalogTable, RelationKind, SchemaCatalog, TriggerEvent, TriggerTiming};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod shape;
@@ -81,20 +81,7 @@ impl SchemaCatalog {
                 let Some(parent) = self.relation(&increment.table) else {
                     continue;
                 };
-                let has_foreign_key = source.foreign_keys.iter().any(|fk| {
-                    fk.validated
-                        && fk.columns == [increment.source_key.as_str()]
-                        && fk.referenced_columns == [increment.parent_key.as_str()]
-                        && self
-                            .relation(&fk.referenced_table)
-                            .is_some_and(|table| table.name == parent.name)
-                });
-                if !has_foreign_key
-                    || !parent
-                        .columns
-                        .iter()
-                        .any(|column| column.name == increment.counter)
-                {
+                if !direct_counter(self, source, parent, increment) {
                     continue;
                 }
                 if let Some(views) = computed.get(&(&source.name, increment.source_key.clone())) {
@@ -115,4 +102,28 @@ impl SchemaCatalog {
         analysis.findings = findings;
         analysis
     }
+}
+
+fn direct_counter(
+    catalog: &SchemaCatalog,
+    source: &CatalogTable,
+    parent: &CatalogTable,
+    increment: &shape::Increment,
+) -> bool {
+    parent.relation_kind == RelationKind::Table
+        && parent.partition_of.is_none()
+        && parent.inherited_from.is_empty()
+        && parent
+            .columns
+            .iter()
+            .any(|column| column.name == increment.counter)
+        && source.foreign_keys.iter().any(|fk| {
+            fk.validated
+                && !fk.deferrable
+                && fk.columns == [increment.source_key.as_str()]
+                && fk.referenced_columns == [increment.parent_key.as_str()]
+                && catalog
+                    .relation(&fk.referenced_table)
+                    .is_some_and(|table| table.name == parent.name)
+        })
 }

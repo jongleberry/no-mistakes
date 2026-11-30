@@ -30,6 +30,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "unknown-writer.json",
           "line": 1,
+          "message": "unknown-writer.json: trigger:issues.declared_writer: count ownership is unanalyzable: trigger function declared_writer(): trigger body is not a supported PL/pgSQL block",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.declared_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
           "message": "unknown-writer.json: trigger:issues.exception_writer: count ownership is unanalyzable: trigger function exception_writer(): trigger body is not a supported PL/pgSQL block",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
@@ -58,6 +66,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "{",
           "target": "trigger:issues.opaque_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.qualified_view_writer: count ownership is unanalyzable: trigger function qualified_view_writer() writes through view public.counter_view",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.qualified_view_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.unqualified_view_writer: count ownership is unanalyzable: trigger function unqualified_view_writer() writes through view counter_view",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.unqualified_view_writer"
         },
         {
           "file": "unknown-writer.json",

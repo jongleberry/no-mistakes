@@ -232,10 +232,13 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
     assert_eq!(
         targets,
         std::collections::BTreeSet::from([
+            "trigger:issues.declared_writer",
             "trigger:issues.exception_writer",
             "trigger:issues.foreign_writer",
             "trigger:issues.function_writer",
             "trigger:issues.opaque_writer",
+            "trigger:issues.qualified_view_writer",
+            "trigger:issues.unqualified_view_writer",
             "trigger:issues.unresolved_writer",
             "view:broken_totals",
         ])

@@ -61,6 +61,7 @@ impl<'a> Flow<'a> {
                 let before = self.state.clone();
                 if enters_function {
                     self.state.nounset_effect = None;
+                    self.state.nounset_revision = 0;
                     self.state.clear_current_locals();
                     self.state.forget_nonempty_for_function(index, write_sets);
                 } else if matches!(self.incoming, And | Or) {
@@ -75,12 +76,15 @@ impl<'a> Flow<'a> {
                     isolated,
                     optional: self.incoming != End,
                     function: brace_function,
+                    definition_name: function.map(|(name, _)| name),
                     enters_function,
+                    deferred_expansions: super::DeferredExpansions::default(),
                     guard: self.pending,
                     leave: Leave::None,
                     return_true: None,
                     return_empty: None,
                     return_nounset: None,
+                    first_return_nounset_revision: None,
                     escapes_loop: false,
                     saved_fns: None,
                     unset_fns: FxHashMap::default(),
@@ -90,29 +94,37 @@ impl<'a> Flow<'a> {
                 self.reset_list();
             }
             Boundary::Close { completes_list } => {
-                if let Some(Frame::Group(mut group)) = self.frames.pop() {
-                    if !empty {
+                if !empty {
+                    if let Some(Frame::Group(group)) = self.frames.last() {
                         if group.enters_function {
                             let mut redir = group.before.clone();
+                            redir.nounset_effect = None;
                             redir.clear_current_locals();
                             redir.forget_nonempty_for_function(group.open_index, write_sets);
                             analyze(&mut redir, &mut self.frames);
-                        } else {
-                            analyze(&mut group.before, &mut self.frames);
                         }
+                    }
+                }
+                if let Some(Frame::Group(mut group)) = self.frames.pop() {
+                    if !empty && !group.enters_function {
+                        analyze(&mut group.before, &mut self.frames);
                     }
                     if let Some(saved) = group.saved_fns.take() {
                         self.restore_fns(saved);
                     }
-                    if let Some(name) = group.function {
-                        if self.frames.is_empty() && !self.redefined_functions.contains(name) {
+                    if let Some(name) = group.definition_name.filter(|name| {
+                        self.frames.is_empty() && !self.redefined_functions.contains(name)
+                    }) {
+                        self.deferred_expansions.insert(
+                            group.open_index,
+                            std::mem::take(&mut group.deferred_expansions),
+                        );
+                        if group.function.is_some() {
                             self.record_function_summary(
-                                name,
-                                &group,
-                                index,
-                                redirected,
-                                write_sets,
+                                name, &group, index, redirected, write_sets,
                             );
+                        } else {
+                            self.isolated_deferred.insert(name, group.open_index);
                         }
                     }
                     let leave = group.finish(&mut self.state, completes_list, redirected);

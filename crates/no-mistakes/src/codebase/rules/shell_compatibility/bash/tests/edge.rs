@@ -210,3 +210,88 @@ local_scalar_fn() {
     let unan: Vec<usize> = result.unanalyzable.iter().map(|(l, _)| *l).collect();
     assert_eq!(unan, vec![10, 20, 30]);
 }
+
+#[test]
+fn nested_arithmetic_subscripts_keep_outer_and_inner_writes() {
+    let script = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/shell-compatibility/bash-arithmetic/nested-subscripts.sh"
+    ));
+    let mut writes = Vec::new();
+    super::super::Lexer::new(script, super::super::Shell::Bash).commands(|words, _, _| {
+        super::super::condition::vars::collect_arithmetic_writes(&words, |name| {
+            writes.push(name.to_owned());
+        });
+    });
+    assert_eq!(writes, ["a", "idx", "outer"]);
+}
+
+#[test]
+fn named_fd_prefixes_are_redirections_on_commands_and_groups() {
+    let script = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/shell-compatibility/bash-arithmetic/named-redirection.sh"
+    ));
+    let mut redirects = Vec::new();
+    super::super::Lexer::new(script, super::super::Shell::Bash).commands(|words, _, _| {
+        redirects.extend(
+            words
+                .into_iter()
+                .filter(|word| word.redirect)
+                .map(|word| word.raw),
+        );
+    });
+    assert_eq!(redirects, ["{fd}", "/dev/null", "{out}", "/dev/null"]);
+}
+
+#[test]
+fn isolated_case_assignment_keeps_the_parent_derivation() {
+    let script = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/shell-compatibility/bash-arithmetic/isolated-case-derivation.sh"
+    ));
+    let commands = shell_commands(script);
+    let writes = super::super::write_sets::WriteSets::new(&commands);
+    assert!(writes.emptied_after("items", 0));
+    assert!(!writes.dynamic_unset_after(0));
+}
+
+#[test]
+fn a_later_fill_weakens_an_empty_function_entry_array() {
+    let script = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/shell-compatibility/bash-arithmetic/later-array-fill.sh"
+    ));
+    let commands = shell_commands(script);
+    let open = commands
+        .iter()
+        .position(|command| {
+            matches!(
+                command.boundary,
+                super::super::Boundary::Open {
+                    function: Some(("show", true)),
+                    ..
+                }
+            )
+        })
+        .expect("function boundary");
+    let writes = super::super::write_sets::WriteSets::new(&commands);
+    let mut state = super::super::state::State::default();
+    state.set_known("items", super::super::ArrayState::Empty);
+    state.forget_nonempty_for_function(open, &writes);
+    assert!(state.arrays["items"] == super::super::ArrayState::MaybeEmpty);
+}
+
+fn shell_commands(script: &str) -> Vec<super::super::write_sets::Command<'_>> {
+    let mut commands = Vec::new();
+    super::super::Lexer::new(script, super::super::Shell::Bash).commands(
+        |words, scope, boundary| {
+            commands.push(super::super::write_sets::Command {
+                words,
+                scope,
+                boundary,
+            });
+        },
+    );
+    commands
+}

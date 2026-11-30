@@ -1,7 +1,8 @@
-use super::{condition::Condition, write_sets::WriteSets};
+use super::condition::Condition;
 use crate::fx::{FxHashMap, FxHashSet};
 
 mod guards;
+mod locals;
 mod merge;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -13,7 +14,11 @@ pub(super) enum ArrayState {
 
 impl ArrayState {
     pub fn from_nonempty(nonempty: bool) -> Self {
-        if nonempty { Self::Nonempty } else { Self::Empty }
+        if nonempty {
+            Self::Nonempty
+        } else {
+            Self::Empty
+        }
     }
 
     pub fn is_nonempty(self) -> bool {
@@ -39,6 +44,7 @@ pub(super) struct State {
     pub active: bool,
     pub nocasematch: bool,
     pub nounset_effect: Option<bool>,
+    pub nounset_revision: usize,
     writes: Option<FxHashSet<String>>,
     empties: Option<FxHashSet<String>>,
     ci_empties: Option<FxHashSet<String>>,
@@ -62,6 +68,7 @@ impl State {
     pub fn set_nounset(&mut self, active: bool) {
         self.active = active;
         self.nounset_effect = Some(active);
+        self.nounset_revision = self.nounset_revision.saturating_add(1);
     }
 
     pub fn write(&mut self, name: &str, nonempty: bool) {
@@ -174,25 +181,6 @@ impl State {
             self.derived_from.remove(name);
             self.derived_from.retain(|_, (src, _)| src != name);
             self.invalidate_condition_var(name);
-        }
-    }
-
-    pub fn forget_nonempty_for_function(&mut self, index: usize, write_sets: &WriteSets) {
-        self.guarded_maybe.clear();
-        for (name, state) in &mut self.arrays {
-            if *state == ArrayState::Nonempty && write_sets.emptied_after(name, index) {
-                *state = ArrayState::MaybeEmpty;
-            }
-        }
-        self.conditional.retain(|name, conditions| {
-            if write_sets.emptied_after(name, index) {
-                return false;
-            }
-            conditions.retain(|cond| !cond.vars().any(|var| write_sets.touched_after(var, index)));
-            !conditions.is_empty()
-        });
-        if write_sets.dynamic_unset_after(index) {
-            self.record_dynamic_unset();
         }
     }
 }

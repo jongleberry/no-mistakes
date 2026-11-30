@@ -1,6 +1,6 @@
 use super::super::super::lex::{command_words, skip_ansi_quote_bytes, Word};
 use super::super::assign::single_word;
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 
 fn arith_body(raw: &str) -> Option<&str> {
     raw.strip_prefix("((")?.strip_suffix("))")
@@ -46,6 +46,7 @@ pub(in super::super) fn collect_arithmetic_writes(
 
 fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(&str)) {
     let bytes = expr.as_bytes();
+    let ends = bracket_ends(bytes);
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'_' || bytes[i].is_ascii_alphabetic() {
@@ -54,16 +55,10 @@ fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(&str)) {
                 i += 1;
             }
             let ident = &expr[start..i];
-            let mut after = i + bytes[i..]
-                .iter()
-                .take_while(|b| b.is_ascii_whitespace())
-                .count();
+            let mut after = bytes.len() - bytes[i..].trim_ascii_start().len();
             if bytes.get(after) == Some(&b'[') {
-                after = skip_bracket(bytes, after);
-                after += bytes[after..]
-                    .iter()
-                    .take_while(|b| b.is_ascii_whitespace())
-                    .count();
+                after = ends.get(&after).copied().unwrap_or(bytes.len());
+                after = bytes.len() - bytes[after..].trim_ascii_start().len();
             }
             if has_inc_dec_before(bytes, start) || has_arith_write_after(bytes, after) {
                 on_write(ident);
@@ -74,20 +69,21 @@ fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(&str)) {
     }
 }
 
-fn skip_bracket(bytes: &[u8], mut i: usize) -> usize {
-    let mut depth = 0usize;
-    while i < bytes.len() {
-        if bytes[i] == b'[' {
-            depth += 1;
-        } else if bytes[i] == b']' {
-            depth = depth.saturating_sub(1);
-            if depth == 0 {
-                return i + 1;
+fn bracket_ends(bytes: &[u8]) -> FxHashMap<usize, usize> {
+    let mut pending = Vec::new();
+    let mut ends = FxHashMap::default();
+    for (offset, byte) in bytes.iter().enumerate() {
+        match byte {
+            b'[' => pending.push(offset),
+            b']' => {
+                if let Some(start) = pending.pop() {
+                    ends.insert(start, offset + 1);
+                }
             }
+            _ => {}
         }
-        i += 1;
     }
-    i
+    ends
 }
 
 fn has_inc_dec_before(bytes: &[u8], start: usize) -> bool {

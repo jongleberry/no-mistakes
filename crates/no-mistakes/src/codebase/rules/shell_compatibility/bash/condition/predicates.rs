@@ -40,6 +40,11 @@ pub(super) fn has_volatile_var(vars: &FxHashSet<String>) -> bool {
                 | "EPOCHSECONDS"
                 | "EPOCHREALTIME"
                 | "BASHPID"
+                | "PWD"
+                | "OLDPWD"
+                | "BASH_REMATCH"
+                | "PIPESTATUS"
+                | "BASH_COMMAND"
         )
     })
 }
@@ -57,17 +62,48 @@ fn has_external_test_predicate(words: &[&Word<'_>]) -> bool {
         } else {
             rest
         };
-        (head.raw == "[[" || is_test)
-            && operands.iter().any(|w| {
-                let unquoted = (is_test && !w.dynamic && !has_expansion(w.raw))
-                    .then(|| single_word(w.raw))
-                    .flatten();
-                let op = unquoted.as_deref().unwrap_or(w.raw);
-                EXTERNAL_TEST_OPS.contains(&op)
-                    || op == "-a"
-                    || (is_test && has_unquoted_glob(w.raw))
+        (is_test && has_dynamic_test_operator(operands))
+            || operands.windows(2).any(|pair| {
+                let op = single_word(pair[0].raw);
+                matches!(op.as_deref(), Some("-v" | "-R")) && has_expansion(pair[1].raw)
             })
+            || (head.raw == "[[" || is_test)
+                && operands.iter().any(|w| {
+                    let unquoted = (is_test && !w.dynamic && !has_expansion(w.raw))
+                        .then(|| single_word(w.raw))
+                        .flatten();
+                    let op = unquoted.as_deref().unwrap_or(w.raw);
+                    EXTERNAL_TEST_OPS.contains(&op)
+                        || op == "-a"
+                        || (is_test && has_unquoted_glob(w.raw))
+                })
     })
+}
+
+fn has_dynamic_test_operator(operands: &[&Word<'_>]) -> bool {
+    let operands = if operands.first().is_some_and(|word| word.raw == "!") {
+        &operands[1..]
+    } else {
+        operands
+    };
+    if let [_, operator, _] = operands {
+        if operator.dynamic || has_expansion(operator.raw) {
+            return true;
+        }
+    }
+    let operands = match operands {
+        [open, inner @ .., close]
+            if matches!(open.raw, "(" | "\\(") && matches!(close.raw, ")" | "\\)") =>
+        {
+            inner
+        }
+        _ => operands,
+    };
+    let operator = match operands {
+        [op, _] | [_, op, _] => op,
+        _ => return false,
+    };
+    operator.dynamic || has_expansion(operator.raw)
 }
 
 fn has_unquoted_glob(raw: &str) -> bool {

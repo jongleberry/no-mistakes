@@ -193,28 +193,11 @@ offset=1
     assert!(substr.findings.is_empty());
     assert!(substr.unanalyzable.iter().any(|(line, _)| *line == 6));
 
-    let case_chains = analyze(
-        r#"#!/bin/bash
-set -u
-alpha=(1); beta=(2); gamma=(3); keep=(4)
-case "$target" in
-  alpha) : ;&
-  beta) : ;&
-  gamma) unset "$target" ;;
-  *) : ;&
-  delta) unset "$target" ;;
-esac
-case "$target" in
-  alpha) exit 1 ;;&
-esac
-case "$target" in
-  *) exit 1 ;;
-  beta) unset "$target" ;;
-esac
-printf '%s\n' "${alpha[@]}" "${keep[@]}"
-"#,
-    );
-    assert!(case_chains.findings.iter().any(|(n, _)| *n == "alpha"));
+    let case_chains = analyze(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/shell-compatibility/bash-arithmetic/case-chains.sh"
+    )));
+    assert_eq!(case_chains.findings, [("alpha", 11)]);
 
     let empty_to_maybe = analyze(
         r#"#!/bin/bash

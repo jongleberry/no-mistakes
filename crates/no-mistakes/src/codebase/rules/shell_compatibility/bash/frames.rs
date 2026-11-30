@@ -20,7 +20,11 @@ pub(super) struct PendingCall {
     pub conditional: bool,
     pub call_index: usize,
     pub end_index: usize,
+    pub nounset_effect: Option<bool>,
+    pub nounset_revision: usize,
+    pub end_nounset_revision: usize,
     pub shadowed_locals: FxHashSet<String>,
+    pub nonempty_at_call: FxHashSet<String>,
 }
 
 pub(super) struct Group<'a> {
@@ -29,12 +33,15 @@ pub(super) struct Group<'a> {
     pub isolated: bool,
     pub optional: bool,
     pub function: Option<&'a str>,
+    pub definition_name: Option<&'a str>,
     pub enters_function: bool,
+    pub deferred_expansions: super::flow::DeferredExpansions<'a>,
     pub guard: Option<Guard<'a>>,
     pub leave: Leave,
     pub return_true: Option<FxHashSet<String>>,
     pub return_empty: Option<FxHashSet<String>>,
     pub return_nounset: Option<Option<bool>>,
+    pub first_return_nounset_revision: Option<usize>,
     pub escapes_loop: bool,
     pub saved_fns: Option<super::flow::FnSummaries<'a>>,
     pub unset_fns: FxHashMap<String, bool>,
@@ -71,6 +78,11 @@ impl Group<'_> {
         } else {
             self.return_empty = Some(empty);
         }
+        let revision = state.nounset_revision;
+        self.first_return_nounset_revision = Some(
+            self.first_return_nounset_revision
+                .map_or(revision, |previous| previous.min(revision)),
+        );
         self.return_nounset = Some(match self.return_nounset {
             Some(existing) => merge_nounset_effect(existing, state.nounset_effect),
             None => state.nounset_effect,

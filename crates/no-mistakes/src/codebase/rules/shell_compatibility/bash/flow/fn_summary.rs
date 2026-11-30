@@ -133,6 +133,16 @@ impl<'a> Flow<'a> {
                 .cloned()
                 .map(|mut call| {
                     call.end_index = close_index;
+                    let end_revision = self.state.nounset_revision;
+                    // A fallthrough that enables nounset is enough for a possible warning.
+                    call.end_nounset_revision =
+                        if summary.nounset == Some(true) && !group.leave.is_leaving() {
+                            end_revision
+                        } else {
+                            group
+                                .first_return_nounset_revision
+                                .map_or(end_revision, |revision| revision.min(end_revision))
+                        };
                     call
                 })
                 .collect();

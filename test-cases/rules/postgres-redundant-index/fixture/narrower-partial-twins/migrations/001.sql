@@ -16,3 +16,6 @@ CREATE INDEX tier_premium ON events (tier) INCLUDE (active, owner) WHERE active 
 CREATE INDEX UPPER_REPORT_OWNER ON events (owner) WHERE active AND tier = 13; CREATE INDEX UPPER_REASON_OWNER ON events (owner) WHERE active AND tier = 14; -- redundant-index-allow: The second lookup needs a measured index.
 CREATE INDEX events_reporting_active ON public.events_reporting (owner) WHERE active;
 CREATE INDEX events_reporting_premium ON public.events_reporting (owner) WHERE active AND tier = 2;
+CREATE INDEX "Foo_owner" ON events (owner) WHERE active AND tier = 31; -- redundant-index-allow: measured benefit for the premium owner report
+CREATE INDEX foo_owner ON events (owner) WHERE active AND tier = 32;
+CREATE INDEX "Daily.Owner" ON events (owner) WHERE active AND tier = 33;

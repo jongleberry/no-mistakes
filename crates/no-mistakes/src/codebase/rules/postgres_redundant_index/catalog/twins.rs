@@ -8,9 +8,7 @@ use crate::codebase::postgres::{
     CatalogIndexInfo, EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus,
 };
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_postgres_sql::{
-    bound_expr, idents::parse_relation_identity, parse_postgres_expression, parse_postgres_sql,
-};
+use no_mistakes_postgres_sql::{bound_expr, parse_postgres_expression, parse_postgres_sql};
 use sqlparser::ast::Statement;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -128,7 +126,7 @@ impl Context<'_> {
                 {
                     continue;
                 }
-                let creator_key = (key.0, parse_relation_identity(&key.1).unwrap_or(key.1));
+                let creator_key = (key.0, creators::catalog_index_key(&key.1));
                 let creator = creators
                     .get(&creator_key)
                     .and_then(|sites| match sites.as_slice() {

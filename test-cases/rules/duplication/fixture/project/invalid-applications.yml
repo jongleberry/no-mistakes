@@ -1,0 +1,26 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ['src/[']
+  - rule: duplication
+    scope: repository
+    options:
+      minTokens: zero
+  - rule: duplication
+    scope: repository
+    options:
+      minTokens: 0
+  - rule: duplication
+    scope: repository
+    options:
+      thresholds:
+        - paths: ['src/[']
+  - rule: duplication
+    scope: repository
+    options:
+      baselineFile: baseline.json
+      exceptions:
+        - file: src/refund.ts
+          symbol: 'src/send.ts#6b1f9855759a9e5b:9cdc0b17d3586cf0'
+          max: 7

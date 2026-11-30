@@ -270,3 +270,17 @@ fn jsx_prop_names_are_not_renamed() {
     assert!(!detect_pair(&left).is_empty());
     assert!(detect_pair(&right).is_empty());
 }
+
+#[test]
+fn intrinsic_jsx_tags_are_fixed_and_component_references_can_rename() {
+    assert!(!compare("jsx-div.tsx", "jsx-div.tsx", &[], 14).is_empty());
+    assert!(compare("jsx-div.tsx", "jsx-span.tsx", &[], 14).is_empty());
+    assert!(!compare("jsx-component-a.tsx", "jsx-component-b.tsx", &[], 14).is_empty());
+    assert!(compare(
+        "jsx-namespaced-rect.tsx",
+        "jsx-namespaced-path.tsx",
+        &[],
+        18
+    )
+    .is_empty());
+}

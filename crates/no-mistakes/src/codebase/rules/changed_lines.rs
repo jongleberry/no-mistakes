@@ -84,3 +84,6 @@ pub(super) fn changed_lines(
     )?;
     Ok(changed)
 }
+
+#[cfg(test)]
+mod tests;

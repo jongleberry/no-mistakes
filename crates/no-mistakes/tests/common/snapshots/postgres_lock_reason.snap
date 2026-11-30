@@ -404,6 +404,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/local-helper-reasons.ts",
+          "line": 5,
+          "message": "src/local-helper-reasons.ts:5: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(\"SELECT id FROM jobs FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/local-helper-transitions.ts",
           "line": 26,
           "message": "src/local-helper-transitions.ts:26: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -488,6 +496,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockLocally(tx.query);",
           "target": "advisory-lock"
+        },
+        {
+          "file": "src/local-helper-reasons.ts",
+          "line": 19,
+          "message": "src/local-helper-reasons.ts:19: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockWithoutReason(tx.query);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/local-helper-reasons.ts",
+          "line": 28,
+          "message": "src/local-helper-reasons.ts:28: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/local-helper-reasons.ts",
+          "line": 9,
+          "message": "src/local-helper-reasons.ts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(\"SELECT id FROM jobs FOR UPDATE\");",
+          "target": "for-update"
         },
         {
           "file": "src/local-helper-transitions.ts",

@@ -20,6 +20,8 @@ pub struct EmbeddedSqlCall {
     pub stable_prelock_parameters: Vec<bool>,
     pub helper_definition: bool,
     pub lock_helper: Option<Box<(String, u32)>>,
+    #[doc(hidden)]
+    pub local_lock_helper_offset: Option<u32>,
     pub transaction_id: Option<u32>,
     #[doc(hidden)]
     pub caller_transaction_id: Option<u32>,

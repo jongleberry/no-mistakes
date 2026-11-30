@@ -52,7 +52,11 @@ pub(super) fn check_variant(
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index));
     let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
-        comments.status_for_ts_offset(call.line as usize, call.execution_range.0)
+        let mut status = comments.status_for_ts_offset(call.line as usize, call.execution_range.0);
+        if let (Some(helper), Some(offset)) = (&call.lock_helper, call.local_lock_helper_offset) {
+            status = status.merge(comments.status_for_ts_offset(helper.1 as usize, offset));
+        }
+        status
     });
     let positions = positions.get_or_insert_with(|| Positions::new(call, variant_index));
     let check = VariantContext {

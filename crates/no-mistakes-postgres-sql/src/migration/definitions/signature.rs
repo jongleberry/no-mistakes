@@ -62,6 +62,8 @@ fn builtin_name(data_type: &DataType) -> Option<&'static str> {
         JSON => "json",
         JSONB => "jsonb",
         Regclass => "regclass",
+        TsVector => "tsvector",
+        TsQuery => "tsquery",
         _ => return None,
     })
 }

@@ -236,3 +236,22 @@ fn index_schemas_and_function_drop_signatures_keep_object_identity() {
         facts.definition_events
     );
 }
+
+#[test]
+fn full_text_arguments_match_native_definitions_and_drop_signatures() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/full-text-definition-signatures.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty());
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [Event::Create { definition: native, .. }, Event::Create { definition: qualified, .. }, Event::Drop(dropped)]
+                if native == qualified && dropped == native
+                    && native.argument_types.as_deref().is_some_and(|types| types == ["pg_catalog.tsvector", "pg_catalog.tsquery[]"])
+        ),
+        "{:?}",
+        facts.definition_events
+    );
+}

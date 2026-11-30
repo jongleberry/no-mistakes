@@ -10,15 +10,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod baseline;
-pub(crate) mod embedded;
 mod findings;
 pub(in crate::codebase::rules) mod options;
-mod report;
 mod scan;
 #[cfg(test)]
 mod tests;
-mod types;
-pub use types::{
+pub use no_mistakes_postgres_engine::lock_inventory::{
     LockInventoryBaseline, LockInventoryBaselineSite, LockInventoryBaselineUnanalyzed,
     LockInventoryReport, LockInventorySite, LockInventoryUnanalyzedDelta, UnanalyzedLockSite,
 };

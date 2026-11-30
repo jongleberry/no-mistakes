@@ -1,27 +1,22 @@
-use super::scan::{sql_helper, FileInventory, Occurrence};
-use super::CompiledOptions;
-use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::{
+use super::{sql_helper, FileInventory, LockHelperNames, Occurrence};
+use crate::embedded::{
     EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlSourcePosition, SqlByteOrigins,
-    SqlStatementFileFacts,
 };
-use anyhow::Result;
+use crate::statements::{SqlFactSite, SqlStatementFileFacts};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+
 mod gaps;
 
 type VersionSites = BTreeMap<(Option<PathBuf>, Option<usize>, Occurrence), usize>;
 
-pub(super) fn collect(
-    options: &CompiledOptions,
-    path: &Path,
-    facts: &dyn SqlFactContext,
+pub fn record_embedded_calls(
     row: &mut FileInventory,
-) -> Result<()> {
-    let embedded = facts.embedded_sql(path, &options.embedded)?;
-    let mut statements = facts.postgres_statements(path, Some(&options.embedded))?;
-    for call in &embedded.calls {
+    calls: &[EmbeddedSqlCall],
+    mut statements: &[SqlStatementFileFacts],
+    helpers: &LockHelperNames,
+) {
+    for call in calls {
         let version_count = if call.variants.is_empty() {
             usize::from(call.sql_text.is_some())
         } else {
@@ -41,7 +36,7 @@ pub(super) fn collect(
         let mut gaps = gaps::AlternativeGaps::default();
         for (variant_index, statement) in versions.iter().enumerate() {
             if !gaps.record(call, variant_index, statement) {
-                for (site, count) in version_sites(options, call, variant_index, statement) {
+                for (site, count) in version_sites(helpers, call, variant_index, statement) {
                     let previous = sites.entry(site).or_insert(0);
                     *previous = (*previous).max(count);
                 }
@@ -53,11 +48,10 @@ pub(super) fn collect(
         }
     }
     debug_assert!(statements.is_empty());
-    Ok(())
 }
 
 fn version_sites(
-    options: &CompiledOptions,
+    helpers: &LockHelperNames,
     call: &EmbeddedSqlCall,
     variant_index: usize,
     statement: &SqlStatementFileFacts,
@@ -77,7 +71,7 @@ fn version_sites(
         }
     }
     for (index, function) in statement.function_calls.iter().enumerate() {
-        let Some(mut helper) = sql_helper(options, function) else {
+        let Some(mut helper) = sql_helper(function, helpers) else {
             continue;
         };
         let imported = statement
@@ -96,7 +90,7 @@ fn version_sites(
     sites
 }
 
-pub(crate) struct Positions<'a> {
+pub struct Positions<'a> {
     sql: &'a str,
     ascii: bool,
     line_starts: Vec<usize>,
@@ -107,7 +101,7 @@ pub(crate) struct Positions<'a> {
 }
 
 impl<'a> Positions<'a> {
-    pub(crate) fn new(call: &'a EmbeddedSqlCall, variant_index: usize) -> Self {
+    pub fn new(call: &'a EmbeddedSqlCall, variant_index: usize) -> Self {
         let variant = call
             .variants
             .get(variant_index)
@@ -145,7 +139,7 @@ impl<'a> Positions<'a> {
         }
     }
 
-    pub(crate) fn source(&self, line: usize, column: usize) -> (Option<PathBuf>, usize, usize) {
+    pub fn source(&self, line: usize, column: usize) -> (Option<PathBuf>, usize, usize) {
         let start = self.positions.partition_point(|position| {
             (position.sql_line as usize, position.sql_column as usize) <= (line, column)
         });
@@ -168,7 +162,7 @@ impl<'a> Positions<'a> {
         )
     }
 
-    pub(crate) fn mapped_offset(&self, line: usize, column: usize) -> Option<u32> {
+    pub fn mapped_offset(&self, line: usize, column: usize) -> Option<u32> {
         self.byte_offset(line, column)
             .and_then(|offset| self.offsets.get(offset))
     }

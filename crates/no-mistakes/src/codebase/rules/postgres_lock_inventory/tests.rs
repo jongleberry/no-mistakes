@@ -71,15 +71,6 @@ fn fingerprints_survive_movement_comments_and_whitespace() {
 }
 
 #[test]
-fn sql_helper_keys_fold_unquoted_names_and_retain_quoted_case() {
-    let before = report("before", &["helpers.sql"]);
-    let after = report("moved", &["helpers.sql"]);
-    assert_eq!(before.sites.len(), 2);
-    assert_ne!(before.sites[0].key, before.sites[1].key);
-    assert_eq!(before.sites, after.sites);
-}
-
-#[test]
 fn substitutes_by_identity_and_defers_removals_when_incomplete() {
     let before = report("before", &["locks.sql"]);
     let baseline = baseline(&before);
@@ -97,28 +88,6 @@ fn substitutes_by_identity_and_defers_removals_when_incomplete() {
     assert_eq!(incomplete.unanalyzed.len(), 1);
     assert_eq!(incomplete.added.len(), 1);
     assert!(incomplete.removed.is_empty());
-}
-
-#[test]
-fn stored_routine_body_stays_unresolved_while_top_level_lock_is_counted() {
-    let before = report("before", &["locks.sql"]);
-    let mut routine = report("stored-routine", &["locks.sql"]);
-    assert_eq!(routine.sites.len(), 1);
-    assert_eq!(
-        (routine.sites[0].category.as_str(), routine.sites[0].line),
-        ("for-share", 1)
-    );
-    assert_eq!(
-        routine.unanalyzed,
-        vec![UnanalyzedLockSite {
-            file: "locks.sql".into(),
-            line: 2,
-            reason: "stored routine body could not be resolved".into(),
-        }]
-    );
-
-    baseline::compare(&mut routine, Some(&baseline(&before)));
-    assert!(routine.removed.is_empty());
 }
 
 #[test]
@@ -241,25 +210,16 @@ fn scopes_helper_only_and_native_applications_to_their_own_baselines() {
 }
 
 #[test]
-fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
-    let report = report("variants", &["queries.ts", "broken.ts"]);
+fn records_unparseable_typescript_as_an_inventory_gap() {
+    let report = report("variants", &["broken.ts"]);
+    assert!(report.sites.is_empty());
     assert_eq!(
-        report.counts,
-        std::collections::BTreeMap::from([("for-share".into(), 1)])
-    );
-    assert_eq!(report.sites[0].line, 6);
-    let gaps: Vec<_> = report
-        .unanalyzed
-        .iter()
-        .map(|gap| (gap.file.as_str(), gap.line, gap.reason.as_str()))
-        .collect();
-    assert_eq!(
-        gaps,
-        [
-            ("broken.ts", 1, "TypeScript source could not be analyzed"),
-            ("queries.ts", 11, "executor SQL alternatives are incomplete"),
-            ("queries.ts", 15, "executor SQL could not be resolved"),
-        ]
+        report.unanalyzed,
+        [UnanalyzedLockSite {
+            file: "broken.ts".into(),
+            line: 1,
+            reason: "TypeScript source could not be analyzed".into(),
+        }]
     );
 }
 

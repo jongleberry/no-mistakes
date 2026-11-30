@@ -1,29 +1,14 @@
 use super::options::LockScanTarget;
 use super::{CompiledOptions, LockInventoryReport};
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{compile_sql_include, SqlFunctionCallFact, SqlStatementFileFacts};
+use crate::codebase::postgres::compile_sql_include;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
+use no_mistakes_postgres_engine::lock_inventory::{
+    build_report, record_embedded_calls, record_sql_statement, FileInventory, Occurrence,
+};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
-
-#[derive(Default)]
-pub(super) struct FileInventory {
-    pub(super) sites: Vec<Occurrence>,
-    pub(super) gaps: Vec<Gap>,
-}
-
-pub(super) type Gap = (usize, &'static str);
-pub(super) const PARSE_GAP: &str = "SQL could not be parsed completely";
-pub(super) const ROUTINE_GAP: &str = "stored routine body could not be resolved";
-
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct Occurrence {
-    pub(super) line: usize,
-    pub(super) column: usize,
-    pub(super) category: String,
-    pub(super) fingerprint: String,
-}
 
 pub(super) fn collect(
     root: &Path,
@@ -42,7 +27,11 @@ pub(super) fn collect(
             Some(row.map(|row| (relative_slash_path(root, path), row)))
         })
         .collect::<Result<Vec<_>>>()?;
-    Ok(super::report::build(options, rows))
+    Ok(build_report(
+        &options.baseline_file,
+        options.baseline_unanalyzed,
+        rows,
+    ))
 }
 
 fn native(
@@ -56,10 +45,7 @@ fn native(
         return Ok(row);
     };
     for statement in statements {
-        record_parse_failures(statement, &mut row.gaps);
-        if !statement.parse_failed {
-            row.sites.extend(sql_sites(options, statement));
-        }
+        record_sql_statement(&mut row, statement, &options.helpers);
     }
     Ok(row)
 }
@@ -99,58 +85,9 @@ fn typescript(
         }
     }
     if options.scans_executors() {
-        super::embedded::collect(options, path, facts, &mut row)?;
+        let embedded = facts.embedded_sql(path, &options.embedded)?;
+        let statements = facts.postgres_statements(path, Some(&options.embedded))?;
+        record_embedded_calls(&mut row, &embedded.calls, statements, &options.helpers);
     }
     Ok(row)
-}
-
-fn record_parse_failures(statement: &SqlStatementFileFacts, gaps: &mut Vec<Gap>) {
-    gaps.extend(
-        statement
-            .parse_failure_sites()
-            .map(|(_, line)| (line, PARSE_GAP)),
-    );
-    gaps.extend(
-        statement
-            .lock_inventory_unanalyzed
-            .iter()
-            .map(|&line| (line, ROUTINE_GAP)),
-    );
-}
-
-pub(super) fn sql_sites<'a>(
-    options: &'a CompiledOptions,
-    statement: &'a SqlStatementFileFacts,
-) -> impl Iterator<Item = Occurrence> + 'a {
-    statement
-        .lock_inventory
-        .iter()
-        .map(|lock| Occurrence {
-            line: lock.line,
-            column: lock.column,
-            category: lock.category.clone(),
-            fingerprint: lock.fingerprint.clone(),
-        })
-        .chain(
-            statement
-                .function_calls
-                .iter()
-                .filter_map(|call| sql_helper(options, call)),
-        )
-}
-
-pub(super) fn sql_helper(
-    options: &CompiledOptions,
-    call: &SqlFunctionCallFact,
-) -> Option<Occurrence> {
-    let terminal = call.name_parts.last()?;
-    let name = call.name_parts.join(".");
-    options
-        .matches_sql_helper(&name, terminal)
-        .then(|| Occurrence {
-            line: call.line,
-            column: call.column,
-            category: "helper".into(),
-            fingerprint: format!("sql:{:?}", call.name_parts),
-        })
 }

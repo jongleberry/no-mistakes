@@ -7,6 +7,7 @@ use crate::codebase::postgres::{
 use crate::codebase::rules::RuleGlobFilter;
 use anyhow::{ensure, Result};
 use globset::GlobSet;
+use no_mistakes_postgres_engine::lock_inventory::LockHelperNames;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::ops::Deref;
@@ -40,8 +41,7 @@ pub(crate) struct LockScanOptions {
     pub(crate) paths: RuleGlobFilter,
     pub(crate) schema: PostgresSchemaOptions,
     pub(crate) embedded: EmbeddedSqlOptions,
-    helpers: BTreeSet<String>,
-    folded_sql_helpers: BTreeSet<String>,
+    pub(super) helpers: LockHelperNames,
 }
 
 impl LockScanOptions {
@@ -51,10 +51,6 @@ impl LockScanOptions {
             helpers.iter().all(|name| !name.trim().is_empty()),
             "{rule_id} helpers must be non-empty names"
         );
-        let folded_sql_helpers = helpers
-            .iter()
-            .map(|name| name.to_ascii_lowercase())
-            .collect();
         let mut embedded =
             EmbeddedSqlOptions::configured(&input.import_specifier, &input.executor_names)
                 .with_extra_executor_names(input.extra_executor_names.as_deref())
@@ -73,8 +69,7 @@ impl LockScanOptions {
             paths: RuleGlobFilter::new(rule_id, &input.include, &input.exclude)?,
             schema,
             embedded,
-            helpers,
-            folded_sql_helpers,
+            helpers: LockHelperNames::new(helpers),
         })
     }
 
@@ -83,13 +78,11 @@ impl LockScanOptions {
     }
 
     pub(crate) fn matches_helper(&self, name: &str, terminal: &str) -> bool {
-        self.helpers.contains(name) || self.helpers.contains(terminal)
+        self.helpers.matches(name, terminal)
     }
 
     pub(crate) fn matches_sql_helper(&self, name: &str, terminal: &str) -> bool {
-        self.matches_helper(name, terminal)
-            || self.folded_sql_helpers.contains(name)
-            || self.folded_sql_helpers.contains(terminal)
+        self.helpers.matches_sql(name, terminal)
     }
 
     pub(crate) fn scans_executors(&self) -> bool {

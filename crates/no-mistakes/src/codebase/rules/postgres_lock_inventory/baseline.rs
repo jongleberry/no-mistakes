@@ -1,4 +1,4 @@
-use super::{LockInventoryBaseline, LockInventoryBaselineSite, RULE_ID};
+use super::{LockInventoryBaseline, RULE_ID};
 use crate::codebase::postgres::normalize_schema_catalog_path;
 use crate::codebase::ts_source::{is_portably_absolute_path, JsonLoadError, SourceStore};
 use anyhow::{anyhow, ensure, Context, Result};
@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-mod compare;
-pub(super) use compare::compare;
+pub(super) use no_mistakes_postgres_engine::lock_inventory::compare_baseline as compare;
+use no_mistakes_postgres_engine::lock_inventory::baseline_site_identity;
 
 const VERSION: u32 = 1;
 
@@ -97,7 +97,7 @@ fn validate(baseline: &LockInventoryBaseline) -> Result<()> {
             "empty baseline site identity"
         );
         ensure!(
-            keys.insert(identity(site)),
+            keys.insert(baseline_site_identity(site)),
             "duplicate baseline site {} ({})",
             site.key,
             site.file
@@ -123,8 +123,4 @@ fn validate(baseline: &LockInventoryBaseline) -> Result<()> {
         );
     }
     Ok(())
-}
-
-pub(super) fn identity(site: &LockInventoryBaselineSite) -> (&str, &str, &str) {
-    (&site.file, &site.category, &site.key)
 }

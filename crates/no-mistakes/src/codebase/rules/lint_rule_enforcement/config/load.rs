@@ -60,6 +60,7 @@ fn load_oxlint(
         active.len() < 32 && active.insert(path.clone()),
         "cyclic or too deeply nested extends"
     );
+    let parent = path.with_file_name("");
     let text = sources.read_path(&path)?;
     let parsed: Option<Value> = jsonc_parser::parse_to_serde_value(&text, &Default::default())?;
     let object = parsed
@@ -69,8 +70,7 @@ fn load_oxlint(
     allowed_keys(object, &["$schema", "rules", "extends", "overrides"])?;
     for entry in array(object, "extends")? {
         let name = entry.as_str().context("expected relative extends path")?;
-        let parent = path.parent().context("missing config directory")?;
-        let extended = resolve_extend(root, parent, name)?;
+        let extended = resolve_extend(root, &parent, name)?;
         let mut inherited = StaticConfig::default();
         load_oxlint(root, &extended, sources, active, &mut inherited)?;
         // Inherited path overrides require the linter's merge and rebasing semantics.
@@ -86,10 +86,7 @@ fn load_oxlint(
         allowed_keys(entry, &["files", "rules"])?;
         ensure!(entry.contains_key("files"), "missing override files");
         let mut override_layer = layer(entry, false)?;
-        let directory = crate::codebase::ts_source::relative_slash_path(
-            root,
-            path.parent().context("missing config directory")?,
-        );
+        let directory = crate::codebase::ts_source::relative_slash_path(root, &parent);
         if !directory.is_empty() && directory != "." {
             override_layer.directory = format!("{directory}/");
         }

@@ -1,1 +1,14 @@
-{"rules":{"no-var":"deny","no-redeclare":"allow","no-eval":0,"no-with":1,"no-proto":2,"prefer-const":"error"}}
+{
+  "rules": {
+    "no-var": "deny",
+    "no-redeclare": "error",
+    "no-eval": 0,
+    "no-with": 1,
+    "no-proto": 2,
+    "prefer-const": "error"
+  },
+  "overrides": [
+    {"files": ["**/off.js"], "rules": {"typescript/no-redeclare": "off"}},
+    {"files": ["**/line.js"], "rules": {"@typescript-eslint/no-redeclare": "allow"}}
+  ]
+}

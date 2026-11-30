@@ -78,19 +78,16 @@ fn proof_obeys_native_severity_aliases_and_exclusions() {
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
     let options = options(Linter::Oxlint, "positive-severities.json");
     let config = config::load(&root, &options, &sources).unwrap();
-    for id in ["eslint/no-var", "no-proto", "prefer-const"] {
+    for id in ["eslint/no-var", "no-proto", "prefer-const", "no-redeclare"] {
         assert!(config.enforces("src/clean.js", id), "{id}");
     }
-    for id in [
-        "no-redeclare",
-        "no-eval",
-        "no-with",
-        "missing",
-        "custom/unsupported",
-    ] {
+    for id in ["no-eval", "no-with", "missing", "custom/unsupported"] {
         assert!(!config.enforces("src/clean.js", id), "{id}");
     }
     assert!(!config.enforces("node_modules/lib.js", "no-var"));
+    for file in ["configs/validation/off.js", "configs/validation/line.js"] {
+        assert!(!config.enforces(file, "no-redeclare"), "{file}");
+    }
 }
 
 #[test]
@@ -106,6 +103,8 @@ fn unsupported_oxlint_configs_leave_enforcement_unknown() {
         ("extends-empty.json", "unsupported extends path"),
         ("extends-escape.json", "within the repository"),
         ("cycle.json", "cyclic"),
+        ("overrides-type.json", "expected an array"),
+        ("directory.json", ""),
         ("override-extends.json", "inherited overrides"),
         ("override-item.json", "override object"),
         ("override-no-files.json", "missing override files"),
@@ -128,6 +127,8 @@ fn unsupported_flat_configs_leave_enforcement_unknown() {
     let root = root();
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
     let cases = [
+        ("missing.mjs", ""),
+        ("directory.json", ""),
         ("flat-directive.mjs", "unsupported config directives"),
         ("flat-dynamic.mjs", "literal config array"),
         ("flat-spread.mjs", "expected config object"),
@@ -162,4 +163,39 @@ fn assert_rejects(root: &Path, sources: &SourceStore, linter: Linter, cases: &[(
             "{name}: {error:#}"
         );
     }
+}
+
+#[test]
+fn direct_check_reports_invalid_applications() {
+    let root = root();
+    let cases = [
+        ("invalid-selector.yml", "unclosed"),
+        ("invalid-options.yml", "unknown"),
+        ("missing-options.yml", "configFile"),
+    ];
+    for (file, diagnostic) in cases {
+        let bytes = std::fs::read(root.join("configs/validation").join(file)).unwrap();
+        let config: NoMistakesConfig = serde_yaml::from_slice(&bytes).unwrap();
+        let error = check_with_files(&root, &config, &[root.join("src/clean.js")]).unwrap_err();
+        assert!(
+            format!("{error:#}").contains(diagnostic),
+            "{file}: {error:#}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_oxlint_configs_stay_unproven() {
+    let root = root();
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    assert_rejects(
+        &root,
+        &sources,
+        Linter::Oxlint,
+        &[
+            ("indirect.json", "no symlink components"),
+            ("indirect-extends.json", "unsupported symlink"),
+        ],
+    );
 }

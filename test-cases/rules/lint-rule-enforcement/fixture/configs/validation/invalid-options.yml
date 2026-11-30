@@ -1,0 +1,9 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["src/**"]
+    options:
+      linter: oxlint
+      configFile: configs/validation/positive-severities.json
+      requiredRules: [no-var]
+      unknown: true

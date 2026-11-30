@@ -39,7 +39,10 @@ impl Layer {
 }
 
 pub(super) fn canonical_rule(id: &str) -> &str {
-    id.strip_prefix("eslint/").unwrap_or(id)
+    match id {
+        "typescript/no-redeclare" | "@typescript-eslint/no-redeclare" => "no-redeclare",
+        _ => id.strip_prefix("eslint/").unwrap_or(id),
+    }
 }
 
 impl StaticConfig {

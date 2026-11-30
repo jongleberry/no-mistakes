@@ -1,4 +1,4 @@
-use super::super::ScopedExecutors;
+use super::{owners, ScopeCollector};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, FormalParameters};
 use oxc_span::{GetSpan, Span};
@@ -45,26 +45,35 @@ pub(super) fn candidate(
     })
 }
 
-pub(super) fn finalize(
-    candidates: Vec<Candidate>,
-    factories: &HashSet<String>,
-    shadows: &HashMap<String, Vec<Span>>,
-    executors: &mut ScopedExecutors,
-) {
-    for candidate in candidates {
-        if !factories.contains(&candidate.factory)
-            || is_shadowed(&candidate.factory, candidate.call_start, shadows)
-        {
-            continue;
+impl ScopeCollector {
+    pub(super) fn finalize_callbacks(&mut self) {
+        for candidate in std::mem::take(&mut self.callback_candidates) {
+            if is_shadowed(
+                &candidate.factory,
+                candidate.call_start,
+                &self.factory_shadows,
+            ) {
+                continue;
+            }
+            let hit = owners::name_hit(
+                &self.factories,
+                &self.provisional_factories,
+                &candidate.factory,
+            );
+            let span = Span::new(candidate.binding_start, candidate.scope_end);
+            if hit.confirmed {
+                self.found
+                    .transactions
+                    .entry(candidate.name)
+                    .or_default()
+                    .push(span);
+            } else {
+                self.record(&candidate.name, span, hit);
+            }
+            self.found
+                .transaction_isolation
+                .insert(candidate.binding_start, candidate.isolation);
         }
-        executors
-            .transactions
-            .entry(candidate.name)
-            .or_default()
-            .push(Span::new(candidate.binding_start, candidate.scope_end));
-        executors
-            .transaction_isolation
-            .insert(candidate.binding_start, candidate.isolation);
     }
 }
 

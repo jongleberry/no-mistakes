@@ -65,7 +65,7 @@ pub(super) fn factory_hit(
     }
 }
 
-fn name_hit(
+pub(super) fn name_hit(
     confirmed: &HashSet<String>,
     provisional: &HashMap<String, Vec<u32>>,
     name: &str,

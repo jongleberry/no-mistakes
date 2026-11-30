@@ -139,7 +139,9 @@ impl<'a> Visit<'a> for ScopeCollector {
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
         if self.track_resource_transactions && !call.optional {
-            if let Some(candidate) = callback_transactions::candidate(call, &self.factories) {
+            if let Some(candidate) =
+                callback_transactions::candidate(call, &self.factory_shadow_names)
+            {
                 self.callback_candidates.push(candidate);
             }
         }

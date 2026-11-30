@@ -88,12 +88,7 @@ impl ScopeCollector {
                     .insert(binding, initializer.isolation);
             }
         }
-        callback_transactions::finalize(
-            std::mem::take(&mut self.callback_candidates),
-            &self.factories,
-            &self.factory_shadows,
-            &mut self.found,
-        );
+        self.finalize_callbacks();
     }
 
     pub(super) fn record_callback_function_shadow(

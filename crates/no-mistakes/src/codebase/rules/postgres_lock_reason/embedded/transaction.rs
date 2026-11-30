@@ -1,6 +1,8 @@
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
 use crate::fx::{FxHashMap, FxHashSet};
-use no_mistakes_postgres_sql::statement_facts::{SqlIsolation, SqlIsolationEffect};
+use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
+mod state;
+use state::{Effects, Transaction};
 
 #[derive(Default)]
 pub(super) struct Isolation {
@@ -9,61 +11,9 @@ pub(super) struct Isolation {
     loop_effects: FxHashSet<(u32, u32, u32)>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Phase {
-    Open,
-    Closed,
-    Unknown,
-}
-
-#[derive(Clone, Copy)]
-struct Transaction {
-    isolation: SqlIsolation,
-    phase: Phase,
-}
-
 struct TransactionPaths {
     current: Transaction,
     try_body: Option<(u32, Transaction)>,
-}
-
-impl Transaction {
-    fn apply(&mut self, effect: SqlIsolationEffect) {
-        match effect {
-            SqlIsolationEffect::Existing(isolation) if self.phase == Phase::Open => {
-                self.isolation = isolation;
-            }
-            SqlIsolationEffect::Existing(_) => {}
-            SqlIsolationEffect::Open(isolation) => {
-                self.phase = Phase::Open;
-                if let Some(isolation) = isolation {
-                    self.isolation = isolation;
-                }
-            }
-            SqlIsolationEffect::Closed => {
-                self.phase = Phase::Closed;
-                self.isolation = SqlIsolation::Unknown;
-            }
-            SqlIsolationEffect::Unknown => {
-                self.phase = Phase::Unknown;
-                self.isolation = SqlIsolation::Unknown;
-            }
-        }
-    }
-
-    fn record(&mut self, effect: Option<SqlIsolationEffect>, definite: bool) -> SqlIsolation {
-        let inherited = self.isolation;
-        if let Some(effect) = effect {
-            self.apply(match effect {
-                effect if definite => effect,
-                SqlIsolationEffect::Existing(_) => {
-                    SqlIsolationEffect::Existing(SqlIsolation::Unknown)
-                }
-                _ => SqlIsolationEffect::Unknown,
-            });
-        }
-        inherited
-    }
 }
 
 struct Scopes {
@@ -72,14 +22,14 @@ struct Scopes {
 }
 
 impl Isolation {
-    pub(super) fn effect(
+    pub(super) fn effect<'a>(
         &mut self,
         call: &EmbeddedSqlCall,
-        versions: &[SqlStatementFileFacts],
+        versions: &'a [SqlStatementFileFacts],
         unresolved: bool,
-    ) -> Option<SqlIsolationEffect> {
+    ) -> Option<Effects<'a>> {
         let id = call.transaction_id?;
-        let effect = effect(call, versions, unresolved)?;
+        let effect = Effects::for_call(call, versions, unresolved)?;
         self.effects
             .entry(id)
             .and_modify(|scopes| scopes.multiple |= scopes.first != call.execution_scope)
@@ -96,7 +46,7 @@ impl Isolation {
     pub(super) fn record(
         &mut self,
         call: &EmbeddedSqlCall,
-        effect: Option<SqlIsolationEffect>,
+        effect: Option<Effects<'_>>,
     ) -> Option<SqlIsolation> {
         let id = transaction_id(call)?;
         let unknown = self
@@ -105,10 +55,7 @@ impl Isolation {
             .is_some_and(|scopes| scopes.multiple || scopes.first != call.execution_scope);
         let key = (id, call.execution_scope);
         let paths = self.current.entry(key).or_insert(TransactionPaths {
-            current: Transaction {
-                isolation: call.transaction_isolation,
-                phase: Phase::Open,
-            },
+            current: Transaction::open(call.transaction_isolation),
             try_body: None,
         });
         let inside_try = if let Some((start, definite)) = call.execution_try {
@@ -143,43 +90,4 @@ impl Isolation {
 fn transaction_id(call: &EmbeddedSqlCall) -> Option<u32> {
     call.transaction_id
         .filter(|_| call.executor_transaction_known)
-}
-
-fn effect(
-    call: &EmbeddedSqlCall,
-    versions: &[SqlStatementFileFacts],
-    unresolved: bool,
-) -> Option<SqlIsolationEffect> {
-    if unresolved
-        || call
-            .variants
-            .iter()
-            .any(|version| version.variants_truncated)
-    {
-        return Some(SqlIsolationEffect::Unknown);
-    }
-    versions
-        .iter()
-        .map(|version| {
-            if version.parse_failed {
-                Some(SqlIsolationEffect::Unknown)
-            } else {
-                version.lock_isolation.after_call_effect()
-            }
-        })
-        .reduce(|left, right| match (left, right) {
-            (left, right) if left == right => left,
-            (
-                Some(SqlIsolationEffect::Existing(_)),
-                Some(SqlIsolationEffect::Existing(_)) | None,
-            )
-            | (None, Some(SqlIsolationEffect::Existing(_))) => {
-                Some(SqlIsolationEffect::Existing(SqlIsolation::Unknown))
-            }
-            (Some(SqlIsolationEffect::Open(_)), Some(SqlIsolationEffect::Open(_))) => {
-                Some(SqlIsolationEffect::Open(Some(SqlIsolation::Unknown)))
-            }
-            _ => Some(SqlIsolationEffect::Unknown),
-        })
-        .flatten()
 }

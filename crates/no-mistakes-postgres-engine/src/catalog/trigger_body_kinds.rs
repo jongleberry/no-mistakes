@@ -81,6 +81,9 @@ pub(super) fn visit_body<T: Visitor<Break = &'static str>>(
     mut visitor: T,
 ) -> Result<T, &'static str> {
     for statement in statements {
+        if matches!(statement, Statement::Prepare { .. }) {
+            continue;
+        }
         if let ControlFlow::Break(reason) = statement.visit(&mut visitor) {
             return Err(reason);
         }
@@ -114,4 +117,16 @@ impl Visitor for Activity {
         self.row_lock |= !query.locks.is_empty();
         ControlFlow::Continue(())
     }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[test]
+fn trigger_activity_excludes_prepared_payloads() {
+    let sql = include_str!("../../../../fixtures/postgres/catalog/trigger-prepare.sql");
+    let statements = parse::parse_postgres_sql(sql).unwrap();
+    let activity = visit_body(&statements, Activity::default()).ok().unwrap();
+
+    assert!(!activity.row_lock);
+    assert_eq!(activity.writes.0.len(), 1);
+    assert_eq!(activity.writes.0[0].relation, "jobs");
 }

@@ -1,4 +1,5 @@
 use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer};
 
 pub(super) struct Body {
@@ -18,11 +19,11 @@ impl Body {
         self.origins[index - 1].1
     }
 
-    fn append(&mut self, token: &TokenWithSpan, value: &str, source_lines: &[&str]) {
+    fn append(&mut self, token: &TokenWithSpan, value: &str, source_lines: &[&str], escape: char) {
         let line = token.span.start.line as usize;
         let offset = self.sql.chars().count();
         self.origins.push((offset, line));
-        let line_offsets = physical_line_offsets(token, value, source_lines);
+        let line_offsets = physical_line_offsets(token, value, source_lines, escape);
         self.origins.extend(
             line_offsets
                 .into_iter()
@@ -52,7 +53,20 @@ pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) ->
             origins: Vec::new(),
         };
         if let Some(value) = quoted(&token.token) {
-            body.append(&token, value, source_lines);
+            let mut escape = '\\';
+            if let Some(clause) = input.next_if(|next| {
+                matches!(token.token, Token::UnicodeStringLiteral(_))
+                    && super::keyword_of(&next.token) == Some(Keyword::UESCAPE)
+            }) {
+                let Some(character) = input.peek().and_then(|next| escape_character(&next.token))
+                else {
+                    tokens.extend([token, clause]);
+                    continue;
+                };
+                input.next();
+                escape = character;
+            }
+            body.append(&token, value, source_lines, escape);
             while let Some(next) = input
                 .peek()
                 .filter(|next| next.span.start.line > token.span.end.line)
@@ -60,14 +74,14 @@ pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) ->
                 let Some(fragment) = quoted(&next.token) else {
                     break;
                 };
-                body.append(next, fragment, source_lines);
+                body.append(next, fragment, source_lines, '\\');
                 token.span.end = next.span.end;
                 input.next();
             }
             token.token = Token::SingleQuotedString(body.sql.clone());
             bodies.push(body);
         } else if let Token::DollarQuotedString(value) = &token.token {
-            body.append(&token, &value.value, source_lines);
+            body.append(&token, &value.value, source_lines, '\\');
             bodies.push(body);
         }
         tokens.push(token);
@@ -75,7 +89,25 @@ pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) ->
     bodies
 }
 
-fn physical_line_offsets(token: &TokenWithSpan, value: &str, source_lines: &[&str]) -> Vec<usize> {
+fn escape_character(token: &Token) -> Option<char> {
+    let Token::SingleQuotedString(value) = token else {
+        return None;
+    };
+    let mut chars = value.chars();
+    let escape = chars.next()?;
+    (chars.next().is_none()
+        && !escape.is_ascii_hexdigit()
+        && !escape.is_whitespace()
+        && !matches!(escape, '+' | '\'' | '"'))
+    .then_some(escape)
+}
+
+fn physical_line_offsets(
+    token: &TokenWithSpan,
+    value: &str,
+    source_lines: &[&str],
+    escape: char,
+) -> Vec<usize> {
     let start = token.span.start.line.saturating_sub(1) as usize;
     let end = token.span.end.line.saturating_sub(1) as usize;
     let physical_breaks = end.saturating_sub(start);
@@ -107,6 +139,12 @@ fn physical_line_offsets(token: &TokenWithSpan, value: &str, source_lines: &[&st
             } else {
                 raw
             };
+            if prefix == "U&'" {
+                offset += crate::parse::unicode::decode_unicode_string(fragment, escape)?
+                    .chars()
+                    .count();
+                return Some(offset);
+            }
             let literal = format!("{prefix}{fragment}'");
             let tokens = Tokenizer::new(&PostgreSqlDialect {}, &literal)
                 .tokenize()

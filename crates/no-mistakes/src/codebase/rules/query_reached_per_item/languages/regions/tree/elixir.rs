@@ -76,65 +76,7 @@ impl Walker<'_> {
                 }
             }
             _ => {
-                let receiver_chain = node.parent().is_some_and(|parent| {
-                    parent.kind() == "dot" && parent.child_by_field_name("left") == Some(node)
-                });
-                let callee = ((arguments.is_some() || !receiver_chain)
-                    && !matches!(
-                        name,
-                        "if" | "unless" | "case" | "cond" | "with" | "try" | "receive"
-                    ))
-                .then(|| chain(target, self.source).unwrap_or_else(|| "<expr>".to_owned()));
-                if let Some(callee) = &callee {
-                    self.record(node, callee, context);
-                }
-                let explicit_arguments = || {
-                    arguments
-                        .into_iter()
-                        .flat_map(children)
-                        .filter(|argument| !argument.is_extra())
-                };
-                let piped = usize::from(is_pipe_target(node));
-                let callback = callee.as_deref().and_then(|callee| {
-                    let arity = explicit_arguments().count() + piped;
-                    let slot = super::super::iterators::elixir_callback(callee, arity)?;
-                    explicit_arguments().nth(slot.checked_sub(piped)?)
-                });
-                for argument in explicit_arguments() {
-                    if callback.is_none()
-                        && (argument.kind() == "anonymous_function"
-                            || capture_operand(argument).is_some())
-                    {
-                        self.record(
-                            argument,
-                            "<callback>",
-                            Context {
-                                repeated: Some("each"),
-                                ..context
-                            },
-                        );
-                    }
-                    let selected = callback == Some(argument);
-                    let readable = argument.kind() == "anonymous_function"
-                        || capture_operand(argument).is_some();
-                    if selected && !readable {
-                        self.record(
-                            argument,
-                            "<callback>",
-                            Context {
-                                repeated: Some("each"),
-                                ..context
-                            },
-                        );
-                    }
-                    self.walk(
-                        argument,
-                        Context {
-                            iterator_argument: selected && readable,
-                            ..context
-                        },
-                    );
-                }
+                self.walk_elixir_arguments(node, target, name, arguments, context);
                 self.walk(target, context);
                 if let Some(body) = body {
                     self.walk(body, context);
@@ -142,6 +84,61 @@ impl Walker<'_> {
             }
         }
         true
+    }
+    fn walk_elixir_arguments(
+        &mut self,
+        node: Node<'_>,
+        target: Node<'_>,
+        name: &str,
+        arguments: Option<Node<'_>>,
+        context: Context,
+    ) {
+        let receiver_chain = node.parent().is_some_and(|parent| {
+            parent.kind() == "dot" && parent.child_by_field_name("left") == Some(node)
+        });
+        let callee = ((arguments.is_some() || !receiver_chain)
+            && !matches!(
+                name,
+                "if" | "unless" | "case" | "cond" | "with" | "try" | "receive"
+            ))
+        .then(|| chain(target, self.source).unwrap_or_else(|| "<expr>".to_owned()));
+        if let Some(callee) = &callee {
+            self.record(node, callee, context);
+        }
+        let explicit_arguments = || {
+            arguments
+                .into_iter()
+                .flat_map(children)
+                .filter(|argument| !argument.is_extra())
+        };
+        let piped = usize::from(is_pipe_target(node));
+        let callback = callee.as_deref().and_then(|callee| {
+            let arity = explicit_arguments().count() + piped;
+            let slot = super::super::iterators::elixir_callback(callee, arity)?;
+            explicit_arguments().nth(slot.checked_sub(piped)?)
+        });
+        for argument in explicit_arguments() {
+            let selected = callback == Some(argument);
+            let readable =
+                argument.kind() == "anonymous_function" || capture_operand(argument).is_some();
+            if (callback.is_none() && readable) || (selected && !readable) {
+                self.record(
+                    argument,
+                    "<callback>",
+                    Context {
+                        repeated: Some("each"),
+                        ..context
+                    },
+                );
+            }
+            self.walk(
+                argument,
+                Context {
+                    iterator_argument: selected && readable,
+                    ..context
+                },
+            );
+        }
     }
 }
 

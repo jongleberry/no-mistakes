@@ -94,11 +94,11 @@ pub(super) fn is_callee_name(node: Node<'_>) -> bool {
 
 pub(super) fn chain(node: Node<'_>, source: &str) -> Option<String> {
     let field = |name| node.child_by_field_name(name);
-    let pair = |left: Node<'_>, right: Node<'_>, separator: &str| {
+    let pair = |left: Option<Node<'_>>, right: Option<Node<'_>>, separator: &str| {
         Some(format!(
             "{}{separator}{}",
-            chain(left, source)?,
-            chain(right, source)?
+            chain(left?, source)?,
+            chain(right?, source)?
         ))
     };
     match node.kind() {
@@ -107,36 +107,42 @@ pub(super) fn chain(node: Node<'_>, source: &str) -> Option<String> {
         | "relative_scope" | "this" | "self" => {
             Some(text(node, source).trim_start_matches('\\').to_owned())
         }
-        "selector_expression" => pair(field("operand")?, field("field")?, "."),
-        "field_access" => pair(field("object")?, field("field")?, "."),
+        "selector_expression" => pair(field("operand"), field("field"), "."),
+        "field_access" => pair(field("object"), field("field"), "."),
         "member_expression" | "null_aware_member_expression" => {
-            pair(field("object")?, field("property")?, ".")
+            pair(field("object"), field("property"), ".")
         }
-        "member_access_expression" => pair(field("expression")?, field("name")?, "."),
+        "member_access_expression" => pair(field("expression"), field("name"), "."),
         "navigation_expression" => pair(
-            field("target").or_else(|| node.named_child(0))?,
-            field("suffix").or_else(|| node.named_child(1))?,
+            field("target").or_else(|| node.named_child(0)),
+            field("suffix").or_else(|| node.named_child(1)),
             ".",
         ),
         "navigation_suffix" | "generic_name" => {
             chain(field("suffix").or_else(|| node.named_child(0))?, source)
         }
-        "scope_resolution" => pair(field("scope")?, field("name")?, "::"),
-        "dot" => pair(field("left")?, field("right")?, "."),
-        "call"
-            if child_kind(node, "arguments").is_none()
-                && node.child_by_field_name("arguments").is_none()
-                && node.child_by_field_name("block").is_none()
-                && child_kind(node, "do_block").is_none() =>
-        {
-            if let Some(target) = field("target") {
-                return chain(target, source);
-            }
-            pair(field("receiver")?, field("method")?, ".")
-        }
+        "scope_resolution" => pair(field("scope"), field("name"), "::"),
+        "dot" => pair(field("left"), field("right"), "."),
+        "call" => call_chain(node, source),
         "generic_type" => chain(children(node).next()?, source),
         _ => None,
     }
+}
+
+fn call_chain(node: Node<'_>, source: &str) -> Option<String> {
+    if child_kind(node, "arguments").is_some()
+        || node.child_by_field_name("arguments").is_some()
+        || node.child_by_field_name("block").is_some()
+        || child_kind(node, "do_block").is_some()
+    {
+        return None;
+    }
+    if let Some(target) = node.child_by_field_name("target") {
+        return chain(target, source);
+    }
+    let receiver = chain(node.child_by_field_name("receiver")?, source)?;
+    let method = chain(node.child_by_field_name("method")?, source)?;
+    Some(format!("{receiver}.{method}"))
 }
 
 fn qualified(receiver: Option<Node<'_>>, name: String, separator: &str, source: &str) -> String {

@@ -8,6 +8,8 @@ use crate::config::v2::schema::{
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use std::path::{Path, PathBuf};
 
+mod bindings;
+mod callback_regions;
 mod parser_regressions;
 mod regressions;
 mod review_regressions;

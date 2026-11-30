@@ -42,6 +42,11 @@ fn github_actions_step_timeouts_json_matches_snapshot() {
         // ci.yml is bounded; allow findings are for the absent deleted.yml.
         case("deleted_allow", "deleted-workflow", "deleted-allow.yml"),
         case("action_caps", "action-caps", "action-caps.yml"),
+        case(
+            "duplicate_local_action_family",
+            "review-hardening",
+            "duplicate-local-action-family.yml",
+        ),
         case("action_caps_only", "action-caps", "action-caps-only.yml"),
         case(
             "action_caps_only_report",

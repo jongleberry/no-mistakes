@@ -83,3 +83,15 @@ jobs:
           bash uncovered-after-cd-terminator.sh
           cd --
           bash scripts/unknown-after-cd-home.sh
+      - run: |
+          cond || shopt -s lastpipe
+          true | { pushd scripts; bash uncovered-after-pipeline-pushd.sh; }
+          popd
+          bash maybe-relative-after-group-popd.sh
+      - run: |
+          cd "$DIRECTORY"
+          bash nested/*.sh
+      - run: |
+          pnpm exec
+          pnpm --cwd
+          bash scripts/uncovered-after-incomplete-runners.sh

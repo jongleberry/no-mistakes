@@ -747,10 +747,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/uncertain-options.yml",
+          "line": 87,
+          "message": ".github/workflows/uncertain-options.yml:87: job `bash` step 19 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "cond || shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
           "line": 9,
           "message": ".github/workflows/uncertain-options.yml:9: job `bash` step 1 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "cond || shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 90,
+          "message": ".github/workflows/uncertain-options.yml:90: job `bash` step 19 runs `maybe-relative-after-group-popd.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash maybe-relative-after-group-popd.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 93,
+          "message": ".github/workflows/uncertain-options.yml:93: job `bash` step 20 invokes shell filename pattern `nested/*.sh`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash nested/*.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 96,
+          "message": ".github/workflows/uncertain-options.yml:96: job `bash` step 21 runs `pnpm` with `--cwd`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "pnpm --cwd",
           "target": "unanalyzable"
         }
       ],
@@ -1510,6 +1542,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash uncovered-after-cd-terminator.sh",
           "target": "scripts/uncovered-after-cd-terminator.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 88,
+          "message": ".github/workflows/uncertain-options.yml:88: job `bash` step 19 runs repository script `scripts/uncovered-after-pipeline-pushd.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-pipeline-pushd.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { pushd scripts; bash uncovered-after-pipeline-pushd.sh; }",
+          "target": "scripts/uncovered-after-pipeline-pushd.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 97,
+          "message": ".github/workflows/uncertain-options.yml:97: job `bash` step 21 runs repository script `scripts/uncovered-after-incomplete-runners.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-incomplete-runners.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/uncovered-after-incomplete-runners.sh",
+          "target": "scripts/uncovered-after-incomplete-runners.sh"
         }
       ],
       "warnings": []

@@ -1,0 +1,9 @@
+rules:
+  - rule: github-actions-step-timeouts
+    scope: repository
+    options:
+      actionCaps:
+        - uses: ./.github/actions/release@tools
+          maxMinutes: 4
+        - uses: ./.github/actions/release@tools/
+          maxMinutes: 5

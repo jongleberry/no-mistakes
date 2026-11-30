@@ -852,6 +852,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "duplicate_local_action_family": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/duplicate-local-action-family.yml:8: invalid options for rule `github-actions-step-timeouts` at options.actionCaps[1]: duplicates an action family\n"
+  },
   "explicit-inline-parallel": {
     "exitCode": 1,
     "report": {

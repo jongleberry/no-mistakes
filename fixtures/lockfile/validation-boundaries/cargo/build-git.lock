@@ -1,0 +1,16 @@
+version = 3
+
+[[package]]
+name = "good"
+version = "1.2.3-alpha-1+build.0"
+source = "git+https://example.invalid/repo?branch=feature%2Fone#abcd"
+
+[[package]]
+name = "bad-high"
+version = "1.2.3"
+source = "git+https://example.invalid/repo?branch=%x0#abcd"
+
+[[package]]
+name = "bad-low"
+version = "1.2.3"
+source = "git+https://example.invalid/repo?branch=%0x#abcd"

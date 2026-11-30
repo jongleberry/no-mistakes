@@ -17,6 +17,7 @@ crate-type = ["rlib"]
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
+jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 no-mistakes-invocation.workspace = true
 pep440_rs = "0.7.3"
 regex = "1"

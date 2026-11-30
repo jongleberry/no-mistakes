@@ -6,8 +6,7 @@ pub(crate) enum BunValidationError {
 }
 
 pub fn parse(content: &str) -> Vec<ResolvedPackage> {
-    let stripped = strip_jsonc(content);
-    let Ok(root) = serde_json::from_str::<serde_json::Value>(&stripped) else {
+    let Ok(root) = parse_document(content) else {
         return Vec::new();
     };
     let Some(packages) = root.get("packages").and_then(|v| v.as_object()) else {
@@ -20,9 +19,7 @@ pub fn parse(content: &str) -> Vec<ResolvedPackage> {
 }
 
 pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, BunValidationError> {
-    let stripped = strip_jsonc(content);
-    let root: serde_json::Value =
-        serde_json::from_str(&stripped).map_err(|_| BunValidationError::Malformed)?;
+    let root = parse_document(content)?;
     let packages = root
         .get("packages")
         .and_then(|v| v.as_object())
@@ -87,70 +84,45 @@ fn parse_entry(name: &str, entry: &serde_json::Value) -> Option<ResolvedPackage>
     })
 }
 
-// Strip JSONC syntax (// and /* */ comments, trailing commas) so serde_json can parse it.
-fn strip_jsonc(s: &str) -> String {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    let mut in_str = false;
-    while i < bytes.len() {
-        let b = bytes[i];
-        if in_str {
-            if b == b'\\' && i + 1 < bytes.len() {
-                out.push(b);
-                out.push(bytes[i + 1]);
-                i += 2;
-            } else {
-                if b == b'"' {
-                    in_str = false;
-                }
-                out.push(b);
-                i += 1;
-            }
-            continue;
+fn parse_document(content: &str) -> Result<serde_json::Value, BunValidationError> {
+    validate_token_boundaries(content)?;
+    let options = jsonc_parser::ParseOptions {
+        allow_comments: true,
+        allow_loose_object_property_names: false,
+        allow_trailing_commas: true,
+        allow_missing_commas: false,
+        allow_single_quoted_strings: false,
+        allow_hexadecimal_numbers: false,
+        allow_unary_plus_numbers: false,
+        allow_bare_decimal_point_numbers: false,
+        allow_non_finite_numbers: false,
+        allow_extended_string_escapes: false,
+    };
+    jsonc_parser::parse_to_serde_value(content, &options).map_err(|_| BunValidationError::Malformed)
+}
+
+fn validate_token_boundaries(content: &str) -> Result<(), BunValidationError> {
+    use jsonc_parser::{tokens::Token, Scanner, ScannerOptions};
+    let mut scanner = Scanner::new(content, &ScannerOptions::default());
+    let bytes = content.as_bytes();
+    let mut end = 0;
+    loop {
+        let token = scanner.scan().map_err(|_| BunValidationError::Malformed)?;
+        let start = scanner.token_start();
+        if bytes[end..start]
+            .iter()
+            .any(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | b'\r'))
+        {
+            return Err(BunValidationError::Malformed);
         }
-        if b == b'"' {
-            in_str = true;
-            out.push(b);
-            i += 1;
-            continue;
+        let Some(token) = token else {
+            return Ok(());
+        };
+        end = scanner.token_end();
+        if matches!(token, Token::String(_)) && bytes[start..end].iter().any(|byte| *byte < 0x20) {
+            return Err(BunValidationError::Malformed);
         }
-        if b == b'/' && i + 1 < bytes.len() {
-            if bytes[i + 1] == b'/' {
-                i += 2;
-                while i < bytes.len() && bytes[i] != b'\n' {
-                    i += 1;
-                }
-                continue;
-            }
-            if bytes[i + 1] == b'*' {
-                i += 2;
-                while i + 1 < bytes.len() && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                    if bytes[i] == b'\n' {
-                        out.push(b'\n');
-                    }
-                    i += 1;
-                }
-                i += 2;
-                continue;
-            }
-        }
-        if b == b',' {
-            let mut j = i + 1;
-            while j < bytes.len()
-                && (bytes[j] == b' ' || bytes[j] == b'\t' || bytes[j] == b'\r' || bytes[j] == b'\n')
-            {
-                j += 1;
-            }
-            if j < bytes.len() && (bytes[j] == b'}' || bytes[j] == b']') {
-                i += 1;
-                continue;
-            }
-        }
-        out.push(b);
-        i += 1;
     }
-    String::from_utf8(out).unwrap_or_default()
 }
 
 #[cfg(test)]

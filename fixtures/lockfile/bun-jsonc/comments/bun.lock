@@ -1,0 +1,14 @@
+{
+  // Comments may appear between a trailing comma and the closing delimiter.
+  "lockfileVersion": 1,
+  "packages": {
+    "pkg": [
+      "pkg@1.0.0",
+      "",
+      {},
+      { "resolved": "https://packages.example/pkg?label=\"value\"/*inside*/" },
+      /* package metadata */
+    ],
+    // end of entries
+  },
+}

@@ -19,6 +19,8 @@ pub use validate::{packages_for_diff, packages_for_optional_diff};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod validation_fixtures;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ResolutionKind {

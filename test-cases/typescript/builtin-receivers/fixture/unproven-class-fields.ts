@@ -75,3 +75,12 @@ class DecoratedStaticAccessor {
     this.items.push('static accessor')
   }
 }
+
+class TaggedReceiver {
+  items: string[] = []
+  update = mutateInstance
+  run() {
+    this.update`ready`
+    this.items.push('job')
+  }
+}

@@ -69,6 +69,13 @@ impl<'a> Visit<'a> for Unproven<'_> {
         }
     }
 
+    fn visit_tagged_template_expression(&mut self, template: &TaggedTemplateExpression<'a>) {
+        if let Expression::StaticMemberExpression(member) = template.tag.get_inner_expression() {
+            self.escaped |= direct_field(member).is_some();
+        }
+        walk::walk_tagged_template_expression(self, template);
+    }
+
     fn visit_this_expression(&mut self, _: &ThisExpression) {
         self.escaped = true;
     }

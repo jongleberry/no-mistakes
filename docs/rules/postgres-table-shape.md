@@ -487,7 +487,7 @@ looks for an unconditional `count(*)` grouped by that same foreign key, with
 projections limited to the key and count. A filtered view or a different
 grouping key is a separate count. Materialized views hold counts as of their
 last refresh. The check requires a single writer to the stored count and skips
-advice when a trigger's writes cannot be determined.
+advice when a trigger's writes cannot be determined. The counter column must be an integer or numeric type, and the parent table must have no row-level `BEFORE UPDATE` trigger, because such a trigger can cancel the counter update.
 
 Review the counter's meaning and writer coverage before changing either object.
 The views count current rows. The matched trigger counts inserts, so deletes

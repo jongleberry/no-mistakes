@@ -116,7 +116,12 @@ fn direct_counter(
         && parent
             .columns
             .iter()
-            .any(|column| column.name == increment.counter)
+            .any(|column| column.name == increment.counter && count_compatible(&column.data_type))
+        && !parent.triggers.iter().any(|trigger| {
+            trigger.for_each_row
+                && trigger.timing == TriggerTiming::Before
+                && trigger.events.contains(&TriggerEvent::Update)
+        })
         && source.foreign_keys.iter().any(|fk| {
             fk.validated
                 && !fk.deferrable
@@ -127,3 +132,19 @@ fn direct_counter(
                     .is_some_and(|table| table.name == parent.name)
         })
 }
+
+fn count_compatible(data_type: &str) -> bool {
+    let data_type = data_type.trim().to_ascii_lowercase();
+    [
+        "smallint", "integer", "bigint", "int2", "int4", "int8", "numeric",
+    ]
+    .iter()
+    .any(|kind| {
+        data_type
+            .strip_prefix(kind)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('('))
+    })
+}
+
+#[cfg(test)]
+mod tests;

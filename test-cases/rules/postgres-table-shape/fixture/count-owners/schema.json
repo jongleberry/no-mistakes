@@ -301,6 +301,89 @@
           "dataType": "uuid"
         }
       }
+    },
+    "milestones": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "due": {
+          "dataType": "date"
+        }
+      }
+    },
+    "milestone_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "milestone_id": {
+          "dataType": "uuid"
+        }
+      },
+      "foreignKeys": {
+        "milestone_tasks_fkey": {
+          "columns": [
+            "milestone_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.milestones",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "milestone_tasks_count": {
+          "definition": "CREATE TRIGGER milestone_tasks_count AFTER INSERT ON public.milestone_tasks FOR EACH ROW EXECUTE FUNCTION public.bump_due()"
+        }
+      }
+    },
+    "guarded_projects": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "task_count": {
+          "dataType": "integer"
+        }
+      },
+      "triggers": {
+        "cancel_update": {
+          "definition": "CREATE TRIGGER cancel_update BEFORE UPDATE ON public.guarded_projects FOR EACH ROW EXECUTE FUNCTION public.cancel_update()"
+        }
+      }
+    },
+    "guarded_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        }
+      },
+      "foreignKeys": {
+        "guarded_tasks_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.guarded_projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "guarded_tasks_count": {
+          "definition": "CREATE TRIGGER guarded_tasks_count AFTER INSERT ON public.guarded_tasks FOR EACH ROW EXECUTE FUNCTION public.increment_guarded()"
+        }
+      }
     }
   },
   "functions": {
@@ -378,6 +461,15 @@
     },
     "audit_writer()": {
       "definition": "CREATE FUNCTION public.audit_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN INSERT INTO public.audit_log (task_id) VALUES (NEW.id); RETURN NULL; END$$"
+    },
+    "bump_due()": {
+      "definition": "CREATE FUNCTION public.bump_due() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.milestones m SET due = m.due + 1 WHERE NEW.milestone_id = m.id; RETURN NEW; END$$"
+    },
+    "increment_guarded()": {
+      "definition": "CREATE FUNCTION public.increment_guarded() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.guarded_projects p SET task_count = p.task_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
+    },
+    "cancel_update()": {
+      "definition": "CREATE FUNCTION public.cancel_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$"
     }
   },
   "views": {
@@ -462,6 +554,12 @@
     },
     "qualified_count_totals": {
       "definition": "SELECT project_id, pg_catalog.count(*) FROM tasks GROUP BY project_id;"
+    },
+    "milestone_totals": {
+      "definition": "SELECT t.milestone_id, count(*) AS total FROM milestone_tasks t GROUP BY t.milestone_id;"
+    },
+    "guarded_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM guarded_tasks t GROUP BY t.project_id;"
     }
   }
 }

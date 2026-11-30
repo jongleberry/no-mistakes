@@ -24,3 +24,6 @@ AS U&'SELECT 1;!000AFROBULATE jobs;
 FROBULATE queues;' UESCAPE '!';
 CREATE FUNCTION invalid_unicode_escape() RETURNS integer LANGUAGE sql
 AS U&'FROBULATE jobs; FROBULATE queues;' UESCAPE '+';
+CREATE FUNCTION invalid_prefixed_continuation() RETURNS integer LANGUAGE sql
+AS 'SELECT 1;'
+E'SELECT 2;';

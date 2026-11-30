@@ -71,7 +71,7 @@ pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) ->
                 .peek()
                 .filter(|next| next.span.start.line > token.span.end.line)
             {
-                let Some(fragment) = quoted(&next.token) else {
+                let Token::SingleQuotedString(fragment) = &next.token else {
                     break;
                 };
                 body.append(next, fragment, source_lines, '\\');

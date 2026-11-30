@@ -17,15 +17,15 @@ function transactionCallback(fn, context, options) {
   if (callee.type === "MemberExpression") {
     return (
       options.transactionCallbackNames.includes(memberPropertyName(callee)) &&
-      moduleNamespace(callee.object, context, options) === true
+      moduleNamespace(callee.object, context, options)
     );
   }
   const binding = resolveModuleBinding(callee, context);
-  return (
-    binding?.status === "resolved" &&
-    binding.source === options.importSpecifier &&
-    options.transactionCallbackNames.includes(binding.name)
-  );
+  if (!options.transactionCallbackNames.includes(binding?.name)) return false;
+  if (binding.source && binding.source !== options.importSpecifier) return false;
+  return binding.status === "unresolved"
+    ? "unresolved"
+    : binding.source === options.importSpecifier;
 }
 
 function immutableParameter(id, context) {
@@ -126,11 +126,11 @@ function functionCall(fn) {
   return body?.type === "CallExpression" ? body : null;
 }
 
-function transactionOwner(argument, context, options) {
+function transactionOwner(argument, context) {
   const call = unwrapExpression(argument);
   if (call?.type !== "CallExpression" || call.optional) return null;
   const direct = parameterSource(call.callee, context);
-  if (direct?.index === 0 && transactionCallback(direct.fn, context, options)) return direct.fn;
+  if (direct?.index === 0) return direct.fn;
 
   const helper = functionTarget(call.callee, context);
   if (!helper || call.arguments.some((item) => item.type === "SpreadElement")) return null;
@@ -139,7 +139,7 @@ function transactionOwner(argument, context, options) {
   if (forwarded?.fn !== helper) return null;
   const actual = queryProperty(unwrapExpression(call.arguments[forwarded.index]));
   const source = parameterSource(actual, context);
-  return source?.index === 0 && transactionCallback(source.fn, context, options) ? source.fn : null;
+  return source?.index === 0 ? source.fn : null;
 }
 
 function containsConcurrentTransactionQueries(call, context, options) {
@@ -153,13 +153,19 @@ function containsConcurrentTransactionQueries(call, context, options) {
   const items = unwrapExpression(call.arguments[0]);
   if (items?.type !== "ArrayExpression") return false;
   const sessions = new Set();
+  let unresolved = false;
   for (const argument of items.elements) {
-    const session = transactionOwner(argument, context, options);
+    const session = transactionOwner(argument, context);
     if (!session) continue;
-    if (sessions.has(session)) return true;
-    sessions.add(session);
+    if (!sessions.has(session)) {
+      sessions.add(session);
+      continue;
+    }
+    const status = transactionCallback(session, context, options);
+    if (status === true) return true;
+    if (status === "unresolved") unresolved = true;
   }
-  return false;
+  return unresolved ? "unresolved" : false;
 }
 
 module.exports = { containsConcurrentTransactionQueries };

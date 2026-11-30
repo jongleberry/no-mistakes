@@ -20,3 +20,19 @@ it("reports only simultaneous calls using one configured transaction executor", 
     "snapshots/postgres-transaction-fanout.snap",
   );
 });
+
+it("reports unresolved transaction wrappers for batches with two queries", async () => {
+  const code = fixture("postgres-transaction-fanout/unresolved.ts");
+  const options = { importSpecifier: "@example/db", transactionCallbackNames: ["withTransaction"] };
+  const diagnostics = snapshotSuite(
+    "postgres-no-unbounded-query-fanout",
+    { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
+    {
+      valid: [{ code, options: [{ ...options, unanalyzable: "ignore" }] }],
+      invalid: [{ code, options: [options] }],
+    },
+  );
+  await expect(snapshotDocument(diagnostics)).toMatchFileSnapshot(
+    "snapshots/postgres-transaction-fanout-unresolved.snap",
+  );
+});

@@ -37,6 +37,8 @@ module.exports = Object.assign(
           "This mapped query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the fan-out can be judged. A dynamic module is not a clean result.",
         unanalyzableHelperCall:
           "This helper's mapped callback cannot be traced. Call an immutable helper with explicit arguments or literal array spreads so the fan-out can be checked.",
+        unanalyzableTransactionWrapper:
+          "The transaction wrapper's import cannot be resolved. Use an immutable binding to a static module so the parallel queries can be checked.",
         concurrentTransactionQueries:
           "These queries share one transaction executor. Await each query in order or combine them into one statement.",
         unboundedFanout:
@@ -71,7 +73,17 @@ module.exports = Object.assign(
         },
         CallExpression(node) {
           if (suppressed(node)) return;
-          if (containsConcurrentTransactionQueries(node, context, options)) {
+          const transaction = containsConcurrentTransactionQueries(node, context, options);
+          if (transaction === "unresolved") {
+            reportUnanalyzable(
+              context,
+              node,
+              unanalyzablePolicy(configured),
+              "unanalyzableTransactionWrapper",
+            );
+            return;
+          }
+          if (transaction === true) {
             context.report({ node, messageId: "concurrentTransactionQueries" });
             return;
           }

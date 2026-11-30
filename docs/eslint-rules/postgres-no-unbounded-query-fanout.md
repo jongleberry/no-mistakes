@@ -69,12 +69,15 @@ for (const id of userIds) {
   package. If the package root cannot be determined, relative imports do not match.
 - `chunkFunctionNames` lists approved chunk helpers and defaults to
   `["chunkArray"]`.
+- `transactionCallbackNames` lists transaction-wrapper exports of
+  `importSpecifier` and defaults to `[]`.
 - `unanalyzable` is `advise` (the default), `report`, or `ignore`. A dynamic
   module whose mapped callback calls a configured executor is reported as
   `unanalyzable` instead of `unboundedFanout`. `advise` and `report` use the
   same message. A direct call of a helper that maps a callback parameter also
   reports when the helper can be reassigned or an argument spread obscures the
-  parameter positions. `ignore` omits these findings. A traced local stays quiet.
+  parameter positions. An unresolved transaction wrapper reports when two batch
+  items share its executor. `ignore` omits these findings. A traced local stays quiet.
 
 ## Limits
 

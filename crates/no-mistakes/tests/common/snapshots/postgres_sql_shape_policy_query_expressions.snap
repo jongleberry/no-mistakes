@@ -274,6 +274,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT count(payload ?| ARRAY['a', 'b']) FROM events;",
           "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/008-array-overlap.sql",
+          "line": 1,
+          "message": "sql/008-array-overlap.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(ARRAY[1] && ARRAY[2]);",
+          "target": "count-boolean-expression"
         }
       ],
       "warnings": []

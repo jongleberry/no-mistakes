@@ -66,6 +66,7 @@ fn is_boolean(expr: &Expr) -> bool {
                 | BinaryOperator::Gt
                 | BinaryOperator::GtEq
                 | BinaryOperator::AtArrow
+                | BinaryOperator::PGOverlap
                 | BinaryOperator::ArrowAt
                 | BinaryOperator::Question
                 | BinaryOperator::QuestionAnd

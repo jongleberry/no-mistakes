@@ -119,6 +119,10 @@ target `unanalyzable`:
   `return new Worker.RateLimitError()`).
   Reassigning the instance binding, creating an untracked alias, or mutating the
   delay in a `finally` block also invalidates the delay proof.
+  A `let` or `var` binding initialized with
+  `Object.assign(new Worker.RateLimitError(), { delayMs: 1000 })` is
+  `unanalyzable` even if it is never reassigned. Declare the binding with
+  `const` to make the delay proof analyzable.
 - Spread arguments at or before `delayArgument`
   (`new GroupRateLimitError(...args)`).
 - When `delayProperty` is set: an argument at `delayArgument` that is not a

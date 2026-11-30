@@ -48,6 +48,7 @@ pub(super) fn complete(
             .filter(|query| query.executor == invocation.executor)
         {
             let mut call = invocation.call.clone();
+            call.execution_awaited = true;
             call.sql_text = Some(query.sql.clone());
             call.kind = EmbeddedSqlKind::Inline;
             call.lock_helper = Some(Box::new((invocation.name.clone(), query.line)));

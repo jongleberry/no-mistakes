@@ -976,6 +976,50 @@
     }
   },
   {
+    "file": "reassigned-binding.mjs",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 41,
+        "endLine": 9,
+        "file": "reassigned-binding.mjs",
+        "line": 9,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 40,
+        "endLine": 13,
+        "file": "reassigned-binding.mjs",
+        "line": 13,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 33,
+        "endLine": 17,
+        "file": "reassigned-binding.mjs",
+        "line": 17,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "reassigned-binding.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
     "file": "reassigned.mjs",
     "findings": [
       {
@@ -1327,8 +1371,8 @@
         "endLine": 61,
         "file": "shapes.mjs",
         "line": 61,
-        "message": "Use the Responses API (responses.create) instead of chat.completions.",
-        "messageId": "chatCompletions",
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
       },
@@ -1338,8 +1382,8 @@
         "endLine": 62,
         "file": "shapes.mjs",
         "line": 62,
-        "message": "Use the Responses API (responses.create) instead of chat.completions.",
-        "messageId": "chatCompletions",
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
       },
@@ -1384,6 +1428,28 @@
         "completions",
         "create"
       ],
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
+    "file": "short-destructure.mjs",
+    "findings": [
+      {
+        "column": 11,
+        "endColumn": 22,
+        "endLine": 2,
+        "file": "short-destructure.mjs",
+        "line": 2,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "short-destructure.mjs",
+    "options": {
       "modules": [
         "openai"
       ]

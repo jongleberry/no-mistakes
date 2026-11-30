@@ -110,6 +110,7 @@ module.exports = {
   create(context) {
     const options = context.options[0] || {};
     const modules = new Set(options.modules || []);
+    if (modules.size === 0) return {};
     const chain = options.chain || DEFAULT_CHAIN;
     const message =
       options.message || `Use the Responses API (responses.create) instead of ${chain.join(".")}.`;
@@ -148,7 +149,9 @@ module.exports = {
         if (name === undefined) continue;
         const next = segments.concat(name);
         const kind = matchKind(next, chain);
-        if (kind !== "none") emit(prop, kind, status);
+        if (kind === "none" && status === UNKNOWN && missingHead(next, chain)) {
+          emit(prop, "hole", UNKNOWN);
+        } else if (kind !== "none") emit(prop, kind, status);
         const nested = objectPattern(prop.value);
         if (nested && kind === "none") walk(nested, next, status);
       }

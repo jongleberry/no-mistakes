@@ -111,13 +111,17 @@ A dynamic property that could complete the path reports `unanalyzable` when
 the receiver is the SDK or is unknown. An unknown receiver whose visible
 tail is `completions` (for example `client.completions.create()` when `client`
 is a parameter) also reports `unanalyzable`, because the missing head might
-be `chat`. A rest element on a proper prefix of the path, such as
+be `chat`. Destructuring that tail (`const { completions } = chat`) is the
+same report. A rest element on a proper prefix of the path, such as
 `const { ...rest } = client.chat`, reports `unanalyzable` for the same reason.
 A rest of a local object stays quiet.
 
 A value traced to a different bare package, a local object, a local function
 that returns one, or a class that does not extend the SDK stays quiet. A
-`let` binding that is written again is unknown. Another file's re-export is
+`let` binding that is written again is unknown, including a function or class
+declaration that is assigned later and a rest binding that is assigned later.
+A `yield` expression is the value passed to `next()`, so it is unknown.
+Another file's re-export is
 not visible here, so `import { client } from "./openai-client"` reports
 `unanalyzable`.
 

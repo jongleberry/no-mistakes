@@ -18,6 +18,14 @@ const {
   merge,
 } = require("./openai-chat-path");
 
+function hasLaterWrite(node, context) {
+  const variable = resolveVariable(node, context);
+  if (!variable) return false;
+  // FunctionName is always "unstable" in isReassigned, including a declaration
+  // that is never written again. Only a write after the declaration counts.
+  return variable.references.some((reference) => reference.isWrite() && !reference.init);
+}
+
 function localCallable(node, context) {
   node = unwrapSequence(unwrapExpression(node));
   if (isFunction(node)) return { kind: "function", node };
@@ -26,6 +34,12 @@ function localCallable(node, context) {
   const variable = resolveVariable(node, context);
   if (!variable || variable.defs.length !== 1) return null;
   const def = variable.defs[0];
+  if (
+    (def.type === "FunctionName" || def.type === "ClassName" || isFunction(def.node)) &&
+    hasLaterWrite(node, context)
+  ) {
+    return null;
+  }
   if (def.type === "FunctionName" || isFunction(def.node))
     return { kind: "function", node: def.node };
   if (def.type === "ClassName") return { kind: "class", node: def.node };
@@ -115,6 +129,9 @@ function classifyIdentifier(node, context, modules, seen) {
   const variable = resolveVariable(node, context);
   if (!variable || seen.has(variable) || variable.defs.length !== 1) return unknown();
   const def = variable.defs[0];
+  if ((def.type === "FunctionName" || def.type === "ClassName") && hasLaterWrite(node, context)) {
+    return unknown();
+  }
   if (def.type === "FunctionName") return other();
   if (def.type === "ClassName") return classOrigin(def.node, context, modules, seen);
   const fact = resolveModuleBinding(node, context);
@@ -126,6 +143,7 @@ function classifyIdentifier(node, context, modules, seen) {
   // might still hold the chain, so that binding stays unknown.
   const restInit = def.type === "Variable" ? restInitializer(def, node.name) : null;
   if (restInit) {
+    if (isReassigned(node, context)) return unknown();
     const origin = classify(restInit, context, modules, next);
     if (origin.status === OTHER) return other();
     return unknown();
@@ -146,9 +164,11 @@ function classify(node, context, modules, seen = new Set()) {
   if (node.type === "NewExpression" || node.type === "CallExpression") {
     return classifyCall(node, context, modules, seen);
   }
-  if (node.type === "AwaitExpression" || node.type === "YieldExpression") {
+  if (node.type === "AwaitExpression") {
     return classify(node.argument, context, modules, seen);
   }
+  // yield evaluates to the value passed to next(), not to its operand.
+  if (node.type === "YieldExpression") return unknown();
   if (node.type === "AssignmentExpression") return classify(node.right, context, modules, seen);
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
     return merge(

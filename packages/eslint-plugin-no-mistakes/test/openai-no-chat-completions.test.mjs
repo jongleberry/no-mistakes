@@ -77,7 +77,9 @@ const cases = [
   ["namespace.mjs", [`4:${violation}`, `5:${violation}`]],
   ["other-library.mjs", []],
   ["parameter.mjs", [`2:${unknown}`]],
+  ["reassigned-binding.mjs", [`9:${unknown}`, `13:${unknown}`, `17:${unknown}`]],
   ["reassigned.mjs", [`8:${unknown}`]],
+  ["short-destructure.mjs", [`2:${unknown}`]],
   ["require-local.cjs", [`2:${unknown}`]],
   ["require-opaque.cjs", [`3:${unknown}`]],
   ["require.cjs", [`2:${violation}`]],
@@ -101,8 +103,8 @@ const cases = [
       `45:${unknown}`,
       `53:${unknown}`,
       `58:${unknown}`,
-      `61:${violation}`,
-      `62:${violation}`,
+      `61:${unknown}`,
+      `62:${unknown}`,
       `65:${unknown}`,
     ],
   ],
@@ -147,6 +149,14 @@ describe(id, () => {
     assert.equal(plugin.rules[id].meta.fixable, undefined);
     assert.equal(plugin.rules[id].meta.docs.recommended, false);
     assert.throws(() => check("responses.mjs", {}), /modules/);
+    assert.deepEqual(
+      lint(
+        fixture(`${id}/parameter.mjs`),
+        { [`no-mistakes/${id}`]: "error" },
+        resolve(root, "parameter.mjs"),
+      ),
+      [],
+    );
     assert.throws(() => check("responses.mjs", { modules: [] }), /fewer than 1 items/);
     assert.throws(() => check("responses.mjs", { modules: ["openai"], message: "   " }), /pattern/);
   });

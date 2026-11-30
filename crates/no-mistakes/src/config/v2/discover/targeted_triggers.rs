@@ -1,14 +1,16 @@
 use crate::config::source_locations::ConfigPath;
 use crate::config::v2::schema::{
-    NamedFullSuiteTrigger, NoMistakesConfig, TestPlanProjectDependency,
+    NamedFullSuiteTrigger, NoMistakesConfig, TestPlanFrameworkConfig, TestPlanProjectDependency,
 };
 use anyhow::Result;
 use globset::GlobBuilder;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub(super) fn validate(config: &NoMistakesConfig, path: &Path) -> Result<()> {
-    for (framework, plan) in [
+pub(super) fn framework_plans(
+    config: &NoMistakesConfig,
+) -> [(&'static str, &TestPlanFrameworkConfig); 14] {
+    [
         ("dotnet", &config.test_plan.dotnet),
         ("playwright", &config.test_plan.playwright),
         ("vitest", &config.test_plan.vitest),
@@ -23,7 +25,11 @@ pub(super) fn validate(config: &NoMistakesConfig, path: &Path) -> Result<()> {
         ("elixir", &config.test_plan.elixir),
         ("dart", &config.test_plan.dart),
         ("jest", &config.test_plan.jest),
-    ] {
+    ]
+}
+
+pub(super) fn validate(config: &NoMistakesConfig, path: &Path) -> Result<()> {
+    for (framework, plan) in framework_plans(config) {
         let framework_path = ConfigPath::default().key("testPlan").key(framework);
         for (environment, policy) in &plan.environments {
             super::test_config::validate_environment(
@@ -38,12 +44,6 @@ pub(super) fn validate(config: &NoMistakesConfig, path: &Path) -> Result<()> {
                 .key("fullSuiteTriggers")
                 .key("projects")
                 .key(project);
-            if !config.projects.contains_key(project) {
-                return Err(super::path_globs::field_error(
-                    field.clone(),
-                    format!("{field} references missing top-level projects.{project}"),
-                ));
-            }
             let targeted = match dependency {
                 TestPlanProjectDependency::All(_) => continue,
                 TestPlanProjectDependency::Patterns(patterns) => {
@@ -62,6 +62,12 @@ pub(super) fn validate(config: &NoMistakesConfig, path: &Path) -> Result<()> {
                 }
                 TestPlanProjectDependency::Targeted(targeted) => targeted,
             };
+            if !config.projects.contains_key(project) {
+                return Err(super::path_globs::field_error(
+                    field.clone(),
+                    format!("{field} references missing top-level projects.{project}"),
+                ));
+            }
             let base = format!("{}.{field}", path.display());
             validate_paths(&targeted.paths, &base)?;
             if targeted.targets.is_empty() {

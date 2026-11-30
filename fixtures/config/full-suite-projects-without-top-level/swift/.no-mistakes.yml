@@ -1,0 +1,7 @@
+testPlan:
+  swift:
+    fullSuiteTriggers:
+      projects:
+        swift-clients:
+          - core/Package.swift
+          - ui/Package.swift

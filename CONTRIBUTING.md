@@ -86,7 +86,7 @@ Conditional framework dispatch needs fixture coverage for every supported branch
 even when its cyclomatic complexity is below 30.
 
 Check coverage of added lines separately from whole-project coverage. Passing the
-project floor does not establish the Codecov patch floor; inspect the changed
+project floor does not establish the changed-line patch floor; inspect the changed
 lines in LCOV and cover error diagnostics with saved invalid fixtures before
 handoff. Wait for the patch check to finish after the workflow coverage job passes.
 

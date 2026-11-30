@@ -31,6 +31,16 @@ line entries are outside the denominator. The check reports a scoped changed fil
 with no LCOV record as unanalyzable. Configure `options.unanalyzable` using the
 [analysis policy](../configuration/rules.md); it defaults to `report`.
 
+### Branch records
+
+The rule judges `DA:` line hits only; `BRDA:` branch records never change a
+verdict. The parser still accepts them the way the producing toolchain emits
+them. `-` means not taken, and a negative count such as `BRDA:83,13,1,-51` (which
+llvm-cov writes when a counter expression wraps) has no usable hit count, so it
+records zero hits for that branch. It is not an error and does not make the
+report unanalyzable. A `BRDA:` count that is not an integer or `-` still reports
+a scoped malformed-line diagnostic.
+
 Compliant example: both changed executable lines have a positive hit count, even
 if another unchanged line is uncovered.
 

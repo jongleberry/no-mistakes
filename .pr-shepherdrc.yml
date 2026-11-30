@@ -11,12 +11,8 @@ checks:
     # Local Criterion is the source of truth (AGENTS.md); GHA runners are not a
     # consistent architecture.
     - 'CodSpeed*'
-    # Codecov only reports; the coverage gates run in this repository's own CI
-    # jobs (Tests with coverage), so no Codecov status should hold a PR. `**`
-    # because picomatch's `*` stops at `/` (codecov/patch/rust).
-    - 'codecov/**'
 
-# Bundled rules for vendor bot noise. They hide Codecov reports and CodeRabbit
+# Bundled rules for vendor bot noise. They hide CodeRabbit
 # and Codex notices, then minimize them on GitHub. A CodeRabbit progress
 # comment later edited into its walkthrough is reclassified and shown once.
 classify:

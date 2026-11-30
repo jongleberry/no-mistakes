@@ -177,8 +177,33 @@ Main, merge-queue, and manual runs restore the newest workspace with the same
 toolchain and rustflags, preferring one with identical manifests. When
 `Cargo.toml` or `Cargo.lock` changed, that restore still reuses compiled
 dependencies and Cargo fingerprints rebuild only the crates that changed. Both
-instrumented producers use `CARGO_BUILD_JOBS=2` with `coverage-rustc.sh`, which
-serializes only the `no_mistakes` crate compile to stay inside runner memory.
+instrumented producers use `coverage-rustc.sh`, which serializes only the
+`no_mistakes` crate compile to stay inside runner memory. The integration
+producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
+(`rust-coverage-build`) reads its job count from the repository variable
+`COVERAGE_CARGO_BUILD_JOBS`:
+
+- Unset (default): 4 on `pull_request`, 2 on `merge_group`, `push`, and manual
+  runs. A PR-only trial of 4 jobs means an out-of-memory failure hurts only that
+  PR's run.
+- Set: the value overrides every event, including the merge queue, as soon as the
+  next run starts. Set it with
+  `gh variable set COVERAGE_CARGO_BUILD_JOBS --body 4 -R jongleberry/no-mistakes`
+  and clear it with `gh variable delete COVERAGE_CARGO_BUILD_JOBS -R jongleberry/no-mistakes`.
+- Runners have 4 vCPU and 16 GB RAM, and the instrumented `no_mistakes` rustc
+  peaks near 9.4 GB (an estimate from earlier observation with no recorded run;
+  `with-resource-samples.sh` replaces it with a measured figure). Raise the variable only after the peak-memory numbers are in:
+  `with-resource-samples.sh` prints
+  `[resources] peak-lower-bound peak_used_mib=... peak_top_rss_mib=...` at the end of
+  the build step and writes it to the job summary. The figure is a lower bound: it
+  is the maximum of 15-second samples, so a shorter spike can exceed it. On
+  2026-11-30, the `Build instrumented Rust tests` job on merge-queue runs took
+  14m19s with 1 job
+  ([run 46502258059](https://github.com/jongleberry/no-mistakes/actions/runs/46502258059/job/142145114555))
+  and 9m00s and 7m44s with 2 jobs
+  ([run 46506008009](https://github.com/jongleberry/no-mistakes/actions/runs/46506008009/job/142156878290),
+  [run 46507363337](https://github.com/jongleberry/no-mistakes/actions/runs/46507363337/job/142161447405)).
+
 The coverage build keeps the default codegen units and debug info: unlike the
 standalone library job, changing them could change instrumented region counts.
 
@@ -1256,7 +1281,7 @@ The checker sums covered and total counts across export records and compares
 unrounded percentages with the existing line, function, and region floors.
 Missing or malformed totals fail the check. This avoids the extra table and
 full JSON passes performed by native `--fail-under-*` flags; LCOV generation
-for CRAP and Codecov retains its existing settings.
+for CRAP retains its existing settings.
 
 The `rust-coverage-summary` artifact retains `target/llvm-cov/summary.json` for
 seven days whenever the export exists and the job was not cancelled. Once LCOV
@@ -1281,7 +1306,7 @@ remaining source-check budget.
 
 The Rust coverage job has a 30-minute aggregate deadline. In the same observed
 run, all 14,669 Rust tests, documentation tests, snapshot auditing, and coverage
-quality gates passed, and Codecov upload finished about 19 minutes 48 seconds
+quality gates passed, and the Codecov upload (since removed) finished about 19 minutes 48 seconds
 after the first runner log. The former 20-minute job deadline then cancelled
 post-job cache cleanup. Those completed checks passed, but the aggregate job
 was still cancelled. The extra budget reserves cleanup time; step deadlines,
@@ -1543,11 +1568,29 @@ instrumentation helpers remain available independently of the selected test
 slice.
 
 The JavaScript coverage merge keeps its required local coverage and shard
-checks separate from its best-effort upload. In run 45014849129, the required
-work took 263 seconds, the upload consumed 236 seconds before the eight-minute
-job was cancelled, and cleanup took another 67 seconds. The upload now has a
-two-minute step bound: the observed required work, that bound, and observed
-cleanup total 450 seconds within the unchanged 480-second job limit. Explicit
-`coverage/lcov.info` upload also disables unrelated coverage-file searches.
-The saved workflow contract retains fatal local coverage and shard checks;
-the shorter upload bound leaves 30 seconds of measured job headroom.
+checks fatal. The fatal artifact upload that feeds the changed-line coverage
+gate has a one-minute step bound. An earlier best-effort Codecov upload (run
+45014849129 spent 236 seconds on it before the eight-minute job was cancelled)
+was removed with Codecov.
+
+## Changed-line coverage
+
+Test CI runs the [coverage-patch rule](../rules/coverage-patch.md) for pull
+requests and merge groups. The job uses the checkout that produced coverage.
+For pull requests the base is the first parent of the synthetic merge commit.
+For merge groups it is the queue event's base commit.
+
+The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
+LCOV. It feeds both into the rule and requires 90% coverage of changed,
+instrumented lines per scoped file. The
+[gate config](../../.github/coverage-patch.yml) selects Rust production sources
+and the JavaScript sources covered by Vitest. It lists Windows-only Rust
+modules outside Linux LCOV scope. Those modules still run through native
+Windows tests. Missing LCOV for an in-scope file fails the patch check.
+The existing
+`Tests with coverage` job requires the patch result on both event types.
+The repository-wide coverage floors are still enforced by their producers.
+
+Codecov was removed once this gate was established
+([#5009](https://github.com/jongleberry/no-mistakes/issues/5009)); no `codecov/*`
+status is posted or required.

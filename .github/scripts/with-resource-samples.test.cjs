@@ -26,6 +26,7 @@ test("preserves the command's output and exit status", () => {
     /\[resources\] \S+ start mem_available_mib=\S+ swap_free_mib=\S+ disk_available_mib=\S+ oom_kills=\S+ memory_full_avg10=\S+ top_rss=\S+/,
   );
   assert.match(result.stdout, /\[resources\] \S+ exit-7 /);
+  assert.match(result.stdout, /\[resources\] peak-lower-bound peak_used_mib=\d+ peak_top_rss_mib=\d+ samples=\d+/);
 });
 
 test("samples while the command runs", () => {
@@ -50,4 +51,27 @@ test("logs a final sample and forwards SIGTERM to the command", async () => {
 
   assert.equal(status, 143);
   assert.match(stdout, /\[resources\] \S+ received-sigterm /);
+});
+
+test("repeated SIGTERM during shutdown does not wedge the wrapper", { timeout: 15000 }, async () => {
+  const child = spawn("bash", [script, "sleep", "30"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  let stdout = "";
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => {
+    stdout += chunk;
+  });
+  const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
+  let burst;
+  try {
+    const deadline = Date.now() + 10000;
+    while (!stdout.includes(" running ") && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    burst = setInterval(() => child.kill("SIGTERM"), 2);
+    burst.unref();
+    const wedged = new Promise((resolve) => setTimeout(resolve, 8000, "wedged").unref());
+    assert.equal(await Promise.race([exited, wedged]), 143);
+  } finally {
+    clearInterval(burst);
+    child.kill("SIGKILL");
+  }
 });

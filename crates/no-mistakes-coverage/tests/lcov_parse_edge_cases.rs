@@ -199,6 +199,24 @@ fn parses_brda_with_non_numeric_block_and_branch_ids() {
 }
 
 #[test]
+fn parses_negative_wrapped_brda_counts_as_zero_hits() {
+    let parsed = parse_fixture("brda_negative_wrapped.lcov");
+    let cov = &parsed.report.files["src/wrapped.rs"];
+    assert_eq!(cov.branches[&BranchKey::new(83, "13", "0")], 0);
+    assert_eq!(cov.branches[&BranchKey::new(83, "13", "1")], 0);
+    assert_eq!(cov.branches[&BranchKey::new(83, "13", "2")], 7);
+    assert_eq!(cov.branches[&BranchKey::new(84, "0", "0")], 0);
+    assert_eq!((cov.lines[&83], cov.lines[&84]), (4, 0));
+    assert_eq!(parsed.report.files["src/after_wrapped.rs"].lines[&1], 2);
+    assert_eq!(parsed.diagnostics.len(), 1);
+    assert_eq!(
+        parsed.diagnostics[0].kind,
+        ParseDiagnosticKind::MalformedLine
+    );
+    insta::assert_snapshot!("brda_negative_wrapped", pretty_json(&parsed));
+}
+
+#[test]
 fn parses_brda_with_five_or_more_fields() {
     let parsed = parse_fixture("brda_five_fields.lcov");
     assert!(parsed.diagnostics.is_empty());

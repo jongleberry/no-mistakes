@@ -1,0 +1,212 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "absolute": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/plan-evidence-absolute.yml:6: postgres-sql-statement-policy option planEvidence.directory: expected a repository-relative directory\n"
+  },
+  "empty_shapes": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/plan-evidence-empty.yml:7: postgres-sql-statement-policy option planEvidence.shapes: must select at least one query shape\n"
+  },
+  "evidence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/search.sql",
+          "line": 10,
+          "message": "add a `-- plan-scenario: <id>` comment above this lateral query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT j.id FROM jobs j CROSS JOIN LATERAL (SELECT j.id) member;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 12,
+          "message": "add a `-- plan-scenario: <id>` comment above this union, recursive-cte query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "WITH RECURSIVE counts(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM counts WHERE n < 3)",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 18,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 21,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 24,
+          "message": "plan scenario `search-broken` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 6,
+          "message": "plan scenario `search-missing` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 8,
+          "message": "add a `-- plan-scenario: <id>` comment above this union query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT id FROM jobs UNION SELECT id FROM delayed_jobs;",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_directory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/search.sql",
+          "line": 18,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 21,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 24,
+          "message": "plan scenario `search-broken` for distinct has no JSON artifact in missing",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 29,
+          "message": "plan scenario `search-existing` for distinct has no JSON artifact in missing",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "(",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "sql/search.sql",
+          "line": 6,
+          "message": "plan scenario `search-missing` for distinct has no JSON artifact in missing",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/plan-evidence-outside.yml:6: postgres-sql-statement-policy option planEvidence.directory: expected a repository-relative directory\n"
+  },
+  "recovery": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "recovery-sql/forms.sql",
+          "line": 1,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE TABLE unique_jobs AS SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/forms.sql",
+          "line": 2,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE MATERIALIZED VIEW distinct_jobs AS SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/trailing.sql",
+          "line": 1,
+          "message": "recovery-sql/trailing.sql:1: SQL statement `SELEC 1` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELEC 1;",
+          "target": "SELEC 1"
+        },
+        {
+          "file": "recovery-sql/trailing.sql",
+          "line": 3,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/unterminated.sql",
+          "line": 2,
+          "message": "unanalyzable plan evidence for distinct: SQL tokenization failed, so the plan-scenario marker cannot be verified",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/unterminated.sql",
+          "line": 3,
+          "message": "recovery-sql/unterminated.sql:3: SQL statement `SELECT 'unterminated` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT 'unterminated",
+          "target": "SELECT 'unterminated"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "root": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

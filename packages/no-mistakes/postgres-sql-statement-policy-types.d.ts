@@ -11,6 +11,7 @@ export interface PostgresSqlStatementPolicyOptions {
   bannedStatements?: string[];
   bannedSettings?: string[];
   /** Exact clause names to ban. Defaults to []. */
+  planEvidence?: PostgresQueryPlanEvidence;
   bannedClauses?: PostgresSqlStatementPolicyClause[];
   singleStatementTransactions?: boolean;
   importSpecifier?: string;
@@ -23,4 +24,17 @@ export interface PostgresSqlStatementPolicyOptions {
   effort?: Effort;
   unanalyzable?: Unanalyzable;
   unanalyzableSql?: "fail" | "ignore" | "advise";
+}
+
+/** SQL query shapes that can require a checked-in plan scenario. */
+export type PostgresQueryPlanShape =
+  | "materialized"
+  | "lateral"
+  | "union"
+  | "distinct"
+  | "recursive-cte";
+
+export interface PostgresQueryPlanEvidence {
+  directory: string;
+  shapes: PostgresQueryPlanShape[];
 }

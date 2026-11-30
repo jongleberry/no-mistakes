@@ -10,6 +10,7 @@ pub(crate) struct Options {
     pub(crate) sql_include_locked: bool,
     pub(crate) banned_statements: Vec<String>,
     pub(crate) banned_settings: Vec<String>,
+    pub(super) plan_evidence: Option<super::scan::plan_evidence::Options>,
     pub(crate) banned_clauses: Vec<String>,
     pub(crate) single_statement_transactions: bool,
     pub(crate) import_specifier: String,
@@ -34,6 +35,7 @@ impl Default for Options {
                 .map(|kind| (*kind).into())
                 .collect(),
             banned_settings: Vec::new(),
+            plan_evidence: None,
             banned_clauses: Vec::new(),
             single_statement_transactions: false,
             import_specifier: String::new(),

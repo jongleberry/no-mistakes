@@ -142,3 +142,71 @@ fn single_statement_transactions_check_json_snapshot() {
     assert_eq!(reports["enabled"]["exitCode"], 0);
     assert!(transaction_lines("disabled").is_empty());
 }
+
+#[test]
+fn query_plan_evidence_check_json_snapshot() {
+    let rule = "postgres-sql-statement-policy";
+    let root = rules_path(rule, "fixture", "plan-evidence");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_plan_evidence",
+        &[
+            ("evidence", "plan-evidence.yml"),
+            ("missing_directory", "plan-evidence-distinct.yml"),
+            ("empty_shapes", "plan-evidence-empty.yml"),
+            ("outside", "plan-evidence-outside.yml"),
+            ("absolute", "plan-evidence-absolute.yml"),
+            ("root", "plan-evidence-root.yml"),
+            ("recovery", "plan-evidence-recovery.yml"),
+        ]
+        .map(|(label, config)| (label, root.clone(), rules_path(rule, "configs", config))),
+        &[],
+        &[],
+    );
+    let findings = reports["evidence"]["report"]["rules"].as_array().unwrap();
+    let mut lines: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [6, 8, 10, 12, 18, 21, 24]);
+    assert_eq!(reports["root"]["exitCode"], 0);
+    let recovery = reports["recovery"]["report"]["rules"].as_array().unwrap();
+    assert!(recovery
+        .iter()
+        .any(|finding| finding["target"] == "SELEC 1"));
+    let untokenizable = recovery
+        .iter()
+        .find(|finding| {
+            finding["file"] == "recovery-sql/unterminated.sql"
+                && finding["target"] == "plan-evidence"
+        })
+        .unwrap();
+    assert_eq!(untokenizable["line"], 2);
+    assert!(untokenizable["message"]
+        .as_str()
+        .unwrap()
+        .contains("cannot be verified"));
+    let mut locations: Vec<_> = recovery
+        .iter()
+        .filter(|finding| finding["target"] == "plan-evidence")
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    locations.sort_unstable();
+    assert_eq!(
+        locations,
+        [
+            ("recovery-sql/forms.sql", 1),
+            ("recovery-sql/forms.sql", 2),
+            ("recovery-sql/trailing.sql", 3),
+            ("recovery-sql/unterminated.sql", 2),
+        ]
+    );
+    for invalid in ["empty_shapes", "outside", "absolute"] {
+        assert_eq!(reports[invalid]["exitCode"], 2, "{invalid}");
+    }
+}

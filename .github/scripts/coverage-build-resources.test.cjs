@@ -12,15 +12,15 @@ const root = join(__dirname, "../..");
 const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
 const producer = workflowJob(workflow, "rust-coverage-build");
 
-test("instrumented compilation bounds PR Cargo jobs and serializes the largest units", () => {
+test("instrumented compilation bounds Cargo jobs and serializes the largest units", () => {
   assert.ok(evidence.cargoBuildJobs < evidence.runnerCpus);
   const settings = producer.split("    steps:\n")[0];
   assert.ok(
     settings.includes(
-      `CARGO_BUILD_JOBS: ${"${{"} github.event_name == 'pull_request' && '2' || '${evidence.cargoBuildJobs}' }}`,
+      `CARGO_BUILD_JOBS: "${evidence.cargoBuildJobs}"`,
     ),
   );
-  assert.match(producer, /RUSTC_WRAPPER: .*pull_request.*coverage-rustc\.sh/);
+  assert.match(producer, /RUSTC_WRAPPER: \$\{\{ format\('\{0\}\/\.github\/scripts\/coverage-rustc\.sh'/);
   const wrapper = readFileSync(join(__dirname, "coverage-rustc.sh"), "utf8");
   assert.match(wrapper, /--crate-name.*no_mistakes/);
   assert.match(wrapper, /exec flock /);
@@ -85,10 +85,13 @@ test("PR coverage restores only exact source keys", () => {
       "'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml'",
       "'crates/**/*.rs'",
     ]);
-    assert.match(
-      cache["restore-keys"],
-      /^\$\{\{ github\.event_name != 'pull_request' &&\s+format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
-    );
+    const prefixes = cache["restore-keys"].split(/\n(?=\$\{\{)/);
+    assert.equal(prefixes.length, 2);
+    for (const prefix of prefixes)
+      assert.match(
+        prefix,
+        /^\$\{\{ github\.event_name != 'pull_request' &&\s*format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
+      );
     assert.ok(cache["restore-keys"].includes(`hashFiles(${hashes[0]})`));
     assert.ok(!cache["restore-keys"].includes(hashes[1]));
   }

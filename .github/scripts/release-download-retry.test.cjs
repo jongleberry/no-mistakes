@@ -11,7 +11,7 @@ function releaseDownloadSteps() {
   for (const [jobId, job] of Object.entries(workflow.jobs)) {
     (job.steps ?? []).forEach((step, index) => {
       const run = String(step.run ?? "");
-      if (/gh release download|curl\b[^\n]*\/releases\/download\//.test(run)) {
+      if (/gh release download/.test(run)) {
         found.push({ where: `${jobId}: ${step.name}`, job, step, index, run });
       }
     });
@@ -23,18 +23,23 @@ test("release downloads are authenticated, bounded, retried on transient errors,
   const downloads = releaseDownloadSteps();
   assert.ok(downloads.length >= 1, "expected at least one release download");
   for (const { where, step, run } of downloads) {
-    assert.doesNotMatch(run, /--retry-all-errors/, `${where} must not retry 4xx or checksum errors`);
     assert.match(run, /sha256sum -c/, `${where} must verify a checksum`);
     assert.ok(step["timeout-minutes"] <= 5, `${where} must keep its step timeout`);
-    if (/\bcurl\b/.test(run)) {
-      assert.match(run, /--retry \d+/, `${where} must pass --retry`);
-      assert.match(run, /--connect-timeout \d+/, `${where} must bound connect time`);
-      assert.match(run, /--max-time \d+/, `${where} must bound each attempt`);
-    } else {
-      assert.match(run, /timeout \d+ gh release download/, `${where} must bound each attempt`);
-      assert.match(run, /for attempt in 1 2 3/, `${where} must retry a bounded number of times`);
-      assert.match(run, /grep -qE '[^']*release not found[^']*no assets match[^']*'/, `${where} must stop on a permanent error`);
-      assert.equal(step.env?.GH_TOKEN, "${{ github.token }}", `${where} must download authenticated`);
+    assert.match(run, /timeout \d+ gh release download/, `${where} must bound each attempt`);
+    assert.match(run, /for attempt in 1 2 3/, `${where} must retry a bounded number of times`);
+    assert.match(run, /grep -qE '[^']*release not found[^']*no assets match[^']*'/, `${where} must stop on a permanent error`);
+    assert.equal(step.env?.GH_TOKEN, "${{ github.token }}", `${where} must download authenticated`);
+  }
+});
+
+test("ci.yml has no anonymous curl release download", () => {
+  for (const [jobId, job] of Object.entries(workflow.jobs)) {
+    for (const step of job.steps ?? []) {
+      assert.doesNotMatch(
+        String(step.run ?? ""),
+        /\bcurl\b[^\n]*\/releases\/download\//,
+        `${jobId}: ${step.name} must use authenticated gh release download`,
+      );
     }
   }
 });

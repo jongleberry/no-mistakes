@@ -8,10 +8,12 @@ pub(super) fn record(
     rule_id: &str,
     options: &super::EmbeddedSqlRuleOptions,
     annotation_seed: bool,
+    reads_non_ts: bool,
 ) -> Result<()> {
     let include = include(rule_id, options);
     let mut scan = EmbeddedSqlRuleScan::new(rule_id, &include, &options.exclude)?;
     scan.annotation_seed = annotation_seed;
+    scan.reads_non_ts = reads_non_ts;
     let scans = grouped.entry(profile).or_default();
     if !scans
         .iter()
@@ -20,6 +22,16 @@ pub(super) fn record(
         scans.push(scan);
     }
     Ok(())
+}
+
+pub(super) fn supports_non_ts(rule_id: &str) -> bool {
+    matches!(
+        rule_id,
+        "postgres-bounded-statements"
+            | "postgres-explicit-columns"
+            | "postgres-no-offset"
+            | "postgres-no-transformed-uuid-predicates"
+    )
 }
 
 pub(super) fn include(rule_id: &str, options: &super::EmbeddedSqlRuleOptions) -> Vec<String> {

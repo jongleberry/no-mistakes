@@ -84,3 +84,22 @@ fn rust_sqlx_parentheses_and_multiline_literals_keep_the_sql_line() {
     assert_eq!(findings[0].line, 3);
     assert_eq!(findings[0].target.as_deref(), Some("offset"));
 }
+
+#[test]
+fn postgres_rust_sqlx_parse_errors_reach_only_rust_consumers() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-parse-consumers");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_parse_consumers",
+        &[("consumers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["consumers"]["report"];
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 1, "{incomplete:?}");
+    assert_eq!(incomplete[0]["consumer"], "postgres-bounded-statements");
+    assert_eq!(incomplete[0]["file"], "src/invalid.rs");
+    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
+        finding["rule"] == "postgres-sql-statement-policy" && finding["file"] == "src/statement.ts"
+    }));
+}

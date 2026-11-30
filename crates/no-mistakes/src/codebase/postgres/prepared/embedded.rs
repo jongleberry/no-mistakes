@@ -31,7 +31,10 @@ pub(super) fn collect(
                 .embedded_sql_rule_ids
                 .get(profile)
                 .is_some_and(|scans| {
-                    !scans.is_empty() && !scans.iter().any(|scan| scan.paths.includes(&rel))
+                    !scans.is_empty()
+                        && !scans.iter().any(|scan| {
+                            (typescript || scan.reads_non_ts) && scan.paths.includes(&rel)
+                        })
                 })
             {
                 continue;
@@ -156,7 +159,7 @@ fn record_parse_failure(
     out.embedded_parse_failures.extend(
         scans
             .iter()
-            .filter(|scan| scan.paths.includes(relative))
+            .filter(|scan| scan.reads_non_ts && scan.paths.includes(relative))
             .map(|scan| crate::codebase::check_outcome::CheckFailure {
                 consumer: scan.rule_id.clone(),
                 file: Some(path.to_path_buf()),

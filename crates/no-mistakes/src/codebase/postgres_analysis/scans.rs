@@ -8,6 +8,7 @@ use std::sync::Arc;
 pub struct EmbeddedSqlRuleScan {
     pub(crate) rule_id: String,
     pub(crate) annotation_seed: bool,
+    pub(crate) reads_non_ts: bool,
     pub(crate) suppression_audit: bool,
     include: Vec<String>,
     exclude: Vec<String>,
@@ -19,6 +20,7 @@ impl EmbeddedSqlRuleScan {
         Ok(Self {
             rule_id: rule_id.to_string(),
             annotation_seed: false,
+            reads_non_ts: false,
             suppression_audit: false,
             include: include.to_vec(),
             exclude: exclude.to_vec(),
@@ -40,6 +42,7 @@ impl EmbeddedSqlRuleScan {
     pub(crate) fn same_application(&self, other: &Self) -> bool {
         self.rule_id == other.rule_id
             && self.annotation_seed == other.annotation_seed
+            && self.reads_non_ts == other.reads_non_ts
             && self.include == other.include
             && self.exclude == other.exclude
     }

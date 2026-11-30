@@ -257,3 +257,39 @@ fn java_for_initializer_lists_run_once_not_per_item() {
         "{java:#?}"
     );
 }
+
+macro_rules! regression_fixture {
+    ($name:literal) => {
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/query-reached-per-item/language-call-policy-parser-regressions/",
+            $name
+        ))
+    };
+}
+
+#[test]
+fn query_builder_where_and_select_are_not_unanalyzable_callbacks() {
+    let ruby = project_ext(regression_fixture!("query_builders.rb"), "rb");
+    assert_eq!(ruby.len(), 1, "{ruby:#?}");
+    assert!(ruby[0].message.contains("read_row"), "{ruby:#?}");
+    let php = project_ext(regression_fixture!("query_builders.php"), "php");
+    assert!(php.is_empty(), "{php:#?}");
+}
+
+#[test]
+fn rust_option_map_is_not_a_per_item_loop_but_iterator_map_is() {
+    let rust = project_ext(regression_fixture!("option_map.rs"), "rs");
+    let proven: Vec<_> = rust.iter().filter(|f| f.causes.is_empty()).collect();
+    assert_eq!(proven.len(), 1, "{rust:#?}");
+    assert!(proven[0].message.contains("each → read_row"), "{rust:#?}");
+}
+
+#[test]
+fn a_language_root_without_files_is_reported_not_silent() {
+    let sinks = super::sinks();
+    let ctx = super::ctx(&sinks, crate::config::v2::Unanalyzable::Report);
+    let findings = super::super::empty_roots::unmatched(&["go".to_string()], &[], &ctx);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert!(findings[0].message.contains("go roots"), "{findings:#?}");
+}

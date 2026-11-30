@@ -462,7 +462,9 @@ TypeScript-only. No shipped language is declined.
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A custom rule `message` prefixes proven findings only.
+Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+
+A custom rule `message` prefixes proven findings only.
 
 ## Suppression
 

@@ -42,12 +42,12 @@ impl Walker<'_> {
                     );
                     self.walk(child, scope);
                 } else {
-                    self.walk_callback(child, context);
+                    self.walk_callback(child, callee, context);
                 }
             } else if Some(child) == arguments {
                 for argument in children(child) {
                     if Some(argument) == callback {
-                        self.walk_callback(argument, context);
+                        self.walk_callback(argument, callee, context);
                     } else {
                         self.walk(argument, context);
                     }
@@ -90,7 +90,7 @@ impl Walker<'_> {
                 .is_some_and(|name| self.function_values.contains(name.as_str()))
     }
 
-    fn walk_callback(&mut self, node: Node<'_>, context: Context) {
+    fn walk_callback(&mut self, node: Node<'_>, callee: &str, context: Context) {
         let target = callback_value(node);
         if syntax::closure(target) {
             self.walk(
@@ -101,14 +101,16 @@ impl Walker<'_> {
                 },
             );
         } else {
-            self.record(
-                target,
-                "<callback>",
-                Context {
-                    repeated: Some("each"),
-                    ..context
-                },
-            );
+            if !query_builder(callee) || self.is_function_value(target) {
+                self.record(
+                    target,
+                    "<callback>",
+                    Context {
+                        repeated: Some("each"),
+                        ..context
+                    },
+                );
+            }
             self.walk(node, context);
         }
     }
@@ -122,6 +124,11 @@ fn callback_value(node: Node<'_>) -> Node<'_> {
             .map_or(node, callback_value),
         _ => node,
     }
+}
+
+fn query_builder(callee: &str) -> bool {
+    let method = super::super::split_separator(callee).map_or(callee, |(_, name)| name);
+    matches!(method, "where" | "select")
 }
 
 fn callback_index(callee: &str, arity: usize) -> usize {

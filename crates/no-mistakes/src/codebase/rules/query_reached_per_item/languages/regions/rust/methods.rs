@@ -23,7 +23,11 @@ impl RustVisitor {
             self.visit_expr(&node.receiver);
             self.record_call(&format!("<expr>.{method}"), line);
         }
-        let callback = super::super::iterators::rust_callback(&method);
+        let callback = super::super::iterators::rust_callback(&method)
+            .filter(|_| {
+                !matches!(method.as_str(), "map" | "filter" | "inspect")
+                    || collection_receiver(&node.receiver)
+            });
         for (index, arg) in node.args.iter().enumerate() {
             if callback != Some(index) {
                 if callback.is_some() {
@@ -49,5 +53,31 @@ impl RustVisitor {
             }
             self.loop_stack.pop();
         }
+    }
+}
+
+fn collection_receiver(receiver: &Expr) -> bool {
+    match unwrap_parens(receiver) {
+        Expr::Range(_) => true,
+        Expr::MethodCall(call) => {
+            matches!(
+                call.method.to_string().as_str(),
+                "iter"
+                    | "iter_mut"
+                    | "into_iter"
+                    | "chars"
+                    | "char_indices"
+                    | "bytes"
+                    | "lines"
+                    | "split_whitespace"
+                    | "windows"
+                    | "chunks"
+                    | "drain"
+                    | "keys"
+                    | "values"
+                    | "values_mut"
+            ) || collection_receiver(&call.receiver)
+        }
+        _ => false,
     }
 }

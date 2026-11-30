@@ -8,6 +8,7 @@ use anyhow::{bail, Result};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod empty_roots;
 mod regions;
 mod resolve;
 #[cfg(test)]
@@ -111,6 +112,7 @@ pub(super) fn collect(
         })
         .collect();
     let mut findings: Vec<_> = scanned.into_iter().flatten().collect();
+    findings.extend(empty_roots::unmatched(&languages, &files, &ctx));
     findings.sort();
     Ok(findings)
 }

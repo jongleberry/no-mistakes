@@ -96,3 +96,10 @@ let runReplaceable = (items: string[], update: (id: string) => unknown) => {
   return Promise.all(items.map(update));
 };
 await runReplaceable(ids, write);
+
+declare function load(id: string): Promise<string>;
+declare function withTx(task: () => Promise<unknown>): Promise<unknown>;
+
+await Promise.all(ids.map((id) => load(id).then((row) => write("SELECT $1", [row]))));
+await runBatch(ids, (id) => load(id).then((row) => write("SELECT $1", [row])));
+await runBatch(ids, (id) => withTx(async () => write("SELECT $1", [id])));

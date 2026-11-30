@@ -1,6 +1,6 @@
 "use strict";
 
-const { isFunction, unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const { repoRelativeFilename } = require("./module-mock-helpers");
 const postgresExecutor = require("./postgres-executor");
 const postgresQueryText = require("./postgres-query-text");
@@ -123,7 +123,11 @@ function databaseCallStatus(node, bindings, invokedOnly = false) {
   let unresolved = false;
   const visit = (current) => {
     if (!current || typeof current !== "object") return null;
-    if (invokedOnly && current !== node && isFunction(current)) return null;
+    if (invokedOnly && current !== node && isFunction(current)) {
+      const argument = unwrapTransparentParent(current);
+      const call = argument.parent;
+      if (call?.type !== "CallExpression" || !call.arguments.includes(argument)) return null;
+    }
     if (current.type === "CallExpression") {
       const disposition = callDisposition(current, bindings);
       if (disposition === "call") return "call";

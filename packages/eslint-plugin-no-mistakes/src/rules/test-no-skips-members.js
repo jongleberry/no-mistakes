@@ -74,8 +74,12 @@ function unresolvedRunner(node, context, seen = new Set()) {
   const root = unwrapExpression(node);
   if (root?.type === "CallExpression") {
     const callee = unwrapExpression(root.callee);
-    if (callee?.type === "MemberExpression" && memberName(callee, context) === "extend")
+    if (
+      callee?.type === "MemberExpression" &&
+      ["extend", "runIf", "skipIf"].includes(memberName(callee, context))
+    ) {
       return unresolvedRunner(callee.object, context, seen);
+    }
   }
   if (root?.type === "Identifier") {
     const init = stableConstInitializer(root, context, seen);

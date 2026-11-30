@@ -2129,6 +2129,17 @@
           "messageId": "message",
           "ruleId": "no-mistakes/test-no-error-message-matching",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 38,
+          "endLine": 10,
+          "file": "named-default-expect.test.ts",
+          "line": 10,
+          "message": "Do not assert on err.message; check the error type or code instead.",
+          "messageId": "message",
+          "ruleId": "no-mistakes/test-no-error-message-matching",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -3848,6 +3859,72 @@
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-skips",
           "severity": 2
+        },
+        {
+          "column": 30,
+          "endColumn": 35,
+          "endLine": 8,
+          "file": "extended-dynamic.test.ts",
+          "line": 8,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 19,
+          "endLine": 9,
+          "file": "extended-dynamic.test.ts",
+          "line": 9,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 31,
+          "endColumn": 37,
+          "endLine": 10,
+          "file": "extended-dynamic.test.ts",
+          "line": 10,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 16,
+          "endColumn": 20,
+          "endLine": 11,
+          "file": "extended-dynamic.test.ts",
+          "line": 11,
+          "message": "Cannot tell whether this modifier skips a test. Use a static test, it, or describe binding.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 44,
+          "endColumn": 49,
+          "endLine": 12,
+          "file": "extended-dynamic.test.ts",
+          "line": 12,
+          "message": "Test modifier 'runIf' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+          "messageId": "modifier",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
+        },
+        {
+          "column": 13,
+          "endColumn": 17,
+          "endLine": 13,
+          "file": "extended-dynamic.test.ts",
+          "line": 13,
+          "message": "Test modifier 'skip' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+          "messageId": "modifier",
+          "ruleId": "no-mistakes/test-no-skips",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -4632,6 +4709,17 @@
           "endLine": 10,
           "file": "let-type-query.test.ts",
           "line": 10,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 36,
+          "endLine": 12,
+          "file": "let-type-query.test.ts",
+          "line": 12,
           "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-typed-enqueue-fake",

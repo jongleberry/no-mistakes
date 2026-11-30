@@ -1,7 +1,11 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const {
+  isReassigned,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
 const { memberPropertyName } = require("./logical-call");
 const {
@@ -12,7 +16,13 @@ const {
 } = require("./test-no-typed-enqueue-fake-helpers");
 
 function stableLetLoad(node, context) {
-  const target = unwrapExpression(node);
+  const seen = new Set();
+  let target = unwrapExpression(node);
+  while (target?.type === "Identifier") {
+    const initializer = stableConstInitializer(target, context, seen);
+    if (!initializer) break;
+    target = unwrapExpression(initializer);
+  }
   if (target?.type !== "Identifier" || isReassigned(target, context)) return false;
   const variable = resolveVariable(target, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;

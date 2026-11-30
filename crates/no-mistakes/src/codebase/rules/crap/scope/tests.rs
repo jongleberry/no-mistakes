@@ -235,3 +235,25 @@ fn opaque_macro_diagnostic_follows_its_enclosing_function_in_diff_scope() {
         );
     }
 }
+
+#[test]
+fn diff_scope_keeps_a_parse_diagnostic_for_changed_typescript() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture =
+        materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/coverage-paths"));
+    let root = fixture.path();
+    let path = root.join("src/before.ts");
+    git_init(root);
+    git_commit_all(root, "base");
+    std::fs::copy(
+        repository.join("fixtures/metrics/crap/diff/unparseable-delivery.ts"),
+        &path,
+    )
+    .unwrap();
+    let config =
+        crate::config::v2::load_v2_config(root, Some(&root.join("opaque-diff.yml"))).unwrap();
+    let findings = super::super::check_with_files(root, &config, &[path]).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].file, "src/before.ts");
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+}

@@ -1,0 +1,3 @@
+name: Invalid jobs shape
+on: workflow_call
+jobs: [publish]

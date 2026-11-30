@@ -125,6 +125,8 @@ unresolved refs/repositories use the shared policy. Configure the optional
 can have separate credential and ref rows. See the
 [rule contract](rules/github-actions-checkout-credentials.md#analysis).
 
+Configured [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.
+
 The configured [`github-actions-job-permissions`](rules/github-actions-job-permissions.md)
 rule also runs through the existing asynchronous `check()` and
 `analyzeProject()` check-report APIs, with the same findings, advisories, and

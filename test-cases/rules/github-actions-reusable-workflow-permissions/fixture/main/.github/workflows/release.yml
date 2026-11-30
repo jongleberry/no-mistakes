@@ -1,0 +1,24 @@
+name: Reusable release
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo inspect
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      id-token: write
+    steps:
+      - run: echo publish
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+      issues: none
+    steps:
+      - run: echo verify

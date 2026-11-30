@@ -385,6 +385,8 @@ unresolved refs/repositories use the shared policy. Configure `defaultBranch`
 in rule YAML for literal default-branch names. Separate credential and ref risks
 can produce separate rows on one checkout.
 
+`github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../rules/github-actions-reusable-workflow-permissions.md).
+
 `github-actions-job-permissions` reports jobs that inherit an explicit workflow
 write grant, including `id-token: write` and reusable-workflow callers. Explicit
 job permissions replace the workflow grant. Unknown declarations follow

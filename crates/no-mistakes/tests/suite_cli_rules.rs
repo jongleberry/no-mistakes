@@ -197,6 +197,8 @@ mod cli_gha_snapshot_no_poll_wait_job;
 mod cli_gha_snapshot_pinned_hash;
 #[path = "cli_gha_snapshot_pr_diff_range.rs"]
 mod cli_gha_snapshot_pr_diff_range;
+#[path = "cli_gha_snapshot_reusable_workflow_permissions.rs"]
+mod cli_gha_snapshot_reusable_workflow_permissions;
 #[path = "cli_gha_snapshot_run_command_policy.rs"]
 mod cli_gha_snapshot_run_command_policy;
 #[path = "cli_gha_snapshot_script_expressions.rs"]

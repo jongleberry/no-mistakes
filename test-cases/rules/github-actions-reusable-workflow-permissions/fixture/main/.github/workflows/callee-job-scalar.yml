@@ -1,0 +1,4 @@
+name: Invalid job shape
+on: workflow_call
+jobs:
+  publish: enabled

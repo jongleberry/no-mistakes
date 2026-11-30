@@ -6,6 +6,7 @@ pub mod github_actions_composite_step_schema;
 pub mod github_actions_docker_host_ports;
 pub mod github_actions_download_integrity;
 pub mod github_actions_job_permissions;
+pub mod github_actions_reusable_workflow_permissions;
 pub mod github_actions_job_timeouts;
 pub mod github_actions_local_action_checkout;
 pub mod github_actions_cache_setup_policy;

@@ -334,3 +334,22 @@ fn transaction_enqueue_rule_is_documented_across_check_entry_points() {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
 }
+
+#[test]
+fn github_actions_reusable_workflow_permissions_is_documented() {
+    let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS;
+    let root = repo_root();
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    for heading in ["## Counterexample", "## Valid example", "## Suppression"] {
+        assert!(page.contains(heading), "{heading}");
+    }
+    for path in [
+        "docs/rules/README.md",
+        "docs/cli/check.md",
+        "docs/node-api.md",
+        "docs/configuration/rules.md",
+    ] {
+        assert!(read(&root.join(path)).contains(rule), "{path}");
+    }
+}

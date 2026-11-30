@@ -78,10 +78,10 @@ A primary key, a foreign key (including one that is not validated, or a
 composite key), and an identity column (`a`, `d`, `always`, or `by default`)
 are exempt from identifier findings and need no exception. A `uuid[]` column
 that is a primary key still reports the array finding. A generated or default
-copy of a primary or
-foreign key, and a `CHECK` that equates the column to the primary key, are
-quiet only when an `aliases` entry names that column. Reviewed tokens and JSON
-columns are quiet when `opaqueIds` or `opaqueJson` names them.
+copy of a primary or foreign key, and a `CHECK` with a direct `=` to the
+primary key, are quiet only when an `aliases` entry names that column.
+Reviewed tokens and JSON columns are quiet when `opaqueIds` or `opaqueJson`
+names them.
 
 ```yaml
 # .no-mistakes.yml
@@ -230,10 +230,13 @@ with a built-in type, an enum declared in the catalog, or an `allowedTypes`
 entry that explains the extension or domain. For a token, cursor, protocol id,
 or audit snapshot that is not a row reference, add an `opaqueIds` entry with a
 reason. For a JSON document that should stay JSON, add an `opaqueJson` entry
-with a reason. For a generated copy of a key or a `CHECK` that keeps a column
-equal to the primary key, add an `aliases` entry with a reason. Remove
-exceptions that no longer match a reported column. There is no automatic fix
-because choosing the target table and the exception reason is a schema decision.
+with a reason. For a generated copy of a key, or a `CHECK` whose shape is a
+direct `=` between the column and the primary key, add an `aliases` entry
+with a reason. That shape does not prove the column equals the primary key
+on every row: a `NOT VALID` check skips existing rows, and a null result
+still passes. Remove exceptions that no longer match a reported column. There
+is no automatic fix because choosing the target table and the exception reason
+is a schema decision.
 
 ## Analysis
 

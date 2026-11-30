@@ -58,6 +58,15 @@
         "dollar_guard": {
           "definition": "CREATE TRIGGER dollar_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.dollar_guard()"
         },
+        "raise_alias_guard": {
+          "definition": "CREATE TRIGGER raise_alias_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.raise_alias_guard()"
+        },
+        "notice_alias_control": {
+          "definition": "CREATE TRIGGER notice_alias_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.notice_alias_control()"
+        },
+        "implicit_raise_control": {
+          "definition": "CREATE TRIGGER implicit_raise_control BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.implicit_raise_control()"
+        },
         "warning_guard": {
           "definition": "CREATE TRIGGER warning_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.warning_guard()"
         },
@@ -170,6 +179,15 @@
     },
     "dollar_guard()": {
       "definition": "CREATE FUNCTION public.dollar_guard() RETURNS trigger LANGUAGE plpgsql AS $body$BEGIN IF (NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = $kind$queue$kind$)))) THEN RAISE EXCEPTION $message$unexpected parent kind$message$; END IF; RETURN NEW; END$body$"
+    },
+    "raise_alias_guard()": {
+      "definition": "CREATE FUNCTION public.raise_alias_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents AS raise WHERE raise.id = NEW.parent_id AND raise.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "notice_alias_control()": {
+      "definition": "CREATE FUNCTION public.notice_alias_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents AS raise WHERE raise.id = NEW.parent_id AND raise.kind = 'queue') THEN RAISE NOTICE 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "implicit_raise_control()": {
+      "definition": "CREATE FUNCTION public.implicit_raise_control() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents AS p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE 'unexpected parent kind'; END IF; RETURN NEW; END$$"
     },
     "warning_guard()": {
       "definition": "CREATE FUNCTION public.warning_guard() RETURNS trigger LANGUAGE plpgsql AS $body$BEGIN IF (NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')))) THEN RAISE WARNING 'unexpected parent kind'; END IF; RETURN NEW; END$body$"

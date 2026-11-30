@@ -177,17 +177,18 @@ fn parse_guard_body(body: &str) -> Option<Vec<Statement>> {
 fn exception_tokens(tokens: Vec<Token>) -> Option<Vec<Token>> {
     let mut tokens = tokens.into_iter().peekable();
     let mut parsed = Vec::new();
+    let mut explicit_exceptions = 0;
     while let Some(token) = tokens.next() {
         if word(&token, Keyword::RAISE)
             && tokens
                 .next_if(|next| word(next, Keyword::EXCEPTION))
-                .is_none()
+                .is_some()
         {
-            return None;
+            explicit_exceptions += 1;
         }
         parsed.push(token);
     }
-    Some(parsed)
+    (explicit_exceptions == 1).then_some(parsed)
 }
 
 fn word(token: &Token, keyword: Keyword) -> bool {

@@ -38,6 +38,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: trigger:jobs.raise_alias_guard: trigger checks a parent discriminant with a single lookup; use a composite foreign key and a CHECK constraint where they preserve the same invariant",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:jobs.raise_alias_guard"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: trigger:jobs.typed_guard: trigger checks a parent discriminant with a single lookup; use a composite foreign key and a CHECK constraint where they preserve the same invariant",
           "rule": "postgres-table-shape",
           "sourceLine": "{",

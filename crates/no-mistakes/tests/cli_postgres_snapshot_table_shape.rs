@@ -182,6 +182,7 @@ fn postgres_table_shape_discriminant_triggers_check_json_snapshot() {
             "trigger:jobs.bare_reversed_guard",
             "trigger:jobs.dollar_guard",
             "trigger:jobs.escaped_guard",
+            "trigger:jobs.raise_alias_guard",
             "trigger:jobs.typed_guard"
         ]
     );

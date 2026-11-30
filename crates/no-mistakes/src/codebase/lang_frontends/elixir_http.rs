@@ -72,6 +72,11 @@ impl<'a> Walker<'a> {
 
     fn visit_call(&mut self, node: Node<'_>) {
         match ast::call_target_name(node, self.source) {
+            Some("def" | "defp" | "defmacro" | "defmacrop") => {
+                if let Some(body) = ast::child_of_kind(node, "do_block") {
+                    self.walk_do_block(node.start_position().column, body);
+                }
+            }
             Some("scope") => self.visit_scope(node),
             Some("resources") => self.visit_resources(node),
             Some("get" | "post" | "put" | "patch" | "delete") => self.visit_verb(node),

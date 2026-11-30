@@ -106,7 +106,12 @@ fn phoenix_nested_resources_do_block_emits_no_parentless_routes() {
         .collect();
     assert_eq!(
         paths,
-        vec!["/after-inline", "/api/after-nested", "/health"],
+        vec![
+            "/after-inline",
+            "/api/after-nested",
+            "/definition-body",
+            "/health"
+        ],
         "nested resources do-block must not emit parent-less child routes: {paths:?}"
     );
 }

@@ -166,3 +166,22 @@ fn non_route_argument_shapes_and_verb_blocks_are_ignored() {
         vec![("/underscore".into(), "C._private_index".into())]
     );
 }
+
+#[test]
+fn definition_heads_are_skipped_and_block_bodies_are_walked() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/phoenix-nested-resources/lib/my_app_web/router.ex"
+    ));
+    let routes = extract_http_routes(source);
+    let paths: Vec<_> = routes.iter().map(|(path, _)| path.as_str()).collect();
+    assert_eq!(
+        paths,
+        [
+            "/after-inline",
+            "/api/after-nested",
+            "/definition-body",
+            "/health"
+        ]
+    );
+}

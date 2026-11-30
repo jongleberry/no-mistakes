@@ -154,6 +154,7 @@ module.exports = {
   hasSequentialMember,
   isUnshadowedNamespace,
   hasLocalMemberInitializer,
+  isModuleExecutionScope,
   moduleScope,
   patternTests,
   staticName,

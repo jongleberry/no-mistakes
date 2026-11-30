@@ -8,6 +8,7 @@ const {
   bindingRoot,
   constInit,
   hasLaterWrite,
+  isModuleExecutionScope,
   isUnshadowedNamespace,
   patternTests,
   staticName,
@@ -53,6 +54,7 @@ function reassignedDestructuredRunner(root, context, namespaces, seen = new Set(
   const init = unwrapExpression(def.node.init);
   if (
     hasLaterWrite(variable) &&
+    isModuleExecutionScope(variable.scope?.variableScope) &&
     (requireSource(init, context) === "vitest" ||
       (init?.type === "Identifier" && isUnshadowedNamespace(init, context, namespaces)))
   )

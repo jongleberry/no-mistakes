@@ -21,3 +21,10 @@ function registerMember(source: string) {
   const alias = runner;
   alias.sequential("alias", () => {});
 }
+
+const namespace = require("vitest");
+function registerReassigned(replacement: typeof import("vitest").test) {
+  let { test: run } = namespace;
+  run = replacement;
+  run.sequential("case", () => {});
+}

@@ -65,3 +65,34 @@ fn check_json_job_permissions_preserves_suppression_audit_and_visible_findings()
         }
     }
 }
+
+#[test]
+fn check_json_reusable_workflow_permissions_matches_cli_channels() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/github-actions-reusable-workflow-permissions");
+    let options = json!({
+        "root": base.join("fixture/main"),
+        "config": base.join("configs/advise.yml"),
+        "includeSuppressed": true,
+    });
+    let report: serde_json::Value = serde_json::from_str(
+        &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    )
+    .unwrap();
+    let rule = "github-actions-reusable-workflow-permissions";
+    for (channel, target) in [
+        ("rules", "inherited-insufficient"),
+        ("advisories", "unstated"),
+    ] {
+        assert!(report[channel]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["rule"] == rule && row["target"] == target));
+    }
+    assert!(!report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["rule"] == rule && row["target"] == "suppressed"));
+}

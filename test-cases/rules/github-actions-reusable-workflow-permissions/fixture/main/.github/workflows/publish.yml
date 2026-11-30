@@ -1,0 +1,46 @@
+name: Publish
+on: push
+permissions:
+  contents: read
+  packages: read
+jobs:
+  inherited-insufficient:
+    uses: $/.github/workflows/release.yml
+  explicit-replacement:
+    uses: ./.github/workflows/release.yml
+    permissions:
+      packages: write
+      id-token: write
+  sufficient:
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+  shorthand:
+    uses: ./.github/workflows/read.yml
+    permissions: write-all
+  read-all-cannot-mint-token:
+    uses: ./.github/workflows/release.yml
+    permissions: read-all
+  implicit-callee:
+    uses: ./.github/workflows/implicit.yml
+    permissions: {}
+  missing-local:
+    uses: ./.github/workflows/missing.yml
+  dynamic-grant:
+    uses: ./.github/workflows/release.yml
+    permissions: ${{ inputs.permissions }}
+  remote:
+    uses: example/project/.github/workflows/release.yml@main
+  # no-mistakes-disable-next-line github-actions-reusable-workflow-permissions: temporary release exemption
+  suppressed:
+    uses: ./.github/workflows/release.yml
+  not-callable:
+    uses: ./.github/workflows/not-callable.yml
+  malformed-callee:
+    uses: ./.github/workflows/invalid-callee.yml
+  malformed-callee-jobs:
+    uses: ./.github/workflows/callee-job-sequence.yml
+  malformed-callee-job:
+    uses: ./.github/workflows/callee-job-scalar.yml

@@ -217,6 +217,10 @@ properties, primitive enums, and nested objects/arrays. Unsupported keywords and
 missing declarations are unproven findings. A passing declaration check does
 not prove runtime endpoints adopt the schemas.
 
+Use [`github-actions-reusable-workflow-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-reusable-workflow-permissions.md)
+to compare local reusable workflow requests against the grant on each calling
+job. Declare caller grants explicitly when repository defaults are unresolved.
+
 For `github-actions-local-action-checkout`, move a covering unconditional root
 checkout of the current repository before each unprepared local `uses: ./path`.
 Readiness is per action path and per job; an unconditional foreign root checkout

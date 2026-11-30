@@ -187,6 +187,8 @@ mod cli_gha_snapshot_env_policy;
 mod cli_gha_snapshot_invalid_yaml;
 #[path = "cli_gha_snapshot_job_permissions.rs"]
 mod cli_gha_snapshot_job_permissions;
+#[path = "cli_gha_snapshot_reusable_workflow_permissions.rs"]
+mod cli_gha_snapshot_reusable_workflow_permissions;
 #[path = "cli_gha_snapshot_job_timeouts.rs"]
 mod cli_gha_snapshot_job_timeouts;
 #[path = "cli_gha_snapshot_no_insta_snapshot_updates.rs"]

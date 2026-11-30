@@ -634,6 +634,10 @@ read. A required value written as `${{ }}` cannot be judged statically and
 follows `options.unanalyzable` (default `advise`). See the
 [env policy options](../rules/github-actions-env-policy.md#options-and-defaults).
 
+Use [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md)
+to check the grants of jobs that call local reusable workflows. It follows the
+shared `options.unanalyzable` policy when it cannot compare grants.
+
 For [`github-actions-checkout-credentials`](../rules/github-actions-checkout-credentials.md),
 `options.assumeWriteWhenUnspecified` defaults to `false`. Leave it off unless
 the repository or organization default `GITHUB_TOKEN` can write. When it is

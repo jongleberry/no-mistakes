@@ -19,6 +19,11 @@ pub(in crate::codebase::rules) fn run(
     defer_suppression: bool,
 ) -> Option<Result<Vec<RuleFinding>>> {
     match rule_id {
+        super::super::github_actions_reusable_workflow_permissions::RULE_ID => Some(
+            super::super::github_actions_reusable_workflow_permissions::check_with_files_and_sources(
+                root, config, files, sources, defer_suppression,
+            ),
+        ),
         github_actions_cache_setup_policy::RULE_ID => Some(
             github_actions_cache_setup_policy::check_with_files_sources_and_deferred_suppression(
                 root,

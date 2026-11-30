@@ -1,0 +1,5 @@
+version: 2
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    include: [.github/workflows/publish.yml, .github/workflows/defaults.yml]

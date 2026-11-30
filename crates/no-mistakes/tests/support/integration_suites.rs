@@ -130,22 +130,26 @@ fn repository_config_keeps_the_workspace_integration_command() {
     assert_eq!(configured(&repo_root), configured(&fixture));
 }
 
-#[test]
-fn engine_changes_select_only_focused_rust_commands() {
+fn repository_routes(paths: &[&str]) -> serde_json::Value {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args([
-            "impacted-checks",
-            "crates/no-mistakes-postgres-engine/src/lib.rs",
-            "crates/no-mistakes/tests/postgres_engine_contract.rs",
-            "--root",
-        ])
+        .arg("impacted-checks")
+        .args(paths)
+        .arg("--root")
         .arg(repo_root)
         .args(["--generic-only", "--format", "json"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn engine_changes_select_only_focused_rust_commands() {
+    let report = repository_routes(&[
+        "crates/no-mistakes-postgres-engine/src/lib.rs",
+        "crates/no-mistakes/tests/postgres_engine_contract.rs",
+    ]);
     assert_eq!(report["fallback_triggered"], false);
     let rust_checks = report["checks"]
         .as_array()
@@ -178,4 +182,20 @@ fn engine_changes_select_only_focused_rust_commands() {
             ])
         ]
     );
+}
+
+#[test]
+fn executed_sql_projection_changes_run_the_engine_contract() {
+    let paths = [
+        "crates/no-mistakes/src/codebase/postgres/executed_source.rs",
+        "crates/no-mistakes/src/codebase/postgres/executed_source/output.rs",
+    ];
+    let report = repository_routes(&paths);
+    let contract = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|check| check["name"] == "rust-postgres-engine-contract")
+        .expect("projection changes must select the consumer contract");
+    assert_eq!(contract["files"], serde_json::json!(paths));
 }

@@ -49,6 +49,8 @@ checks:
         - "crates/no-mistakes-postgres-engine/**"
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - fixtures/postgres-facts/embedded/closed-identifiers-exported-flat.ts
+        - "crates/no-mistakes/src/codebase/postgres/executed_source.rs"
+        - "crates/no-mistakes/src/codebase/postgres/executed_source/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_engine_contract::"]
       fileArgs: none
     - name: rust-postgres-rules-validation

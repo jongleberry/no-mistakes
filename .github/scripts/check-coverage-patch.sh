@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "$GITHUB_EVENT_NAME" in
+  pull_request) base=$(git rev-parse HEAD^1) ;;
+  merge_group) base="${MERGE_GROUP_BASE:?missing merge queue coverage base}" ;;
+  *) echo "Patch coverage requires a pull request or merge group" >&2; exit 2 ;;
+esac
+git update-ref refs/no-mistakes/coverage-base "$(git rev-parse --verify --end-of-options "${base}^{commit}")"
+
+reports=(.coverage-patch/javascript/lcov.info)
+if [[ "$RUST_REQUIRED" == true ]]; then
+  reports+=(.coverage-patch/rust/lcov.info)
+fi
+for report in "${reports[@]}"; do
+  test -s "$report" || { echo "Missing or empty LCOV report: $report" >&2; exit 1; }
+  cat "$report"
+  printf '\n'
+done > .coverage-patch/merged.lcov
+
+cli=.coverage-patch/runtime/no-mistakes
+chmod +x "$cli"
+"$cli" check --root "$PWD" --config .github/coverage-patch.yml --format json

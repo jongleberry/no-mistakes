@@ -1543,3 +1543,22 @@ cleanup total 450 seconds within the unchanged 480-second job limit. Explicit
 `coverage/lcov.info` upload also disables unrelated coverage-file searches.
 The saved workflow contract retains fatal local coverage and shard checks;
 the shorter upload bound leaves 30 seconds of measured job headroom.
+
+## Changed-line coverage
+
+Test CI runs the [coverage-patch rule](../rules/coverage-patch.md) for pull
+requests and merge groups. The job uses the checkout that produced coverage.
+For pull requests the base is the first parent of the synthetic merge commit.
+For merge groups it is the queue event's base commit.
+
+The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
+LCOV. It feeds both into the rule and requires 90% coverage of changed,
+instrumented lines per scoped file. The
+[gate config](../../.github/coverage-patch.yml) selects Rust production sources
+and the JavaScript sources covered by Vitest. The existing
+`Tests with coverage` job requires the patch result on both event types.
+The repository-wide coverage floors are still enforced by their producers.
+
+Codecov continues reporting during rollout. Once the changed-line gate is
+established, use the removal checklist in
+[#5009](https://github.com/jongleberry/no-mistakes/issues/5009).

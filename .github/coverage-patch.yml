@@ -1,0 +1,24 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include:
+      - 'crates/**/src/**/*.rs'
+      - 'packages/no-mistakes/planning-impact-artifacts.js'
+      - 'packages/no-mistakes/planning-impact-artifacts-files.js'
+      - 'packages/no-mistakes/planning-impact-artifacts-inputs.js'
+      - 'packages/no-mistakes/planning-impact-cli.js'
+      - 'packages/no-mistakes/bin/no-mistakes.js'
+      - 'packages/no-mistakes/scripts/native-package.js'
+      - 'packages/no-mistakes/scripts/wait-npm-tarball.js'
+      - 'packages/no-mistakes/scripts/smoke-published-native.js'
+      - 'packages/eslint-plugin-no-mistakes/src/**/*.js'
+      - 'packages/no-mistakes/test-timeout-policy/*.mjs'
+    exclude:
+      - 'crates/**/src/**/tests.rs'
+      - 'crates/**/src/**/*_tests.rs'
+      - 'crates/**/src/**/tests/**'
+      - 'packages/no-mistakes/test-timeout-policy/*.test.mjs'
+    options:
+      base: refs/no-mistakes/coverage-base
+      lcovFiles: [.coverage-patch/merged.lcov]
+      min: 90

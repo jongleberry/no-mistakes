@@ -154,7 +154,9 @@ test("the gate script picks the base per event and merges both reports", () => {
       );
     }
     assert.ok(
-      !seen.includes("body.rs") && !seen.includes("array_return.rs"),
+      ["body.rs", "array_return.rs", "raw_ident.rs", "nested_array.rs"].every(
+        (name) => !seen.includes(name),
+      ),
       `${label}: a file with a function body gets no empty record`,
     );
     const args = fs.readFileSync(path.join(repo, ".coverage-patch/cli-args.txt"), "utf8");

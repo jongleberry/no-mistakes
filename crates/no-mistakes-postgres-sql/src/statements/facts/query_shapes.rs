@@ -2,8 +2,8 @@ use crate::idents::{ident_key, unwrap_expr};
 use crate::statement_facts::{SqlQueryShape, SqlQueryShapeFact};
 use sqlparser::ast::{
     BinaryOperator, Cte, CteAsMaterialized, DataType, Expr, FunctionArg, FunctionArgExpr,
-    FunctionArguments, GroupByExpr, Query, SelectItem, SetExpr, Spanned, Statement, UnaryOperator,
-    Value, Visit, Visitor,
+    FunctionArguments, GroupByExpr, ObjectNamePart::Identifier, Query, SelectItem, SetExpr,
+    Spanned, Statement, UnaryOperator, Value, Visit, Visitor,
 };
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 use std::ops::ControlFlow;
@@ -17,7 +17,7 @@ fn candidate_tokens(tokens: &[TokenWithSpan]) -> bool {
 
 pub(super) fn collect(
     statements: &[Statement],
-    sources: &StatementSources<'_>,
+    sources: &super::StatementSources<'_>,
     tokens: &[TokenWithSpan],
 ) -> Vec<SqlQueryShapeFact> {
     let mut out = Vec::new();
@@ -98,6 +98,7 @@ fn constant_materialized(cte: &Cte) -> bool {
         && select.from.is_empty()
         && select.selection.is_none()
         && select.having.is_none()
+        && select.named_window.is_empty()
         && matches!(&select.group_by, GroupByExpr::Expressions(items, modifiers)
             if items.is_empty() && modifiers.is_empty())
         && !select.projection.is_empty()
@@ -112,6 +113,7 @@ fn constant_materialized(cte: &Cte) -> bool {
 fn constant(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
         Expr::Value(_) | Expr::TypedString(_) => true,
+        Expr::Interval(interval) => constant(&interval.value),
         Expr::Cast { expr, .. }
         | Expr::UnaryOp {
             op: UnaryOperator::Plus | UnaryOperator::Minus,
@@ -128,7 +130,6 @@ fn count_boolean(function: &sqlparser::ast::Function) -> bool {
     if arguments.duplicate_treatment == Some(sqlparser::ast::DuplicateTreatment::Distinct) {
         return false;
     }
-    use sqlparser::ast::ObjectNamePart::Identifier;
     let builtin = match function.name.0.as_slice() {
         [Identifier(name)] => ident_key(name) == "count",
         [Identifier(schema), Identifier(name)] => {
@@ -144,6 +145,9 @@ fn count_boolean(function: &sqlparser::ast::Function) -> bool {
 fn is_boolean(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
         Expr::Value(value) => matches!(value.value, Value::Boolean(_)),
+        Expr::TypedString(literal) => {
+            matches!(literal.data_type, DataType::Boolean | DataType::Bool)
+        }
         Expr::Cast {
             data_type: DataType::Boolean | DataType::Bool,
             ..
@@ -158,6 +162,8 @@ fn is_boolean(expr: &Expr) -> bool {
         | Expr::IsFalse(_)
         | Expr::IsNotTrue(_)
         | Expr::IsNotFalse(_)
+        | Expr::IsJson { .. }
+        | Expr::IsNormalized { .. }
         | Expr::IsUnknown(_)
         | Expr::IsNotUnknown(_)
         | Expr::AnyOp { .. }
@@ -192,4 +198,3 @@ fn is_boolean(expr: &Expr) -> bool {
         _ => false,
     }
 }
-use super::StatementSources;

@@ -2,6 +2,6 @@ rules:
   - rule: postgres-sql-shape-policy
     scope: repository
     options:
-      sqlInclude: [sql/001.sql]
+      sqlInclude: ["sql/*.sql"]
       executorNames: []
       bannedShapes: [constant-materialized-cte, count-boolean-expression]

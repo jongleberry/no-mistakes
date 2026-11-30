@@ -162,6 +162,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT count(state SIMILAR TO '(active|ready)') FROM events;",
           "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/002-typed-boolean.sql",
+          "line": 1,
+          "message": "sql/002-typed-boolean.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(BOOL 'false') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/002-typed-boolean.sql",
+          "line": 2,
+          "message": "sql/002-typed-boolean.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(BOOLEAN 'true') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/004-interval.sql",
+          "line": 1,
+          "message": "sql/004-interval.sql:1: A MATERIALIZED CTE wraps only bind parameters or constants. Use those expressions directly.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "WITH c AS MATERIALIZED (SELECT INTERVAL '1 day' AS duration)",
+          "target": "constant-materialized-cte"
+        },
+        {
+          "file": "sql/005-predicates.sql",
+          "line": 1,
+          "message": "sql/005-predicates.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(payload IS JSON) FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/005-predicates.sql",
+          "line": 2,
+          "message": "sql/005-predicates.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(payload IS NOT JSON) FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/005-predicates.sql",
+          "line": 3,
+          "message": "sql/005-predicates.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(name IS NORMALIZED) FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/005-predicates.sql",
+          "line": 4,
+          "message": "sql/005-predicates.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(name IS NOT NORMALIZED) FROM events;",
+          "target": "count-boolean-expression"
         }
       ],
       "warnings": []

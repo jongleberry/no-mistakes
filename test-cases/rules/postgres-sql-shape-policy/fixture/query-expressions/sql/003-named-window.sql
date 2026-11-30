@@ -1,0 +1,2 @@
+WITH c AS MATERIALIZED (SELECT 1 AS n WINDOW w AS (ORDER BY generate_series(1, 3)))
+SELECT * FROM c;

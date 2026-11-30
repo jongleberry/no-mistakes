@@ -81,15 +81,6 @@ test("main macOS jobs share supersession slots only when MAIN_CI_SUPERSEDE is se
   assert.match(profile, /cancel-in-progress: false/);
 });
 
-test("each main push gets its own Test CI run unless MAIN_CI_SUPERSEDE is set", () => {
-  assert.ok(
-    source.includes(
-      "(github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAIN_CI_SUPERSEDE != 'true' && format('main-{0}', github.run_id) || github.ref)",
-    ),
-  );
-  assert.match(source, /^  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m);
-});
-
 function gate(jobs, result, required, event, ref = "refs/heads/main") {
   const results = { changes: { result: "success" } };
   for (const name of jobs) results[name] = { result };

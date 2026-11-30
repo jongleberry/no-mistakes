@@ -62,6 +62,50 @@
           "ready": true,
           "unique": false,
           "valid": true
+        },
+        "expression_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX expression_idx ON order_totals ((length(v)))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": null,
+              "descending": false,
+              "expression": "length(v)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops"
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "operator_class_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX operator_class_idx ON order_totals (v text_pattern_ops)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "v",
+              "descending": false,
+              "expression": "v",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops"
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
         }
       }
     },

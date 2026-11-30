@@ -13,8 +13,6 @@ struct Index<'a> {
 #[derive(PartialEq, Eq)]
 struct Key {
     name: String,
-    operator_class: Option<sqlparser::ast::ObjectName>,
-    collation: Option<String>,
     ascending: bool,
     nulls_first: bool,
 }
@@ -29,10 +27,10 @@ pub(super) fn scan(
     let indexes: Vec<_> = indexes.iter().filter_map(|index| {
         match project(index) {
             Ok(value) => value,
-            Err(()) => {
+            Err(reason) => {
                 let target = format!("{name}.{}", index.name);
                 diagnostics.push(Diagnostic::unanalyzable_index(line, target.clone(), format!(
-                    "{target}: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+                    "{target}: cannot verify postgres-redundant-index because {reason}; regenerate the catalog or review its definition.",
                 )));
                 None
             }
@@ -77,44 +75,45 @@ pub(super) fn usable(catalog: &CatalogIndexInfo) -> bool {
     catalog.valid && catalog.ready && catalog.live
 }
 
-fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, ()> {
+fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str> {
     if !usable(catalog) || catalog.access_method != "btree" {
         return Ok(None);
     }
-    let mut statements = parse_postgres_sql(&catalog.definition).map_err(|_| ())?;
+    const UNPARSEABLE: &str = "the catalog index definition could not be parsed";
+    let mut statements = parse_postgres_sql(&catalog.definition).map_err(|_| UNPARSEABLE)?;
     let Some(Statement::CreateIndex(index)) = statements.pop() else {
-        return Err(());
+        return Err(UNPARSEABLE);
     };
     if !statements.is_empty() || index.columns.len() != catalog.keys.len() {
-        return Err(());
+        return Err(UNPARSEABLE);
     }
-    if catalog.keys.is_empty() || !catalog.keys.iter().all(|key| key.ordering_supported) {
+    if catalog.keys.is_empty() {
         return Ok(None);
     }
-    let Some(keys) = index
+    let keys = index
         .columns
         .iter()
         .zip(&catalog.keys)
         .map(|(parsed, key)| {
+            let name = key
+                .column
+                .clone()
+                .ok_or("the index has an expression key")?;
+            let collation = matches!(
+                no_mistakes_postgres_sql::idents::unwrap_expr(&parsed.column.expr),
+                Expr::Collate { .. }
+            );
+            if !key.ordering_supported || parsed.operator_class.is_some() || collation {
+                return Err("the index has unsupported key ordering, operator class, or collation");
+            }
             let ascending = order_by_ascending(&parsed.column.options).unwrap_or(true);
-            Some(Key {
-                name: key.column.clone()?,
-                operator_class: parsed.operator_class.clone(),
-                collation: match no_mistakes_postgres_sql::idents::unwrap_expr(&parsed.column.expr)
-                {
-                    Expr::Collate { collation, .. } => Some(
-                        no_mistakes_postgres_sql::idents::object_name_identity(collation),
-                    ),
-                    _ => None,
-                },
+            Ok(Key {
+                name,
                 ascending,
                 nulls_first: parsed.column.options.nulls_first.unwrap_or(!ascending),
             })
         })
-        .collect::<Option<Vec<_>>>()
-    else {
-        return Ok(None);
-    };
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(Some(Index {
         catalog,
         keys,
@@ -137,8 +136,6 @@ fn covers(index: &Index<'_>, covering: &Index<'_>) -> bool {
             left == right
                 || (index.keys.len() == 1
                     && left.name == right.name
-                    && left.operator_class == right.operator_class
-                    && left.collation == right.collation
                     && left.ascending != right.ascending
                     && left.nulls_first != right.nulls_first)
         })

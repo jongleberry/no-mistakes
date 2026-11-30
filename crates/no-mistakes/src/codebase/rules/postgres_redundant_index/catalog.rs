@@ -108,6 +108,15 @@ pub(super) fn findings(
         .all(|index| index.target != "unanalyzable")
     {
         findings.extend(stale_allowlist(opts, &used));
+    } else {
+        findings.extend(opts.allowed_indexes.difference(&used).map(|entry| {
+            finding(
+                path,
+                1,
+                format!("allowedIndexes entry {entry} could not be verified because catalog analysis was incomplete."),
+                "unanalyzable",
+            )
+        }));
     }
     findings
 }

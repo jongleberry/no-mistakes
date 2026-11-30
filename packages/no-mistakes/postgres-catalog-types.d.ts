@@ -71,6 +71,8 @@ export interface PostgresCatalogIndexKey {
   nullsFirst: boolean;
 }
 export interface PostgresCatalogIndex {
+  /** Whether an index on a partition is attached to a parent partitioned index. */
+  attachedPartition?: boolean;
   accessMethod: string;
   unique: boolean;
   primary: boolean;
@@ -112,6 +114,8 @@ export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable,
   comment: string | null;
   /** Whether PostgreSQL records a direct inheritance child or partition in any schema. */
   hasDescendants?: boolean;
+  /** Number of ordinary partition leaves omitted from this table’s catalog inventory. */
+  omittedPartitionLeaves?: number;
   /** `pg_get_partkeydef` text such as `RANGE (created_at)`; `null` unless partitioned. */
   physicalPartition: { key: string; defaultOnly?: boolean } | null;
   foreignKeys: Record<string, PostgresCatalogForeignKey>;

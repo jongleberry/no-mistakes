@@ -156,6 +156,7 @@ fn query_plan_evidence_check_json_snapshot() {
             ("outside", "plan-evidence-outside.yml"),
             ("absolute", "plan-evidence-absolute.yml"),
             ("root", "plan-evidence-root.yml"),
+            ("recovery", "plan-evidence-recovery.yml"),
         ]
         .map(|(label, config)| (label, root.clone(), rules_path(rule, "configs", config))),
         &[],
@@ -169,6 +170,29 @@ fn query_plan_evidence_check_json_snapshot() {
     lines.sort_unstable();
     assert_eq!(lines, [6, 8, 10, 12, 18, 21, 24]);
     assert_eq!(reports["root"]["exitCode"], 0);
+    let recovery = reports["recovery"]["report"]["rules"].as_array().unwrap();
+    assert!(recovery
+        .iter()
+        .any(|finding| finding["target"] == "SELEC 1"));
+    let mut locations: Vec<_> = recovery
+        .iter()
+        .filter(|finding| finding["target"] == "plan-evidence")
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    locations.sort_unstable();
+    assert_eq!(
+        locations,
+        [
+            ("recovery-sql/forms.sql", 1),
+            ("recovery-sql/forms.sql", 2),
+            ("recovery-sql/trailing.sql", 3),
+        ]
+    );
     for invalid in ["empty_shapes", "outside", "absolute"] {
         assert_eq!(reports[invalid]["exitCode"], 2, "{invalid}");
     }

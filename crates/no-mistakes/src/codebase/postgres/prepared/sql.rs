@@ -115,7 +115,7 @@ pub(super) fn collect(
                         }
                         if plan.postgres_query_complexity {
                             value.complex_queries = no_mistakes_postgres_sql::migration::collect_query_complexity(
-                                statements, &tokens, locs,
+                                statements, &tokens, locs, prepared.tokens(),
                             );
                         }
                         value.set_path(path.clone());

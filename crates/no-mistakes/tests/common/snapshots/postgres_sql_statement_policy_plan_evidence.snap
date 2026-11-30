@@ -136,6 +136,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: ../../configs/plan-evidence-outside.yml:6: postgres-sql-statement-policy option planEvidence.directory: schemaCatalogPath must be a non-empty repository-relative path\n"
   },
+  "recovery": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "recovery-sql/forms.sql",
+          "line": 1,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE TABLE unique_jobs AS SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/forms.sql",
+          "line": 2,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE MATERIALIZED VIEW distinct_jobs AS SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "recovery-sql/trailing.sql",
+          "line": 1,
+          "message": "recovery-sql/trailing.sql:1: SQL statement `SELEC 1` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELEC 1;",
+          "target": "SELEC 1"
+        },
+        {
+          "file": "recovery-sql/trailing.sql",
+          "line": 3,
+          "message": "add a `-- plan-scenario: <id>` comment above this distinct query and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SELECT DISTINCT id FROM jobs;",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "root": {
     "exitCode": 0,
     "report": {

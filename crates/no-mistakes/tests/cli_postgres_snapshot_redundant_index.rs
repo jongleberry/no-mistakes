@@ -119,3 +119,29 @@ fn postgres_redundant_index_catalog_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_catalog_application_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    let scalar = rules_path(rule, "fixture", "catalog-scalar-modifier");
+    assert_saved_fixture(
+        "postgres_redundant_index_catalog_applications",
+        &[
+            (
+                "excluded",
+                scalar.clone(),
+                rules_path(rule, "configs", "catalog-excluded.yml"),
+            ),
+            (
+                "reused",
+                scalar,
+                rules_path(rule, "configs", "catalog-reused.yml"),
+            ),
+            (
+                "ordering_only",
+                rules_path(rule, "fixture", "catalog-ordering-only"),
+                rules_path(rule, "configs", "catalog.yml"),
+            ),
+        ],
+    );
+}

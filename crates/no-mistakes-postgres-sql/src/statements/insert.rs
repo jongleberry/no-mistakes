@@ -137,6 +137,13 @@ fn has_overriding_user_value(
 }
 
 fn overwritten_columns(insert: &Insert) -> Vec<String> {
+    if insert
+        .columns
+        .iter()
+        .any(|name| !matches!(name.0.as_slice(), [part] if part.as_ident().is_some()))
+    {
+        return Vec::new();
+    }
     let Some(OnInsert::OnConflict(conflict)) = &insert.on else {
         return Vec::new();
     };

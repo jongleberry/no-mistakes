@@ -71,3 +71,6 @@ INSERT INTO events (id, user_id) VALUES ($1, $2)
 ON CONFLICT ON CONSTRAINT "Events_Case_Key" DO UPDATE SET user_id = EXCLUDED.user_id;
 INSERT INTO events (id, user_id) VALUES ($1, $2)
 ON CONFLICT ON CONSTRAINT Events_Case_Key DO UPDATE SET user_id = EXCLUDED.user_id;
+
+INSERT INTO public.events (id, user_id, meta.user_id) VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;

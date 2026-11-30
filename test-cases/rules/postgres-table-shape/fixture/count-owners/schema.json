@@ -13,6 +13,9 @@
         },
         "combined_count": {
           "dataType": "integer"
+        },
+        "duplicated_count": {
+          "dataType": "integer"
         }
       }
     },
@@ -51,6 +54,42 @@
         },
         "combined_count": {
           "definition": "CREATE TRIGGER combined_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_combined_tasks()"
+        },
+        "first_count": {
+          "definition": "CREATE TRIGGER first_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_duplicate()"
+        },
+        "second_count": {
+          "definition": "CREATE TRIGGER second_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_duplicate()"
+        },
+        "old_return": {
+          "definition": "CREATE TRIGGER old_return AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.old_return()"
+        },
+        "old_row": {
+          "definition": "CREATE TRIGGER old_row AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.old_row()"
+        },
+        "two_rows": {
+          "definition": "CREATE TRIGGER two_rows AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.two_rows()"
+        },
+        "wrong_update": {
+          "definition": "CREATE TRIGGER wrong_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.wrong_update()"
+        },
+        "two_assignments": {
+          "definition": "CREATE TRIGGER two_assignments AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.two_assignments()"
+        },
+        "with_returning": {
+          "definition": "CREATE TRIGGER with_returning AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.with_returning()"
+        },
+        "from_update": {
+          "definition": "CREATE TRIGGER from_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.from_update()"
+        },
+        "predicate_extra": {
+          "definition": "CREATE TRIGGER predicate_extra AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.predicate_extra()"
+        },
+        "unrelated_count": {
+          "definition": "CREATE TRIGGER unrelated_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.unrelated_count()"
+        },
+        "missing_update": {
+          "definition": "CREATE TRIGGER missing_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.missing_update()"
         }
       }
     },
@@ -137,7 +176,7 @@
   },
   "functions": {
     "increment_task()": {
-      "definition": "CREATE FUNCTION public.increment_task() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+      "definition": "CREATE FUNCTION public.increment_task() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
     },
     "ambiguous_increment()": {
       "definition": "CREATE FUNCTION public.ambiguous_increment() RETURNS trigger LANGUAGE plpgsql SET search_path = archive, public AS $$BEGIN UPDATE projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
@@ -147,6 +186,39 @@
     },
     "increment_combined_issues()": {
       "definition": "CREATE FUNCTION public.increment_combined_issues() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET combined_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "increment_duplicate()": {
+      "definition": "CREATE FUNCTION public.increment_duplicate() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET duplicated_count = p.duplicated_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "old_return()": {
+      "definition": "CREATE FUNCTION public.old_return() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN OLD; END$$"
+    },
+    "old_row()": {
+      "definition": "CREATE FUNCTION public.old_row() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = OLD.project_id; RETURN NULL; END$$"
+    },
+    "two_rows()": {
+      "definition": "CREATE FUNCTION public.two_rows() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 2 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "wrong_update()": {
+      "definition": "CREATE FUNCTION public.wrong_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count - 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "two_assignments()": {
+      "definition": "CREATE FUNCTION public.two_assignments() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1, combined_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "with_returning()": {
+      "definition": "CREATE FUNCTION public.with_returning() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id RETURNING p.id; RETURN NULL; END$$"
+    },
+    "from_update()": {
+      "definition": "CREATE FUNCTION public.from_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 FROM public.tasks t WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "predicate_extra()": {
+      "definition": "CREATE FUNCTION public.predicate_extra() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id AND p.id IS NOT NULL; RETURN NULL; END$$"
+    },
+    "unrelated_count()": {
+      "definition": "CREATE FUNCTION public.unrelated_count() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "missing_update()": {
+      "definition": "CREATE FUNCTION public.missing_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$"
     }
   },
   "views": {
@@ -179,6 +251,36 @@
     },
     "set_returning_order": {
       "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY generate_series(1, 0);"
+    },
+    "limited_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id LIMIT 1;"
+    },
+    "having_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id HAVING count(*) > 1;"
+    },
+    "distinct_totals": {
+      "definition": "SELECT DISTINCT project_id, count(*) AS total FROM tasks GROUP BY project_id;"
+    },
+    "multi_key_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id, archived;"
+    },
+    "missing_key_totals": {
+      "definition": "SELECT count(*) AS total FROM tasks GROUP BY project_id;"
+    },
+    "missing_count_totals": {
+      "definition": "SELECT project_id FROM tasks GROUP BY project_id;"
+    },
+    "filtered_count_totals": {
+      "definition": "SELECT project_id, count(*) FILTER (WHERE NOT archived) AS total FROM tasks GROUP BY project_id;"
+    },
+    "joined_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t JOIN projects p ON p.id = t.project_id GROUP BY t.project_id;"
+    },
+    "wrapped_totals": {
+      "definition": "WITH t AS (SELECT * FROM tasks) SELECT project_id, count(*) AS total FROM t GROUP BY project_id;"
+    },
+    "union_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id UNION ALL SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id;"
     }
   }
 }

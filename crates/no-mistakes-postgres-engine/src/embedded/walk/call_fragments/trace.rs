@@ -1,5 +1,5 @@
 use super::MAX_PREFIX_BYTES;
-use crate::embedded::{CallSqlFragment, MAX_EMBEDDED_SQL_VARIANTS};
+use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly, MAX_EMBEDDED_SQL_VARIANTS};
 
 #[derive(Clone, Default)]
 pub(super) struct BuilderTrace {
@@ -11,16 +11,17 @@ pub(super) struct BuilderTrace {
 
 impl BuilderTrace {
     pub(super) fn from_fragments(fragments: Vec<CallSqlFragment>) -> Self {
-        if fragments.iter().any(|item| item.append_site.is_some()) {
-            let prefix = fragments
-                .iter()
-                .try_fold(String::new(), |mut prefix, item| {
-                    if prefix.len() + item.sql.len() > MAX_PREFIX_BYTES {
-                        return None;
-                    }
-                    prefix.push_str(&item.sql);
-                    Some(prefix)
-                });
+        let mut executable = fragments
+            .iter()
+            .filter(|item| item.assembly != CallSqlFragmentAssembly::TrailingPiece);
+        if executable.clone().any(|item| item.append_site.is_some()) {
+            let prefix = executable.try_fold(String::new(), |mut prefix, item| {
+                if prefix.len() + item.sql.len() > MAX_PREFIX_BYTES {
+                    return None;
+                }
+                prefix.push_str(&item.sql);
+                Some(prefix)
+            });
             return Self {
                 prefix: prefix.filter(|prefix| !prefix.is_empty()),
                 alt_prefixes: Vec::new(),
@@ -28,16 +29,14 @@ impl BuilderTrace {
                 decl_depth: (0, 0),
             };
         }
-        let (prefix, alt_prefixes) = if fragments.len() == 1 {
-            let p = (fragments[0].sql.len() <= MAX_PREFIX_BYTES).then(|| fragments[0].sql.clone());
-            (p, Vec::new())
+        let single = executable.clone().count() == 1;
+        let mut fitting = executable
+            .filter(|item| item.sql.len() <= MAX_PREFIX_BYTES)
+            .map(|item| item.sql.clone());
+        let (prefix, alt_prefixes) = if single {
+            (fitting.next(), Vec::new())
         } else {
-            let alts = fragments
-                .iter()
-                .filter(|item| item.sql.len() <= MAX_PREFIX_BYTES)
-                .map(|item| item.sql.clone())
-                .collect();
-            (None, alts)
+            (None, fitting.collect())
         };
         Self {
             prefix,
@@ -100,22 +99,28 @@ pub(super) fn extend_prefix(
     added: &[CallSqlFragment],
     straight_line: bool,
 ) {
-    if !straight_line || added.is_empty() {
+    if !straight_line {
+        return;
+    }
+    let executable = added
+        .iter()
+        .filter(|item| item.assembly != CallSqlFragmentAssembly::TrailingPiece);
+    let count = executable.clone().count();
+    if count == 0 {
         return;
     }
     if trace.alt_prefixes.is_empty() {
-        if added.len() == 1 {
+        if let Some(fragment) = executable.clone().next().filter(|_| count == 1) {
             trace.prefix = trace.prefix.take().and_then(|mut prefix| {
-                if prefix.len() + added[0].sql.len() > MAX_PREFIX_BYTES {
+                if prefix.len() + fragment.sql.len() > MAX_PREFIX_BYTES {
                     return None;
                 }
-                prefix.push_str(&added[0].sql);
+                prefix.push_str(&fragment.sql);
                 Some(prefix)
             });
-        } else if added.len() <= MAX_EMBEDDED_SQL_VARIANTS {
+        } else if count <= MAX_EMBEDDED_SQL_VARIANTS {
             if let Some(base) = trace.prefix.take() {
-                trace.alt_prefixes = added
-                    .iter()
+                trace.alt_prefixes = executable
                     .filter_map(|fragment| relation_prefix(&base, &fragment.sql))
                     .collect();
             }
@@ -125,8 +130,8 @@ pub(super) fn extend_prefix(
     let mut next = Vec::new();
     for p in trace.prefix.iter().chain(&trace.alt_prefixes) {
         let mut matched = false;
-        for frag in added
-            .iter()
+        for frag in executable
+            .clone()
             .filter(|f| f.context_sql.as_deref() == Some(p.as_str()))
         {
             matched = true;

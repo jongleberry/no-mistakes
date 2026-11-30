@@ -357,3 +357,23 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
         4
     );
 }
+
+#[test]
+fn postgres_assembled_fragment_recovery_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "assembled-fragment-recovery");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_fragment_recovery",
+        &[("recovery", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["recovery"]["report"]["rules"].as_array().unwrap();
+    let source_lines: Vec<_> = findings
+        .iter()
+        .map(|row| row["sourceLine"].as_str().unwrap())
+        .collect();
+    assert_eq!(source_lines.len(), 3, "{findings:?}");
+    for offset in ["OFFSET 1\"", "OFFSET 10\"", "OFFSET 20 LIMIT"] {
+        assert!(source_lines.iter().any(|line| line.contains(offset)));
+    }
+}

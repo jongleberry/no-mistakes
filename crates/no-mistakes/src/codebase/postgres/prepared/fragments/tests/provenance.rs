@@ -94,3 +94,26 @@ fn executed_sql_suppression_matches_marker_provenance() {
         .iter()
         .any(|prepared_fragment| prepared_fragment.line == fragment_line));
 }
+
+#[test]
+fn fragment_origin_maps_unique_tokens_and_rejects_ambiguous_text() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/query.ts",
+    ));
+    let sql = " FROM café\n ORDER BY id OFFSET 10";
+    let unique = fragments::locations::FragmentOrigin {
+        span: (0, source.find("const ambiguous").unwrap() as u32),
+        sql: sql.into(),
+        prefix_size: "SELECT".len(),
+    };
+    assert_eq!(unique.position(source, 1, 8), source.find("FROM"));
+    assert_eq!(unique.position(source, 2, 14), source.find("OFFSET 10"));
+    assert_eq!(unique.position(source, 1, 1), None);
+    let ambiguous = fragments::locations::FragmentOrigin {
+        span: (unique.span.1, source.len() as u32),
+        sql: " OFFSET 20".into(),
+        prefix_size: 0,
+    };
+    assert_eq!(ambiguous.position(source, 1, 2), None);
+}

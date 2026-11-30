@@ -127,6 +127,7 @@ pub(super) fn collect(file: &EmbeddedSqlFileFacts) -> Vec<Input<'_>> {
             };
             let sql = &fragment.sql[origin_start..];
             if fragment.assembly == CallSqlFragmentAssembly::TrailingPiece
+                && prefix != CallSqlPrefixEnd::WhitespaceBoundary
                 && starts_in_identifier(sql)
             {
                 continue;

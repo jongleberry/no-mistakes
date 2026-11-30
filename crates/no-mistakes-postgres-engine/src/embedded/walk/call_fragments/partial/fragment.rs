@@ -34,7 +34,15 @@ pub(super) fn preceding_tokens(context: Option<&str>, alternatives: &[String]) -
     });
     let first = states.next().unwrap_or(CallSqlPrefixEnd::Unclosed);
     if states.all(|state| state == first) {
-        first
+        if first == CallSqlPrefixEnd::TokenBoundary
+            && alternatives
+                .iter()
+                .all(|prefix| prefix.ends_with(|character: char| character.is_ascii_whitespace()))
+        {
+            CallSqlPrefixEnd::WhitespaceBoundary
+        } else {
+            first
+        }
     } else {
         CallSqlPrefixEnd::Unclosed
     }

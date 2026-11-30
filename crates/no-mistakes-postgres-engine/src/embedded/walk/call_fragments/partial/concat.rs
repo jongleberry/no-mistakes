@@ -86,11 +86,8 @@ pub(super) fn collect_addition<'a>(
         for fragment in &mut out[first_combined..] {
             fragment.assembly = CallSqlFragmentAssembly::OpaqueConcatenation;
         }
-        let effective_ctx = if !leading_static.trim().is_empty() {
-            Some(leading_static.as_str())
-        } else {
-            context_sql
-        };
+        let effective_ctx = context_sql
+            .or_else(|| (!leading_static.trim().is_empty()).then_some(leading_static.as_str()));
         for (piece, leaf, preceding) in trailing {
             let span = leaf.span();
             let first = out.len();

@@ -122,7 +122,7 @@ pub(super) fn scan(
         }
         if let Some(profile) = profile {
             for fragment in prepared.postgres_fragments(path, profile)? {
-                if !fragment.is_call_fallback() || fragment.statements.parse_failed {
+                if !fragment.is_call_fallback() {
                     continue;
                 }
                 let suppressed = fragment.suppressed_executor_line(source.as_deref(), RULE_ID);

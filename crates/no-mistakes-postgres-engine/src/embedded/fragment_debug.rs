@@ -41,6 +41,7 @@ pub enum CallSqlFragmentAssembly {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CallSqlPrefixEnd {
     TokenBoundary,
+    WhitespaceBoundary,
     LineComment,
     Unclosed,
 }
@@ -68,7 +69,7 @@ impl CallSqlPrefixEnd {
 
     pub fn active_sql_start(self, sql: &str) -> Option<usize> {
         match self {
-            Self::TokenBoundary => Some(0),
+            Self::TokenBoundary | Self::WhitespaceBoundary => Some(0),
             Self::LineComment => sql.find(['\r', '\n']),
             Self::Unclosed => None,
         }

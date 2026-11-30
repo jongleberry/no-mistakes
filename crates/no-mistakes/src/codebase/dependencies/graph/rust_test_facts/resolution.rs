@@ -16,24 +16,25 @@ impl<'a> Resolver<'a, '_> {
             file,
             inline: path.scope.clone(),
         };
-        self.resolve_path(current, &path.segments, path.absolute, path.import, 16)
+        self.resolve_path(current, &path.segments, path, 16)
     }
 
     fn resolve_path(
         &self,
         current: Module<'a>,
         segments: &[String],
-        absolute: bool,
-        import: Option<bool>,
+        path: &ScopedPath,
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         let (head, rest) = segments.split_first()?;
-        let legacy_import = import.is_some_and(|import| import || absolute)
-            && self
-                .modules
-                .owner(current.file)
-                .and_then(|owner| self.packages.get(owner))
-                .is_some_and(|package| package.legacy)
+        let package = self
+            .modules
+            .owner(current.file)
+            .and_then(|owner| self.packages.get(owner));
+        let legacy_import = path.import.is_some_and(|import| import || path.absolute)
+            && package.is_some_and(|package| {
+                package.legacy(|| self.modules.crate_root(current.file).map(|root| root.file))
+            })
             && !matches!(head.as_str(), "self" | "super" | "crate");
         if legacy_import {
             let root = self.modules.crate_root(current.file)?;
@@ -41,24 +42,51 @@ impl<'a> Resolver<'a, '_> {
                 return self.resolve_in(root, segments, aliases_left);
             }
         }
-        if !absolute
-            && !legacy_import
-            && (matches!(head.as_str(), "self" | "super" | "crate")
-                || self.has_local_name(&current, head))
-        {
-            let (module, suffix) = self.local_path(current, head, rest, segments)?;
-            return self.resolve_in(module, suffix, aliases_left);
+        if !path.absolute && !legacy_import {
+            if let Some(binding) = self.modules.block_binding(&current, path.block, head) {
+                let binding = binding?;
+                if !std::ptr::eq(path, binding) {
+                    return self.resolve_binding(current, binding, rest, aliases_left);
+                }
+            }
+            if matches!(head.as_str(), "self" | "super" | "crate")
+                || self.has_local_name(&current, head)
+            {
+                let (module, suffix) = self.local_path(current, head, rest, segments)?;
+                return self.resolve_in(module, suffix, aliases_left);
+            }
         }
-        let targets = self.crate_names.get(head.as_str())?;
+        if path.import.is_some() && !legacy_import {
+            if let Some((root, binding)) = self.extern_prelude(current.file, head) {
+                return self.resolve_binding(root, binding, rest, aliases_left);
+            }
+        }
+        self.resolve_crate(current.file, head, rest, aliases_left)
+    }
+
+    fn extern_prelude(&self, file: &'a Path, name: &str) -> Option<(Module<'a>, &'a ScopedPath)> {
+        let root = self.modules.crate_root(file)?;
+        let binding = self.modules.binding(&root, name)?;
+        binding.import.is_none().then_some((root, binding))
+    }
+
+    fn resolve_crate(
+        &self,
+        file: &'a Path,
+        head: &str,
+        rest: &[String],
+        aliases_left: usize,
+    ) -> Option<Module<'a>> {
+        let targets = self.crate_names.get(head)?;
         let target = match targets.as_slice() {
             [target] => *target,
             candidates => {
-                let owner = self.modules.owner(current.file)?;
+                let owner = self.modules.owner(file)?;
                 let own_library = candidates
                     .iter()
                     .copied()
                     .find(|path| self.modules.owner(path) == Some(owner))?;
-                let root = self.modules.crate_root(current.file)?;
+                let root = self.modules.crate_root(file)?;
                 (root.file != own_library).then_some(own_library)?
             }
         };
@@ -99,6 +127,18 @@ impl<'a> Resolver<'a, '_> {
         Some((module, suffix))
     }
 
+    fn resolve_binding(
+        &self,
+        module: Module<'a>,
+        binding: &ScopedPath,
+        suffix: &[String],
+        aliases_left: usize,
+    ) -> Option<Module<'a>> {
+        let mut expanded = binding.segments.clone();
+        expanded.extend_from_slice(suffix);
+        self.resolve_path(module, &expanded, binding, aliases_left.checked_sub(1)?)
+    }
+
     fn resolve_in(
         &self,
         mut module: Module<'a>,
@@ -109,15 +149,11 @@ impl<'a> Resolver<'a, '_> {
             if let Some(child) = self.modules.child(&module, segment) {
                 module = child?;
             } else if let Some(binding) = self.modules.binding(&module, segment) {
-                let remaining = aliases_left.checked_sub(1)?;
-                let mut expanded = binding.segments.clone();
-                expanded.extend_from_slice(&segments[position + 1..]);
-                return self.resolve_path(
+                return self.resolve_binding(
                     module,
-                    &expanded,
-                    binding.absolute,
-                    binding.import,
-                    remaining,
+                    binding,
+                    &segments[position + 1..],
+                    aliases_left,
                 );
             } else {
                 let resolved =

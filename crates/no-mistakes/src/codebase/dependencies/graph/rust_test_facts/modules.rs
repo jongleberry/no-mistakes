@@ -115,12 +115,24 @@ impl<'a> Modules<'a> {
 
     pub(super) fn binding(&self, module: &Module<'a>, name: &str) -> Option<&'a ScopedPath> {
         let (_, parsed) = self.inventory.get(module.file)?;
-        let mut bindings = parsed
-            .bindings
-            .iter()
-            .filter(|binding| binding.name == name && binding.path.scope == module.inline);
-        let first = bindings.next()?;
-        bindings.next().is_none().then_some(&first.path)
+        unique_binding(&parsed.bindings, &module.inline, name)?
+    }
+
+    pub(super) fn block_binding(
+        &self,
+        module: &Module<'a>,
+        mut block: Option<usize>,
+        name: &str,
+    ) -> Option<Option<&'a ScopedPath>> {
+        let (_, parsed) = self.inventory.get(module.file)?;
+        while let Some(index) = block {
+            let scope = &parsed.blocks[index];
+            if let Some(binding) = unique_binding(&scope.bindings, &module.inline, name) {
+                return Some(binding);
+            }
+            block = scope.parent;
+        }
+        None
     }
 
     pub(super) fn declares_type(&self, module: &Module<'a>, name: &str) -> bool {
@@ -131,6 +143,18 @@ impl<'a> Modules<'a> {
                 .any(|(scope, candidate)| *scope == module.inline && candidate == name)
         })
     }
+}
+
+fn unique_binding<'a>(
+    bindings: &'a [super::syntax::Binding],
+    scope: &[String],
+    name: &str,
+) -> Option<Option<&'a ScopedPath>> {
+    let mut matches = bindings
+        .iter()
+        .filter(|binding| binding.name == name && binding.path.scope == scope);
+    let first = matches.next()?;
+    Some(matches.next().is_none().then_some(&first.path))
 }
 
 pub(super) fn declared_file<'a>(

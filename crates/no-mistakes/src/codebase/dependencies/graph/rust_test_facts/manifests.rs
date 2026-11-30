@@ -1,10 +1,10 @@
 use crate::codebase::ts_resolver::normalize_path;
-use crate::fx::PathSet;
+use crate::fx::{fx_map, FxHashMap, PathSet};
 mod targets;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 pub(super) use targets::include_inferred_targets;
-use targets::{conventional_targets, target_sources};
+use targets::{conventional_targets, library_source, target_sources};
 
 #[derive(Deserialize)]
 pub(super) struct Manifest {
@@ -40,6 +40,7 @@ struct Named {
 
 #[derive(Deserialize)]
 struct Target {
+    edition: Option<String>,
     name: Option<String>,
     path: Option<PathBuf>,
 }
@@ -47,7 +48,8 @@ struct Target {
 pub(super) struct Package {
     pub(super) library_name: String,
     pub(super) library: Option<PathBuf>,
-    pub(super) legacy: bool,
+    legacy: bool,
+    target_editions: FxHashMap<PathBuf, bool>,
     displaced_targets: PathSet,
     automatic_targets: [(&'static str, bool); 4],
 }
@@ -91,16 +93,6 @@ impl Manifest {
             .and_then(|lib| lib.name.as_deref())
             .unwrap_or(&name)
             .replace('-', "_");
-        let library = self
-            .lib
-            .as_ref()
-            .and_then(|lib| lib.path.as_ref())
-            .map_or_else(
-                || directory.join("src/lib.rs"),
-                |path| normalize_path(&directory.join(path)),
-            );
-        let library = (self.lib.is_some() || package.autolib != Some(false)).then_some(library);
-        roots.extend(library.iter().cloned());
         let edition = match package.edition.as_ref() {
             Some(value) if value.get("workspace").and_then(toml::Value::as_bool) == Some(true) => {
                 inherited_edition
@@ -109,6 +101,16 @@ impl Manifest {
             None => Some("2015"),
         };
         let legacy = edition == Some("2015");
+        let library = (self.lib.is_some() || package.autolib != Some(false))
+            .then(|| library_source(directory, self.lib.as_ref(), &library_name, legacy, files));
+        roots.extend(library.iter().cloned());
+        let mut target_editions = fx_map();
+        if let (Some(path), Some(edition)) = (
+            &library,
+            self.lib.as_ref().and_then(|lib| lib.edition.as_deref()),
+        ) {
+            target_editions.insert(path.clone(), edition == "2015");
+        }
         let discover_bins = package.autobins.unwrap_or(!legacy || self.bin.is_empty());
         let discover_tests = package.autotests.unwrap_or(!legacy || self.test.is_empty());
         let discover_examples = package
@@ -135,11 +137,15 @@ impl Manifest {
                         ));
                     }
                 }
+                let target_legacy = target.edition.as_deref().map(|edition| edition == "2015");
                 for path in
                     target_sources(directory, target_directory, &name, target, legacy, files)
                 {
                     if target_directory == "tests" {
                         tests.insert(path.clone());
+                    }
+                    if let Some(legacy) = target_legacy {
+                        target_editions.insert(path.clone(), legacy);
                     }
                     roots.insert(path);
                 }
@@ -153,6 +159,7 @@ impl Manifest {
             library_name,
             library,
             legacy,
+            target_editions,
             displaced_targets,
             automatic_targets: [
                 ("src/bin", discover_bins),
@@ -165,6 +172,15 @@ impl Manifest {
 }
 
 impl Package {
+    pub(super) fn legacy<'a>(&self, root: impl FnOnce() -> Option<&'a Path>) -> bool {
+        if self.target_editions.is_empty() {
+            return self.legacy;
+        }
+        root()
+            .and_then(|root| self.target_editions.get(root).copied())
+            .unwrap_or(self.legacy)
+    }
+
     pub(super) fn inferred_directory(&self, file: &Path, owner: &Path) -> Option<&'static str> {
         if self.displaced_targets.contains(file) {
             return None;

@@ -52,6 +52,7 @@ fn record(prefix: &[String], ident: &syn::Ident) -> Vec<String> {
 pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCrate) {
     let library = item.ident.unraw().to_string();
     let path = ScopedPath {
+        block: parsed.block,
         scope: parsed.scope.clone(),
         absolute: library != "self",
         import: None,
@@ -61,14 +62,9 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
             library.clone()
         }],
     };
-    if parsed.block_depth == 0 {
-        if let Some((_, alias)) = &item.rename {
-            if *alias != "_" {
-                parsed.bindings.push(Binding {
-                    name: alias.unraw().to_string(),
-                    path: path.clone(),
-                });
-            }
+    if let Some((_, alias)) = &item.rename {
+        if *alias != "_" {
+            parsed.add_binding(alias.unraw().to_string(), &path);
         }
     }
     parsed.paths.push(path);

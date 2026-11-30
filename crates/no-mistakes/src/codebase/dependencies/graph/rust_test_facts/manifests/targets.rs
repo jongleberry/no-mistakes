@@ -38,6 +38,26 @@ impl Manifest {
     }
 }
 
+pub(super) fn library_source(
+    owner: &Path,
+    target: Option<&Target>,
+    name: &str,
+    legacy: bool,
+    files: &PathSet,
+) -> PathBuf {
+    if let Some(path) = target.and_then(|target| target.path.as_ref()) {
+        return normalize_path(&owner.join(path));
+    }
+    let standard = owner.join("src/lib.rs");
+    if legacy && target.is_some() && !files.contains(&standard) {
+        let fallback = owner.join("src").join(format!("{name}.rs"));
+        if files.contains(&fallback) {
+            return fallback;
+        }
+    }
+    standard
+}
+
 pub(super) fn target_sources(
     owner: &Path,
     directory: &str,

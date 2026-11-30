@@ -5,7 +5,8 @@ use syn::visit::{self, Visit};
 mod imports;
 mod macros;
 mod module_attributes;
-use imports::{collect_use, Binding};
+use imports::collect_use;
+pub(super) use imports::Binding;
 use module_attributes::{cfg_test, module_path};
 
 #[derive(Default)]
@@ -19,12 +20,19 @@ pub(super) struct Parsed {
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,
-    block_depth: usize,
+    block: Option<usize>,
+    pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
+}
+
+pub(super) struct Block {
+    pub(super) parent: Option<usize>,
+    pub(super) bindings: Vec<Binding>,
 }
 
 #[derive(Clone)]
 pub(super) struct ScopedPath {
+    pub(super) block: Option<usize>,
     pub(super) scope: Vec<String>,
     pub(super) segments: Vec<String>,
     pub(super) absolute: bool,
@@ -63,7 +71,7 @@ impl<'ast> Visit<'ast> for Parsed {
             syn::Item::Type(item) => Some(&item.ident),
             _ => None,
         };
-        if let Some(name) = name.filter(|_| self.block_depth == 0) {
+        if let Some(name) = name.filter(|_| self.block.is_none()) {
             self.types
                 .push((self.scope.clone(), name.unraw().to_string()));
         }
@@ -76,9 +84,13 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_block(&mut self, block: &'ast syn::Block) {
-        self.block_depth += 1;
+        let parent = self.block.replace(self.blocks.len());
+        self.blocks.push(Block {
+            parent,
+            bindings: Vec::new(),
+        });
         visit::visit_block(self, block);
-        self.block_depth -= 1;
+        self.block = parent;
     }
 
     fn visit_pat_struct(&mut self, pattern: &'ast syn::PatStruct) {
@@ -103,16 +115,14 @@ impl<'ast> Visit<'ast> for Parsed {
     fn visit_item_use(&mut self, usage: &'ast syn::ItemUse) {
         for (segments, alias) in collect_use(&usage.tree) {
             let path = ScopedPath {
+                block: self.block,
                 scope: self.scope.clone(),
                 segments,
                 absolute: usage.leading_colon.is_some(),
                 import: Some(true),
             };
-            if let Some(name) = alias.filter(|_| self.block_depth == 0) {
-                self.bindings.push(Binding {
-                    name,
-                    path: path.clone(),
-                });
+            if let Some(name) = alias {
+                self.add_binding(name, &path);
             }
             self.paths.push(path);
         }
@@ -143,10 +153,22 @@ impl<'ast> Visit<'ast> for Parsed {
 }
 
 impl Parsed {
+    fn add_binding(&mut self, name: String, path: &ScopedPath) {
+        let bindings = match self.block {
+            Some(index) => &mut self.blocks[index].bindings,
+            None => &mut self.bindings,
+        };
+        bindings.push(Binding {
+            name,
+            path: path.clone(),
+        });
+    }
+
     fn record_path(&mut self, path: &syn::Path, qualified: Option<&syn::QSelf>) {
         let module_segments = qualified.map_or(path.segments.len(), |qualifier| qualifier.position);
         if module_segments > 1 {
             self.paths.push(ScopedPath {
+                block: self.block,
                 scope: self.scope.clone(),
                 absolute: path.leading_colon.is_some(),
                 import: Some(false),

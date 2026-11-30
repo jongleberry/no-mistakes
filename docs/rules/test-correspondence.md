@@ -42,7 +42,9 @@ identify crate boundaries and explicitly configured target paths. Integration
 helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
 This also applies to modules declared by explicitly configured Cargo test targets.
 Rust subject resolution understands direct module paths, named imports and
-re-exports, and common assertion macros. Use a direct module path or named
+re-exports, root extern crate aliases, and common assertion macros. Imports in a
+block apply within that block. Cargo target editions determine how Rust resolves
+imports. Use a direct module path or named
 import when a glob re-export hides the subject of an associated path. References to another package whose library
 name is shared by multiple packages require an unambiguous path.
 The nearest `package.json` identifies TS/JS package

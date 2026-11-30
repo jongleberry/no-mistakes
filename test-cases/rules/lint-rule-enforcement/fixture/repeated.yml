@@ -1,0 +1,8 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["src/off.js"]
+    options:
+      linter: eslint
+      configFile: configs/repeated.mjs
+      requiredRules: [no-var]

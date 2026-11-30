@@ -11,6 +11,8 @@ fn lint_rule_enforcement_check_json_snapshot() {
         "catchall",
         "typescript",
         "nested",
+        "parent-extends",
+        "repeated",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let report = assert_saved_fixture_report("lint_rule_enforcement", &cases, &[], &[]);
@@ -39,4 +41,6 @@ fn lint_rule_enforcement_check_json_snapshot() {
     assert_eq!(files("catchall"), ["src/extension.ts"]);
     assert_eq!(files("typescript"), ["src/clean.js"]);
     assert_eq!(files("nested"), ["configs/src/nested.js"]);
+    assert!(files("parent-extends").is_empty());
+    assert_eq!(files("repeated"), ["src/off.js"]);
 }

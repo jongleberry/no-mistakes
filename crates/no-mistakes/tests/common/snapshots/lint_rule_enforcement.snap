@@ -179,6 +179,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "parent-extends": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repeated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/off.js",
+          "import": "configs/repeated.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in configs/repeated.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const disabled = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "typescript": {
     "exitCode": 1,
     "report": {

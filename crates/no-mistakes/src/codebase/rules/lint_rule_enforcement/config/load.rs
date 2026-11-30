@@ -1,10 +1,10 @@
 use super::{allowed_keys, flat, layer, Object, StaticConfig};
-use crate::codebase::rules::lint_rule_enforcement::{relative_path, Linter, Options, SourceStore};
+use crate::codebase::rules::lint_rule_enforcement::{Linter, Options, SourceStore};
 use anyhow::{ensure, Context, Result};
 use serde_json::Value;
 use std::{
     collections::BTreeSet,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 pub(in crate::codebase::rules::lint_rule_enforcement) fn load(
@@ -69,21 +69,10 @@ fn load_oxlint(
     allowed_keys(object, &["$schema", "rules", "extends", "overrides"])?;
     for entry in array(object, "extends")? {
         let name = entry.as_str().context("expected relative extends path")?;
-        let relative = Path::new(name);
-        ensure!(relative_path(relative), "unsupported extends path");
         let parent = path.parent().context("missing config directory")?;
-        let relative: PathBuf = relative
-            .components()
-            .filter(|c| !matches!(c, std::path::Component::CurDir))
-            .collect();
+        let extended = resolve_extend(root, parent, name)?;
         let mut inherited = StaticConfig::default();
-        load_oxlint(
-            root,
-            &parent.join(relative),
-            sources,
-            active,
-            &mut inherited,
-        )?;
+        load_oxlint(root, &extended, sources, active, &mut inherited)?;
         // Inherited path overrides require the linter's merge and rebasing semantics.
         ensure!(
             inherited.levels.iter().all(|layer| layer.files.is_none()),
@@ -108,6 +97,30 @@ fn load_oxlint(
     }
     active.remove(&path);
     Ok(())
+}
+
+fn resolve_extend(root: &Path, parent: &Path, name: &str) -> Result<PathBuf> {
+    ensure!(
+        !name.is_empty() && !name.contains(['\\', ':']),
+        "unsupported extends path"
+    );
+    let relative = Path::new(name);
+    let mut normalized = parent.to_path_buf();
+    for component in relative.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir if normalized != root => {
+                normalized.pop();
+            }
+            Component::Normal(segment) => normalized.push(segment),
+            _ => anyhow::bail!("extends must stay within the repository"),
+        }
+    }
+    ensure!(
+        parent.join(relative).canonicalize()? == normalized,
+        "unsupported symlink in extends path"
+    );
+    Ok(normalized)
 }
 
 fn array<'a>(object: &'a Object, key: &str) -> Result<&'a [Value]> {

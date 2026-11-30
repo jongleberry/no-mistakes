@@ -39,7 +39,8 @@ The supported static subset is:
   spreads, calls, `ignores`, and `extends`. Additional file extensions need
   an extension-selecting pattern such as `src/*.ts`.
 - Path-qualified literal file names and simple slash-separated `*` or `**`
-  globs. Config paths and extended files must stay within the repository.
+  globs with single separators. Config paths and extended files must stay within
+  the repository, including parent-relative extends.
 - Explicit default-option settings for `no-var`, `no-redeclare`,
   `prefer-const`, `no-extend-native`, `no-proto`, `no-eval`, `no-new-func`,
   `no-with`, and `prefer-object-spread`. Numeric and string error severities

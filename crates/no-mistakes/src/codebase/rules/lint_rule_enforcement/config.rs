@@ -109,6 +109,7 @@ fn layer(object: &Object, flat: bool) -> Result<Layer> {
                         pattern.contains('/')
                             && !pattern.starts_with('/')
                             && !pattern.contains("..")
+                            && !pattern.contains("//")
                             && pattern
                                 .bytes()
                                 .all(|ch| ch.is_ascii_alphanumeric() || b"_./-*".contains(&ch)),

@@ -1,5 +1,6 @@
 use super::{Context, SchemaCatalog};
-use crate::codebase::postgres::{postgres_sql_paths, SqlVerdictStatus};
+use crate::codebase::postgres::postgres_sql_paths;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -17,6 +18,7 @@ type Sites<'a> = BTreeMap<(String, String), Vec<Creator<'a>>>;
 pub(super) fn collect<'a>(
     context: &Context<'a>,
     catalog: &SchemaCatalog,
+    failures: &mut Vec<RuleFinding>,
 ) -> anyhow::Result<Sites<'a>> {
     let mut creators = Sites::new();
     if context.options.schema.sql_include.is_empty() {
@@ -24,7 +26,7 @@ pub(super) fn collect<'a>(
     }
     for path in postgres_sql_paths(context.root, context.files, &context.options.schema)? {
         let Some(file) = context.facts.postgres_readable_schema(&path)? else {
-            read_source(context, &path);
+            let _ = read_source(context, &path, failures);
             continue;
         };
         let file = file.ddl_facts();
@@ -60,17 +62,28 @@ pub(super) fn collect<'a>(
     Ok(creators)
 }
 
-pub(super) fn read_source(context: &Context<'_>, path: &Path) -> Option<Arc<str>> {
+pub(super) fn unique<'a>(sites: &Sites<'a>, relation: &str, stored: &str) -> Option<Creator<'a>> {
+    let name = no_mistakes_postgres_sql::idents::catalog_name_key(stored);
+    match sites.get(&(relation.to_owned(), name))?.as_slice() {
+        [creator] => Some(*creator),
+        _ => None,
+    }
+}
+
+pub(super) fn read_source(
+    context: &Context<'_>,
+    path: &Path,
+    failures: &mut Vec<RuleFinding>,
+) -> Option<Arc<str>> {
     match context.sources.read_source_path(path) {
         Ok(source) => Some(source),
-        Err(_) => {
-            context.report(
-                super::sql_rel(context.root, path),
-                1,
-                "",
-                SqlVerdictStatus::Abstain,
-                "Cannot analyze the narrower partial-index creator: could not read the SQL file. Restore read access to the migration.".into(),
-            );
+        Err(error) => {
+            failures.push(crate::codebase::rules::source_access::read_failure(
+                context.root,
+                path,
+                super::RULE_ID,
+                &error,
+            ));
             None
         }
     }

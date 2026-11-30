@@ -111,7 +111,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         let Some(schema) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
         };
-        if options.advise_narrower_partial_twins {
+        let mut findings = if options.advise_narrower_partial_twins {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
             catalog::twins::Context {
@@ -121,15 +121,18 @@ pub(crate) fn check_with_files_sources_and_facts(
                 facts,
                 options: &compiled,
             }
-            .advise(path, schema)?;
-        }
+            .advise(path, schema)?
+        } else {
+            Vec::new()
+        };
         let redundant = match catalog_findings.entry(path.clone()) {
             std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
             std::collections::btree_map::Entry::Vacant(entry) => {
                 entry.insert(catalog::scan(schema)?)
             }
         };
-        Ok(catalog::findings(path, redundant, &compiled))
+        findings.extend(catalog::findings(path, redundant, &compiled));
+        Ok(findings)
     })
 }
 

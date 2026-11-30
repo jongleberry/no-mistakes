@@ -113,6 +113,12 @@ fn diagnostics_for_ids(
                 || rule.options.get("unanalyzableSql").is_some()
                 || config.unanalyzable.is_some()
                 || config.unanalyzable_sql.is_some();
+            let tolerate_source_failure = catalog_mode
+                || (!strict_read_errors
+                    && matches!(
+                        *rule_id,
+                        "postgres-idempotent-insert" | "postgres-no-generated-column-writes"
+                    ));
             append_rule(
                 root,
                 rule_id,
@@ -120,7 +126,7 @@ fn diagnostics_for_ids(
                 &paths,
                 facts,
                 &mut output,
-                strict_read_errors && !catalog_mode,
+                tolerate_source_failure,
             )?;
         }
     }
@@ -136,17 +142,11 @@ fn append_rule(
     paths: &[PathBuf],
     facts: &CheckFactMap,
     output: &mut AnalysisDiagnostics,
-    strict_read_errors: bool,
+    tolerate_source_failure: bool,
 ) -> Result<()> {
     let (policy, explicit_policy) = policy;
     for path in paths {
-        let file = if !strict_read_errors
-            && matches!(
-                rule_id,
-                "postgres-idempotent-insert"
-                    | "postgres-no-generated-column-writes"
-                    | "postgres-redundant-index"
-            ) {
+        let file = if tolerate_source_failure {
             // These scans tolerate recorded source failures but still reject missing fact demand.
             let Some(file) = facts.postgres_readable_schema(path)? else {
                 continue;

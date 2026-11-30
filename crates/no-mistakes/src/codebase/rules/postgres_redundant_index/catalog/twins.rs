@@ -8,6 +8,7 @@ use crate::codebase::postgres::{
 };
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_sql::{bound_expr, parse_postgres_expression, parse_postgres_sql};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use sqlparser::ast::Statement;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -53,8 +54,9 @@ impl Context<'_> {
         self,
         catalog_path: &str,
         catalog: &SchemaCatalog,
-    ) -> anyhow::Result<()> {
-        let creators = creators::collect(&self, catalog)?;
+    ) -> anyhow::Result<Vec<RuleFinding>> {
+        let mut failures = Vec::new();
+        let creators = creators::collect(&self, catalog, &mut failures)?;
         let mut tokens = BTreeMap::new();
         let tables = catalog.tables().map(|table| {
             (
@@ -116,8 +118,7 @@ impl Context<'_> {
                 else {
                     continue;
                 };
-                let key = (relation.clone(), narrow.index.name.clone());
-                let name = format!("{}.{}", key.0, key.1);
+                let name = format!("{relation}.{}", narrow.index.name);
                 if self
                     .options
                     .narrower_partial_twin_reasons
@@ -125,18 +126,10 @@ impl Context<'_> {
                 {
                     continue;
                 }
-                let creator_key = (
-                    key.0,
-                    no_mistakes_postgres_sql::idents::catalog_name_key(&key.1),
-                );
-                let creator = creators
-                    .get(&creator_key)
-                    .and_then(|sites| match sites.as_slice() {
-                        [creator] => Some(*creator),
-                        _ => None,
-                    });
+                let creator = creators::unique(&creators, relation, &narrow.index.name);
                 let (file, line, source) = if let Some(creator) = creator {
-                    let Some(source) = creators::read_source(&self, creator.path) else {
+                    let Some(source) = creators::read_source(&self, creator.path, &mut failures)
+                    else {
                         continue;
                     };
                     let tokens = tokens
@@ -166,7 +159,9 @@ impl Context<'_> {
                 );
             }
         }
-        Ok(())
+        failures.sort();
+        failures.dedup();
+        Ok(failures)
     }
 
     fn report(

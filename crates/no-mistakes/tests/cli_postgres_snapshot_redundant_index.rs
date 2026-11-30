@@ -1,4 +1,8 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+#[cfg(unix)]
+#[allow(dead_code)]
+#[path = "common/saved_fixture.rs"]
+mod saved_fixture;
 
 #[test]
 fn postgres_redundant_index_check_json_snapshot() {
@@ -220,44 +224,34 @@ fn postgres_redundant_index_narrower_partial_twins_check_json_snapshot() {
 #[test]
 fn postgres_redundant_index_unreadable_creator_check_json_snapshot() {
     let rule = "postgres-redundant-index";
-    let fixture = super::saved_fixture::materialize_path(&rules_path(
-        rule,
-        "fixture",
-        "narrower-partial-twins",
-    ));
+    let fixture =
+        saved_fixture::materialize_path(&rules_path(rule, "fixture", "narrower-partial-twins"));
     let root = fixture.path();
-    for args in [
-        &["init", "--quiet"][..],
-        &[
-            "add",
-            "--force",
-            "--",
-            "migrations",
-            "other",
-            "unreadable.link",
-        ],
-    ] {
-        assert!(std::process::Command::new("git")
-            .current_dir(root)
-            .args(args)
-            .status()
-            .unwrap()
-            .success());
+    use std::os::unix::fs::PermissionsExt;
+    let unreadable = root.join("unreadable.sql");
+    std::fs::rename(root.join("unreadable.fixture"), &unreadable).unwrap();
+    std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0)).unwrap();
+    if std::fs::read(&unreadable).is_ok() {
+        return;
     }
-    std::fs::rename(root.join("unreadable.link"), root.join("unreadable.sql")).unwrap();
-    // Retain the SQL path in the inventory even though its source cannot be read.
-    assert!(std::process::Command::new("git")
-        .current_dir(root)
-        .args(["add", "--force", "--", "unreadable.sql"])
-        .status()
-        .unwrap()
-        .success());
-    assert_saved_fixture(
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_redundant_index_unreadable_creator",
         &[(
             "unreadable_creator",
             root.to_path_buf(),
             rules_path(rule, "configs", "narrower-partial-twins-default-scope.yml"),
         )],
+        &[],
+        &[],
     );
+    let findings = report["unreadable_creator"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(findings
+        .iter()
+        .any(|finding| finding["file"] == "unreadable.sql"
+            && finding["target"] == "unanalyzable"
+            && finding["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("cannot read source"))));
 }

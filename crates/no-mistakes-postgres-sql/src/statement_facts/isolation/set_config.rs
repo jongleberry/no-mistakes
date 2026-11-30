@@ -5,9 +5,9 @@ use super::{settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use crate::source::{explain_execution, PostgresSqlExecution};
 use sqlparser::ast::{
-    AlterTableOperation, ColumnOption, CopySource, Distinct, Expr, Function, FunctionArg,
-    FunctionArguments, GroupByExpr, ObjectName, ObjectNamePart, Query, SelectItem, Statement,
-    Value,
+    AlterColumnOperation, AlterTableOperation, ColumnOption, CopySource, Distinct, Expr, Function,
+    FunctionArg, FunctionArguments, GroupByExpr, ObjectName, ObjectNamePart, Query, SelectItem,
+    Statement, Value,
 };
 
 pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIsolation> {
@@ -47,10 +47,20 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
         Statement::Update(update) if super::settings_table::may_change_default(update) => {
             Some(SqlIsolation::Unknown)
         }
-        Statement::AlterTable(table) => table.operations.iter().find_map(|operation| {
-            let AlterTableOperation::AddColumn { column_def, .. } = operation else {
-                return None;
-            };
+        Statement::AlterTable(table) => table.operations.iter().find_map(alter_default_isolation),
+        Statement::Execute { parameters, .. } => possible_default_isolation(parameters),
+        Statement::Call(function) => possible_default_isolation(&function.args),
+        Statement::Insert(_)
+        | Statement::Update(_)
+        | Statement::Delete(_)
+        | Statement::Merge(_) => possible_default_isolation(statement),
+        _ => None,
+    }
+}
+
+fn alter_default_isolation(operation: &AlterTableOperation) -> Option<SqlIsolation> {
+    match operation {
+        AlterTableOperation::AddColumn { column_def, .. } => {
             column_def.options.iter().find_map(|definition| {
                 if let ColumnOption::Default(default) = &definition.option {
                     possible_default_isolation(default)
@@ -58,13 +68,14 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
                     None
                 }
             })
-        }),
-        Statement::Execute { parameters, .. } => possible_default_isolation(parameters),
-        Statement::Call(function) => possible_default_isolation(&function.args),
-        Statement::Insert(_)
-        | Statement::Update(_)
-        | Statement::Delete(_)
-        | Statement::Merge(_) => possible_default_isolation(statement),
+        }
+        AlterTableOperation::AlterColumn {
+            op:
+                AlterColumnOperation::SetDataType {
+                    using: Some(expr), ..
+                },
+            ..
+        } => possible_default_isolation(expr),
         _ => None,
     }
 }

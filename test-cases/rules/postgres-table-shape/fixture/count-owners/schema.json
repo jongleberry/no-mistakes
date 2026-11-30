@@ -1,0 +1,565 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "projects": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "task_count": {
+          "dataType": "integer"
+        },
+        "combined_count": {
+          "dataType": "integer"
+        },
+        "duplicated_count": {
+          "dataType": "integer"
+        },
+        "live_count": {
+          "dataType": "integer"
+        },
+        "insert_delete_count": {
+          "dataType": "integer"
+        },
+        "deferred_count": {
+          "dataType": "integer"
+        }
+      }
+    },
+    "tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "count_task": {
+          "definition": "CREATE TRIGGER count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_task()"
+        },
+        "ambiguous_count": {
+          "definition": "CREATE TRIGGER ambiguous_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.ambiguous_increment()"
+        },
+        "combined_count": {
+          "definition": "CREATE TRIGGER combined_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_combined_tasks()"
+        },
+        "first_count": {
+          "definition": "CREATE TRIGGER first_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_duplicate()"
+        },
+        "second_count": {
+          "definition": "CREATE TRIGGER second_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_duplicate()"
+        },
+        "old_return": {
+          "definition": "CREATE TRIGGER old_return AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.old_return()"
+        },
+        "old_row": {
+          "definition": "CREATE TRIGGER old_row AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.old_row()"
+        },
+        "two_rows": {
+          "definition": "CREATE TRIGGER two_rows AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.two_rows()"
+        },
+        "wrong_update": {
+          "definition": "CREATE TRIGGER wrong_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.wrong_update()"
+        },
+        "two_assignments": {
+          "definition": "CREATE TRIGGER two_assignments AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.two_assignments()"
+        },
+        "with_returning": {
+          "definition": "CREATE TRIGGER with_returning AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.with_returning()"
+        },
+        "from_update": {
+          "definition": "CREATE TRIGGER from_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.from_update()"
+        },
+        "predicate_extra": {
+          "definition": "CREATE TRIGGER predicate_extra AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.predicate_extra()"
+        },
+        "unrelated_count": {
+          "definition": "CREATE TRIGGER unrelated_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.unrelated_count()"
+        },
+        "missing_update": {
+          "definition": "CREATE TRIGGER missing_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.missing_update()"
+        },
+        "live_count_task": {
+          "definition": "CREATE TRIGGER live_count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_live()"
+        },
+        "increment_on_insert": {
+          "definition": "CREATE TRIGGER increment_on_insert AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_on_insert()"
+        },
+        "decrement_on_delete": {
+          "definition": "CREATE TRIGGER decrement_on_delete AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.decrement_on_delete()"
+        },
+        "tuple_update": {
+          "definition": "CREATE TRIGGER tuple_update AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.tuple_update()"
+        },
+        "unqualified_columns_no_filter": {
+          "definition": "CREATE TRIGGER unqualified_columns_no_filter AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.unqualified_columns_no_filter()"
+        },
+        "returned_row": {
+          "definition": "CREATE TRIGGER returned_row AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.returned_row()"
+        },
+        "audit_writer": {
+          "definition": "CREATE TRIGGER audit_writer AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.audit_writer()"
+        }
+      }
+    },
+    "legacy_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "count_task": {
+          "definition": "CREATE TRIGGER count_task AFTER INSERT ON public.legacy_tasks FOR EACH ROW EXECUTE FUNCTION public.increment_task()"
+        }
+      }
+    },
+    "archived_tasks": {
+      "inheritedFrom": [
+        "public.legacy_tasks"
+      ],
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      }
+    },
+    "issues": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "combined_count": {
+          "definition": "CREATE TRIGGER combined_count AFTER INSERT ON public.issues FOR EACH ROW EXECUTE FUNCTION public.increment_combined_issues()"
+        },
+        "base_writer": {
+          "definition": "CREATE TRIGGER base_writer AFTER INSERT ON public.issues FOR EACH ROW EXECUTE FUNCTION public.base_writer()"
+        }
+      }
+    },
+    "deferred_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true,
+          "deferrable": true
+        }
+      },
+      "triggers": {
+        "deferred_count": {
+          "definition": "CREATE TRIGGER deferred_count AFTER INSERT ON public.deferred_tasks FOR EACH ROW EXECUTE FUNCTION public.deferred_count()"
+        }
+      }
+    },
+    "inherited_base": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "live_count": {
+          "dataType": "integer"
+        }
+      }
+    },
+    "inherited_projects": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "live_count": {
+          "dataType": "integer"
+        }
+      },
+      "inheritedFrom": [
+        "public.inherited_base"
+      ]
+    },
+    "inherited_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.inherited_projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true,
+          "deferrable": false
+        }
+      },
+      "triggers": {
+        "inherited_count": {
+          "definition": "CREATE TRIGGER inherited_count AFTER INSERT ON public.inherited_tasks FOR EACH ROW EXECUTE FUNCTION public.inherited_count()"
+        }
+      }
+    },
+    "audit_log": {
+      "columns": {
+        "task_id": {
+          "dataType": "uuid"
+        }
+      }
+    },
+    "milestones": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "due": {
+          "dataType": "date"
+        }
+      }
+    },
+    "milestone_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "milestone_id": {
+          "dataType": "uuid"
+        }
+      },
+      "foreignKeys": {
+        "milestone_tasks_fkey": {
+          "columns": [
+            "milestone_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.milestones",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "milestone_tasks_count": {
+          "definition": "CREATE TRIGGER milestone_tasks_count AFTER INSERT ON public.milestone_tasks FOR EACH ROW EXECUTE FUNCTION public.bump_due()"
+        }
+      }
+    },
+    "guarded_projects": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "task_count": {
+          "dataType": "integer"
+        }
+      },
+      "triggers": {
+        "cancel_update": {
+          "definition": "CREATE TRIGGER cancel_update BEFORE UPDATE ON public.guarded_projects FOR EACH ROW EXECUTE FUNCTION public.cancel_update()"
+        }
+      }
+    },
+    "guarded_tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        }
+      },
+      "foreignKeys": {
+        "guarded_tasks_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.guarded_projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "guarded_tasks_count": {
+          "definition": "CREATE TRIGGER guarded_tasks_count AFTER INSERT ON public.guarded_tasks FOR EACH ROW EXECUTE FUNCTION public.increment_guarded()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "increment_task()": {
+      "definition": "CREATE FUNCTION public.increment_task() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
+    },
+    "ambiguous_increment()": {
+      "definition": "CREATE FUNCTION public.ambiguous_increment() RETURNS trigger LANGUAGE plpgsql SET search_path = archive, public AS $$BEGIN UPDATE projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "increment_combined_tasks()": {
+      "definition": "CREATE FUNCTION public.increment_combined_tasks() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET combined_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "increment_combined_issues()": {
+      "definition": "CREATE FUNCTION public.increment_combined_issues() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET combined_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "increment_duplicate()": {
+      "definition": "CREATE FUNCTION public.increment_duplicate() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET duplicated_count = p.duplicated_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "old_return()": {
+      "definition": "CREATE FUNCTION public.old_return() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN OLD; END$$"
+    },
+    "old_row()": {
+      "definition": "CREATE FUNCTION public.old_row() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = OLD.project_id; RETURN NULL; END$$"
+    },
+    "two_rows()": {
+      "definition": "CREATE FUNCTION public.two_rows() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 2 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "wrong_update()": {
+      "definition": "CREATE FUNCTION public.wrong_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count - 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "two_assignments()": {
+      "definition": "CREATE FUNCTION public.two_assignments() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1, combined_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "with_returning()": {
+      "definition": "CREATE FUNCTION public.with_returning() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id RETURNING p.id; RETURN NULL; END$$"
+    },
+    "from_update()": {
+      "definition": "CREATE FUNCTION public.from_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 FROM public.tasks t WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "predicate_extra()": {
+      "definition": "CREATE FUNCTION public.predicate_extra() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id AND p.id IS NOT NULL; RETURN NULL; END$$"
+    },
+    "unrelated_count()": {
+      "definition": "CREATE FUNCTION public.unrelated_count() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "missing_update()": {
+      "definition": "CREATE FUNCTION public.missing_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$"
+    },
+    "increment_live()": {
+      "definition": "CREATE FUNCTION public.increment_live() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET live_count = p.live_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
+    },
+    "increment_on_insert()": {
+      "definition": "CREATE FUNCTION public.increment_on_insert() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET insert_delete_count = p.insert_delete_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "decrement_on_delete()": {
+      "definition": "CREATE FUNCTION public.decrement_on_delete() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET insert_delete_count = p.insert_delete_count - 1 WHERE p.id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "deferred_count()": {
+      "definition": "CREATE FUNCTION public.deferred_count() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET deferred_count = p.deferred_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inherited_count()": {
+      "definition": "CREATE FUNCTION public.inherited_count() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.inherited_projects p SET live_count = p.live_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "base_writer()": {
+      "definition": "CREATE FUNCTION public.base_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.inherited_base p SET live_count = p.live_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "tuple_update()": {
+      "definition": "CREATE FUNCTION public.tuple_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects SET (task_count, combined_count) = (task_count + 1, combined_count + 1) WHERE id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "unqualified_columns_no_filter()": {
+      "definition": "CREATE FUNCTION public.unqualified_columns_no_filter() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects SET task_count = task_count + 1; RETURN NEW; END$$"
+    },
+    "returned_row()": {
+      "definition": "CREATE FUNCTION public.returned_row() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN (NEW.id, NEW.project_id, NEW.archived)::public.tasks; END$$"
+    },
+    "audit_writer()": {
+      "definition": "CREATE FUNCTION public.audit_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN INSERT INTO public.audit_log (task_id) VALUES (NEW.id); RETURN NULL; END$$"
+    },
+    "bump_due()": {
+      "definition": "CREATE FUNCTION public.bump_due() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.milestones m SET due = m.due + 1 WHERE NEW.milestone_id = m.id; RETURN NEW; END$$"
+    },
+    "increment_guarded()": {
+      "definition": "CREATE FUNCTION public.increment_guarded() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.guarded_projects p SET task_count = p.task_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
+    },
+    "cancel_update()": {
+      "definition": "CREATE FUNCTION public.cancel_update() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$"
+    }
+  },
+  "views": {
+    "task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY t.project_id;"
+    },
+    "active_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t WHERE NOT t.archived GROUP BY t.project_id;"
+    },
+    "counts_by_id": {
+      "definition": "SELECT t.id, count(*) AS total FROM tasks t GROUP BY t.id;"
+    },
+    "counts_by_value": {
+      "definition": "SELECT t.project_id, count(t.archived) AS total FROM tasks t GROUP BY t.project_id;"
+    },
+    "sampled_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks TABLESAMPLE SYSTEM (10) GROUP BY project_id;"
+    },
+    "aliased_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks AS t(project_id,id,archived) GROUP BY t.project_id;"
+    },
+    "only_root_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM ONLY tasks GROUP BY project_id;"
+    },
+    "legacy_task_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM legacy_tasks GROUP BY project_id;"
+    },
+    "empty_projection_totals": {
+      "definition": "SELECT project_id, count(*) AS total, generate_series(1, 0) FROM tasks GROUP BY project_id;"
+    },
+    "set_returning_order": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY generate_series(1, 0);"
+    },
+    "limited_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id LIMIT 1;"
+    },
+    "having_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id HAVING count(*) > 1;"
+    },
+    "distinct_totals": {
+      "definition": "SELECT DISTINCT project_id, count(*) AS total FROM tasks GROUP BY project_id;"
+    },
+    "multi_key_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id, archived;"
+    },
+    "missing_key_totals": {
+      "definition": "SELECT count(*) AS total FROM tasks GROUP BY project_id;"
+    },
+    "missing_count_totals": {
+      "definition": "SELECT project_id FROM tasks GROUP BY project_id;"
+    },
+    "filtered_count_totals": {
+      "definition": "SELECT project_id, count(*) FILTER (WHERE NOT archived) AS total FROM tasks GROUP BY project_id;"
+    },
+    "joined_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t JOIN projects p ON p.id = t.project_id GROUP BY t.project_id;"
+    },
+    "wrapped_totals": {
+      "definition": "WITH t AS (SELECT * FROM tasks) SELECT project_id, count(*) AS total FROM t GROUP BY project_id;"
+    },
+    "union_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id UNION ALL SELECT project_id, count(*) AS total FROM tasks GROUP BY project_id;"
+    },
+    "materialized_task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY t.project_id;",
+      "materialized": true
+    },
+    "deferred_tasks_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM deferred_tasks GROUP BY project_id;"
+    },
+    "inherited_tasks_totals": {
+      "definition": "SELECT project_id, count(*) AS total FROM inherited_tasks GROUP BY project_id;"
+    },
+    "view_without_relation": {
+      "definition": "SELECT 1;"
+    },
+    "grouping_sets_totals": {
+      "definition": "SELECT project_id, count(*) FROM tasks GROUP BY GROUPING SETS ((project_id));"
+    },
+    "star_totals": {
+      "definition": "SELECT t.*, count(*) FROM tasks t GROUP BY t.id;"
+    },
+    "qualified_count_totals": {
+      "definition": "SELECT project_id, pg_catalog.count(*) FROM tasks GROUP BY project_id;"
+    },
+    "milestone_totals": {
+      "definition": "SELECT t.milestone_id, count(*) AS total FROM milestone_tasks t GROUP BY t.milestone_id;"
+    },
+    "guarded_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM guarded_tasks t GROUP BY t.project_id;"
+    }
+  }
+}

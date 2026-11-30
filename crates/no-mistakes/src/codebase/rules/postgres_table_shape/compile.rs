@@ -72,6 +72,7 @@ pub(in crate::codebase::rules) fn compile(
         schema_catalog_path: opts.schema_catalog_path.clone(),
         shapes,
         report_discriminant_triggers: opts.report_discriminant_triggers,
+        report_duplicate_count_owners: opts.report_duplicate_count_owners,
         banned,
         allow: AllowList::compile(RULE_ID, opts.allow.clone())?,
         message,

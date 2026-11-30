@@ -40,6 +40,7 @@ export interface PostgresTableShape {
 export interface PostgresTableShapeOptions {
   schemaCatalogPath: string;
   reportDiscriminantTriggers?: boolean;
+  reportDuplicateCountOwners?: boolean;
   shapes?: PostgresTableShape[];
   bannedTablePatterns?: { pattern: string; message: string }[];
   allow?: { object: string; reason: string }[];

@@ -1,0 +1,111 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "counts": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:projects.live_count: trigger live_count_task on tasks increments this column on insert, grouped by project_id; view task_totals counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:projects.live_count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown-writer": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.declared_writer: count ownership is unanalyzable: trigger function declared_writer(): trigger body is not a supported PL/pgSQL block",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.declared_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.exception_writer: count ownership is unanalyzable: trigger function exception_writer(): trigger body is not a supported PL/pgSQL block",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.exception_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.foreign_writer: count ownership is unanalyzable: trigger function foreign_writer(): trigger function language has no write analysis",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.foreign_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.function_writer: count ownership is unanalyzable: trigger function function_writer(): trigger function calls may have indirect effects",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.function_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.opaque_writer: count ownership is unanalyzable: trigger function opaque_writer(): trigger statement effects are unknown",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.opaque_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.qualified_view_writer: count ownership is unanalyzable: trigger function qualified_view_writer() writes through view public.counter_view",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.qualified_view_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.unqualified_view_writer: count ownership is unanalyzable: trigger function unqualified_view_writer() writes through view counter_view",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.unqualified_view_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: trigger:issues.unresolved_writer: count ownership is unanalyzable: trigger function unresolved_writer could not be resolved",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:issues.unresolved_writer"
+        },
+        {
+          "file": "unknown-writer.json",
+          "line": 1,
+          "message": "unknown-writer.json: view:broken_totals: count ownership is unanalyzable: view definition could not be parsed as a query",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "view:broken_totals"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

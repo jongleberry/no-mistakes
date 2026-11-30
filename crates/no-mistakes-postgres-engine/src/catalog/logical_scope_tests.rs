@@ -34,3 +34,39 @@ fn catalog_allow_entries_require_a_complete_object_identity() {
         );
     }
 }
+
+#[test]
+fn malformed_trigger_targets_and_functions_supply_no_catalog_identity() {
+    let malformed = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/catalog-logical-scope/malformed-triggers.json"
+    ));
+    let definitions: Vec<String> = serde_json::from_str(malformed).unwrap();
+    for definition in definitions {
+        assert!(
+            super::trigger::parse_trigger(&definition).is_err(),
+            "accepted incomplete trigger definition {definition:?}"
+        );
+    }
+}
+
+#[test]
+fn trigger_function_evidence_is_specific_to_the_table_and_trigger_name() {
+    let catalog = SchemaCatalog::from_json(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/catalog-logical-scope/baseline/schema.json"
+    )))
+    .unwrap();
+    let accounts = catalog.table("accounts").unwrap();
+    let trigger = &accounts.triggers[0];
+    let functions = super::trigger_functions::TriggerFunctions::new(&catalog);
+    assert!(functions.resolve(accounts, trigger).is_some());
+
+    let mut unrecorded_trigger = trigger.clone();
+    unrecorded_trigger.name.push_str("_unrecorded");
+    assert!(functions.resolve(accounts, &unrecorded_trigger).is_none());
+
+    let mut unrecorded_table = accounts.clone();
+    unrecorded_table.name.push_str("_unrecorded");
+    assert!(functions.resolve(&unrecorded_table, trigger).is_none());
+}

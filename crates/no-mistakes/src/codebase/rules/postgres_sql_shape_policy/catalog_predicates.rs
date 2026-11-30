@@ -62,60 +62,46 @@ impl<'a> Checks<'a> {
                     predicate.line,
                     source,
                 );
-                let Some(table) = self.catalog.relation(&predicate.table) else {
-                    let target = if self.opts.shapes.disjoint_target_or
-                        && !predicate.equal_parameter_columns.is_empty()
-                    {
-                        DISJOINT_TARGET_OR
-                    } else if self.opts.shapes.vacuous_not_null_or
-                        && !predicate.vacuous_columns.is_empty()
-                    {
-                        VACUOUS_NOT_NULL_OR
-                    } else {
-                        continue;
-                    };
-                    if let Some(source) = source {
-                        self.advise(
-                            file,
-                            source,
-                            &locations,
-                            target,
-                            SqlVerdictStatus::Abstain,
-                            format!(
-                                "Could not resolve relation {} in the schema catalog.",
-                                predicate.table
-                            ),
-                        );
-                    }
-                    continue;
-                };
-                let descendants = self.catalog.has_descendants(&predicate.table);
                 let disjoint = self.opts.shapes.disjoint_target_or
                     && !predicate.equal_parameter_columns.is_empty();
                 let vacuous =
                     self.opts.shapes.vacuous_not_null_or && !predicate.vacuous_columns.is_empty();
-                if let Some(false) = descendants {
-                    if disjoint
-                        && different_foreign_targets(table, &predicate.equal_parameter_columns)
-                    {
-                        findings.push((site, finding(
-                            file,
-                            locations.finding_line,
-                            "The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
-                            DISJOINT_TARGET_OR,
-                        )));
+                let relation = self
+                    .catalog
+                    .relation(&predicate.table)
+                    .map(|table| (table, self.catalog.has_descendants(&predicate.table)));
+                match relation {
+                    Some((table, Some(false))) => {
+                        if disjoint
+                            && different_foreign_targets(table, &predicate.equal_parameter_columns)
+                        {
+                            findings.push((site, finding(
+                                file,
+                                locations.finding_line,
+                                "The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
+                                DISJOINT_TARGET_OR,
+                            )));
+                        }
+                        if vacuous {
+                            self.advise_not_null_or(
+                                file,
+                                source,
+                                &locations,
+                                table,
+                                &predicate.vacuous_columns,
+                            );
+                        }
                     }
-                    if vacuous {
-                        self.advise_not_null_or(
-                            file,
-                            source,
-                            &locations,
-                            table,
-                            &predicate.vacuous_columns,
-                        );
-                    }
-                } else if descendants.is_none() {
-                    if let Some(source) = source {
+                    Some((_, Some(true))) => {}
+                    unresolved => {
+                        let message = if unresolved.is_some() {
+                            format!("Could not verify whether {} has descendants in the schema catalog.", predicate.table)
+                        } else {
+                            format!(
+                                "Could not resolve relation {} in the schema catalog.",
+                                predicate.table
+                            )
+                        };
                         for target in [
                             disjoint.then_some(DISJOINT_TARGET_OR),
                             vacuous.then_some(VACUOUS_NOT_NULL_OR),
@@ -123,8 +109,14 @@ impl<'a> Checks<'a> {
                         .into_iter()
                         .flatten()
                         {
-                            self.advise(file, source, &locations, target, SqlVerdictStatus::Abstain,
-                                format!("Could not verify whether {} has descendants in the schema catalog.", predicate.table));
+                            self.advise(
+                                file,
+                                source,
+                                &locations,
+                                target,
+                                SqlVerdictStatus::Abstain,
+                                message.clone(),
+                            );
                         }
                     }
                 }

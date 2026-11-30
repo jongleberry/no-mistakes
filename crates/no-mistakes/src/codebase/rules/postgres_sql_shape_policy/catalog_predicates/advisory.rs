@@ -14,9 +14,6 @@ impl Checks<'_> {
         table: &CatalogTable,
         columns: &[String],
     ) {
-        let Some(source) = source else {
-            return;
-        };
         for column in columns {
             let Some(entry) = table.columns.iter().find(|entry| entry.name == *column) else {
                 self.advise(
@@ -56,12 +53,15 @@ impl Checks<'_> {
     pub(super) fn advise(
         &self,
         file: &str,
-        source: &str,
+        source: Option<&str>,
         location: &CatalogSite<'_>,
         subcheck: &str,
         status: SqlVerdictStatus,
         message: String,
     ) {
+        let Some(source) = source else {
+            return;
+        };
         let owner_line = location.owner_directive_line(source);
         let physical_source = location
             .advisory_path

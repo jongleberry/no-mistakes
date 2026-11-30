@@ -28,8 +28,7 @@ test(
     assert.ok(
       report.rules.some(
         (finding) =>
-          finding.target === "column:orders.coupon_ids" &&
-          finding.message.includes("uuid[] array"),
+          finding.target === "column:orders.coupon_ids" && finding.message.includes("uuid[] array"),
       ),
     );
     assert.ok(!report.rules.some((finding) => finding.target === "column:orders.customer_id"));
@@ -42,7 +41,11 @@ test(
     const encodedConfig = join(root, "../../configs/encoded.yml");
     const encodedReport = await cjs.check({ root, config: encodedConfig });
     assert.equal(encodedReport.rules.length, 7);
-    assert.ok(encodedReport.rules.some((finding) => finding.message.includes("user_id identifier")));
-    assert.ok(!encodedReport.rules.some((finding) => finding.message.includes("column type user_id")));
+    assert.ok(
+      encodedReport.rules.some((finding) => finding.message.includes("user_id identifier")),
+    );
+    assert.ok(
+      !encodedReport.rules.some((finding) => finding.message.includes("column type user_id")),
+    );
   },
 );

@@ -188,4 +188,4 @@ foreign key on the id column.
 `postgres-relational-storage` reads logical-table columns, keys, identity,
 defaults, generated expressions, check constraints, and enums from the prepared
 complete catalog to flag unknown types, `uuid[]` columns, identifiers without a
-foreign key, unreviewed JSON columns, and stale exceptions.
+foreign key, JSON columns that have not been reviewed, and stale exceptions.

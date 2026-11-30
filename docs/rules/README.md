@@ -178,7 +178,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`postgres-array-columns`](postgres-array-columns.md)                        | Flag PostgreSQL array columns unless an allow entry or element type excuses them. |
 | [`postgres-column-check-constraints`](postgres-column-check-constraints.md) | Require CHECK proofs for configured integer column patterns. |
 | [`postgres-polymorphic-target`](postgres-polymorphic-target.md) | Flag type/id column pairs whose identifier column lacks a foreign key. |
-| [`postgres-relational-storage`](postgres-relational-storage.md) | Flag unknown types, `uuid[]` columns, identifiers without a foreign key, unreviewed JSON columns, and stale exceptions. |
+| [`postgres-relational-storage`](postgres-relational-storage.md) | Flag unknown types, `uuid[]` columns, identifiers without a foreign key, JSON columns that have not been reviewed, and stale exceptions. |
 | [`postgres-key-column-types`](postgres-key-column-types.md) | Require configured types for primary-key and foreign-key columns. |
 | [`postgres-column-naming`](postgres-column-naming.md)                        | Check PostgreSQL column names against configured types, targets, and foreign keys. |
 | [`postgres-finite-text-columns`](postgres-finite-text-columns.md)             | Flag text columns that store a fixed set of values instead of an enum or lookup foreign key. |

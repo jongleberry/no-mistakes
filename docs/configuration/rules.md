@@ -1062,8 +1062,8 @@ reasoned `allow` entries naming exact `table.column` exceptions.
 requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
 and accepts reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
 and `opaqueJson` entries. It reports unknown column types, `uuid[]` columns,
-identifiers without a foreign key, unreviewed `json` / `jsonb` columns, and
-stale exceptions.
+identifiers without a foreign key, `json` / `jsonb` columns that have not been
+reviewed, and stale exceptions.
 
 `postgres-bounded-statements.options.materializedBodies` is `ignore` by default.
 `require-bound` / `advise` adds non-failing advisories for unbounded MATERIALIZED

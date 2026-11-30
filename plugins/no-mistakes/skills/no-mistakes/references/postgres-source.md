@@ -277,7 +277,7 @@ the [rule contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/ru
 
 For relational storage, use `postgres-relational-storage` with
 `schemaCatalogPath`. It reports unknown types, `uuid[]` columns, UUID and
-encoded-id columns without a foreign key, unreviewed `json` / `jsonb` columns,
+encoded-id columns without a foreign key, `json` / `jsonb` columns that have not been reviewed,
 and stale `opaqueIds`, `opaqueJson`, and `aliases` entries. See
 the [rule contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-relational-storage.md).
 

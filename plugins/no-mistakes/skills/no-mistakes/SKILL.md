@@ -453,7 +453,7 @@ lacks a foreign key. Exceptions need an exact `table.column` and reason. See
 
 Use `postgres-relational-storage` with a catalog path to flag unknown column
 types, `uuid[]` columns, UUID or encoded-id columns without a foreign key, and
-unreviewed `json` / `jsonb` columns. Exceptions need an exact
+`json` / `jsonb` columns that have not been reviewed. Exceptions need an exact
 `column:<table>.<column>` object and a reason. See
 [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-relational-storage.md).
 

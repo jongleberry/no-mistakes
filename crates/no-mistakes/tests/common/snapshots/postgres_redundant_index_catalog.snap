@@ -91,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 47,
+          "message": "events.events_code_idx: vacuous-partial-predicate — code is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "events.events_code_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 47,
           "message": "events: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events\": {",

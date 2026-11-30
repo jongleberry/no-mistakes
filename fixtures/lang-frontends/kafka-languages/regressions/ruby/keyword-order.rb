@@ -7,3 +7,4 @@ producer.produce(payload, topic: "ghost.nested_splat", **{ headers: headers, **o
 producer.produce(payload, **{ **options, topic: "ruby.nested_last" })
 producer.produce(payload, topic: "ghost.computed_key", **{ key => value })
 producer.produce(payload, topic: "ghost.quoted_override", **{ "topic": "ruby.quoted_last" })
+producer.produce(payload, topic: "ruby.nil_splat", **nil)

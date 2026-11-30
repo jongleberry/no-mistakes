@@ -142,7 +142,15 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
     for (file, expected) in [
         (
             "dart/escaped-topics.dart",
-            &["$orders", "orders", "quoted.\"", "raw.\\x65", "shipped"][..],
+            &[
+                "$orders",
+                "map.last",
+                "orders",
+                "quoted.\"",
+                "raw.\\x65",
+                "shipped",
+                "triple",
+            ][..],
         ),
         (
             "ruby/escaped-topics.rb",
@@ -179,6 +187,7 @@ fn kafka_ruby_producer_uses_only_the_final_provable_topic() {
             "ruby.explicit_last",
             "ruby.literal_last",
             "ruby.nested_last",
+            "ruby.nil_splat",
             "ruby.other_keyword",
             "ruby.quoted_last",
         ]

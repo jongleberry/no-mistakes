@@ -30,7 +30,7 @@ pub(super) fn topic(arguments: &[Node<'_>], source: &str) -> Option<String> {
                     .find(|part| !part.is_extra());
                 if let Some(hash) = hash.filter(|node| !node.has_error() && node.kind() == "hash") {
                     pending.push(hash);
-                } else {
+                } else if !hash.is_some_and(|node| node.kind() == "nil") {
                     topic = None;
                 }
             }

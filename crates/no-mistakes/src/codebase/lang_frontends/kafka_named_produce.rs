@@ -131,36 +131,56 @@ fn collect_arguments(values: &mut Vec<String>, args: Node<'_>, source: &str, fil
         .rposition(|argument| argument.kind() != "named_argument");
     for (index, arg) in arguments.into_iter().enumerate() {
         if arg.kind() == "set_or_map_literal" && Some(index) == last_positional {
-            let mut cursor = arg.walk();
-            values.extend(
-                arg.named_children(&mut cursor)
-                    .filter_map(|pair| topic(pair, source, file)),
-            );
+            values.extend(dart_map_topic(arg, source));
         } else if let Some(topic) = topic(arg, source, file) {
             values.push(topic);
         }
     }
 }
 
-fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
-    let (key, value) = match node.kind() {
-        "map_element" => (
-            node.child_by_field_name("key")?,
-            node.child_by_field_name("value")?,
-        ),
-        "named_argument" => {
-            let mut cursor = node.walk();
-            let mut parts = node
-                .named_children(&mut cursor)
-                .filter(|part| !part.is_extra());
-            (parts.next()?.named_child(0)?, parts.next()?)
+fn dart_map_topic(map: Node<'_>, source: &str) -> Option<String> {
+    let mut cursor = map.walk();
+    let mut topic = None;
+    for entry in map
+        .named_children(&mut cursor)
+        .filter(|node| !node.is_extra())
+    {
+        match dart_map_key(entry, source) {
+            Some(true) => {
+                topic = entry
+                    .child_by_field_name("value")
+                    .filter(|value| value.kind() == "string_literal")
+                    .and_then(|value| kafka_string_literals::topic(value, source, KafkaFile::Dart));
+            }
+            Some(false) => {}
+            None => topic = None,
         }
-        _ => return None,
-    };
-    let topic_key = (node.kind() == "named_argument" && text(key, source) == "topic")
-        || (key.kind() == "string_literal"
-            && kafka_string_literals::topic(key, source, file).as_deref() == Some("topic"));
-    if !topic_key || value.kind() != "string_literal" {
+    }
+    topic
+}
+
+fn dart_map_key(entry: Node<'_>, source: &str) -> Option<bool> {
+    let key = entry.child_by_field_name("key")?;
+    match key.kind() {
+        "string_literal" => {
+            kafka_string_literals::topic(key, source, KafkaFile::Dart).map(|value| value == "topic")
+        }
+        "decimal_integer_literal" | "hex_integer_literal" | "true" | "false" => Some(false),
+        _ => None,
+    }
+}
+
+fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
+    if node.kind() != "named_argument" {
+        return None;
+    }
+    let mut cursor = node.walk();
+    let mut parts = node
+        .named_children(&mut cursor)
+        .filter(|part| !part.is_extra());
+    let key = parts.next()?.named_child(0)?;
+    let value = parts.next()?;
+    if text(key, source) != "topic" || value.kind() != "string_literal" {
         return None;
     }
     kafka_string_literals::topic(value, source, file)

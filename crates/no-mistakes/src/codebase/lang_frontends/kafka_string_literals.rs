@@ -26,7 +26,7 @@ pub(super) fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<Str
         return (!body.contains(['\n', '\r']) && !body.is_empty()).then(|| body.to_owned());
     }
     if !token.contains('\\') {
-        return static_topic(token, file.dollar_scope());
+        return unescaped_topic(literal, token, file);
     }
     let (delimiter, body) = delimited(token, dart)?;
     if body.contains(['\n', '\r']) {
@@ -56,6 +56,22 @@ pub(super) fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<Str
     append_text(&mut decoded, source.get(previous..end)?, ruby_single)?;
     let result = String::from_utf8(decoded).ok()?;
     (!result.is_empty() && !result.contains(['\n', '\r'])).then_some(result)
+}
+
+fn unescaped_topic(literal: Node<'_>, token: &str, file: KafkaFile) -> Option<String> {
+    if matches!(file, KafkaFile::Dart) {
+        let (delimiter, body) = delimited(token, true)?;
+        if delimiter.len() == 3 {
+            let mut cursor = literal.walk();
+            return (!body.is_empty()
+                && !body.contains(['\n', '\r'])
+                && !literal
+                    .named_children(&mut cursor)
+                    .any(|child| child.kind() == "template_substitution"))
+            .then(|| body.to_owned());
+        }
+    }
+    static_topic(token, file.dollar_scope())
 }
 
 fn delimited(token: &str, triple: bool) -> Option<(&str, &str)> {

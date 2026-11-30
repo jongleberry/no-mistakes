@@ -3,8 +3,7 @@ void publish() {
     makePayload(nested()),
     topic: "dart.multiline",
   );
-  const topic = 'payload';
-  producer.produce({'topic': "dart.map", topic: 'ghost.dynamic_key'}, flush: true);
+  producer.produce({'topic': "dart.map", 'payload': 'ghost.unrelated_key'}, flush: true);
   producer.produce({'topic': 'ghost.earlier_positional'}, payload, flush: true);
   producer.produce({'topic': 'dart.quoted_key'});
   producer.produce(topic: r'dart.raw.$tenant');

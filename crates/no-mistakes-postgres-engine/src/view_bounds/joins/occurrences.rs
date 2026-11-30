@@ -46,3 +46,6 @@ impl Occurrences {
             .flatten()
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -143,3 +143,32 @@ fn empty_candidates_clear_pending_without_reading_the_resolver() {
     assert_eq!(sqls(&facts), ["confirmed"]);
     assert_eq!(facts.pending_relative, PendingRelativeScope::default());
 }
+
+#[test]
+fn unused_candidates_are_not_resolved_as_executor_evidence() {
+    let root = Path::new("/pkg");
+    let mut pending = facts(
+        vec![call("confirmed")],
+        PendingRelativeScope {
+            candidates: vec![
+                candidate("./unused", "unrelated", false, false),
+                candidate("./missing", "openTransaction", true, false),
+            ],
+            calls: vec![PendingRelativeCall {
+                seq: 1,
+                owners: vec![1],
+                call: call("missing executor"),
+            }],
+            confirmed_order: vec![0],
+            ..PendingRelativeScope::default()
+        },
+    );
+    let mut attempted = Vec::new();
+    project_relative_scoped_facts(&mut pending, "", Some(root), |specifier| {
+        attempted.push(specifier.to_owned());
+        None
+    });
+    assert_eq!(attempted, ["./missing"]);
+    assert_eq!(sqls(&pending), ["confirmed"]);
+    assert!(pending.matched_factory_names.is_empty());
+}

@@ -26,6 +26,7 @@ fn coverage_patch_json_matches_snapshot() {
         "malformed",
         "missing-input",
         "invalid-threshold",
+        "unknown-option",
         "invalid-base",
         "outside",
         "empty-base",
@@ -46,6 +47,7 @@ fn coverage_patch_json_matches_snapshot() {
     assert_eq!(results["outside"]["exitCode"], 0);
     for case in [
         "invalid-threshold",
+        "unknown-option",
         "empty-base",
         "empty-inputs",
         "outside-input",
@@ -53,6 +55,10 @@ fn coverage_patch_json_matches_snapshot() {
     ] {
         assert_eq!(results[case]["exitCode"], 2, "{case}: {}", results[case]);
     }
+    assert!(results["unknown-option"]["stderr"]
+        .as_str()
+        .unwrap()
+        .contains("bogusOption"));
     for case in ["missing-input", "invalid-base"] {
         assert_eq!(results[case]["exitCode"], 1, "{case}: {}", results[case]);
         assert_eq!(

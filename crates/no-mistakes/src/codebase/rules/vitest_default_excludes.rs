@@ -1,4 +1,3 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::check_outcome::CheckInputFailure;
@@ -6,6 +5,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::{
@@ -17,16 +17,19 @@ use std::{
 mod arrays;
 mod extract;
 mod options;
+mod prerequisites;
+pub(super) use prerequisites::fallback_files;
 mod spreads;
-use extract::literal_glob;
 pub(crate) use extract::collect_prepared;
+use extract::literal_glob;
 pub(super) use options::collect_application_errors;
-pub(crate) use spreads::has_candidate_exports;
 use options::{applications, Application, CheckMode};
+pub(crate) use spreads::has_candidate_exports;
 
 pub const RULE_ID: &str = "vitest-default-excludes";
-
-use crate::codebase::testing_analysis::vitest_excludes::{CollectedExcludes, ExcludeArray, SpreadImport};
+use crate::codebase::testing_analysis::vitest_excludes::{
+    CollectedExcludes, ExcludeArray, SpreadImport,
+};
 
 #[doc(hidden)]
 pub fn required_files(
@@ -51,12 +54,19 @@ pub fn check_with_files(
     let sources = super::source_store_for_files(files);
     let plan = CheckFactPlan {
         vitest_default_exclude_paths: required_files(root, config, files)?,
+        lint_suppression_paths: Arc::new(super::lint_rule_enforcement::required_files(
+            root, config, files,
+        )?),
         ..Default::default()
     };
     let facts =
         crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
             root,
-            plan.vitest_default_exclude_paths.iter().cloned().collect(),
+            plan.vitest_default_exclude_paths
+                .iter()
+                .chain(plan.lint_suppression_paths.iter())
+                .cloned()
+                .collect(),
             Vec::new(),
             plan,
             None,
@@ -76,10 +86,13 @@ pub(crate) fn check_prepared(
     session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     let normalized_root = normalize_path(root);
-    let batches: Result<Vec<_>> = applications(&normalized_root, config, files)?
+    let apps = applications(&normalized_root, config, files)?;
+    let lint = prerequisites::prepare(&normalized_root, config, &apps, facts, sources)?;
+    let batches: Result<Vec<_>> = apps
         .into_par_iter()
         .map(|app| {
-            let result = check_application(&normalized_root, app, facts, sources);
+            let coverage = lint.get(&app.path).copied();
+            let result = check_application(&normalized_root, app, facts, sources, coverage);
             match session {
                 Some(session) => session.capture_check_result(RULE_ID, result),
                 None => result.map(Some),
@@ -96,6 +109,7 @@ fn check_application(
     app: Application<'_>,
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
+    lint_covers_var: Option<bool>,
 ) -> Result<Vec<RuleFinding>> {
     let file = relative_slash_path(root, &app.path);
     let Some(file_facts) = facts.and_then(|facts| facts.ts.get(&app.path)) else {
@@ -123,6 +137,11 @@ fn check_application(
     };
     Ok(arrays
         .iter()
+        .filter(|array| match lint_covers_var {
+            Some(true) => !array.var_spread,
+            Some(false) => !prerequisites::only_var_unknown(array, imports),
+            None => true,
+        })
         .filter_map(|array| finding_for(array, &app, &file, imports))
         .collect())
 }
@@ -137,21 +156,34 @@ fn finding_for(
         return None;
     }
     let lookup = |import: &SpreadImport| imports.and_then(|imports| imports.get(import));
-    let missing: Vec<_> = app.required_globs.iter().filter(|glob| {
-        !array.globs.contains(glob.as_str())
-            && !array.imports.iter().filter_map(lookup).any(|globs| globs.contains(glob.as_str()))
-    }).map(String::as_str).collect();
+    let missing: Vec<_> = app
+        .required_globs
+        .iter()
+        .filter(|glob| {
+            !array.globs.contains(glob.as_str())
+                && !array
+                    .imports
+                    .iter()
+                    .filter_map(lookup)
+                    .any(|globs| globs.contains(glob.as_str()))
+        })
+        .map(String::as_str)
+        .collect();
     if missing.is_empty() {
         return None;
     }
-    let unknown = array.unknown || array.imports.iter().any(|import| lookup(import).is_none());
+    let unknown = array.unknown
+        || array.var_spread
+        || array.imports.iter().any(|import| lookup(import).is_none());
     let message = if unknown {
         "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.".into()
     } else {
-        app.message.map(str::to_owned).unwrap_or_else(|| format!(
+        app.message.map(str::to_owned).unwrap_or_else(|| {
+            format!(
             "Add {} to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
             missing.join(", ")
-        ))
+        )
+        })
     };
     Some(RuleFinding {
         causes: Vec::new(),

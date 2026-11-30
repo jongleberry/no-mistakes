@@ -16,8 +16,7 @@ pub struct RuleFinding {
     pub causes: Vec<FindingCause>,
 }
 
-/// One uncertainty cause behind a finding: `kind` is `unresolved-dispatch`,
-/// `traversal-limit`, or `unmodeled-generator`.
+/// One uncertainty cause behind a finding. Lint prerequisites name the dependent analyzer in `callee`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FindingCause {

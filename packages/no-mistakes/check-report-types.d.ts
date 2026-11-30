@@ -139,13 +139,13 @@ export interface RuleFinding {
   causes?: FindingCause[];
 }
 
-/** One uncertainty cause behind a `coverage-producer-assertion-owner` finding. */
+/** One uncertainty cause behind a rule finding. */
 export interface FindingCause {
-  kind: "unresolved-dispatch" | "traversal-limit" | "unmodeled-generator";
+  kind: "unresolved-dispatch" | "traversal-limit" | "unmodeled-generator" | "lint-prerequisite";
   /** Repository-relative call site, or the last module for a traversal limit. */
   file: string;
   line?: number;
-  /** Source spelling of the unresolved callee. */
+  /** Unresolved callee, or the dependent analyzer ID for a lint prerequisite. */
   callee?: string;
   detail: string;
 }

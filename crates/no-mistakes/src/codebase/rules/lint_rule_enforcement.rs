@@ -13,6 +13,8 @@ use std::{
 
 mod config;
 mod directives;
+mod prerequisites;
+pub(super) use prerequisites::prerequisite_status;
 
 pub const RULE_ID: &str = "lint-rule-enforcement";
 
@@ -114,6 +116,11 @@ pub(crate) fn check_prepared(
     facts: Option<&CheckFactMap>,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
+    let dependencies = if config.rule_applications(RULE_ID).is_empty() {
+        Default::default()
+    } else {
+        super::vitest_default_excludes::fallback_files(root, config, files, facts)?
+    };
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -126,6 +133,7 @@ pub(crate) fn check_prepared(
                 let file = relative_slash_path(root, &path);
                 let lint = &lint;
                 let options = &options;
+                let dependencies = &dependencies;
                 options.required_rules.iter().filter_map(move |id| {
                     let (line, detail) = match lint {
                         Ok(config) => unproven(config, &file, id, &path, facts)?,
@@ -139,7 +147,7 @@ pub(crate) fn check_prepared(
                         message: format!("Required lint rule `{id}` is unproven: {detail}. Enable it at error for this file in {config_file} and remove any suppression."),
                         import: Some(config_file),
                         target: Some(id.clone()),
-                        causes: Vec::new(),
+                        causes: prerequisites::causes(id, &path, &file, dependencies),
                     })
                 })
             }).collect();

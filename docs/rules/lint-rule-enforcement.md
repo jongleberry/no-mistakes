@@ -95,8 +95,12 @@ Suppress the finding with `no-mistakes-disable-file lint-rule-enforcement`,
 `no-mistakes-disable-next-line lint-rule-enforcement`. Suppressing a diagnostic
 does not supply the proof.
 
-
 ## Related rules
 
 [`forbidden-lint-suppressions`](forbidden-lint-suppressions.md) checks selected
 comment directives independently of the effective lint configuration.
+
+The [`vitest-default-excludes`](vitest-default-excludes.md) check consumes
+the `no-var` prerequisite for local spreads in JavaScript. Its fallback can
+appear on the prerequisite finding as a `lint-prerequisite` cause, with the
+dependent rule ID in `callee` and the original exclude array line in `line`.

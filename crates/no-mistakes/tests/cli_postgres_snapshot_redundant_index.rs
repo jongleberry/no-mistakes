@@ -230,7 +230,7 @@ fn postgres_redundant_index_unreadable_creator_check_json_snapshot() {
     use std::os::unix::fs::PermissionsExt;
     let unreadable = root.join("unreadable.sql");
     std::fs::rename(root.join("unreadable.fixture"), &unreadable).unwrap();
-    std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0)).unwrap();
+    std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o000)).unwrap();
     if std::fs::read(&unreadable).is_ok() {
         return;
     }

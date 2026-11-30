@@ -1,10 +1,14 @@
-use super::{paths_from, regexes, static_path};
+use super::{paths_from_matching, regexes, static_path};
+use crate::codebase::rules::csharp_code_mask;
 use regex::Regex;
 use std::sync::OnceLock;
 
 pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
-    let mut paths = paths_from(source, &[regexes::dotnet_message()]);
-    paths.extend(dotnet_method().find_iter(source).filter_map(|method| {
+    let code = csharp_code_mask(source);
+    let mut paths = paths_from_matching(source, &[regexes::dotnet_message()], |start| {
+        code.as_bytes()[start] == source.as_bytes()[start]
+    });
+    paths.extend(dotnet_method().find_iter(&code).filter_map(|method| {
         let tail = source[method.end()..].trim_start();
         let args = if tail.starts_with('<') {
             after_type_arguments(tail)?.trim_start()

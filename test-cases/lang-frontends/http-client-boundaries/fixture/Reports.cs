@@ -8,6 +8,11 @@ public static class Reports {
         app.MapGet("/reports/{id:int?}", Handlers.Find);
     }
 
+    private const string Docs = """
+        café: client.GetFromJsonAsync<Report>("/ignored-raw-string");
+        new HttpRequestMessage(HttpMethod.Get, "/ignored-message-example");
+        """;
+
     public static void Load(HttpClient client, string suffix) {
         client.GetFromJsonAsync<Report>("/reports/42");
         client.GetFromJsonAsync<List<Report>>("/reports?filter=recent");

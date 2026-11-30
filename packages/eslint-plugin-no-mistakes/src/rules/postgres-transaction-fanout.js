@@ -5,7 +5,8 @@ const { resolveRuntimeVariable } = require("./async-target-bindings");
 const { memberPropertyName } = require("./postgres-executor");
 const { constInitializer, stableFunction } = require("./postgres-no-executor-adapter-binding");
 const { staticKeyName } = require("./postgres-no-async-sql-builder-types");
-const { moduleNamespace, resolveModuleBinding } = require("./postgres-module-binding");
+const { resolveModuleBinding } = require("./postgres-module-binding");
+const { isRelativeSpecifier } = require("./postgres-scoped-executors");
 const { resolveVariable } = require("./postgres-query-text");
 const { isPromiseAllCallee } = require("./postgres-runtime-helpers");
 
@@ -14,18 +15,18 @@ function transactionCallback(fn, context, options) {
   const call = callback.parent;
   if (call?.type !== "CallExpression" || call.arguments.at(-1) !== callback) return false;
   const callee = unwrapExpression(call.callee);
-  if (callee.type === "MemberExpression") {
-    return (
-      options.transactionCallbackNames.includes(memberPropertyName(callee)) &&
-      moduleNamespace(callee.object, context, options)
-    );
+  const member = callee.type === "MemberExpression";
+  const binding = resolveModuleBinding(member ? callee.object : callee, context);
+  if (!binding || (member && binding.kind !== "namespace")) return false;
+  const name = member ? memberPropertyName(callee) : binding.name;
+  if (!options.transactionCallbackNames.includes(name)) return false;
+  if (binding.source === options.importSpecifier) {
+    return binding.status === "resolved" ? true : "unresolved";
   }
-  const binding = resolveModuleBinding(callee, context);
-  if (!options.transactionCallbackNames.includes(binding?.name)) return false;
-  if (binding.source && binding.source !== options.importSpecifier) return false;
-  return binding.status === "unresolved"
-    ? "unresolved"
-    : binding.source === options.importSpecifier;
+  if (isRelativeSpecifier(binding.source) || (binding.status === "unresolved" && !binding.source)) {
+    return "unresolved";
+  }
+  return member && !options.importSpecifier && binding.status === "resolved";
 }
 
 function immutableParameter(id, context) {

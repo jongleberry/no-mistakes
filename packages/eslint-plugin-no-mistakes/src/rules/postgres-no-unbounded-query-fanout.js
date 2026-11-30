@@ -38,7 +38,7 @@ module.exports = Object.assign(
         unanalyzableHelperCall:
           "This helper's mapped callback cannot be traced. Call an immutable helper with explicit arguments or literal array spreads so the fan-out can be checked.",
         unanalyzableTransactionWrapper:
-          "The transaction wrapper's import cannot be resolved. Use an immutable binding to a static module so the parallel queries can be checked.",
+          "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
         concurrentTransactionQueries:
           "These queries share one transaction executor. Await each query in order or combine them into one statement.",
         unboundedFanout:

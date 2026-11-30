@@ -77,7 +77,8 @@ for (const id of userIds) {
   same message. A direct call of a helper that maps a callback parameter also
   reports when the helper can be reassigned or an argument spread obscures the
   parameter positions. An unresolved transaction wrapper reports when two batch
-  items share its executor. `ignore` omits these findings. A traced local stays quiet.
+  items share its executor, including wrappers imported via a relative module.
+  `ignore` omits these findings. A traced local stays quiet.
 
 ## Limits
 

@@ -92,7 +92,9 @@ impl QueueVisitor<'_> {
         for prop in &obj.properties {
             match prop {
                 ObjectPropertyKind::ObjectProperty(prop) => {
-                    let Some(key) = property_key_name(&prop.key).filter(|_| !prop.computed) else {
+                    let Some(key) =
+                        property_key_name(&prop.key).filter(|_| !prop.key.is_computed())
+                    else {
                         state = ObjProp::Opaque;
                         continue;
                     };

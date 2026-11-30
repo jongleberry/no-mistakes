@@ -81,7 +81,7 @@ impl ImportCollector {
                 let mut properties = fx_map();
                 for member in &literal.members {
                     if let oxc_ast::ast::TSSignature::TSPropertySignature(property) = member {
-                        if !property.computed {
+                        if !property.key.is_computed() {
                             if let (Some(key), Some(annotation)) = (
                                 crate::syntax_helpers::static_property_key_name(&property.key),
                                 &property.type_annotation,

@@ -32,7 +32,7 @@ fn option(property: &ObjectPropertyKind<'_>) -> bool {
     let ObjectPropertyKind::ObjectProperty(property) = property else {
         return true;
     };
-    if property.computed {
+    if property.key.is_computed() {
         return true;
     }
     crate::ast::property_key_name(&property.key)

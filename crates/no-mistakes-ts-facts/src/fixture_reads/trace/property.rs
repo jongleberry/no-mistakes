@@ -11,8 +11,12 @@ pub(super) fn computed(expression: &Expression<'_>) -> Option<String> {
 pub(super) fn destructured(key: &PropertyKey<'_>) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(key) => Some(key.name.to_string()),
-        PropertyKey::StringLiteral(key) => Some(key.value.as_str()?.to_owned()),
-        PropertyKey::NumericLiteral(key) => number(key.value),
+        PropertyKey::StaticStringLiteral(key) | PropertyKey::StringLiteral(key) => {
+            Some(key.value.as_str()?.to_owned())
+        }
+        PropertyKey::StaticNumericLiteral(key) | PropertyKey::NumericLiteral(key) => {
+            number(key.value)
+        }
         _ => None,
     }
 }

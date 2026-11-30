@@ -101,11 +101,12 @@ impl<'a> Projector<'a, '_> {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return None;
             };
-            let key =
-                (property.kind == PropertyKind::Init && !property.method && !property.computed)
-                    .then(|| crate::ast::property_key_name(&property.key))
-                    .flatten()
-                    .filter(|k| k != "__proto__" && k.len() <= 128)?;
+            let key = (property.kind == PropertyKind::Init
+                && !property.method
+                && !property.key.is_computed())
+            .then(|| crate::ast::property_key_name(&property.key))
+            .flatten()
+            .filter(|k| k != "__proto__" && k.len() <= 128)?;
             entries.push((key.into_owned(), self.classify_delay_value(&property.value)));
         }
         Some(entries)

@@ -11,7 +11,7 @@ pub(super) fn literal_map(init: &Expression<'_>) -> Option<FxHashMap<String, (St
         let ObjectPropertyKind::ObjectProperty(property) = item else {
             return None;
         };
-        if property.computed
+        if property.key.is_computed()
             || property.method
             || property.shorthand
             || property.kind != PropertyKind::Init
@@ -30,7 +30,7 @@ pub(super) fn literal_map(init: &Expression<'_>) -> Option<FxHashMap<String, (St
             let ObjectPropertyKind::ObjectProperty(field) = item else {
                 return None;
             };
-            if field.computed || field.method || field.kind != PropertyKind::Init {
+            if field.key.is_computed() || field.method || field.kind != PropertyKind::Init {
                 return None;
             }
             let name = static_property_key_name(&field.key)?;

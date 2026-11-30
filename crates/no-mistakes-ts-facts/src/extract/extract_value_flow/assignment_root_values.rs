@@ -60,11 +60,8 @@ fn walk<'a>(
                         ));
                     }
                     AssignmentTargetProperty::AssignmentTargetPropertyProperty(property) => {
-                        let key = if property.computed {
-                            property
-                                .name
-                                .as_expression()
-                                .and_then(write_targets::static_key)
+                        let key = if let Some(key) = property.name.as_expression() {
+                            write_targets::static_key(key)
                         } else {
                             write_targets::property_key(&property.name)
                         };
@@ -83,11 +80,8 @@ fn walk<'a>(
                             Some(property.binding.name.to_string())
                         }
                         AssignmentTargetProperty::AssignmentTargetPropertyProperty(property) => {
-                            if property.computed {
-                                property
-                                    .name
-                                    .as_expression()
-                                    .and_then(write_targets::static_key)
+                            if let Some(key) = property.name.as_expression() {
+                                write_targets::static_key(key)
                             } else {
                                 write_targets::property_key(&property.name)
                             }

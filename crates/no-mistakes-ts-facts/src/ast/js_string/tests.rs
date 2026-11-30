@@ -147,7 +147,25 @@ fn module_names_and_static_properties_keep_their_identity() {
                 .into_owned()
         })
         .collect();
-    assert_eq!(names, ["�d800", "42", "�d800�dc00", "�d800�dc00"]);
+    assert_eq!(
+        names,
+        [
+            "�d800",
+            "42",
+            "�d800�dc00",
+            "�d800�dc00",
+            "bracketed",
+            "1000000000000000000000"
+        ]
+    );
+    assert_eq!(
+        object
+            .properties
+            .iter()
+            .map(|property| property.as_property().unwrap().key.is_computed())
+            .collect::<Vec<_>>(),
+        [false, false, false, true, true, false]
+    );
     for (statement, expected) in
         parsed.program.body[2..]
             .iter()

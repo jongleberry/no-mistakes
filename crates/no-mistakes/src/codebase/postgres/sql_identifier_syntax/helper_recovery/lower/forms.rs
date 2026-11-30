@@ -48,12 +48,12 @@ fn lower_object(scope: &mut Scope<'_>, object: &oxc_ast::ast::ObjectExpression<'
         let ObjectPropertyKind::ObjectProperty(prop) = item else {
             return Expr::Opaque;
         };
-        if prop.method || prop.computed || prop.kind != oxc_ast::ast::PropertyKind::Init {
+        if prop.method || prop.key.is_computed() || prop.kind != oxc_ast::ast::PropertyKind::Init {
             return Expr::Opaque;
         }
         let key = match &prop.key {
             PropertyKey::StaticIdentifier(key) => key.name.to_string(),
-            PropertyKey::StringLiteral(key) => crate::ast::js_literal(key).into_owned(),
+            PropertyKey::StaticStringLiteral(key) => crate::ast::js_literal(key).into_owned(),
             _ => return Expr::Opaque,
         };
         // Special prototype setters do not form plain own data properties.

@@ -20,7 +20,7 @@ pub(super) fn note_destructured_ids(
         let Some(key) = crate::ast::property_key_name(&property.key) else {
             continue;
         };
-        if property.computed {
+        if property.key.is_computed() {
             continue;
         }
         if !matches!(key.as_ref(), "id" | "deduplicationId") {

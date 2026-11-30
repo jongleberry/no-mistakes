@@ -1,4 +1,4 @@
-use oxc_ast::ast::Program;
+use oxc_ast::{ast::Program, AstKind};
 use oxc_semantic::SemanticBuilder;
 use oxc_span::GetSpan;
 
@@ -72,10 +72,19 @@ pub fn extract_from_semantic(
         if let Some(extra) = legacy_references.remove(&id) {
             legacy_references::merge(semantic, id, &mut references, extra);
         }
+        // Keep catch parameters in the body scope in the legacy module-facts report.
+        let reported_scope = if scoping.scope_flags(scope).is_catch_clause() {
+            match semantic.nodes().kind(scoping.get_node_id(scope)) {
+                AstKind::CatchClause(clause) => clause.body.scope_id.get().unwrap_or(scope),
+                _ => scope,
+            }
+        } else {
+            scope
+        };
         facts.bindings.push(ModuleBinding {
             id: id.index(),
             name: name.into(),
-            scope_id: scope.index(),
+            scope_id: reported_scope.index(),
             span: scoping.symbol_span(id).into(),
             imported: flags.is_import(),
             runtime: (flags.is_value() || (flags.is_import() && !flags.is_type_import()))

@@ -62,7 +62,7 @@ fn object_keys(object: &ObjectExpression<'_>) -> Option<Vec<String>> {
         if property.kind != PropertyKind::Init
             || property.method
             || property.shorthand
-            || property.computed
+            || property.key.is_computed()
         {
             return None;
         }

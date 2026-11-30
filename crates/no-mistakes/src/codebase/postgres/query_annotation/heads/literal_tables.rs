@@ -78,7 +78,7 @@ fn collect(
                 let ObjectPropertyKind::ObjectProperty(property) = property else {
                     return None;
                 };
-                if property.computed
+                if property.key.is_computed()
                     || property.method
                     || property.shorthand
                     || property.kind != PropertyKind::Init

@@ -27,7 +27,7 @@ impl<'a> Projector<'a, '_> {
                 let matched = match &binding.id {
                     BindingPattern::BindingIdentifier(_) => namespace,
                     BindingPattern::ObjectPattern(pattern) if !namespace => pattern.properties.iter().any(|property| {
-                        !property.computed
+                        !property.key.is_computed()
                             && crate::ast::property_key_name(&property.key).as_deref() == Some("tmpdir")
                             && matches!(&property.value, BindingPattern::BindingIdentifier(id) if id.symbol_id.get() == Some(symbol))
                     }),

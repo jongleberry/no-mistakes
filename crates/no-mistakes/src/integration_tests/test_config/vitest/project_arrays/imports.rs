@@ -56,7 +56,7 @@ fn commonjs_bindings(
         // Aliases stay exact; computed/rest patterns remain intentionally dynamic.
         BindingPattern::ObjectPattern(object) if imported == "default" => {
             for property in &object.properties {
-                if property.computed {
+                if property.key.is_computed() {
                     continue;
                 }
                 let Some(imported) =

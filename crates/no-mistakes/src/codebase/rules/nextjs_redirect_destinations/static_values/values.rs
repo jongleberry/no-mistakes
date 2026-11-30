@@ -72,7 +72,7 @@ impl Evaluator {
             }
             match property {
                 ObjectPropertyKind::ObjectProperty(property) => {
-                    if property.computed || property.method {
+                    if property.key.is_computed() || property.method {
                         complete = false;
                         continue;
                     }

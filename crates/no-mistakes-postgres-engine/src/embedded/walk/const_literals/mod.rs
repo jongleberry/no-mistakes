@@ -69,7 +69,7 @@ fn object_members(expr: &Expression<'_>) -> Option<Members> {
     let mut members = Members::new();
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else { return None };
-        if property.computed || property.method || property.shorthand || property.kind != PropertyKind::Init {
+        if property.key.is_computed() || property.method || property.shorthand || property.kind != PropertyKind::Init {
             return None;
         }
         let value = match unwrap_ts_wrappers(&property.value) {

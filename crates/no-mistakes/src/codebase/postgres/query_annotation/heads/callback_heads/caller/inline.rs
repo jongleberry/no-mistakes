@@ -164,7 +164,7 @@ fn options(value: &Expression<'_>) -> bool {
             )
         }
         ObjectPropertyKind::ObjectProperty(property) => {
-            !property.computed
+            !property.key.is_computed()
                 && !property.method
                 && property.kind == PropertyKind::Init
                 && matches!(

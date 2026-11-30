@@ -4,7 +4,9 @@ use oxc_ast::ast::{ArrayExpressionElement, Expression, PropertyKey};
 pub(in crate::integration_tests) fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
-        PropertyKey::StringLiteral(literal) => Some(crate::ast::js_literal(literal).into_owned()),
+        PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal) => {
+            Some(crate::ast::js_literal(literal).into_owned())
+        }
         _ => None,
     }
 }

@@ -139,7 +139,7 @@ fn destructured_expression<'a, T>(
     };
     let object = (ops.expression_object)(init, &ctx.bindings)?;
     for binding_property in &pattern.properties {
-        if binding_property.computed {
+        if binding_property.key.is_computed() {
             continue;
         }
         let key = shared::property_key_name(&binding_property.key)?;

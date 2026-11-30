@@ -132,7 +132,9 @@ impl<'a> LoaderNames<'a> {
 pub(super) fn property_key_name<'a>(key: &'a PropertyKey<'a>) -> Option<&'a str> {
     match key {
         PropertyKey::StaticIdentifier(ident) => Some(ident.name.as_str()),
-        PropertyKey::StringLiteral(lit) => lit.value.as_str(),
+        PropertyKey::StaticStringLiteral(lit) | PropertyKey::StringLiteral(lit) => {
+            lit.value.as_str()
+        }
         _ => None,
     }
 }

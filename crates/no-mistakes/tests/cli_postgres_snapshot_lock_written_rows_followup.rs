@@ -101,6 +101,7 @@ fn postgres_caller_options_binding_parity_check_json_snapshot() {
 fn issue_4768_check_json_snapshot() {
     let rule_cases = [
         (RULE, "statement-locks"),
+        (RULE, "trigger-only"),
         ("postgres-lock-inventory", "reason-marker"),
     ];
     let cases = rule_cases.map(|(rule, name)| {

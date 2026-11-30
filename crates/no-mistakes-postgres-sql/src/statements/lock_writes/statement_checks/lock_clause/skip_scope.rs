@@ -1,10 +1,10 @@
-use super::{from, ident_key, join_factors, skip_targets, Query, SetExpr, TableFactor};
+use super::{from, ident_key, join_factors, Query, SetExpr, TableFactor};
 
 pub(in super::super) fn skipped_subqueries(
     query: &Query,
     inherited_skip: bool,
+    targets: &[Option<String>],
 ) -> Vec<*const Query> {
-    let targets = skip_targets(query);
     let mut selected: Vec<*const Query> = Vec::new();
     let all = inherited_skip || targets.contains(&None);
     if all {
@@ -14,7 +14,7 @@ pub(in super::super) fn skipped_subqueries(
     }
     if inherited_skip || !targets.is_empty() {
         for table in from(query).iter().flat_map(join_factors) {
-            select_skipped_subqueries(table, all, &targets, &mut selected);
+            select_skipped_subqueries(table, all, targets, &mut selected);
         }
     }
     selected

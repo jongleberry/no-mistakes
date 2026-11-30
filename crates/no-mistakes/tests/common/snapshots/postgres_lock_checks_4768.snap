@@ -178,6 +178,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
+          "line": 184,
+          "message": "schema.sql:184: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM links WHERE id = NEW.id FOR UPDATE;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 191,
+          "message": "schema.sql:191: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM links WHERE id = NEW.id FOR SHARE;",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 200,
+          "message": "schema.sql:200: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "FOREACH value IN ARRAY ARRAY[(SELECT id FROM links WHERE id = NEW.id FOR UPDATE)] LOOP",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 209,
+          "message": "schema.sql:209: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "first_lock bigint := (SELECT id FROM links WHERE id = NEW.id FOR KEY SHARE);",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 210,
+          "message": "schema.sql:210: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "second_lock bigint := (SELECT id FROM links WHERE id = NEW.id FOR NO KEY UPDATE);",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 214,
+          "message": "schema.sql:214: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "ELSEIF EXISTS (SELECT id FROM links WHERE id = NEW.id FOR SHARE) THEN",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 224,
+          "message": "schema.sql:224: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "(SELECT id FROM links WHERE id = NEW.id FOR UPDATE)",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 226,
+          "message": "schema.sql:226: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "(SELECT id FROM links WHERE id = NEW.id FOR SHARE)",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
+          "line": 227,
+          "message": "schema.sql:227: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "BY (SELECT id FROM links WHERE id = NEW.id FOR UPDATE)",
+          "target": "row-lock-in-trigger-function"
+        },
+        {
+          "file": "schema.sql",
           "line": 3,
           "message": "schema.sql:3: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
           "rule": "postgres-lock-written-rows-only",
@@ -459,7 +531,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 151,
-          "message": "src/query.ts:151: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:151: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.*\");",
           "target": "prelock-to-read-prior-value"
@@ -467,7 +539,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 152,
-          "message": "src/query.ts:152: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:152: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT p.previous)\");",
           "target": "prelock-to-read-prior-value"
@@ -483,7 +555,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 159,
-          "message": "src/query.ts:159: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:159: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT s.id, s.score FROM ONLY scores s WHERE s.id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING p.score\");",
           "target": "prelock-to-read-prior-value"
@@ -603,9 +675,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 184,
-          "message": "src/query.ts:184: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:184: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT id FROM guards ORDER BY p.previous LIMIT 1)\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 192,
+          "message": "src/query.ts:192: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT (SELECT id FROM guards WHERE id = 1 FOR UPDATE) FROM jobs LIMIT $1)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 193,
+          "message": "src/query.ts:193: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM guards WHERE id = $1 FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 196,
+          "message": "src/query.ts:196: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = (SELECT p.score FROM archived_scores p LIMIT 1) FROM p WHERE s.id = p.id RETURNING p.previous\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 198,
+          "message": "src/query.ts:198: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT previous)\");",
           "target": "prelock-to-read-prior-value"
         },
         {
@@ -615,6 +719,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return query(\"SELECT id FROM projects WHERE id = $1\");",
           "target": "annotation-claims-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 201,
+          "message": "src/query.ts:201: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE EXISTS ((SELECT a.id FROM jobs a CROSS JOIN guards b FOR UPDATE) FOR UPDATE OF a SKIP LOCKED)\");",
+          "target": "guard-exists-lock"
         },
         {
           "file": "src/query.ts",
@@ -675,7 +787,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 38,
-          "message": "src/query.ts:38: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:38: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query('WITH \"Locked\" AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM \"Locked\" AS p WHERE s.id = p.id RETURNING p.score');",
           "target": "prelock-to-read-prior-value"
@@ -739,7 +851,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 59,
-          "message": "src/query.ts:59: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:59: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score, status FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING p.score + 1\");",
           "target": "prelock-to-read-prior-value"
@@ -747,7 +859,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 6,
-          "message": "src/query.ts:6: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:6: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE), updated AS (UPDATE ONLY scores SET score = $2 FROM prior WHERE scores.id = prior.id RETURNING prior.previous) SELECT * FROM updated\");",
           "target": "prelock-to-read-prior-value"
@@ -859,7 +971,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 81,
-          "message": "src/query.ts:81: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:81: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE scores.id = $1 FOR UPDATE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE scores.id = p.id RETURNING p.score\");",
           "target": "prelock-to-read-prior-value"
@@ -867,7 +979,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 82,
-          "message": "src/query.ts:82: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:82: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS old_score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING old_score\");",
           "target": "prelock-to-read-prior-value"
@@ -875,7 +987,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 83,
-          "message": "src/query.ts:83: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "message": "src/query.ts:83: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE p.id = s.id RETURNING p\");",
           "target": "prelock-to-read-prior-value"
@@ -959,6 +1071,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links WHERE id IN (SELECT id FROM guards) FOR UPDATE)\");",
           "target": "guard-exists-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "trigger-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql:3: row-lock-in-trigger-function: a PL/pgSQL trigger function takes a row lock hidden from its callers; move coordination to a visible write path",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "PERFORM id FROM links WHERE id = NEW.id FOR UPDATE;",
+          "target": "row-lock-in-trigger-function"
         }
       ],
       "warnings": []

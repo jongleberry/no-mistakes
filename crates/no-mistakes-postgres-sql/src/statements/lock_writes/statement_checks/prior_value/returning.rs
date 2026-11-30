@@ -57,19 +57,24 @@ struct Referenced<'a> {
 struct QueryTail {
     select: Option<*const Select>,
     shadowed: bool,
+    local_sources: bool,
 }
 
 impl Visitor for Referenced<'_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        let select = match query.body.as_ref() {
-            SetExpr::Select(select) => Some(std::ptr::from_ref(select.as_ref())),
-            _ => None,
+        let (select, local_sources) = match query.body.as_ref() {
+            SetExpr::Select(select) => (
+                Some(std::ptr::from_ref(select.as_ref())),
+                !select.from.is_empty(),
+            ),
+            _ => (None, true),
         };
         self.query_tails.push(QueryTail {
             select,
             shadowed: false,
+            local_sources,
         });
         ControlFlow::Continue(())
     }
@@ -101,9 +106,7 @@ impl Visitor for Referenced<'_> {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if !self.assignments
-            && (self.shadowed.last() == Some(&true)
-                || self.query_tails.iter().any(|tail| tail.shadowed))
+        if self.shadowed.last() == Some(&true) || self.query_tails.iter().any(|tail| tail.shadowed)
         {
             return ControlFlow::Continue(());
         }
@@ -114,7 +117,7 @@ impl Visitor for Referenced<'_> {
                     return ControlFlow::Break(());
                 }
                 if !self.assignments {
-                    if !self.query_tails.is_empty() {
+                    if self.query_tails.iter().any(|tail| tail.local_sources) {
                         return ControlFlow::Continue(());
                     }
                     if name == self.alias

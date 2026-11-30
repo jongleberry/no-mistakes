@@ -40,16 +40,18 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
 }
 
 pub(in super::super) fn foreach_header(code: &[&Token]) -> bool {
+    foreach_array_start(code).is_some_and(|at| assignment::expression(&code[at..]))
+}
+
+pub(in super::super) fn foreach_array_start(code: &[&Token]) -> Option<usize> {
     if code.len() < 5 || !matches!(code[1], Token::Word(_)) {
-        return false;
+        return None;
     }
-    let Some(into) = code.iter().position(|token| word(token, "IN")) else {
-        return false;
-    };
-    let slice = &code[2..into];
-    (slice.is_empty()
+    let into = code.iter().position(|token| word(token, "IN"))?;
+    let slice = code.get(2..into)?;
+    ((slice.is_empty()
         || slice.first().is_some_and(|token| word(token, "SLICE"))
             && assignment::expression(&slice[1..]))
-        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY"))
-        && assignment::expression(&code[into + 2..])
+        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY")))
+    .then_some(into + 2)
 }

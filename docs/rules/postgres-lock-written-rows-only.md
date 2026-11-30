@@ -42,7 +42,7 @@ under `checks` to enable it.
 | Check | What it reports |
 | --- | --- |
 | `redundant-subquery-lock` | A single-table `UPDATE` or `DELETE` uses an uncorrelated locking subquery to select only the proven non-null key used for a same-relation comparison. |
-| `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly. |
+| `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly when the write takes the required lock and the join key stays stable under concurrent writes. |
 | `guard-exists-lock` | A row lock in an evaluated part of a write's `EXISTS` or membership guard. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including inside a declaration initializer, assignment, control-flow condition, or `RAISE` format argument. Set `sqlInclude` to restrict which SQL files are analyzed. |
 | `annotation-claims-lock` | A leading query annotation, configured executor name, or the declared name of a function with a single executor call, when that name includes a `lock` token on a resolved statement without a row lock, table lock, or recognized lock helper. |

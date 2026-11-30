@@ -58,7 +58,11 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
         }
         if word(&next, "COST") || word(&next, "ROWS") {
             parser.parse_number().ok()?;
-        } else if !word(&next, "EXTERNAL") || !word(&parser.peek_token(), "SECURITY") {
+        } else if word(&next, "NOT") && word(&parser.peek_token(), "LEAKPROOF") {
+            parser.next_token();
+        } else if !(word(&next, "LEAKPROOF")
+            || word(&next, "EXTERNAL") && word(&parser.peek_token(), "SECURITY"))
+        {
             return None;
         }
         let after = parser.peek_token();

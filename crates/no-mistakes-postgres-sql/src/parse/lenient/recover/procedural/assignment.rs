@@ -22,7 +22,7 @@ fn parsed(code: &[&Token]) -> Option<Expr> {
     (!code.is_empty()).then_some(())?;
     // A procedural range delimiter cannot occur inside an SQL expression.
     (!code.iter().any(|token| super::ranges::marker(token))).then_some(())?;
-    let tokens = code.iter().map(|token| (**token).clone()).collect();
+    let tokens = super::super::query_locks::compatible_tokens(code);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens(tokens);
     let expression = parser.parse_expr().ok()?;
     (parser.peek_token().token == Token::EOF).then_some(expression)

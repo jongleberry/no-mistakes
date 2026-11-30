@@ -30,14 +30,14 @@ pub(super) fn scan(
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
-    let enabled = CHECKS
+    let embedded_enabled = CHECKS
         .iter()
-        .any(|check| options.mode(check) != Mode::Ignore);
+        .any(|check| *check != super::TRIGGER_LOCK && options.mode(check) != Mode::Ignore);
     let catalog = options
         .schema_catalog_path
         .as_deref()
         .filter(|_| {
-            enabled
+            embedded_enabled
                 && files
                     .iter()
                     .any(|path| crate::codebase::dependencies::extract::is_indexable(path))
@@ -48,7 +48,7 @@ pub(super) fn scan(
     let all: anyhow::Result<Vec<_>> = files
         .par_iter()
         .filter_map(|path| {
-            if crate::codebase::dependencies::extract::is_indexable(path) {
+            if embedded_enabled && crate::codebase::dependencies::extract::is_indexable(path) {
                 Some(file::scan_file(
                     root, options, path, sources, facts, &triggers, catalog,
                 ))

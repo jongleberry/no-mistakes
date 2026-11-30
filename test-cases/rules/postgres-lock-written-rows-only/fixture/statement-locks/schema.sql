@@ -178,3 +178,56 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION locking_trigger_not_leakproof() RETURNS trigger LANGUAGE plpgsql NOT LEAKPROOF AS $$
+BEGIN
+  PERFORM id FROM links WHERE id = NEW.id FOR UPDATE;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION locking_trigger_leakproof() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM links WHERE id = NEW.id FOR SHARE;
+  RETURN NEW;
+END;
+$$ LEAKPROOF;
+
+CREATE FUNCTION locking_trigger_foreach_array() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  value bigint;
+BEGIN
+  FOREACH value IN ARRAY ARRAY[(SELECT id FROM links WHERE id = NEW.id FOR UPDATE)] LOOP
+    NULL;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION locking_trigger_else_if() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  first_lock bigint := (SELECT id FROM links WHERE id = NEW.id FOR KEY SHARE);
+  second_lock bigint := (SELECT id FROM links WHERE id = NEW.id FOR NO KEY UPDATE);
+BEGIN
+  IF NEW.id IS NULL THEN
+    NULL;
+  ELSEIF EXISTS (SELECT id FROM links WHERE id = NEW.id FOR SHARE) THEN
+    NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION locking_trigger_integer_for() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  FOR i IN REVERSE
+    (SELECT id FROM links WHERE id = NEW.id FOR UPDATE)
+    ..
+    (SELECT id FROM links WHERE id = NEW.id FOR SHARE)
+    BY (SELECT id FROM links WHERE id = NEW.id FOR UPDATE)
+  LOOP
+    NULL;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;

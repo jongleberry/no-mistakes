@@ -50,7 +50,7 @@ pub(super) fn emit(
                 {
                     continue;
                 }
-                (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock")
+                (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock and the join key stays stable")
             }
 
             StatementLockCheck::Guard | StatementLockCheck::RedundantSubquery { .. } => (
@@ -64,12 +64,16 @@ pub(super) fn emit(
 }
 
 fn proves_returning(catalog: &SchemaCatalog, relation: &str, outputs: &[String]) -> bool {
-    outputs.is_empty() || catalog.bounded_relation(relation).is_some_and(|table| {
-        !table.columns.is_empty() && outputs.iter().any(|output| {
-            !matches!(output.as_str(), "ctid" | "tableoid" | "xmin" | "xmax" | "cmin" | "cmax")
-                && table.columns.iter().all(|column| &column.name != output)
+    outputs.is_empty()
+        || catalog.bounded_relation(relation).is_some_and(|table| {
+            !table.columns.is_empty()
+                && outputs.iter().any(|output| {
+                    !matches!(
+                        output.as_str(),
+                        "ctid" | "tableoid" | "xmin" | "xmax" | "cmin" | "cmax"
+                    ) && table.columns.iter().all(|column| &column.name != output)
+                })
         })
-    })
 }
 
 pub(super) fn annotation(
@@ -108,12 +112,17 @@ pub(super) fn annotation(
 
 fn claims_lock_name(name: &str) -> bool {
     let bytes = name.as_bytes();
-    name.to_ascii_lowercase().match_indices("lock").any(|(start, _)| {
-        let begins_word = start == 0 || !bytes[start - 1].is_ascii_alphabetic()
-            || (bytes[start].is_ascii_uppercase() && bytes[start - 1].is_ascii_lowercase());
-        let ends_word = bytes.get(start + 4).is_none_or(|next| !next.is_ascii_lowercase());
-        begins_word && ends_word
-    })
+    name.to_ascii_lowercase()
+        .match_indices("lock")
+        .any(|(start, _)| {
+            let begins_word = start == 0
+                || !bytes[start - 1].is_ascii_alphabetic()
+                || (bytes[start].is_ascii_uppercase() && bytes[start - 1].is_ascii_lowercase());
+            let ends_word = bytes
+                .get(start + 4)
+                .is_none_or(|next| !next.is_ascii_lowercase());
+            begins_word && ends_word
+        })
 }
 
 pub(super) fn trigger_file(

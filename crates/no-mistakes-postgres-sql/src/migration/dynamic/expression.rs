@@ -153,6 +153,6 @@ fn assignment_at(tokens: &[&TokenWithSpan]) -> Option<usize> {
 fn is_control_word(word: &str) -> bool {
     matches!(
         word.to_ascii_uppercase().as_str(),
-        "IF" | "ELSIF" | "WHILE" | "WHEN" | "EXIT" | "RETURN" | "BEGIN" | "LOOP"
+        "IF" | "ELSIF" | "ELSEIF" | "WHILE" | "WHEN" | "EXIT" | "RETURN" | "BEGIN" | "LOOP"
     )
 }

@@ -1,4 +1,4 @@
-use super::{assignment, boundary, declaration, labels::unlabeled, word};
+use super::{assignment, boundary, commands, declaration, labels::unlabeled, word};
 use sqlparser::ast::Expr;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
@@ -54,7 +54,10 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut Vec<Range<usize>>) 
             value_ranges(&body[at..], offset + at, ranges);
         }
         None
-    } else if ["IF", "ELSIF", "WHEN"].iter().any(|name| word(first, name)) {
+    } else if ["IF", "ELSIF", "ELSEIF", "WHEN"]
+        .iter()
+        .any(|name| word(first, name))
+    {
         control_ranges(body, offset, "THEN", ranges);
         None
     } else if ["FOR", "WHILE", "FOREACH"]
@@ -86,14 +89,67 @@ fn control_ranges(
     ranges: &mut Vec<Range<usize>>,
 ) {
     if let Some(at) = boundary(body, boundary_word) {
-        if ["WHILE", "IF", "ELSIF", "WHEN"]
+        if ["WHILE", "IF", "ELSIF", "ELSEIF", "WHEN"]
             .iter()
             .any(|name| word(body[0], name))
         {
             ranges.push(offset + 1..offset + at);
+        } else if word(body[0], "FOR") {
+            ranges.extend(integer_bounds(&body[..at], offset));
+        } else if word(body[0], "FOREACH") {
+            if let Some(start) = commands::foreach_array_start(&body[..at]) {
+                ranges.push(offset + start..offset + at);
+            }
         }
         value_ranges(&body[at + 1..], offset + at + 1, ranges);
     }
+}
+
+fn integer_bounds(header: &[&Token], offset: usize) -> Vec<Range<usize>> {
+    let Some(mut start) = boundary(header, "IN").map(|at| at + 1) else {
+        return Vec::new();
+    };
+    if header
+        .get(start)
+        .is_some_and(|token| word(token, "REVERSE"))
+    {
+        start += 1;
+    }
+    let Some((lower_end, upper_start)) = range_separator(&header[start..]) else {
+        return Vec::new();
+    };
+    let upper_start = start + upper_start;
+    let step = boundary(header, "BY");
+    let upper_end = step.unwrap_or(header.len());
+    if upper_start >= upper_end {
+        return Vec::new();
+    }
+    let mut ranges = vec![
+        offset + start..offset + start + lower_end,
+        offset + upper_start..offset + upper_end,
+    ];
+    if let Some(step) = step {
+        ranges.push(offset + step + 1..offset + header.len());
+    }
+    ranges
+}
+
+fn range_separator(tokens: &[&Token]) -> Option<(usize, usize)> {
+    tokens.iter().enumerate().find_map(|(index, token)| {
+        if super::ranges::marker(token) {
+            return Some((index, index + 1));
+        }
+        match (token, tokens.get(index + 1)?) {
+            (Token::Period, Token::Period) => Some((index, index + 2)),
+            (Token::Number(value, false), Token::Period) if value.ends_with('.') => {
+                Some((index + 1, index + 2))
+            }
+            (Token::Period, Token::Number(value, false)) if value.starts_with('.') => {
+                Some((index, index + 1))
+            }
+            _ => None,
+        }
+    })
 }
 
 fn declaration_value(body: &[&Token]) -> Option<usize> {

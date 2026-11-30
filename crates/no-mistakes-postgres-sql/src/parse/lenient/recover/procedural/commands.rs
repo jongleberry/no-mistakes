@@ -4,7 +4,7 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
 mod loops;
-pub(super) use loops::{for_header, foreach_header};
+pub(super) use loops::{for_header, foreach_array_start, foreach_header};
 
 pub(super) fn matches(code: &[&Token]) -> bool {
     // BodyState dispatches only nonempty chunks here.

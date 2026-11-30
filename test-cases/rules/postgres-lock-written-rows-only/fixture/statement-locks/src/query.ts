@@ -188,3 +188,14 @@ const lockAnonymous = async function () {
 const lockArrow = async () => query("SELECT 1");
 await lockAnonymous();
 await lockArrow();
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT (SELECT id FROM guards WHERE id = 1 FOR UPDATE) FROM jobs LIMIT 1)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT (SELECT id FROM guards WHERE id = 1 FOR UPDATE) FROM jobs LIMIT $1)");
+await query("INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM guards WHERE id = $1 FOR UPDATE)");
+await query("INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM guards WHERE id = $1 FOR UPDATE SKIP LOCKED)");
+await query("INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO NOTHING");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = (SELECT p.score FROM archived_scores p LIMIT 1) FROM p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = p.previous FROM p WHERE s.id = p.id RETURNING p.previous");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT previous)");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT previous FROM (SELECT score AS previous FROM archived_scores) archive LIMIT 1)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS ((SELECT a.id FROM jobs a FOR UPDATE OF a) FOR UPDATE OF a SKIP LOCKED)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS ((SELECT a.id FROM jobs a CROSS JOIN guards b FOR UPDATE) FOR UPDATE OF a SKIP LOCKED)");

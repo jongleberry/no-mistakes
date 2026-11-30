@@ -53,7 +53,12 @@ fn marker_positions<'a>(
     first_column: usize,
 ) -> impl Iterator<Item = (usize, usize)> + 'a {
     body.lines().enumerate().filter_map(move |(index, line)| {
-        let content = line.trim_start().trim_start_matches('*').trim_start();
+        let trimmed = line.trim_start();
+        let content = if trimmed.starts_with(marker) {
+            trimmed
+        } else {
+            trimmed.trim_start_matches('*').trim_start()
+        };
         content.starts_with(marker).then(|| {
             let line_column = if index == 0 { first_column } else { 1 };
             let preceding = &line[..line.len() - content.len()];

@@ -100,12 +100,12 @@ impl BodyState {
         if word(first, "ELSE") {
             return code.len() == 1 || self.control(&code[1..]);
         }
-        if ["IF", "ELSIF", "WHEN", "CASE"]
+        if ["IF", "ELSIF", "ELSEIF", "WHEN", "CASE"]
             .iter()
             .any(|kind| word(first, kind))
         {
             return boundary(code, "THEN").is_some_and(|at| {
-                (!word(first, "IF") && !word(first, "ELSIF")
+                (!word(first, "IF") && !(word(first, "ELSIF") || word(first, "ELSEIF"))
                     || assignment::expression(&code[1..at]))
                     && (at + 1 == code.len() || self.control(&code[at + 1..]))
             });

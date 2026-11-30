@@ -83,7 +83,7 @@ fn check_write(
                 delete.using.is_some(),
             )
         }
-        _ => return,
+        _ => return membership::check_upsert(statement, ctes, out),
     };
     let (Some(target), Some(predicate)) = (target.filter(|t| t.joins.is_empty()), predicate) else {
         return;

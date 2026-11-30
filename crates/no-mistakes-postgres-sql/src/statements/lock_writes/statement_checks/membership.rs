@@ -11,6 +11,8 @@ use std::{
 };
 
 mod discarded;
+mod upsert;
+pub(super) use upsert::check_upsert;
 
 pub(super) fn membership_query(expr: &Expr) -> Option<&Query> {
     match unwrap_expr(expr) {
@@ -91,6 +93,7 @@ struct Scope {
     bindings: Option<BTreeMap<String, bool>>,
     cte_bodies: Vec<*const Query>,
     skipped_locks: Vec<*const Query>,
+    wrapped_skip: Option<(*const Query, Vec<Option<String>>)>,
     ignored: bool,
 }
 
@@ -128,12 +131,20 @@ impl Visitor for Guard<'_> {
         let ignored = self.discarded_queries.contains(&address)
             || parent.is_some_and(|scope| scope.ignored || scope.cte_bodies.contains(&address));
         let skip = parent.is_some_and(|scope| scope.skipped_locks.contains(&address));
+        let mut targets = super::lock_clause::skip_targets(query);
+        if let Some((inner, inherited_targets)) =
+            parent.and_then(|scope| scope.wrapped_skip.as_ref())
+        {
+            if *inner == address {
+                targets.extend_from_slice(inherited_targets);
+            }
+        }
         let bindings = (!ignored && query.with.is_some())
             .then(|| super::cte_scope::guard_bindings(query, self.bindings()));
         if !ignored {
             let visible = bindings.as_ref().unwrap_or_else(|| self.bindings());
             let is_cte = |name: &ObjectName| visible.contains_key(&object_name_identity(name));
-            if super::lock_clause::blocks_guard(query, skip, &is_cte)
+            if super::lock_clause::blocks_guard(query, skip, &targets, &is_cte)
                 || table_guard(&query.body, visible)
             {
                 return ControlFlow::Break(());
@@ -148,7 +159,11 @@ impl Visitor for Guard<'_> {
                 .flat_map(|with| &with.cte_tables)
                 .map(|cte| cte.query.as_ref() as *const Query)
                 .collect(),
-            skipped_locks: super::lock_clause::skipped_subqueries(query, skip),
+            skipped_locks: super::lock_clause::skipped_subqueries(query, skip, &targets),
+            wrapped_skip: match query.body.as_ref() {
+                SetExpr::Query(inner) if !targets.is_empty() => Some((inner.as_ref(), targets)),
+                _ => None,
+            },
         });
         ControlFlow::Continue(())
     }

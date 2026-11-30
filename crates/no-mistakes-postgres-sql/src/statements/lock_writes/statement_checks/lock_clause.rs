@@ -17,7 +17,7 @@ pub(super) fn replaceable(query: &Query, covers_update_lock: bool) -> bool {
         })
 }
 
-fn skip_targets(query: &Query) -> Vec<Option<String>> {
+pub(super) fn skip_targets(query: &Query) -> Vec<Option<String>> {
     query
         .locks
         .iter()
@@ -29,9 +29,9 @@ fn skip_targets(query: &Query) -> Vec<Option<String>> {
 pub(super) fn blocks_guard(
     query: &Query,
     inherited_skip: bool,
+    skipped: &[Option<String>],
     is_cte: &dyn Fn(&ObjectName) -> bool,
 ) -> bool {
-    let skipped = skip_targets(query);
     query.locks.iter().any(|lock| match lock.nonblock {
         Some(NonBlock::SkipLocked) => false,
         None if inherited_skip || skipped.contains(&None) => false,
@@ -40,7 +40,7 @@ pub(super) fn blocks_guard(
             let (skipped, respect_wait_policy) = if policy == Some(NonBlock::Nowait) {
                 (&[][..], false)
             } else {
-                (skipped.as_slice(), true)
+                (skipped, true)
             };
             has_source(
                 query,

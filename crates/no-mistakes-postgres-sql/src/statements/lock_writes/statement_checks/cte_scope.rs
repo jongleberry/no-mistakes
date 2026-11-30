@@ -24,7 +24,7 @@ pub(super) fn check_query<'a>(
         check_query(query, inherited, positions, out);
     });
     match query.body.as_ref() {
-        SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
+        SetExpr::Insert(stmt) | SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
             super::check_write(stmt, &visible, positions, out)
         }
         SetExpr::Query(inner) => check_query(inner, &visible, positions, out),

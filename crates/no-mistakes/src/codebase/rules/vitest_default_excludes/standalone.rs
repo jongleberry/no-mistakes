@@ -13,21 +13,19 @@ pub fn check_with_files(
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::super::source_store_for_files(files);
+    let vitest_default_exclude_paths = required_files(root, config, files)?;
+    let paths: Vec<_> = vitest_default_exclude_paths.iter().cloned().collect();
     let plan = CheckFactPlan {
-        vitest_default_exclude_paths: required_files(root, config, files)?,
+        vitest_default_exclude_paths,
         lint_suppression_paths: Arc::new(super::super::lint_rule_enforcement::required_files(
-            root, config, files,
+            root, config, &paths,
         )?),
         ..Default::default()
     };
     let facts =
         crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
             root,
-            plan.vitest_default_exclude_paths
-                .iter()
-                .chain(plan.lint_suppression_paths.iter())
-                .cloned()
-                .collect(),
+            paths,
             Vec::new(),
             plan,
             None,

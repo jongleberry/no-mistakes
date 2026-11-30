@@ -271,6 +271,21 @@ fn combined_check_keeps_the_fallback_outside_the_candidate_inventory() {
     assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
 }
 
+#[test]
+fn standalone_lint_fact_collection_stays_in_vitest_scope() {
+    let fixture = crate::test_support::materialize_saved_fixture(&lint_prerequisite_root());
+    let root = normalize_path(fixture.path());
+    let selected = root.join("vitest.config.mjs");
+    let unrelated = root.join("factories.mjs");
+    let config = load(&root, "repository-lint.yml");
+    crate::ast::begin_parse_count(&root);
+    let findings = check_with_files(&root, &config, &[selected.clone(), unrelated.clone()]);
+    let parses = crate::ast::finish_parse_count(&root);
+    assert!(findings.unwrap().is_empty());
+    assert_eq!(parses.get(&selected), Some(&1));
+    assert!(!parses.contains_key(&unrelated), "{parses:#?}");
+}
+
 fn lint_prerequisite_root() -> PathBuf {
     normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))

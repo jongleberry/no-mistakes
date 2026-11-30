@@ -1,0 +1,11 @@
+rules:
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: vitest.config.mjs
+  - rule: lint-rule-enforcement
+    scope: repository
+    options:
+      linter: oxlint
+      configFile: .oxlintrc.json
+      requiredRules: [no-var]

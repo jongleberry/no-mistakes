@@ -48,7 +48,7 @@ impl FromStr for CatalogObjectRef {
         let object = match prefix {
             "table" => Self::Table(non_empty(rest)?),
             "column" => {
-                let (table, column) = pair(rest)?;
+                let (table, column) = column_pair(rest)?;
                 Self::Column { table, column }
             }
             "index" => {
@@ -79,6 +79,15 @@ fn non_empty(raw: &str) -> Result<String, ()> {
 fn pair(raw: &str) -> Result<(String, String), ()> {
     let (left, right) = raw.rsplit_once('.').ok_or(())?;
     Ok((non_empty(left)?, non_empty(right)?))
+}
+
+fn column_pair(raw: &str) -> Result<(String, String), ()> {
+    raw.rmatch_indices('.')
+        .find_map(|(index, _)| {
+            let (table, column) = raw.split_at(index);
+            Some((non_empty(table).ok()?, non_empty(&column[1..]).ok()?))
+        })
+        .ok_or(())
 }
 
 pub fn catalog_finding(

@@ -1,15 +1,29 @@
 use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding, TableKey};
 
 impl AllowList {
-    pub fn bind_catalog_columns(mut self, catalog: &crate::catalog::SchemaCatalog) -> Self {
-        if self
-            .entries
+    pub fn has_column_selectors(&self) -> bool {
+        self.entries
             .iter()
             .any(|entry| entry.object.starts_with("column:"))
-        {
+    }
+
+    pub fn bind_catalog_columns(self, catalog: &crate::catalog::SchemaCatalog) -> Self {
+        self.bind_column_candidates(catalog.tables().flat_map(|table| {
+            table
+                .columns
+                .iter()
+                .map(|column| (table.name.as_str(), column.name.as_str()))
+        }))
+    }
+
+    pub fn bind_column_candidates<'a>(
+        mut self,
+        candidates: impl IntoIterator<Item = (&'a str, &'a str)>,
+    ) -> Self {
+        if self.has_column_selectors() {
             self.ambiguous_columns = table_key::ambiguous_columns(
                 self.entries.iter().map(|entry| entry.object.as_str()),
-                catalog,
+                candidates,
             );
         }
         self

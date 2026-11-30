@@ -1,5 +1,5 @@
 use super::CatalogObjectRef;
-use crate::catalog::{names::normalize_table_name, SchemaCatalog};
+use crate::catalog::names::normalize_table_name;
 use crate::fx::{FxHashMap, FxHashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,16 +27,16 @@ pub(super) fn matches_column(entry: &str, table: &str, column: &str) -> bool {
         .is_some_and(|prefix| normalize_table_name(prefix) == normalize_table_name(table))
 }
 
-pub(super) fn ambiguous_columns<'a>(
+pub(super) fn ambiguous_columns<'a, 'b>(
     selectors: impl Iterator<Item = &'a str>,
-    catalog: &SchemaCatalog,
+    candidates: impl IntoIterator<Item = (&'b str, &'b str)>,
 ) -> Vec<bool> {
     let mut columns = FxHashMap::<String, FxHashSet<&str>>::default();
-    for table in catalog.tables() {
+    for (table, column) in candidates {
         columns
-            .entry(normalize_table_name(&table.name))
+            .entry(normalize_table_name(table))
             .or_default()
-            .extend(table.columns.iter().map(|column| column.name.as_str()));
+            .insert(column);
     }
     selectors
         .map(|selector| {

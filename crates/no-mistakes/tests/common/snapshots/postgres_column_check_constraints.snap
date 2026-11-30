@@ -871,7 +871,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "schema.json: column:orders.amount.count: orders.amount.count lacks a validated CHECK proving amount.count >= 0; add and validate CHECK (\"amount.count\" >= 0) to enforce non-negative values",
           "rule": "postgres-column-check-constraints",
-          "sourceLine": "\"amount.count\": { \"dataType\": \"integer\" }",
+          "sourceLine": "\"amount.count\": { \"dataType\": \"integer\" },",
           "target": "column:orders.amount.count"
         }
       ],
@@ -2805,6 +2805,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "trailing_dot_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 10,
+          "message": "schema.json: column:orders.new.total.: orders.new.total. lacks a validated CHECK proving new.total. >= 0; add and validate CHECK (\"new.total.\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"new.total.\": { \"dataType\": \"integer\" }",
+          "target": "column:orders.new.total."
+        }
+      ],
       "warnings": []
     }
   }

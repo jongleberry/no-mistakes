@@ -105,21 +105,22 @@ pub(crate) fn check_with_files_sources_and_facts(
                 let catalog = facts.postgres_schema_catalog(&compiled.schema_catalog_path)?;
                 compiled.allow.clone().bind_catalog_columns(catalog)
             };
-            let allows = |table: &str, column: &str| {
-                use crate::codebase::postgres::CatalogObjectRef;
-                let table_ref = CatalogObjectRef::Table(table.to_string());
-                if column.is_empty() {
-                    return audit.usage.suppress(allow.matching_objects([&table_ref]));
-                }
-                let column_ref = CatalogObjectRef::Column {
-                    table: table.to_string(),
-                    column: column.to_string(),
+            let allows =
+                |allow: &crate::codebase::postgres::AllowList, table: &str, column: &str| {
+                    use crate::codebase::postgres::CatalogObjectRef;
+                    let table_ref = CatalogObjectRef::Table(table.to_string());
+                    if column.is_empty() {
+                        return audit.usage.suppress(allow.matching_objects([&table_ref]));
+                    }
+                    let column_ref = CatalogObjectRef::Column {
+                        table: table.to_string(),
+                        column: column.to_string(),
+                    };
+                    audit
+                        .usage
+                        .suppress(allow.matching_objects([&table_ref, &column_ref]))
                 };
-                audit
-                    .usage
-                    .suppress(allow.matching_objects([&table_ref, &column_ref]))
-            };
-            let mut findings = scan::scan(root, &compiled, &files, sources, facts, &allows)?;
+            let mut findings = scan::scan(root, &compiled, &files, sources, facts, allow, &allows)?;
             findings.extend(audit.finish(
                 |_| compiled.id_key_pattern.is_none() && scope.exact(&compiled.schema_catalog_path),
                 |index| opts.allow[index].object.clone(),

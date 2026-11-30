@@ -14,6 +14,11 @@ fn postgres_column_check_constraints_check_json_snapshot() {
         ("mixed_severities", "fail", "mixed-severities.yml"),
         ("allow", "fail", "allow.yml"),
         ("dotted_allow", "dotted-allow", "dotted-allow.yml"),
+        (
+            "trailing_dot_allow",
+            "dotted-allow",
+            "trailing-dot-allow.yml",
+        ),
         ("ambiguous_allow", "ambiguous-allow", "ambiguous-allow.yml"),
         (
             "ambiguous_nonfinding",

@@ -36,7 +36,7 @@ test("ci.yml has no anonymous curl release download", () => {
   for (const [jobId, job] of Object.entries(workflow.jobs)) {
     for (const step of job.steps ?? []) {
       assert.doesNotMatch(
-        String(step.run ?? ""),
+        String(step.run ?? "").replace(/\\\n\s*/g, " "),
         /\bcurl\b[^\n]*\/releases\/download\//,
         `${jobId}: ${step.name} must use authenticated gh release download`,
       );
@@ -64,6 +64,8 @@ test("the ast-grep binary is cached on its version and sha256 by a pinned action
     assert.match(step.with.path, /ast-grep-zip$/);
   }
   assert.equal(restore["continue-on-error"], true);
-  assert.match(save.if, /github\.ref == 'refs\/heads\/main'/);
-  assert.match(save.if, new RegExp(`steps\\.${restore.id}\\.outputs\\.cache-hit != 'true'`));
+  assert.equal(
+    save.if,
+    `\${{ success() && github.ref == 'refs/heads/main' && steps.${restore.id}.outputs.cache-hit != 'true' }}`,
+  );
 });

@@ -35,3 +35,13 @@ export async function insertOnly(name: string) {
 export async function readOnly(name: string) {
   return await query('SELECT id FROM public.event_types WHERE name = $1', [name])
 }
+
+export async function qualifiedAlias(name: string) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT t.id AS lookup_id FROM public.event_types AS t WHERE t.name = $1', [name])
+}
+
+export async function wrongQualifier(name: string) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT other.id FROM public.event_types AS t WHERE t.name = $1', [name])
+}

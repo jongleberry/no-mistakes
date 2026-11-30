@@ -2,7 +2,7 @@ use super::{helpers, PlaceholderPositions, RowAccess};
 use crate::idents::{ident_key, object_name_identity, unwrap_expr};
 use sqlparser::ast::{
     ConflictTarget, Expr, GroupByExpr, Insert, OnConflict, OnConflictAction, OnInsert, Query,
-    SelectItem, SetExpr, Statement, TableObject, Value,
+    SelectItem, SetExpr, Statement, TableFactor, TableObject, Value,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,7 +47,7 @@ fn insertion(insert: &Insert, positions: PlaceholderPositions<'_>) -> Option<Loo
     if helpers::generated_name(relation, positions)
         || helpers::generated(column, positions)
         || insert.overriding.is_some()
-        || !returns_id(insert.returning.as_deref()?)
+        || !returns_id(insert.returning.as_deref()?, None)
     {
         return None;
     }
@@ -102,7 +102,7 @@ fn read(query: &Query, positions: PlaceholderPositions<'_>) -> Option<LookupStep
         || select.into.is_some()
         || select.having.is_some()
         || !matches!(&select.group_by, GroupByExpr::Expressions(items, modifiers) if items.is_empty() && modifiers.is_empty())
-        || !returns_id(&select.projection)
+        || !returns_id(&select.projection, Some(&table.relation))
     {
         return None;
     }
@@ -114,9 +114,36 @@ fn read(query: &Query, positions: PlaceholderPositions<'_>) -> Option<LookupStep
     .then_some(LookupStep { insert: false, row })
 }
 
-fn returns_id(items: &[SelectItem]) -> bool {
-    let [SelectItem::UnnamedExpr(expr)] = items else {
+fn returns_id(items: &[SelectItem], relation: Option<&TableFactor>) -> bool {
+    let [SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. }] = items else {
         return false;
     };
-    matches!(unwrap_expr(expr), Expr::Identifier(ident) if ident_key(ident) == "id")
+    match unwrap_expr(expr) {
+        Expr::Identifier(ident) => ident_key(ident) == "id",
+        Expr::CompoundIdentifier(parts) => {
+            let Some((column, prefix)) = parts.split_last() else {
+                return false;
+            };
+            let Some(TableFactor::Table { name, alias, .. }) = relation else {
+                return false;
+            };
+            if ident_key(column) != "id" {
+                return false;
+            }
+            let qualified = prefix.iter().map(ident_key).collect::<Vec<_>>();
+            match alias {
+                Some(alias) => alias.columns.is_empty() && qualified == [ident_key(&alias.name)],
+                None => {
+                    let parts = name
+                        .0
+                        .iter()
+                        .filter_map(|part| part.as_ident())
+                        .map(ident_key)
+                        .collect::<Vec<_>>();
+                    prefix.len() <= parts.len() && parts.ends_with(&qualified)
+                }
+            }
+        }
+        _ => false,
+    }
 }

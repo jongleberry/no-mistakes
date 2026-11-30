@@ -10,6 +10,7 @@ fn vitest_lint_prerequisite_controls_the_var_fallback() {
         "unproven",
         "factories",
         "missing-lint",
+        "other-rule",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let root = rules_path(
@@ -45,9 +46,15 @@ fn vitest_lint_prerequisite_controls_the_var_fallback() {
     let factories = report["factories"]["report"]["rules"].as_array().unwrap();
     assert_eq!(factories.len(), 2);
     assert_eq!(factories[0]["rule"], "lint-rule-enforcement");
-    assert_eq!(factories[0]["causes"][0]["line"], 6);
+    assert_eq!(factories[0]["causes"][0]["line"], 7);
+    assert_eq!(factories[0]["causes"][1]["line"], 9);
     assert_eq!(factories[1]["rule"], "vitest-default-excludes");
-    assert_eq!(factories[1]["line"], 7);
+    assert_eq!(factories[1]["line"], 8);
+    let other = report["other-rule"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(other.len(), 2);
+    assert_eq!(other[0]["target"], "no-eval");
+    assert!(other[0]["causes"].is_null());
+    assert_eq!(other[1]["target"], "unanalyzable");
     let missing = report["missing-lint"]["report"]["rules"]
         .as_array()
         .unwrap();

@@ -1,0 +1,12 @@
+rules:
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: vitest.config.mjs
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["vitest.config.mjs"]
+    options:
+      linter: oxlint
+      configFile: warn.json
+      requiredRules: [no-eval]

@@ -38,7 +38,8 @@ fn a_local_that_shadows_a_query_reaching_helper_is_not_reported() {
     }
 }
 
-// #5083: the shadow set is per function and ignores order, so a later `let` also
+// Known wrong, locked as current behaviour: flip this assertion when #5083 fixes it.
+// The shadow set is per function and ignores order, so a later `let` also
 // downgrades the earlier proven call to an advisory.
 #[test]
 fn a_later_let_currently_downgrades_the_earlier_call_to_an_advisory() {
@@ -47,7 +48,8 @@ fn a_later_let_currently_downgrades_the_earlier_call_to_an_advisory() {
     assert_eq!(unproven, [7, 11]);
 }
 
-// #5083: a default-argument sink is attributed to the helper at every call site,
+// Known wrong, locked as current behaviour: flip this assertion when #5083 fixes it.
+// A default-argument sink is attributed to the helper at every call site,
 // including a call that passes the argument explicitly.
 #[test]
 fn a_kotlin_default_argument_sink_is_attributed_to_an_explicit_call() {

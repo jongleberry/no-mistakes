@@ -33,6 +33,7 @@ test("release downloads are authenticated, bounded, retried on transient errors,
     } else {
       assert.match(run, /timeout \d+ gh release download/, `${where} must bound each attempt`);
       assert.match(run, /for attempt in 1 2 3/, `${where} must retry a bounded number of times`);
+      assert.match(run, /grep -qE '[^']*release not found[^']*no assets match[^']*'/, `${where} must stop on a permanent error`);
       assert.equal(step.env?.GH_TOKEN, "${{ github.token }}", `${where} must download authenticated`);
     }
   }
@@ -44,7 +45,10 @@ test("the ast-grep binary is cached on its version and sha256 by a pinned action
   const sha = /([0-9a-f]{64})\s+\$zip/.exec(install.run)?.[1];
   assert.ok(sha, "install step must name the expected sha256");
   const version = /gh release download (\S+)/.exec(install.run)?.[1];
-  const key = `ast-grep-${version}-${sha}`;
+  const key = `ast-grep-zip-${version}-${sha}`;
+  const verify = install.run.indexOf("sha256sum -c");
+  assert.ok(verify > install.run.lastIndexOf("\nfi\n"), "the checksum must run on cached and downloaded zips alike");
+  assert.ok(verify < install.run.indexOf("unzip"), "the checksum must run before the zip is extracted");
   const { steps } = install.job;
   const restore = steps.slice(0, install.index).find((step) => step.uses?.startsWith("actions/cache/restore@"));
   const save = steps.slice(install.index + 1).find((step) => step.uses?.startsWith("actions/cache/save@"));
@@ -52,7 +56,7 @@ test("the ast-grep binary is cached on its version and sha256 by a pinned action
   for (const step of [restore, save]) {
     assert.match(step.uses, /^actions\/cache\/(restore|save)@[0-9a-f]{40}$/, "cache actions must be pinned by SHA");
     assert.equal(step.with.key, key);
-    assert.match(step.with.path, /ast-grep-bin$/);
+    assert.match(step.with.path, /ast-grep-zip$/);
   }
   assert.equal(restore["continue-on-error"], true);
   assert.match(save.if, /github\.ref == 'refs\/heads\/main'/);

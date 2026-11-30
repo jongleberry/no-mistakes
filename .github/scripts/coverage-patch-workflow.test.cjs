@@ -1,0 +1,183 @@
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { test } = require("node:test");
+const { readWorkflow } = require("./workflow-contract.cjs");
+
+const workflow = readWorkflow(path.join(__dirname, "../workflows/ci.yml"));
+const { jobs } = workflow;
+const patch = jobs["coverage-patch"];
+const gate = jobs["tests-gate"];
+
+test("the patch gate consumes the tested revision's coverage on PR and merge queue events", () => {
+  assert.match(patch.if, /github\.event_name == 'pull_request'/);
+  assert.match(patch.if, /github\.event_name == 'merge_group'/);
+  assert.match(
+    patch.if,
+    /needs\.tests\.result == 'skipped' && needs\.changes\.outputs\.rust == 'false'/,
+  );
+  assert.deepEqual(patch.needs, ["changes", "linux-runtime", "javascript-coverage", "tests"]);
+  assert.equal(patch.steps[0].with["fetch-depth"], 0);
+  assert.equal(patch.steps[0].with["persist-credentials"], false);
+  const artifacts = patch.steps.flatMap((step) => (step.with?.name ? [step.with.name] : []));
+  for (const [job, name] of [
+    ["javascript-coverage", "javascript-patch-lcov"],
+    ["tests", "rust-quality-diagnostics"],
+  ]) {
+    assert.ok(artifacts.includes(name));
+    const producer = jobs[job].steps.find((step) => step.with?.name === name);
+    assert.match(producer.with.path, /lcov\.info/);
+  }
+  assert.equal(patch.steps.at(-1).env.MERGE_GROUP_BASE, "${{ github.event.merge_group.base_sha }}");
+  assert.equal(gate.name, "Tests with coverage");
+  assert.ok(gate.needs.includes("coverage-patch"));
+});
+
+test("a skipped patch check fails the required gate for PRs and merge groups", () => {
+  for (const [patchRequired, result, expected] of [
+    ["true", "success", 0],
+    ["true", "failure", 1],
+    ["true", "skipped", 1],
+    ["false", "skipped", 0],
+  ]) {
+    const child = spawnSync(process.execPath, [path.join(__dirname, "tests-gate.cjs")], {
+      env: {
+        ...process.env,
+        PATCH_REQUIRED: patchRequired,
+        RESULTS: JSON.stringify({ "coverage-patch": { result } }),
+      },
+    });
+    assert.equal(child.status, expected, child.stderr.toString());
+  }
+});
+
+test("Linux patch coverage skips Windows-only modules and still requires Linux LCOV", () => {
+  const {
+    rules: [rule],
+  } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
+  const scoped = (file) =>
+    rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
+    !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+  for (const directory of [
+    "crates/no-mistakes-invocation/src/invocation/child/process_tree",
+    "crates/no-mistakes-invocation/src/invocation/deadline/output/stdio",
+    "crates/no-mistakes-napi/src/filesystem",
+  ]) {
+    assert.equal(scoped(directory + "/windows.rs"), false, directory);
+    assert.equal(scoped(directory + ".rs"), true, directory);
+  }
+  assert.equal(rule.options.unanalyzable ?? "report", "report");
+});
+
+test("directories cargo-llvm-cov never reports stay out of patch scope", () => {
+  const {
+    rules: [rule],
+  } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
+  const scoped = (file) =>
+    rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
+    !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+  assert.equal(scoped("crates/no-mistakes/src/tests/plan.rs"), false);
+  assert.equal(scoped("crates/no-mistakes/src/tests/why_tests.rs"), false);
+  assert.equal(scoped("crates/no-mistakes/src/tests.rs"), false);
+  assert.equal(scoped("crates/no-mistakes/src/plan.rs"), true);
+  assert.equal(scoped("crates/no-mistakes-napi/src/filesystem/tasks.rs"), false);
+});
+
+const gateFixture = path.join(__dirname, "fixtures/coverage-patch-gate");
+const gateScript = path.join(__dirname, "check-coverage-patch.sh");
+
+function git(cwd, ...args) {
+  const child = spawnSync("git", args, { cwd, encoding: "utf8" });
+  assert.equal(child.status, 0, child.stderr);
+  return child.stdout.trim();
+}
+
+function gateRepository() {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "coverage-patch-gate-"));
+  git(repo, "init", "-q", "-b", "main");
+  git(repo, "config", "user.email", "ci@example.test");
+  git(repo, "config", "user.name", "CI");
+  fs.cpSync(path.join(gateFixture, "base"), repo, { recursive: true });
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "base");
+  const base = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "pr");
+  fs.cpSync(path.join(gateFixture, "change"), repo, { recursive: true });
+  git(repo, "mv", "crates/demo/src/mod_list.rs", "crates/demo/src/mod_renamed.rs");
+  git(repo, "add", "-A");
+  git(repo, "commit", "-q", "-m", "change");
+  git(repo, "checkout", "-q", "-b", "merge", base);
+  git(repo, "merge", "-q", "--no-ff", "-m", "merge", "pr");
+  fs.mkdirSync(path.join(repo, ".coverage-patch/javascript"), { recursive: true });
+  fs.mkdirSync(path.join(repo, ".coverage-patch/rust"));
+  fs.cpSync(path.join(gateFixture, "runtime"), path.join(repo, ".coverage-patch/runtime"), {
+    recursive: true,
+  });
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/javascript.lcov"),
+    path.join(repo, ".coverage-patch/javascript/lcov.info"),
+  );
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/rust.lcov"),
+    path.join(repo, ".coverage-patch/rust/lcov.info"),
+  );
+  return { repo, base };
+}
+
+function runGate(repo, env) {
+  return spawnSync("bash", [gateScript], {
+    cwd: repo,
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, RUST_REQUIRED: "true", ...env },
+  });
+}
+
+test("the gate script picks the base per event and merges both reports", () => {
+  for (const [env, label] of [
+    [{ GITHUB_EVENT_NAME: "pull_request" }, "pull_request"],
+    [{ GITHUB_EVENT_NAME: "merge_group", MERGE_GROUP_BASE: "BASE" }, "merge_group"],
+  ]) {
+    const { repo, base } = gateRepository();
+    const child = runGate(repo, { ...env, MERGE_GROUP_BASE: env.MERGE_GROUP_BASE && base });
+    assert.equal(child.status, 0, `${label}: ${child.stderr}`);
+    assert.equal(git(repo, "rev-parse", "refs/no-mistakes/coverage-base"), base, label);
+    const seen = fs.readFileSync(path.join(repo, ".coverage-patch/seen.lcov"), "utf8");
+    assert.match(seen, /SF:\/repo\/web\.js/);
+    assert.match(seen, /SF:\/repo\/other\.rs/);
+    assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`), label);
+    for (const empty of ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"]) {
+      assert.ok(
+        seen.includes(`SF:${repo}/crates/demo/src/${empty}\nend_of_record`),
+        `${label} ${empty}`,
+      );
+    }
+    assert.ok(
+      ["body.rs", "array_return.rs", "raw_ident.rs", "nested_array.rs"].every(
+        (name) => !seen.includes(name),
+      ),
+      `${label}: a file with a function body gets no empty record`,
+    );
+    const args = fs.readFileSync(path.join(repo, ".coverage-patch/cli-args.txt"), "utf8");
+    assert.match(
+      args,
+      /check\n--root\n.*\n--config\n\.github\/coverage-patch\.yml\n--format\njson/,
+    );
+  }
+});
+
+test("the gate script fails closed on missing input", () => {
+  const { repo } = gateRepository();
+  const unsupported = runGate(repo, { GITHUB_EVENT_NAME: "push" });
+  assert.equal(unsupported.status, 2, unsupported.stderr);
+  const noBase = runGate(repo, { GITHUB_EVENT_NAME: "merge_group" });
+  assert.notEqual(noBase.status, 0);
+  assert.match(noBase.stderr, /missing merge queue coverage base/);
+  fs.writeFileSync(path.join(repo, ".coverage-patch/rust/lcov.info"), "");
+  const empty = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+  assert.equal(empty.status, 1, empty.stderr);
+  assert.match(empty.stderr, /Missing or empty LCOV report: \.coverage-patch\/rust\/lcov\.info/);
+  const optional = runGate(repo, { GITHUB_EVENT_NAME: "pull_request", RUST_REQUIRED: "false" });
+  assert.equal(optional.status, 0, optional.stderr);
+});

@@ -1,7 +1,7 @@
 use super::shape::{self, Increment};
 use crate::catalog::{
     trigger_body_kinds::visit_body, trigger_functions::TriggerFunctions, trigger_writes::Writes,
-    CatalogFunction, CatalogTriggerWrite, SchemaCatalog, TriggerEvent,
+    CatalogFunction, CatalogObjectRef, CatalogTriggerWrite, SchemaCatalog, TriggerEvent,
 };
 use no_mistakes_postgres_sql::{idents::relation_suffix_key, parse::parse_postgres_sql};
 use sqlparser::ast::{Expr, Statement, Visitor};
@@ -45,7 +45,11 @@ struct Effects {
     writes: Vec<CatalogTriggerWrite>,
 }
 
-pub(super) fn collect(catalog: &SchemaCatalog) -> Option<Collected<'_>> {
+pub(super) fn collect<'a>(
+    catalog: &'a SchemaCatalog,
+    diagnostics: &mut Vec<(CatalogObjectRef, String)>,
+) -> Collected<'a> {
+    let initial_diagnostic_count = diagnostics.len();
     let functions = TriggerFunctions::new(catalog);
     let mut parsed = BTreeMap::new();
     let mut resolved = Vec::new();
@@ -55,10 +59,33 @@ pub(super) fn collect(catalog: &SchemaCatalog) -> Option<Collected<'_>> {
     };
     for table in catalog.tables() {
         for trigger in &table.triggers {
-            let function = functions.resolve(table, trigger)?;
+            let object = || CatalogObjectRef::Trigger {
+                table: table.name.clone(),
+                trigger: trigger.name.clone(),
+            };
+            let Some(function) = functions.resolve(table, trigger) else {
+                diagnostics.push((
+                    object(),
+                    format!(
+                        "trigger function {} could not be resolved",
+                        trigger.function
+                    ),
+                ));
+                continue;
+            };
             let parsed_effects = match parsed.entry(&function.key) {
                 Entry::Occupied(entry) => entry.into_mut(),
-                Entry::Vacant(entry) => entry.insert(effects(function)?),
+                Entry::Vacant(entry) => entry.insert(effects(function)),
+            };
+            let parsed_effects = match parsed_effects {
+                Ok(effects) => effects,
+                Err(reason) => {
+                    diagnostics.push((
+                        object(),
+                        format!("trigger function {}: {reason}", function.key),
+                    ));
+                    continue;
+                }
             };
             resolved.push(((&table.name, &trigger.name), &function.key));
             for write in &parsed_effects.writes {
@@ -66,17 +93,19 @@ pub(super) fn collect(catalog: &SchemaCatalog) -> Option<Collected<'_>> {
             }
         }
     }
-    Some(Collected {
+    Collected {
         parsed,
         resolved,
         counts,
-    })
+        complete: diagnostics.len() == initial_diagnostic_count,
+    }
 }
 
 pub(super) struct Collected<'a> {
-    parsed: BTreeMap<&'a String, Effects>,
+    parsed: BTreeMap<&'a String, Result<Effects, &'static str>>,
     resolved: Vec<(TriggerKey<'a>, &'a String)>,
     pub(super) counts: WriterCounts,
+    pub(super) complete: bool,
 }
 
 impl Collected<'_> {
@@ -84,7 +113,10 @@ impl Collected<'_> {
         self.resolved
             .iter()
             .filter_map(|(trigger, function)| {
-                Some((*trigger, self.parsed[function].increment.as_ref()?))
+                Some((
+                    *trigger,
+                    self.parsed[function].as_ref().ok()?.increment.as_ref()?,
+                ))
             })
             .collect()
     }
@@ -106,22 +138,26 @@ fn record_write(catalog: &SchemaCatalog, counts: &mut WriterCounts, write: &Cata
     }
 }
 
-fn effects(function: &CatalogFunction) -> Option<Effects> {
-    let body = function.body.as_deref()?;
-    let (statements, increment) = match function.language.as_deref()? {
-        "plpgsql" => {
-            let statements = shape::plain_block(body)?;
+fn effects(function: &CatalogFunction) -> Result<Effects, &'static str> {
+    let body = function
+        .body
+        .as_deref()
+        .ok_or("trigger function body is missing")?;
+    let (statements, increment) = match function.language.as_deref() {
+        Some("plpgsql") => {
+            let statements =
+                shape::plain_block(body).ok_or("trigger body is not a supported PL/pgSQL block")?;
             let increment = shape::increment(&statements);
             (statements, increment)
         }
-        "sql" => (parse_postgres_sql(body).ok()?, None),
-        _ => return None,
+        Some("sql") => (
+            parse_postgres_sql(body).map_err(|_| "trigger function SQL could not be parsed")?,
+            None,
+        ),
+        _ => return Err("trigger function language has no write analysis"),
     };
-    let writes = visit_body(&statements, StaticWrites::default())
-        .ok()?
-        .writes
-        .0;
-    Some(Effects { increment, writes })
+    let writes = visit_body(&statements, StaticWrites::default())?.writes.0;
+    Ok(Effects { increment, writes })
 }
 
 #[derive(Default)]

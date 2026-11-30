@@ -19,6 +19,9 @@
         },
         "live_count": {
           "dataType": "integer"
+        },
+        "insert_delete_count": {
+          "dataType": "integer"
         }
       }
     },
@@ -96,6 +99,12 @@
         },
         "live_count_task": {
           "definition": "CREATE TRIGGER live_count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_live()"
+        },
+        "increment_on_insert": {
+          "definition": "CREATE TRIGGER increment_on_insert AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_on_insert()"
+        },
+        "decrement_on_delete": {
+          "definition": "CREATE TRIGGER decrement_on_delete AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.decrement_on_delete()"
         }
       }
     },
@@ -228,6 +237,12 @@
     },
     "increment_live()": {
       "definition": "CREATE FUNCTION public.increment_live() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET live_count = p.live_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
+    },
+    "increment_on_insert()": {
+      "definition": "CREATE FUNCTION public.increment_on_insert() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET insert_delete_count = p.insert_delete_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "decrement_on_delete()": {
+      "definition": "CREATE FUNCTION public.decrement_on_delete() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET insert_delete_count = p.insert_delete_count - 1 WHERE p.id = OLD.project_id; RETURN OLD; END$$"
     }
   },
   "views": {

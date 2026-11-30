@@ -212,8 +212,32 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
         .unwrap()
         .contains("trigger live_count_task on tasks"));
     assert_eq!(report["counts"]["exitCode"], 0);
-    assert!(report["unknown-writer"]["report"]["advisories"]
-        .as_array()
+    assert!(advisories[0]["message"]
+        .as_str()
         .unwrap()
-        .is_empty());
+        .contains("deletes and key changes can make these counts diverge"));
+    let diagnostics = report["unknown-writer"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let targets: std::collections::BTreeSet<_> = diagnostics
+        .iter()
+        .map(|advisory| {
+            assert!(advisory["message"]
+                .as_str()
+                .unwrap()
+                .contains("is unanalyzable"));
+            advisory["target"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        std::collections::BTreeSet::from([
+            "trigger:issues.exception_writer",
+            "trigger:issues.foreign_writer",
+            "trigger:issues.function_writer",
+            "trigger:issues.opaque_writer",
+            "trigger:issues.unresolved_writer",
+            "view:broken_totals",
+        ])
+    );
 }

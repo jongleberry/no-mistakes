@@ -426,7 +426,14 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 
 ### Unanalyzable inputs
 
-Following recall over precision ([how analysis works](../../README.md#how-analysis-works)), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+An unreadable, empty, or invalid JSONC catalog is a hard error. Ordinary shape
+checks use the catalog's structured entries. With `reportDuplicateCountOwners`,
+the rule also parses catalog trigger functions and view definitions. An
+unresolvable trigger or an unsupported trigger body or language produces an
+advisory on the trigger and suppresses count ownership recommendations for
+that catalog. An unparseable regular view produces an advisory on the view
+and is skipped. These advisories use the count ownership option's advisory
+severity. The repository-level `unanalyzable` default does not change it.
 
 ## Suppression
 
@@ -468,10 +475,10 @@ nullability and the timing of constraint enforcement before migrating. A
 trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
 `allow`.
 
-## Counts with two owners
+## Insert counters and grouped views
 
 Set `reportDuplicateCountOwners: true` on an application with `severity: advisory`
-to find a stored row count that a regular view also computes. The check follows an
+to find overlap between an insert-maintained counter and a regular view. The check follows an
 `AFTER INSERT FOR EACH ROW` trigger that increments a column
 on a schema-qualified parent table by one through a validated foreign key. It
 looks for an unconditional `count(*)` grouped by that same foreign key, with
@@ -480,6 +487,7 @@ grouping key is a separate count. Materialized views hold counts as of their
 last refresh. The check requires a single writer to the stored count and skips
 advice when a trigger's writes cannot be determined.
 
-Choose whether to keep the stored count or compute it through the view, then
-remove the other definition after its callers have moved. Use a
-`column:<table>.<column>` allow entry if both definitions have a reviewed reason.
+Review the counter's meaning and writer coverage before changing either object.
+The views count current rows. The matched trigger counts inserts, so deletes
+and foreign-key updates can make the results diverge. Use a
+`column:<table>.<column>` allow entry when the overlap is intentional.

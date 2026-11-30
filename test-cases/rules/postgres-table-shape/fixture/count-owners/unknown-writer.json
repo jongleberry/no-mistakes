@@ -74,6 +74,18 @@
       "triggers": {
         "opaque_writer": {
           "definition": "CREATE TRIGGER opaque_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.opaque_writer()"
+        },
+        "unresolved_writer": {
+          "definition": "CREATE TRIGGER unresolved_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.unresolved_writer()"
+        },
+        "foreign_writer": {
+          "definition": "CREATE TRIGGER foreign_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.foreign_writer()"
+        },
+        "exception_writer": {
+          "definition": "CREATE TRIGGER exception_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.exception_writer()"
+        },
+        "function_writer": {
+          "definition": "CREATE TRIGGER function_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.function_writer()"
         }
       }
     }
@@ -84,11 +96,23 @@
     },
     "opaque_writer()": {
       "definition": "CREATE FUNCTION public.opaque_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN EXECUTE 'UPDATE public.projects SET live_count = 0'; RETURN NEW; END$$"
+    },
+    "foreign_writer()": {
+      "definition": "CREATE FUNCTION public.foreign_writer() RETURNS trigger LANGUAGE plpython3u AS $$return None$$"
+    },
+    "exception_writer()": {
+      "definition": "CREATE FUNCTION public.exception_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; EXCEPTION WHEN OTHERS THEN RETURN OLD; END$$"
+    },
+    "function_writer()": {
+      "definition": "CREATE FUNCTION public.function_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN SELECT public.change_counter(); RETURN NEW; END$$"
     }
   },
   "views": {
     "task_totals": {
       "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY t.project_id;"
+    },
+    "broken_totals": {
+      "definition": "SELECT FROM"
     }
   }
 }

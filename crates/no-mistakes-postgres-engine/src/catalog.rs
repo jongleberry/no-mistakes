@@ -53,6 +53,7 @@ use arbiter::ArbiterTable;
 pub use arbiter::{CanonicalIndex, CanonicalOrderKey, ResolvedArbiter};
 pub use bounded::canonical_bound_expr;
 pub use bounded::BoundedUniqueIndex;
+pub use count_owners::{CatalogCountOwnerAnalysis, CatalogCountOwners};
 pub use expressions::{
     expression_matches, normalize_expression, order_prefix_matches, parse_postgres_expression,
 };

@@ -9,11 +9,19 @@ mod partitions;
 pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     if compiled.report_duplicate_count_owners {
-        findings.extend(catalog.count_owners().iter().map(|count| {
+        let analysis = catalog.count_owners();
+        findings.extend(analysis.findings.iter().map(|count| {
             report(
                 &compiled.schema_catalog_path,
                 &CatalogObjectRef::Column { table: count.table.clone(), column: count.column.clone() },
-                &format!("trigger {} on {} maintains a count by {} that view {} also computes; choose one owner", count.trigger, count.source, count.key, count.view),
+                &format!("trigger {} on {} increments this column on insert, grouped by {}; view {} counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge", count.trigger, count.source, count.key, count.view),
+            )
+        }));
+        findings.extend(analysis.unanalyzable.iter().map(|(object, reason)| {
+            report(
+                &compiled.schema_catalog_path,
+                object,
+                &format!("count ownership is unanalyzable: {reason}"),
             )
         }));
     }

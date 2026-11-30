@@ -14,21 +14,31 @@ pub struct CatalogCountOwners {
     pub view: String,
 }
 
+#[derive(Debug, Default)]
+pub struct CatalogCountOwnerAnalysis {
+    pub findings: Vec<CatalogCountOwners>,
+    pub unanalyzable: Vec<(super::CatalogObjectRef, String)>,
+}
+
 impl SchemaCatalog {
-    pub fn count_owners(&self) -> &[CatalogCountOwners] {
+    pub fn count_owners(&self) -> &CatalogCountOwnerAnalysis {
         self.projections()
             .count_owners
             .get_or_init(|| self.collect_count_owners())
     }
 
-    fn collect_count_owners(&self) -> Vec<CatalogCountOwners> {
+    fn collect_count_owners(&self) -> CatalogCountOwnerAnalysis {
+        let mut analysis = CatalogCountOwnerAnalysis::default();
         let mut computed = BTreeMap::<_, Vec<_>>::new();
         for view in self.views().filter(|view| !view.materialized) {
-            let Some((table, key)) = self
-                .view_query(&view.name)
-                .as_deref()
-                .and_then(shape::grouped_count)
-            else {
+            let Ok(query) = self.try_view_query(&view.name) else {
+                analysis.unanalyzable.push((
+                    super::CatalogObjectRef::View(view.name.clone()),
+                    "view definition could not be parsed as a query".into(),
+                ));
+                continue;
+            };
+            let Some((table, key)) = shape::grouped_count(&query) else {
                 continue;
             };
             if let Some(source) = self.relation(&table) {
@@ -39,12 +49,13 @@ impl SchemaCatalog {
             }
         }
         if computed.is_empty() {
-            return Vec::new();
+            return analysis;
         }
 
-        let Some(effects) = writers::collect(self) else {
-            return Vec::new();
-        };
+        let effects = writers::collect(self, &mut analysis.unanalyzable);
+        if !effects.complete {
+            return analysis;
+        }
         let increments = effects.increments();
         let inheritance_parents: BTreeSet<_> = self
             .tables()
@@ -101,6 +112,7 @@ impl SchemaCatalog {
         findings.retain(|finding| effects.counts.has_one(&finding.table, &finding.column));
         findings.sort();
         findings.dedup();
-        findings
+        analysis.findings = findings;
+        analysis
     }
 }

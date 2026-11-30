@@ -1,9 +1,10 @@
 mod relation;
 
 use self::relation::strip_relation_identifier;
+use super::fragment::{literal_origins, preceding_tokens, push_clean};
 use crate::embedded::helpers::sentinel;
 use crate::embedded::walk::{resolve::compose, ScopeVisitor};
-use crate::embedded::{placeholders, tags, CallSqlFragment};
+use crate::embedded::{placeholders, tags, CallSqlFragment, CallSqlFragmentAssembly};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{BinaryOperator, Expression, TemplateLiteral};
 use oxc_span::GetSpan;
@@ -24,20 +25,19 @@ pub(super) fn collect_addition<'a>(
     let mut leading_static = String::new();
     let mut seen_opaque = false;
     let mut placeholders_used = 0usize;
-    let mut trailing: Vec<(String, u32, (u32, u32))> = Vec::new();
+    let mut trailing = Vec::new();
     let cap = crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
     for leaf in leaves {
-        let leaf_span = leaf.span();
-        let leaf_line = byte_offset_to_line(visitor.source, leaf_span.start as usize);
         let pieces = super::relations::leaf_pieces(visitor, leaf, &combined, context_sql, depth);
         if let Some(pieces) = pieces {
+            let preceding = seen_opaque.then(|| preceding_tokens(context_sql, &combined));
             if pieces.len() == 1 {
                 let piece = &pieces[0];
                 combined.iter_mut().for_each(|c| c.push_str(piece));
                 if !seen_opaque {
                     leading_static.push_str(piece);
                 } else {
-                    trailing.push((piece.clone(), leaf_line, (leaf_span.start, leaf_span.end)));
+                    trailing.push((piece.clone(), leaf, preceding));
                 }
                 continue;
             }
@@ -51,7 +51,7 @@ pub(super) fn collect_addition<'a>(
                 combined = next;
                 if seen_opaque {
                     for piece in pieces {
-                        trailing.push((piece, leaf_line, (leaf_span.start, leaf_span.end)));
+                        trailing.push((piece, leaf, preceding));
                     }
                 }
                 continue;
@@ -69,6 +69,7 @@ pub(super) fn collect_addition<'a>(
         }
     }
     combined.dedup();
+    let first_combined = out.len();
     for sql in combined {
         if !sql.trim().is_empty() {
             push_clean(
@@ -82,14 +83,26 @@ pub(super) fn collect_addition<'a>(
         }
     }
     if seen_opaque && !trailing.is_empty() {
-        let effective_ctx = if !leading_static.trim().is_empty() {
-            Some(leading_static.as_str())
-        } else {
-            context_sql
-        };
-        for (piece, leaf_line, leaf_span) in trailing {
-            if piece.contains('*') {
-                push_clean(out, piece, leaf_line, leaf_span, effective_ctx, append_site);
+        for fragment in &mut out[first_combined..] {
+            fragment.assembly = CallSqlFragmentAssembly::OpaqueConcatenation;
+        }
+        let effective_ctx = context_sql
+            .or_else(|| (!leading_static.trim().is_empty()).then_some(leading_static.as_str()));
+        for (piece, leaf, preceding) in trailing {
+            let span = leaf.span();
+            let first = out.len();
+            push_clean(
+                out,
+                piece,
+                byte_offset_to_line(visitor.source, span.start as usize),
+                (span.start, span.end),
+                effective_ctx,
+                append_site,
+            );
+            for fragment in &mut out[first..] {
+                fragment.assembly = CallSqlFragmentAssembly::TrailingPiece;
+                fragment.preceding_tokens = preceding;
+                fragment.source_origins = literal_origins(visitor, leaf, &fragment.sql);
             }
         }
     }
@@ -167,24 +180,4 @@ pub(super) fn partial_atom(
         _ => compose::static_fragment(expr, visitor),
     }?;
     (!text.contains('\0') && !sentinel::contains(&text)).then_some(text)
-}
-
-pub(super) fn push_clean(
-    out: &mut Vec<CallSqlFragment>,
-    sql: String,
-    line: u32,
-    span: (u32, u32),
-    context_sql: Option<&str>,
-    append_site: Option<u32>,
-) {
-    if sql.trim().is_empty() || sql.contains('\0') || sentinel::contains(&sql) {
-        return;
-    }
-    out.push(CallSqlFragment {
-        sql,
-        line,
-        span,
-        context_sql: context_sql.map(str::to_string),
-        append_site,
-    });
 }

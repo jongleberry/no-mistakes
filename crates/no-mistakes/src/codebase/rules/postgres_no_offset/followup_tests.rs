@@ -126,3 +126,46 @@ fn located_recovery_skips_unparsed_keywords_and_keeps_ordinary_then_recovered_or
         [(3, OffsetUse::Zero), (4, OffsetUse::Other)]
     );
 }
+
+#[test]
+fn evaluated_no_offset_errors_when_the_fragment_projection_was_omitted() {
+    use crate::codebase::check_facts::{
+        collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
+    };
+
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture("assembled-fragments"));
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join("offset-only.yml")).unwrap())
+            .unwrap();
+    let files = [root.join("query.ts")];
+    let sources = super::super::source_store_for_files(&files);
+    let mut plan = CheckFactPlan::default();
+    crate::codebase::postgres::assign_prepared_embedded_sql_options(&config, &mut plan).unwrap();
+    crate::codebase::postgres::configure_prepared_postgres_plan(&root, &config, &mut plan)
+        .unwrap();
+    assert!(plan.postgres_fragments);
+    plan.postgres_fragments = false;
+    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        files.to_vec(),
+        vec![],
+        plan,
+        None,
+        std::sync::Arc::clone(&sources),
+    );
+    let opts: Options = config.rule_applications(RULE_ID)[0]
+        .try_rule_options()
+        .unwrap();
+    let profile = compile_options(&opts).unwrap().embedded;
+    assert!(!facts
+        .postgres_statements(&files[0], Some(&profile))
+        .unwrap()
+        .is_empty());
+    assert!(!facts.embedded_sql(&files[0], &profile).unwrap().calls.is_empty());
+    let Err(missing_fragment) = facts.postgres_fragments(&files[0], &profile) else {
+        panic!("the test plan explicitly omitted fragments");
+    };
+    let error = check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts)
+        .unwrap_err();
+    assert_eq!(error.to_string(), missing_fragment.to_string());
+}

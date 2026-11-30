@@ -6,3 +6,7 @@ export function executedAndFragment(after: string) {
   query(executed)
   return sql`SELECT ${after} FROM orders WHERE id > sql_placeholder_1 ORDER BY id LIMIT 10`
 }
+
+export function independentFragment() {
+  return sql`SELECT id FROM audit_log LIMIT 1`
+}

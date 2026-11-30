@@ -70,6 +70,8 @@ export interface CheckReport {
   advisories: RuleFinding[];
   /** Present only when `includeSqlVerdicts` is requested, including an empty array. */
   sqlVerdicts?: SqlObligationVerdict[];
+  /** Distinct executor sites with unresolved whole-statement checks, grouped by rule. */
+  sqlSkippedStatements?: Partial<Record<string, number>>;
   /** Present when `includeSuppressed` is requested; empty when no directives matched. */
   suppressed?: SuppressedFinding[];
   /**

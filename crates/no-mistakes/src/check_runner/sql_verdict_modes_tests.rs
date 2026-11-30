@@ -45,7 +45,18 @@ fn every_sql_rule_keeps_proven_findings_across_modes_and_opt_in_reporting() {
             let plain_json = json_value(&plain);
             let mut evidence_json = json_value(&evidence);
             assert!(plain_json.get("sqlVerdicts").is_none());
-            evidence_json.as_object_mut().unwrap().remove("sqlVerdicts");
+            assert!(plain_json.get("sqlSkippedStatements").is_none());
+            let details = evidence_json.as_object_mut().unwrap();
+            details.remove("sqlVerdicts");
+            if matches!(
+                case.fixture.as_str(),
+                "postgres-explicit-columns" | "postgres-no-offset" | "postgres-sql-shape-policy"
+            ) {
+                assert_eq!(
+                    details.remove("sqlSkippedStatements"),
+                    Some(serde_json::json!({(case.fixture.as_str()): 1}))
+                );
+            }
             assert_eq!(
                 serde_json::to_vec(&plain_json).unwrap(),
                 serde_json::to_vec(&evidence_json).unwrap(),

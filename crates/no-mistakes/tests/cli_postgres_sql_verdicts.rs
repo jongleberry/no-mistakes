@@ -178,7 +178,12 @@ fn coincident_applications_preserve_identity_and_every_other_report_field() {
     assert!(rows
         .iter()
         .any(|row| row["status"] == "abstain" && row["advisory"] == true));
-    detailed.as_object_mut().unwrap().remove("sqlVerdicts");
+    let report = detailed.as_object_mut().unwrap();
+    report.remove("sqlVerdicts");
+    assert_eq!(
+        report.remove("sqlSkippedStatements"),
+        Some(serde_json::json!({"postgres-explicit-columns": 1}))
+    );
     assert_eq!(detailed, plain);
 }
 
@@ -221,4 +226,36 @@ fn assert_workspace_copy_prefix_clear(effort: &str) {
             );
         }
     }
+}
+
+#[test]
+fn sql_skipped_statements_check_json_snapshot() {
+    let root = super::check_json_snapshot::rules_path(
+        "postgres-sql-verdicts",
+        "fixture",
+        "skipped-statements",
+    );
+    let snapshot = super::check_json_snapshot::assert_saved_fixture_checked(
+        "postgres_sql_skipped_statements",
+        &[("advisory_and_skip", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        false,
+        &["--include-sql-verdicts"],
+        &mut |document| {
+            let report = document["advisory_and_skip"]["report"].as_object_mut().unwrap();
+            let verdicts = report.remove("sqlVerdicts").unwrap();
+            assert!(verdicts.as_array().unwrap().iter().any(|verdict| {
+                verdict["advisory"] == true
+                    && verdict["residualReasons"] == serde_json::json!(["unknown-relation"])
+            }));
+        },
+    );
+    let report = &snapshot["advisory_and_skip"]["report"];
+    assert_eq!(
+        report["sqlSkippedStatements"],
+        serde_json::json!({"postgres-explicit-columns": 1})
+    );
+    assert!(report["advisories"].as_array().unwrap().iter().any(|advisory| {
+        advisory["sourceLine"] == r#"query("SELECT * FROM missing_relation");"#
+    }));
 }

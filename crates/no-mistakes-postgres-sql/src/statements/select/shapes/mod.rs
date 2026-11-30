@@ -96,11 +96,14 @@ fn walk(expr: &Expr, place: Place, bare: bool, out: &mut ShapeLines) {
                 }
                 walk(left, place, bare, out);
             } else if let Expr::BinaryOp { left, op, right } = unwrap_expr(inner) {
-                if let Some(absence) = existence(op, left, right, bare_allowed(place, bare)) {
+                if let Some((absence, scalar_subquery)) =
+                    existence(op, left, right, bare_allowed(place, bare))
+                {
                     out.count_existence_checks.push(SqlCountExistenceFact {
                         line: line::line_of(expr),
                         column: line::column_of(expr),
                         negated: absence ^ negated,
+                        scalar_subquery,
                     });
                     walk(left, place, bare, out);
                     walk(right, place, bare, out);
@@ -112,11 +115,14 @@ fn walk(expr: &Expr, place: Place, bare: bool, out: &mut ShapeLines) {
             }
         }
         Expr::BinaryOp { left, op, right } => {
-            if let Some(negated) = existence(op, left, right, bare_allowed(place, bare)) {
+            if let Some((negated, scalar_subquery)) =
+                existence(op, left, right, bare_allowed(place, bare))
+            {
                 out.count_existence_checks.push(SqlCountExistenceFact {
                     line: line::line_of(expr),
                     column: line::column_of(expr),
                     negated,
+                    scalar_subquery,
                 });
             }
             walk(left, place, bare, out);

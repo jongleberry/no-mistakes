@@ -15,8 +15,28 @@ pub(super) fn record(
     procedural_body: bool,
     facts: &mut SqlSchemaFileFacts,
 ) {
+    record_with_context(line, statement, tokens, procedural_body, false, facts);
+}
+
+fn record_with_context(
+    line: usize,
+    statement: &Statement,
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
+    procedural_body: bool,
+    synthetic_where: bool,
+    facts: &mut SqlSchemaFileFacts,
+) {
     facts.clause_uses.extend(clauses::used(statement, tokens));
-    super::super::function_calls::collect_executed(statement, &mut facts.function_calls);
+    if synthetic_where {
+        crate::function_calls::collect_with_synthetic_where(
+            statement,
+            &mut facts.function_calls,
+            false,
+            true,
+        );
+    } else {
+        crate::function_calls::collect_executed(statement, &mut facts.function_calls);
+    }
     let Some((kind, _parts)) = kind_and_parts(statement, procedural_body) else {
         return;
     };
@@ -85,8 +105,16 @@ pub(crate) fn policy_facts_with_locations(
     statements: &[Statement],
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[Location]>,
+    synthetic_where: bool,
 ) -> SqlSchemaFileFacts {
-    policy_facts_inner(sql, statements, tokens, statement_locations, false)
+    policy_facts_inner(
+        sql,
+        statements,
+        tokens,
+        statement_locations,
+        false,
+        synthetic_where,
+    )
 }
 
 fn policy_facts_inner(
@@ -95,6 +123,7 @@ fn policy_facts_inner(
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[Location]>,
     procedural_body: bool,
+    synthetic_where: bool,
 ) -> SqlSchemaFileFacts {
     let mut facts = SqlSchemaFileFacts::default();
     for (index, statement) in statements.iter().enumerate() {
@@ -103,11 +132,12 @@ fn policy_facts_inner(
         let fallback = statement_locations
             .and_then(|locs| locs.get(index))
             .copied();
-        record(
+        record_with_context(
             locations.statement_line(statement, fallback),
             statement,
             tokens,
             procedural_body,
+            index == 0 && synthetic_where,
             &mut facts,
         );
     }
@@ -142,7 +172,7 @@ fn policy_facts_inner(
             .into_iter()
             .map(|located| located.statement)
             .collect();
-        let mut nested = policy_facts_inner(&dynamic.sql, &parsed, &tokens, None, is_body);
+        let mut nested = policy_facts_inner(&dynamic.sql, &parsed, &tokens, None, is_body, false);
         nested.function_calls.extend(functions);
         super::dynamic::remap_fact_lines(&mut nested, &dynamic);
         facts.statement_kinds.extend(nested.statement_kinds);

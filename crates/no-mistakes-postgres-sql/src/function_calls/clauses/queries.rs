@@ -30,11 +30,16 @@ impl Roots {
         }
     }
 
-    pub(in crate::function_calls) fn select(&mut self, select: &Select, projection: bool) {
+    pub(in crate::function_calls) fn select(
+        &mut self,
+        select: &Select,
+        projection: bool,
+        where_clause: bool,
+    ) {
         if projection {
             self.items(&select.projection, SqlFunctionClause::SelectList);
         }
-        if let Some(expression) = &select.selection {
+        if let Some(expression) = select.selection.as_ref().filter(|_| where_clause) {
             self.expr(expression, SqlFunctionClause::Where);
         }
         if let Some(expression) = &select.having {

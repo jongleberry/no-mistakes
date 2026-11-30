@@ -23,6 +23,57 @@ pub struct CallSqlFragment {
     pub span: (u32, u32),
     pub context_sql: Option<String>,
     pub append_site: Option<u32>,
+    /// A nested function appends to a builder owned by an outer scope.
+    pub deferred_append: bool,
+    pub assembly: CallSqlFragmentAssembly,
+    pub source_origins: super::SqlByteOrigins,
+    pub preceding_tokens: Option<CallSqlPrefixEnd>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CallSqlFragmentAssembly {
+    #[default]
+    Whole,
+    OpaqueConcatenation,
+    TrailingPiece,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallSqlPrefixEnd {
+    TokenBoundary,
+    WhitespaceBoundary,
+    LineComment,
+    Unclosed,
+}
+
+impl CallSqlPrefixEnd {
+    pub fn from_sql(sql: &str) -> Self {
+        use sqlparser::dialect::PostgreSqlDialect;
+        use sqlparser::tokenizer::{Token, Whitespace};
+        match no_mistakes_postgres_sql::parse::operator_boundary::tokenize(
+            &PostgreSqlDialect {},
+            sql,
+        ) {
+            Ok(tokens)
+                if matches!(
+                    tokens.last(),
+                    Some(Token::Whitespace(Whitespace::SingleLineComment { .. }))
+                ) =>
+            {
+                Self::LineComment
+            }
+            Ok(_) => Self::TokenBoundary,
+            Err(_) => Self::Unclosed,
+        }
+    }
+
+    pub fn active_sql_start(self, sql: &str) -> Option<usize> {
+        match self {
+            Self::TokenBoundary | Self::WhitespaceBoundary => Some(0),
+            Self::LineComment => sql.find(['\r', '\n']),
+            Self::Unclosed => None,
+        }
+    }
 }
 
 /// Embedded-SQL facts for one source file.

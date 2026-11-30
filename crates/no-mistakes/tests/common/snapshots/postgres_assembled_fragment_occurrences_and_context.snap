@@ -1,0 +1,218 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "context": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 104,
+          "message": "query.ts:104: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(\" ORDER BY id OFFSET 2\");",
+          "target": "offset#5"
+        },
+        {
+          "file": "query.ts",
+          "line": 109,
+          "message": "query.ts:109: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "query(\"SELECT id FROM entries WHERE id NOT IN (SELECT id FROM archived_entries)\"); query(\"SELECT id FROM entries WHERE active \" + filter + \" AND id NOT IN (SELECT id FROM ignored_entries)\");",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 109,
+          "message": "query.ts:109: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "query(\"SELECT id FROM entries WHERE id NOT IN (SELECT id FROM archived_entries)\"); query(\"SELECT id FROM entries WHERE active \" + filter + \" AND id NOT IN (SELECT id FROM ignored_entries)\");",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 117,
+          "message": "query.ts:117: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + ' AND lower(note) = \\'x\\' AND lower(note) = \\'y\\'');",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 117,
+          "message": "query.ts:117: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + ' AND lower(note) = \\'x\\' AND lower(note) = \\'y\\'');",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 121,
+          "message": "query.ts:121: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries -- \" + filter + \"\\n OFFSET 10\");",
+          "target": "offset#6"
+        },
+        {
+          "file": "query.ts",
+          "line": 139,
+          "message": "query.ts:139: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + \" \\n AND lower(note) = 'x'\");",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 143,
+          "message": "query.ts:143: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries -- \" + filter + \"lower(note)\\n OFFSET 3\");",
+          "target": "offset#7"
+        },
+        {
+          "file": "query.ts",
+          "line": 147,
+          "message": "query.ts:147: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + ` AND lower(note) = 'x'\\n AND lower(note) = 'y'`);",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 147,
+          "message": "query.ts:147: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + ` AND lower(note) = 'x'\\n AND lower(note) = 'y'`);",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 151,
+          "message": "query.ts:151: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries -- \" + filter + \"note\\r OFFSET 4\");",
+          "target": "offset#8"
+        },
+        {
+          "file": "query.ts",
+          "line": 155,
+          "message": "query.ts:155: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + \" AND lower(note) IS NULL; SELECT * FROM \");",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 160,
+          "message": "query.ts:160: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "` AND lower(note) = '${\"x\"}' AND lower(note) = '${\"y\"}'`);",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 160,
+          "message": "query.ts:160: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "` AND lower(note) = '${\"x\"}' AND lower(note) = '${\"y\"}'`);",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 166,
+          "message": "query.ts:166: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(' AND lower(note) = \\'x\\'\\n AND lower(note) = \\'y\\'');",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 166,
+          "message": "query.ts:166: function call \"lower\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "q.append(' AND lower(note) = \\'x\\'\\n AND lower(note) = \\'y\\'');",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 20,
+          "message": "query.ts:20: uuidv7() is banned in WHERE",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7() AND id <= uuidv7())\"",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 20,
+          "message": "query.ts:20: uuidv7() is banned in WHERE",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries WHERE id >= uuidv7() AND id <= uuidv7())\"",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "query.ts",
+          "line": 34,
+          "message": "query.ts:34: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND (id NOT IN (SELECT id FROM archived_entries) OR id NOT IN (SELECT id FROM ignored_entries))\"",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 34,
+          "message": "query.ts:34: NOT IN (SELECT …) returns no rows when the subquery yields a NULL and cannot become an anti-join; use NOT EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND (id NOT IN (SELECT id FROM archived_entries) OR id NOT IN (SELECT id FROM ignored_entries))\"",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "query.ts",
+          "line": 5,
+          "message": "query.ts:5: OFFSET 0 used as an optimizer fence; use a MATERIALIZED CTE (WITH x AS MATERIALIZED (...))",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM entries OFFSET 1`); query(\"SELECT id FROM entries WHERE active \" + filter + \" ORDER BY id OFFSET 0\");",
+          "target": "offset#2"
+        },
+        {
+          "file": "query.ts",
+          "line": 5,
+          "message": "query.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM entries OFFSET 1`); query(\"SELECT id FROM entries WHERE active \" + filter + \" ORDER BY id OFFSET 0\");",
+          "target": "offset"
+        },
+        {
+          "file": "query.ts",
+          "line": 81,
+          "message": "query.ts:81: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "\" OFFSET 1\"",
+          "target": "offset#3"
+        },
+        {
+          "file": "query.ts",
+          "line": 90,
+          "message": "query.ts:90: COUNT(*) compared with 0/1 counts every matching row to test existence; use EXISTS (SELECT 1 FROM … WHERE …)",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "\" AND EXISTS (SELECT 1 FROM entries HAVING count(*) > 0)\"",
+          "target": "count-for-existence"
+        },
+        {
+          "file": "query.ts",
+          "line": 95,
+          "message": "query.ts:95: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT \" + columns + \" FROM entries ORDER BY id OFFSET 1\");",
+          "target": "offset#4"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

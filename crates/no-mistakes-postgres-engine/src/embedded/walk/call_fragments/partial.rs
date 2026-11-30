@@ -1,13 +1,13 @@
-use super::super::resolve::compose;
-use super::super::ScopeVisitor;
+use super::super::{resolve::compose, ScopeVisitor};
 use crate::embedded::{first_call_argument, tags, CallSqlFragment};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{BinaryOperator, Expression};
 use oxc_span::GetSpan;
-
 mod concat;
+mod fragment;
 mod relations;
-use concat::{collect_addition, partial_atom, partial_parameterized_template, push_clean};
+use concat::{collect_addition, partial_atom, partial_parameterized_template};
+use fragment::push_clean;
 use relations::partial_templates;
 pub(super) use relations::{closed_relation_names, try_relation_append};
 
@@ -58,6 +58,7 @@ fn collect(
     let expr = unwrap_ts_wrappers(expr);
     let span = expr.span();
     let line = byte_offset_to_line(visitor.source, span.start as usize);
+    let first = out.len();
     match expr {
         Expression::ConditionalExpression(cond) => {
             collect(
@@ -191,6 +192,7 @@ fn collect(
             }
         }
     }
+    fragment::fill_literal_origins(visitor, expr, &mut out[first..]);
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -110,4 +110,6 @@ pub struct SqlCountExistenceFact {
     pub column: usize,
     /// True when the comparison tests zero matching rows (NOT EXISTS).
     pub negated: bool,
+    /// The COUNT belongs to an intact scalar subquery.
+    pub scalar_subquery: bool,
 }

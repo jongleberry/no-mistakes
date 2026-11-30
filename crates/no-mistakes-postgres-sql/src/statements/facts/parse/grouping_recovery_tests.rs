@@ -81,3 +81,42 @@ fn borrowed_completeness_gates_query_roots_without_changing_other_facts() {
     ungated.grouping_queries.clear();
     assert_eq!(gated, ungated);
 }
+
+#[test]
+fn complete_select_projection_keeps_siblings_and_discards_the_incomplete_select() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/postgres-facts/grouping/fixture/completeness.sql"
+    ));
+    let complete: Vec<bool> = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/postgres-facts/grouping/fixture/completeness.json"
+    )))
+    .unwrap();
+    let prepared = crate::parse::PreparedSql::new(sql);
+    let statements = prepared.parse_policy().unwrap();
+    let project = |complete_recovered_selects_only| {
+        extract_from_parsed_with_recovered_placeholders(
+            sql,
+            &prepared,
+            &statements,
+            true,
+            false,
+            None,
+            StatementPolicySources {
+                statement_complete: Some(&complete),
+                complete_recovered_selects_only,
+                ..Default::default()
+            },
+        )
+    };
+    let lines = |facts: SqlStatementFileFacts| {
+        facts
+            .selects
+            .iter()
+            .map(|select| select.sql_position.0)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines(project(false)), [1, 2, 3]);
+    assert_eq!(lines(project(true)), [1, 3]);
+}

@@ -1,5 +1,6 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SqlObligationVerdict;
+mod skipped_statements;
 use std::sync::{Arc, Mutex};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

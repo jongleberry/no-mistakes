@@ -151,6 +151,7 @@ pub(super) fn collect(
                                 collect_body_bounds: plan.postgres_body_bounds,
                                 share_lock_writes: false,
                                 redundant_prelocks: false,
+                                ..Default::default()
                             },
                         );
                         value.parse_failures = failures.iter()

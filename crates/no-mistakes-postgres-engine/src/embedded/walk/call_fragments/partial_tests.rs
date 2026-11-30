@@ -173,3 +173,38 @@ fn closed_relation_fragments_respect_the_prefix_budget() {
         );
     }
 }
+
+#[test]
+fn recovered_tail_requires_agreement_between_prefix_alternatives() {
+    use crate::embedded::CallSqlPrefixEnd;
+
+    let mut lines = include_str!(
+        "../../../../../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/prefix-alternatives.sql"
+    )
+    .lines();
+    let token = lines.next().unwrap();
+    let comment = lines.next().unwrap();
+    let alternatives = [token.to_string(), comment.to_string()];
+    assert_eq!(
+        super::fragment::preceding_tokens(None, &alternatives),
+        CallSqlPrefixEnd::Unclosed,
+    );
+    let alternatives = [comment.to_string(), format!("{token} {comment}")];
+    let prefix = super::fragment::preceding_tokens(None, &alternatives);
+    assert_eq!(prefix, CallSqlPrefixEnd::LineComment);
+    assert_eq!(prefix.active_sql_start(token), None);
+    assert_eq!(
+        prefix.active_sql_start(&format!("{comment}\n{token}")),
+        Some(comment.len())
+    );
+
+    let over_budget = token.repeat(super::super::MAX_PREFIX_BYTES / token.len() + 1);
+    assert_eq!(
+        super::fragment::preceding_tokens(None, &[over_budget]),
+        CallSqlPrefixEnd::Unclosed,
+    );
+    assert_eq!(
+        super::fragment::preceding_tokens(None, &[token.to_string()]),
+        CallSqlPrefixEnd::TokenBoundary,
+    );
+}

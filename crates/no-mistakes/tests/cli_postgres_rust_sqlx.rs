@@ -173,13 +173,18 @@ fn postgres_rust_sqlx_incomplete_macro_arguments_stay_unresolved() {
     );
     let report = &report["macros"]["report"];
     let findings = report["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0]["line"], 7);
-    let lines: Vec<_> = report["advisories"]
+    let mut finding_lines: Vec<_> = findings
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect();
+    finding_lines.sort_unstable();
+    assert_eq!(finding_lines, [7, 41]);
+    let mut lines: Vec<_> = report["advisories"]
         .as_array()
         .unwrap()
         .iter()
         .map(|item| item["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(lines, [2, 3, 4, 5, 6]);
+    lines.sort_unstable();
+    assert_eq!(lines, [2, 3, 4, 5, 6, 27, 28, 29]);
 }

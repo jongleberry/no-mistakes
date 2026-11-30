@@ -7,11 +7,12 @@ fn laravel_resource_scans_preserve_whole_statements_and_entries() {
         "/../../test-cases/php-routes/static-resource-boundaries.php",
     ));
     let routes = route_pairs(source);
-    assert_eq!(routes.len(), 26, "{routes:?}");
+    assert_eq!(routes.len(), 33, "{routes:?}");
     for (prefix, count) in [
         ("/photos/:photo/comments", 7),
         ("/widgets", 1),
         ("/documents", 7),
+        ("/empty-options", 7),
         ("/reports", 1),
         ("/archives", 5),
         ("/exports", 5),

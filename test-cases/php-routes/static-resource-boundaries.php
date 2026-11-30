@@ -8,6 +8,9 @@ Route::resource(
     controller: DocumentController::class,
     name: 'documents',
 );
+Route::resource(name: 'dynamic', controller: DocumentController::class, options: $options);
+Route::resource(name: 'computed', controller: DocumentController::class, options: [] + $options);
+Route::resource(name: 'empty-options', controller: DocumentController::class, options: []);
 Route::apiResource(
     name: 'reports',
     controller: ReportController::class,

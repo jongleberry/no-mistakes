@@ -61,6 +61,9 @@ fn positional_or_named(args: &[&str], api: bool) -> Option<Call> {
         .filter_map(|arg| arg.trim().split_once(':'))
         .any(|(key, _)| matches!(key.trim(), "name" | "controller"))
     {
+        if named_value(args, "options").is_some_and(|value| !literal_options(value)) {
+            return None;
+        }
         return Some(Call {
             api,
             named: true,
@@ -76,6 +79,26 @@ fn positional_or_named(args: &[&str], api: bool) -> Option<Call> {
         handler: class_name(args.get(1)?)?,
         options: args.get(2).copied().unwrap_or("").to_string(),
     })
+}
+
+fn literal_options(value: &str) -> bool {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_php::LANGUAGE_PHP_ONLY.into())
+        .expect("compatible PHP grammar");
+    let statement = format!("{value};");
+    let Some(tree) = parser.parse(statement, None) else {
+        return false;
+    };
+    let root = tree.root_node();
+    !root.has_error()
+        && root
+            .named_child(0)
+            .and_then(|statement| statement.named_child(0))
+            .is_some_and(|expression| {
+                expression.kind() == "array_creation_expression"
+                    && expression.byte_range() == (0..value.len())
+            })
 }
 
 fn options_arg(args: &[&str]) -> String {

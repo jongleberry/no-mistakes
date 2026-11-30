@@ -75,6 +75,8 @@ impl<'a> Walker<'a> {
             Some("def" | "defp" | "defmacro" | "defmacrop") => {
                 if let Some(body) = ast::child_of_kind(node, "do_block") {
                     self.walk_do_block(node.start_position().column, body);
+                } else if let Some(body) = ast::keyword_body(node, self.source) {
+                    self.walk(body);
                 }
             }
             Some("scope") => self.visit_scope(node),

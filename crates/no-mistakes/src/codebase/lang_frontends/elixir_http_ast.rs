@@ -20,6 +20,19 @@ pub(super) fn is_unclosed_do_block(block: Node<'_>) -> bool {
         .is_none_or(|last| last.kind() != "end" || last.is_missing())
 }
 
+pub(super) fn keyword_body<'a>(call: Node<'a>, source: &str) -> Option<Node<'a>> {
+    let arguments = child_of_kind(call, "arguments")?;
+    let keywords = child_of_kind(arguments, "keywords")?;
+    let mut cursor = keywords.walk();
+    let body = keywords.named_children(&mut cursor).find_map(|pair| {
+        let key = pair.child_by_field_name("key")?;
+        (node_text(key, source).trim_end() == "do:")
+            .then(|| pair.child_by_field_name("value"))
+            .flatten()
+    });
+    body
+}
+
 pub(super) fn first_arg_string(call: Node<'_>, source: &str) -> Option<String> {
     let args = child_of_kind(call, "arguments")?;
     let mut cursor = args.walk();

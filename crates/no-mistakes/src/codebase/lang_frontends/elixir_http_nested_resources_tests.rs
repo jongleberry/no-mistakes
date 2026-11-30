@@ -197,3 +197,15 @@ fn comments_do_not_count_as_phoenix_call_arguments() {
     assert!(routes.contains(&("/api/health".into(), "HealthController.index".into())));
     assert!(routes.contains(&("/api/teams/:id".into(), "TeamController.show".into())));
 }
+
+#[test]
+fn keyword_definition_walks_only_the_do_body() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/elixir-route-arguments/keyword-definition.ex"
+    ));
+    assert_eq!(
+        extract_http_routes(source),
+        [("/health".into(), "HealthController.index".into())]
+    );
+}

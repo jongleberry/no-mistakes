@@ -1,5 +1,6 @@
 use super::resolve::project;
-use super::{collect, known, root_entries, selected_files, sink_list, Ctx, Sink};
+use super::selection::selected_files;
+use super::{collect, known, root_entries, sink_list, Ctx, Sink};
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::schema::{
@@ -10,11 +11,13 @@ use std::path::{Path, PathBuf};
 
 mod bindings;
 mod callback_regions;
+mod filtered_roots;
 mod frontend_shapes;
 mod helper_regressions;
 mod parser_regressions;
 mod regressions;
 mod review_regressions;
+mod shadowed_helpers;
 mod shapes;
 
 fn sinks() -> Vec<Sink> {

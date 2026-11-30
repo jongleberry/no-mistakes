@@ -289,7 +289,7 @@ fn rust_option_map_is_not_a_per_item_loop_but_iterator_map_is() {
 fn a_language_root_without_files_is_reported_not_silent() {
     let sinks = super::sinks();
     let ctx = super::ctx(&sinks, crate::config::v2::Unanalyzable::Report);
-    let findings = super::super::empty_roots::unmatched(&["go".to_string()], &[], &ctx);
+    let findings = super::super::empty_roots::unmatched(&["go".to_string()], &Vec::new(), &ctx);
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert!(findings[0].message.contains("go roots"), "{findings:#?}");
 }

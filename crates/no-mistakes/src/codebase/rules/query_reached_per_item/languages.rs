@@ -6,11 +6,12 @@ use crate::config::v2::Unanalyzable;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::{bail, Result};
 use rayon::prelude::*;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 mod empty_roots;
 mod regions;
 mod resolve;
+mod selection;
 #[cfg(test)]
 mod tests;
 
@@ -102,7 +103,8 @@ pub(super) fn collect(
     let visible = dataset.paths_for(root);
     let sources = dataset.sources_for(root);
     let filter = RulePathFilter::new(root, config, application)?;
-    let files = selected_files(root, config, &languages, &visible, &filter);
+    let rooted = selection::rooted_files(root, config, &languages, &visible);
+    let files = selection::filtered(&rooted, &filter);
     let scanned: Vec<Vec<RuleFinding>> = files
         .par_iter()
         .map(|(path, extension)| {
@@ -112,7 +114,7 @@ pub(super) fn collect(
         })
         .collect();
     let mut findings: Vec<_> = scanned.into_iter().flatten().collect();
-    findings.extend(empty_roots::unmatched(&languages, &files, &ctx));
+    findings.extend(empty_roots::unmatched(&languages, &rooted, &ctx));
     findings.sort();
     Ok(findings)
 }
@@ -142,56 +144,4 @@ fn sink_list(config: &NoMistakesConfig, options: &Options) -> Vec<Sink> {
         }
     }
     sinks
-}
-
-fn selected_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    languages: &[String],
-    visible: &[PathBuf],
-    filter: &RulePathFilter,
-) -> Vec<(PathBuf, &'static str)> {
-    let mut files = Vec::new();
-    for language in languages {
-        let Some((_, extensions)) = LANGUAGES.iter().find(|(id, _)| *id == language) else {
-            continue;
-        };
-        let roots = scan_roots(root, &root_entries(config, language), language);
-        for path in visible {
-            let Some(found) = path.extension().and_then(|ext| ext.to_str()) else {
-                continue;
-            };
-            let Some(extension) = extensions.iter().copied().find(|candidate| *candidate == found)
-            else {
-                continue;
-            };
-            if roots.iter().any(|dir| path.starts_with(dir)) && filter.is_match(path) {
-                files.push((path.clone(), extension));
-            }
-        }
-    }
-    files.sort();
-    files.dedup();
-    files
-}
-
-fn scan_roots(root: &Path, entries: &[String], language: &str) -> Vec<PathBuf> {
-    if language != "dotnet" {
-        return crate::codebase::lang_frontends::configured_roots(root, entries);
-    }
-    entries
-        .iter()
-        .map(|entry| {
-            let mut path = crate::codebase::ts_resolver::normalize_path(
-                &root.join(entry.trim_end_matches('/')),
-            );
-            if matches!(
-                path.extension().and_then(|ext| ext.to_str()),
-                Some("csproj" | "fsproj" | "vbproj")
-            ) {
-                path.pop();
-            }
-            path
-        })
-        .collect()
 }

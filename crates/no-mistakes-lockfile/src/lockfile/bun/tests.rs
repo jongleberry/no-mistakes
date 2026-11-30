@@ -92,7 +92,12 @@ fn parse_bun_jsonc_with_comments_after_trailing_commas() {
 
 #[test]
 fn parse_bun_jsonc_keeps_rejecting_malformed_documents() {
-    for fixture in ["missing-comma", "loose-key", "unterminated-comment"] {
+    for fixture in [
+        "missing-comma",
+        "loose-key",
+        "unterminated-comment",
+        "raw-newline",
+    ] {
         let content = fixture_text(format!("fixtures/lockfile/bun-jsonc/{fixture}/bun.lock"));
         assert!(parse(&content).is_empty(), "{fixture}");
         assert_eq!(
@@ -101,6 +106,13 @@ fn parse_bun_jsonc_keeps_rejecting_malformed_documents() {
             "{fixture}"
         );
     }
+}
+
+#[test]
+fn parse_bun_jsonc_accepts_an_escaped_newline_in_a_string() {
+    let content = fixture_text("fixtures/lockfile/bun-jsonc/escaped-newline/bun.lock");
+    let packages = parse_checked(&content).expect("valid JSON escape");
+    assert_eq!(packages[0].fingerprint, "first\nsecond");
 }
 
 #[test]

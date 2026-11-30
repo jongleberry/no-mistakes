@@ -85,6 +85,7 @@ fn parse_entry(name: &str, entry: &serde_json::Value) -> Option<ResolvedPackage>
 }
 
 fn parse_document(content: &str) -> Result<serde_json::Value, BunValidationError> {
+    reject_raw_string_controls(content)?;
     let options = jsonc_parser::ParseOptions {
         allow_comments: true,
         allow_loose_object_property_names: false,
@@ -98,6 +99,21 @@ fn parse_document(content: &str) -> Result<serde_json::Value, BunValidationError
         allow_extended_string_escapes: false,
     };
     jsonc_parser::parse_to_serde_value(content, &options).map_err(|_| BunValidationError::Malformed)
+}
+
+fn reject_raw_string_controls(content: &str) -> Result<(), BunValidationError> {
+    use jsonc_parser::{tokens::Token, Scanner, ScannerOptions};
+    let mut scanner = Scanner::new(content, &ScannerOptions::default());
+    while let Some(token) = scanner.scan().map_err(|_| BunValidationError::Malformed)? {
+        if matches!(token, Token::String(_))
+            && content.as_bytes()[scanner.token_start()..scanner.token_end()]
+                .iter()
+                .any(|byte| *byte < 0x20)
+        {
+            return Err(BunValidationError::Malformed);
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

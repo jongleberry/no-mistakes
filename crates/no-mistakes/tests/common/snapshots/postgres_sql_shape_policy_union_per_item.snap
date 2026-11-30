@@ -2,6 +2,84 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "invalid_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/invalid.ts",
+          "line": 7,
+          "message": "src/invalid.ts:7: postgres-sql-shape-policy application #0 has unresolved SQL for union-arm-per-item: loop-appended SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(sql` UNION ALL (SELECT ${id} FROM`)",
+          "target": "union-arm-per-item"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/invalid.ts",
+          "line": 5,
+          "message": "src/invalid.ts:5: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "const statement = sql`SELECT owner_id FROM tasks WHERE false`",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 7,
+          "message": "src/invalid.ts:7: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(sql` UNION ALL (SELECT ${id} FROM`)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 7,
+          "message": "src/invalid.ts:7: loop-appended SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(sql` UNION ALL (SELECT ${id} FROM`)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 9,
+          "message": "src/invalid.ts:9: executed SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(statement)",
+          "target": "union-arm-per-item"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "union_per_item": {
     "exitCode": 1,
     "report": {

@@ -94,7 +94,8 @@ rules:
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
 `self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all` are opt-in.
+`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`, and
+`union-arm-per-item` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -167,7 +168,8 @@ equality predicate can keep those rows. Preserve the intended NULL behavior.
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
 `banned-function-call`, `noop-upsert`, `self-assignment-update`,
 `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all`.
+`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`, and
+`union-arm-per-item`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
@@ -381,3 +383,6 @@ Use `= ANY($1)` for a shared filter when duplicate inputs do not matter.
 Use `unnest($1) CROSS JOIN LATERAL` to preserve duplicate occurrences
 or run a subquery for each item.
 A single query with an array bind needs no append loop.
+
+A loop append that reaches an executor but cannot be parsed follows
+`unanalyzableSql`.

@@ -1,6 +1,5 @@
 use super::check_json_snapshot::rules_path;
-#[path = "common/saved_fixture.rs"]
-mod saved_fixture;
+use super::saved_fixture;
 use serde_json::Value;
 use std::path::Path;
 use std::process::Command;

@@ -1,8 +1,6 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 #[cfg(unix)]
-#[allow(dead_code)]
-#[path = "common/saved_fixture.rs"]
-mod saved_fixture;
+use super::saved_fixture;
 
 #[test]
 fn postgres_redundant_index_check_json_snapshot() {

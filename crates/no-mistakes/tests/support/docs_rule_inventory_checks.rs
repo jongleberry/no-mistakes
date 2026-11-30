@@ -337,11 +337,7 @@ fn github_actions_reusable_workflow_permissions_is_documented() {
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
     let page = read(&root.join(format!("docs/rules/{rule}.md")));
-    for heading in [
-        "## Counterexample",
-        "## Fix and valid example",
-        "## Suppression",
-    ] {
+    for heading in ["## Counterexample", "## Valid example", "## Suppression"] {
         assert!(page.contains(heading), "{heading}");
     }
     for path in [

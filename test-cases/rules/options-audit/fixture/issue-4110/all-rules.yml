@@ -40,6 +40,7 @@ rules:
   - {rule: github-actions-no-poll-wait-job, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-no-required-pr-path-filters, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-pinned-hash, scope: repository, options: {bogusOption: true}}
+  - {rule: github-actions-reusable-workflow-permissions, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-pr-diff-range, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-run-command-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-script-expressions, scope: repository, options: {bogusOption: true}}

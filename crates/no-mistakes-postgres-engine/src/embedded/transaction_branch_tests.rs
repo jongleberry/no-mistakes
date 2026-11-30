@@ -2,9 +2,9 @@ use super::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 
 #[test]
 fn branch_selection_preserves_transaction_identity_and_reachable_sql() {
-    let name = "transaction-branch-selection.ts";
-    let path = super::tests::fixture(name);
-    let source = super::tests::read_fixture(name);
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/transaction-branches/selection.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
     let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
         .with_scoped_executors(&["openTransaction".into()], &[]);
     options.track_transaction_helpers = true;

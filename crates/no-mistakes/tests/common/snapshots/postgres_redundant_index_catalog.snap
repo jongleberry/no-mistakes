@@ -66,7 +66,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
-          "line": 81,
+          "line": 119,
           "message": "events_visible.events_visible_gin_idx: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events_visible\": {",
@@ -74,7 +74,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 81,
+          "line": 119,
           "message": "events_visible.events_visible_owner_idx: redundant index — its keys are a strict prefix of events_visible_owner_code_idx with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events_visible\": {",
@@ -82,10 +82,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 9,
+          "line": 459,
+          "message": "legacy_events: cannot verify whether partition leaves were omitted; regenerate the schema catalog or review local indexes on the partitions.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"legacy_events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 47,
           "message": "events: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 524,
+          "message": "legacy_events_visible.legacy_code_idx: cannot verify whether the index is attached to a parent index; regenerate the schema catalog.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"legacy_events_visible\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 654,
+          "message": "owners.missing_index_keys: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"owners\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 654,
+          "message": "owners.non_index_definition: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"owners\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 773,
+          "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"missing_index_inventory\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 9,
+          "message": "cross_schema_events: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"cross_schema_events\": {",
           "target": "unanalyzable"
         }
       ],

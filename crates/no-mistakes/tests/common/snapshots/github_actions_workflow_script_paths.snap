@@ -1613,6 +1613,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/defaults-and-operands.yml",
+          "line": 23,
+          "message": ".github/workflows/defaults-and-operands.yml:23: job `scripts` step 4 runs repository script `scripts/after-shell-plus-option.sh`, which is not covered by on.push.paths. Add `scripts/after-shell-plus-option.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash +x scripts/after-shell-plus-option.sh",
+          "target": "scripts/after-shell-plus-option.sh"
+        },
+        {
           "file": ".github/workflows/invalid-encoding.yml",
           "line": 2,
           "message": ".github/workflows/invalid-encoding.yml:2: cannot read workflow as UTF-8 (invalid utf-8 sequence of 1 bytes from index 15); fix the file encoding so workflow path filters can be checked.",

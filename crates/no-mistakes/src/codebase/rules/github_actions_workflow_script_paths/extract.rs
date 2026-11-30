@@ -161,7 +161,7 @@ fn first_script_arg<'a>(
             index += 2;
             continue;
         }
-        if text.starts_with('-') {
+        if text.starts_with('-') || (value_flags == SHELL_VAL_FLAGS && text.starts_with('+')) {
             index += 1;
             continue;
         }

@@ -19,3 +19,7 @@ jobs:
           true | { cd scripts; }
           bash uncertain-pipeline-relative.sh
           bash scripts/after-uncertain-pipeline.sh
+      - run: |
+          bash +x scripts/after-shell-plus-option.sh
+          bash -- +entry.sh scripts/not-shell-entry.sh
+          node +entry.js scripts/not-node-entry.js

@@ -160,3 +160,9 @@ await query("WITH p AS (SELECT s.id, s.score FROM ONLY scores s WHERE s.id = $1 
 await query("WITH p AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE), consume AS (TABLE p UNION ALL TABLE public.links) DELETE FROM links WHERE id IN (SELECT id FROM p)");
 await query("WITH p AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE), other AS (SELECT id FROM guards) DELETE FROM links USING p WHERE links.id = p.id");
 await query("UPDATE links SET parent_id = NULL WHERE NOT EXISTS (SELECT 1 FROM guards FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT generate_series(1, (SELECT id FROM guards WHERE id = 1 FOR UPDATE)))");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT count((SELECT id FROM guards WHERE id = 1 FOR UPDATE)))");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT (SELECT abs(id) FROM guards WHERE id = 1 FOR UPDATE) FROM jobs)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM ((SELECT id FROM jobs)) AS pending FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM ((SELECT id FROM jobs FOR UPDATE SKIP LOCKED)) AS pending FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM ((SELECT id FROM jobs FOR UPDATE)) AS pending FOR UPDATE SKIP LOCKED)");

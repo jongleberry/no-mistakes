@@ -124,3 +124,24 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION locking_trigger_notice() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE NOTICE '% %', NEW.id,
+    (SELECT id FROM links WHERE id = NEW.id FOR UPDATE);
+  RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION locking_trigger_case() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  CASE WHEN EXISTS (SELECT id FROM links WHERE id = NEW.id FOR UPDATE) THEN
+    NULL;
+  WHEN EXISTS (SELECT id FROM links WHERE id = NEW.id FOR SHARE) THEN
+    NULL;
+  ELSE
+    NULL;
+  END CASE;
+  RETURN NEW;
+END;
+$$;

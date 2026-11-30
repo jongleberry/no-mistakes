@@ -3,6 +3,9 @@ use sqlparser::ast::{
     LimitClause, LockType, NonBlock, ObjectName, Query, SetExpr, TableFactor, TableWithJoins,
 };
 
+mod skip_scope;
+pub(super) use skip_scope::skipped_subqueries;
+
 pub(super) fn replaceable(query: &Query, covers_update_lock: bool) -> bool {
     !query.locks.is_empty()
         && query.locks.iter().all(|lock| {
@@ -57,6 +60,9 @@ fn has_source(
     target: Option<&str>,
     respect_wait_policy: bool,
 ) -> bool {
+    if let SetExpr::Query(inner) = query.body.as_ref() {
+        return has_unskipped_source(inner, is_cte, skipped, target, respect_wait_policy);
+    }
     if let SetExpr::Table(table) = query.body.as_ref() {
         let Some(name) = &table.table_name else {
             return false;
@@ -114,7 +120,7 @@ fn unskipped(
         } => {
             let range = alias.as_ref().map(|alias| ident_key(&alias.name));
             applies_to(range, skipped, target)
-                && has_unskipped_source(subquery, is_cte, respect_wait_policy)
+                && has_unskipped_source(subquery, is_cte, &[], None, respect_wait_policy)
         }
         TableFactor::NestedJoin {
             table_with_joins, ..
@@ -131,10 +137,14 @@ fn applies_to(range: Option<String>, skipped: &[Option<String>], target: Option<
 fn has_unskipped_source(
     query: &Query,
     inherited_cte: &dyn Fn(&ObjectName) -> bool,
+    inherited_targets: &[Option<String>],
+    target: Option<&str>,
     respect_wait_policy: bool,
 ) -> bool {
     let skipped = if respect_wait_policy {
-        skip_targets(query)
+        let mut targets = skip_targets(query);
+        targets.extend_from_slice(inherited_targets);
+        targets
     } else {
         Vec::new()
     };
@@ -147,50 +157,5 @@ fn has_unskipped_source(
                 })
             })
     };
-    !skipped.contains(&None) && has_source(query, &skipped, &is_cte, None, respect_wait_policy)
-}
-
-pub(super) fn skipped_subqueries(query: &Query, inherited_skip: bool) -> Vec<*const Query> {
-    let targets = skip_targets(query);
-    let mut selected = Vec::new();
-    if inherited_skip || !targets.is_empty() {
-        for table in from(query).iter().flat_map(join_factors) {
-            select_skipped_subqueries(
-                table,
-                inherited_skip || targets.contains(&None),
-                &targets,
-                &mut selected,
-            );
-        }
-    }
-    selected
-}
-
-fn select_skipped_subqueries(
-    table: &TableFactor,
-    all: bool,
-    targets: &[Option<String>],
-    out: &mut Vec<*const Query>,
-) {
-    match table {
-        TableFactor::Derived {
-            subquery, alias, ..
-        } => {
-            if all
-                || alias
-                    .as_ref()
-                    .is_some_and(|alias| targets.contains(&Some(ident_key(&alias.name))))
-            {
-                out.push(subquery.as_ref());
-            }
-        }
-        TableFactor::NestedJoin {
-            table_with_joins, ..
-        } => {
-            for table in join_factors(table_with_joins) {
-                select_skipped_subqueries(table, all, targets, out);
-            }
-        }
-        _ => {}
-    }
+    !skipped.contains(&None) && has_source(query, &skipped, &is_cte, target, respect_wait_policy)
 }

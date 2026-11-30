@@ -58,10 +58,15 @@ fn value_ranges(
     {
         value_ranges(state, tail, offset + 1, ranges);
         None
-    } else if ["IF", "ELSIF", "WHEN", "CASE"]
-        .iter()
-        .any(|name| word(first, name))
-    {
+    } else if word(first, "CASE") {
+        if let Some(at) = boundary(body, "WHEN") {
+            if at > 1 {
+                ranges.push(offset + 1..offset + at);
+            }
+            value_ranges(state, &body[at..], offset + at, ranges);
+        }
+        None
+    } else if ["IF", "ELSIF", "WHEN"].iter().any(|name| word(first, name)) {
         control_ranges(state, body, offset, "THEN", ranges);
         None
     } else if ["FOR", "WHILE", "FOREACH"]
@@ -69,6 +74,9 @@ fn value_ranges(
         .any(|name| word(first, name))
     {
         control_ranges(state, body, offset, "LOOP", ranges);
+        None
+    } else if word(first, "RAISE") {
+        ranges.extend(raise_arguments(tail, offset + 1));
         None
     } else {
         assignment::operator(body)
@@ -88,7 +96,7 @@ fn control_ranges(
     ranges: &mut Vec<Range<usize>>,
 ) {
     if let Some(at) = boundary(body, boundary_word) {
-        if ["WHILE", "IF", "ELSIF"]
+        if ["WHILE", "IF", "ELSIF", "WHEN"]
             .iter()
             .any(|name| word(body[0], name))
         {
@@ -101,4 +109,34 @@ fn control_ranges(
 fn declaration_value(body: &[&Token]) -> Option<usize> {
     declaration::matches(body).then_some(())?;
     Some(declaration::initializer(body.get(1..)?)? + 2)
+}
+
+fn raise_arguments(code: &[&Token], offset: usize) -> Vec<Range<usize>> {
+    let level = code.first().is_some_and(|token| {
+        ["DEBUG", "LOG", "INFO", "NOTICE", "WARNING", "EXCEPTION"]
+            .iter()
+            .any(|level| word(token, level))
+    });
+    let code = &code[usize::from(level)..];
+    let offset = offset + usize::from(level);
+    if !matches!(
+        code.first(),
+        Some(Token::SingleQuotedString(_) | Token::EscapedStringLiteral(_))
+    ) {
+        return Vec::new();
+    }
+    let [_, Token::Comma, arguments @ ..] = code else {
+        return Vec::new();
+    };
+    let mut at = offset + 2;
+    assignment::comma_parts(arguments)
+        .into_iter()
+        .flatten()
+        .map(|argument| {
+            let start = at;
+            let end = start + argument.len();
+            at = end + 1;
+            start..end
+        })
+        .collect()
 }

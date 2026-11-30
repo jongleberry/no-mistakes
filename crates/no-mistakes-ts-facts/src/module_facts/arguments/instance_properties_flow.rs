@@ -52,6 +52,7 @@ fn overwritten_with_builtin_error(
         return false;
     }
     let nodes = semantic.nodes();
+    let declaration = scoping.symbol_declaration(symbol);
     let mut writes = scoping
         .get_resolved_references(symbol)
         .filter(|reference| reference.is_write());
@@ -75,7 +76,8 @@ fn overwritten_with_builtin_error(
             AstKind::BlockStatement(_) | AstKind::FunctionBody(_) | AstKind::Program(_)
         )
         || enclosing_block(semantic, use_id) != Some(block)
-        || enclosing_block(semantic, scoping.symbol_declaration(symbol)) != Some(block)
+        || enclosing_block(semantic, declaration) != Some(block)
+        || assignment.span.start < nodes.kind(declaration).span().end
         || assignment.span.end > nodes.kind(use_id).span().start
     {
         return false;

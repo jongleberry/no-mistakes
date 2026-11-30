@@ -203,3 +203,9 @@ export function throwAfterRestDelayWrite(): never {
   [...error.delayMs] = [];
   throw error;
 }
+
+export function throwAfterHoistedConstructorInitializer(): never {
+  Constructor = TypeError;
+  var Constructor = getErr();
+  throw new Constructor();
+}

@@ -44,6 +44,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/unanalyzable.ts",
+          "import": "Constructor",
+          "line": 210,
+          "message": "queue-rate-limit-error-delay could not verify delay (callee `Constructor` could not be resolved to determine whether it is a configured rate-limit error); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new Constructor();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
           "import": "Err",
           "line": 96,
           "message": "queue-rate-limit-error-delay could not verify delay (callee `Err` could not be resolved to determine whether it is a configured rate-limit error); pass a statically visible positive delay or suppress with a reason",
@@ -989,6 +998,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.ts",
           "import": "Constructor",
           "line": 137,
+          "message": "queue-rate-limit-error-delay could not verify delay (callee `Constructor` could not be resolved to determine whether it is a configured rate-limit error); pass a statically visible positive delay or suppress with a reason",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new Constructor();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "import": "Constructor",
+          "line": 210,
           "message": "queue-rate-limit-error-delay could not verify delay (callee `Constructor` could not be resolved to determine whether it is a configured rate-limit error); pass a statically visible positive delay or suppress with a reason",
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "throw new Constructor();",

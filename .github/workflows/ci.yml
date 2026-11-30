@@ -53,7 +53,7 @@ env:
   REUSE_BUILD_RUN_ID: ${{ inputs.reuse_build_run || '' }}
   # Quote "no": a bare YAML no is a boolean. Snapshot tests must fail on drift.
   INSTA_UPDATE: "no"
-  # Rust coverage floor percentages. Keep codecov.yml rust `target` in sync.
+  # Rust coverage floor percentages.
   RUST_COVERAGE_FAIL_UNDER_LINES: "98"
   RUST_COVERAGE_FAIL_UNDER_FUNCTIONS: "98"
   RUST_COVERAGE_FAIL_UNDER_REGIONS: "98"
@@ -287,9 +287,6 @@ jobs:
       - name: Install pnpm dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Validate Codecov config
-        timeout-minutes: 2
-        run: curl --data-binary @codecov.yml https://codecov.io/validate
       - name: Check Rust validation parity
         timeout-minutes: 2
         run: node --test .github/scripts/coverage-build-resources.test.cjs .github/scripts/release-rust-resources.test.cjs .github/scripts/release-rust-split.test.cjs .github/scripts/release-rust-split-workflow.test.cjs .github/scripts/rust-validation.test.cjs .github/scripts/rust-coverage-floors.test.cjs .github/scripts/preserve-rust-profiles.test.cjs .github/scripts/publish-npm.test.cjs .github/scripts/build-native.test.cjs
@@ -359,7 +356,7 @@ jobs:
         run: node --test .github/scripts/benchmark-handoff.test.cjs .github/scripts/benchmark-rustflags.test.cjs
       - name: Test parallel CI contracts
         timeout-minutes: 2
-        run: node --test .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/vitest-shard.config.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/javascript-coverage-upload-budget.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs
+        run: node --test .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/vitest-shard.config.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs
       - name: Check repository documentation and consumer identifiers
         timeout-minutes: 2
         run: node --test .github/scripts/repository-doc-policy.test.cjs
@@ -826,7 +823,6 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -888,16 +884,6 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 1
-      - name: Upload JavaScript coverage to Codecov
-        timeout-minutes: 1
-        continue-on-error: true
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          use_oidc: true
-          files: coverage/lcov.info
-          disable_search: true
-          flags: javascript
-          fail_ci_if_error: true
   linux-api-tests:
     name: Linux N-API tests (${{ matrix.shard }}/2)
     needs: linux-runtime
@@ -988,7 +974,6 @@ jobs:
             target/native-api-tests-durations.csv
             target/native-api-tests-summary.md
 
-      # Codecov is reporting only; an outage must not block merges.
   timeout-policy-browser-tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -2186,7 +2171,7 @@ jobs:
     timeout-minutes: 50
     env:
       COVERAGE_GROUP: ${{ github.event_name == 'pull_request' && 'lib' || 'all' }}
-      CARGO_BUILD_JOBS: "2"
+      CARGO_BUILD_JOBS: ${{ vars.COVERAGE_CARGO_BUILD_JOBS || (github.event_name == 'pull_request' && '4' || '2') }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
       CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
     outputs:
@@ -2568,7 +2553,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      id-token: write
     env:
       COVERAGE_SPLIT: ${{ github.event_name == 'pull_request' }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2638,7 +2622,7 @@ jobs:
         timeout-minutes: 2
         run: node .github/scripts/rust-snapshot-references.cjs target/coverage-shards/references.txt
       # Append existing report, CRAP 30, cyclomatic complexity 30, 98% line/function/region
-      # gates, profile preservation, uncovered-region details, quality uploads and Codecov steps.
+      # gates, profile preservation, uncovered-region details, and quality uploads.
       # Give report/diagnostic steps !cancelled() guards so failed shards still render coverage.
       # Finish with this step even if collection/reporting failed; no partial run can pass.
       - name: Write Rust coverage report
@@ -2759,17 +2743,6 @@ jobs:
           path: target/llvm-cov/summary.json
           if-no-files-found: error
           retention-days: 7
-
-      # Codecov is reporting only; the floors above gate coverage, so an outage must not block merges.
-      - name: Upload Rust coverage to Codecov
-        timeout-minutes: 5
-        continue-on-error: true
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          use_oidc: true
-          files: target/llvm-cov/lcov.info
-          flags: rust
-          fail_ci_if_error: true
 
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

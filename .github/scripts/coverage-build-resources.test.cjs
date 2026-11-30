@@ -13,12 +13,19 @@ const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
 const producer = workflowJob(workflow, "rust-coverage-build");
 
 test("instrumented compilation bounds Cargo jobs and serializes the largest units", () => {
-  assert.ok(evidence.cargoBuildJobs < evidence.runnerCpus);
+  const { pullRequest, other } = evidence.cargoBuildJobs;
+  assert.ok(pullRequest <= evidence.runnerCpus && other < pullRequest);
   const settings = producer.split("    steps:\n")[0];
   assert.ok(
     settings.includes(
-      `CARGO_BUILD_JOBS: "${evidence.cargoBuildJobs}"`,
+      `CARGO_BUILD_JOBS: \${{ vars.${evidence.cargoBuildJobsVariable} || (github.event_name == 'pull_request' && '${pullRequest}' || '${other}') }}`,
     ),
+  );
+  const integration = workflowJob(workflow, "rust-coverage-build-integration");
+  assert.ok(
+    integration
+      .split("    steps:\n")[0]
+      .includes(`CARGO_BUILD_JOBS: "${evidence.integrationCargoBuildJobs}"`),
   );
   assert.match(producer, /RUSTC_WRAPPER: \$\{\{ format\('\{0\}\/\.github\/scripts\/coverage-rustc\.sh'/);
   const wrapper = readFileSync(join(__dirname, "coverage-rustc.sh"), "utf8");
@@ -53,6 +60,8 @@ test("coverage builds retain memory-pressure and exact cache restoration diagnos
   );
   const sampler = readFileSync(join(__dirname, "with-resource-samples.sh"), "utf8");
   for (const metric of [
+    "peak_used_mib",
+    "peak_top_rss_mib",
     "mem_available_mib",
     "swap_free_mib",
     "oom_kills",

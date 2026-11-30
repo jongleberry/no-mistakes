@@ -10,6 +10,9 @@
         },
         "task_count": {
           "dataType": "integer"
+        },
+        "combined_count": {
+          "dataType": "integer"
         }
       }
     },
@@ -45,6 +48,9 @@
         },
         "ambiguous_count": {
           "definition": "CREATE TRIGGER ambiguous_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.ambiguous_increment()"
+        },
+        "combined_count": {
+          "definition": "CREATE TRIGGER combined_count AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_combined_tasks()"
         }
       }
     },
@@ -95,6 +101,38 @@
           "dataType": "boolean"
         }
       }
+    },
+    "issues": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "combined_count": {
+          "definition": "CREATE TRIGGER combined_count AFTER INSERT ON public.issues FOR EACH ROW EXECUTE FUNCTION public.increment_combined_issues()"
+        }
+      }
     }
   },
   "functions": {
@@ -103,11 +141,17 @@
     },
     "ambiguous_increment()": {
       "definition": "CREATE FUNCTION public.ambiguous_increment() RETURNS trigger LANGUAGE plpgsql SET search_path = archive, public AS $$BEGIN UPDATE projects p SET task_count = p.task_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "increment_combined_tasks()": {
+      "definition": "CREATE FUNCTION public.increment_combined_tasks() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET combined_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
+    },
+    "increment_combined_issues()": {
+      "definition": "CREATE FUNCTION public.increment_combined_issues() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET combined_count = p.combined_count + 1 WHERE p.id = NEW.project_id; RETURN NULL; END$$"
     }
   },
   "views": {
     "task_totals": {
-      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id;"
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY t.project_id;"
     },
     "active_totals": {
       "definition": "SELECT t.project_id, count(*) AS total FROM tasks t WHERE NOT t.archived GROUP BY t.project_id;"
@@ -132,6 +176,9 @@
     },
     "empty_projection_totals": {
       "definition": "SELECT project_id, count(*) AS total, generate_series(1, 0) FROM tasks GROUP BY project_id;"
+    },
+    "set_returning_order": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY generate_series(1, 0);"
     }
   }
 }

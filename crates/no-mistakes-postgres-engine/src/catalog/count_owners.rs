@@ -59,6 +59,7 @@ impl SchemaCatalog {
             .filter_map(|parent| self.relation(parent).map(|table| &table.name))
             .collect();
         let mut findings = Vec::new();
+        let mut populations = BTreeMap::<_, BTreeSet<_>>::new();
         for source in self.logical_tables() {
             if inheritance_parents.contains(&source.name) {
                 continue;
@@ -107,6 +108,10 @@ impl SchemaCatalog {
                 {
                     continue;
                 }
+                populations
+                    .entry((parent.name.as_str(), increment.counter.as_str()))
+                    .or_default()
+                    .insert((&source.name, &increment.source_key, &increment.parent_key));
                 if let Some(views) = computed.get(&(&source.name, increment.source_key.clone())) {
                     findings.extend(views.iter().map(|view| CatalogCountOwners {
                         table: parent.name.clone(),
@@ -119,6 +124,11 @@ impl SchemaCatalog {
                 }
             }
         }
+        findings.retain(|finding| {
+            populations
+                .get(&(finding.table.as_str(), finding.column.as_str()))
+                .is_some_and(|sources| sources.len() == 1)
+        });
         findings.sort();
         findings.dedup();
         findings

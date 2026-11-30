@@ -14,7 +14,11 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
         .map(|column| column.name.as_str())
         .collect();
     let mut diagnostics = Vec::new();
-    for index in table.indexes.iter().filter(|index| usable(index)) {
+    for index in table
+        .indexes
+        .iter()
+        .filter(|index| usable(index) && index.attached_partition != Some(true))
+    {
         let Some(predicate) = index.predicate.as_deref() else {
             continue;
         };

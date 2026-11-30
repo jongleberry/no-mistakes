@@ -85,7 +85,7 @@
         "events_code_idx": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX events_code_idx ON ONLY public.events USING btree (code)",
+          "definition": "CREATE INDEX events_code_idx ON ONLY public.events USING btree (code) WHERE (code IS NOT NULL)",
           "immediate": true,
           "keys": [
             {
@@ -99,7 +99,7 @@
             }
           ],
           "live": true,
-          "predicate": null,
+          "predicate": "(code IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -182,7 +182,7 @@
           "accessMethod": "btree",
           "attachedPartition": true,
           "constraintBacked": false,
-          "definition": "CREATE INDEX events_visible_code_idx ON public.events_visible USING btree (code)",
+          "definition": "CREATE INDEX events_visible_code_idx ON public.events_visible USING btree (code) WHERE (code IS NOT NULL)",
           "immediate": true,
           "keys": [
             {
@@ -196,7 +196,7 @@
             }
           ],
           "live": true,
-          "predicate": null,
+          "predicate": "(code IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,

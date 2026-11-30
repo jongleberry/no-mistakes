@@ -9,7 +9,7 @@ CREATE TABLE events_hidden PARTITION OF events FOR VALUES FROM (0) TO (10);
 CREATE TABLE events_visible PARTITION OF events FOR VALUES FROM (10) TO (20);
 ALTER TABLE events_visible ADD FOREIGN KEY (owner_id) REFERENCES owners (id);
 
-CREATE INDEX events_code_idx ON events (code);
+CREATE INDEX events_code_idx ON events (code) WHERE code IS NOT NULL;
 CREATE INDEX events_hidden_owner_idx ON events_hidden (owner_id);
 CREATE INDEX events_hidden_owner_code_idx ON events_hidden (owner_id, code);
 CREATE INDEX events_visible_code_payload_idx ON events_visible (code, payload);

@@ -8,7 +8,7 @@ const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { memberPropertyName } = require("./logical-call");
 const {
-  isDestructuredTarget,
+  isNestedTarget,
   opaqueFrameworkReceiver,
   stableLetLoad,
 } = require("./test-no-typed-enqueue-fake-opaque");
@@ -124,7 +124,7 @@ module.exports = rule(
         if (excludedExport(typeNode.exprName)) return false;
         const { left } = typeNode.exprName;
         const target = left ?? typeNode.exprName;
-        const destructured = isDestructuredTarget(target, lintContext);
+        const destructured = isNestedTarget(target, lintContext);
         if (left && destructured) return false;
         return (
           isUnresolved(moduleLoad(target, lintContext)) ||

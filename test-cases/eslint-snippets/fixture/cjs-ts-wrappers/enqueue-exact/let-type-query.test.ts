@@ -4,3 +4,7 @@ vi.fn<typeof jobs.enqueue>();
 const namespace = require(jobsName);
 const alias = namespace;
 vi.fn<typeof alias.enqueue>();
+const { default: defaultNamespace } = require(jobsName);
+const defaultAlias = defaultNamespace;
+vi.fn<typeof defaultNamespace.enqueue>();
+vi.fn<typeof defaultAlias.enqueue>();

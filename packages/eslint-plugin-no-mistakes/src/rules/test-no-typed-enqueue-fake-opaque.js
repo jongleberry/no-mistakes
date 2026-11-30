@@ -20,7 +20,7 @@ function stableLetLoad(node, context) {
   return requireResolution(def.node?.init, context)?.source === null;
 }
 
-function isDestructuredTarget(node, context) {
+function isNestedTarget(node, context) {
   const seen = new Set();
   let target = node;
   while (target?.type === "Identifier") {
@@ -29,7 +29,11 @@ function isDestructuredTarget(node, context) {
     seen.add(variable);
     const def = variable.defs.length === 1 ? variable.defs[0] : null;
     if (def?.type !== "Variable") return false;
-    if (def.node.id.type !== "Identifier") return true;
+    if (def.node.id.type !== "Identifier") {
+      return (
+        def.parent?.kind !== "const" || patternExportName(def.node.id, target.name) !== "default"
+      );
+    }
     if (def.parent?.kind !== "const") return false;
     target = unwrapExpression(def.node.init);
   }
@@ -83,4 +87,4 @@ function opaqueFrameworkReceiver(receiver, sourceCode) {
   );
 }
 
-module.exports = { isDestructuredTarget, opaqueFrameworkReceiver, stableLetLoad };
+module.exports = { isNestedTarget, opaqueFrameworkReceiver, stableLetLoad };

@@ -4614,6 +4614,28 @@
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 41,
+          "endLine": 9,
+          "file": "let-type-query.test.ts",
+          "line": 9,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 37,
+          "endLine": 10,
+          "file": "let-type-query.test.ts",
+          "line": 10,
+          "message": "Cannot tell whether this enqueue fake is an enqueue export. Use a static import or require.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+          "severity": 2
         }
       ],
       "kind": "invalid",

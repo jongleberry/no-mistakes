@@ -185,3 +185,15 @@ fn definition_heads_are_skipped_and_block_bodies_are_walked() {
         ]
     );
 }
+
+#[test]
+fn comments_do_not_count_as_phoenix_call_arguments() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/elixir-route-arguments/router.ex"
+    ));
+    let routes = extract_http_routes(source);
+    assert_eq!(routes.len(), 8, "{routes:?}");
+    assert!(routes.contains(&("/api/health".into(), "HealthController.index".into())));
+    assert!(routes.contains(&("/api/teams/:id".into(), "TeamController.show".into())));
+}

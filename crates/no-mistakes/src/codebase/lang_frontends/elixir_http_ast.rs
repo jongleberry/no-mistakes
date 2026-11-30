@@ -22,24 +22,33 @@ pub(super) fn is_unclosed_do_block(block: Node<'_>) -> bool {
 
 pub(super) fn first_arg_string(call: Node<'_>, source: &str) -> Option<String> {
     let args = child_of_kind(call, "arguments")?;
-    plain_string(args.named_child(0)?, source)
+    let mut cursor = args.walk();
+    let first = args
+        .named_children(&mut cursor)
+        .find(|arg| !arg.is_extra())?;
+    plain_string(first, source)
 }
 
 pub(super) fn bare_resources_args(call: Node<'_>, source: &str) -> Option<(String, String)> {
     let args = child_of_kind(call, "arguments")?;
-    if args.named_child_count() != 2 {
-        return None;
-    }
-    let path = plain_string(args.named_child(0)?, source)?;
-    let controller = module_alias(args.named_child(1)?, source)?;
-    Some((path, controller))
+    let mut cursor = args.walk();
+    let mut children = args
+        .named_children(&mut cursor)
+        .filter(|arg| !arg.is_extra());
+    let path = plain_string(children.next()?, source)?;
+    let controller = module_alias(children.next()?, source)?;
+    children.next().is_none().then_some((path, controller))
 }
 
 pub(super) fn verb_args(call: Node<'_>, source: &str) -> Option<(String, String, String)> {
     let args = child_of_kind(call, "arguments")?;
-    let path = plain_string(args.named_child(0)?, source)?;
-    let controller = module_alias(args.named_child(1)?, source)?;
-    let action = simple_atom(args.named_child(2)?, source)?;
+    let mut cursor = args.walk();
+    let mut children = args
+        .named_children(&mut cursor)
+        .filter(|arg| !arg.is_extra());
+    let path = plain_string(children.next()?, source)?;
+    let controller = module_alias(children.next()?, source)?;
+    let action = simple_atom(children.next()?, source)?;
     Some((path, controller, action))
 }
 

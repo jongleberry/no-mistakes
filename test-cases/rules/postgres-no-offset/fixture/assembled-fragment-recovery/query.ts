@@ -27,3 +27,8 @@ export function declarationTail(filter: string) {
   const tail = " OFFSET 40";
   return query("SELECT id FROM entries WHERE active " + filter + tail);
 }
+
+export function offsetInOneBranch(filter: string, quoted: boolean) {
+  const prefix = quoted ? " AND label = '" : " AND active ";
+  return query("SELECT id FROM entries WHERE active " + prefix + filter + " OFFSET 50");
+}

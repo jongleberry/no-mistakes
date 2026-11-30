@@ -110,10 +110,17 @@ fn fragment_origin_maps_unique_tokens_and_rejects_ambiguous_text() {
     assert_eq!(unique.position(source, 1, 8), source.find("FROM"));
     assert_eq!(unique.position(source, 2, 14), source.find("OFFSET 10"));
     assert_eq!(unique.position(source, 1, 1), None);
+    assert_eq!(unique.position(source, 3, 1), None);
+    assert_eq!(unique.position(source, 2, 80), None);
     let ambiguous = fragments::locations::FragmentOrigin {
         span: (unique.span.1, source.len() as u32),
         sql: " OFFSET 20".into(),
         prefix_size: 0,
     };
     assert_eq!(ambiguous.position(source, 1, 2), None);
+    let wrong_span = fragments::locations::FragmentOrigin {
+        span: unique.span,
+        ..ambiguous
+    };
+    assert_eq!(wrong_span.position(source, 1, 2), None);
 }

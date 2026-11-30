@@ -46,21 +46,19 @@ pub(super) fn findings(
     .into_iter()
     .map(|(index, finding)| locate((SqlFactSite::Function(index), finding)))
     .collect();
-    if !statements.parse_failed {
-        for (index, select) in statements.selects.iter().enumerate() {
-            output.extend(
-                super::super::select_findings::located_findings_with_count_scope(
-                    rel,
-                    select,
-                    &shapes,
-                    index,
-                    line_at,
-                    !fragment.synthetic_context || select.sql_position != (1, 1),
-                )
-                .into_iter()
-                .map(locate),
-            );
-        }
+    for (index, select) in statements.selects.iter().enumerate() {
+        output.extend(
+            super::super::select_findings::located_findings_with_count_scope(
+                rel,
+                select,
+                &shapes,
+                index,
+                line_at,
+                !fragment.synthetic_context || select.sql_position != (1, 1),
+            )
+            .into_iter()
+            .map(locate),
+        );
     }
     output
 }

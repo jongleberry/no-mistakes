@@ -360,7 +360,11 @@ fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
 
 #[test]
 fn postgres_assembled_fragment_recovery_check_json_snapshot() {
-    let root = rules_path("postgres-no-offset", "fixture", "assembled-fragment-recovery");
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "assembled-fragment-recovery",
+    );
     let report = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_assembled_fragment_recovery",
         &[("recovery", root.clone(), root.join(".no-mistakes.yml"))],
@@ -372,13 +376,33 @@ fn postgres_assembled_fragment_recovery_check_json_snapshot() {
         .iter()
         .map(|row| row["sourceLine"].as_str().unwrap())
         .collect();
-    assert_eq!(source_lines.len(), 4, "{findings:?}");
+    assert_eq!(source_lines.len(), 5, "{findings:?}");
     for offset in [
         "OFFSET 1\"",
         "OFFSET 10\"",
         "OFFSET 20 LIMIT",
         "const tail = \" OFFSET 40",
+        "OFFSET 50",
     ] {
         assert!(source_lines.iter().any(|line| line.contains(offset)));
     }
+}
+
+#[test]
+fn postgres_assembled_fragment_reports_only_complete_selects() {
+    let root = rules_path("postgres-no-offset", "fixture", "assembled-select-recovery");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_select_recovery",
+        &[("recovery", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = report["recovery"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{rules:?}");
+    assert_eq!(rules[0]["target"], "not-in-subquery");
+    assert_eq!(rules[0]["line"], 7);
+    assert!(rules[0]["sourceLine"]
+        .as_str()
+        .unwrap()
+        .contains("FROM blocked"));
 }

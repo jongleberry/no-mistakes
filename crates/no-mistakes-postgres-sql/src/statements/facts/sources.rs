@@ -10,6 +10,7 @@ pub struct StatementPolicySources<'a> {
     pub collect_duplicate_keyed_lookups: bool,
     pub collect_grouping: bool,
     pub synthetic_fragment_where: bool,
+    pub complete_recovered_selects_only: bool,
     pub statement_complete: Option<&'a [bool]>,
     pub collect_index_probes: bool,
     pub collect_body_bounds: bool,
@@ -84,6 +85,17 @@ impl<'a> StatementSources<'a> {
             .map(|recovery| recovery.complete)
             .or(self.policy.statement_complete)
             .is_none_or(|complete| complete.get(index) == Some(&true))
+    }
+
+    pub(super) fn retain_complete_selects(
+        &self,
+        index: usize,
+        first_select: usize,
+        selects: &mut Vec<crate::SqlSelectFact>,
+    ) {
+        if self.policy.complete_recovered_selects_only && !self.statement_is_complete(index) {
+            selects.truncate(first_select);
+        }
     }
 
     pub(super) fn location_tokens(

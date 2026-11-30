@@ -1,17 +1,12 @@
-use super::{PreparedSql, StatementPolicySources};
-use crate::{SqlFunctionCallFact, SqlPolicyClauseUse, SqlSettingUse, SqlStatementKind};
+use super::{PreparedSql, SqlStatementFileFacts, StatementPolicySources};
 use sqlparser::ast::Statement;
 
-pub(super) fn collect(
+pub(super) fn apply(
     sql: &str,
     prepared_sql: &PreparedSql<'_>,
     statements: &[Statement],
     policy: StatementPolicySources<'_>,
-) -> (
-    Vec<SqlStatementKind>,
-    Vec<SqlSettingUse>,
-    Vec<SqlPolicyClauseUse>,
-    Vec<SqlFunctionCallFact>,
+    out: &mut SqlStatementFileFacts,
 ) {
     let (statement_kinds, setting_uses, clause_uses, mut function_calls) =
         policy.schema.map_or_else(
@@ -54,7 +49,10 @@ pub(super) fn collect(
         function_calls.extend_from_slice(policy.functions);
         function_calls.extend_from_slice(&prepared_sql.functions());
     }
-    (statement_kinds, setting_uses, clause_uses, function_calls)
+    out.statement_kinds = statement_kinds;
+    out.setting_uses = setting_uses;
+    out.clause_uses = clause_uses;
+    out.function_calls = function_calls;
 }
 
 pub(super) fn table_keyword(token: &sqlparser::tokenizer::TokenWithSpan) -> bool {

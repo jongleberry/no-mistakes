@@ -60,7 +60,7 @@ impl ImportCollector {
                 else {
                     continue;
                 };
-                if property.computed {
+                if property.key.is_computed() {
                     continue;
                 }
                 let start = match property.value.get_inner_expression() {

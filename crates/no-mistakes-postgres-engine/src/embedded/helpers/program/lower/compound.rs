@@ -87,7 +87,7 @@ pub(super) fn binary_expression(
             return Expr::Add(
                 Box::new(lower(scope, &binary.left)),
                 Box::new(lower(scope, &binary.right)),
-            )
+            );
         }
         _ => return Expr::Opaque,
     };
@@ -111,10 +111,11 @@ pub(super) fn object_literal(
             }
             ObjectPropertyKind::ObjectProperty(property) => {
                 let key = match &property.key {
-                    PropertyKey::StaticIdentifier(ident) if !property.computed => {
+                    PropertyKey::StaticIdentifier(ident) if !property.key.is_computed() => {
                         ident.name.to_string()
                     }
-                    PropertyKey::StringLiteral(literal) => {
+                    PropertyKey::StaticStringLiteral(literal)
+                    | PropertyKey::StringLiteral(literal) => {
                         no_mistakes_ts_facts::ast::js_literal(literal).into_owned()
                     }
                     _ => return Expr::Opaque,

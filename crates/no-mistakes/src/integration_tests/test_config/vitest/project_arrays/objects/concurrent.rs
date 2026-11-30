@@ -12,7 +12,7 @@ pub(super) fn sequence(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<bool
             continue;
         };
         let name = shared::property_key_name(&property.key);
-        if property.computed && name.is_none() {
+        if property.key.is_computed() && name.is_none() {
             concurrent = Some(true);
         } else if name.as_deref() == Some("concurrent") {
             concurrent = Some(

@@ -24,7 +24,7 @@ impl<'a> Projector<'a, '_> {
         }
         let init = declaration.init.as_ref()?;
         for property in &pattern.properties {
-            if property.computed {
+            if property.key.is_computed() {
                 continue;
             }
             let Some((binding, default)) = direct_binding(&property.value) else {

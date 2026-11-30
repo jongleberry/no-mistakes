@@ -78,7 +78,7 @@ struct Declarations<'a> {
 
 impl<'a> Visit<'a> for Declarations<'_> {
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
-        if !property.computed && !property.method {
+        if !property.key.is_computed() && !property.method {
             if let (Some(key), Some(value)) = (
                 static_property_key_name(&property.key),
                 literal(&property.value),

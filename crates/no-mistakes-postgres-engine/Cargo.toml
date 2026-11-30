@@ -30,11 +30,11 @@ no-mistakes-postgres-sql.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-ts-analysis.workspace = true
 no-mistakes-ts-facts.workspace = true
-oxc_allocator = "0.159.0"
-oxc_ast = "0.159.0"
-oxc_ast_visit = "0.159.0"
-oxc_span = "0.159.0"
-oxc_syntax = { version = "0.159.0", features = ["to_js_string"] }
+oxc_allocator = "0.160.0"
+oxc_ast = "0.160.0"
+oxc_ast_visit = "0.160.0"
+oxc_span = "0.160.0"
+oxc_syntax = { version = "0.160.0", features = ["to_js_string"] }
 regex = "1"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -43,4 +43,4 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 
 [dev-dependencies]
 insta = "1.49.0"
-oxc_parser = "0.159.0"
+oxc_parser = "0.160.0"

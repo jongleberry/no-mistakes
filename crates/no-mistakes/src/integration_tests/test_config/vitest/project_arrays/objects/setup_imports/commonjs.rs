@@ -61,7 +61,7 @@ fn commonjs_object_export<'a>(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        (!property.computed
+        (!property.key.is_computed()
             && !property.method
             && crate::integration_tests::test_config::shared_literals::property_key_name(
                 &property.key,

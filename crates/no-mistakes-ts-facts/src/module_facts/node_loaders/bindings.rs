@@ -29,7 +29,7 @@ impl<'a> Collector<'_, 'a> {
                                 return None;
                             };
                             (id.symbol_id.get() == Some(symbol)
-                                && !property.computed
+                                && !property.key.is_computed()
                                 && crate::ast::property_key_name(&property.key).as_deref()
                                     == Some("createRequire"))
                             .then_some(Source::Alias(initializer, true))

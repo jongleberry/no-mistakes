@@ -23,5 +23,6 @@ checks:
       exclude:
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - crates/no-mistakes/tests/postgres_rules_contract.rs
+        - crates/no-mistakes/tests/postgres_sql_contract.rs
       command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
       fileArgs: none

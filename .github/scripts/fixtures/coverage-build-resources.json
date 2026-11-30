@@ -3,7 +3,7 @@
   "failedJob": 133775413204,
   "runnerCpus": 4,
   "runnerRamGiB": 16,
-  "cargoBuildJobs": 1,
+  "cargoBuildJobs": 2,
   "historicalActionsUrl": "https://github.com/jonathanong/no-mistakes/actions/runs/43349743109",
   "mustRemainChecked": [
     "https://github.com/jonathanong/no-mistakes/actions/runs/433497431090",

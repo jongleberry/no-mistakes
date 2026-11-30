@@ -42,12 +42,12 @@ pub(super) fn destructure(
     }
     let mut prologue = Vec::new();
     for property in &pattern.properties {
-        if property.computed {
+        if property.key.is_computed() {
             return None;
         }
         let key = match &property.key {
             PropertyKey::StaticIdentifier(key) => key.name.to_string(),
-            PropertyKey::StringLiteral(key) => crate::ast::js_literal(key).into_owned(),
+            PropertyKey::StaticStringLiteral(key) => crate::ast::js_literal(key).into_owned(),
             _ => return None,
         };
         if key == "__proto__" {

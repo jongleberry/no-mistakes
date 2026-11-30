@@ -65,7 +65,7 @@ fn literal(expression: &Expression<'_>, depth: usize) -> Result<Value> {
                     bail!("unsupported object spread");
                 };
                 ensure!(
-                    !prop.computed
+                    !prop.key.is_computed()
                         && !prop.method
                         && !prop.shorthand
                         && prop.kind == PropertyKind::Init,

@@ -110,13 +110,18 @@ pub fn js_literal_has_lone_surrogate(literal: &StringLiteral<'_>) -> bool {
 
 pub fn property_key_name<'a>(key: &PropertyKey<'a>) -> Option<Cow<'a, str>> {
     match key {
-        PropertyKey::StringLiteral(literal) => Some(js_literal(literal)),
+        PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal) => {
+            Some(js_literal(literal))
+        }
         PropertyKey::TemplateLiteral(template)
             if template.expressions.is_empty() && template.quasis.len() == 1 =>
         {
             let quasi = template.quasis.first()?;
             quasi.value.cooked?;
             Some(template_quasi_text(quasi))
+        }
+        PropertyKey::StaticNumericLiteral(literal) | PropertyKey::NumericLiteral(literal) => {
+            Some(Cow::Owned(literal.value.to_string()))
         }
         _ => key.static_name().map(static_property_name),
     }

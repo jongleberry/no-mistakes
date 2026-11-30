@@ -138,7 +138,7 @@ fn has_effective_getter(object: &ObjectExpression<'_>) -> bool {
         if let Some(key) = key.filter(|key| {
             property.kind == PropertyKind::Init
                 && (key != "__proto__"
-                    || property.computed
+                    || property.key.is_computed()
                     || property.shorthand
                     || property.method)
         }) {

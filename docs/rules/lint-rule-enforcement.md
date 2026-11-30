@@ -29,10 +29,12 @@ this scope. The analyzer checks the configuration and source directives.
 The supported static subset is:
 
 - Oxlint JSON/JSONC with literal rule maps, ordered relative extends without
-  inherited overrides, and ordered local `files` overrides.
+  inherited overrides, and ordered local `files` overrides relative to the
+  selected config directory.
 - ESLint flat config with a literal default-exported array of objects containing
   `rules`, optional `files` and optional `name`. The parser rejects imports,
-  spreads, calls, `ignores`, and `extends`.
+  spreads, calls, `ignores`, and `extends`. Additional file extensions need
+  an extension-selecting pattern such as `src/*.ts`.
 - Path-qualified literal file names and simple slash-separated `*` or `**`
   globs. Config paths and extended files must stay within the repository.
 - Explicit default-option settings for `no-var`, `no-redeclare`,

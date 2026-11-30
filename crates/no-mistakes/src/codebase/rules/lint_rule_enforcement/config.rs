@@ -15,8 +15,27 @@ pub(super) struct StaticConfig {
 }
 
 struct Layer {
-    files: Option<Vec<globset::GlobMatcher>>,
+    files: Option<Vec<FilePattern>>,
+    directory: String,
     rules: BTreeMap<String, bool>,
+}
+
+struct FilePattern {
+    matcher: globset::GlobMatcher,
+    selects_extensions: bool,
+}
+
+impl Layer {
+    fn matches(&self, file: &str, select_extension: bool) -> bool {
+        self.files.as_ref().map_or(!select_extension, |patterns| {
+            file.strip_prefix(&self.directory).is_some_and(|relative| {
+                patterns.iter().any(|pattern| {
+                    (!select_extension || pattern.selects_extensions)
+                        && pattern.matcher.is_match(relative)
+                })
+            })
+        })
+    }
 }
 
 pub(super) fn canonical_rule(id: &str) -> &str {
@@ -50,28 +69,18 @@ impl StaticConfig {
         ) {
             return false;
         }
-        let applicable = |layer: &&Layer| {
-            layer
-                .files
-                .as_ref()
-                .is_none_or(|patterns| patterns.iter().any(|pattern| pattern.is_match(file)))
-        };
         if self.flat
             && !file.ends_with(".js")
             && !file.ends_with(".mjs")
             && !file.ends_with(".cjs")
-            && !self
-                .levels
-                .iter()
-                .filter(applicable)
-                .any(|layer| layer.files.is_some())
+            && !self.levels.iter().any(|layer| layer.matches(file, true))
         {
             return false;
         }
         self.levels
             .iter()
             .rev()
-            .filter(applicable)
+            .filter(|layer| layer.matches(file, false))
             .find_map(|layer| layer.rules.get(rule))
             .copied()
             .unwrap_or(false)
@@ -106,13 +115,17 @@ fn layer(object: &Object, flat: bool) -> Result<Layer> {
                         "unsupported lint file glob"
                     );
                     ensure!(
-                        !pattern.ends_with("/**") || !flat,
-                        "ESLint requires an extension or basename in files globs"
+                        !flat || !pattern.starts_with("./"),
+                        "unsupported ESLint file prefix"
                     );
-                    Ok(globset::GlobBuilder::new(pattern)
-                        .literal_separator(true)
-                        .build()?
-                        .compile_matcher())
+                    let pattern = pattern.strip_prefix("./").unwrap_or(pattern);
+                    Ok(FilePattern {
+                        matcher: globset::GlobBuilder::new(pattern)
+                            .literal_separator(true)
+                            .build()?
+                            .compile_matcher(),
+                        selects_extensions: !pattern.ends_with("/*") && !pattern.ends_with("/**"),
+                    })
                 })
                 .collect()
         })
@@ -147,5 +160,9 @@ fn layer(object: &Object, flat: bool) -> Result<Layer> {
             );
         }
     }
-    Ok(Layer { files, rules })
+    Ok(Layer {
+        files,
+        rules,
+        directory: String::new(),
+    })
 }

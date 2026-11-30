@@ -96,7 +96,15 @@ fn load_oxlint(
         let entry = entry.as_object().context("expected override object")?;
         allowed_keys(entry, &["files", "rules"])?;
         ensure!(entry.contains_key("files"), "missing override files");
-        config.levels.push(layer(entry, false)?);
+        let mut override_layer = layer(entry, false)?;
+        let directory = crate::codebase::ts_source::relative_slash_path(
+            root,
+            path.parent().context("missing config directory")?,
+        );
+        if !directory.is_empty() && directory != "." {
+            override_layer.directory = format!("{directory}/");
+        }
+        config.levels.push(override_layer);
     }
     active.remove(&path);
     Ok(())

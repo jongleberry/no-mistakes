@@ -1,7 +1,8 @@
 rules:
   - rule: lint-rule-enforcement
     scope: repository
-    include: ["src/**"]
+    include: ["src/*.js"]
+    exclude: ["src/nested.js"]
     options:
       linter: oxlint
       configFile: .oxlintrc.json

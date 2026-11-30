@@ -3,8 +3,16 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 #[test]
 fn lint_rule_enforcement_check_json_snapshot() {
     let root = rules_path("lint-rule-enforcement", "fixture", ".");
-    let cases = ["oxlint", "missing-extends", "eslint", "dynamic"]
-        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let cases = [
+        "oxlint",
+        "missing-extends",
+        "eslint",
+        "dynamic",
+        "catchall",
+        "typescript",
+        "nested",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let report = assert_saved_fixture_report("lint_rule_enforcement", &cases, &[], &[]);
     let files = |name: &str| {
         report[name]["report"]["rules"]
@@ -28,4 +36,7 @@ fn lint_rule_enforcement_check_json_snapshot() {
     assert_eq!(files("eslint"), ["src/off.js"]);
     assert_eq!(files("dynamic"), ["src/clean.js"]);
     assert_eq!(files("missing-extends"), ["src/clean.js"]);
+    assert_eq!(files("catchall"), ["src/extension.ts"]);
+    assert_eq!(files("typescript"), ["src/clean.js"]);
+    assert_eq!(files("nested"), ["configs/src/nested.js"]);
 }

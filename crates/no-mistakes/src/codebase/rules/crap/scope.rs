@@ -46,18 +46,44 @@ impl Selection {
     }
 
     pub(super) fn includes(&self, function: &FunctionComplexity) -> bool {
+        self.includes_span(&function.file, function.start_line, function.end_line)
+    }
+
+    pub(super) fn includes_diagnostic(
+        &self,
+        root: &Path,
+        sources: &crate::codebase::ts_source::SourceStore,
+        finding: &no_mistakes_rule_kernel::finding::RuleFinding,
+    ) -> bool {
+        if !matches!(self, Self::Diff(_)) {
+            return true;
+        }
+        let path = root.join(&finding.file);
+        if path.extension().and_then(std::ffi::OsStr::to_str) != Some("rs") {
+            return true;
+        }
+        let Ok(source) = sources.read_path(&path) else {
+            return true;
+        };
+        let Ok(report) = sources.rust_complexity(&path, &source, &finding.file) else {
+            return true;
+        };
+        let mut owners = report
+            .opaque_macro_owners
+            .into_iter()
+            .filter(|(line, _)| *line == finding.line)
+            .peekable();
+        owners.peek().is_none()
+            || owners.any(|(_, owner)| {
+                owner.is_none_or(|(start, end)| self.includes_span(&finding.file, start, end))
+            })
+    }
+
+    fn includes_span(&self, file: &str, start: u32, end: u32) -> bool {
         match self {
-            Self::Diff(lines) => lines.get(&function.file).is_some_and(|lines| {
-                lines
-                    .added
-                    .range(function.start_line..=function.end_line)
-                    .next()
-                    .is_some()
-                    || lines
-                        .deletion_anchors
-                        .range(function.start_line..function.end_line)
-                        .next()
-                        .is_some()
+            Self::Diff(lines) => lines.get(file).is_some_and(|lines| {
+                lines.added.range(start..=end).next().is_some()
+                    || lines.deletion_anchors.range(start..end).next().is_some()
             }),
             _ => true,
         }

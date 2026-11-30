@@ -17,13 +17,18 @@ pub(super) struct Frame {
     span: proc_macro2::Span,
 }
 
+struct OpaqueMacro {
+    error: syn::Error,
+    owner: Option<(u32, u32)>,
+}
+
 pub(super) struct RustComplexityCollector<'s> {
     pub(super) file: &'s str,
     pub(super) scope_stack: Vec<String>,
     pub(super) anon_namer: AnonymousNamer,
     pub(super) stack: Vec<Frame>,
     pub(super) finished: Vec<(FunctionComplexity, (bool, proc_macro2::Span))>,
-    pub(super) opaque_macros: Vec<syn::Error>,
+    opaque_macros: Vec<OpaqueMacro>,
 }
 
 impl RustComplexityCollector<'_> {
@@ -128,7 +133,7 @@ pub fn collect_rust_complexity_from_file(
 ) -> syn::Result<Vec<FunctionComplexity>> {
     let (functions, opaque_macros) = collect(ast, file);
     match opaque_macros.into_iter().next() {
-        Some(error) => Err(error),
+        Some(diagnostic) => Err(diagnostic.error),
         None => Ok(functions),
     }
 }
@@ -138,17 +143,26 @@ pub fn collect_rust_complexity_from_file(
 pub struct RustComplexityReport {
     pub functions: Vec<FunctionComplexity>,
     pub opaque_macro_locations: Vec<(usize, usize)>,
+    /// Macro invocation lines and their enclosing callable spans, when known.
+    pub opaque_macro_owners: Vec<OpaqueMacroOwner>,
 }
+
+/// The invocation line and optional enclosing callable span.
+pub type OpaqueMacroOwner = (usize, Option<(u32, u32)>);
 
 pub fn collect_rust_complexity_report(
     source: &str,
     file: &str,
 ) -> syn::Result<RustComplexityReport> {
     let (functions, errors) = collect(&syn::parse_file(source)?, file);
+    let opaque_macro_owners = errors
+        .iter()
+        .map(|diagnostic| (diagnostic.error.span().start().line, diagnostic.owner))
+        .collect();
     let mut opaque_macro_locations = errors
         .into_iter()
-        .map(|error| {
-            let start = error.span().start();
+        .map(|diagnostic| {
+            let start = diagnostic.error.span().start();
             (start.line, start.column + 1)
         })
         .collect::<Vec<_>>();
@@ -157,10 +171,11 @@ pub fn collect_rust_complexity_report(
     Ok(RustComplexityReport {
         functions,
         opaque_macro_locations,
+        opaque_macro_owners,
     })
 }
 
-fn collect(ast: &File, file: &str) -> (Vec<FunctionComplexity>, Vec<syn::Error>) {
+fn collect(ast: &File, file: &str) -> (Vec<FunctionComplexity>, Vec<OpaqueMacro>) {
     let mut collector = RustComplexityCollector {
         file,
         scope_stack: Vec::new(),

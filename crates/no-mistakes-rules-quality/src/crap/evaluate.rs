@@ -17,22 +17,35 @@ pub struct EvaluateRequest<'a> {
 }
 
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
+    evaluate_with_diagnostic_filter(request, |_| true)
+}
+
+/// Filters source diagnostics without treating partially analyzed files as complete.
+pub fn evaluate_with_diagnostic_filter(
+    request: EvaluateRequest<'_>,
+    includes_diagnostic: impl Fn(&RuleFinding) -> bool,
+) -> AnalysisDiagnostics {
     let mut output = AnalysisDiagnostics::default();
     let mut stale = BTreeMap::new();
     let mut analyzed = BTreeMap::new();
     for input in request.files {
         if input.unanalyzable.is_empty() {
-            analyzed
+            let names = analyzed
                 .entry(input.file.as_str())
-                .or_insert_with(BTreeSet::new)
-                .extend(
-                    input
-                        .functions
-                        .iter()
-                        .map(|function| function.name.as_str()),
-                );
+                .or_insert_with(BTreeSet::new);
+            names.extend(
+                input
+                    .functions
+                    .iter()
+                    .map(|function| function.name.as_str()),
+            );
         }
-        for mut failure in input.unanalyzable.iter().cloned() {
+        for mut failure in input
+            .unanalyzable
+            .iter()
+            .filter(|failure| includes_diagnostic(failure))
+            .cloned()
+        {
             failure.rule = RULE_ID.to_owned();
             if let Some(message) = request.message {
                 failure.message = message.to_owned();
@@ -75,7 +88,6 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
     }
     sorted(output)
 }
-
 fn append_missing(
     request: &EvaluateRequest<'_>,
     analyzed: &BTreeMap<&str, BTreeSet<&str>>,
@@ -113,7 +125,6 @@ fn append_missing(
         });
     }
 }
-
 fn score_function(
     request: &EvaluateRequest<'_>,
     function: &FunctionComplexity,
@@ -153,7 +164,6 @@ fn score_function(
         (!hits.exceeds_score(function.complexity, threshold)).then_some(score)
     }
 }
-
 fn append_stale(
     request: &EvaluateRequest<'_>,
     function: &FunctionComplexity,
@@ -177,7 +187,6 @@ fn append_stale(
     }
     output.findings.push(result);
 }
-
 fn finding(function: &FunctionComplexity, message: &str) -> RuleFinding {
     RuleFinding {
         rule: RULE_ID.to_owned(),

@@ -12,7 +12,8 @@ use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::crap::{
-    evaluate, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest, LineCoverage,
+    evaluate_with_diagnostic_filter, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
+    LineCoverage,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -144,15 +145,18 @@ fn run_application(
     };
     let coverage = load_coverage(root, &options.lcov_files, sources);
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-    let mut output = evaluate(EvaluateRequest {
-        files: &inputs,
-        coverage: &coverage,
-        options: &options,
-        baseline: &baseline,
-        unanalyzable: policy,
-        message: rule.message.as_deref(),
-        includes: &|function| selection.includes(function),
-    });
+    let mut output = evaluate_with_diagnostic_filter(
+        EvaluateRequest {
+            files: &inputs,
+            coverage: &coverage,
+            options: &options,
+            baseline: &baseline,
+            unanalyzable: policy,
+            message: rule.message.as_deref(),
+            includes: &|function| selection.includes(function),
+        },
+        |finding| selection.includes_diagnostic(root, sources, finding),
+    );
     output.findings.extend(baseline_problem);
     for missing in selection.unmatched_files(root, &paths) {
         output.unanalyzable(policy, RuleFinding {

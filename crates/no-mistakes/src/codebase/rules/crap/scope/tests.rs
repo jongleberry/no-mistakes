@@ -205,3 +205,33 @@ fn diff_scope_requires_a_worktree_and_commit_refs() {
     let git_error = error.downcast_ref::<git2::Error>().unwrap();
     assert_eq!(git_error.code(), git2::ErrorCode::UnbornBranch);
 }
+
+#[test]
+fn opaque_macro_diagnostic_follows_its_enclosing_function_in_diff_scope() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture =
+        materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/coverage-paths"));
+    let root = fixture.path();
+    let files = [root.join("src/opaque.rs")];
+    let scenarios = repository.join("fixtures/metrics/crap/diff");
+    std::fs::copy(scenarios.join("opaque-base.rs"), &files[0]).unwrap();
+    git_init(root);
+    git_commit_all(root, "base");
+    let config =
+        crate::config::v2::load_v2_config(root, Some(&root.join("opaque-diff.yml"))).unwrap();
+    for (scenario, expected) in [
+        ("opaque-changed-neighbor.rs", 0),
+        ("opaque-changed-owner.rs", 1),
+    ] {
+        std::fs::copy(scenarios.join(scenario), &files[0]).unwrap();
+        let findings = super::super::check_with_files(root, &config, &files).unwrap();
+        assert_eq!(
+            findings
+                .iter()
+                .filter(|finding| finding.message.contains("could not analyze Rust macro"))
+                .count(),
+            expected,
+            "{findings:#?}"
+        );
+    }
+}

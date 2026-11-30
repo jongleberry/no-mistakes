@@ -79,8 +79,10 @@ function parameterSource(expression, context) {
   if (
     !variable.references.every(({ identifier, init }) => {
       if (init) return true;
-      const member = identifier.parent;
-      if (member?.object !== identifier || memberPropertyName(member) !== "query") return false;
+      const receiverReference = unwrapTransparentParent(identifier);
+      const member = receiverReference.parent;
+      if (member?.object !== receiverReference || memberPropertyName(member) !== "query")
+        return false;
       const usage = unwrapTransparentParent(member);
       const consumer = usage.parent;
       return (

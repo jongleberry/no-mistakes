@@ -90,3 +90,13 @@ await run(async (session) => {
     recordDefault({ query: session.query }),
   ]);
 });
+
+type Session = { query: Query };
+await run(async (session) => {
+  await Promise.all([(session as Session).query("SELECT 1"), session.query("SELECT 2")]);
+});
+
+await run(async (session) => {
+  (session as Session).query = read;
+  await Promise.all([(session as Session).query("SELECT 1"), session.query("SELECT 2")]);
+});

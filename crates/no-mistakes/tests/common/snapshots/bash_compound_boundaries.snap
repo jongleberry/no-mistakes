@@ -444,9 +444,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "expanded-variable-test-write.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "expanded-variable-test.sh",
           "line": 11,
-          "message": "Cannot prove bash array safety: array `arr` safety could not be proved under guarding condition; guard with ${arr[@]+...}",
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
           "target": "unanalyzable"
@@ -569,6 +577,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if (( flag )); then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "special-substring-writes.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `second` safety could not be proved after arithmetic array write; guard with ${second[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${second[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "special-substring-writes.sh",
+          "line": 17,
+          "message": "Cannot prove bash array safety: array `third` safety could not be proved after arithmetic array write; guard with ${third[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${third[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "special-substring-writes.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `first` safety could not be proved after arithmetic array write; guard with ${first[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${first[@]}\"",
           "target": "unanalyzable"
         },
         {

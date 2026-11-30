@@ -117,8 +117,10 @@ pub(super) fn scan_inline_arith_writes(
             }
             b'$' if bytes.get(i + 1) == Some(&b'{') => {
                 i += 2;
-                let has_prefix = matches!(bytes.get(i), Some(b'#' | b'!'));
-                if has_prefix {
+                let prefix = bytes.get(i).copied();
+                let has_prefix = matches!(prefix, Some(b'#' | b'!'));
+                let special = matches!(prefix, Some(b'@' | b'*'));
+                if has_prefix || special {
                     i += 1;
                 }
                 let start = i;
@@ -136,16 +138,17 @@ pub(super) fn scan_inline_arith_writes(
                         i = close + 1;
                     }
                 }
-                if !has_prefix && !name.is_empty() {
+                if prefix != Some(b'#') && (special || !name.is_empty()) {
                     if let Some(expr) = super::substring::expression(raw, i) {
                         scan(expr, on_write);
                     }
-                    if named
-                        && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
-                            || bytes.get(i..i + 2) == Some(b":="))
-                    {
-                        on_write(name);
-                    }
+                }
+                if !has_prefix
+                    && named
+                    && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
+                        || bytes.get(i..i + 2) == Some(b":="))
+                {
+                    on_write(name);
                 }
             }
             _ => i += 1,

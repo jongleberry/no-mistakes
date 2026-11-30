@@ -16,9 +16,8 @@ fn glob_test_operands_shadowed_bracket_plain_unset_and_deferred_nounset() {
         "set -u\nturn_on=1\nturn_on() { set -u; }\nunset turn_on\nturn_on\na=()\n: \"${a[@]}\"\n",
     );
     assert_eq!(res.findings, vec![("a", 7)]);
-    let res = analyze(
-        "turn_on=1\nturn_on() { set -u; }\nunset turn_on\nturn_on\na=()\n: \"${a[@]}\"\n",
-    );
+    let res =
+        analyze("turn_on=1\nturn_on() { set -u; }\nunset turn_on\nturn_on\na=()\n: \"${a[@]}\"\n");
     assert_eq!(res.findings, vec![("a", 6)]);
     let res = analyze(
         "wrap() { turn_on; }\nturn_on() { set -u; }\nfalse && unset -f wrap\nwrap\na=()\n: \"${a[@]}\"\n",
@@ -142,12 +141,54 @@ fn review_round_5_subscript_quoted_test_shadows_dynamic_read_eval_nameref_and_co
     let res = analyze("set -u\nshopt -s nocasematch\nunused() { shopt -u nocasematch; }\nITEMS=(ready)\nkey=ITEMS\nclear_items() {\n  case \"$key\" in items) unset \"$key\" ;; esac\n}\nclear_items\n: \"${ITEMS[@]}\"\n");
     assert_eq!(res.findings, vec![("ITEMS", 10)]);
 
-    let res = analyze("set -u\nitems=()\n{ items=(ok); } \\\n  && :\nprintf '%s\\n' \"${items[@]}\"\n");
+    let res =
+        analyze("set -u\nitems=()\n{ items=(ok); } \\\n  && :\nprintf '%s\\n' \"${items[@]}\"\n");
     assert!(res.findings.is_empty() && res.unanalyzable.is_empty());
 
-    let res = analyze("set -u\narr=()\n[[ ${#arr[@]} -eq 0 ]] && exit 1\neval 'arr=()'\n: \"${arr[@]}\"\n");
+    let res = analyze(
+        "set -u\narr=()\n[[ ${#arr[@]} -eq 0 ]] && exit 1\neval 'arr=()'\n: \"${arr[@]}\"\n",
+    );
     assert_eq!(res.unanalyzable.len(), 1);
 
     let res = analyze("set -u\narr=()\n[[ ${#arr[@]} -eq 0 ]] && exit 1\ndeclare -n ref=arr\nref=()\n: \"${arr[@]}\"\n");
     assert_eq!(res.unanalyzable.len(), 1);
+}
+
+#[test]
+fn special_substring_offsets_and_expanded_variable_tests_keep_writes_uncertain() {
+    let substring = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/compound-boundaries/special-substring-writes.sh"
+    ));
+    let expanded_test = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/compound-boundaries/expanded-variable-test-write.sh"
+    ));
+    for (source, lines) in [(substring, &[7, 11, 17][..]), (expanded_test, &[8][..])] {
+        let result = analyze(source);
+        assert!(result.findings.is_empty(), "{:?}", result.findings);
+        let actual: Vec<_> = result
+            .unanalyzable
+            .iter()
+            .filter(|(_, reason)| reason.contains("after arithmetic array write"))
+            .map(|(line, _)| *line)
+            .collect();
+        assert_eq!(actual, lines);
+    }
+}
+
+#[test]
+fn deferred_redirection_and_named_length_use_their_own_facts() {
+    let deferred = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/compound-boundaries/deferred-function-redirection.sh"
+    ));
+    let length = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/compound-boundaries/length-condition.sh"
+    ));
+    assert_eq!(analyze(deferred).findings, [("arr", 10)]);
+    let length = analyze(length);
+    assert!(length.findings.is_empty());
+    assert!(length.unanalyzable.is_empty());
 }

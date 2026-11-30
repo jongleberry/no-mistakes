@@ -47,6 +47,7 @@ impl<'a> Locations<'a> {
         };
         let keyword = match statement {
             sqlparser::ast::Statement::Drop { .. } => "DROP",
+            sqlparser::ast::Statement::Explain { .. } => "EXPLAIN",
             sqlparser::ast::Statement::AlterTable(_) => "ALTER",
             sqlparser::ast::Statement::Truncate(_) => "TRUNCATE",
             sqlparser::ast::Statement::StartTransaction { begin: true, .. } => "BEGIN",

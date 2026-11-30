@@ -1,6 +1,6 @@
 use super::{chunks::located_chunks, keyword_of, parse_with_sources};
 use crate::types::SqlUnanalyzableStatement;
-use sqlparser::ast::{CreateFunctionBody, Spanned, Statement};
+use sqlparser::ast::{CreateFunction, CreateFunctionBody, Spanned, Statement};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
@@ -59,13 +59,7 @@ fn routine_body(
         code[kind].token = Token::make_keyword("FUNCTION");
     }
     let bodies = literals::combine(&mut code, source_lines);
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code);
-    let Statement::CreateFunction(function) = parser.parse_statement().ok()? else {
-        return None;
-    };
-    if parser.peek_token().token != Token::EOF || procedure && function.return_type.is_some() {
-        return None;
-    }
+    let function = parse_declaration(code, procedure)?;
     let language = crate::idents::ident_key(function.language.as_ref()?);
     let procedural = match language.as_str() {
         "plpgsql" => true,
@@ -82,6 +76,39 @@ fn routine_body(
     let location = body.span().start;
     let body = bodies.into_iter().find(|body| body.start == location)?;
     Some((start, body, procedural))
+}
+
+fn parse_declaration(mut code: Vec<TokenWithSpan>, procedure: bool) -> Option<CreateFunction> {
+    let mut supplemental = Vec::new();
+    loop {
+        let mut parser =
+            Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.clone());
+        let Statement::CreateFunction(function) = parser.parse_statement().ok()? else {
+            return None;
+        };
+        if parser.peek_token().token == Token::EOF {
+            return (!procedure || function.return_type.is_none()).then_some(function);
+        }
+        if procedure {
+            return None;
+        }
+        let start = parser.index();
+        let option = keyword_of(&parser.next_token().token)?;
+        if supplemental.contains(&option) {
+            return None;
+        }
+        match option {
+            Keyword::COST | Keyword::ROWS => {
+                parser.parse_number_value().ok()?;
+            }
+            Keyword::SUPPORT => {
+                parser.parse_object_name(false).ok()?;
+            }
+            _ => return None,
+        }
+        supplemental.push(option);
+        code.drain(start..parser.index());
+    }
 }
 
 fn routine_kind<'a>(mut tokens: impl Iterator<Item = &'a TokenWithSpan>) -> Option<usize> {

@@ -127,3 +127,33 @@ fn catalog_projections_report_the_function_with_an_unsupported_merge_target() {
         expected
     );
 }
+
+#[test]
+fn merge_actions_use_the_target_and_keep_update_column_evidence() {
+    use super::super::{trigger_body_kinds::visit_body, trigger_writes::Writes};
+    use sqlparser::{dialect::GenericDialect, parser::Parser};
+
+    let sql = include_str!("../../../../../fixtures/postgres/catalog/trigger-merge-actions.sql");
+    let statements = Parser::parse_sql(&GenericDialect {}, sql).unwrap();
+    let writes = visit_body(&statements, Writes::default()).ok().unwrap();
+    let effects: Vec<_> = writes
+        .0
+        .iter()
+        .map(|write| {
+            (
+                write.relation.as_str(),
+                write.event,
+                write.columns.as_slice(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        effects,
+        [
+            ("accounts", TriggerEvent::Delete, &[][..]),
+            ("accounts", TriggerEvent::Update, &["name".to_string()][..]),
+            ("accounts", TriggerEvent::Insert, &[][..]),
+            ("accounts", TriggerEvent::Update, &[][..]),
+        ]
+    );
+}

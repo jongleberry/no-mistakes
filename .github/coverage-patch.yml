@@ -1,0 +1,31 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include:
+      - 'crates/**/src/**/*.rs'
+      - 'packages/no-mistakes/planning-impact-artifacts.js'
+      - 'packages/no-mistakes/planning-impact-artifacts-files.js'
+      - 'packages/no-mistakes/planning-impact-artifacts-inputs.js'
+      - 'packages/no-mistakes/planning-impact-cli.js'
+      - 'packages/no-mistakes/bin/no-mistakes.js'
+      - 'packages/no-mistakes/scripts/native-package.js'
+      - 'packages/no-mistakes/scripts/wait-npm-tarball.js'
+      - 'packages/no-mistakes/scripts/smoke-published-native.js'
+      - 'packages/eslint-plugin-no-mistakes/src/**/*.js'
+      - 'packages/no-mistakes/test-timeout-policy/*.mjs'
+    exclude:
+      # These modules compile only on Windows. Native Windows tests still run.
+      - 'crates/no-mistakes-invocation/src/invocation/child/process_tree/windows.rs'
+      - 'crates/no-mistakes-invocation/src/invocation/deadline/output/stdio/windows.rs'
+      - 'crates/no-mistakes-napi/src/filesystem/windows.rs'
+      # filesystem.rs declares this module under cfg(not(coverage)), so no LCOV record exists.
+      - 'crates/no-mistakes-napi/src/filesystem/tasks.rs'
+      - 'crates/**/src/**/tests.rs'
+      - 'crates/**/src/**/*_tests.rs'
+      # cargo-llvm-cov's default ignore regex drops every path under tests/, so these never have LCOV records.
+      - 'crates/**/src/**/tests/**'
+      - 'packages/no-mistakes/test-timeout-policy/*.test.mjs'
+    options:
+      base: refs/no-mistakes/coverage-base
+      lcovFiles: [.coverage-patch/merged.lcov]
+      min: 90

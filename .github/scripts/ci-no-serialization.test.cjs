@@ -11,7 +11,7 @@ test("Tests with coverage waits directly for the coverage merge and the Linux AP
   assert.ok(ci.jobs["tests-gate"].needs.includes("linux-api-tests"));
 });
 
-test("one scheduled-main retention job waits for the cache producers without gating tests", () => {
+test("one main-only retention job waits for the cache producers without gating tests", () => {
   const retain = ci.jobs["retain-caches"];
   assert.deepEqual(retain.needs, [
     "linux-runtime",
@@ -22,7 +22,7 @@ test("one scheduled-main retention job waits for the cache producers without gat
     "standalone-build",
     "rust-coverage-build",
   ]);
-  assert.match(retain.if, /github.event_name == 'schedule' && github.ref == 'refs\/heads\/main'/);
+  assert.match(retain.if, /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);
   assert.match(retain.if, /contains\(needs\.\*\.result, 'success'\)/);
   for (const producer of ["native-api-tests", "native-api-tests-macos", "native-rust-tests-macos"])
     assert.ok(retain.if.includes(`needs.${producer}.outputs.built == 'true'`));
@@ -72,9 +72,9 @@ test("PR standalone slices build and test in independent runners with the main c
   assert.ok(ci.jobs["tests-gate"].needs.includes("standalone-pr"));
 });
 
-test("main runs only through the merge queue and the schedule, never on push", () => {
-  const on = ci.on;
-  assert.deepEqual(on.merge_group, { types: ["checks_requested"] });
-  assert.equal(on.schedule.length, 1);
-  assert.ok(!on.push.branches.includes("main"));
+test("the merge queue runs Test CI and main pushes keep running to refresh caches", () => {
+  assert.deepEqual(ci.on.merge_group, { types: ["checks_requested"] });
+  assert.equal(ci.on.schedule, undefined);
+  assert.ok(ci.on.push.branches.includes("main"));
+  assert.equal(ci.concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request' }}");
 });

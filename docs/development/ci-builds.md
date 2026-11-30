@@ -1202,18 +1202,20 @@ reports from both facades, and the CLI report and exit status.
 
 Pull requests reach main only through the GitHub merge queue. The queue runs
 Test CI on the `merge_group` event with the full suite, on the exact commit main
-receives, and both required checks must pass there, so main is never tested
-twice. Test CI has no push trigger for main. A scheduled run on main every three
-hours refreshes the caches that pull request runs restore (caches saved on a
-merge queue ref are not visible to pull requests) and calls cache retention.
-Run it by hand with `gh workflow run ci.yml --ref main`.
+receives, and both required checks must pass there. Test CI still runs on each
+push to main, because pull request runs restore only caches saved on main:
+caches saved on a merge queue ref are not visible to pull requests. Main pushes
+group by ref without cancelling. A started run finishes and saves its caches,
+and GitHub keeps only the newest waiting run, so a main push superseded while
+waiting gets no run. Cancelling the run in progress would stop caches from
+being saved while merges land steadily.
 
 Test CI cancels superseded in-progress runs only for pull requests. Merge queue
 groups each run on their own temporary ref, so each gets its own concurrency
-group, and the macOS jobs use per-run slots on every event. Other push branches
-group by ref. Manual `workflow_dispatch` runs use a per-run group
+group, and the macOS jobs use per-run slots on every event. Push branches group
+by ref. Manual `workflow_dispatch` runs use a per-run group
 (`dispatch-<run_id>`) so pushes never replace a pending dispatch.
-Merge queue and scheduled runs use full scope. On the remaining push branches,
+Merge queue runs use full scope. On push branches,
 because middle push commits can be skipped, path-scoping steps resolve
 their diff base through
 [`push-diff-base.cjs`](../../.github/scripts/push-diff-base.cjs) from the most

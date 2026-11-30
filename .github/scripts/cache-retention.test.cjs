@@ -162,20 +162,6 @@ test("trusted events reject PR workflow runs, foreign repositories and non-main 
   );
   assert.ok(trustedEvent("workflow_dispatch", {}, repository, "refs/heads/main"));
   assert.equal(trustedEvent("workflow_dispatch", {}, repository, "refs/heads/topic"), false);
-  assert.ok(trustedEvent("schedule", {}, repository, "refs/heads/main"));
-  assert.equal(trustedEvent("schedule", {}, repository, "refs/heads/topic"), false);
-  assert.ok(
-    trustedEvent(
-      "workflow_run",
-      {
-        ...fixture.events.workflow,
-        workflow_run: { ...fixture.events.workflow.workflow_run, event: "schedule" },
-      },
-      repository,
-      "refs/heads/main",
-    ),
-  );
-  assert.equal(trustedEvent("merge_group", {}, repository, "refs/heads/main"), false);
   for (const field of ["event", "head_branch", "path"])
     assert.equal(
       trustedEvent(

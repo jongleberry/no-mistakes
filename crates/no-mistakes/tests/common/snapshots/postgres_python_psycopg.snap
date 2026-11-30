@@ -625,6 +625,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 48\")",
           "target": "offset"
+        },
+        {
+          "file": "src/write_contexts.py",
+          "line": 15,
+          "message": "src/write_contexts.py:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "first.execute(\"SELECT id FROM accounts LIMIT 10 OFFSET 3\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/write_contexts.py",
+          "line": 18,
+          "message": "src/write_contexts.py:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "second.execute(\"SELECT id FROM accounts LIMIT 10 OFFSET 4\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/write_contexts.py",
+          "line": 9,
+          "message": "src/write_contexts.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "connection.execute(\"SELECT id FROM accounts LIMIT 10 OFFSET 1\")",
+          "target": "offset"
         }
       ],
       "warnings": []

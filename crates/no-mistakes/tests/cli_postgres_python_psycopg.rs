@@ -60,6 +60,7 @@ fn postgres_python_psycopg_check_json_snapshot() {
         ("src/try_block.py", [5, 9, 13, 17, 26].as_slice()),
         ("src/while_block.py", [5, 9].as_slice()),
         ("src/with_block.py", [6, 13].as_slice()),
+        ("src/write_contexts.py", [9, 15, 18].as_slice()),
     ] {
         expected.extend(lines.iter().map(|&line| ("postgres-no-offset", file, line)));
     }

@@ -15,10 +15,10 @@ pub(super) enum Binding {
 
 pub(super) fn assign(names: &mut Scope, target: &Expr, binding: Option<Binding>) {
     let Expr::Name(name) = target else {
-        if matches!(target, Expr::Tuple(_) | Expr::List(_) | Expr::Starred(_)) {
-            hide_target(names, target);
-        } else {
-            names.clear();
+        match target {
+            Expr::Tuple(_) | Expr::List(_) | Expr::Starred(_) => hide_target(names, target),
+            Expr::Attribute(_) | Expr::Subscript(_) if !writes_tracked_object(target, names) => {}
+            _ => names.clear(),
         }
         return;
     };
@@ -27,6 +27,23 @@ pub(super) fn assign(names: &mut Scope, target: &Expr, binding: Option<Binding>)
     if let Some(binding) = binding {
         names.insert(local.to_owned(), (binding, target.range().start().to_u32()));
     }
+}
+
+fn writes_tracked_object(mut target: &Expr, names: &Scope) -> bool {
+    loop {
+        target = match target {
+            Expr::Attribute(attribute) => &attribute.value,
+            Expr::Subscript(subscript) => &subscript.value,
+            _ => return false,
+        };
+        if resolve(target, names).is_some() {
+            return true;
+        }
+    }
+}
+
+pub(super) fn retain_factories(names: &mut Scope) {
+    names.retain(|_, (binding, _)| matches!(binding, Binding::Psycopg | Binding::Connect));
 }
 
 pub(super) fn import(names: &mut Scope, aliases: &[Alias], from_import: bool, from_psycopg: bool) {

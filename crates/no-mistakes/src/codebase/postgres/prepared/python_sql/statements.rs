@@ -48,7 +48,9 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
         match binding {
             Some(names::Binding::Transaction) => {}
             Some(names::Binding::Cursor) if matches!(item.context_expr, Expr::Call(_)) => {}
-            Some(names::Binding::Connection | names::Binding::Cursor) => incoming.clear(),
+            Some(names::Binding::Connection | names::Binding::Cursor) => {
+                names::retain_factories(incoming);
+            }
             _ => {
                 self.names.clear();
                 incoming.clear();
@@ -100,11 +102,10 @@ impl BindingVisitor<'_, '_> {
                 }
             }
             Stmt::AnnAssign(assign) => {
-                let binding = assign
-                    .value
-                    .as_ref()
-                    .and_then(|value| names::resolve(value, self.names));
-                names::assign(self.names, &assign.target, binding);
+                if let Some(value) = &assign.value {
+                    let binding = names::resolve(value, self.names);
+                    names::assign(self.names, &assign.target, binding);
+                }
             }
             Stmt::With(_) => match &self.incoming {
                 Some(incoming) => self

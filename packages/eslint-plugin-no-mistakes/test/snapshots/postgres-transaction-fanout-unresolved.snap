@@ -1,0 +1,85 @@
+[
+  {
+    "file": "<input>",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "importSpecifier": "@example/db",
+        "transactionCallbackNames": [
+          "withTransaction"
+        ],
+        "unanalyzable": "ignore"
+      }
+    ]
+  },
+  {
+    "file": "<input>",
+    "findings": [
+      {
+        "column": 35,
+        "endColumn": 86,
+        "endLine": 10,
+        "file": "",
+        "line": 10,
+        "message": "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
+        "messageId": "unanalyzableTransactionWrapper",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 22,
+        "endColumn": 73,
+        "endLine": 11,
+        "file": "",
+        "line": 11,
+        "message": "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
+        "messageId": "unanalyzableTransactionWrapper",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 33,
+        "endColumn": 84,
+        "endLine": 12,
+        "file": "",
+        "line": 12,
+        "message": "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
+        "messageId": "unanalyzableTransactionWrapper",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 40,
+        "endColumn": 91,
+        "endLine": 13,
+        "file": "",
+        "line": 13,
+        "message": "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
+        "messageId": "unanalyzableTransactionWrapper",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 32,
+        "endColumn": 83,
+        "endLine": 18,
+        "file": "",
+        "line": 18,
+        "message": "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
+        "messageId": "unanalyzableTransactionWrapper",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "importSpecifier": "@example/db",
+        "transactionCallbackNames": [
+          "withTransaction"
+        ]
+      }
+    ]
+  }
+]

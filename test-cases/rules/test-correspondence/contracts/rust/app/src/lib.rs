@@ -44,3 +44,5 @@ mod bin {
 macro_rules! answer {
     () => { 42 };
 }
+
+mod folder;

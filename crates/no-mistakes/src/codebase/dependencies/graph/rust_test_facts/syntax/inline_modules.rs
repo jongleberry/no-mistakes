@@ -8,7 +8,10 @@ impl Parsed {
     pub(super) fn record_module(&mut self, module: &syn::ItemMod) {
         let name = module.ident.unraw().to_string();
         let path = module_path(module);
-        if self.block.is_some() {
+        if let Some(index) = self.block {
+            self.blocks[index]
+                .type_names
+                .push((self.scope.clone(), name.clone()));
             self.scope.push(name);
             visit::visit_item_mod(self, module);
             self.scope.pop();

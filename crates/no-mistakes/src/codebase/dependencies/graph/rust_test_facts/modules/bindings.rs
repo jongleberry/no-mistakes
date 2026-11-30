@@ -33,7 +33,7 @@ impl<'a> Modules<'a> {
         let (_, parsed) = self.inventory.get(module.file)?;
         while let Some(index) = block {
             let scope = &parsed.blocks[index];
-            if declares_type(&scope.types, &module.inline, name) {
+            if declares_type(&scope.type_names, &module.inline, name) {
                 return Some(None);
             }
             if let Some(binding) = unique_binding(scope.bindings.iter(), &module.inline, name) {

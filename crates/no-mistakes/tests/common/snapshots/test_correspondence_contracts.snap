@@ -48,6 +48,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "rust/app/src/feature_api.rs"
         },
         {
+          "file": "rust/conflicting-layout/integration/ambiguous_subject.rs",
+          "line": 1,
+          "message": "rust/conflicting-layout/integration/ambiguous_subject.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use conflicting_layout::shared::VALUE;"
+        },
+        {
+          "file": "rust/cyclic-layout/integration/cyclic_target.rs",
+          "line": 1,
+          "message": "rust/cyclic-layout/integration/cyclic_target.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[path = \"helper.rs\"]"
+        },
+        {
+          "file": "rust/missing-target/integration/missing_subject.rs",
+          "line": 1,
+          "message": "rust/missing-target/integration/missing_subject.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "use missing_target::VALUE;"
+        },
+        {
+          "file": "rust/shared-module/src/shared.rs",
+          "line": 5,
+          "message": "rust/shared-module/src/shared.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
           "file": "ts/ready.test.ts",
           "line": 1,
           "message": "ts/ready.test.ts: could not analyze test subject: parsing ts/ready.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 6, end: 7 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",

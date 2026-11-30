@@ -11,3 +11,13 @@ mod alternative {
         fn may_compile_outside_tests() {}
     }
 }
+
+#[cfg = "test"]
+mod attribute_without_predicate {
+    mod checks {}
+}
+
+#[cfg(all(test, not +))]
+mod malformed_predicate {
+    mod checks {}
+}

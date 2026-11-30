@@ -28,7 +28,7 @@ pub(super) struct Parsed {
 pub(super) struct Block {
     pub(super) parent: Option<usize>,
     pub(super) bindings: Vec<Binding>,
-    pub(super) types: Vec<(Vec<String>, String)>,
+    pub(super) type_names: Vec<(Vec<String>, String)>,
 }
 
 #[derive(Clone)]
@@ -74,7 +74,7 @@ impl<'ast> Visit<'ast> for Parsed {
         };
         if let Some(name) = name {
             let types = match self.block {
-                Some(index) => &mut self.blocks[index].types,
+                Some(index) => &mut self.blocks[index].type_names,
                 None => &mut self.types,
             };
             types.push((self.scope.clone(), name.unraw().to_string()));
@@ -92,7 +92,7 @@ impl<'ast> Visit<'ast> for Parsed {
         self.blocks.push(Block {
             parent,
             bindings: Vec::new(),
-            types: Vec::new(),
+            type_names: Vec::new(),
         });
         visit::visit_block(self, block);
         self.block = parent;

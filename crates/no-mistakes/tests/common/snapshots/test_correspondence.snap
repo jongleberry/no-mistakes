@@ -131,6 +131,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[path = \"../support/helpers.rs\"]"
         },
         {
+          "file": "rust/lexical-module/src/lib.rs",
+          "line": 1,
+          "message": "rust/lexical-module/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
           "file": "rust/lexical-shadow/src/lib.rs",
           "line": 3,
           "message": "rust/lexical-shadow/src/lib.rs: inline test module must use its parent module",

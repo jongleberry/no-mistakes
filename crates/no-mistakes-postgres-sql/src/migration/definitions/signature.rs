@@ -4,7 +4,39 @@ use sqlparser::ast::{ArrayElemTypeDef, DataType, ExactNumberInfo, Ident, Timezon
 
 pub(super) fn canonical_type(data_type: &DataType) -> Option<String> {
     use DataType::*;
-    let builtin = match data_type {
+    match data_type {
+        Array(
+            ArrayElemTypeDef::SquareBracket(inner, _) | ArrayElemTypeDef::Qualified(inner, _),
+        ) => {
+            let element = canonical_type(inner)?;
+            Some(if element.ends_with("[]") {
+                element
+            } else {
+                format!("{element}[]")
+            })
+        }
+        Custom(name, _) => {
+            let unqualified = name.0.len() == 1;
+            let [schema, name] = super::qualified_name(name)?;
+            if let Some(catalog) = (schema == "pg_catalog" || unqualified)
+                .then(|| catalog::alias(&name))
+                .flatten()
+            {
+                return Some(catalog);
+            }
+            Some(format!(
+                "{}.{}",
+                Ident::with_quote('"', schema),
+                Ident::with_quote('"', name)
+            ))
+        }
+        _ => builtin_name(data_type).map(|name| format!("pg_catalog.{name}")),
+    }
+}
+
+fn builtin_name(data_type: &DataType) -> Option<&'static str> {
+    use DataType::*;
+    Some(match data_type {
         Int(_) | Int4(_) | Integer(_) => "int4",
         Int2(_) | SmallInt(_) => "int2",
         Int8(_) | BigInt(_) => "int8",
@@ -30,32 +62,6 @@ pub(super) fn canonical_type(data_type: &DataType) -> Option<String> {
         JSON => "json",
         JSONB => "jsonb",
         Regclass => "regclass",
-        Array(
-            ArrayElemTypeDef::SquareBracket(inner, _) | ArrayElemTypeDef::Qualified(inner, _),
-        ) => {
-            let element = canonical_type(inner)?;
-            return Some(if element.ends_with("[]") {
-                element
-            } else {
-                format!("{element}[]")
-            });
-        }
-        Custom(name, _) => {
-            let unqualified = name.0.len() == 1;
-            let [schema, name] = super::qualified_name(name)?;
-            if let Some(catalog) = (schema == "pg_catalog" || unqualified)
-                .then(|| catalog::alias(&name))
-                .flatten()
-            {
-                return Some(catalog);
-            }
-            return Some(format!(
-                "{}.{}",
-                Ident::with_quote('"', schema),
-                Ident::with_quote('"', name)
-            ));
-        }
         _ => return None,
-    };
-    Some(format!("pg_catalog.{builtin}"))
+    })
 }

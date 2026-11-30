@@ -51,6 +51,7 @@ impl<'a> Locations<'a> {
             | sqlparser::ast::Statement::DropDomain(_)
             | sqlparser::ast::Statement::DropExtension(_)
             | sqlparser::ast::Statement::DropFunction(_)
+            | sqlparser::ast::Statement::DropOperator(_)
             | sqlparser::ast::Statement::DropOperatorClass(_)
             | sqlparser::ast::Statement::DropOperatorFamily(_) => "DROP",
             sqlparser::ast::Statement::AlterTable(_)

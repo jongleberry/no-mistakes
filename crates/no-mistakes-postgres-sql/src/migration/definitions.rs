@@ -88,6 +88,9 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         Statement::DropDomain(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
             out.push(Event::Reset);
         }
+        Statement::DropOperator(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
+            out.push(Event::Reset);
+        }
         Statement::DropOperatorClass(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
             out.push(Event::Reset);
         }

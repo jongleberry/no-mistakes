@@ -1,7 +1,7 @@
 use super::Event;
 
 #[test]
-fn only_cascading_domain_operator_class_and_operator_family_drops_reset_tracking() {
+fn only_cascading_domain_and_operator_drops_reset_tracking() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-redundant-index/fixture/cascading-definition-drops.sql"
@@ -13,7 +13,7 @@ fn only_cascading_domain_operator_class_and_operator_family_drops_reset_tracking
             .iter()
             .filter(|event| matches!(event, Event::Reset))
             .count(),
-        3
+        4
     );
 }
 
@@ -126,4 +126,28 @@ fn regular_temporary_tables_and_qualified_index_are_recognized() {
         ] if short == "scratch_short" && long == "Scratch Long"
             && short_index_table == short && long_index_table == long
     ));
+}
+
+#[test]
+fn catalog_argument_spellings_resolve_to_the_same_signature() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/signature-catalog-types.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty());
+    let [Event::Create {
+        definition: spelled,
+        ..
+    }, Event::Create {
+        definition: catalog,
+        ..
+    }] = facts.definition_events.as_slice()
+    else {
+        panic!(
+            "expected two function definitions: {:?}",
+            facts.definition_events
+        );
+    };
+    assert_eq!(spelled, catalog);
+    assert_eq!(spelled.argument_types.as_ref().map(Vec::len), Some(17));
 }

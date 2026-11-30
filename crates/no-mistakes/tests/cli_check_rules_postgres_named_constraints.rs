@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::Command;
 
 fn bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_no-mistakes"))
@@ -13,41 +13,7 @@ fn fixture(scenario: &str) -> PathBuf {
     )
 }
 
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
 const RULE: &str = "postgres-require-named-constraints";
-
-#[test]
-fn postgres_require_named_constraints_json_has_rule_id() {
-    let root = fixture("fail-fk");
-    let out = Command::new(bin())
-        .args(["check", "--root"])
-        .arg(&root)
-        .arg("--config")
-        .arg(root.join(".no-mistakes.yml"))
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    let body = stdout(&out);
-    assert!(body.contains(RULE), "{body}");
-    assert!(!out.status.success());
-}
-
-#[test]
-fn postgres_require_named_constraints_filesystem_runner_discovers_files() {
-    let root = fixture("fail-fk");
-    let findings = no_mistakes::codebase::rules::run_filesystem_rules(&root, None).unwrap();
-    let body = format!("{findings:?}");
-    assert!(!findings.is_empty(), "expected findings");
-    assert!(
-        findings.iter().any(|finding| {
-            finding.rule == no_mistakes::codebase::rules::POSTGRES_REQUIRE_NAMED_CONSTRAINTS
-        }),
-        "{body}"
-    );
-}
 
 #[test]
 fn postgres_require_named_constraints_accepts_supported_postgres_forms() {

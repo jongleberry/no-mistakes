@@ -71,15 +71,17 @@ test("Linux patch coverage skips Windows-only modules and still requires Linux L
   assert.equal(rule.options.unanalyzable ?? "report", "report");
 });
 
-test("production test-planning sources stay in patch scope while test modules do not", () => {
+test("directories cargo-llvm-cov never reports stay out of patch scope", () => {
   const {
     rules: [rule],
   } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
   const scoped = (file) =>
     rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
     !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
-  assert.equal(scoped("crates/no-mistakes/src/tests/plan.rs"), true);
+  assert.equal(scoped("crates/no-mistakes/src/tests/plan.rs"), false);
   assert.equal(scoped("crates/no-mistakes/src/tests/why_tests.rs"), false);
+  assert.equal(scoped("crates/no-mistakes/src/tests.rs"), false);
+  assert.equal(scoped("crates/no-mistakes/src/plan.rs"), true);
   assert.equal(scoped("crates/no-mistakes-napi/src/filesystem/tasks.rs"), false);
 });
 

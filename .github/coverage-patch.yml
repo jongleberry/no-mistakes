@@ -22,6 +22,8 @@ rules:
       - 'crates/no-mistakes-napi/src/filesystem/tasks.rs'
       - 'crates/**/src/**/tests.rs'
       - 'crates/**/src/**/*_tests.rs'
+      # cargo-llvm-cov's default ignore regex drops every path under tests/, so these never have LCOV records.
+      - 'crates/**/src/**/tests/**'
       - 'packages/no-mistakes/test-timeout-policy/*.test.mjs'
     options:
       base: refs/no-mistakes/coverage-base

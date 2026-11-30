@@ -186,6 +186,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/ambiguous.ts",
+          "line": 30,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueClient.send = enqueue;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/callback-review.ts",
           "import": "<unknown>.map",
           "line": 9,
@@ -321,12 +329,304 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@sample/jobs#enqueue"
         },
         {
+          "file": "src/local-helper-members.ts",
+          "import": "formatWrittenNestedMember",
+          "line": 33,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "formatWrittenNestedMember([{ id }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-members.ts",
+          "import": "queueConditionalMember",
+          "line": 30,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueConditionalMember([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-members.ts",
+          "import": "queueNestedMember",
+          "line": 31,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueNestedMember([{ id }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-promise.ts",
+          "import": "queueInExecutor",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueInExecutor()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-promise.ts",
+          "import": "runUnknownExecutor",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await runUnknownExecutor(executor)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueAfterMicrotask",
+          "line": 39,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAfterMicrotask(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueAliasedBatch",
+          "line": 34,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAliasedBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueAliasedChoice",
+          "line": 123,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAliasedChoice([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueBatch",
+          "line": 23,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueBatch([label])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueCallbackChoice",
+          "line": 38,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueCallbackChoice([{ id: label }], label === \"queue\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueChoice",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueChoice(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueFromBarrel",
+          "line": 24,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueFromBarrel(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueImportedBatch",
+          "line": 33,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueImportedBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueMemberBatch",
+          "line": 40,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueMemberBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueReceipt(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 26,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": ";[1].forEach(() => void queueReceipt(label))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 31,
+          "message": "publish inside an async built-in callback may run after the transaction closes; move the publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueReceipt(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 64,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "void queueReceipt(\"callback\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueSpreadBatch",
+          "line": 42,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueSpreadBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueViaMemberAlias",
+          "line": 141,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueViaMemberAlias([{ id }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueWildcardBatch",
+          "line": 36,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueWildcardBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/long-chain.ts",
           "import": "<unknown>.i",
           "line": 5,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await tx.a().b().c().d().e().f().g().h().i();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-argument.ts",
+          "import": "invoke",
+          "line": 21,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invoke(enqueue, { id })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-argument.ts",
+          "import": "invokeThroughApply",
+          "line": 23,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invokeThroughApply([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-argument.ts",
+          "import": "invokeThroughCall",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invokeThroughCall([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-callback.ts",
+          "import": "register",
+          "line": 15,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "register(publishLater)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-generator.ts",
+          "import": "toJobs",
+          "line": 13,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "for (const job of toJobs([{ id: 'from-generator' }])) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-mutable-alias.ts",
+          "import": "retain",
+          "line": 18,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "retain(send)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-return.ts",
+          "import": "storeFromHelper",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "storeFromHelper()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-return.ts",
+          "line": 13,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return [0].map(() => enqueue)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-return.ts",
+          "line": 8,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return enqueue",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-storage.ts",
+          "line": 10,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "registry.handler = enqueue",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-storage.ts",
+          "line": 18,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "Object.assign(registry, { ...source })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-storage.ts",
+          "line": 24,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "registry.handler = enqueue.bind(undefined)",
           "target": "unanalyzable"
         },
         {
@@ -363,6 +663,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "tx.getQueue().items.push(job);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/statements.ts",
+          "import": "<unknown>.then",
+          "line": 48,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "tx.insertReceipt().then(enqueue);",
           "target": "unanalyzable"
         },
         {
@@ -459,7 +768,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "invoke",
           "line": 97,
-          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "invoke(items, () => enqueue({ receiptId: \"global-alternative\" }));",
           "target": "unanalyzable"
@@ -502,20 +811,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/unresolved.ts",
-          "import": "enqueue",
-          "line": 31,
-          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "return () => enqueue({ receiptId: \"deferred\" });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/unresolved.ts",
           "import": "publish",
           "line": 25,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await publish();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unresolved.ts",
+          "line": 31,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return () => enqueue({ receiptId: \"deferred\" });",
           "target": "unanalyzable"
         },
         {
@@ -569,6 +877,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "queueClient.send({ receiptId: item });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/ambiguous.ts",
+          "line": 30,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueClient.send = enqueue;",
           "target": "unanalyzable"
         },
         {
@@ -680,12 +996,304 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/local-helper-members.ts",
+          "import": "formatWrittenNestedMember",
+          "line": 33,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "formatWrittenNestedMember([{ id }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-members.ts",
+          "import": "queueConditionalMember",
+          "line": 30,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueConditionalMember([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-members.ts",
+          "import": "queueNestedMember",
+          "line": 31,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueNestedMember([{ id }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-promise.ts",
+          "import": "queueInExecutor",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueInExecutor()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-promise.ts",
+          "import": "runUnknownExecutor",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await runUnknownExecutor(executor)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueAfterMicrotask",
+          "line": 39,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAfterMicrotask(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueAliasedBatch",
+          "line": 34,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAliasedBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueAliasedChoice",
+          "line": 123,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueAliasedChoice([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueBatch",
+          "line": 23,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueBatch([label])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueCallbackChoice",
+          "line": 38,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueCallbackChoice([{ id: label }], label === \"queue\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueChoice",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueChoice(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueFromBarrel",
+          "line": 24,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueFromBarrel(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueImportedBatch",
+          "line": 33,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueImportedBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueMemberBatch",
+          "line": 40,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueMemberBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueReceipt(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 26,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": ";[1].forEach(() => void queueReceipt(label))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 31,
+          "message": "publish inside an async built-in callback may run after the transaction closes; move the publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueReceipt(label)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueReceipt",
+          "line": 64,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "void queueReceipt(\"callback\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueSpreadBatch",
+          "line": 42,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueSpreadBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueViaMemberAlias",
+          "line": 141,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueViaMemberAlias([{ id }])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helpers.ts",
+          "import": "queueWildcardBatch",
+          "line": 36,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "queueWildcardBatch([{ id: label }])",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/long-chain.ts",
           "import": "<unknown>.i",
           "line": 5,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await tx.a().b().c().d().e().f().g().h().i();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-argument.ts",
+          "import": "invoke",
+          "line": 21,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invoke(enqueue, { id })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-argument.ts",
+          "import": "invokeThroughApply",
+          "line": 23,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invokeThroughApply([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-argument.ts",
+          "import": "invokeThroughCall",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "invokeThroughCall([{ id }], publish)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-callback.ts",
+          "import": "register",
+          "line": 15,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "register(publishLater)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-generator.ts",
+          "import": "toJobs",
+          "line": 13,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "for (const job of toJobs([{ id: 'from-generator' }])) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-mutable-alias.ts",
+          "import": "retain",
+          "line": 18,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "retain(send)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-return.ts",
+          "import": "storeFromHelper",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "storeFromHelper()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-return.ts",
+          "line": 13,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return [0].map(() => enqueue)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-return.ts",
+          "line": 8,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return enqueue",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-storage.ts",
+          "line": 10,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "registry.handler = enqueue",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-storage.ts",
+          "line": 18,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "Object.assign(registry, { ...source })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-storage.ts",
+          "line": 24,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "registry.handler = enqueue.bind(undefined)",
           "target": "unanalyzable"
         },
         {
@@ -704,6 +1312,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "tx.getQueue().items.push(job);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/statements.ts",
+          "import": "<unknown>.then",
+          "line": 48,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "tx.insertReceipt().then(enqueue);",
           "target": "unanalyzable"
         },
         {
@@ -764,7 +1381,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/statements.ts",
           "import": "invoke",
           "line": 97,
-          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "invoke(items, () => enqueue({ receiptId: \"global-alternative\" }));",
           "target": "unanalyzable"
@@ -807,20 +1424,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/unresolved.ts",
-          "import": "enqueue",
-          "line": 31,
-          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "return () => enqueue({ receiptId: \"deferred\" });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/unresolved.ts",
           "import": "publish",
           "line": 25,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await publish();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unresolved.ts",
+          "line": 31,
+          "message": "a stored or returned value can carry a configured publisher outside the transaction; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "return () => enqueue({ receiptId: \"deferred\" });",
           "target": "unanalyzable"
         }
       ],

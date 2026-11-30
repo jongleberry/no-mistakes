@@ -1,18 +1,21 @@
 use super::analyze::{exact_target, site_key, CallKey};
 use super::analyze_callback::drain_callbacks;
-use super::builtins;
 use super::callbacks::CallbackWalk;
 use super::callbacks_deferred::CallbackContext;
-use super::receivers::{classify_builtin_site, FileEnv};
+use super::receivers::FileEnv;
 use super::reexports::{self, ResolvedApi};
-use super::scoped_candidates;
 use super::scoped_callbacks::{self, SynchronousCallbacks};
+use super::scoped_candidates;
+use super::scoped_escapes::{self, is_owned_handle_call, EscapeChecks};
 use crate::codebase::dependencies::extract::{
-    CallableId, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
+    CallableId, InvocationKind, ValueCall, ValueFlowFacts,
 };
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::fx::{FxHashMap, FxHashSet};
+
+#[path = "scoped_helpers.rs"]
+pub(super) mod helpers;
 
 pub(super) struct Lifetime<'a> {
     owner: Option<CallableId>,
@@ -48,29 +51,6 @@ pub(super) fn lifetime<'a>(
     })
 }
 
-pub(super) fn is_owned_handle_call(env: &FileEnv<'_>, call: &ValueCall, depth: u8) -> bool {
-    if env.scoped_handle_calls.contains(&(call.offset, call.end)) {
-        return true;
-    }
-    if depth > 6 {
-        return false;
-    }
-    let ValueExpression::Member(receiver, _) = &call.callee else {
-        return false;
-    };
-    let inner = match receiver.as_ref() {
-        ValueExpression::Call(start, end) => Some((*start, *end)),
-        ValueExpression::Awaited(expr) => match expr.as_ref() {
-            ValueExpression::Call(start, end) => Some((*start, *end)),
-            _ => None,
-        },
-        _ => None,
-    };
-    inner
-        .and_then(|span| env.calls_by_span.get(&span).copied())
-        .is_some_and(|call| is_owned_handle_call(env, call, depth + 1))
-}
-
 pub(super) fn check(
     env: &FileEnv<'_>,
     sites: &[ResolvedCallSite],
@@ -84,6 +64,9 @@ pub(super) fn check(
         return;
     }
     let mut candidates = FxHashMap::default();
+    let mut escaped_calls = FxHashSet::default();
+    let mut stored_lines = FxHashSet::default();
+    let mut helper_publishes = FxHashMap::default();
     let mut walk = CallbackWalk {
         visited: FxHashSet::default(),
         worklist: Vec::new(),
@@ -91,16 +74,32 @@ pub(super) fn check(
         defer_async: true,
         diagnostics,
     };
+    let escapes = EscapeChecks {
+        env,
+        sites_by_caller,
+        calls_by_key,
+    };
     for lifetime in lifetimes {
+        escapes.storage(
+            lifetime.owner,
+            lifetime.start..lifetime.end,
+            &mut walk,
+            &mut helper_publishes,
+            |line| {
+                stored_lines.insert(line);
+            },
+        );
         let tx_owner = lifetime.owner.unwrap_or(CallableId(u32::MAX));
         let context = CallbackContext::ordinary(tx_owner);
         let start = sites.partition_point(|site| site.offset < lifetime.start);
         let end = sites.partition_point(|site| site.offset < lifetime.end);
         for site in &sites[start..end] {
-            if site.invocation != InvocationKind::Call
-                || site
-                    .caller_id
-                    .is_some_and(|caller| walk.visited_in_transaction(caller, tx_owner))
+            if !matches!(
+                site.invocation,
+                InvocationKind::Call | InvocationKind::Construct
+            ) || site
+                .caller_id
+                .is_some_and(|caller| walk.visited_in_transaction(caller, tx_owner))
             {
                 continue;
             }
@@ -109,12 +108,36 @@ pub(super) fn check(
                 .get(&key)
                 .and_then(|calls| calls.iter().find(|call| call.context == site.caller_id))
                 .copied();
-            if call.is_some_and(|call| call.bound) {
-                continue;
-            }
             let owned_method = call.is_some_and(|call| is_owned_handle_call(env, call, 0));
             let same_execution =
                 site.caller_id == lifetime.owner && !flow.deferred_calls.contains(&site.offset);
+            if same_execution {
+                if let Some(call) = call {
+                    let builtin =
+                        scoped_escapes::followed_builtin(env, site, call, context, owned_method);
+                    if !stored_lines.contains(&site.line)
+                        && !scoped_candidates::ambiguous_publisher(env, site)
+                        && escapes.arguments(call, builtin, &mut helper_publishes)
+                    {
+                        walk.report_unanalyzable(env, site, scoped_escapes::ARGUMENT);
+                        escaped_calls.insert(key);
+                    }
+                    if let Some(builtin) = builtin {
+                        walk.inspect_builtin(env, site, call, builtin, context);
+                        drain_callbacks(
+                            env,
+                            calls_by_key,
+                            sites_by_caller,
+                            &mut walk,
+                            &mut helper_publishes,
+                        );
+                        continue;
+                    }
+                }
+            }
+            if site.invocation != InvocationKind::Call || call.is_some_and(|call| call.bound) {
+                continue;
+            }
             if let Some(api) = exact_target(site) {
                 match reexports::follow_export(
                     env.ctx,
@@ -131,50 +154,40 @@ pub(super) fn check(
                     }
                     ResolvedApi::Other => {}
                 }
-            } else if let ResolvedCallTarget::Global { name } = &site.target {
-                if same_execution {
-                    if let (Some(builtin), Some(call)) =
-                        (builtins::global_target_callbacks(name), call)
-                    {
-                        walk.inspect_builtin(env, site, call, builtin, context);
-                        drain_callbacks(
-                            env,
-                            calls_by_key,
-                            sites_by_caller,
-                            &mut walk,
-                        );
-                    }
-                }
             } else if site.target == ResolvedCallTarget::Unknown {
-                if same_execution {
-                    if let Some((call, builtin)) = call
-                        .filter(|c| {
-                            !env.scoped_handle_calls.contains(&(c.offset, c.end))
-                                && (!owned_method || !matches!(&c.callee,
-                                    ValueExpression::Member(_, method) if matches!(method.as_str(), "then" | "catch" | "finally")))
-                        })
-                        .and_then(|c| classify_builtin_site(env, site, c, tx_owner, 0).map(|b| (c, b)))
-                    {
-                        walk.inspect_builtin(env, site, call, builtin, context);
-                        drain_callbacks(
-                            env,
-                            calls_by_key,
-                            sites_by_caller,
-                            &mut walk,
-                        );
-                        continue;
-                    }
-                }
                 if !owned_method {
                     candidates.entry(key).or_insert((site, None));
                 }
-            } else if scoped_candidates::ambiguous_publisher(env, site) {
+            } else if (same_execution
+                && helpers::may_call_publisher(
+                    env,
+                    site,
+                    call,
+                    sites_by_caller,
+                    calls_by_key,
+                    &mut helper_publishes,
+                ))
+                || scoped_candidates::ambiguous_publisher(env, site)
+            {
                 candidates.entry(key).or_insert((site, None));
             }
         }
     }
-    let visited = walk.visited.iter().map(|&(caller, _)| caller).collect::<FxHashSet<_>>();
-    scoped_candidates::report(env, walk.diagnostics, candidates.into_values().filter(|(site, api)| {
-        api.is_some() || !site.caller_id.is_some_and(|caller| visited.contains(&caller))
-    }));
+    let visited = walk
+        .visited
+        .iter()
+        .map(|&(caller, _)| caller)
+        .collect::<FxHashSet<_>>();
+    scoped_candidates::report(
+        env,
+        walk.diagnostics,
+        candidates.into_values().filter(|(site, api)| {
+            api.is_some()
+                || (!escaped_calls.contains(&site_key(site))
+                    && !stored_lines.contains(&site.line)
+                    && !site
+                        .caller_id
+                        .is_some_and(|caller| visited.contains(&caller)))
+        }),
+    );
 }

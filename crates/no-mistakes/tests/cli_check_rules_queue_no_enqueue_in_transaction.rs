@@ -396,6 +396,31 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     assert_eq!(opaque_rules[0]["file"], "src/receipt.ts");
     assert_eq!(opaque_rules[0]["line"], 6);
     assert_eq!(opaque_rules[0]["target"], "unanalyzable");
+    let helper_rows: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding["file"] == "src/local-helpers.ts")
+        .map(|finding| (finding["line"].as_u64(), finding["target"].as_str()))
+        .collect();
+    assert_eq!(helper_rows.len(), 16);
+    for line in [
+        21, 22, 23, 24, 26, 31, 33, 34, 36, 38, 39, 40, 42, 64, 123, 141,
+    ] {
+        assert!(helper_rows.contains(&(Some(line), Some("unanalyzable"))));
+    }
+    let mut executors: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding["file"] == "src/local-helper-promise.ts")
+        .map(|finding| (finding["line"].as_u64(), finding["target"].as_str()))
+        .collect();
+    executors.sort_unstable();
+    assert_eq!(
+        executors,
+        [
+            (Some(21), Some("unanalyzable")),
+            (Some(22), Some("unanalyzable"))
+        ],
+    );
+    escape_assertions::assert_handle_escapes(findings);
     let mut uncertain: Vec<_> = findings
         .iter()
         .filter(|finding| finding["target"] == "unanalyzable")
@@ -411,7 +436,16 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
             "src/conditional.ts",
             "src/edges.ts",
             "src/escape.ts",
+            "src/local-helper-members.ts",
+            "src/local-helper-promise.ts",
+            "src/local-helpers.ts",
             "src/long-chain.ts",
+            "src/publisher-escape-argument.ts",
+            "src/publisher-escape-callback.ts",
+            "src/publisher-escape-generator.ts",
+            "src/publisher-escape-mutable-alias.ts",
+            "src/publisher-escape-return.ts",
+            "src/publisher-escape-storage.ts",
             "src/statements.ts",
             "src/unresolved.ts"
         ]
@@ -455,3 +489,6 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     advised.dedup();
     assert_eq!(advised, uncertain);
 }
+
+#[path = "queue_transaction_escape_assertions.rs"]
+mod escape_assertions;

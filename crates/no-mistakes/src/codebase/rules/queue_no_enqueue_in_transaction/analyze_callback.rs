@@ -4,7 +4,8 @@ use super::callbacks::CallbackWalk;
 use super::callbacks_deferred::CallbackContext;
 use super::receivers::{classify_builtin_site, is_callback_param_handle, FileEnv};
 use super::reexports::{self, ResolvedApi};
-use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall, ValueExpression};
+use super::scoped_escapes::{self, EscapeChecks};
+use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, ResolvedCallSite, ResolvedCallTarget,
 };
@@ -15,9 +16,18 @@ pub(super) fn drain_callbacks<'a>(
     calls_by_key: &FxHashMap<CallKey<'a>, Vec<&'a ValueCall>>,
     sites_by_caller: &FxHashMap<CallableId, Vec<&'a ResolvedCallSite>>,
     walk: &mut CallbackWalk<'_>,
+    helper_publishes: &mut FxHashMap<CallableId, bool>,
 ) {
     let mut cursors = FxHashMap::default();
+    let escapes = EscapeChecks {
+        env,
+        sites_by_caller,
+        calls_by_key,
+    };
     while let Some((caller, context)) = walk.worklist.pop() {
+        if walk.defer_async {
+            escapes.storage(Some(caller), 0..u32::MAX, walk, helper_publishes, |_| {});
+        }
         cursors.clear();
         let Some(caller_sites) = sites_by_caller.get(&caller) else {
             continue;
@@ -32,23 +42,39 @@ pub(super) fn drain_callbacks<'a>(
                     .copied()
             });
             *cursor += 1;
-            check_callback_site(env, site, call, context, walk);
+            if let Some(call) = call.filter(|_| walk.defer_async) {
+                let builtin = scoped_escapes::followed_builtin(env, site, call, context, false);
+                if escapes.arguments(call, builtin, helper_publishes) {
+                    walk.report_unanalyzable(env, site, scoped_escapes::ARGUMENT);
+                    if builtin.is_none() && exact_target(site).is_none() {
+                        continue;
+                    }
+                }
+            }
+            check_callback_site(env, site, call, context, walk, || {
+                super::scoped::helpers::may_call_publisher(
+                    env,
+                    site,
+                    call,
+                    sites_by_caller,
+                    calls_by_key,
+                    helper_publishes,
+                )
+            });
         }
     }
 }
 
-pub(super) fn check_callback_site(
+fn check_callback_site(
     env: &FileEnv<'_>,
     site: &ResolvedCallSite,
     call: Option<&ValueCall>,
     context: CallbackContext,
     walk: &mut CallbackWalk<'_>,
+    publishes_through_local_helper: impl FnOnce() -> bool,
 ) {
     if site.invocation == InvocationKind::Construct {
-        if let Some(call) = call.filter(|call| {
-            env.builtin_construct_offsets.contains(&call.offset)
-                && matches!(&call.callee, ValueExpression::Named { name, .. } if name == "Promise")
-        }) {
+        if let Some(call) = call.filter(|call| builtins::is_promise_constructor(env, call)) {
             walk.inspect_builtin(env, site, call, builtins::PROMISE_EXECUTOR, context);
         }
         return;
@@ -93,9 +119,9 @@ pub(super) fn check_callback_site(
         && !is_callback_param_handle(call, context.tx_owner, &env.callback_params)
         && !is_promise_settler(env, site, call, context)
     {
-        if walk.defer_async && call.is_some_and(|call| {
-            env.scoped_handle_calls.contains(&(call.offset, call.end))
-        }) {
+        if walk.defer_async
+            && call.is_some_and(|call| env.scoped_handle_calls.contains(&(call.offset, call.end)))
+        {
             return;
         }
         if let Some((call, builtin)) = call.and_then(|c| {
@@ -105,6 +131,15 @@ pub(super) fn check_callback_site(
         } else {
             walk.report_unanalyzable(env, site,
                 "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit");
+        }
+    } else if walk.defer_async
+        && !call.is_some_and(|call| call.bound)
+        && publishes_through_local_helper()
+    {
+        if walk.site_is_deferred(env, site, context) {
+            walk.report_deferred(env, site);
+        } else {
+            walk.report_unanalyzable(env, site, super::scoped_candidates::UNRESOLVED);
         }
     }
 }

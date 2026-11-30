@@ -5,15 +5,14 @@ fn record_replacement_statement(
 ) -> Option<(u32, u32)> {
     #[cfg(feature = "test-instrumentation")]
     {
-        collector.value_flow.replacement_statement_checks += 1;
+        collector.value_flow.replacement_checks.statement_checks += 1;
     }
     if matches!(
         statement,
         Statement::ThrowStatement(_)
             | Statement::BreakStatement(_)
             | Statement::ContinueStatement(_)
-    ) || (collector.current_function_id().is_some()
-        || collector.replacement_region.is_some())
+    ) || (collector.current_function_id().is_some() || collector.replacement_region.is_some())
         && !matches!(
             statement,
             Statement::BlockStatement(_)

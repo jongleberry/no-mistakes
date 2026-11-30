@@ -14,7 +14,9 @@ mod local;
 #[path = "receivers_sets.rs"]
 mod sets;
 
-pub(super) use sets::{invalidated_locals, structural_params, written_members};
+pub(super) use sets::{
+    invalidated_locals, nested_member_writes, structural_params, written_members,
+};
 
 pub(super) struct FileEnv<'a> {
     pub(super) ctx: &'a Context<'a>,
@@ -33,6 +35,7 @@ pub(super) struct FileEnv<'a> {
     pub(super) structural_params: FxHashSet<(usize, &'a str)>,
     pub(super) invalidated_locals: FxHashSet<(usize, &'a str)>,
     pub(super) written_members: FxHashSet<(usize, &'a str, Option<&'a str>)>,
+    pub(super) nested_member_writes: FxHashSet<(usize, &'a str, Option<&'a str>)>,
     pub(super) scoped_handle_calls: FxHashSet<(u32, u32)>,
 }
 
@@ -46,11 +49,6 @@ impl FileEnv<'_> {
 
     pub(super) fn local_callable(&self, scope: usize, name: &str) -> Option<CallableId> {
         self.local_callables.get(&(scope, name)).copied()
-    }
-
-    pub(super) fn has_member_write(&self, scope: usize, name: &str, method: &str) -> bool {
-        self.written_members.contains(&(scope, name, Some(method)))
-            || self.written_members.contains(&(scope, name, None))
     }
 }
 

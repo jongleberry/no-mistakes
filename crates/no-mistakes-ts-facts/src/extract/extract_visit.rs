@@ -12,6 +12,11 @@ impl<'a> Visit<'a> for ImportCollector {
         visit_expression_with_annex_b_initializer(self, expression);
     }
 
+    fn visit_expression_statement(&mut self, statement: &oxc_ast::ast::ExpressionStatement<'a>) {
+        self.note_discarded_callback_call(&statement.expression);
+        walk::walk_expression_statement(self, statement);
+    }
+
     fn visit_statement(&mut self, statement: &Statement<'a>) {
         visit_statement_with_type_binding(self, statement);
     }
@@ -109,6 +114,7 @@ impl<'a> Visit<'a> for ImportCollector {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         self.invalidate_bounded_expression(&assignment.right);
+        self.note_callback_escape(assignment.span.start, &assignment.right);
         visit_assignment_expression_with_calls(self, assignment);
     }
 

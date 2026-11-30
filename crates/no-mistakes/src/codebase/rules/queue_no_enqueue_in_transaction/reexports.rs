@@ -1,6 +1,9 @@
 //! Rule-local re-export and reachability resolution (unification with graph export resolution tracked in #4791).
 use super::analyze::Context;
-use crate::codebase::dependencies::extract::{ImportedBinding, ImportedBindingKind};
+use super::receivers::FileEnv;
+use crate::codebase::dependencies::extract::{
+    ImportedBinding, ImportedBindingKind, ValueExpression,
+};
 use crate::codebase::dependencies::graph::{ImportTarget, TsFactLookup};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::FxHashMap;
@@ -27,7 +30,13 @@ pub(super) fn resolve_binding_api(
     is_target: impl Fn(&str, &str) -> bool,
 ) -> Option<ResolvedApi> {
     let export = project_imported(binding, suffix)?;
-    Some(follow_export(ctx, from, &binding.specifier, &export, &is_target))
+    Some(follow_export(
+        ctx,
+        from,
+        &binding.specifier,
+        &export,
+        &is_target,
+    ))
 }
 
 pub(super) fn follow_export(
@@ -37,7 +46,14 @@ pub(super) fn follow_export(
     export: &str,
     is_target: &impl Fn(&str, &str) -> bool,
 ) -> ResolvedApi {
-    walk(ctx, from, specifier, export, is_target, &mut FxHashMap::default())
+    walk(
+        ctx,
+        from,
+        specifier,
+        export,
+        is_target,
+        &mut FxHashMap::default(),
+    )
 }
 
 fn walk(
@@ -51,8 +67,11 @@ fn walk(
     if is_target(specifier, export) {
         return ResolvedApi::Target(specifier.to_owned(), export.to_owned());
     }
-    let Some(ImportTarget::File(target)) =
-        ctx.graph.import_targets.get(from).and_then(|m| m.get(specifier))
+    let Some(ImportTarget::File(target)) = ctx
+        .graph
+        .import_targets
+        .get(from)
+        .and_then(|m| m.get(specifier))
     else {
         return if specifier.starts_with(['.', '/']) {
             ResolvedApi::Unanalyzable
@@ -89,7 +108,14 @@ fn walk(
     let Some(next_export) = project_imported(imp, rest) else {
         return ResolvedApi::Unanalyzable;
     };
-    walk(ctx, target, &imp.specifier, &next_export, is_target, visited)
+    walk(
+        ctx,
+        target,
+        &imp.specifier,
+        &next_export,
+        is_target,
+        visited,
+    )
 }
 
 fn find_import<'a>(tf: &'a TsFileFacts, local: &str) -> Option<&'a ImportedBinding> {
@@ -100,7 +126,9 @@ fn find_import<'a>(tf: &'a TsFileFacts, local: &str) -> Option<&'a ImportedBindi
 }
 
 fn split_export(export: &str) -> (&str, Option<&str>) {
-    export.split_once('.').map_or((export, None), |(h, r)| (h, Some(r)))
+    export
+        .split_once('.')
+        .map_or((export, None), |(h, r)| (h, Some(r)))
 }
 
 fn project_export(local: &str, rest: Option<&str>) -> Option<String> {
@@ -119,4 +147,30 @@ fn project_imported(imp: &ImportedBinding, rest: Option<&str>) -> Option<String>
         (_, Some(r)) => Some(format!("{}.{r}", imp.imported)),
         (_, None) => Some(imp.imported.clone()),
     }
+}
+
+pub(super) fn resolve_imported_expr(
+    env: &FileEnv<'_>,
+    expr: &ValueExpression,
+) -> Option<ResolvedApi> {
+    let mut parts = Vec::new();
+    let mut cur = expr;
+    while let ValueExpression::Member(inner, prop) = cur {
+        parts.push(prop.as_str());
+        cur = inner.as_ref();
+    }
+    let ValueExpression::Named {
+        name,
+        scope: None | Some(0),
+        ..
+    } = cur
+    else {
+        return None;
+    };
+    let binding = env.imports.get(name.as_str())?;
+    parts.reverse();
+    let suffix = (!parts.is_empty()).then(|| parts.join("."));
+    resolve_binding_api(env.ctx, env.file, binding, suffix.as_deref(), |m, e| {
+        env.ctx.targets.publishers.contains(&(m, e))
+    })
 }

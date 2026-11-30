@@ -21,6 +21,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "WHILE EXISTS (SELECT 1) LOOP",
           "target": "WHILE EXISTS (SELECT 1) LOOP CREATE"
+        },
+        {
+          "file": "migrations/015_foreach_atomic.sql",
+          "line": 4,
+          "message": "migrations/015_foreach_atomic.sql:4: SQL statement `FOREACH value IN ARRAY ARRAY(SELECT 1` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FOREACH value IN ARRAY ARRAY(SELECT 1) LOOP",
+          "target": "FOREACH value IN ARRAY ARRAY(SELECT 1"
         }
       ],
       "codebase": [],
@@ -296,6 +304,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "migrations/014_while_atomic.sql",
           "line": 6,
           "message": "migrations/014_while_atomic.sql:6: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/015_foreach_atomic.sql",
+          "line": 7,
+          "message": "migrations/015_foreach_atomic.sql:7: SQL files matching this rule must not use DROP TABLE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "DROP TABLE protected;",
           "target": "DROP TABLE"

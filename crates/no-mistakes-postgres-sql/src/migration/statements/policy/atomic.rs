@@ -93,7 +93,11 @@ fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
         .collect();
     let mut head = statement_start(&code, true)?;
-    if code[..head].iter().any(|token| word(token, "FOR")) && word(code[head], "SELECT") {
+    if code[..head]
+        .iter()
+        .any(|token| word(token, "FOR") || word(token, "FOREACH"))
+        && word(code[head], "SELECT")
+    {
         if let Some(after_loop) = code[head..].iter().position(|token| word(token, "LOOP")) {
             let candidate = head + after_loop + 1;
             if code

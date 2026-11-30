@@ -298,6 +298,7 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
                 "ALTER TABLE"
             ),
             ("migrations/014_while_atomic.sql", 6, "DROP TABLE"),
+            ("migrations/015_foreach_atomic.sql", 7, "DROP TABLE"),
             ("src/runner.ts", 4, "unanalyzable-sql"),
             ("src/runner.ts", 7, "COMMIT"),
             ("src/runner.ts", 8, "COMMIT"),

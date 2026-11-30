@@ -48,7 +48,7 @@ pub(super) fn scan(
                     catalog,
                     RULE_ID,
                     path,
-                    &object,
+                    object,
                     &item.table,
                     &item.column,
                     &name_text(&item.data_type, pattern),
@@ -60,19 +60,18 @@ pub(super) fn scan(
             catalog,
             RULE_ID,
             path,
-            &object,
+            object,
             &item.table,
             &item.column,
             &literal_text(&item.data_type, &item.values, &peers_for(&peers, item)),
         ));
     }
-    super::super::sort_findings(&mut findings);
     if let Some(message) = compiled
         .message
         .as_deref()
         .filter(|message| !message.trim().is_empty())
     {
-        for finding in &mut findings {
+        for (_, finding) in &mut findings {
             finding.message = format!(
                 "{}: {}: {message}",
                 finding.file,
@@ -80,7 +79,7 @@ pub(super) fn scan(
             );
         }
     }
-    let mut findings = compiled.allow.clone().apply(path, findings);
+    let mut findings = compiled.allow.clone().apply_objects(path, findings);
     super::super::sort_findings(&mut findings);
     findings
 }
@@ -89,14 +88,14 @@ fn column_finding(
     catalog: &SchemaCatalog,
     rule: &str,
     path: &str,
-    object: &CatalogObjectRef,
+    object: CatalogObjectRef,
     table: &str,
     column: &str,
     text: &str,
-) -> RuleFinding {
-    let mut finding = catalog_finding(rule, path, object, text);
+) -> (CatalogObjectRef, RuleFinding) {
+    let mut finding = catalog_finding(rule, path, &object, text);
     finding.line = catalog.column_line(table, column);
-    finding
+    (object, finding)
 }
 
 type PeerIndex = BTreeMap<Vec<String>, Vec<(String, String)>>;

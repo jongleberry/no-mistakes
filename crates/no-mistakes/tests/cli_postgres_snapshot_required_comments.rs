@@ -31,6 +31,15 @@ fn postgres_required_comments_check_json_snapshot() {
             // Must not contain table:orders:, table:short_rows:, column:,
             // view:, or materialized-view:.
             ("default_tables", root.clone(), config("default-tables.yml")),
+            (
+                "quoted_table_only",
+                rules_path(
+                    "postgres-column-check-constraints",
+                    "fixture",
+                    "dotted-allow",
+                ),
+                config("quoted-table-only.yml"),
+            ),
             // short_rows is shorter than 10; blank_rows has no COMMENT.
             // table:orders: is absent.
             ("min_length_10", root.clone(), config("min-length-10.yml")),

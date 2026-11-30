@@ -1,9 +1,9 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use regex::Regex;
 use serde::Deserialize;
@@ -38,6 +38,7 @@ pub(crate) struct Options {
 }
 
 pub(in crate::codebase::rules) struct CompiledOptions {
+    allow: crate::codebase::postgres::AllowList,
     schema_catalog_path: String,
     id_key_pattern: Option<Regex>,
     key_column_map: BTreeMap<String, String>,
@@ -98,21 +99,21 @@ pub(crate) fn check_with_files_sources_and_facts(
                 "allow",
                 opts.allow.len(),
             );
-            let allow_keys: Vec<String> = opts
-                .allow
-                .iter()
-                .map(|entry| crate::codebase::postgres::canonical_key(&entry.object))
-                .collect();
             let allows = |table: &str, column: &str| {
-                let table_selector =
-                    crate::codebase::postgres::canonical_key(&format!("table:{table}"));
-                let column_selector =
-                    crate::codebase::postgres::canonical_key(&format!("column:{table}.{column}"));
-                audit.usage.suppress(
-                    allow_keys
-                        .iter()
-                        .map(|key| *key == table_selector || *key == column_selector),
-                )
+                use crate::codebase::postgres::CatalogObjectRef;
+                let table_ref = CatalogObjectRef::Table(table.to_string());
+                if column.is_empty() {
+                    return audit
+                        .usage
+                        .suppress(compiled.allow.matching_objects([&table_ref]));
+                }
+                let column_ref = CatalogObjectRef::Column {
+                    table: table.to_string(),
+                    column: column.to_string(),
+                };
+                audit
+                    .usage
+                    .suppress(compiled.allow.matching_objects([&table_ref, &column_ref]))
             };
             let mut findings = scan::scan(root, &compiled, &files, sources, facts, &allows)?;
             findings.extend(audit.finish(

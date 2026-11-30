@@ -497,7 +497,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "fingerprint_allow_table": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-json-relation-ids/configs/fingerprint-table.yml",
+          "import": "postgres-json-relation-ids",
+          "line": 11,
+          "message": "stale postgres-json-relation-ids allow entry `table:\"Invoices\"` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'table:\"Invoices\"', reason: retired exception with a distinct name}",
+          "target": "table:\"Invoices\""
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

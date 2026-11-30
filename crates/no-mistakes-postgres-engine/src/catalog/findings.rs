@@ -157,8 +157,9 @@ impl AllowList {
                     "{rule_id} option allow: invalid object ref {}",
                     entry.object
                 );
-            }
-            if !seen.insert(canonical_key(&entry.object)) {
+            };
+            table_keys.push(TableKey::from_object(&object));
+            if !seen.insert(entry.object.clone()) {
                 bail!("{rule_id} option allow: duplicate entry {}", entry.object);
             }
         }

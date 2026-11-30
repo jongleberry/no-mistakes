@@ -1,5 +1,5 @@
 use super::{compile::Compiled, RULE_ID};
-use crate::codebase::postgres::{canonical_key, catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use crate::codebase::rules::allow_audit::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -63,25 +63,15 @@ fn table_findings(
         if !column_names.contains(id_name.as_str()) || fk_columns.contains(id_name.as_str()) {
             continue;
         }
-        let id_ref = canonical_key(
-            &CatalogObjectRef::Column {
-                table: table.name.clone(),
-                column: id_name.clone(),
-            }
-            .to_string(),
-        );
-        let type_ref = canonical_key(
-            &CatalogObjectRef::Column {
-                table: table.name.clone(),
-                column: column.name.clone(),
-            }
-            .to_string(),
-        );
-        if used.suppress(
-            allow_objects
-                .iter()
-                .map(|object| *object == id_ref || *object == type_ref),
-        ) {
+        let id_ref = CatalogObjectRef::Column {
+            table: table.name.clone(),
+            column: id_name.clone(),
+        };
+        let type_ref = CatalogObjectRef::Column {
+            table: table.name.clone(),
+            column: column.name.clone(),
+        };
+        if used.suppress(compiled.allow.matching_objects([&id_ref, &type_ref])) {
             continue;
         }
         let object = CatalogObjectRef::Table(table.name.clone());

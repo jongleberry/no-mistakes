@@ -1157,7 +1157,9 @@ error severity enforces failures.
 [`postgres-polymorphic-target`](../rules/postgres-polymorphic-target.md)
 requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`),
 defaults `typeSuffix` to `"_type"` and `idSuffix` to `"_id"`, and accepts
-reasoned `allow` entries naming exact `table.column` exceptions.
+reasoned `allow` entries naming `table.column` exceptions. The table follows
+PostgreSQL identifier quoting rules and the column preserves its full catalog
+spelling, including case and dots.
 
 [`postgres-relational-storage`](../rules/postgres-relational-storage.md)
 requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)

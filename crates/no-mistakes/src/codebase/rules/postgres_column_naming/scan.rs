@@ -43,16 +43,15 @@ pub(super) fn scan(
                         .map(move |text| {
                             let mut finding = catalog_finding(RULE_ID, path, &object, &text);
                             finding.line = catalog.column_line(&table.name, &column.name);
-                            finding
+                            (object.clone(), finding)
                         })
                 })
                 .collect::<Vec<_>>()
                 .into_iter()
         })
         .collect::<Vec<_>>();
-    super::super::sort_findings(&mut findings);
-    apply_message(compiled, &mut findings);
-    let mut findings = compiled.allow.clone().apply(path, findings);
+    apply_message(compiled, findings.iter_mut().map(|(_, finding)| finding));
+    let mut findings = compiled.allow.clone().apply_objects(path, findings);
     findings.extend(stale_exempt(catalog, compiled, path));
     super::super::sort_findings(&mut findings);
     findings
@@ -135,7 +134,7 @@ fn forbidden_text(column: &CatalogColumn, compiled: &Compiled) -> Option<String>
         })
 }
 
-fn apply_message(compiled: &Compiled, findings: &mut [RuleFinding]) {
+fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut RuleFinding>) {
     let Some(message) = compiled
         .message
         .as_deref()

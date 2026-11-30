@@ -16,6 +16,7 @@ fn postgres_column_check_constraints_check_json_snapshot() {
         ("quoted_allow", "fail", "quoted-allow.yml"),
         ("mixed_case", "mixed-case", "catalog.yml"),
         ("mixed_case_allow", "mixed-case", "mixed-case-allow.yml"),
+        ("dotted_allow", "dotted-allow", "dotted-allow.yml"),
         ("stale_allow", "fail", "stale-allow.yml"),
         ("off", "fail", "off.yml"),
         ("custom", "fail", "custom.yml"),

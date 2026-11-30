@@ -26,6 +26,9 @@ cyclomatic complexity caps across TS/JS (reusing the shared `oxc` parse) and
 Rust (`syn`), with per-folder `thresholds`, committed `baselineFile` and inline
 `exceptions` ratchets, and optional `countOptionalChaining`.
 
+Enable [`coverage-patch`](../rules/coverage-patch.md) to enforce changed-line
+coverage against merged LCOV.
+
 Enable [`crap`](../rules/crap.md) to score functions using complexity and LCOV
 line coverage in project, file, or diff scope.
 

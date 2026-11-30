@@ -1,0 +1,189 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty-base": {
+    "exitCode": 2,
+    "stderr": "error: empty-base.yml:5: coverage-patch: base must be a Git revision\n"
+  },
+  "empty-inputs": {
+    "exitCode": 2,
+    "stderr": "error: empty-inputs.yml:5: coverage-patch: lcovFiles must name at least one report\n"
+  },
+  "invalid-base": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "resolve coverage-patch diff base: revspec 'missing-revision' not found; class=Reference (4); code=NotFound (-3)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid-threshold": {
+    "exitCode": 2,
+    "stderr": "error: invalid-threshold.yml:5: coverage-patch: min must be between 0 and 100\n"
+  },
+  "malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "malformed.lcov",
+          "line": 1,
+          "message": "invalid LCOV report: record outside SF..end_of_record: DA:2,1",
+          "rule": "coverage-patch",
+          "sourceLine": "DA:2,1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test this changed line: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "Cover this change.",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/no-report.ts",
+          "line": 1,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "export const fallback = 42;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-input": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: LCOV report missing.lcov is missing or outside the repository"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outside-baseline": {
+    "exitCode": 2,
+    "stderr": "error: outside-baseline.yml:9: coverage-patch options.baselineFile must be a non-empty repository-relative path\n"
+  },
+  "outside-input": {
+    "exitCode": 2,
+    "stderr": "error: outside-input.yml:7: coverage-patch options.lcovFiles must be a non-empty repository-relative path\n"
+  },
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test this changed line: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "threshold": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -35,6 +35,7 @@ macro_rules! filesystem_rules {
             VERSION_PIN_CONSISTENCY => version_pin_consistency::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/version-pin-options.yml")),
             DUPLICATION => duplication::check_with_files => "",
             COMPLEXITY => complexity::check_with_files => "",
+            COVERAGE_PATCH => coverage_patch::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/coverage-patch-options.yml")),
             CRAP => crap::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/crap-options.yml")),
             CONFIG_PATH_REFERENCES => config_path_references::check_with_files => "",
             CSHARP_MAX_LINES_PER_FILE => csharp_max_lines_per_file::check_with_files => "",

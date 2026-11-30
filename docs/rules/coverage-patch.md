@@ -1,0 +1,54 @@
+# coverage-patch
+
+Check that the changed, instrumented lines in each scoped file meet a minimum
+covered percentage. The rule merges LCOV shards first, so a line covered in
+any shard counts as covered once.
+
+```yaml
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.ts']
+    options:
+      base: origin/main
+      lcovFiles: [coverage/unit.lcov, coverage/integration.lcov]
+      min: 90
+```
+
+Run `no-mistakes check --format json` from the repository root after collecting
+coverage for the same checkout. The merge base of `options.base` and HEAD
+defines the older tree. The current worktree supplies added and modified lines,
+including untracked source files. Deleted lines and changed lines without LCOV
+line entries are outside the denominator. The check reports a scoped changed file
+with no LCOV record as unanalyzable. Configure `options.unanalyzable` using the
+[analysis policy](../configuration/rules.md); it defaults to `report`.
+
+Compliant example: both changed executable lines have a positive hit count, even
+if another unchanged line is uncovered.
+
+Counterexample: a new return statement has zero hits, leaving one of two changed
+instrumented lines covered. With `min: 90`, the finding points to that return
+statement. Add a test that exercises it, then regenerate the LCOV reports.
+
+## Options
+
+- `base` is a Git revision available in the local checkout.
+- `lcovFiles` names one or more repository-relative trace files. Missing or
+  unreadable reports fail the check. Malformed entries report as unanalyzable.
+- `min` is an integer percentage between 0 and 100 inclusive. It applies to
+  each scoped file. Use separate rule applications with different path filters
+  to set different thresholds for different folders.
+- `baselineFile` and `exceptions` use the shared
+  [baseline format](complexity.md). Each entry uses the symbol
+  `uncovered-lines` and a `max` number of uncovered changed lines for its file.
+  Tighten the cap as tests are added.
+
+Suppress a finding with `no-mistakes-disable-next-line coverage-patch`,
+`no-mistakes-disable-line coverage-patch`, or
+`no-mistakes-disable-file coverage-patch` in the source language's comment syntax.
+Suppression caveat: line suppression hides the finding at that line. It does
+not change the coverage calculation for the file.
+
+Node callers can use async `check()` or the check report from
+`analyzeProject()` with the same YAML and LCOV files. The package exports
+`CoveragePatchRuleOptions`.

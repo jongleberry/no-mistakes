@@ -102,6 +102,9 @@ Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
 `options.exceptions` ratchets, and `options.countOptionalChaining` (default
 `false`).
 
+[`coverage-patch`](../rules/coverage-patch.md) checks the instrumented changed
+lines using a Git base, merged LCOV inputs, and a minimum percentage per file.
+
 [`crap`](../rules/crap.md) combines complexity with the merged LCOV files in
 `options.lcovFiles`. Its score ceilings use `max`, first-match `thresholds`,
 `baselineFile`, and `exceptions`. Choose project, file, or diff scope.

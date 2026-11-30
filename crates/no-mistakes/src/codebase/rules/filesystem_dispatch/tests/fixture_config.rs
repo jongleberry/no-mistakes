@@ -18,6 +18,8 @@ pub(super) fn prepared_rules(rules: &[&str]) -> (tempfile::TempDir, std::path::P
         loaded_ids, rules,
         "rendered dispatch config must enable the requested registry ids"
     );
+    crate::test_support::git_init(fixture.path());
+    crate::test_support::git_commit_all(fixture.path(), "base");
     (fixture, config_path)
 }
 

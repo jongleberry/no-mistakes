@@ -1,5 +1,6 @@
 use super::*;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use git2::Repository;
 
 #[test]
 fn diff_scope_selects_changed_function_spans() {

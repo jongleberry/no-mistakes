@@ -440,6 +440,8 @@ mod check_unconstructed_error;
 
 #[path = "check_json_relation_ids.rs"]
 mod check_json_relation_ids;
+#[path = "check_coverage_patch.rs"]
+mod check_coverage_patch;
 #[path = "check_offset_effort.rs"]
 mod check_offset_effort;
 

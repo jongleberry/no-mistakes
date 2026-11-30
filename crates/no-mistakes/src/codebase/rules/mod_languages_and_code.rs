@@ -1,6 +1,8 @@
 pub mod analysis_policy;
 pub mod ast_grep_ignore_freshness;
+mod changed_lines;
 pub mod complexity;
+pub mod coverage_patch;
 pub mod crap;
 pub mod csharp_max_lines_per_file;
 pub mod csharp_no_async_void_delegate;

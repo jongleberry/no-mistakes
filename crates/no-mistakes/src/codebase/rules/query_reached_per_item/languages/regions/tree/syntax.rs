@@ -116,7 +116,11 @@ pub(super) fn is_repeated_child(extension: &str, node: Node<'_>, child: Node<'_>
 }
 
 fn is_field(node: Node<'_>, child: Node<'_>, field: &str) -> bool {
-    node.child_by_field_name(field) == Some(child)
+    let mut cursor = node.walk();
+    let found = node
+        .children_by_field_name(field, &mut cursor)
+        .any(|candidate| candidate == child);
+    found
 }
 
 pub(super) fn iterator_body(node: Node<'_>, child: Node<'_>) -> bool {

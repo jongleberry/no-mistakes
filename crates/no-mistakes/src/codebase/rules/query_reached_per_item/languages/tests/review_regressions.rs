@@ -242,3 +242,18 @@ fn ruby_until_hash_braces_and_unreadable_file_allowance_stay_accurate() {
     narrow.allow = &narrow_allow;
     assert_eq!(super::project("worker.py", None, "py", &narrow).len(), 1);
 }
+
+#[test]
+fn java_for_initializer_lists_run_once_not_per_item() {
+    let java = project_ext(
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/query-reached-per-item/language-call-policy-parser-regressions/MultiInit.java"
+        )),
+        "java",
+    );
+    assert!(
+        java.iter().all(|f| !f.message.contains("read_row")),
+        "{java:#?}"
+    );
+}

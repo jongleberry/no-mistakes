@@ -139,6 +139,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "react/purity"
         },
         {
+          "file": "src/oxlint-whitespace.ts",
+          "line": 1,
+          "message": "src/oxlint-whitespace.ts:1: `oxlint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-linereact/purity",
+          "target": "react/purity"
+        },
+        {
           "file": "src/quoted.ts",
           "line": 1,
           "message": "src/quoted.ts:1: `eslint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
@@ -319,6 +327,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "react/purity"
         },
         {
+          "file": "src/oxlint-whitespace.ts",
+          "line": 1,
+          "message": "src/oxlint-whitespace.ts:1: `oxlint-disable-next-line` disables forbidden rule `react/purity`. Keep compiler checks enabled.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-linereact/purity",
+          "target": "react/purity"
+        },
+        {
           "file": "src/quoted.ts",
           "line": 1,
           "message": "src/quoted.ts:1: `eslint-disable` disables forbidden rule `react-hooks-js/refs`. Keep compiler checks enabled.",
@@ -496,6 +512,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/multiline.ts:2: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "eslint-disable react/purity,",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/oxlint-whitespace.ts",
+          "line": 1,
+          "message": "src/oxlint-whitespace.ts:1: `oxlint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-linereact/purity",
           "target": "react/purity"
         },
         {
@@ -688,6 +712,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/multiline.ts:2: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "eslint-disable react/purity,",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/oxlint-whitespace.ts",
+          "line": 1,
+          "message": "src/oxlint-whitespace.ts:1: `oxlint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-linereact/purity",
           "target": "react/purity"
         },
         {

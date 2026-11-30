@@ -194,6 +194,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "no-var"
         },
         {
+          "file": "src/oxlint-comma-hyphen.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line no-console,-,no-var",
+          "target": "no-var"
+        },
+        {
           "file": "src/oxlint-description.js",
           "import": ".oxlintrc.json",
           "line": 1,

@@ -8,10 +8,16 @@ pub(super) fn directive_whitespace(c: char) -> bool {
 
 pub(super) fn oxlint_rules(text: &str) -> Vec<String> {
     let rules = text.split_once("--").map_or(text, |(rules, _)| rules);
-    rules
+    let end = rules
+        .match_indices('-')
+        .find(|(offset, _)| {
+            rules[..*offset].ends_with(char::is_whitespace)
+                && rules[*offset + 1..].starts_with(char::is_whitespace)
+        })
+        .map_or(rules.len(), |(offset, _)| offset);
+    rules[..end]
         .split(|c: char| c == ',' || directive_whitespace(c))
         .filter(|rule| !rule.is_empty())
-        .take_while(|rule| *rule != "-")
         .map(str::to_owned)
         .collect()
 }
@@ -42,7 +48,7 @@ pub(super) fn typescript_text(raw: &str, block: bool) -> &str {
 }
 
 pub(super) fn rule_id(value: &str) -> &str {
-    let value = value.trim_matches(lint_whitespace);
+    let value = value.trim_matches(directive_whitespace);
     if value.len() >= 2
         && ((value.starts_with('"') && value.ends_with('"'))
             || (value.starts_with('\'') && value.ends_with('\'')))

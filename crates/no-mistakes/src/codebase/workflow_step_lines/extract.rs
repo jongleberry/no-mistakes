@@ -93,7 +93,7 @@ fn build_step(doc: &Document, item_id: usize) -> Step {
                 value: String::new(),
                 block_key: step_block,
             });
-            collect_with(doc, pair[1], &mut inputs);
+            collect_with(doc, pair[1], step_block, &mut inputs);
             continue;
         }
         push_field(doc, name, key_line, pair[1], step_block, &mut fields);
@@ -105,20 +105,27 @@ fn build_step(doc: &Document, item_id: usize) -> Step {
     }
 }
 
-fn collect_with(doc: &Document, with_id: usize, fields: &mut Vec<Field>) {
-    if doc.is_alias(with_id) {
+fn collect_with(doc: &Document, with_id: usize, step_block: bool, fields: &mut Vec<Field>) {
+    let alias_line = doc.is_alias(with_id).then(|| doc.nodes[with_id].line);
+    if step_block && alias_line.is_some() {
         return;
     }
     let Some(entries) = doc.mapping(with_id) else {
         return;
     };
-    let with_block = !doc.nodes[with_id].flow;
+    let with_block = alias_line.is_none() && !doc.nodes[with_id].flow;
+    let start = fields.len();
     for pair in entries.as_chunks::<2>().0 {
         let Some(name) = doc.key(pair[0]) else {
             continue;
         };
-        let key_line = doc.nodes[pair[0]].line;
+        let key_line = alias_line.unwrap_or(doc.nodes[pair[0]].line);
         push_field(doc, name, key_line, pair[1], with_block, fields);
+    }
+    if let Some(line) = alias_line {
+        for field in &mut fields[start..] {
+            field.value_line = line;
+        }
     }
 }
 

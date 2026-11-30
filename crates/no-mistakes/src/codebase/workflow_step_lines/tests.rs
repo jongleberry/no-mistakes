@@ -172,4 +172,12 @@ fn scalar_alias_uses_the_flow_step_location() {
         first_input_key_line(source, "unit", 0, "path", &["uses"]),
         4
     );
+    let alias = &jobs[0].steps[1];
+    assert_eq!(value(alias, "path"), Some(".cache/other"));
+    assert_eq!(value(alias, "key"), Some("other"));
+    assert_eq!(value(alias, "restore-keys"), Some("other-"));
+    assert!(alias
+        .inputs
+        .iter()
+        .all(|field| field.line == 5 && field.value_line == 5));
 }

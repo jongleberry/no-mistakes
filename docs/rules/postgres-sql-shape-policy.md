@@ -93,7 +93,8 @@ rules:
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
-and `self-assignment-update` are opt-in.
+`self-assignment-update`, `constant-materialized-cte`, and
+`count-boolean-expression` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -157,7 +158,8 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. Also accepted, and off unless listed:
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
-`banned-function-call`, `noop-upsert`, `self-assignment-update`.
+`banned-function-call`, `noop-upsert`, `self-assignment-update`,
+`constant-materialized-cte`, and `count-boolean-expression`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
@@ -258,6 +260,17 @@ assignment sets a column to itself, such as
 writes a row version and can fire update triggers. Set the column you
 intend to change. An assignment such as `total_rows = total_rows + 1`
 changes the value and passes this check.
+
+`constant-materialized-cte` flags a `MATERIALIZED` CTE such as
+`WITH key AS MATERIALIZED (SELECT $1::uuid AS id)`. Refer to the bind
+directly. A materialized CTE that reads a relation or can filter rows
+passes this check.
+
+`count-boolean-expression` flags `COUNT` of a provably boolean SQL
+expression such as `COUNT(state = 'open')`. It counts both true and false
+values. Use `COUNT(*) FILTER (WHERE state = 'open')` to count true values.
+The check requires syntactic type evidence, so a bare column without a
+boolean cast passes, as does `COUNT(DISTINCT ...)`.
 
 The finding target is taken from the enabled `bannedShapes`.
 

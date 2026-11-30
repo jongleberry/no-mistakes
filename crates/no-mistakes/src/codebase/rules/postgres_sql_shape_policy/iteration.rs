@@ -1,7 +1,6 @@
 //! The bounded-iteration shapes: `literal-limit` and `keyset-only-sweep`.
 use super::scan::finding;
 use super::{BannedShapes, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::idents::unwrap_expr;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::{
@@ -9,6 +8,7 @@ use crate::codebase::postgres::{
     SqlStatementFileFacts,
 };
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 
 #[derive(Deserialize, Default)]
@@ -178,5 +178,8 @@ pub(super) fn located_findings(
             }
         }
     }
+    findings.extend(super::query_expressions::located_findings(
+        file, facts, shapes, line_at,
+    ));
     findings
 }

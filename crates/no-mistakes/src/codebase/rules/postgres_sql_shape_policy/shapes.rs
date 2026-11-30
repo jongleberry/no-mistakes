@@ -4,6 +4,8 @@ use anyhow::Result;
 pub(super) const CORRELATED_EXISTS_SET_OP: &str = "correlated-exists-set-operation";
 pub(super) const NOT_IN_SUBQUERY: &str = "not-in-subquery";
 pub(super) const COUNT_FOR_EXISTENCE: &str = "count-for-existence";
+pub(super) const CONSTANT_MATERIALIZED_CTE: &str = "constant-materialized-cte";
+pub(super) const COUNT_BOOLEAN_EXPRESSION: &str = "count-boolean-expression";
 pub(super) const LITERAL_LIMIT: &str = "literal-limit";
 pub(super) const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
 pub(super) const BANNED_FUNCTION_CALL: &str = "banned-function-call";
@@ -15,6 +17,8 @@ pub(crate) struct BannedShapes {
     pub(super) correlated_exists_set_operation: bool,
     pub(super) not_in_subquery: bool,
     pub(super) count_for_existence: bool,
+    pub(super) constant_materialized_cte: bool,
+    pub(super) count_boolean_expression: bool,
     pub(super) literal_limit: bool,
     pub(super) keyset_only_sweep: bool,
     pub(super) banned_function_call: bool,
@@ -30,6 +34,10 @@ impl BannedShapes {
             NOT_IN_SUBQUERY
         } else if self.count_for_existence {
             COUNT_FOR_EXISTENCE
+        } else if self.constant_materialized_cte {
+            CONSTANT_MATERIALIZED_CTE
+        } else if self.count_boolean_expression {
+            COUNT_BOOLEAN_EXPRESSION
         } else if self.literal_limit {
             LITERAL_LIMIT
         } else if self.keyset_only_sweep {
@@ -58,6 +66,10 @@ pub(super) fn banned_shapes(values: &[String]) -> Result<BannedShapes> {
             shapes.not_in_subquery = true;
         } else if shape.eq_ignore_ascii_case(COUNT_FOR_EXISTENCE) {
             shapes.count_for_existence = true;
+        } else if shape.eq_ignore_ascii_case(CONSTANT_MATERIALIZED_CTE) {
+            shapes.constant_materialized_cte = true;
+        } else if shape.eq_ignore_ascii_case(COUNT_BOOLEAN_EXPRESSION) {
+            shapes.count_boolean_expression = true;
         } else if shape.eq_ignore_ascii_case(LITERAL_LIMIT) {
             shapes.literal_limit = true;
         } else if shape.eq_ignore_ascii_case(KEYSET_ONLY_SWEEP) {

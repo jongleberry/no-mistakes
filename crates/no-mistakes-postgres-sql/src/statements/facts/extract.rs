@@ -146,20 +146,13 @@ pub(super) fn extract_from_parsed_and_sources(
             .collect_index_probes
             .then_some(&mut index_probes),
     );
-    let lock_writes = sources.locks(
-        statements,
-        placeholder_positions,
-        prepared_sql,
-        lock_inventory.as_ref(),
-    );
-    let (statement_kinds, setting_uses, clause_uses, function_calls) =
-        policy::collect(sql, prepared_sql, statements, sources.policy);
     let mut facts = SqlStatementFileFacts {
-        lock_writes,
-        statement_kinds,
-        setting_uses,
-        clause_uses,
-        function_calls,
+        lock_writes: sources.locks(
+            statements,
+            placeholder_positions,
+            prepared_sql,
+            lock_inventory.as_ref(),
+        ),
         writes,
         json_writes,
         duplicate_keyed_lookups,
@@ -178,12 +171,19 @@ pub(super) fn extract_from_parsed_and_sources(
         lifecycle: lifecycle.finish(),
         limit_uses,
         sweeps,
+        query_shapes: query_shapes::collect(statements, &sources, tokens.all()),
         parse_failed,
         parse_failures: sources.parse_failures.to_vec(),
         insert_keyword_count: fallback::insert_keyword_count(&masked),
         has_top_level_not_exists: not_exists::has_top_level_conjunctive_not_exists(&masked),
         ..Default::default()
     };
+    (
+        facts.statement_kinds,
+        facts.setting_uses,
+        facts.clause_uses,
+        facts.function_calls,
+    ) = policy::collect(sql, prepared_sql, statements, sources.policy);
     Collector::finish_projection(lock_inventory, &mut facts, statements);
     facts.variant_locations = locations.map(|locations| {
         locations::finish(

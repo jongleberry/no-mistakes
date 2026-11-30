@@ -38,6 +38,14 @@ fn enabled_shapes(opts: &CompiledOptions) -> Vec<String> {
     let shapes = &opts.shapes;
     [
         (
+            shapes.constant_materialized_cte,
+            super::super::CONSTANT_MATERIALIZED_CTE,
+        ),
+        (
+            shapes.count_boolean_expression,
+            super::super::COUNT_BOOLEAN_EXPRESSION,
+        ),
+        (
             shapes.correlated_exists_set_operation,
             "correlated-exists-set-operation",
         ),

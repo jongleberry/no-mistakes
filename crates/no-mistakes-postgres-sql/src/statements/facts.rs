@@ -7,6 +7,7 @@ pub(super) mod locations;
 mod parse;
 mod policy;
 mod projection;
+mod query_shapes;
 mod sources;
 use crate::{parse::PreparedSql, statement_facts::SqlLocationDemand};
 use collect::{collect_one, FactOut};

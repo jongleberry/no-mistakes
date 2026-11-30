@@ -13,7 +13,7 @@ pub(in crate::codebase::rules) fn validate_options(
     CompiledComplexityOptions::compile(options)
 }
 
-pub(super) fn is_ts_js_source(path: &Path) -> bool {
+pub(in crate::codebase::rules) fn is_ts_js_source(path: &Path) -> bool {
     if !crate::codebase::dependencies::extract::is_indexable(path) {
         return false;
     }
@@ -25,7 +25,7 @@ pub(super) fn is_rust_source(path: &Path) -> bool {
     path.extension().and_then(|ext| ext.to_str()) == Some("rs")
 }
 
-pub(super) fn is_supported_source(path: &Path) -> bool {
+pub(in crate::codebase::rules) fn is_supported_source(path: &Path) -> bool {
     is_ts_js_source(path) || is_rust_source(path)
 }
 

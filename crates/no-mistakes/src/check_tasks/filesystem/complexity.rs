@@ -12,7 +12,9 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    if !enabled || !config.rule_configured(rules::COMPLEXITY) {
+    let complexity = enabled && config.rule_configured(rules::COMPLEXITY);
+    let crap = enabled && config.rule_configured(rules::CRAP);
+    if !complexity && !crap {
         return super::terraform::run(
             root,
             config,
@@ -23,19 +25,43 @@ pub(super) fn run(
             defer_suppression,
         );
     }
-    let mut output = no_mistakes::perf_trace::rule("analysis.filesystem_rules.complexity", || {
-        rules::complexity::diagnostics_prepared(
-            root,
-            config,
-            files,
-            facts,
-            &prepared.sources,
-            prepared.session,
-            defer_suppression,
-        )
-    })?;
+    let mut output = AnalysisDiagnostics::default();
+    if complexity {
+        output.append(no_mistakes::perf_trace::rule(
+            "analysis.filesystem_rules.complexity",
+            || {
+                rules::complexity::diagnostics_prepared(
+                    root,
+                    config,
+                    files,
+                    facts,
+                    &prepared.sources,
+                    prepared.session,
+                    defer_suppression,
+                )
+            },
+        )?);
+    }
+    if crap {
+        output.append(no_mistakes::perf_trace::rule(
+            "analysis.filesystem_rules.crap",
+            || {
+                rules::crap::diagnostics_prepared(
+                    root,
+                    config,
+                    files,
+                    facts,
+                    &prepared.sources,
+                    prepared.session,
+                    defer_suppression,
+                )
+            },
+        )?);
+    }
     let mut remaining = config.clone();
-    super::handled::mark(&mut remaining, |id| id == rules::COMPLEXITY);
+    super::handled::mark(&mut remaining, |id| {
+        matches!(id, rules::COMPLEXITY | rules::CRAP)
+    });
     let rest = super::terraform::run(
         root,
         &remaining,
@@ -45,9 +71,7 @@ pub(super) fn run(
         facts,
         defer_suppression,
     )?;
-    output.findings.extend(rest.findings);
-    output.advisories.extend(rest.advisories);
-    output.suppressed.extend(rest.suppressed);
+    output.append(rest);
     output.findings.sort();
     output.findings.dedup();
     output.advisories.sort();

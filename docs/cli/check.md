@@ -26,6 +26,9 @@ cyclomatic complexity caps across TS/JS (reusing the shared `oxc` parse) and
 Rust (`syn`), with per-folder `thresholds`, committed `baselineFile` and inline
 `exceptions` ratchets, and optional `countOptionalChaining`.
 
+Enable [`crap`](../rules/crap.md) to score functions using complexity and LCOV
+line coverage in project, file, or diff scope.
+
 Enable [`package-json-export-target-prefix`](../rules/package-json-export-target-prefix.md)
 to catch invalid Node export target prefixes in selected manifests before building packages.
 

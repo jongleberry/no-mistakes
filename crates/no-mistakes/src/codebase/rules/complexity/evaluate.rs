@@ -8,7 +8,6 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
-use no_mistakes_metrics::collect_rust_complexity_report;
 mod rust_input;
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex, InvalidBaseline};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -115,7 +114,7 @@ pub(super) fn check_application(
     }))
 }
 
-pub(super) fn collect_inputs(
+pub(in crate::codebase::rules) fn collect_inputs(
     root: &Path,
     files: &[PathBuf],
     count_optional_chaining: bool,
@@ -177,10 +176,6 @@ fn collect_single_file(
             });
         }
     };
-    Ok(rust_input(
-        root,
-        path,
-        file.clone(),
-        collect_rust_complexity_report(&source, &file).map_err(|error| error.to_string()),
-    ))
+    let result = sources.rust_complexity(path, &source, &file);
+    Ok(rust_input(root, path, file, result))
 }

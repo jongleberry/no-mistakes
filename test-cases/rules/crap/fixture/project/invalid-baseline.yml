@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include:
+      - src/**
+    options:
+      max: 2
+      baselineFile: invalid-baseline.json
+      lcovFiles:
+        - coverage.lcov

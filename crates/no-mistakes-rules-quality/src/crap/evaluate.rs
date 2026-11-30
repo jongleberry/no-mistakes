@@ -1,0 +1,200 @@
+use super::{CompiledCrapOptions, CrapScope, LineCoverage, RULE_ID};
+use crate::complexity::FileComplexityInput;
+use no_mistakes_metrics::FunctionComplexity;
+use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub struct EvaluateRequest<'a> {
+    pub files: &'a [FileComplexityInput],
+    pub coverage: &'a LineCoverage,
+    pub options: &'a CompiledCrapOptions,
+    pub baseline: &'a BaselineIndex,
+    pub unanalyzable: Unanalyzable,
+    pub message: Option<&'a str>,
+    pub includes: &'a dyn Fn(&FunctionComplexity) -> bool,
+}
+
+pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
+    evaluate_with_diagnostic_filter(request, |_| true)
+}
+
+/// Filters source diagnostics without treating partially analyzed files as complete.
+pub fn evaluate_with_diagnostic_filter(
+    request: EvaluateRequest<'_>,
+    includes_diagnostic: impl Fn(&RuleFinding) -> bool,
+) -> AnalysisDiagnostics {
+    let mut output = AnalysisDiagnostics::default();
+    let mut stale = BTreeMap::new();
+    let mut analyzed = BTreeMap::new();
+    for input in request.files {
+        if input.unanalyzable.is_empty() {
+            let names = analyzed
+                .entry(input.file.as_str())
+                .or_insert_with(BTreeSet::new);
+            names.extend(
+                input
+                    .functions
+                    .iter()
+                    .map(|function| function.name.as_str()),
+            );
+        }
+        for mut failure in input
+            .unanalyzable
+            .iter()
+            .filter(|failure| includes_diagnostic(failure))
+            .cloned()
+        {
+            failure.rule = RULE_ID.to_owned();
+            if let Some(message) = request.message {
+                failure.message = message.to_owned();
+            }
+            output.unanalyzable(request.unanalyzable, failure);
+        }
+        for function in &input.functions {
+            let key = (function.file.as_str(), function.name.as_str());
+            let saved = request
+                .baseline
+                .get(key.0, key.1)
+                .map(|indexed| indexed.entry.max);
+            if !(request.includes)(function) {
+                if saved.is_some() && input.unanalyzable.is_empty() {
+                    stale.insert(key, None);
+                }
+                continue;
+            }
+            let score = score_function(&request, function, saved, &mut output);
+            if saved.is_some() && input.unanalyzable.is_empty() {
+                let candidate = score.map(|score| (function, score));
+                let best = stale.entry(key).or_insert(candidate);
+                *best = best.zip(candidate).map(|(left, right)| {
+                    if left.1 > right.1
+                        || (left.1 == right.1 && left.0.start_line <= right.0.start_line)
+                    {
+                        left
+                    } else {
+                        right
+                    }
+                });
+            }
+        }
+    }
+    for (function, score) in stale.into_values().flatten() {
+        append_stale(&request, function, score, &mut output);
+    }
+    if !matches!(request.options.scope, CrapScope::Diff { .. }) {
+        append_missing(&request, &analyzed, &mut output);
+    }
+    sorted(output)
+}
+fn append_missing(
+    request: &EvaluateRequest<'_>,
+    analyzed: &BTreeMap<&str, BTreeSet<&str>>,
+    output: &mut AnalysisDiagnostics,
+) {
+    for indexed in request.baseline.entries() {
+        let entry = &indexed.entry;
+        if !analyzed
+            .get(entry.file.as_str())
+            .is_some_and(|names| !names.contains(entry.symbol.as_str()))
+        {
+            continue;
+        }
+        let file = match indexed.source {
+            BaselineSource::File => request
+                .options
+                .limits
+                .baseline_file
+                .as_ref()
+                .unwrap_or(&entry.file),
+            BaselineSource::Inline => &entry.file,
+        };
+        let message = format!(
+            "stale baseline entry for `{}` in `{}`: function no longer exists; remove the entry",
+            entry.symbol, entry.file,
+        );
+        output.findings.push(RuleFinding {
+            rule: RULE_ID.to_owned(),
+            file: file.clone(),
+            line: 1,
+            message: request.message.unwrap_or(&message).to_owned(),
+            import: None,
+            target: Some("stale-baseline".to_owned()),
+            causes: Vec::new(),
+        });
+    }
+}
+fn score_function(
+    request: &EvaluateRequest<'_>,
+    function: &FunctionComplexity,
+    saved: Option<u32>,
+    output: &mut AnalysisDiagnostics,
+) -> Option<f64> {
+    let Some(hits) =
+        request
+            .coverage
+            .line_hits(&function.file, function.start_line, function.end_line)
+    else {
+        let message = format!(
+            "function `{}` has no usable LCOV line coverage in its source span",
+            function.name
+        );
+        output.unanalyzable(
+            request.unanalyzable,
+            finding(function, request.message.unwrap_or(&message)),
+        );
+        return None;
+    };
+    let fraction = hits.fraction();
+    let complexity = f64::from(function.complexity);
+    let score = complexity * complexity * (1.0 - fraction).powi(3) + complexity;
+    let threshold = request.options.limits.threshold_for(&function.file);
+    let limit = saved.unwrap_or(threshold);
+    if hits.exceeds_score(function.complexity, limit) {
+        let message = format!(
+            "function `{}` has CRAP score {score:.2} (complexity {}, {:.1}% line coverage), above limit {limit}; add tests or simplify branching",
+            function.name, function.complexity, fraction * 100.0,
+        );
+        output
+            .findings
+            .push(finding(function, request.message.unwrap_or(&message)));
+        None
+    } else {
+        (!hits.exceeds_score(function.complexity, threshold)).then_some(score)
+    }
+}
+fn append_stale(
+    request: &EvaluateRequest<'_>,
+    function: &FunctionComplexity,
+    score: f64,
+    output: &mut AnalysisDiagnostics,
+) {
+    let threshold = request.options.limits.threshold_for(&function.file);
+    let message = format!(
+        "stale baseline entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
+        function.name, function.file,
+    );
+    let mut result = finding(function, request.message.unwrap_or(&message));
+    result.target = Some("stale-baseline".to_owned());
+    let saved = request.baseline.get(&function.file, &function.name);
+    if let (Some(BaselineSource::File), Some(file)) = (
+        saved.map(|indexed| indexed.source),
+        &request.options.limits.baseline_file,
+    ) {
+        result.file.clone_from(file);
+        result.line = 1;
+    }
+    output.findings.push(result);
+}
+fn finding(function: &FunctionComplexity, message: &str) -> RuleFinding {
+    RuleFinding {
+        rule: RULE_ID.to_owned(),
+        file: function.file.clone(),
+        line: function.start_line as usize,
+        message: message.to_owned(),
+        import: None,
+        target: Some(function.name.clone()),
+        causes: Vec::new(),
+    }
+}

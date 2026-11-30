@@ -1521,6 +1521,8 @@ name = "no-mistakes-rules-quality"
 version = "0.109.124"
 dependencies = [
  "anyhow",
+ "insta",
+ "no-mistakes-coverage",
  "no-mistakes-metrics",
  "no-mistakes-rule-kernel",
  "serde",

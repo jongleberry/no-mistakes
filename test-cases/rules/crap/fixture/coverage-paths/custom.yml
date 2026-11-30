@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/**]
+    message: Review this source.
+    options:
+      max: 1
+      lcovFiles: [coverage.lcov, invalid-utf8.lcov]
+      exceptions:
+        - file: src/before.ts
+          symbol: removed
+          max: 5

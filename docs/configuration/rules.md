@@ -102,6 +102,10 @@ Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
 `options.exceptions` ratchets, and `options.countOptionalChaining` (default
 `false`).
 
+[`crap`](../rules/crap.md) combines complexity with the merged LCOV files in
+`options.lcovFiles`. Its score ceilings use `max`, first-match `thresholds`,
+`baselineFile`, and `exceptions`. Choose project, file, or diff scope.
+
 [`no-single-enqueue-in-loop`](../rules/no-single-enqueue-in-loop.md#options-and-defaults)
 names the single and bulk enqueue APIs by import specifier and export name.
 A relative specifier, a package name, and a tsconfig `paths` alias match when

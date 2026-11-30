@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/**]
+    options:
+      scope:
+        kind: diff
+        base: missing-base

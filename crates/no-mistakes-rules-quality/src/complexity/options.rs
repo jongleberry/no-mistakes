@@ -44,27 +44,35 @@ pub struct CompiledComplexityOptions {
 
 impl CompiledComplexityOptions {
     pub fn compile(options: ComplexityRuleOptions) -> Result<Self> {
-        let max = options.max.unwrap_or(DEFAULT_MAX_COMPLEXITY);
+        Self::compile_for(options, RULE_ID, DEFAULT_MAX_COMPLEXITY)
+    }
+
+    pub(crate) fn compile_for(
+        options: ComplexityRuleOptions,
+        rule_id: &str,
+        default_max: u32,
+    ) -> Result<Self> {
+        let max = options.max.unwrap_or(default_max);
         ensure!(
             max >= 1,
-            "Rule `{RULE_ID}` has invalid value {max} for `options.max`. Expected a positive integer."
+            "Rule `{rule_id}` has invalid value {max} for `options.max`. Expected a positive integer."
         );
         let mut thresholds = Vec::with_capacity(options.thresholds.len());
         for (index, entry) in options.thresholds.into_iter().enumerate() {
             ensure!(
                 !entry.paths.is_empty(),
-                "Rule `{RULE_ID}` has empty `paths` in `options.thresholds[{index}]`. Expected at least one glob pattern."
+                "Rule `{rule_id}` has empty `paths` in `options.thresholds[{index}]`. Expected at least one glob pattern."
             );
             ensure!(
                 entry.paths.iter().all(|p| !p.trim().is_empty()),
-                "Rule `{RULE_ID}` has blank glob pattern in `options.thresholds[{index}].paths`."
+                "Rule `{rule_id}` has blank glob pattern in `options.thresholds[{index}].paths`."
             );
             ensure!(
                 entry.max >= 1,
-                "Rule `{RULE_ID}` has invalid value {} for `options.thresholds[{index}].max`. Expected a positive integer.",
+                "Rule `{rule_id}` has invalid value {} for `options.thresholds[{index}].max`. Expected a positive integer.",
                 entry.max
             );
-            let label = format!("rule `{RULE_ID}` options.thresholds[{index}].paths");
+            let label = format!("rule `{rule_id}` options.thresholds[{index}].paths");
             let matcher = GlobMatcher::new(&entry.paths, &label)?;
             thresholds.push(CompiledFolderThreshold {
                 matcher,
@@ -72,14 +80,14 @@ impl CompiledComplexityOptions {
             });
         }
         if let Some(ref baseline_file) = options.baseline_file {
-            relative_baseline_path(RULE_ID, "options.baselineFile", baseline_file)?;
+            relative_baseline_path(rule_id, "options.baselineFile", baseline_file)?;
         }
         let mut seen_exceptions = BTreeSet::new();
         for entry in &options.exceptions {
-            validate_entry(RULE_ID, entry)?;
+            validate_entry(rule_id, entry)?;
             ensure!(
                 seen_exceptions.insert((entry.file.as_str(), entry.symbol.as_str())),
-                "Rule `{RULE_ID}` has duplicate entry for `{}` in `{}` under `options.exceptions`.",
+                "Rule `{rule_id}` has duplicate entry for `{}` in `{}` under `options.exceptions`.",
                 entry.symbol,
                 entry.file
             );

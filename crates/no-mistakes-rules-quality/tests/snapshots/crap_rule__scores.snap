@@ -1,0 +1,7 @@
+---
+source: crates/no-mistakes-rules-quality/tests/crap_rule.rs
+expression: "messages.join(\"\\n\")"
+---
+function `partially_covered` has CRAP score 2.50 (complexity 2, 50.0% line coverage), above limit 2; add tests or simplify branching
+function `uncovered` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 2; add tests or simplify branching
+function `missing` has no usable LCOV line coverage in its source span

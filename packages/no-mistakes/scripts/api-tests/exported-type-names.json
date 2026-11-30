@@ -78,6 +78,8 @@
   "CoverageAssertionOwnership",
   "CoverageProducerAssertionOwnerOptions",
   "CoverageProducerFunction",
+  "CrapRuleOptions",
+  "CrapScope",
   "CspAllowedOriginsOptions",
   "DataPwHit",
   "DataPwOptions",

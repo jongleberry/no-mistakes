@@ -13,6 +13,7 @@ mod optional;
 mod read;
 mod regular_paths;
 mod roots;
+mod rust_complexity;
 mod structured_yaml;
 mod validation;
 mod yaml;
@@ -37,6 +38,7 @@ pub struct SourceStore {
     inferred_roots: roots::InferredRootSlots,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     reads: Vec<OnceLock<SourceReadOutcome>>,
+    rust_complexity: OnceLock<rust_complexity::Slots>,
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
     structured_yaml: OnceLock<structured_yaml::StructuredYamlSlots>,
@@ -69,6 +71,7 @@ impl SourceStore {
             inferred_roots: OnceLock::new(),
             observer,
             reads,
+            rust_complexity: OnceLock::new(),
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),
             structured_yaml: OnceLock::new(),

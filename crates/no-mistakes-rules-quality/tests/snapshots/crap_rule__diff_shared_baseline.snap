@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes-rules-quality/tests/crap_rule.rs
+expression: "stale[0].message"
+---
+stale baseline entry for `outer::check#f55b196286fc61ab` in `fixtures/metrics/crap/diff-shared.rs`: CRAP score 6.00 is within threshold 6; remove the entry

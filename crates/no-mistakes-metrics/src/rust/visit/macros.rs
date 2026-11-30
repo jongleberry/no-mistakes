@@ -35,11 +35,15 @@ pub(super) fn visit_macro_arguments(
         }
     }
 
-    if let Some(frame) = collector.stack.last_mut() {
+    let owner = collector.stack.last_mut().map(|frame| {
         frame.incomplete = true;
-    }
-    collector.opaque_macros.push(syn::Error::new(
-        invocation.path.span(),
-        "could not analyze Rust macro arguments",
-    ));
+        (frame.start_line, frame.end_line)
+    });
+    collector.opaque_macros.push(super::super::OpaqueMacro {
+        error: syn::Error::new(
+            invocation.path.span(),
+            "could not analyze Rust macro arguments",
+        ),
+        owner,
+    });
 }

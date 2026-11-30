@@ -7,6 +7,7 @@ rules:
   - {rule: banned-renamed-files, scope: repository, options: {bogusOption: true}}
   - {rule: bash-empty-array-nounset, scope: repository, options: {bogusOption: true}}
   - {rule: complexity, scope: repository, options: {bogusOption: true}}
+  - {rule: crap, scope: repository, options: {bogusOption: true}}
   - {rule: config-path-references, scope: repository, options: {bogusOption: true}}
   - {rule: coverage-producer-assertion-owner, scope: repository, options: {bogusOption: true}}
   - {rule: csharp-max-lines-per-file, scope: repository, options: {bogusOption: true}}

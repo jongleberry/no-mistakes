@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/**]
+    options:
+      max: 1
+      lcovFiles: [coverage.lcov, invalid-utf8.lcov]

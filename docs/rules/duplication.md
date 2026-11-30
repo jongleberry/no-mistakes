@@ -30,6 +30,7 @@ rules:
 
 The defaults are 5 matched lines per fragment, 25 matching tokens,
 0.85 minimum similarity, and up to 2 unmatched lines between segments.
+Each matching segment of a gap join must meet `minTokens` on its own.
 Set `maxGapLines` to zero to disable joining across gaps. The first
 matching `thresholds` entry supplies `minLines` or `minSimilarity` for
 its `paths` globs. Both fragments must meet their configured thresholds.

@@ -12,9 +12,9 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT write `use(Promise.resolve(x))`; use the value or pass the existing promise.
 - MUST NOT give siblings keys that can collide, such as the same expression on several sibling elements or a `?? fallback` that can equal another sibling's key; React reuses or drops the colliding children.
 - MUST NOT render `<main>` in a page or component when a layout above it already renders one; a document has at most one visible `main` landmark.
-- MUST NOT interpolate a count next to a noun without plural selection (ICU `plural`, `Intl.PluralRules`, or the i18n library's equivalent); "1 members".
+- SHOULD NOT interpolate a user-facing count next to a noun without plural selection (ICU `plural`, `Intl.PluralRules`, or the i18n library's equivalent); "1 members".
 - MUST NOT export `metadata` or `generateMetadata` outside route segment files.
-- MUST NOT put a gated resource's data in `metadata` or `generateMetadata` without the page's own access check; a 404 or 403 response still renders that title and description.
+- MUST NOT put a gated resource's data in `metadata` or `generateMetadata` without the page's own access check; a 404 or 403 response can still render that title and description.
 - SHOULD give each routable page its own title through `metadata` or `generateMetadata`; a page that inherits only the root title is indistinguishable in tabs, history, and screen readers.
 - SHOULD NOT use raw `<script>` tags for executable code in Next.js without a loading or execution-order requirement that `next/script` cannot meet.
 - MUST NOT apply implicit caching (`force-cache`, cache directives) to request-time or authenticated routes.

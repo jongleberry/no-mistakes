@@ -30,6 +30,6 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 
 - MUST NOT return fields a lower-privilege caller must not see; check each field against roles.
 - MUST NOT skip applicable suspension, block, or quota guards on mutating routes.
-- MUST NOT let a user decide a report, appeal, or approval about their own content or account unless no other reviewer has authority; enforce it on the server.
+- SHOULD NOT let a user decide a report, appeal, or approval about their own content or account; enforce the restriction on the server.
 - MUST NOT let client-evaluated feature flags authorize backend behavior.
 - MUST NOT expose unbounded lists; clamp page sizes.

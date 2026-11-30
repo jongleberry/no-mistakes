@@ -1,5 +1,6 @@
 use super::cd::{is_directory_command, DirectoryHistory};
-use super::paths::{is_dynamic_word, unanalyzable};
+use super::paths::unanalyzable;
+use super::pipeline::{PipelineSettings, PipelineUncertainty};
 use super::syntax::{self, control_depth, pipeline_groups, syntax_abstention};
 use super::{visit, ScanState, ScriptHit, WorkingDir};
 use crate::codebase::rules::github_actions_download_integrity::words;
@@ -81,43 +82,31 @@ pub(super) fn scan_nested(
         let plain_pipeline_stage = command.pipeline && groups[index].is_empty();
         let can_change_parent =
             !command.pipes_to_next && (!plain_pipeline_stage || parent != Some(false));
-        let mut recorded_option = false;
-        while let Some((change, applies)) = bash_scope.take_uncertainty_before(next_anchor) {
-            hits.push(change.hit);
-            if applies && can_change_parent {
-                pipeline.uncertain(change.option);
-                timeline.push((next_anchor, dir.clone(), pipeline));
-            }
-            recorded_option = true;
-        }
+        let recorded_option = record_bash_uncertainties(
+            &mut bash_scope,
+            next_anchor,
+            can_change_parent,
+            &dir,
+            &mut pipeline,
+            &mut timeline,
+            hits,
+        );
         let (opens, closes) = control_depth(&command.words);
         depth += opens as i32;
         let Some((name, at)) = words::command_at(&command.words) else {
             depth = (depth - closes as i32).max(0);
             continue;
         };
-        let cmd_word = &command.words[at];
-        let cmd_line = cmd_word.line + state.line_offset;
         if state.bash && !recorded_option {
-            match syntax::pipeline_setting(
+            let setting = syntax::pipeline_setting(
                 &name,
                 command,
                 at,
-                cmd_line,
+                command.words[at].line + state.line_offset,
                 !bash_scope.is_plain(command.anchor, next_anchor),
-            ) {
-                Ok(Some(enabled)) if can_change_parent => {
-                    pipeline.set_lastpipe(enabled);
-                    timeline.push((next_anchor, dir.clone(), pipeline));
-                }
-                Err(change) => {
-                    hits.push(change.hit);
-                    if can_change_parent {
-                        pipeline.uncertain(change.option);
-                        timeline.push((next_anchor, dir.clone(), pipeline));
-                    }
-                }
-                Ok(_) => {}
+            );
+            if apply_pipeline_setting(setting, can_change_parent, &mut pipeline, hits) {
+                timeline.push((next_anchor, dir.clone(), pipeline));
             }
         }
         if is_directory_command(&name, &command.words[at + 1..], command.dynamic) {
@@ -140,29 +129,53 @@ pub(super) fn scan_nested(
             timeline.push((command.anchor, dir.clone(), pipeline));
         }
         depth = (depth - closes as i32).max(0);
-        if is_dynamic_word(cmd_word, command.dynamic) {
-            hits.push(unanalyzable(
-                cmd_line,
-                cmd_word.text.clone(),
-                format!("invokes dynamic command `{}`, which cannot be statically checked against workflow path filters. Call the script or command with a literal path.", cmd_word.text),
-            ));
-            continue;
-        }
-        if name == "eval" {
-            hits.push(unanalyzable(
-                cmd_line,
-                "eval".to_string(),
-                "invokes `eval`, which cannot be statically checked against workflow path filters. Replace `eval` with a direct script invocation.".to_string(),
-            ));
-            continue;
-        }
-        if visit::try_shell_c(&name, command, at, &dir, state, hits) {
-            continue;
-        }
-        visit::inspect_command(&name, command, at, &dir, state, hits);
+        visit::inspect_invocation(&name, command, at, &dir, state, hits);
     }
     while let Some((change, _)) = bash_scope.take_uncertainty_before(usize::MAX) {
         hits.push(change.hit);
     }
     visit::scan_substitutions(&parsed.substitutions, &timeline, state, hits);
+}
+
+fn apply_pipeline_setting(
+    setting: Result<Option<bool>, PipelineUncertainty>,
+    can_change_parent: bool,
+    pipeline: &mut PipelineSettings,
+    hits: &mut Vec<ScriptHit>,
+) -> bool {
+    match setting {
+        Ok(Some(enabled)) if can_change_parent => {
+            pipeline.set_lastpipe(enabled);
+            true
+        }
+        Err(change) => {
+            hits.push(change.hit);
+            if can_change_parent {
+                pipeline.uncertain(change.option);
+            }
+            can_change_parent
+        }
+        Ok(_) => false,
+    }
+}
+
+fn record_bash_uncertainties(
+    bash_scope: &mut syntax::BashScope,
+    next_anchor: usize,
+    can_change_parent: bool,
+    dir: &WorkingDir,
+    pipeline: &mut PipelineSettings,
+    timeline: &mut Vec<(usize, WorkingDir, PipelineSettings)>,
+    hits: &mut Vec<ScriptHit>,
+) -> bool {
+    let mut recorded = false;
+    while let Some((change, applies)) = bash_scope.take_uncertainty_before(next_anchor) {
+        hits.push(change.hit);
+        if applies && can_change_parent {
+            pipeline.uncertain(change.option);
+            timeline.push((next_anchor, dir.clone(), *pipeline));
+        }
+        recorded = true;
+    }
+    recorded
 }

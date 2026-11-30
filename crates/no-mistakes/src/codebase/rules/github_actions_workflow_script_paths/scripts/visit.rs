@@ -4,7 +4,39 @@ use super::{ScanState, ScriptHit, WorkingDir, MAX_NESTED_DEPTH};
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Command};
 use crate::codebase::rules::github_actions_workflow_script_paths::extract::{self, ScriptArg};
 
-pub(super) fn inspect_command(
+pub(super) fn inspect_invocation(
+    name: &str,
+    command: &Command,
+    at: usize,
+    dir: &WorkingDir,
+    state: &ScanState<'_>,
+    hits: &mut Vec<ScriptHit>,
+) {
+    let cmd_word = &command.words[at];
+    let cmd_line = cmd_word.line + state.line_offset;
+    if paths::is_dynamic_word(cmd_word, command.dynamic) {
+        hits.push(unanalyzable(
+            cmd_line,
+            cmd_word.text.clone(),
+            format!("invokes dynamic command `{}`, which cannot be statically checked against workflow path filters. Call the script or command with a literal path.", cmd_word.text),
+        ));
+        return;
+    }
+    if name == "eval" {
+        hits.push(unanalyzable(
+            cmd_line,
+            "eval".to_string(),
+            "invokes `eval`, which cannot be statically checked against workflow path filters. Replace `eval` with a direct script invocation.".to_string(),
+        ));
+        return;
+    }
+    if try_shell_c(name, command, at, dir, state, hits) {
+        return;
+    }
+    inspect_command(name, command, at, dir, state, hits);
+}
+
+fn inspect_command(
     name: &str,
     command: &Command,
     at: usize,

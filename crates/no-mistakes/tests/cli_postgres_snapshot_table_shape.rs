@@ -172,6 +172,16 @@ fn postgres_table_shape_discriminant_triggers_check_json_snapshot() {
         &[],
     );
     let findings = report["guards"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0]["target"], "trigger:jobs.typed_guard");
+    let targets: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "trigger:jobs.dollar_guard",
+            "trigger:jobs.escaped_guard",
+            "trigger:jobs.typed_guard"
+        ]
+    );
 }

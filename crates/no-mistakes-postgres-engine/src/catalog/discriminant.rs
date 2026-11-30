@@ -75,41 +75,7 @@ impl SchemaCatalog {
 }
 
 fn discriminant_column(body: &str) -> Option<Guard> {
-    let dialect = PostgreSqlDialect {};
-    let tokens: Vec<_> = Tokenizer::new(&dialect, body)
-        .tokenize()
-        .ok()?
-        .into_iter()
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
-        .collect();
-    let mut tokens = tokens.into_iter().peekable();
-    let mut parsed = Vec::new();
-    while let Some(token) = tokens.next() {
-        if word(&token, Keyword::RAISE)
-            && tokens
-                .next_if(|next| word(next, Keyword::EXCEPTION))
-                .is_none()
-        {
-            return None;
-        }
-        parsed.push(token);
-    }
-    let mut parser = Parser::new(&dialect).with_tokens(parsed);
-    if !parser.parse_keyword(Keyword::BEGIN) {
-        return None;
-    }
-    let Statement::StartTransaction {
-        statements,
-        exception: None,
-        ..
-    } = parser.parse_begin_exception_end().ok()?
-    else {
-        return None;
-    };
-    let _ = parser.consume_token(&Token::SemiColon);
-    if parser.peek_token().token != Token::EOF {
-        return None;
-    }
+    let statements = parse_guard_body(body)?;
     let [Statement::If(guard), Statement::Return(result)] = statements.as_slice() else {
         return None;
     };
@@ -181,10 +147,53 @@ fn discriminant_column(body: &str) -> Option<Guard> {
     })
 }
 
+fn parse_guard_body(body: &str) -> Option<Vec<Statement>> {
+    let dialect = PostgreSqlDialect {};
+    let tokens: Vec<_> = Tokenizer::new(&dialect, body)
+        .tokenize()
+        .ok()?
+        .into_iter()
+        .filter(|token| !matches!(token, Token::Whitespace(_)))
+        .collect();
+    let mut parser = Parser::new(&dialect).with_tokens(exception_tokens(tokens)?);
+    if !parser.parse_keyword(Keyword::BEGIN) {
+        return None;
+    }
+    let Statement::StartTransaction {
+        statements,
+        exception: None,
+        ..
+    } = parser.parse_begin_exception_end().ok()?
+    else {
+        return None;
+    };
+    let _ = parser.consume_token(&Token::SemiColon);
+    if parser.peek_token().token != Token::EOF {
+        return None;
+    }
+    Some(statements)
+}
+
+fn exception_tokens(tokens: Vec<Token>) -> Option<Vec<Token>> {
+    let mut tokens = tokens.into_iter().peekable();
+    let mut parsed = Vec::new();
+    while let Some(token) = tokens.next() {
+        if word(&token, Keyword::RAISE)
+            && tokens
+                .next_if(|next| word(next, Keyword::EXCEPTION))
+                .is_none()
+        {
+            return None;
+        }
+        parsed.push(token);
+    }
+    Some(parsed)
+}
+
 fn word(token: &Token, keyword: Keyword) -> bool {
     matches!(token, Token::Word(word) if word.quote_style.is_none() && word.keyword == keyword)
 }
 
 fn text_literal(expr: &Expr) -> bool {
-    matches!(expr, Expr::Value(value) if matches!(&value.value, Value::SingleQuotedString(_)))
+    matches!(expr, Expr::Value(value) if matches!(&value.value, Value::SingleQuotedString(_) | Value::EscapedStringLiteral(_) | Value::DollarQuotedString(_)))
 }

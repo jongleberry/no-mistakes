@@ -51,6 +51,15 @@
         },
         "fetch_guard": {
           "definition": "CREATE TRIGGER fetch_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.fetch_guard()"
+        },
+        "escaped_guard": {
+          "definition": "CREATE TRIGGER escaped_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.escaped_guard()"
+        },
+        "dollar_guard": {
+          "definition": "CREATE TRIGGER dollar_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.dollar_guard()"
+        },
+        "warning_guard": {
+          "definition": "CREATE TRIGGER warning_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.warning_guard()"
         }
       }
     },
@@ -107,6 +116,15 @@
     },
     "fetch_guard()": {
       "definition": "CREATE FUNCTION public.fetch_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')) FETCH FIRST 0 ROWS ONLY) THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "escaped_guard()": {
+      "definition": "CREATE FUNCTION public.escaped_guard() RETURNS trigger LANGUAGE plpgsql AS $body$BEGIN IF (NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = E'queue')))) THEN RAISE EXCEPTION E'unexpected parent kind'; END IF; RETURN NEW; END$body$"
+    },
+    "dollar_guard()": {
+      "definition": "CREATE FUNCTION public.dollar_guard() RETURNS trigger LANGUAGE plpgsql AS $body$BEGIN IF (NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = $kind$queue$kind$)))) THEN RAISE EXCEPTION $message$unexpected parent kind$message$; END IF; RETURN NEW; END$body$"
+    },
+    "warning_guard()": {
+      "definition": "CREATE FUNCTION public.warning_guard() RETURNS trigger LANGUAGE plpgsql AS $body$BEGIN IF (NOT EXISTS (SELECT 1 FROM parents p WHERE ((p.id = NEW.parent_id) AND (p.kind = 'queue')))) THEN RAISE WARNING 'unexpected parent kind'; END IF; RETURN NEW; END$body$"
     }
   }
 }

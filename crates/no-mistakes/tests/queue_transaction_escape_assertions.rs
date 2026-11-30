@@ -26,3 +26,24 @@ fn assert_escape_rows(findings: &[serde_json::Value], file: &str, expected: &[u6
     lines.dedup();
     assert_eq!(lines, expected, "{file}");
 }
+
+#[test]
+fn queue_transaction_dynamic_member_callbacks_are_unanalyzable() {
+    use super::{assert_saved_fixture_report, rules_path, RULE};
+
+    let root = rules_path(RULE, "fixture", "dynamic-members");
+    let reports = assert_saved_fixture_report(
+        "queue_no_enqueue_in_transaction_dynamic_members",
+        &[(
+            "dynamic_members",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let findings = reports["dynamic_members"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_escape_rows(findings, "src/index.ts", &[7, 8]);
+}

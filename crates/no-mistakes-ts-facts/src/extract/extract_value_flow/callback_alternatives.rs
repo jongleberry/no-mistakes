@@ -2,6 +2,8 @@ use super::*;
 
 #[path = "callback_aggregates.rs"]
 mod callback_aggregates;
+#[path = "callback_members.rs"]
+mod callback_members;
 
 impl ImportCollector {
     pub(super) fn note_callback_binding(
@@ -58,6 +60,12 @@ impl ImportCollector {
         ordinary: &ValueExpression,
         spread: bool,
     ) {
+        if expression.is_some_and(callback_members::has_dynamic_member) {
+            self.value_flow
+                .callbacks
+                .dynamic_member_arguments
+                .insert((span.start, span.end, slot));
+        }
         let value = expression.and_then(|expression| {
             if spread {
                 Some(self.callback_escape_value(expression))

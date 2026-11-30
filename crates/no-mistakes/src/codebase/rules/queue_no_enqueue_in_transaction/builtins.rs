@@ -157,6 +157,18 @@ pub(super) fn is_promise_constructor(env: &FileEnv<'_>, call: &ValueCall) -> boo
         && matches!(&call.callee, ValueExpression::Named { name, .. } if name == "Promise")
 }
 
+pub(super) fn has_dynamic_member_argument(
+    env: &FileEnv<'_>,
+    call: &ValueCall,
+    index: usize,
+) -> bool {
+    env.file_facts
+        .value_flow
+        .callbacks
+        .dynamic_member_arguments
+        .contains(&(call.offset, call.end, index))
+}
+
 pub(super) fn callback_argument<'a>(
     env: &FileEnv<'a>,
     call: &'a ValueCall,

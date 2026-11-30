@@ -69,7 +69,9 @@ impl CallbackWalk<'_> {
                     "built-in call inside transaction callback has a spread argument at or before its callback slot; pass arguments positionally so callbacks can be checked");
                 return;
             }
-            if let Some(arg) = builtins::callback_argument(env, call, index) {
+            if builtins::has_dynamic_member_argument(env, call, index) {
+                self.emit_unprovable(env, site);
+            } else if let Some(arg) = builtins::callback_argument(env, call, index) {
                 self.inspect_arg(env, site, arg, builtin.slot, context, 0);
             }
         }

@@ -145,6 +145,9 @@ fn inspect_site(
         if site.invocation == InvocationKind::Construct
             && builtins::is_promise_constructor(env, call)
         {
+            if builtins::has_dynamic_member_argument(env, call, 0) {
+                return true;
+            }
             let Some(ValueExpression::Callable(executor)) =
                 builtins::callback_argument(env, call, 0)
             else {
@@ -166,6 +169,7 @@ fn inspect_site(
         if builtin.is_some_and(|builtin| {
             builtin.callbacks.iter().any(|&slot| {
                 call.spread_at.is_some_and(|spread| spread <= slot)
+                    || builtins::has_dynamic_member_argument(env, call, slot)
                     || builtins::callback_argument(env, call, slot)
                         .is_some_and(|argument| unproven_member_callback(env, argument))
             })

@@ -94,9 +94,6 @@ impl Checks<'_> {
                 insert.line,
                 source,
             );
-            let Some(source) = source else {
-                continue;
-            };
             self.advise(file, source, &location, super::super::UPSERT_OVERWRITES_ALL,
                 SqlVerdictStatus::Violation, format!(
                     "The upsert replaces every inserted non-key column on {}. Update only the columns this writer owns, or document why it owns the whole row.",

@@ -97,8 +97,6 @@ fn parse_bun_jsonc_keeps_rejecting_malformed_documents() {
         "loose-key",
         "unterminated-comment",
         "raw-newline",
-        "vertical-tab",
-        "form-feed",
         "unicode-whitespace",
     ] {
         let content = fixture_text(format!("fixtures/lockfile/bun-jsonc/{fixture}/bun.lock"));
@@ -108,6 +106,16 @@ fn parse_bun_jsonc_keeps_rejecting_malformed_documents() {
             Err(BunValidationError::Malformed),
             "{fixture}"
         );
+    }
+}
+
+#[test]
+fn parse_bun_jsonc_rejects_non_json_control_whitespace() {
+    let template = fixture_text("fixtures/lockfile/bun-jsonc/control-whitespace/bun.lock");
+    for whitespace in ["\u{000b}", "\u{000c}"] {
+        let content = template.replace("__JSON_GAP__", whitespace);
+        assert!(parse(&content).is_empty());
+        assert_eq!(parse_checked(&content), Err(BunValidationError::Malformed));
     }
 }
 

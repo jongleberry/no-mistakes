@@ -30,3 +30,18 @@ SELECT to_jsonb(v.*),
         ) AS v)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id;
+
+MERGE INTO notes n
+USING view_people v ON n.id = v.id
+WHEN NOT MATCHED THEN INSERT (id, display_name)
+VALUES (v.id, v.display_name);
+
+MERGE INTO notes n
+USING view_people v ON n.id = v.id
+WHEN NOT MATCHED THEN INSERT (id, display_name)
+VALUES (v.id, to_jsonb(v.*)::text);
+
+UPDATE notes n SET display_name = v.display_name
+FROM view_people v
+WHERE n.id = v.id
+RETURNING n.id;

@@ -2,4 +2,9 @@ SELECT ((SELECT 1 AS inner_name)),
        (SELECT i.* FROM (VALUES (1)) AS i(v)),
        CAST('1' AS bit),
        CASE WHEN true THEN 1 ELSE NULL END,
-       CASE WHEN true THEN CAST('1' AS bit) ELSE CAST('0' AS bit) END;
+       CASE WHEN true THEN CAST('1' AS bit) ELSE CAST('0' AS bit) END,
+       (SELECT i.* FROM (VALUES (1)) AS i(v) CROSS JOIN (VALUES (2)) AS j(w)),
+       (SELECT * FROM (SELECT 1 AS v) AS i),
+       (SELECT * FROM (VALUES (1))),
+       (SELECT 1 AS union_label UNION ALL SELECT 2 LIMIT 1),
+       B'1'::bit;

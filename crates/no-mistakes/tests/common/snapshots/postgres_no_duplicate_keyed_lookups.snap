@@ -4244,6 +4244,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
           "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 35,
+          "message": "queries/grouping-and-table-functions.sql:35: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 40,
+          "message": "queries/grouping-and-table-functions.sql:40: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 45,
+          "message": "queries/grouping-and-table-functions.sql:45: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
         }
       ],
       "warnings": []
@@ -4985,6 +5009,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/grouping-and-table-functions.sql:32: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 35,
+          "message": "queries/grouping-and-table-functions.sql:35: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 40,
+          "message": "queries/grouping-and-table-functions.sql:40: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 45,
+          "message": "queries/grouping-and-table-functions.sql:45: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
           "target": "view_people"
         }
       ],
@@ -5990,6 +6038,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/grouping-and-table-functions.sql:32: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 35,
+          "message": "queries/grouping-and-table-functions.sql:35: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 40,
+          "message": "queries/grouping-and-table-functions.sql:40: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 45,
+          "message": "queries/grouping-and-table-functions.sql:45: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
           "target": "view_people"
         },
         {
@@ -7013,6 +7085,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
           "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 35,
+          "message": "queries/grouping-and-table-functions.sql:35: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 40,
+          "message": "queries/grouping-and-table-functions.sql:40: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 45,
+          "message": "queries/grouping-and-table-functions.sql:45: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
+          "target": "view_people"
         }
       ],
       "warnings": []
@@ -7689,6 +7785,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/grouping-and-table-functions.sql:32: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 35,
+          "message": "queries/grouping-and-table-functions.sql:35: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 40,
+          "message": "queries/grouping-and-table-functions.sql:40: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 45,
+          "message": "queries/grouping-and-table-functions.sql:45: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
           "target": "view_people"
         }
       ],
@@ -8430,6 +8550,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/grouping-and-table-functions.sql:32: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 35,
+          "message": "queries/grouping-and-table-functions.sql:35: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 40,
+          "message": "queries/grouping-and-table-functions.sql:40: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "USING view_people v ON n.id = v.id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/grouping-and-table-functions.sql",
+          "line": 45,
+          "message": "queries/grouping-and-table-functions.sql:45: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM view_people v",
           "target": "view_people"
         }
       ],

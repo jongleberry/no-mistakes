@@ -31,6 +31,11 @@ fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
             Some("v".into()),
             None,
             Some("case".into()),
+            None,
+            None,
+            None,
+            Some("column1".into()),
+            Some("union_label".into()),
             None
         ]
     );

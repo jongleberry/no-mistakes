@@ -1555,7 +1555,10 @@ The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
 LCOV. It feeds both into the rule and requires 90% coverage of changed,
 instrumented lines per scoped file. The
 [gate config](../../.github/coverage-patch.yml) selects Rust production sources
-and the JavaScript sources covered by Vitest. The existing
+and the JavaScript sources covered by Vitest. It lists Windows-only Rust
+modules outside Linux LCOV scope. Those modules still run through native
+Windows tests. Missing LCOV for an in-scope file fails the patch check.
+The existing
 `Tests with coverage` job requires the patch result on both event types.
 The repository-wide coverage floors are still enforced by their producers.
 

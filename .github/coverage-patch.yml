@@ -14,6 +14,10 @@ rules:
       - 'packages/eslint-plugin-no-mistakes/src/**/*.js'
       - 'packages/no-mistakes/test-timeout-policy/*.mjs'
     exclude:
+      # These modules compile only on Windows. Native Windows tests still run.
+      - 'crates/no-mistakes-invocation/src/invocation/child/process_tree/windows.rs'
+      - 'crates/no-mistakes-invocation/src/invocation/deadline/output/stdio/windows.rs'
+      - 'crates/no-mistakes-napi/src/filesystem/windows.rs'
       - 'crates/**/src/**/tests.rs'
       - 'crates/**/src/**/*_tests.rs'
       - 'crates/**/src/**/tests/**'

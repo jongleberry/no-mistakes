@@ -50,3 +50,21 @@ test("a skipped patch check fails the required gate for PRs and merge groups", (
     assert.equal(child.status, expected, child.stderr.toString());
   }
 });
+
+test("Linux patch coverage skips Windows-only modules and still requires Linux LCOV", () => {
+  const {
+    rules: [rule],
+  } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
+  const scoped = (file) =>
+    rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
+    !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+  for (const directory of [
+    "crates/no-mistakes-invocation/src/invocation/child/process_tree",
+    "crates/no-mistakes-invocation/src/invocation/deadline/output/stdio",
+    "crates/no-mistakes-napi/src/filesystem",
+  ]) {
+    assert.equal(scoped(directory + "/windows.rs"), false, directory);
+    assert.equal(scoped(directory + ".rs"), true, directory);
+  }
+  assert.equal(rule.options.unanalyzable ?? "report", "report");
+});

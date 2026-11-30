@@ -13,6 +13,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     use super::*;
     [
         FORBIDDEN_LINT_SUPPRESSIONS,
+        LINT_RULE_ENFORCEMENT,
         REACT_NO_NESTED_BUTTONS_AND_LINKS,
         VITEST_DEFAULT_EXCLUDES,
         CSP_ALLOWED_ORIGINS,

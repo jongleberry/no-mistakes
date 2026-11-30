@@ -1528,3 +1528,7 @@ Categorized local changes have CLI and async Node parity:
 `testsPlan({ changes })`. The shared engine supports JavaScript package locks,
 SwiftPM versions 1–3, NuGet framework keys, JSON, Apple strings and .NET resource
 catalogs. Unsafe report input selects the full test suite.
+
+The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
+error-level lint prerequisites for JavaScript and TypeScript. CLI and Node
+check reports share the same static Oxlint and ESLint configuration support.

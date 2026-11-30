@@ -1,0 +1,4 @@
+{
+  // Shared lint policies.
+  "rules": { "no-var": ["error"] }
+}

@@ -82,6 +82,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`query-reached-per-item`](query-reached-per-item.md) | Flag per-item helper calls that reach configured effect sinks. |
 | [`queue-rate-limit-error-delay`](queue-rate-limit-error-delay.md) | Require a positive delay when constructing or calling a configured rate-limit error. |
 | [`forbidden-lint-suppressions`](forbidden-lint-suppressions.md) | Prevent selected comment directives from disabling protected lint rules. |
+| [`lint-rule-enforcement`](lint-rule-enforcement.md) | Verify error-level lint prerequisites for each selected source file. |
 | [`forbidden-calls`](forbidden-calls.md)                                       | Prevent configured roots from invoking selected functions.                      |
 | [`coverage-producer-assertion-owner`](coverage-producer-assertion-owner.md) | Require configured coverage producers to reach assertion owners. |
 | [`github-actions-env-policy`](github-actions-env-policy.md) | Require or forbid `env:` values at workflow, job and step scope. |

@@ -1,0 +1,328 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catchall": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/extension.ts",
+          "import": "configs/catchall.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/catchall.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const extension = \"ts\";",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clean.js",
+          "import": "configs/dynamic.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in configs/dynamic.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const name = \"eslint-disable no-var\";",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "eslint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bom.js",
+          "import": "configs/eslint.config.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in configs/eslint.config.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* ﻿eslint-disable no-var */",
+          "target": "no-var"
+        },
+        {
+          "file": "src/off.js",
+          "import": "configs/eslint.config.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/eslint.config.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const disabled = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-extends": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clean.js",
+          "import": "configs/missing-extends.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in configs/missing-extends.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const name = \"eslint-disable no-var\";",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "configs/src/nested.js",
+          "import": "configs/nested.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/nested.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export var nested = true;",
+          "target": "no-var"
+        },
+        {
+          "file": "src/nested.js",
+          "import": "configs/nested.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/nested.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export var nested = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "oxlint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bom.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* ﻿eslint-disable no-var */",
+          "target": "no-var"
+        },
+        {
+          "file": "src/fatal-directive.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the file's lint directives could not be established. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const broken = ;",
+          "target": "no-var"
+        },
+        {
+          "file": "src/file.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* eslint-disable no-var */",
+          "target": "no-var"
+        },
+        {
+          "file": "src/inline.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* eslint no-var: \"off\" */",
+          "target": "no-var"
+        },
+        {
+          "file": "src/line.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const disabled = true; // oxlint-disable-line eslint/no-var",
+          "target": "no-var"
+        },
+        {
+          "file": "src/next.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line -- deliberate test",
+          "target": "no-var"
+        },
+        {
+          "file": "src/off.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const disabled = true;",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-comma-hyphen.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line no-console,-,no-var",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-description.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line --temporary",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-only.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line no-var",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-qualified.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line typescript/no-var",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-rule-list.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// eslint-disable-next-line no-eval typescript/no-var - temporary",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-whitespace.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* oxlint-disable no-var */",
+          "target": "no-var"
+        },
+        {
+          "file": "src/warn.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const warn = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "parent-extends": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repeated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/off.js",
+          "import": "configs/repeated.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in configs/repeated.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const disabled = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "typescript": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clean.js",
+          "import": "configs/typescript.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/typescript.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const name = \"eslint-disable no-var\";",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

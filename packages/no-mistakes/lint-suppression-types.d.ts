@@ -24,3 +24,15 @@ export interface ForbiddenLintSuppressionsOptions {
   /** Custom diagnostic explanation for agents. */
   message?: string;
 }
+
+/** Linter selected by the lint-rule-enforcement check. */
+export type LintRuleEnforcementLinter = "eslint" | "oxlint";
+
+/** Options for the opt-in lint-rule-enforcement repository check. */
+export interface LintRuleEnforcementOptions {
+  linter: LintRuleEnforcementLinter;
+  /** Repository-relative path to the exact configuration used by the lint gate. */
+  configFile: string;
+  /** Lint rules that must be enabled at error in the selected files. */
+  requiredRules: string[];
+}

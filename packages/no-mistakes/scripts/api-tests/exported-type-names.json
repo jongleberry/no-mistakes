@@ -211,6 +211,8 @@
   "KeyChanges",
   "KeyedDiffFormat",
   "KeyedDiffOptions",
+  "LintRuleEnforcementLinter",
+  "LintRuleEnforcementOptions",
   "LockHolder",
   "LockInventoryBaseline",
   "LockInventoryBaselineSite",

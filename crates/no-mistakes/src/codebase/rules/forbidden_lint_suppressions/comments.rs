@@ -7,6 +7,7 @@ mod syntax;
 pub(crate) struct Suppression {
     pub directive: String,
     pub rules: Vec<String>,
+    pub oxlint_rules: Vec<String>,
     pub line: usize,
 }
 
@@ -25,8 +26,33 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
         .filter_map(|comment| {
             let span = comment.content_span();
             let raw = source.get(span.start as usize..span.end as usize)?;
-            let text = raw.trim_start();
+            let text = raw.trim_start_matches(syntax::directive_whitespace);
             // Leading prose and JSDoc stars are not lint directive headers.
+            let inline = ["eslint", "oxlint"]
+                .iter()
+                .any(|name| syntax::header(text, name));
+            let suspicious = ["eslint-disable", "oxlint-disable"]
+                .iter()
+                .any(|name| text.starts_with(name));
+            if inline
+                || (suspicious
+                    && !DEFAULT_DIRECTIVES
+                        .iter()
+                        .any(|name| syntax::header(text, name)))
+            {
+                let at = span.start as usize + raw.len() - text.len();
+                return Some(Suppression {
+                    directive: if text.starts_with("oxlint") {
+                        "oxlint-proof-unknown"
+                    } else {
+                        "eslint-proof-unknown"
+                    }
+                    .into(),
+                    rules: Vec::new(),
+                    oxlint_rules: Vec::new(),
+                    line: lines.partition_point(|start| *start <= at),
+                });
+            }
             let lint = DEFAULT_DIRECTIVES
                 .iter()
                 .copied()
@@ -60,6 +86,7 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
             Some(Suppression {
                 directive: directive.into(),
                 rules,
+                oxlint_rules: lint.map_or_else(Vec::new, |_| syntax::oxlint_rules(tail)),
                 line: lines.partition_point(|start| *start <= at),
             })
         })

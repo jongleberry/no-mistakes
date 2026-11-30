@@ -414,3 +414,26 @@ fn changes_diff_and_semantic_test_routing_have_public_docs() {
     assert!(read(&root.join("packages/no-mistakes/changes-types.d.ts"))
         .contains("export interface ChangesDiffOptions"));
 }
+
+#[test]
+fn lint_rule_enforcement_has_public_documentation() {
+    let root = repo_root();
+    let rule = no_mistakes::codebase::rules::LINT_RULE_ENFORCEMENT;
+    assert_eq!(rule, "lint-rule-enforcement");
+    assert!(rule_ids_from_source(&root).contains(rule));
+    for path in [
+        "docs/rules/README.md",
+        "docs/configuration/rules.md",
+        "docs/cli/check.md",
+        "docs/node-api.md",
+        "docs/feature-parity.md",
+        "docs/why.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/impact-recipes.md",
+    ] {
+        assert!(read(&root.join(path)).contains(rule), "{path}");
+    }
+    let page = read(&root.join("docs/rules/lint-rule-enforcement.md"));
+    for option in ["linter", "configFile", "requiredRules"] {
+        assert!(page.contains(option), "{option}");
+    }
+}

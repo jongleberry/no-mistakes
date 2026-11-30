@@ -29,12 +29,12 @@ pub fn required_files(
     files: &[PathBuf],
 ) -> Result<Arc<BTreeSet<PathBuf>>> {
     let applications = config.rule_applications(RULE_ID);
+    let mut selected = super::lint_rule_enforcement::required_files(root, config, files)?;
     if applications.is_empty() {
-        return Ok(Arc::new(BTreeSet::new()));
+        return Ok(Arc::new(selected));
     }
     let (root, files) = normalized_inputs(root, files);
     let root = root.as_path();
-    let mut selected = BTreeSet::new();
     for rule in applications {
         let options: options::Options = rule.try_rule_options()?;
         let matcher = options.validate()?;

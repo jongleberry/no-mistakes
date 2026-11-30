@@ -91,8 +91,10 @@ client.chat.completions.create();
 
 - `modules` lists exact package specifiers whose default export, named
   exports, or namespace construct a client. A relative specifier is never
-  treated as that package. The rule requires at least one entry, so enabling
-  it without a package name is a configuration error.
+  treated as that package. When options are given, `modules` must list at
+  least one package. An options object without `modules`, or with an empty
+  array, is a configuration error. Setting only the severity (`"error"`)
+  is valid and reports nothing.
 - `chain` is the member path, one property per entry. It defaults to
   `["chat", "completions"]`. A trailing call such as `.create()` may follow
   the path. A call in the middle (`client.chat().completions`) is that call's

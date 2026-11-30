@@ -1,0 +1,67 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": {
+        "parent_id": {
+          "dataType": "uuid"
+        }
+      },
+      "triggers": {
+        "same_schema": {
+          "definition": "CREATE TRIGGER same_schema BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.local_guard()"
+        },
+        "foreign_schema": {
+          "definition": "CREATE TRIGGER foreign_schema BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION audit.local_guard()"
+        },
+        "after_insert": {
+          "definition": "CREATE TRIGGER after_insert AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.local_guard()"
+        },
+        "before_delete": {
+          "definition": "CREATE TRIGGER before_delete BEFORE DELETE ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.local_guard()"
+        },
+        "wrong_language": {
+          "definition": "CREATE TRIGGER wrong_language BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.python_guard()"
+        },
+        "wrong_owner": {
+          "definition": "CREATE TRIGGER wrong_owner BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.wrong_owner()"
+        },
+        "literal_as_key": {
+          "definition": "CREATE TRIGGER literal_as_key BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.literal_as_key()"
+        },
+        "unknown_parent": {
+          "definition": "CREATE TRIGGER unknown_parent BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.unknown_parent()"
+        }
+      }
+    },
+    "parents": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "kind": {
+          "dataType": "text"
+        }
+      }
+    }
+  },
+  "functions": {
+    "local_guard()": {
+      "definition": "CREATE FUNCTION local_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "python_guard()": {
+      "definition": "CREATE FUNCTION python_guard() RETURNS trigger LANGUAGE plpython3u AS $$return \"MODIFY\"$$"
+    },
+    "wrong_owner()": {
+      "definition": "CREATE FUNCTION wrong_owner() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND NEW.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "literal_as_key()": {
+      "definition": "CREATE FUNCTION literal_as_key() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = 'fixed value' AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    },
+    "unknown_parent()": {
+      "definition": "CREATE FUNCTION unknown_parent() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM archived_parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    }
+  }
+}

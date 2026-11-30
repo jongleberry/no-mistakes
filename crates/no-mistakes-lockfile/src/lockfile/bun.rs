@@ -85,7 +85,7 @@ fn parse_entry(name: &str, entry: &serde_json::Value) -> Option<ResolvedPackage>
 }
 
 fn parse_document(content: &str) -> Result<serde_json::Value, BunValidationError> {
-    reject_raw_string_controls(content)?;
+    validate_token_boundaries(content)?;
     let options = jsonc_parser::ParseOptions {
         allow_comments: true,
         allow_loose_object_property_names: false,
@@ -101,19 +101,28 @@ fn parse_document(content: &str) -> Result<serde_json::Value, BunValidationError
     jsonc_parser::parse_to_serde_value(content, &options).map_err(|_| BunValidationError::Malformed)
 }
 
-fn reject_raw_string_controls(content: &str) -> Result<(), BunValidationError> {
+fn validate_token_boundaries(content: &str) -> Result<(), BunValidationError> {
     use jsonc_parser::{tokens::Token, Scanner, ScannerOptions};
     let mut scanner = Scanner::new(content, &ScannerOptions::default());
-    while let Some(token) = scanner.scan().map_err(|_| BunValidationError::Malformed)? {
-        if matches!(token, Token::String(_))
-            && content.as_bytes()[scanner.token_start()..scanner.token_end()]
-                .iter()
-                .any(|byte| *byte < 0x20)
+    let bytes = content.as_bytes();
+    let mut end = 0;
+    loop {
+        let token = scanner.scan().map_err(|_| BunValidationError::Malformed)?;
+        let start = scanner.token_start();
+        if bytes[end..start]
+            .iter()
+            .any(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | b'\r'))
         {
             return Err(BunValidationError::Malformed);
         }
+        let Some(token) = token else {
+            return Ok(());
+        };
+        end = scanner.token_end();
+        if matches!(token, Token::String(_)) && bytes[start..end].iter().any(|byte| *byte < 0x20) {
+            return Err(BunValidationError::Malformed);
+        }
     }
-    Ok(())
 }
 
 #[cfg(test)]

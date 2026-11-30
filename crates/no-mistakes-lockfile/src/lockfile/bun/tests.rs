@@ -97,6 +97,9 @@ fn parse_bun_jsonc_keeps_rejecting_malformed_documents() {
         "loose-key",
         "unterminated-comment",
         "raw-newline",
+        "vertical-tab",
+        "form-feed",
+        "unicode-whitespace",
     ] {
         let content = fixture_text(format!("fixtures/lockfile/bun-jsonc/{fixture}/bun.lock"));
         assert!(parse(&content).is_empty(), "{fixture}");
@@ -113,6 +116,13 @@ fn parse_bun_jsonc_accepts_an_escaped_newline_in_a_string() {
     let content = fixture_text("fixtures/lockfile/bun-jsonc/escaped-newline/bun.lock");
     let packages = parse_checked(&content).expect("valid JSON escape");
     assert_eq!(packages[0].fingerprint, "first\nsecond");
+}
+
+#[test]
+fn parse_bun_jsonc_accepts_json_tabs_and_comment_whitespace() {
+    let content = fixture_text("fixtures/lockfile/bun-jsonc/tab-whitespace/bun.lock");
+    let packages = parse_checked(&content).expect("valid Bun JSONC whitespace");
+    assert_eq!(packages[0].name, "pkg");
 }
 
 #[test]

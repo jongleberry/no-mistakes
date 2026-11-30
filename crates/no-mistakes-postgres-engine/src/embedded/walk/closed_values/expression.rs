@@ -14,7 +14,10 @@ fn node(expr: &Expression<'_>, depth: u8) -> Option<Node> {
                 let ObjectPropertyKind::ObjectProperty(property) = property else {
                     return None;
                 };
-                if property.computed || property.method || property.kind != PropertyKind::Init {
+                if property.key.is_computed()
+                    || property.method
+                    || property.kind != PropertyKind::Init
+                {
                     return None;
                 }
                 let key = static_property_key_name(&property.key)?;

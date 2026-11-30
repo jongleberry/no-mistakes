@@ -68,7 +68,7 @@ fn local_registry(
         let ObjectPropertyKind::ObjectProperty(entry) = entry else {
             return None;
         };
-        if entry.computed
+        if entry.key.is_computed()
             || entry.method
             || entry.kind != PropertyKind::Init
             || !matches!(

@@ -100,7 +100,7 @@ impl<'a> Projector<'a, '_> {
             return None;
         };
         for property in &pattern.properties {
-            if property.computed {
+            if property.key.is_computed() {
                 continue;
             }
             let Some((binding, default)) = super::patterns::direct_binding(&property.value) else {

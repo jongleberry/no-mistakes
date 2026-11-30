@@ -49,7 +49,7 @@ impl<'a> Projector<'a, '_> {
                     if property.method || property.kind != PropertyKind::Init {
                         return (FxHashMap::default(), true);
                     }
-                    let key = (!property.computed)
+                    let key = (!property.key.is_computed())
                         .then(|| crate::ast::property_key_name(&property.key))
                         .flatten();
                     let Some(key) = key else {

@@ -23,9 +23,9 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         .map(|check| line_text(&source, check.line))
         .collect();
     let abstained: Vec<_> = facts
-        .check_abstentions
+        .debounce_ttl_abstentions
         .iter()
-        .map(|(line, _)| line_text(&source, *line))
+        .map(|&line| line_text(&source, line))
         .collect();
     for marker in [
         "alias-number",

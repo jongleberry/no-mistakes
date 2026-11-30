@@ -60,7 +60,7 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
 
     fn visit_method_definition(&mut self, it: &MethodDefinition<'a>) {
         walk::walk_decorators(self, &it.decorators);
-        if it.computed {
+        if it.key.is_computed() {
             walk::walk_property_key(self, &it.key);
         }
         let Some(body) = it.value.body.as_ref() else {

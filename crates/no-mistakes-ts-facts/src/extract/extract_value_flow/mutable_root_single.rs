@@ -28,7 +28,7 @@ impl ImportCollector {
         let [ObjectPropertyKind::ObjectProperty(property)] = object.properties.as_slice() else {
             return false;
         };
-        if property.computed || property.method || property.kind != PropertyKind::Init {
+        if property.key.is_computed() || property.method || property.kind != PropertyKind::Init {
             return false;
         }
         let Some(field) = crate::syntax_helpers::static_property_key_name(&property.key) else {

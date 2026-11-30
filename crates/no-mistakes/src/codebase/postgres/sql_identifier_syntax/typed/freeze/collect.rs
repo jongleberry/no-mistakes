@@ -137,8 +137,12 @@ fn property_key(key: &oxc_ast::ast::PropertyKey<'_>) -> Option<String> {
     use oxc_ast::ast::PropertyKey;
     match key {
         PropertyKey::StaticIdentifier(value) => Some(value.name.to_string()),
-        PropertyKey::StringLiteral(value) => Some(crate::ast::js_literal(value).into_owned()),
-        PropertyKey::NumericLiteral(value) => numeric_key(value.value),
+        PropertyKey::StaticStringLiteral(value) | PropertyKey::StringLiteral(value) => {
+            Some(crate::ast::js_literal(value).into_owned())
+        }
+        PropertyKey::StaticNumericLiteral(value) | PropertyKey::NumericLiteral(value) => {
+            numeric_key(value.value)
+        }
         PropertyKey::NullLiteral(_) => Some("null".into()),
         _ => None,
     }

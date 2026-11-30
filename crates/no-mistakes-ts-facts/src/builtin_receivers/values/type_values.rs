@@ -112,7 +112,7 @@ pub(in super::super) fn property_types(
             let TSSignature::TSPropertySignature(property) = member else {
                 return None;
             };
-            if property.computed {
+            if property.key.is_computed() {
                 return None;
             }
             let key = property.key.static_name()?;

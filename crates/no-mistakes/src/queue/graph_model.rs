@@ -1,5 +1,6 @@
 use crate::edge_index::PreparedRelationshipIndex;
 use crate::queue::extract::FileFacts;
+use crate::queue::extract_debounce::DEBOUNCE_TTL_ABSTENTION;
 use crate::queue::source::relative_string;
 use crate::queue::types::{
     Diagnostic, DiagnosticKind, Edge, EdgeKind, JobKey, QueueJobNode, QueueKey, QueueProducer,
@@ -120,8 +121,14 @@ pub(super) fn diagnostics(
                 facts
                     .check_abstentions
                     .iter()
-                    .map(|&(line, message)| Diagnostic {
-                        kind: DiagnosticKind::CheckAbstention,
+                    .map(|&(line, message)| (line, message, DiagnosticKind::CheckAbstention))
+                    .chain(
+                        facts.debounce_ttl_abstentions.iter().map(|&line| {
+                            (line, DEBOUNCE_TTL_ABSTENTION, DiagnosticKind::AnalysisNote)
+                        }),
+                    )
+                    .map(|(line, message, kind)| Diagnostic {
+                        kind,
                         severity: Severity::Warning,
                         file: relative_string(root, path),
                         line,

@@ -122,7 +122,7 @@ impl Names {
             Expression::ObjectExpression(object) => method.is_some_and(|method| {
                 object.properties.iter().all(|property| match property {
                     ObjectPropertyKind::ObjectProperty(property) => {
-                        !property.computed
+                        !property.key.is_computed()
                             && property.key.static_name().is_some_and(|key| key != method)
                     }
                     ObjectPropertyKind::SpreadProperty(_) => false,

@@ -65,11 +65,10 @@ impl ImportCollector {
         match (pattern, init) {
             (BindingPattern::ObjectPattern(pattern), Expression::ObjectExpression(object)) => {
                 for property in &pattern.properties {
-                    if property.computed {
+                    if property.key.is_computed() {
                         continue;
                     }
-                    let Some(key) =
-                        crate::syntax_helpers::static_property_key_name(&property.key)
+                    let Some(key) = crate::syntax_helpers::static_property_key_name(&property.key)
                     else {
                         continue;
                     };
@@ -77,8 +76,7 @@ impl ImportCollector {
                         let ObjectPropertyKind::ObjectProperty(candidate) = candidate else {
                             return None;
                         };
-                        (crate::syntax_helpers::static_property_key_name(&candidate.key)
-                            .as_deref()
+                        (crate::syntax_helpers::static_property_key_name(&candidate.key).as_deref()
                             == Some(key.as_ref()))
                         .then_some(&candidate.value)
                     }) else {

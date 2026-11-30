@@ -144,7 +144,7 @@ pub(super) fn collect_require_bindings(semantic: &Semantic<'_>, facts: &mut Type
         if let BindingPattern::ObjectPattern(object) = &declaration.id {
             for property in &object.properties {
                 if let BindingPattern::BindingIdentifier(local) = &property.value {
-                    if !property.computed {
+                    if !property.key.is_computed() {
                         if let Some(imported) = crate::ast::property_key_name(&property.key) {
                             named.insert(local.name.as_str(), imported.into_owned());
                         }

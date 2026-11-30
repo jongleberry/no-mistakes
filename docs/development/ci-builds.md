@@ -173,6 +173,14 @@ Rust source key. A different source key falls through to compilation with the
 registry cache available. The workspace restore has a three-minute deadline.
 If the restore fails or times out, the producer clears partial artifacts before
 compiling. Main and manual runs can still restore a compatible workspace prefix.
+Main, merge-queue, and manual runs restore the newest workspace with the same
+toolchain and rustflags, preferring one with identical manifests. When
+`Cargo.toml` or `Cargo.lock` changed, that restore still reuses compiled
+dependencies and Cargo fingerprints rebuild only the crates that changed. Both
+instrumented producers use `CARGO_BUILD_JOBS=2` with `coverage-rustc.sh`, which
+serializes only the `no_mistakes` crate compile to stay inside runner memory.
+The coverage build keeps the default codegen units and debug info: unlike the
+standalone library job, changing them could change instrumented region counts.
 
 The Linux Clippy jobs share a dependency-only cache for check metadata.
 Only the all-feature Clippy job saves that cache on main. Both Clippy commands

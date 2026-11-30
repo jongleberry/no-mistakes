@@ -17,7 +17,7 @@ fn closed_literal(expression: &Expression<'_>, remaining: usize) -> bool {
             property.kind == PropertyKind::Init
                 && !property.method
                 && !property.shorthand
-                && !property.computed
+                && !property.key.is_computed()
                 && closed_literal(&property.value, remaining - 1)
         }),
         Expression::ArrayExpression(array) => array.elements.iter().all(|element| {

@@ -138,7 +138,7 @@ pub(in super::super) fn static_key(expression: &Expression<'_>) -> Option<String
 }
 
 pub(super) fn property_key(key: &oxc_ast::ast::PropertyKey<'_>) -> Option<String> {
-    if let oxc_ast::ast::PropertyKey::NumericLiteral(literal) = key {
+    if let oxc_ast::ast::PropertyKey::StaticNumericLiteral(literal) = key {
         Some(literal.value.to_string())
     } else {
         crate::syntax_helpers::static_property_key_name(key).map(std::borrow::Cow::into_owned)

@@ -8,7 +8,7 @@ pub(super) fn object(object: &ObjectExpression<'_>) -> Node {
             .map(|property| match property {
                 ObjectPropertyKind::ObjectProperty(property) => (
                     property_key(&property.key).map_or(Field::Unknown, |key| {
-                        if key == "__proto__" && !property.computed {
+                        if key == "__proto__" && !property.key.is_computed() {
                             Field::Unknown
                         } else {
                             Field::Key(key.to_string())

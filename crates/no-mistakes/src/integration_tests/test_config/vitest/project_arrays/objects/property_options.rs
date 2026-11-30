@@ -14,7 +14,7 @@ pub(super) fn apply_property(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
     let name = shared::property_key_name(&property.key);
-    if property.computed && name.is_none() {
+    if property.key.is_computed() && name.is_none() {
         options.concurrent = Some(true);
         deadlines::obscure(
             &mut options.deadlines,

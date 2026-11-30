@@ -229,6 +229,12 @@ Linux runtime artifacts in CI. The dedicated lockfile CI job feeds
 `Tests with coverage`, and the instrumented workspace suite still supplies
 lockfile coverage.
 
+Changes under `crates/no-mistakes-postgres-sql/` select
+`cargo test --locked -p no-mistakes-postgres-sql` plus
+`cargo test --locked -p no-mistakes --test suite_contracts postgres_sql_contract::`,
+which runs one saved SQL fixture through the rule runner. The crate's saved
+fixtures under `fixtures/postgres*` and `test-cases/rules/postgres-*` select the crate suite too.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

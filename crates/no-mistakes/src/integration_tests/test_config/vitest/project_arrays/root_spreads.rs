@@ -37,7 +37,8 @@ fn project_options_in(
             ObjectPropertyKind::ObjectProperty(property) => {
                 if property.method
                     || property.kind != oxc_ast::ast::PropertyKind::Init
-                    || (property.computed && shared::property_key_name(&property.key).is_none())
+                    || (property.key.is_computed()
+                        && shared::property_key_name(&property.key).is_none())
                 {
                     continue;
                 }

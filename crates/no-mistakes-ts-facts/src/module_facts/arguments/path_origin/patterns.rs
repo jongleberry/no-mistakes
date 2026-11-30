@@ -48,7 +48,7 @@ pub(super) fn direct_property_member(
         if !binds_symbol(&property.value, symbol) {
             continue;
         }
-        if property.computed {
+        if property.key.is_computed() {
             return None;
         }
         direct_binding(&property.value)?;
@@ -108,7 +108,7 @@ pub(super) fn object_member<'a>(object: &'a ObjectExpression<'a>, key: &str) -> 
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return Supplied::Unknown;
         };
-        if property.computed || property.method || property.kind != PropertyKind::Init {
+        if property.key.is_computed() || property.method || property.kind != PropertyKind::Init {
             return Supplied::Unknown;
         }
         if crate::ast::property_key_name(&property.key).as_deref() == Some(key) {

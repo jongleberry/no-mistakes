@@ -46,7 +46,7 @@ pub(super) fn project_object_options(
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 let name = shared::property_key_name(&property.key);
-                if property.computed && name.is_none() {
+                if property.key.is_computed() && name.is_none() {
                     deadlines::obscure(
                         &mut options.deadlines,
                         ctx.path,

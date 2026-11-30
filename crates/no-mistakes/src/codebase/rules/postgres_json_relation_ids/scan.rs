@@ -1,7 +1,7 @@
 use super::{CompiledOptions, SourceStore, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::statements::{SqlFactSite, SqlJsonWriteFact};
-use crate::codebase::postgres::{CatalogTable, SchemaCatalog, SqlWriteColumns};
+use crate::codebase::postgres::{AllowList, CatalogTable, SchemaCatalog, SqlWriteColumns};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
@@ -14,21 +14,22 @@ pub(super) fn scan(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &CheckFactMap,
-    allows: &impl Fn(&str, &str) -> bool,
+    allow: AllowList,
+    allows: &impl Fn(&AllowList, &str, &str) -> bool,
 ) -> Result<PostgresFindings> {
     let catalog = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
         .transpose()?;
     let mut findings = PostgresFindings::default();
     if let Some(catalog) = catalog {
-        findings.extend(super::fingerprint::scan(opts, catalog, allows));
+        findings.extend(super::fingerprint::scan(opts, catalog, &|table, column| {
+            allows(&allow, table, column)
+        }));
     }
     if opts.id_key_pattern.is_none() {
         return Ok(findings);
     }
-    // Literal JSON documents give every key the same SQL token origin. Keep
-    // separate key identities while still deduplicating repeated branch variants.
-    let mut dedup = std::collections::BTreeMap::new();
+    let mut selected = Vec::new();
     for path in files {
         let rel = relative_slash_path(root, path);
         let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);
@@ -37,10 +38,27 @@ pub(super) fn scan(
             Err(_) if profile.is_none() && facts.postgres().sql_source_not_found(path) => continue,
             Err(error) => return Err(error),
         };
+        selected.push((path, rel, statements));
+    }
+    let allow = if catalog.is_none() && allow.has_column_selectors() {
+        let candidates = selected
+            .iter()
+            .flat_map(|(_, _, statements)| statements.iter())
+            .flat_map(|statement| &statement.json_writes)
+            .filter_map(|write| Some((write.table.as_str(), write.column.as_deref()?)));
+        allow.bind_column_candidates(candidates)
+    } else {
+        allow
+    };
+    let allowed = |table: &str, column: &str| allows(&allow, table, column);
+    // Literal JSON documents give every key the same SQL token origin. Keep
+    // separate key identities while still deduplicating repeated branch variants.
+    let mut dedup = std::collections::BTreeMap::new();
+    for (path, rel, statements) in selected {
         let source = sources.read_source_path(path)?;
         for statement in statements {
             for (index, write) in statement.json_writes.iter().enumerate() {
-                if let Some(finding) = json_finding(&rel, opts, catalog, write, allows) {
+                if let Some(finding) = json_finding(&rel, opts, catalog, write, &allowed) {
                     dedup
                         .entry(&write.key)
                         .or_insert_with(|| VariantFindingDedup::for_root(root, sources))

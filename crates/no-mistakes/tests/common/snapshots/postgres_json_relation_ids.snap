@@ -97,6 +97,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "ambiguous_column_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: key \"accountId\" written into orders.Amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (\"Amount.count\") VALUES ('{\"accountId\": 1}'::jsonb);",
+          "target": "column:orders.Amount.count"
+        },
+        {
+          "file": "writes.sql",
+          "line": 2,
+          "message": "writes.sql:2: key \"accountId\" written into orders.amount.count has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders.amount (count) VALUES ('{\"accountId\": 2}'::jsonb);",
+          "target": "column:orders.amount.count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "catalog_only": {
     "exitCode": 0,
     "report": {

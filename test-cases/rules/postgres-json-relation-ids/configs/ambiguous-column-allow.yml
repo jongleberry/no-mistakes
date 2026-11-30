@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      idKeyPattern: Id$
+      allow:
+        - {object: 'column:"orders".Amount.count', reason: ambiguous target}
+        - {object: 'column:"orders".Unique.count', reason: unique target}

@@ -10,7 +10,12 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD verify unfamiliar Next.js APIs against the installed version's docs.
 - MUST NOT use `??` or `||` on a `ReactNode` where `null`, `false`, or `""` is a deliberate render; check explicitly.
 - MUST NOT write `use(Promise.resolve(x))`; use the value or pass the existing promise.
+- MUST NOT give siblings keys that can collide, such as the same expression on several sibling elements or a `?? fallback` that can equal another sibling's key; React reuses or drops the colliding children.
+- MUST NOT render `<main>` in a page or component when a layout above it already renders one; a document has at most one visible `main` landmark.
+- MUST NOT interpolate a count next to a noun without plural selection (ICU `plural`, `Intl.PluralRules`, or the i18n library's equivalent); "1 members".
 - MUST NOT export `metadata` or `generateMetadata` outside route segment files.
+- MUST NOT put a gated resource's data in `metadata` or `generateMetadata` without the page's own access check; a 404 or 403 response still renders that title and description.
+- SHOULD give each routable page its own title through `metadata` or `generateMetadata`; a page that inherits only the root title is indistinguishable in tabs, history, and screen readers.
 - SHOULD NOT use raw `<script>` tags for executable code in Next.js without a loading or execution-order requirement that `next/script` cannot meet.
 - MUST NOT apply implicit caching (`force-cache`, cache directives) to request-time or authenticated routes.
 - MUST NOT rely on a layout alone to make an authenticated page dynamic.
@@ -19,6 +24,8 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT point redirects or rewrites at routes that do not exist.
 - SHOULD NOT render user-supplied image URLs directly; the viewer's browser fetches them and leaks the viewer's IP address to that host.
 - MUST NOT nest interactive elements inside a clickable row or link.
+- SHOULD NOT replace a server's structured error (code or message) with a fixed string in a `catch`; render by code or show the server's message, and use generic text only for network or unknown errors.
+- SHOULD NOT request viewer-only endpoints before the client knows a session exists; gate the request on the session instead of using the 401 as the check.
 - MUST NOT treat an empty or short page as the end of a paginated list when the API returns a next-page flag or cursor; continue until it says there is no next page. Show the empty state only when there are no results and no next page.
 - SHOULD NOT disable accessibility checks to make stories or tests pass without a scoped exception and a stated reason.
 - SHOULD NOT add identity-only memoization when the React Compiler is on.

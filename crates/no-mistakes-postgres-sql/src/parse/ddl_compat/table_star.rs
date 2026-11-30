@@ -5,7 +5,7 @@ use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
-pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
+pub(crate) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.to_vec());
     if !parser.parse_keywords(&[Keyword::ALTER, Keyword::TABLE]) {
         return None;

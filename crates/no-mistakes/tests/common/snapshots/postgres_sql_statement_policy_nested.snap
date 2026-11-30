@@ -5,7 +5,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "routines": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 10,
+          "message": "migrations/006_atomic_policy_heads.sql:10: SQL statement `FOR rec IN SELECT 1 LOOP CREATE PROCEDURE` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FOR rec IN SELECT 1 LOOP",
+          "target": "FOR rec IN SELECT 1 LOOP CREATE PROCEDURE"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -145,6 +154,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "migrations/005_copy_atomic.sql:9: SQL files matching this rule must not use ALTER TABLE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "ALTER TABLE jobs ADD COLUMN started_at timestamp;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 13,
+          "message": "migrations/006_atomic_policy_heads.sql:13: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN processed boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 3,
+          "message": "migrations/006_atomic_policy_heads.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN note text;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 4,
+          "message": "migrations/006_atomic_policy_heads.sql:4: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets * ADD COLUMN archived boolean;",
           "target": "ALTER TABLE"
         },
         {

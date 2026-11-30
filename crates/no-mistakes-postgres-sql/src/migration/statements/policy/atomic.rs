@@ -1,6 +1,6 @@
 use super::{new_kind, statement_start, word, SqlStatementKind};
 use crate::fx::FxHashSet;
-use crate::parse::next_policy_chunk;
+use crate::parse::{next_policy_chunk, normalize_inherited_alter_table};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
@@ -69,7 +69,13 @@ fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
     {
         return None;
     }
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
+    let tokens = if word(first, "ALTER") {
+        let code = code.into_iter().cloned().collect::<Vec<_>>();
+        normalize_inherited_alter_table(&code).unwrap_or(code)
+    } else {
+        tokens.to_vec()
+    };
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
     let statement = parser.parse_statement().ok()?;
     if parser.peek_token().token != Token::EOF {
         return None;
@@ -84,6 +90,18 @@ fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
         .take_while(|token| token.token != Token::SemiColon)
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
         .collect();
-    let start = *code.get(statement_start(&code, true)?)?;
+    let mut head = statement_start(&code, true)?;
+    if code[..head].iter().any(|token| word(token, "FOR")) && word(code[head], "SELECT") {
+        if let Some(after_loop) = code[head..].iter().position(|token| word(token, "LOOP")) {
+            let candidate = head + after_loop + 1;
+            if code
+                .get(candidate)
+                .is_some_and(|token| word(token, "CREATE"))
+            {
+                head = candidate;
+            }
+        }
+    }
+    let start = code[head];
     tokens.iter().position(|token| std::ptr::eq(token, start))
 }

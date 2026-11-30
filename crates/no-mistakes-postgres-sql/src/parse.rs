@@ -4,6 +4,7 @@ use std::fmt;
 
 mod copy_data;
 mod ddl_compat;
+pub(crate) use ddl_compat::normalize_inherited_alter_table;
 mod derived_table;
 mod distinct_group;
 pub(super) mod fetch_expression;

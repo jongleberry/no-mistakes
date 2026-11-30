@@ -24,7 +24,7 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     }
     if rule_id == VITEST_DEFAULT_EXCLUDES {
         return vitest_default_excludes::check_prepared(
-            root, config, files, facts, sources, session,
+            root, config, files, facts, sources, session, true,
         );
     }
     if rule_id == CSP_ALLOWED_ORIGINS {

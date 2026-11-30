@@ -193,3 +193,6 @@ still applies. Where an opted-in prerequisite is unproven and the `var` spread
 is the only unknown, the lint prerequisite finding carries the analyzer ID
 and exclude array line in its `causes`. Other unknown entries keep their
 normal fallback.
+
+The standalone Rust `check_with_files` call keeps its own unanalyzable
+finding when the prerequisite is unproven.

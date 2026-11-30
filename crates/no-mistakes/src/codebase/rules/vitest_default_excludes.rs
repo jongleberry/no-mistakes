@@ -1,6 +1,9 @@
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckInputFailure;
+use crate::codebase::testing_analysis::vitest_excludes::{
+    CollectedExcludes, ExcludeArray, SpreadImport,
+};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
@@ -20,16 +23,15 @@ mod options;
 mod prerequisites;
 pub(super) use prerequisites::fallback_files;
 mod spreads;
+mod standalone;
 pub(crate) use extract::collect_prepared;
 use extract::literal_glob;
 pub(super) use options::collect_application_errors;
 use options::{applications, Application, CheckMode};
 pub(crate) use spreads::has_candidate_exports;
+pub use standalone::check_with_files;
 
 pub const RULE_ID: &str = "vitest-default-excludes";
-use crate::codebase::testing_analysis::vitest_excludes::{
-    CollectedExcludes, ExcludeArray, SpreadImport,
-};
 
 #[doc(hidden)]
 pub fn required_files(
@@ -45,38 +47,6 @@ pub fn required_files(
     ))
 }
 
-/// Check the selected Vitest configs and config factory modules using the supplied file inventory.
-pub fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    let sources = super::source_store_for_files(files);
-    let plan = CheckFactPlan {
-        vitest_default_exclude_paths: required_files(root, config, files)?,
-        lint_suppression_paths: Arc::new(super::lint_rule_enforcement::required_files(
-            root, config, files,
-        )?),
-        ..Default::default()
-    };
-    let facts =
-        crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
-            root,
-            plan.vitest_default_exclude_paths
-                .iter()
-                .chain(plan.lint_suppression_paths.iter())
-                .cloned()
-                .collect(),
-            Vec::new(),
-            plan,
-            None,
-            Arc::clone(&sources),
-        );
-    let mut findings = check_prepared(root, config, files, Some(&facts), &sources, None)?;
-    super::suppress_rule_findings_with_sources(root, &mut findings, sources.as_ref());
-    Ok(findings)
-}
-
 pub(crate) fn check_prepared(
     root: &Path,
     config: &NoMistakesConfig,
@@ -84,10 +54,18 @@ pub(crate) fn check_prepared(
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
+    coalesce_lint_findings: bool,
 ) -> Result<Vec<RuleFinding>> {
     let normalized_root = normalize_path(root);
     let apps = applications(&normalized_root, config, files)?;
-    let lint = prerequisites::prepare(&normalized_root, config, &apps, facts, sources)?;
+    let lint = prerequisites::prepare(
+        &normalized_root,
+        config,
+        &apps,
+        facts,
+        sources,
+        coalesce_lint_findings,
+    )?;
     let batches: Result<Vec<_>> = apps
         .into_par_iter()
         .map(|app| {

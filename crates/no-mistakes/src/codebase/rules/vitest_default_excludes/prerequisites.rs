@@ -13,15 +13,18 @@ pub(super) fn prepare(
     apps: &[Application<'_>],
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
+    coalesce_lint_findings: bool,
 ) -> Result<BTreeMap<PathBuf, bool>> {
     let paths: Vec<_> = apps
         .iter()
         .filter(|app| compatible(&app.path))
         .map(|app| app.path.clone())
         .collect();
-    super::super::lint_rule_enforcement::prerequisite_status(
+    let mut statuses = super::super::lint_rule_enforcement::prerequisite_status(
         root, config, &paths, "no-var", facts, sources,
-    )
+    )?;
+    statuses.retain(|_, proven| *proven || coalesce_lint_findings);
+    Ok(statuses)
 }
 
 pub(in crate::codebase::rules) fn fallback_files(

@@ -1,0 +1,67 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "macros": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.rs",
+          "line": 2,
+          "message": "src/queries.rs:2: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query_as!();",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 3,
+          "message": "src/queries.rs:3: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query_as!(Account);",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 4,
+          "message": "src/queries.rs:4: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query!();",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 5,
+          "message": "src/queries.rs:5: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query!(\"SELECT id FROM accounts OFFSET 1\" missing_comma);",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 6,
+          "message": "src/queries.rs:6: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query!(\"SELECT id FROM accounts OFFSET 2\", ,);",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.rs",
+          "line": 7,
+          "message": "src/queries.rs:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query_as!(Account, \"SELECT id FROM accounts OFFSET 3\");",
+          "target": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

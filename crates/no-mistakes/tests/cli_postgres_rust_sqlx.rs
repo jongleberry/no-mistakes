@@ -161,3 +161,25 @@ fn postgres_rust_sqlx_macros_and_aliases_check_json_snapshot() {
         .iter()
         .any(|entry| entry["file"] == "src/queries.rs" && entry["line"] == 14));
 }
+
+#[test]
+fn postgres_rust_sqlx_incomplete_macro_arguments_stay_unresolved() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-macro-errors");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_macro_errors",
+        &[("macros", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["macros"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["line"], 7);
+    let lines: Vec<_> = report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [2, 3, 4, 5, 6]);
+}

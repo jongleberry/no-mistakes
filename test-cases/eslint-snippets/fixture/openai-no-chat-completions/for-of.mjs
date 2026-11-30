@@ -26,3 +26,36 @@ const mixed = [new OpenAI(), local[0]];
 for (const { chat: { completions } } of mixed) {
   completions.create({});
 }
+
+const client = new OpenAI();
+for (const { completions } of [client.chat]) {
+  completions.create({});
+}
+
+function* generated() {
+  yield new OpenAI();
+}
+for (const { chat: { completions } } of generated()) {
+  completions.create({});
+}
+
+function* chats() {
+  yield client.chat;
+}
+for (const { completions } of chats()) {
+  completions.create({});
+}
+
+function* localGenerated() {
+  yield { chat: { completions: { create() {} } } };
+}
+for (const { chat: { completions } } of localGenerated()) {
+  completions.create({});
+}
+
+function* delegated() {
+  yield* generated();
+}
+for (const { chat: { completions } } of delegated()) {
+  completions.create({});
+}

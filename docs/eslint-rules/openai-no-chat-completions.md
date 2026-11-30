@@ -108,9 +108,11 @@ client.chat.completions.create();
 A static string key, a one-level `const` string key, optional chaining, and
 `new SDK()` through a `const` alias are the same access. Object destructuring
 that reads the path is the same access. A `for...of` object pattern is that
-access when the iterable's elements are the SDK. An iterable this file cannot
-trace reports `unanalyzable`. A local array of other objects, or an iterable
-traced to another library, stays quiet. `import OpenAI = require("openai")`,
+access when the iterable's elements are the SDK, and a member path on an
+element (`[client.chat]`) stays part of that access. A local generator's
+elements are the values it yields. `yield*` is unknown. An iterable this file
+cannot trace reports `unanalyzable`. A local array of other objects, or an
+iterable traced to another library, stays quiet. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed.
 

@@ -1,7 +1,8 @@
 "use strict";
 
-const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { localCallable } = require("./openai-chat-origin");
 const { OTHER, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
 
 function unwrap(node) {
@@ -16,8 +17,37 @@ function stableInit(node, context) {
   return def.node.init ?? null;
 }
 
-// Array elements are the values `for...of` binds. Any other iterable is a safe
-// local or other-library value, or unknown. An SDK instance is not its elements.
+// `for...of` binds elements. A generator's elements are its yields, not its
+// return value. An SDK instance is not itself a list of elements.
+function yieldedOrigin(node, context, modules, seen, classify) {
+  const local = localCallable(unwrap(node.callee), context);
+  if (local?.kind !== "function" || !local.node.generator) return null;
+  if (seen.has(local.node) || local.node.body?.type !== "BlockStatement") return unknown();
+  const next = new Set(seen);
+  next.add(local.node);
+  const values = [];
+  let delegated = false;
+  traverse(
+    context,
+    local.node.body,
+    (child) => {
+      if (child.type !== "YieldExpression") return;
+      if (child.delegate) delegated = true;
+      else values.push(child.argument || null);
+    },
+    local.node,
+  );
+  if (delegated) return unknown();
+  if (values.length === 0) return other();
+  let acc = null;
+  for (const value of values) {
+    const origin = value ? classify(value, context, modules, next) : other();
+    acc = acc ? merge(acc, origin) : origin;
+    if (acc.status === UNKNOWN) return acc;
+  }
+  return acc;
+}
+
 function elementOrigin(node, context, modules, seen, classify) {
   node = unwrap(node);
   if (!node || seen.has(node)) return unknown();
@@ -28,6 +58,10 @@ function elementOrigin(node, context, modules, seen, classify) {
       next.add(node);
       return elementOrigin(init, context, modules, next, classify);
     }
+  }
+  if (node.type === "CallExpression") {
+    const yielded = yieldedOrigin(node, context, modules, seen, classify);
+    if (yielded) return yielded;
   }
   if (node.type !== "ArrayExpression") {
     const origin = classify(node, context, modules, seen);
@@ -60,7 +94,7 @@ function forOfBinding(statement, context, modules, classify) {
   if (!pattern) return null;
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
   if (origin.status === OTHER) return null;
-  return { pattern, status: origin.status };
+  return { pattern, status: origin.status, segments: origin.segments };
 }
 
 module.exports = { forOfBinding };

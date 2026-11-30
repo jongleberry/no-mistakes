@@ -194,7 +194,7 @@ module.exports = {
       },
       ForOfStatement(node) {
         const binding = forOfBinding(node, context, modules, classify);
-        if (binding) walk(binding.pattern, [], binding.status);
+        if (binding) walk(binding.pattern, binding.segments, binding.status);
       },
       AssignmentExpression(node) {
         if (node.operator !== "=") return;

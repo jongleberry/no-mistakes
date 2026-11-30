@@ -54,9 +54,7 @@ function localCallable(node, context, seen = new Set()) {
   if (isFunction(init)) return { kind: "function", node: init };
   if (init?.type === "ClassExpression") return { kind: "class", node: init };
   if (init?.type !== "Identifier") return null;
-  const next = new Set(seen);
-  next.add(node);
-  return localCallable(init, context, next);
+  return localCallable(init, context, new Set(seen).add(node));
 }
 
 function classOrigin(classNode, context, modules, seen) {
@@ -211,6 +209,7 @@ module.exports = {
   UNKNOWN,
   classify,
   constString,
+  localCallable,
   pathOf,
   segmentName,
 };

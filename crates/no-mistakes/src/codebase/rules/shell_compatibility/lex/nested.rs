@@ -79,3 +79,16 @@ impl Lexer<'_> {
         }
     }
 }
+
+pub(in super::super) fn child_substitution_len(raw: &str) -> Option<usize> {
+    let mut lexer = Lexer::new(raw, Shell::Bash);
+    if raw.starts_with("$(") && !raw.starts_with("$((") {
+        lexer.take("$(");
+        lexer.skip_substitution();
+    } else if lexer.take("`") {
+        lexer.skip_group(b'`');
+    } else {
+        return None;
+    }
+    Some(lexer.offset)
+}

@@ -1,4 +1,5 @@
 use super::lex::{command_words, Boundary, Lexer, Shell};
+use case_unset::CaseUnsetCtx;
 use command::remember_command;
 use flow::Flow;
 use state::{ArrayState, UnanalyzableReason};
@@ -140,20 +141,19 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                 }
             }
             if command.boundary == Boundary::CasePattern {
-                let mut write = |name: &str| {
-                    state.mark_arith_write(name);
+                let mut invalidate = |name: Option<&str>| {
+                    frames.invalidate_arithmetic(name);
                     if let Some(frames::Frame::Case(case)) = frames.last_mut() {
-                        case.touch_pattern_write(Some(name));
+                        case.touch_pattern_write(name);
                     }
                 };
-                condition::vars::collect_pattern_writes(&command.words, &mut write);
+                condition::vars::collect_pattern_writes(&command.words, |name| {
+                    state.mark_arith_write(name);
+                    invalidate(Some(name));
+                });
                 for word in command.words.iter().take_while(|word| word.raw != "*") {
                     write_sets.arithmetic_dependencies.inline_written_by(word, |name| {
-                        state.apply_arithmetic_write(name, |name| {
-                            if let Some(frames::Frame::Case(case)) = frames.last_mut() {
-                                case.touch_pattern_write(name);
-                            }
-                        });
+                        state.apply_arithmetic_write(name, &mut invalidate);
                     });
                 }
             } else {

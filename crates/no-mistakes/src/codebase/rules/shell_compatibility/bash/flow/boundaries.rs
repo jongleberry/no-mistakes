@@ -107,41 +107,14 @@ impl<'a> Flow<'a> {
                 self.reset_list();
             }
             Boundary::Close { completes_list } => {
-                if !empty && !has_dead_arm(&self.frames) {
-                    if let Some(Frame::Group(group)) = self.frames.last() {
-                        if group.enters_function {
-                            let mut redir = group.before.clone();
-                            redir.nounset_effect = None;
-                            redir.clear_current_locals();
-                            redir.forget_nonempty_for_function(group.open_index, write_sets);
-                            analyze(index, &mut redir, &mut self.frames);
-                        }
-                    }
-                }
-                if let Some(Frame::Group(mut group)) = self.frames.pop() {
-                    if let Some(saved) = group.saved_fns.take() {
-                        self.restore_fns(saved);
-                    }
-                    if let Some(name) = group.definition_name.filter(|name| {
-                        self.frames.is_empty() && !self.redefined_functions.contains(name)
-                    }) {
-                        self.deferred_expansions.insert(
-                            group.open_index,
-                            std::mem::take(&mut group.deferred_expansions),
-                        );
-                        if group.function.is_some() {
-                            self.record_function_summary(
-                                name, &group, index, redirected, write_sets,
-                            );
-                        } else {
-                            self.isolated_deferred.insert(name, group.open_index);
-                        }
-                    }
-                    let leave = group.finish(&mut self.state, completes_list, redirected);
-                    if leave.is_leaving() {
-                        self.observe_statement(leave);
-                    }
-                }
+                self.close_group(
+                    index,
+                    empty,
+                    redirected,
+                    completes_list,
+                    write_sets,
+                    analyze,
+                );
                 self.reset_list();
             }
             Boundary::CaseArm(kind) if empty => {
@@ -160,6 +133,52 @@ impl<'a> Flow<'a> {
             _ => return false,
         }
         true
+    }
+
+    fn close_group(
+        &mut self,
+        index: usize,
+        empty: bool,
+        redirected: bool,
+        completes_list: bool,
+        write_sets: &WriteSets,
+        analyze: &mut impl FnMut(usize, &mut super::State, &mut Vec<Frame<'a>>),
+    ) {
+        if !empty && !has_dead_arm(&self.frames) {
+            if let Some(Frame::Group(group)) = self.frames.last() {
+                if group.enters_function {
+                    let mut redir = group.before.clone();
+                    redir.nounset_effect = None;
+                    redir.clear_current_locals();
+                    redir.forget_nonempty_for_function(group.open_index, write_sets);
+                    analyze(index, &mut redir, &mut self.frames);
+                }
+            }
+        }
+        if let Some(Frame::Group(mut group)) = self.frames.pop() {
+            if let Some(saved) = group.saved_fns.take() {
+                self.restore_fns(saved);
+            }
+            if let Some(name) = group.definition_name.filter(|name| {
+                self.frames.is_empty() && !self.redefined_functions.contains(name)
+            }) {
+                self.deferred_expansions.insert(
+                    group.open_index,
+                    std::mem::take(&mut group.deferred_expansions),
+                );
+                if group.function.is_some() {
+                    self.record_function_summary(
+                        name, &group, index, redirected, write_sets,
+                    );
+                } else {
+                    self.isolated_deferred.insert(name, group.open_index);
+                }
+            }
+            let leave = group.finish(&mut self.state, completes_list, redirected);
+            if leave.is_leaving() {
+                self.observe_statement(leave);
+            }
+        }
     }
 
     pub(super) fn reset_list(&mut self) {

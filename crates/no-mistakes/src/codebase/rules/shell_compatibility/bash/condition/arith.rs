@@ -1,5 +1,5 @@
 use super::super::super::lex::{
-    assignment, command_words, identifier, skip_ansi_quote_bytes, Word,
+    assignment, child_substitution_len, command_words, identifier, skip_ansi_quote_bytes, Word,
 };
 use super::super::super::read_targets::targets;
 use super::super::assign::single_word;
@@ -151,6 +151,7 @@ pub(super) fn scan_inline_arith_writes(
                     on_write(name);
                 }
             }
+            b'`' | b'$' => i += child_substitution_len(&raw[i..]).unwrap_or(1),
             _ => i += 1,
         }
     }

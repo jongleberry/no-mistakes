@@ -18,7 +18,6 @@ pub(super) fn remember_command<'a>(
     condition::collect_arithmetic_writes(words, |name| {
         state.apply_arithmetic_write(name, |name| case_ctx.invalidate_arithmetic(name));
     });
-    let mut command = command_words(words).peekable();
     let assignments: Option<Vec<_>> = command_words(words)
         .map(|word| array_assignment(word.raw).map(|assignment| (word, assignment)))
         .collect();
@@ -43,6 +42,9 @@ pub(super) fn remember_command<'a>(
         remember_read_targets(read, callback_known, state, case_ctx);
         return;
     }
+    let mut command = command_words(words)
+        .skip_while(|word| array_assignment(word.raw).is_some())
+        .peekable();
     let Some(first) = command.peek() else {
         return;
     };

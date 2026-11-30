@@ -1,4 +1,4 @@
-use super::super::super::lex::{skip_ansi_quote_bytes, Word};
+use super::super::super::lex::{child_substitution_len, skip_ansi_quote_bytes, Word};
 use super::super::assign::single_word;
 use crate::fx::{FxHashMap, FxHashSet};
 
@@ -21,7 +21,9 @@ pub(in super::super) fn scan_arith_writes(expr: &str, on_write: &mut dyn FnMut(&
     let ends = bracket_ends(bytes);
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'_' || bytes[i].is_ascii_alphabetic() {
+        if matches!(bytes[i], b'$' | b'`') {
+            i += child_substitution_len(&expr[i..]).unwrap_or(1);
+        } else if bytes[i] == b'_' || bytes[i].is_ascii_alphabetic() {
             let start = i;
             while i < bytes.len() && (bytes[i] == b'_' || bytes[i].is_ascii_alphanumeric()) {
                 i += 1;

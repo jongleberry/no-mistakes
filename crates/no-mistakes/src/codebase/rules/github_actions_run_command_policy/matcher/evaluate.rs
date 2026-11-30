@@ -1,12 +1,12 @@
+mod diagnostics;
 use super::args::{is_option_token, match_invocation, ArgMatch};
 use super::ParsedInvocation;
-use crate::codebase::rules::github_actions_run_command_policy::judge::{
-    Hit, HitKind,
-};
+use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::codebase::rules::github_actions_run_command_policy::judge::{Hit, HitKind};
 use crate::codebase::rules::github_actions_run_command_policy::options::{
     ArgScope, CompiledPolicy,
 };
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use diagnostics::{dynamic_abstention, gate_abstention, positional_abstention};
 
 pub(in super::super) fn evaluate_policy(
     inv: &ParsedInvocation<'_>,
@@ -25,7 +25,7 @@ pub(in super::super) fn evaluate_policy(
     collect_forbidden_hits(inv, policy, &mut hits);
     if !hits.is_empty() {
         if let Some((token, line)) = uncertain_when.as_ref().or(uncertain_unless.as_ref()) {
-            return vec![dynamic_abstention(*line, token, &policy.label)];
+            return vec![gate_abstention(*line, token, &policy.label)];
         }
     }
     if let Some((token, line)) = uncertain_req {
@@ -163,8 +163,14 @@ fn collect_forbidden_hits(
                 .collect(),
             ArgScope::Positional => inv.positionals.clone(),
         };
-        for word in targets {
+        for (index, word) in targets.into_iter().enumerate() {
             if forbidden.regex.is_match(&word.text) {
+                if matches!(forbidden.scope, ArgScope::Positional)
+                    && inv.positional_uncertainty[index]
+                {
+                    hits.push(positional_abstention(word, &policy.label));
+                    continue;
+                }
                 hits.push(Hit {
                     line: word.line,
                     kind: HitKind::ForbiddenArg {
@@ -179,17 +185,5 @@ fn collect_forbidden_hits(
                 });
             }
         }
-    }
-}
-
-fn dynamic_abstention(line: usize, token: &str, command: &str) -> Hit {
-    Hit {
-        line,
-        kind: HitKind::Unanalyzable {
-            token: token.to_string(),
-            detail: format!(
-                "passes dynamic expansion `{token}` to `{command}`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values."
-            ),
-        },
     }
 }

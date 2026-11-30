@@ -1,9 +1,10 @@
 use super::args::{takes_value, ArgMatch};
 use super::dynamic_match::{
     dynamic_str_could_match_literal, dynamic_word_could_match_literal,
-    value_is_dynamically_emptiable,
+    dynamic_word_could_start_with, first_value_field_may_be_empty,
 };
 use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
 
 pub(super) fn dynamic_inline_pair(
     word: &Word,
@@ -36,7 +37,7 @@ pub(super) fn match_single_flag(
         return match next {
             None => ArgMatch::NotMatched,
             Some(val) if val.text.is_empty() => ArgMatch::NotMatched,
-            Some(val) if value_is_dynamically_emptiable(&val.text, val, command_dynamic) => {
+            Some(val) if first_value_field_may_be_empty(&val.text, val, command_dynamic) => {
                 ArgMatch::DynamicValue {
                     token: val.text.clone(),
                     line: val.line,
@@ -64,7 +65,15 @@ pub(super) fn match_single_flag(
             }
         }
     }
-    if dynamic_word_could_match_literal(word, command_dynamic, target) {
+    if (is_short_flag(target)
+        && takes_value(target, value_flags)
+        && dynamic_word_could_start_with(word, command_dynamic, target))
+        || dynamic_word_could_match_literal(word, command_dynamic, target)
+        || word.text.split_once('=').is_some_and(|(name, value)| {
+            (!needs_val || !value.is_empty())
+                && dynamic_str_could_match_literal(name, word, command_dynamic, target)
+        })
+    {
         return ArgMatch::DynamicValue {
             token: word.text.clone(),
             line: word.line,
@@ -72,7 +81,6 @@ pub(super) fn match_single_flag(
     }
     ArgMatch::NotMatched
 }
-
 fn judge_inline_value(val: &str, word: &Word, needs_val: bool, command_dynamic: bool) -> ArgMatch {
     if !needs_val {
         return ArgMatch::Matched;
@@ -80,7 +88,7 @@ fn judge_inline_value(val: &str, word: &Word, needs_val: bool, command_dynamic: 
     if val.is_empty() {
         return ArgMatch::NotMatched;
     }
-    if value_is_dynamically_emptiable(val, word, command_dynamic) {
+    if first_value_field_may_be_empty(val, word, command_dynamic) {
         return ArgMatch::DynamicValue {
             token: word.text.clone(),
             line: word.line,
@@ -158,7 +166,34 @@ fn dynamic_pair(
     (name_matches && next_matches)
         || dynamic_inline_pair(word, command_dynamic, flag, value, value_flags)
 }
-
 fn is_short_flag(text: &str) -> bool {
     text.len() == 2 && text.starts_with('-') && !text.starts_with("--")
+}
+pub(super) fn match_at(
+    word: &Word,
+    next: Option<&Word>,
+    matcher: &ArgMatcher,
+    value_flags: &[String],
+    require_value: bool,
+    command_dynamic: bool,
+) -> ArgMatch {
+    if matcher.tokens.len() == 1 {
+        match_single_flag(
+            word,
+            next,
+            &matcher.tokens[0],
+            value_flags,
+            require_value,
+            command_dynamic,
+        )
+    } else {
+        match_flag_pair(
+            word,
+            next,
+            &matcher.tokens[0],
+            &matcher.tokens[1],
+            value_flags,
+            command_dynamic,
+        )
+    }
 }

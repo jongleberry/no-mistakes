@@ -6,6 +6,7 @@ const RULE: &str = "github-actions-run-command-policy";
 
 #[test]
 fn github_actions_run_command_policy_json_matches_snapshot() {
+    let expansions = rules_path(RULE, "fixture", "argument-expansions");
     let policy = rules_path(RULE, "configs", "policy.yml");
     let policy_shell = rules_path(RULE, "configs", "policy-shell.yml");
     let empty = rules_path(RULE, "configs", "empty.yml");
@@ -14,6 +15,11 @@ fn github_actions_run_command_policy_json_matches_snapshot() {
     assert_saved_fixture(
         "github_actions_run_command_policy",
         &[
+            (
+                "argument-expansions",
+                expansions.clone(),
+                expansions.join(".no-mistakes.yml"),
+            ),
             (
                 "reported",
                 rules_path(RULE, "fixture", "reported"),

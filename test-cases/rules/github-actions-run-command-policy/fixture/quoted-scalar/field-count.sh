@@ -1,0 +1,14 @@
+example-tool "$@"
+example-tool "${items[@]#x}"
+example-tool "${@#x}"
+example-tool "${#items[@]}"
+example-tool $ARGS
+example-tool "prefix${items[@]:+safe}"
+example-tool "prefix${@+safe}"
+example-tool "${items[@]:+safe}"
+example-tool "prefix${items[@]:+$@}"
+example-tool "prefix${@:+safe}"
+example-tool "${@:-fallback}"
+example-tool "${items[@]:-fallback}"
+example-tool prefix${items[@]:+safe}
+example-tool ${@:-fallback}

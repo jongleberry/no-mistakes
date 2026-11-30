@@ -2,6 +2,355 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "argument-expansions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 10,
+          "message": ".github/workflows/expand.yml:10: job `check` step 5 passes dynamic expansion `${flag}=true` to `example-tool gate`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool gate \"${flag}=true\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 11,
+          "message": ".github/workflows/expand.yml:11: job `check` step 6 passes dynamic expansion `prefix${fields}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write prefix${fields} --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 12,
+          "message": ".github/workflows/expand.yml:12: job `check` step 7 cannot determine whether `repos/example/project?per_page=5` is positional in `gh api` because expansion may change which arguments are options or option values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"${flag}\" 'repos/example/project?per_page=5'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 13,
+          "message": ".github/workflows/expand.yml:13: job `check` step 8 cannot determine whether `--prefix${fields}?query` is positional in `gh api` because expansion may change which arguments are options or option values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api --prefix${fields}'?query'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 14,
+          "message": ".github/workflows/expand.yml:14: job `check` step 9 passes dynamic expansion `--o${tail}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write \"--o${tail}\" --option --option --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 17,
+          "message": ".github/workflows/expand.yml:17: job `check` step 12 passes dynamic expansion `-${name}` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool positional first \"-${name}\" second",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 18,
+          "message": ".github/workflows/expand.yml:18: job `check` step 13 passes forbidden argument `endpoint?late=1` to `gh api` (matched `/[?]/`). Rewrite the `gh api` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"--he${suffix}\" harmless 'endpoint?late=1'",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 19,
+          "message": ".github/workflows/expand.yml:19: job `check` step 14 cannot determine whether `endpoint?next=1` is positional in `gh api` because expansion may change which arguments are options or option values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"--he${suffix}\" 'endpoint?next=1' harmless",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 20,
+          "message": ".github/workflows/expand.yml:20: job `check` step 15 cannot determine whether `endpoint?shift=1` is positional in `gh api` because expansion may change which arguments are options or option values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api \"--he${suffix}\" --header 'endpoint?shift=1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 21,
+          "message": ".github/workflows/expand.yml:21: job `check` step 16 passes dynamic expansion `$VALUE` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option $VALUE --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 23,
+          "message": ".github/workflows/expand.yml:23: job `check` step 18 passes dynamic expansion `--o${tail}` to `example-tool positional`, so it is unclear whether the policy applies. Pass literal arguments to determine which policy applies.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool positional first \"--o${tail}\" harmless second",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 26,
+          "message": ".github/workflows/expand.yml:26: job `check` step 21 cannot determine whether `--${name}=X-Trace=value?x=1` is positional in `gh api` because expansion may change which arguments are options or option values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api --${name}'=X-Trace=value?x=1' repos/example/project",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 27,
+          "message": ".github/workflows/expand.yml:27: job `check` step 22 passes dynamic expansion `$@` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"$@\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 29,
+          "message": ".github/workflows/expand.yml:29: job `check` step 24 passes dynamic expansion `-${kind}GET` to `example-tool short`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool short \"-${kind}GET\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 30,
+          "message": ".github/workflows/expand.yml:30: job `check` step 25 runs `example-tool short` without required argument `-X`. Add `-X` to the `example-tool short` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool short \"-Y${kind}GET\"",
+          "target": "example-tool short"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 33,
+          "message": ".github/workflows/expand.yml:33: job `check` step 28 runs `example-tool correlated` without required argument `--dry-run`. Add `--dry-run` to the `example-tool correlated` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool correlated first -- --marker last",
+          "target": "example-tool correlated"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 36,
+          "message": ".github/workflows/expand.yml:36: job `check` step 31 passes dynamic expansion `$@` to `example-tool positional`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool positional first --option \"$@\" second",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 38,
+          "message": ".github/workflows/expand.yml:38: job `check` step 33 passes dynamic expansion `${kind}GET` to `example-tool short`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool short \"${kind}GET\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 40,
+          "message": ".github/workflows/expand.yml:40: job `check` step 35 passes dynamic expansion `${items[@]:1}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${items[@]:1}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 41,
+          "message": ".github/workflows/expand.yml:41: job `check` step 36 passes dynamic expansion `${@:1}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${@:1}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 43,
+          "message": ".github/workflows/expand.yml:43: job `check` step 38 passes dynamic expansion `--o${tail}` to `example-tool long-gate`, so it is unclear whether the policy applies. Pass literal arguments to determine which policy applies.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool long-gate \"--o${tail}\" --marker first second",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 45,
+          "message": ".github/workflows/expand.yml:45: job `check` step 40 runs `example-tool long-gate` without required argument `--dry-run`. Add `--dry-run` to the `example-tool long-gate` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool long-gate --marker first second",
+          "target": "example-tool long-gate"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 47,
+          "message": ".github/workflows/expand.yml:47: job `check` step 41 passes dynamic expansion `${{ '}}' && 'marker' }}` to `example-tool expression`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool expression \"${{ '}}' && 'marker' }}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 49,
+          "message": ".github/workflows/expand.yml:49: job `check` step 43 passes dynamic expansion `${items[@]#x}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${items[@]#x}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 50,
+          "message": ".github/workflows/expand.yml:50: job `check` step 44 passes dynamic expansion `${@#x}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${@#x}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 51,
+          "message": ".github/workflows/expand.yml:51: job `check` step 45 cannot determine whether `prefix${ARGS}endpoint?x=1` is positional in `gh api` because expansion may change which arguments are options or option values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: gh api prefix${ARGS}'endpoint?x=1'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 53,
+          "message": ".github/workflows/expand.yml:53: job `check` step 47 passes dynamic expansion `${items[@]:+safe}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${items[@]:+safe}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 54,
+          "message": ".github/workflows/expand.yml:54: job `check` step 48 passes dynamic expansion `prefix${items[@]:+$@}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"prefix${items[@]:+$@}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 56,
+          "message": ".github/workflows/expand.yml:56: job `check` step 50 passes dynamic expansion `${@:-fallback}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option \"${@:-fallback}\" --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 57,
+          "message": ".github/workflows/expand.yml:57: job `check` step 51 passes dynamic expansion `prefix${items[@]:+safe}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option prefix${items[@]:+safe} --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 58,
+          "message": ".github/workflows/expand.yml:58: job `check` step 52 passes dynamic expansion `${@:-fallback}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write --option ${@:-fallback} --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 59,
+          "message": ".github/workflows/expand.yml:59: job `check` step 53 passes dynamic expansion `prefix$ARGS` to `example-tool reachable`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool reachable \"--o${tail}\" -- prefix$ARGS",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 6,
+          "message": ".github/workflows/expand.yml:6: job `check` step 1 passes dynamic expansion `${flag}` to `example-tool write`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool write \"${flag}\" --option --dry-run",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 60,
+          "message": ".github/workflows/expand.yml:60: job `check` step 54 runs `example-tool reachable` without required argument `--strict`. Add `--strict` to the `example-tool reachable` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool reachable --other -- prefix$ARGS",
+          "target": "example-tool reachable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 61,
+          "message": ".github/workflows/expand.yml:61: job `check` step 55 passes dynamic expansion `--o${tail}` to `example-tool sequence`, so it is unclear whether the policy applies. Pass literal arguments to determine which policy applies.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool sequence \"--marker\" \"--o${tail}\" --",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 62,
+          "message": ".github/workflows/expand.yml:62: job `check` step 56 runs `example-tool sequence` without required argument `--dry-run`. Add `--dry-run` to the `example-tool sequence` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool sequence --marker --option --",
+          "target": "example-tool sequence"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 64,
+          "message": ".github/workflows/expand.yml:64: job `check` step 58 passes dynamic expansion `$@suffix` to `example-tool first-field`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool first-field --option \"$@suffix\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 67,
+          "message": ".github/workflows/expand.yml:67: job `check` step 61 runs `example-tool first-field` without required argument `--option`. Add `--option` to the `example-tool first-field` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool first-field --option \"\"",
+          "target": "example-tool first-field"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 68,
+          "message": ".github/workflows/expand.yml:68: job `check` step 62 passes dynamic expansion `$MODE` to `example-tool gate-only`, so it is unclear whether the policy applies. Pass literal arguments to determine which policy applies.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool gate-only \"$MODE\" --marker --danger",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 69,
+          "message": ".github/workflows/expand.yml:69: job `check` step 63 passes forbidden argument `--danger` to `example-tool gate-only` (matched `/^--danger$/`). Rewrite the `example-tool gate-only` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool gate-only --marker --danger",
+          "target": "example-tool gate-only"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 8,
+          "message": ".github/workflows/expand.yml:8: job `check` step 3 passes dynamic expansion `--${name}` to `example-tool check`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool check \"--${name}\" safe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expand.yml",
+          "line": 9,
+          "message": ".github/workflows/expand.yml:9: job `check` step 4 passes dynamic expansion `${flag}=safe` to `example-tool check`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: example-tool check \"${flag}=safe\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "compliant": {
     "exitCode": 0,
     "report": {

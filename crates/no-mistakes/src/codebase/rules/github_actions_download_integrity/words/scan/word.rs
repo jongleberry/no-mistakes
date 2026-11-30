@@ -53,6 +53,13 @@ impl Scan<'_> {
         if self.quoting.is_none() && matches!(ch, '$' | '`') {
             self.word_expansion_may_split = true;
         }
+        if self.quoted_variadics
+            && self.quoting == Some('"')
+            && ch == '$'
+            && self.chars.get(self.index + 1) == Some(&'@')
+        {
+            self.word_expansion_may_split = true;
+        }
         let reference = (ch == '$')
             .then(|| quoted_reference_len(&self.chars[self.index + 1..]))
             .flatten()
@@ -86,7 +93,11 @@ impl Scan<'_> {
         let (next, terminated) =
             take_expansion(self.chars, self.index, &mut self.word, &mut self.line);
         if self.quoting.is_some() {
-            let len = self.word.len() - word_at;
+            let text = &self.word[word_at..];
+            if self.quoted_variadics && self.quoting == Some('"') && open == '{' {
+                self.word_expansion_may_split |= is_braced_variadic(text, &self.word[..word_at]);
+            }
+            let len = text.len();
             self.word_quoted_expansion = self.word_quoted_expansion.or(Some((word_at, len)));
         }
         if !terminated {
@@ -149,4 +160,40 @@ fn quoted_reference_len(after_dollar: &[char]) -> Option<usize> {
         return None;
     }
     Some(len + if braced { 3 } else { 1 })
+}
+
+fn is_braced_variadic(expansion: &str, prefix: &str) -> bool {
+    let Some(body) = expansion
+        .strip_prefix("${")
+        .and_then(|body| body.strip_suffix('}'))
+    else {
+        return false;
+    };
+    let operator = if let Some(operator) = body.strip_prefix('@') {
+        operator
+    } else {
+        let Some((name, operator)) = body.split_once("[@]") else {
+            return false;
+        };
+        let name = name.strip_prefix('!').unwrap_or(name);
+        if name.is_empty()
+            || !name
+                .bytes()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == b'_')
+        {
+            return false;
+        }
+        operator
+    };
+    let alternate = operator
+        .strip_prefix(":+")
+        .or_else(|| operator.strip_prefix('+'));
+    // A literal prefix keeps the word present if the alternate is omitted.
+    !alternate.is_some_and(|value| {
+        !prefix.is_empty()
+            && prefix
+                .bytes()
+                .all(|ch| ch.is_ascii_alphanumeric() || b"-_.:/".contains(&ch))
+            && !value.contains(['$', '`', '\\', '"', '\''])
+    })
 }

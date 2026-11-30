@@ -5,12 +5,13 @@ mod args;
 mod dynamic_match;
 mod evaluate;
 mod flag_match;
+mod flag_paths;
 mod positional;
 mod sequence;
 
 use args::{is_option_token, takes_value, unwrap_group};
 pub(super) use evaluate::evaluate_policy;
-use positional::extract_positionals;
+use positional::positional_words;
 
 pub(super) enum MatchOutcome<'a> {
     NoMatch,
@@ -24,6 +25,7 @@ pub(super) struct ParsedInvocation<'a> {
     pub(super) global_args: Vec<&'a Word>,
     pub(super) subcommand_args: Vec<&'a Word>,
     pub(super) positionals: Vec<&'a Word>,
+    pub(super) positional_uncertainty: Vec<bool>,
     pub(super) splitting_word: Option<(String, usize)>,
     pub(super) flag_splitting_word: Option<(String, usize)>,
 }
@@ -74,9 +76,10 @@ pub(super) fn match_command<'a>(
         return MatchOutcome::NoMatch;
     }
     let subcommand_args: Vec<&Word> = words[idx..].iter().collect();
-    let positionals = extract_positionals(&subcommand_args, &policy.value_flags);
+    let (positionals, positional_uncertainty) =
+        positional_words(&subcommand_args, command_dynamic, &policy.value_flags);
     let splitting_word = splitting_at(global_args.iter().chain(subcommand_args.iter()).copied());
-    let flag_stop = option_end(&subcommand_args, &policy.value_flags);
+    let flag_stop = option_end(&subcommand_args, &policy.value_flags, command_dynamic);
     let flag_splitting_word = splitting_at(
         global_args
             .iter()
@@ -89,6 +92,7 @@ pub(super) fn match_command<'a>(
         global_args,
         subcommand_args,
         positionals,
+        positional_uncertainty,
         splitting_word,
         flag_splitting_word,
     })
@@ -96,23 +100,28 @@ pub(super) fn match_command<'a>(
 
 fn splitting_at<'a>(mut words: impl Iterator<Item = &'a Word>) -> Option<(String, usize)> {
     words
-        .find(|word| is_word_splitting_expansion(word))
+        .find(|word| word.expansion_may_split)
         .map(|word| (word.text.clone(), word.line))
 }
 
-fn option_end(args: &[&Word], value_flags: &[String]) -> usize {
-    let mut index = 0;
-    while index < args.len() {
-        let word = args[index];
-        if word.text == "--" {
+fn option_end(args: &[&Word], value_flags: &[String], command_dynamic: bool) -> usize {
+    let mut scanning = true;
+    let mut consuming = false;
+    for (index, word) in args.iter().enumerate() {
+        let takes = takes_separate_value(&word.text, value_flags);
+        let next_scanning = consuming || (scanning && word.text != "--" && !takes);
+        consuming = scanning
+            && (takes || dynamic_match::could_be_value_flag(word, command_dynamic, value_flags));
+        scanning = next_scanning;
+        if !scanning && !consuming {
             return index;
         }
-        let takes = is_option_token(&word.text)
-            && !word.text.contains('=')
-            && takes_value(&word.text, value_flags);
-        index += 1 + usize::from(takes);
     }
     args.len()
+}
+
+fn takes_separate_value(word: &str, value_flags: &[String]) -> bool {
+    is_option_token(word) && !word.contains('=') && takes_value(word, value_flags)
 }
 
 pub(super) fn is_dynamic_word(word: &Word, command_dynamic: bool) -> bool {
@@ -139,12 +148,4 @@ pub(super) fn split_hit(inv: &ParsedInvocation<'_>, flags: bool) -> Option<(Stri
     } else {
         inv.splitting_word.clone()
     }
-}
-
-fn is_word_splitting_expansion(word: &Word) -> bool {
-    word.expansion_may_split
-        || word.text.contains("$@")
-        || word.text.contains("$*")
-        || word.text.contains("[@]}")
-        || word.text.contains("[*]}")
 }

@@ -1,5 +1,5 @@
-use crate::codebase::command_lex::heredoc::Document;
 use super::{flush_command, push_char, skip_arithmetic, Command, HeredocBody, Parse, Range};
+use crate::codebase::command_lex::heredoc::Document;
 
 mod comment;
 mod redirection;
@@ -8,6 +8,7 @@ mod word;
 struct Scan<'a> {
     chars: &'a [char],
     strict: bool,
+    quoted_variadics: bool,
     index: usize,
     line: usize,
     word: String,
@@ -33,11 +34,17 @@ struct Scan<'a> {
     substitutions: Vec<(usize, usize, String)>,
 }
 
-pub(super) fn run(script: &str, strict: bool, collect_skips: bool) -> Parse {
+pub(super) fn run(
+    script: &str,
+    strict: bool,
+    collect_skips: bool,
+    quoted_variadics: bool,
+) -> Parse {
     let chars: Vec<char> = script.chars().collect();
     let mut scan = Scan {
         chars: &chars,
         strict,
+        quoted_variadics,
         index: 0,
         line: 1,
         word: String::new(),

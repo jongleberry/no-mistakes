@@ -1,0 +1,54 @@
+version: 2
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      unanalyzable: report
+      commands:
+        - command: [example-tool, write]
+          valueFlags: [--option]
+          requireArgs: [--dry-run]
+        - command: [example-tool, check]
+          valueFlags: [--option]
+          requireArgs: [[--option, safe]]
+        - command: [example-tool, gate]
+          whenAnyArgs: [--write]
+          requireArgs: [--dry-run]
+        - command: [example-tool, positional]
+          valueFlags: [--option]
+          whenAnyArgs: [[first, second]]
+          requireArgs: [--dry-run]
+        - command: [example-tool, short]
+          valueFlags: [-X]
+          requireArgs: [-X]
+        - command: [example-tool, correlated]
+          valueFlags: [--option]
+          whenAnyArgs: [[first, --marker, last]]
+          requireArgs: [--dry-run]
+        - command: [example-tool, long-gate]
+          valueFlags: [--option]
+          whenAnyArgs: [[--marker, first, second]]
+          requireArgs: [--dry-run]
+        - command: [example-tool, expression]
+          whenAnyArgs: [marker]
+          requireArgs: [--dry-run]
+        - command: [gh, api]
+          valueFlags: [--header]
+          forbidArgPatterns:
+            - pattern: '[?]'
+              scope: positional
+        - command: [example-tool, reachable]
+          valueFlags: [--option]
+          requireArgs: [--strict]
+        - command: [example-tool, sequence]
+          valueFlags: [--option]
+          whenAnyArgs: [[--marker, --option, "--"]]
+          requireArgs: [--dry-run]
+        - command: [example-tool, first-field]
+          valueFlags: [--option]
+          requireArgs: [--option]
+        - command: [example-tool, gate-only]
+          whenAnyArgs: [--marker]
+          forbidArgPatterns:
+            - pattern: "^--danger$"
+              scope: any

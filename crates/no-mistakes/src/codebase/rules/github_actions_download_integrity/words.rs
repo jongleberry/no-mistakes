@@ -4,7 +4,7 @@ use std::ops::Range;
 pub(in crate::codebase::rules) struct Word {
     pub(in crate::codebase::rules) text: String,
     pub(in crate::codebase::rules) line: usize,
-    /// An unquoted expansion may add fields and change following option slots.
+    /// An expansion may yield zero or multiple fields in the selected scan mode.
     pub(in crate::codebase::rules) expansion_may_split: bool,
     pub(in crate::codebase::rules) quoted_expansion: Option<(usize, usize)>,
     /// The first simple reference outside quotes, as (byte offset, byte length).
@@ -19,8 +19,8 @@ pub(in crate::codebase::rules) struct Command {
 }
 
 mod expansion;
-mod shell_syntax;
 mod scan;
+mod shell_syntax;
 
 pub(in crate::codebase::rules) struct HeredocBody {
     pub(in crate::codebase::rules) range: Range<usize>,
@@ -44,8 +44,16 @@ pub(in crate::codebase::rules) fn parse(script: &str) -> Parse {
     parse_ordered(script, false, false)
 }
 
-pub(in crate::codebase::rules) fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips)
+pub(in crate::codebase::rules) fn parse_ordered(
+    script: &str,
+    strict: bool,
+    collect_skips: bool,
+) -> Parse {
+    scan::run(script, strict, collect_skips, false)
+}
+
+pub(in crate::codebase::rules) fn parse_with_quoted_variadics(script: &str) -> Parse {
+    scan::run(script, false, false, true)
 }
 
 fn skip_arithmetic(chars: &[char], mut index: usize, line: &mut usize) -> usize {

@@ -15,25 +15,7 @@ fn compile_yaml(yaml: &str) -> options::CompiledOptions {
 
 fn default_policy() -> options::CompiledOptions {
     compile_yaml(
-        r#"
-commands:
-  - command: [gh, api]
-    valueFlags: [-f, -F, --field, --raw-field, -X, --method, -q, --jq]
-    whenAnyArgs: [-f, -F, --field, --raw-field]
-    requireAnyArgs: [--method, -X]
-    message: "Specify --method or -X with field flags."
-  - command: [gh, api]
-    valueFlags: [-f, -F, --field, --raw-field, -X, --method, -q, --jq]
-    forbidArgPatterns:
-      - pattern: '\?'
-        scope: positional
-    message: "Avoid query strings in gh api endpoints."
-  - command: [git, commit]
-    valueFlags: [-c, -C, --git-dir]
-    requireArgs:
-      - [-c, core.hooksPath=/dev/null]
-    message: "Disable repository hooks on CI commits."
-"#,
+        include_str!("../../../../../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/policy.yml"),
     )
 }
 
@@ -202,10 +184,7 @@ commands:
 fn quoted_scalar_value_does_not_hide_missing_required_arg() {
     let compiled = default_policy();
     let hits = scan_script(
-        r#"
-git commit -m "$COMMIT_MSG"
-gh api -f "title=${TITLE}" repos/my-org/my-repo/labels
-"#,
+        include_str!("../../../../../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/run.sh"),
         &compiled,
     );
     assert_eq!(hits.len(), 2);
@@ -496,4 +475,23 @@ fn covers_option_validation_include_filter_and_config_unanalyzable() {
         .unwrap();
     assert_eq!(diag.findings.len(), 1);
     assert_eq!(diag.findings[0].file, ".github/actions/release/action.yml");
+}
+
+#[test]
+fn only_command_policy_opts_into_quoted_variadic_fields() {
+    use crate::codebase::rules::github_actions_download_integrity::words;
+    let script = include_str!("../../../../../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/field-count.sh");
+    let ordinary = words::parse(script);
+    let policy = words::parse_with_quoted_variadics(script);
+    let variable_slots = |parsed: words::Parse| {
+        parsed
+            .commands
+            .iter()
+            .enumerate()
+            .filter(|(_, command)| command.words[1].expansion_may_split)
+            .map(|(index, _)| index + 1)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(variable_slots(ordinary), [5, 13, 14]);
+    assert_eq!(variable_slots(policy), [1, 2, 3, 5, 8, 9, 11, 12, 13, 14]);
 }

@@ -1,0 +1,17 @@
+commands:
+  - command: [gh, api]
+    valueFlags: [-f, -F, --field, --raw-field, -X, --method, -q, --jq]
+    whenAnyArgs: [-f, -F, --field, --raw-field]
+    requireAnyArgs: [--method, -X]
+    message: "Specify --method or -X with field flags."
+  - command: [gh, api]
+    valueFlags: [-f, -F, --field, --raw-field, -X, --method, -q, --jq]
+    forbidArgPatterns:
+      - pattern: '\?'
+        scope: positional
+    message: "Avoid query strings in gh api endpoints."
+  - command: [git, commit]
+    valueFlags: [-c, -C, --git-dir, -m, --message]
+    requireArgs:
+      - [-c, core.hooksPath=/dev/null]
+    message: "Disable repository hooks on CI commits."

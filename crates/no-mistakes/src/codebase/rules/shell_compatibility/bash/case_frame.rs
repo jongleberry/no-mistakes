@@ -37,10 +37,10 @@ impl Case {
             optional,
         }
     }
-    pub fn touch_pattern_write(&mut self, name: &str) {
-        self.before.mark_arith_write(name);
+    pub fn touch_pattern_write(&mut self, name: Option<&str>) {
+        self.before.apply_arithmetic_write(name, |_| {});
         if let Some(carried) = self.carried.as_mut().filter(|_| self.carried_test_next) {
-            carried.mark_arith_write(name);
+            carried.apply_arithmetic_write(name, |_| {});
         }
         self.literals.invalidate_subject_var(name);
     }
@@ -194,7 +194,7 @@ impl Case {
         self.literals.resolve(var)
     }
 
-    pub fn invalidate_var(&mut self, var: &str) {
+    pub fn invalidate_var(&mut self, var: Option<&str>) {
         self.literals.invalidate_var(var);
     }
 }

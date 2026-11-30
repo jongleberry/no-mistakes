@@ -79,13 +79,17 @@ fn numeric_expansion(raw: &str) -> bool {
     ) {
         return true;
     }
-    let Some(parameter) = raw
-        .strip_prefix("${#")
-        .and_then(|rest| rest.strip_suffix('}'))
-    else {
-        return false;
-    };
-    if let Some(open) = parameter.find('[') {
+    length_parameter(raw).is_some()
+}
+
+pub(super) fn named_length_expansion(raw: &str) -> bool {
+    length_parameter(raw.trim_matches('"'))
+        .is_some_and(|parameter| identifier(parameter.split('[').next().unwrap_or(parameter)))
+}
+
+fn length_parameter(raw: &str) -> Option<&str> {
+    let parameter = raw.strip_prefix("${#")?.strip_suffix('}')?;
+    let valid = if let Some(open) = parameter.find('[') {
         identifier(&parameter[..open])
             && super::arith::closing_bracket(parameter.as_bytes(), open)
                 .is_some_and(|end| end + 1 == parameter.len())
@@ -93,10 +97,14 @@ fn numeric_expansion(raw: &str) -> bool {
         identifier(parameter)
             || matches!(parameter, "@" | "*")
             || (!parameter.is_empty() && parameter.bytes().all(|byte| byte.is_ascii_digit()))
-    }
+    };
+    valid.then_some(parameter)
 }
 
-pub(super) fn visit_variable_test_subscripts(words: &[&Word<'_>], mut visit: impl FnMut(&str)) {
+pub(super) fn visit_variable_test_subscripts(
+    words: &[&Word<'_>],
+    mut visit: impl FnMut(&str),
+) -> bool {
     let words = if words.first().is_some_and(|word| word.raw == "!") {
         &words[1..]
     } else {
@@ -106,16 +114,21 @@ pub(super) fn visit_variable_test_subscripts(words: &[&Word<'_>], mut visit: imp
         .first()
         .is_some_and(|word| matches!(word.raw, "[[" | "[" | "test"))
     {
-        return;
+        return false;
     }
+    let mut expanded_target = false;
     for pair in words.windows(2) {
         let operator = pair[0].raw;
         if operator == "-v" || matches!(literal_word(operator).as_deref(), Some("-v")) {
-            if let Some(value) = literal_word(pair[1].raw) {
+            let target = pair[1].raw;
+            if has_expansion(target) {
+                expanded_target = true;
+            } else if let Some(value) = literal_word(target) {
                 if let Some(subscript) = super::arith::indexed_subscript(&value) {
                     visit(subscript);
                 }
             }
         }
     }
+    expanded_target
 }

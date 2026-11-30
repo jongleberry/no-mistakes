@@ -380,11 +380,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "assignment-subscript-alias.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "sink[expr]=x copy=(\"${items[@]}\")",
+          "target": "unanalyzable"
+        },
+        {
           "file": "call-defines-nested-function.sh",
           "line": 5,
           "message": "Cannot prove bash array safety: call to `outer` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "outer",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "case-opaque-arithmetic.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
           "target": "unanalyzable"
         },
         {
@@ -404,6 +420,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "deferred-function-redirection.sh",
+          "line": 10,
+          "message": "Array `arr` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${arr[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "arr"
+        },
+        {
           "file": "elif-length.sh",
           "line": 9,
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
@@ -420,11 +444,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "expanded-variable-test.sh",
+          "line": 11,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved under guarding condition; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "failed-group-redirection.sh",
           "line": 7,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "if [[ $flag == 1 ]]; then printf '%s\\n' \"${items[@]}\"; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forward-nested-definition.sh",
+          "line": 3,
+          "message": "Cannot prove bash array safety: call to `installer` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "wrapper() { installer; }",
           "target": "unanalyzable"
         },
         {

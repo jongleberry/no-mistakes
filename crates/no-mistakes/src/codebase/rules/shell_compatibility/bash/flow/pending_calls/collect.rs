@@ -48,10 +48,14 @@ impl Flow<'_> {
         }) else {
             return;
         };
+        let Some(line) = raw_words.first().map(|word| word.line) else {
+            return;
+        };
         group.pending_calls.push(PendingCall {
             callee,
             conditional: conditional || is_cb,
             call_index: index,
+            line,
             end_index: index,
             nounset_effect: self.state.nounset_effect,
             nounset_revision: self.state.nounset_revision,

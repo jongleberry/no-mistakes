@@ -1,7 +1,9 @@
 use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::{has_expansion, single_word};
 use super::super::case_unset::extract_single_var;
-use super::arithmetic_words::{visit_arithmetic, visit_variable_test_subscripts};
+use super::arithmetic_words::{
+    named_length_expansion, visit_arithmetic, visit_variable_test_subscripts,
+};
 use super::vars::{arith_body, collect_arithmetic_reads, is_arith_cmp, scan_arith_writes};
 use crate::codebase::command_lex::heredoc::unquote_bash_word;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -140,6 +142,9 @@ impl ArithmeticValues {
                 .into_iter()
                 .flatten()
                 {
+                    if named_length_expansion(operand.raw) {
+                        continue;
+                    }
                     opaque_operand |=
                         has_expansion(operand.raw) && extract_single_var(operand.raw).is_none();
                     let value = literal_word(operand.raw);
@@ -155,7 +160,7 @@ impl ArithmeticValues {
                 collect_arithmetic_reads(subscript, &mut arithmetic);
             });
         }
-        visit_variable_test_subscripts(words, |subscript| {
+        opaque_operand |= visit_variable_test_subscripts(words, |subscript| {
             collect_arithmetic_reads(subscript, &mut arithmetic);
         });
         self.expand_names(&mut arithmetic);

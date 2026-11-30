@@ -20,7 +20,7 @@ impl WriteSets {
                 let mut state = State::collect_writes();
                 let mut write = |name: &str| {
                     state.touch(name);
-                    cases.invalidate_pattern_var(name);
+                    cases.invalidate_pattern_var(Some(name));
                 };
                 condition::vars::collect_pattern_writes(&command.words, &mut write);
                 for word in command.words.iter().take_while(|word| word.raw != "*") {
@@ -115,11 +115,11 @@ impl WriteSets {
     ) {
         let mut state = State::collect_writes();
         condition::collect_arithmetic_writes(&command.words, |name| {
-            state.apply_arithmetic_write(name, |name| cases.invalidate(name));
+            state.apply_arithmetic_write(name, |name| cases.invalidate_arithmetic(name));
         });
         self.arithmetic_dependencies
             .written_by(&command.words, |name| {
-                state.apply_arithmetic_write(name, |name| cases.invalidate(name));
+                state.apply_arithmetic_write(name, |name| cases.invalidate_arithmetic(name));
             });
         let cmd = state.into_writes();
         let dynamic = command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));

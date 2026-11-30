@@ -80,11 +80,11 @@ impl WriteCaseStack {
         }
     }
 
-    pub fn invalidate_pattern_var(&mut self, var: &str) {
+    pub fn invalidate_pattern_var(&mut self, var: Option<&str>) {
         if let Some(CaseSlot::Case { literals, .. }) = self.slots.last_mut() {
             literals.invalidate_subject_var(var);
         }
-        self.invalidate(var);
+        self.invalidate_arithmetic(var);
     }
 
     pub fn arm_end(&mut self, kind: CaseArm) {
@@ -109,7 +109,7 @@ impl CaseUnsetCtx for WriteCaseStack {
         None
     }
 
-    fn invalidate(&mut self, var: &str) {
+    fn invalidate_arithmetic(&mut self, var: Option<&str>) {
         for slot in self.slots.iter_mut().rev() {
             match slot {
                 CaseSlot::FnBarrier(..) => return,

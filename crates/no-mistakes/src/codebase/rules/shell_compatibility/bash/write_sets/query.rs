@@ -99,8 +99,12 @@ impl WriteSets {
 
     pub fn call_may_define_nested_function(&self, index: usize) -> bool {
         self.calls.get(&index).is_some_and(|(function, _, _)| {
-            self.functions_with_nested_definitions.contains(function)
+            self.function_may_define_nested_function(*function)
         })
+    }
+
+    pub fn function_may_define_nested_function(&self, index: usize) -> bool {
+        self.functions_with_nested_definitions.contains(&index)
     }
 
     pub fn call_is_callback(&self, index: usize) -> bool {

@@ -117,12 +117,13 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                         }
                     }
                     }
-                    write_sets.arithmetic_dependencies.inline_written_by(word, |name| {
+                    let mut write = |name: Option<&str>| {
                         expansion_state
                             .get_or_insert_with(|| state.clone())
                             .apply_arithmetic_write(name, |_| {});
-                    });
+                    };
                     if !case_pattern && head.is_none() && !word.redirect {
+                        write_sets.arithmetic_dependencies.written_by(std::slice::from_ref(word), &mut write);
                         if let Some(assignment) = assign::array_assignment(word.raw) {
                             assign::remember_array(
                                 expansion_state.get_or_insert_with(|| state.clone()),
@@ -133,6 +134,8 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                                 &mut Vec::new(),
                             );
                         }
+                    } else {
+                        write_sets.arithmetic_dependencies.inline_written_by(word, write);
                     }
                 }
             }
@@ -140,7 +143,7 @@ pub(super) fn analyze(source: &str) -> ScanResult<'_> {
                 let mut write = |name: &str| {
                     state.mark_arith_write(name);
                     if let Some(frames::Frame::Case(case)) = frames.last_mut() {
-                        case.touch_pattern_write(name);
+                        case.touch_pattern_write(Some(name));
                     }
                 };
                 condition::vars::collect_pattern_writes(&command.words, &mut write);

@@ -19,6 +19,7 @@ pub(super) struct PendingCall {
     pub callee: String,
     pub conditional: bool,
     pub call_index: usize,
+    pub line: usize,
     pub end_index: usize,
     pub nounset_effect: Option<bool>,
     pub nounset_revision: usize,

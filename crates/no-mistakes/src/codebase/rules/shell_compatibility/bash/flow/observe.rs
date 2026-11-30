@@ -31,6 +31,13 @@ impl<'a> Flow<'a> {
         }
     }
 
+    pub(super) fn report_nested_function_definition(&mut self, line: usize, called: &str) {
+        self.unanalyzable.push((
+            line,
+            format!("call to `{called}` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects"),
+        ));
+    }
+
     pub(super) fn observe_statement(&mut self, leave: Leave) {
         match self.frames.last_mut() {
             Some(Frame::If(branch)) => branch.command(leave),
@@ -84,17 +91,14 @@ impl<'a> Flow<'a> {
         self.state.invalidate_ci(write_sets.call_ci_empties(index));
         if write_sets.call_dynamic_scalar(index) {
             self.state
-                .apply_arithmetic_write(None, |name| self.frames.invalidate(name));
+                .apply_arithmetic_write(None, |name| self.frames.invalidate_arithmetic(name));
         }
         if write_sets.call_dynamic_unset(index) {
             self.state.record_dynamic_unset();
         }
         if let Some(called) = called {
             if let Some(line) = line.filter(|_| write_sets.call_may_define_nested_function(index)) {
-                self.unanalyzable.push((
-                    line,
-                    format!("call to `{called}` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects"),
-                ));
+                self.report_nested_function_definition(line, called);
             }
             self.apply_function_call(called, conditional, write_sets);
         }

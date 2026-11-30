@@ -48,5 +48,16 @@ fn github_actions_job_permissions_json_matches_snapshot() {
         custom.clone(),
         custom.join(".no-mistakes.yml"),
     ));
+    let required = rules_path(RULE, "fixture", "require-workflow");
+    cases.push((
+        "workflow-permissions-default-off",
+        required.clone(),
+        default,
+    ));
+    cases.push((
+        "workflow-permissions-required",
+        required,
+        rules_path(RULE, "configs", "require-workflow.yml"),
+    ));
     assert_saved_fixture("github_actions_job_permissions", &cases);
 }

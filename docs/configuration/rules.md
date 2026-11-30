@@ -529,6 +529,11 @@ or arrays use `options.unanalyzable`; document integrity and reference/configura
 errors remain failures under every policy. See its
 [Effort section](../rules/declared-payload-compatibility.md#effort).
 
+For [`github-actions-job-permissions`](../rules/github-actions-job-permissions.md),
+`options.requireWorkflowPermissions` defaults to `false`. Enable it to
+require an explicit workflow-level permissions declaration, even when all
+jobs declare their own scopes.
+
 For [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md),
 `options.rejectJobAtOrAboveStepSum` defaults to `false`. Enable it to require a
 job timeout below the sum of at least two steps' supported literal timeout

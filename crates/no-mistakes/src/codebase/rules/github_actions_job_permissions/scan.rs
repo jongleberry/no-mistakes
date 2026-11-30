@@ -1,11 +1,16 @@
-use super::findings::{inherited, unresolved};
+use super::findings::{inherited, missing_workflow, unresolved};
 use super::permissions;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::{self};
 use crate::config::v2::Unanalyzable;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::Value;
 
-pub(super) fn check_source(rel: &str, source: &str, policy: Unanalyzable) -> AnalysisDiagnostics {
+pub(super) fn check_source(
+    rel: &str,
+    source: &str,
+    policy: Unanalyzable,
+    require_workflow_permissions: bool,
+) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     let locations = rules::github_actions_workflow_files::job_lines::collect(source);
     let value: Value = match serde_yaml::from_str(source) {
@@ -44,6 +49,11 @@ pub(super) fn check_source(rel: &str, source: &str, policy: Unanalyzable) -> Ana
                 "workflow permissions are not fully static",
             ),
         );
+    }
+    if require_workflow_permissions && root_permission.is_none() && !root.contains_key(key("<<")) {
+        diagnostics
+            .findings
+            .push(missing_workflow(rel, locations.jobs_line()));
     }
     let Some(jobs_value) = root.get(key("jobs")) else {
         diagnostics.unanalyzable(

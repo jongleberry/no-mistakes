@@ -802,5 +802,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "workflow-permissions-default-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/suppressed.yml",
+          "line": 3,
+          "message": "directive for `github-actions-job-permissions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-next-line github-actions-job-permissions: the default grant is deliberate",
+          "target": "github-actions-job-permissions"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "workflow-permissions-required": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/jobs-only.yml",
+          "line": 3,
+          "message": ".github/workflows/jobs-only.yml:3: workflow has no top-level permissions declaration. Add permissions: {} and grant each job the scopes it needs.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "jobs:",
+          "target": "workflow"
+        },
+        {
+          "file": ".github/workflows/undeclared.yml",
+          "line": 3,
+          "message": ".github/workflows/undeclared.yml:3: workflow has no top-level permissions declaration. Add permissions: {} and grant each job the scopes it needs.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "jobs:",
+          "target": "workflow"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

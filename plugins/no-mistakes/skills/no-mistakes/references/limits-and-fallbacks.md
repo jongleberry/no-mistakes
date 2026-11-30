@@ -108,7 +108,9 @@ count, while reusable-workflow calls and composite internals are not expanded.
 
 Use [`github-actions-job-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-job-permissions.md)
 to find jobs that inherit explicit workflow-level token write permissions,
-including `id-token: write` and reusable-workflow callers. The rule does not
+including `id-token: write` and reusable-workflow callers. Set
+`options.requireWorkflowPermissions: true` to require an explicit workflow
+permissions declaration even when every job declares one. The rule does not
 guess repository or organization defaults; unresolved permission declarations
 follow the shared `unanalyzable` policy.
 

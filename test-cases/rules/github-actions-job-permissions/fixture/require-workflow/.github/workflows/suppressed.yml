@@ -1,0 +1,8 @@
+name: Legacy workflow
+on: push
+# no-mistakes-disable-next-line github-actions-job-permissions: the default grant is deliberate
+jobs:
+  legacy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo legacy

@@ -1,0 +1,9 @@
+name: Publish
+on: push
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - run: echo publish

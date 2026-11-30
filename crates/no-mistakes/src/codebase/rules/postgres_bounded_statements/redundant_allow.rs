@@ -32,7 +32,7 @@ pub(super) fn plan(
     }
     let mut consumed = Vec::new();
     let mut extra = PostgresFindings::default();
-    for (index, object) in opts.allow.entry_objects() {
+    for (index, object) in opts.allow.entry_keys() {
         if !accepted.contains(object) || residual.contains(object) {
             continue;
         }

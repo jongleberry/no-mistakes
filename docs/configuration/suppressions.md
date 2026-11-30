@@ -181,6 +181,14 @@ counts as used when its selector matches a finding before allow filtering.
 All overlapping entries matching that finding count as used; one entry does
 not become stale merely because an earlier entry also matches it.
 
+PostgreSQL catalog `allow` entries (`table:`, `column:`, `index:`, `trigger:`,
+`constraint:` objects) match by normalized table identity, the same quoted and
+unquoted normalization the catalog reader uses for table keys. `table:"users"`
+and `table:users` select the same table, are not reported stale when the other
+spelling is the one the finding uses, and are rejected as duplicates of each
+other. A mixed-case table matches only its quoted spelling (`table:"Users"`).
+Column, index, trigger, and constraint names are exact.
+
 Stale diagnostics use `rule: "unused-allow-entry"`, with the
 configuration file and entry line in `file` and `line`, the checked rule ID in
 `import`, and the selector in `target`. Entry lines refer to the authored

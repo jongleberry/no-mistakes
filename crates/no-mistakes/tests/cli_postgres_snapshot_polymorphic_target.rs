@@ -9,6 +9,7 @@ fn postgres_polymorphic_target_check_json_snapshot() {
         ("fail", "fail", "catalog.yml"),
         ("pass", "pass", "catalog.yml"),
         ("allow", "fail", "allow.yml"),
+        ("quoted_allow", "fail", "quoted-allow.yml"),
         ("stale_allow", "fail", "stale-allow.yml"),
         ("custom_suffix", "fail", "custom-suffix.yml"),
         ("custom_message", "fail", "custom-message.yml"),

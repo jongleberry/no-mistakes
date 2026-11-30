@@ -1,4 +1,4 @@
-use super::{slash_normalize, AllowList, RuleFinding};
+use super::{slash_normalize, AllowList, CatalogObjectRef, RuleFinding};
 
 impl AllowList {
     pub fn apply(self, catalog_path: &str, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
@@ -21,8 +21,8 @@ impl AllowList {
     ) -> Vec<T> {
         let path = slash_normalize(catalog_path);
         let mut used = vec![false; self.entries.len()];
-        for (entry, slot) in self.entries.iter().zip(&mut used) {
-            if consumed.iter().any(|object| object == &entry.object) {
+        for (key, slot) in self.keys.iter().zip(&mut used) {
+            if consumed.iter().any(|object| object == key) {
                 *slot = true;
             }
         }
@@ -31,8 +31,8 @@ impl AllowList {
                 return true;
             };
             let mut matched = false;
-            for (entry, slot) in self.entries.iter().zip(&mut used) {
-                if entry.object == target {
+            for (key, slot) in self.keys.iter().zip(&mut used) {
+                if key == target {
                     *slot = true;
                     matched = true;
                 }
@@ -59,4 +59,32 @@ impl AllowList {
         }
         findings
     }
+}
+
+pub fn canonical_key(object: &str) -> String {
+    use super::super::names::normalize_table_name as table_key;
+    let Ok(parsed) = object.parse::<CatalogObjectRef>() else {
+        return object.to_string();
+    };
+    match parsed {
+        CatalogObjectRef::Table(table) => CatalogObjectRef::Table(table_key(&table)),
+        CatalogObjectRef::Column { table, column } => CatalogObjectRef::Column {
+            table: table_key(&table),
+            column,
+        },
+        CatalogObjectRef::Index { table, index } => CatalogObjectRef::Index {
+            table: table_key(&table),
+            index,
+        },
+        CatalogObjectRef::Trigger { table, trigger } => CatalogObjectRef::Trigger {
+            table: table_key(&table),
+            trigger,
+        },
+        CatalogObjectRef::Constraint { table, name } => CatalogObjectRef::Constraint {
+            table: table_key(&table),
+            name,
+        },
+        other => other,
+    }
+    .to_string()
 }

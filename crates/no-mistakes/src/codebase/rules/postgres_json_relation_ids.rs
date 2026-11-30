@@ -98,14 +98,20 @@ pub(crate) fn check_with_files_sources_and_facts(
                 "allow",
                 opts.allow.len(),
             );
-            let allows =
-                |table: &str, column: &str| {
-                    let table_selector = format!("table:{table}");
-                    let column_selector = format!("column:{table}.{column}");
-                    audit.usage.suppress(opts.allow.iter().map(|entry| {
-                        entry.object == table_selector || entry.object == column_selector
-                    }))
-                };
+            let allow_keys: Vec<String> = opts
+                .allow
+                .iter()
+                .map(|entry| crate::codebase::postgres::canonical_key(&entry.object))
+                .collect();
+            let allows = |table: &str, column: &str| {
+                let table_selector = format!("table:{table}");
+                let column_selector = format!("column:{table}.{column}");
+                audit.usage.suppress(
+                    allow_keys
+                        .iter()
+                        .map(|key| *key == table_selector || *key == column_selector),
+                )
+            };
             let mut findings = scan::scan(root, &compiled, &files, sources, facts, &allows)?;
             findings.extend(audit.finish(
                 |_| compiled.id_key_pattern.is_none() && scope.exact(&compiled.schema_catalog_path),

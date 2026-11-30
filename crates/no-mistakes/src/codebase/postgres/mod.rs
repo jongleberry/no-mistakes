@@ -49,12 +49,13 @@ pub(crate) use catalog::decoded_parts;
 pub(crate) use catalog::normalize_catalog_path as normalize_schema_catalog_path;
 pub(crate) use catalog::normalize_identifier as normalize_catalog_identifier;
 pub use catalog::{
-    catalog_finding, expression_matches, order_prefix_matches, parse_postgres_expression,
-    require_catalog_path, AllowEntry, AllowList, CanonicalIndex, CanonicalOrderKey, CatalogCheck,
-    CatalogColumn, CatalogCoverage, CatalogEnum, CatalogForeignKey, CatalogFunction,
-    CatalogIndexInfo, CatalogIndexKey, CatalogObjectRef, CatalogTable, CatalogTrigger,
-    CatalogUnique, CatalogView, GeneratedKind, PartitionKey, PartitionKeyElement,
-    PartitionStrategy, RelationKind, ResolvedArbiter, SchemaCatalog, TriggerEvent, TriggerTiming,
+    canonical_key, catalog_finding, expression_matches, order_prefix_matches,
+    parse_postgres_expression, require_catalog_path, AllowEntry, AllowList, CanonicalIndex,
+    CanonicalOrderKey, CatalogCheck, CatalogColumn, CatalogCoverage, CatalogEnum,
+    CatalogForeignKey, CatalogFunction, CatalogIndexInfo, CatalogIndexKey, CatalogObjectRef,
+    CatalogTable, CatalogTrigger, CatalogUnique, CatalogView, GeneratedKind, PartitionKey,
+    PartitionKeyElement, PartitionStrategy, RelationKind, ResolvedArbiter, SchemaCatalog,
+    TriggerEvent, TriggerTiming,
 };
 pub(crate) use catalog::{CatalogTriggerWrite, CatalogTriggerWrites};
 pub use collect::{

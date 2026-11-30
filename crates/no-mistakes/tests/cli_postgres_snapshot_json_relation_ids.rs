@@ -23,8 +23,10 @@ fn postgres_json_relation_ids_check_json_snapshot() {
         ("allow_baseline", "allow", "ids.yml"),
         // Findings stay on orders.
         ("allow_table", "allow", "allow-table.yml"),
+        ("quoted_allow_table", "allow", "quoted-allow-table.yml"),
         // Targets must include orders.extra and invoice_revisions.changes.
         ("allow_column", "allow", "allow-column.yml"),
+        ("quoted_allow_column", "allow", "quoted-allow-column.yml"),
         ("syntax_pass", "syntax-pass", "ids.yml"),
         ("syntax_fail", "syntax-fail", "ids.yml"),
         ("wrappers_fail", "wrappers-fail", "ids.yml"),

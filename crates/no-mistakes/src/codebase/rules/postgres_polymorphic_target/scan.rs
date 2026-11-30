@@ -9,11 +9,7 @@ const FIX_ADVICE: &str = "use one nullable foreign key per target table plus a C
 
 pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
     let tables: Vec<_> = catalog.logical_tables().collect();
-    let allow_objects: Vec<&str> = compiled
-        .allow
-        .entry_objects()
-        .map(|(_, object)| object)
-        .collect();
+    let allow_objects: Vec<&str> = compiled.allow.entry_keys().map(|(_, key)| key).collect();
     let used = AllowUsage::new(allow_objects.len());
     let mut findings: Vec<RuleFinding> = tables
         .par_iter()

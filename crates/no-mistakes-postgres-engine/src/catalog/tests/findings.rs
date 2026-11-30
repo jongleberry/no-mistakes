@@ -180,3 +180,53 @@ fn finding(target: &str) -> RuleFinding {
         target: Some(target.to_string()),
     }
 }
+
+#[test]
+fn allow_list_matches_quoted_and_unquoted_table_spellings() {
+    let entries = [
+        "table:\"Accounts\"",
+        "column:\"public\".accounts.id",
+        "index:Orders.orders_pkey",
+        "table:\"Order Items\"",
+    ];
+    let list = AllowList::compile(
+        "schema-catalog-test-rule",
+        entries
+            .iter()
+            .map(|object| AllowEntry {
+                object: object.to_string(),
+                reason: "kept".to_string(),
+            })
+            .collect(),
+    )
+    .unwrap();
+    assert!(list.contains("table:Accounts"));
+    assert!(!list.contains("table:accounts"));
+    assert!(list.contains("column:public.accounts.id"));
+    assert!(list.contains("index:orders.orders_pkey"));
+    assert!(list.contains("table:Order Items"));
+    let keys: Vec<_> = list.entry_keys().map(|(_, key)| key).collect();
+    assert_eq!(keys[0], "table:Accounts");
+    let kept = list.apply("db/schema.json", vec![finding("table:Accounts")]);
+    assert_eq!(kept.len(), 3, "{kept:#?}");
+    assert!(kept.iter().all(|f| f.message.contains("stale")));
+}
+
+#[test]
+fn allow_list_rejects_quoted_duplicate_of_unquoted_entry() {
+    let error = AllowList::compile(
+        "schema-catalog-test-rule",
+        ["table:users", "table:\"users\""]
+            .iter()
+            .map(|object| AllowEntry {
+                object: object.to_string(),
+                reason: "kept".to_string(),
+            })
+            .collect(),
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "schema-catalog-test-rule option allow: duplicate entry table:\"users\""
+    );
+}

@@ -1,4 +1,5 @@
 mod allow;
+pub use allow::canonical_key;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
@@ -116,11 +117,21 @@ pub struct AllowEntry {
 pub struct AllowList {
     rule_id: String,
     entries: Vec<AllowEntry>,
+    keys: Vec<String>,
 }
 
 impl AllowList {
     pub fn contains(&self, object: &str) -> bool {
-        self.entries.iter().any(|entry| entry.object == object)
+        self.keys.iter().any(|key| key == object)
+    }
+
+    /// Entries as the catalog spells them: the table part decoded the way the catalog reader
+    /// builds table keys, so `table:"users"` and `table:users` are one key.
+    pub fn entry_keys(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
+        self.keys
+            .iter()
+            .enumerate()
+            .map(|(index, key)| (index, key.as_str()))
     }
 
     pub fn entry_objects(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
@@ -145,13 +156,18 @@ impl AllowList {
                     entry.object
                 );
             }
-            if !seen.insert(entry.object.clone()) {
+            if !seen.insert(canonical_key(&entry.object)) {
                 bail!("{rule_id} option allow: duplicate entry {}", entry.object);
             }
         }
+        let keys = entries
+            .iter()
+            .map(|entry| canonical_key(&entry.object))
+            .collect();
         Ok(Self {
             rule_id: rule_id.to_string(),
             entries,
+            keys,
         })
     }
 }

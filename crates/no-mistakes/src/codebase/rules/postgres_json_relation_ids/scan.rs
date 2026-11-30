@@ -90,7 +90,11 @@ fn json_finding(
     }) {
         return None;
     }
-    if allows(table_name, column.unwrap_or_default()) {
+    let allow_table = table.map_or_else(
+        || no_mistakes_postgres_sql::sql_names::normalize_table_name(&write.table),
+        |table| table.name.clone(),
+    );
+    if allows(&allow_table, column.unwrap_or_default()) {
         return None;
     }
     let mapped = mapped.map_or("a mapped column", String::as_str);

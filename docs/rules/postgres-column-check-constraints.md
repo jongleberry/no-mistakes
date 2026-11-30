@@ -151,9 +151,10 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 `allow` defaults to an empty list. For an intentional signed column, put
 `allow: [{ column: legacy_stats.delta_count, reason: signed delta by design }]`
-in the rule's options. Use entries with an exact `table.column` and a nonempty
+in the rule's options. Use entries with a `table.column` and a nonempty
 `reason` for
-intentional signed values. Duplicate entries and empty reasons are configuration
+intentional signed values. The table part matches by normalized identity: `"metrics".missing_count` and
+`metrics.missing_count` are one entry, and a mixed-case table needs its quoted spelling. Duplicate entries and empty reasons are configuration
 errors; unused entries are reported as stale so exceptions stay current.
 
 Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,

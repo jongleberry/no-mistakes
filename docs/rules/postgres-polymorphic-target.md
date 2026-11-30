@@ -35,8 +35,11 @@ rules:
 - `idSuffix` (optional, default `"_id"`): nonempty suffix that identifies the
   paired identifier column `<x><idSuffix>`. Must differ from `typeSuffix`.
 - `allow` (optional, default `[]`): list of `{ column, reason }` entries where
-  `column` is an exact `table.column` naming either column of an intentional
-  polymorphic pair and `reason` is nonempty.
+  `column` is a `table.column` naming either column of an intentional
+  polymorphic pair and `reason` is nonempty. The table part matches by
+  normalized identity, the way the catalog reader keys tables: `"audit_entries".subject_id`
+  and `audit_entries.subject_id` name the same column, and a mixed-case table
+  is matched only by its quoted spelling.
 
 The default severity is `error`. Set application-level `severity: advisory` to
 adopt without failing `check`. Custom rule `message` is supported.
@@ -134,8 +137,10 @@ has no low implementation`) and runs the rule at `max`.
 `allow` defaults to an empty list. For an intentional exception such as an
 immutable audit log, put
 `allow: [{ column: audit_entries.subject_id, reason: immutable audit history preserves deleted subjects }]`
-in the rule's options. Use entries with an exact `table.column` (either the
-`_id` or `_type` column) and a nonempty `reason`. Duplicate entries, malformed
+in the rule's options. Use entries with a `table.column` (either the
+`_id` or `_type` column) and a nonempty `reason`. A quoted and an unquoted
+spelling of the same table are one entry, so they match the same finding, are
+not reported stale, and count as duplicates of each other. Duplicate entries, malformed
 `table.column` values, and empty reasons are configuration errors; unused
 entries are reported as stale so exceptions stay current.
 

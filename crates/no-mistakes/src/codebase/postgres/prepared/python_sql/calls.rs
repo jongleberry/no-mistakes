@@ -1,7 +1,7 @@
+use super::super::literal_sql::LiteralSql;
 use super::names::{resolve, Binding, Scope};
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::codebase::ts_source::line_number;
-use no_mistakes_postgres_engine::embedded::EmbeddedSqlSourcePosition;
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
 
@@ -25,7 +25,7 @@ pub(super) fn executed_call(
     let literal = query_argument(call).and_then(|query| literal(source, query));
     let range = call.range();
     let (sql_text, sql_source_positions, kind) = match literal {
-        Some((text, positions)) => (Some(text), positions, EmbeddedSqlKind::Inline),
+        Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
         None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),
     };
     Some(EmbeddedSqlCall {
@@ -57,36 +57,20 @@ fn query_argument(call: &ExprCall) -> Option<&Expr> {
     }
 }
 
-fn literal(source: &str, query: &Expr) -> Option<(String, Vec<EmbeddedSqlSourcePosition>)> {
+fn literal(source: &str, query: &Expr) -> Option<LiteralSql> {
     let Expr::StringLiteral(literal) = query else {
         return None;
     };
-    let sql = literal.value.to_str();
-    let range = query.range();
-    let raw = &source[range.start().to_usize()..range.end().to_usize()];
-    let start_line = line_number(source, range.start().to_u32()) as u32;
-    let multiline = raw.contains('\n');
-    if multiline
-        && ![("'''", "'''"), ("\"\"\"", "\"\"\"")]
-            .into_iter()
-            .any(|(open, close)| {
-                raw.strip_prefix(open)
-                    .and_then(|value| value.strip_suffix(close))
-                    == Some(sql)
-                    && !sql.contains(open)
-            })
-    {
-        return None;
+    let mut sql = LiteralSql::new();
+    for part in &literal.value {
+        let range = part.content_range();
+        let raw = source.get(range.start().to_usize()..range.end().to_usize())?;
+        let multiline = raw.contains('\n');
+        if multiline && raw != part.as_str() {
+            return None;
+        }
+        let source_line = line_number(source, part.range().start().to_u32()) as u32;
+        sql.append(part.as_str(), source_line, multiline);
     }
-    let positions = sql
-        .split('\n')
-        .enumerate()
-        .map(|(index, _)| EmbeddedSqlSourcePosition {
-            sql_line: index as u32 + 1,
-            sql_column: 1,
-            source_line: start_line + if multiline { index as u32 } else { 0 },
-            source_path: None,
-        })
-        .collect();
-    Some((sql.to_owned(), positions))
+    Some(sql)
 }

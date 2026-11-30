@@ -48,8 +48,10 @@ fn postgres_python_psycopg_check_json_snapshot() {
             .map(|line| ("postgres-no-offset", "src/queries.py", line)),
     );
     for (file, lines) in [
+        ("src/expression_bindings.py", [4, 5].as_slice()),
         ("src/for_block.py", [5, 9, 17].as_slice()),
         ("src/if_block.py", [5, 9, 15].as_slice()),
+        ("src/literal_bindings.py", [6, 9, 14].as_slice()),
         ("src/match_block.py", [7, 11].as_slice()),
         (
             "src/statement_headers.py",
@@ -69,7 +71,10 @@ fn postgres_python_psycopg_check_json_snapshot() {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/invalid.py"
     }));
     let advice = report["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 1);
-    assert_eq!(advice[0]["rule"], "postgres-no-offset");
-    assert_eq!(advice[0]["line"], 12);
+    assert_eq!(advice.len(), 2);
+    for (file, line) in [("src/queries.py", 12), ("src/expression_bindings.py", 10)] {
+        assert!(advice.iter().any(|entry| {
+            entry["rule"] == "postgres-no-offset" && entry["file"] == file && entry["line"] == line
+        }));
+    }
 }

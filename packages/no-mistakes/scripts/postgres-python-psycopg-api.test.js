@@ -19,8 +19,14 @@ test(
         .sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]),
       [
         ["src/python312.py", 5],
+        ...[4, 5].map((line) => ["src/expression_bindings.py", line]),
         ...[5, 9, 17].map((line) => ["src/for_block.py", line]),
         ...[5, 9, 15].map((line) => ["src/if_block.py", line]),
+        ...[6, 9, 14].map((line) => ["src/literal_bindings.py", line]),
+        ...[5, 7, 15, 19, 27, 35, 43, 53, 61, 62, 73, 75, 76, 77, 80, 83].map((line) => [
+          "src/statement_headers.py",
+          line,
+        ]),
         ...[7, 11].map((line) => ["src/match_block.py", line]),
         ...[5, 9, 13, 17, 26].map((line) => ["src/try_block.py", line]),
         ...[5, 9].map((line) => ["src/while_block.py", line]),
@@ -40,8 +46,13 @@ test(
       ),
     );
     assert.deepEqual(
-      report.advisories.map(({ rule, file, line }) => [rule, file, line]),
-      [["postgres-no-offset", "src/queries.py", 12]],
+      report.advisories
+        .map(({ rule, file, line }) => [rule, file, line])
+        .sort((a, b) => a[1].localeCompare(b[1])),
+      [
+        ["postgres-no-offset", "src/expression_bindings.py", 10],
+        ["postgres-no-offset", "src/queries.py", 12],
+      ],
     );
   },
 );

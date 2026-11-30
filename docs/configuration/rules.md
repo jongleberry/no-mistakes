@@ -1020,8 +1020,9 @@ The analyzer visits function and class definitions inside `if`, `try`, `with`,
 `for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
 body and derives proof from imports and assignments inside it.
 
-Pass a literal SQL string as the only argument or as `query=`. Triple-quoted
-plain strings retain physical line reporting. Dynamic SQL, multiline escape
+Pass a literal SQL string as the only argument or as `query=`. Adjacent
+string literals and triple-quoted plain strings retain physical line reporting.
+Dynamic SQL, multiline escape
 sequences without a direct source map, and calls with Psycopg bind arguments
 follow the rule's `unanalyzableSql` policy. The frontend does not translate
 Psycopg bind markers or infer driver types across function boundaries. Python

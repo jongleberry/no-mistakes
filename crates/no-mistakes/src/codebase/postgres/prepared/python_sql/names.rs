@@ -15,7 +15,11 @@ pub(super) enum Binding {
 
 pub(super) fn assign(names: &mut Scope, target: &Expr, binding: Option<Binding>) {
     let Expr::Name(name) = target else {
-        names.clear();
+        if matches!(target, Expr::Tuple(_) | Expr::List(_) | Expr::Starred(_)) {
+            hide_target(names, target);
+        } else {
+            names.clear();
+        }
         return;
     };
     let local = name.id.as_str();
@@ -39,6 +43,7 @@ pub(super) fn import(names: &mut Scope, aliases: &[Alias], from_import: bool, fr
         names.remove(local);
         let binding = match (from_import, from_psycopg, original) {
             (false, _, "psycopg") => Binding::Psycopg,
+            (false, _, _) if alias.asname.is_none() && local == "psycopg" => Binding::Psycopg,
             (true, true, "connect") => Binding::Connect,
             _ => continue,
         };

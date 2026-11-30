@@ -465,10 +465,13 @@ the application’s repository or project file inventory. Use
 - `reportUnreferencedObjects` reports tables, columns, enum types, and SQL
   function names absent from the selected standalone SQL. An enum reference
   must be explicit, such as a cast. Trigger functions are attached through the
-  catalog and are excluded.
+  catalog and are excluded. Positional inserts conservatively retain the
+  target table’s columns for this check.
 - `reportWriteOnlyColumns` reports named writes with no observed read in the
   selected SQL, catalog views, or static SQL routine bodies. An ambiguous
   column name, a wildcard read, or a `NATURAL JOIN` is treated conservatively.
+  Column reads are matched by name, including qualified reads. Alias matches
+  within a statement can also suppress findings in nested queries.
 
 Set an exact catalog-object entry in `allow` for a preserved audit column or
 an object whose caller lives outside the selected SQL scope.

@@ -150,6 +150,9 @@ pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement)
     );
     for write in writes {
         usage.relations.insert(write.table.clone());
+        if matches!(write.columns, crate::SqlWriteColumns::Positional(_)) {
+            usage.positional_writes.insert(write.table.clone());
+        }
         if let Some(columns) = write.column_keys {
             usage.writes.extend(
                 columns

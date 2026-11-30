@@ -72,6 +72,11 @@ pub(super) fn collect(
         .iter()
         .filter_map(|name| catalog.relation(name).map(|table| &table.name))
         .collect();
+    let positionally_written: BTreeSet<_> = usage
+        .positional_writes
+        .iter()
+        .filter_map(|name| catalog.relation(name).map(|table| &table.name))
+        .collect();
     let written: BTreeSet<_> = usage
         .writes
         .iter()
@@ -118,7 +123,11 @@ pub(super) fn collect(
                 table: table.name.clone(),
                 column: column.name.clone(),
             };
-            if options.unreferenced && !writes && !reads {
+            if options.unreferenced
+                && !writes
+                && !reads
+                && !positionally_written.contains(&table.name)
+            {
                 findings.push(report(
                     &options.catalog_path,
                     &object,

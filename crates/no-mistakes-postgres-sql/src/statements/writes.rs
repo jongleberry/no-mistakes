@@ -2,8 +2,8 @@ use crate::dml::writes::{names, width};
 use crate::{SqlWriteColumns, SqlWriteFact};
 use sqlparser::ast::Spanned;
 use sqlparser::ast::{
-    Assignment, AssignmentTarget, MergeAction, MergeInsertKind, MergeUpdateKind, OnConflictAction,
-    OnInsert, Statement,
+    AssignmentTarget, MergeAction, MergeInsertKind, MergeUpdateKind, OnConflictAction, OnInsert,
+    Statement,
 };
 
 mod query;

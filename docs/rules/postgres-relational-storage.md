@@ -143,6 +143,7 @@ policy finding, in this order:
    `allowedTypes` / `encodedIdTypes` entry. The message keeps the original
    `dataType`. Enum matching uses that same spelling of the catalog key.
    The unqualified name matches only when the enum is in the catalog schema.
+   A dot inside double quotes stays in that name.
    An unqualified name does not match an enum from another schema.
 3. The column is scalar `uuid` or a scalar encoded-id type, and it is not the
    table's primary key, not part of any foreign key, and not an identity column:

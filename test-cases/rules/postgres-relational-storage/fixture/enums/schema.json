@@ -4,6 +4,7 @@
   "schema": "public",
   "enums": {
     "public.priority": { "values": ["low", "high"] },
+    "public.\"A.B\"": { "values": ["one"] },
     "shared.\"BadPriority\"": { "values": ["bad"] }
   },
   "tables": {
@@ -14,7 +15,8 @@
         "qualified": { "dataType": "public.priority", "ordinalPosition": 3 },
         "quoted": { "dataType": "shared.\"BadPriority\"", "ordinalPosition": 4 },
         "stripped": { "dataType": "shared.badpriority", "ordinalPosition": 5 },
-        "bare": { "dataType": "BadPriority", "ordinalPosition": 6 }
+        "bare": { "dataType": "BadPriority", "ordinalPosition": 6 },
+        "dotted": { "dataType": "\"A.B\"", "ordinalPosition": 7 }
       },
       "primaryKey": { "columns": ["id"] }
     }

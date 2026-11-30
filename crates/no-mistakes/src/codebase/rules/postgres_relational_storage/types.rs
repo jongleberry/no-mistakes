@@ -59,7 +59,7 @@ pub(super) fn enum_keys(catalog: &SchemaCatalog) -> BTreeSet<String> {
     for enum_type in catalog.enums() {
         let folded = type_shape(&enum_type.name).element;
         if local.contains(&folded) {
-            names.insert(unqualified(&folded).to_string());
+            names.insert(unqualified_name(&folded));
         }
         names.insert(folded);
     }
@@ -177,6 +177,8 @@ fn typmod_len(rest: &str) -> Option<usize> {
     (bytes.get(index) == Some(&b')')).then_some(index + 1)
 }
 
-fn unqualified(name: &str) -> &str {
-    name.rsplit_once('.').map(|(_, tail)| tail).unwrap_or(name)
+fn unqualified_name(name: &str) -> String {
+    no_mistakes_postgres_sql::sql_names::parts(name)
+        .pop()
+        .unwrap_or_default()
 }

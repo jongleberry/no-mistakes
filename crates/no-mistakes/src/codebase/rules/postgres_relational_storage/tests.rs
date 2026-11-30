@@ -424,7 +424,7 @@ fn enums_keep_quoted_names_distinct_from_other_schemas() {
     let text = messages.join("\n");
     assert!(text.contains("column:orders.bare") && text.contains("column:orders.stripped"));
     assert!(!text.contains("column:orders.quoted") && !text.contains("column:orders.local"));
-    assert!(!text.contains("column:orders.qualified"));
+    assert!(!text.contains("column:orders.qualified") && !text.contains("column:orders.dotted"));
 }
 
 #[test]

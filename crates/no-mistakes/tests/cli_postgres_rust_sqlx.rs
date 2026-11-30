@@ -79,10 +79,15 @@ fn rust_sqlx_parentheses_and_multiline_literals_keep_the_sql_line() {
         &[root.join("src/queries.rs")],
     )
     .unwrap();
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert_eq!(findings[0].file, "src/queries.rs");
-    assert_eq!(findings[0].line, 3);
-    assert_eq!(findings[0].target.as_deref(), Some("offset"));
+    let mut sites = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding.file, "src/queries.rs");
+            (finding.line, finding.target.as_deref())
+        })
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(sites, [(3, Some("offset")), (7, Some("offset#2"))]);
 }
 
 #[test]

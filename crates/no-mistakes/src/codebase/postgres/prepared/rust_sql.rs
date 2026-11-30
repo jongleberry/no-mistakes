@@ -1,6 +1,8 @@
 use super::super::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use std::path::Path;
-use syn::{spanned::Spanned, visit::Visit, Expr, ExprCall, ExprLit, ExprPath, Lit};
+use syn::{spanned::Spanned, visit::Visit, Expr, ExprCall, ExprLit, Lit};
+
+mod callee;
 
 pub(crate) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
     path.extension().is_some_and(|extension| extension == "rs")
@@ -42,12 +44,7 @@ impl<'ast> Visit<'ast> for Collector {
 }
 
 fn executor(expression: &Expr) -> Option<String> {
-    let Expr::Path(ExprPath {
-        qself: None, path, ..
-    }) = expression
-    else {
-        return None;
-    };
+    let path = callee::path(expression)?;
     // A leading :: selects an external crate in Rust 2018 and later.
     let mut segments = path.segments.iter();
     let crate_name = segments.next()?;

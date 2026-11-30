@@ -4,4 +4,6 @@ fn calls() {
     ::sqlx::query_scalar("SELECT id FROM accounts OFFSET 9");
     (|| {})();
     helper("SELECT id FROM accounts OFFSET 10");
+    ((::sqlx::query))("SELECT id FROM accounts OFFSET 5");
+    ((sqlx::query))("SELECT id FROM accounts OFFSET 11");
 }

@@ -175,8 +175,10 @@ impl CompiledOptions {
                 helpers: opts.helpers,
             },
         )?;
-        let reason_marker =
-            no_mistakes_postgres_engine::lock_inventory::reasons::compile(opts.require_reason_comment, opts.reason_comment_window)?;
+        let reason_marker = no_mistakes_postgres_engine::lock_inventory::reasons::compile(
+            opts.require_reason_comment,
+            opts.reason_comment_window,
+        )?;
         Ok(Self {
             scan,
             reason_marker,

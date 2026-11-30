@@ -113,8 +113,14 @@ fn typescript(
         let embedded = facts.embedded_sql(path, &options.embedded)?;
         let statements = facts.postgres_statements(path, Some(&options.embedded))?;
         record_embedded_calls(
-            &mut row, &embedded.calls, statements, &options.helpers,
-            options.reason_marker.as_ref().map(|(marker, _)| marker.as_str()),
+            &mut row,
+            &embedded.calls,
+            statements,
+            &options.helpers,
+            options
+                .reason_marker
+                .as_ref()
+                .map(|(marker, _)| marker.as_str()),
         );
     }
     Ok(row)

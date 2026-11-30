@@ -24,12 +24,7 @@ pub fn build_report(
         baseline_updated: false,
     };
     for (file, row) in rows {
-        append_file(
-            &mut report,
-            &file,
-            row,
-            reason_window,
-        );
+        append_file(&mut report, &file, row, reason_window);
     }
     report.unanalyzed.sort_unstable();
     report

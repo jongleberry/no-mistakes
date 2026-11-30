@@ -163,3 +163,27 @@ arr: [1, 2]
     assert_eq!(broken.roots().len(), 1);
     assert!(Document::parse("bad: [").is_none());
 }
+
+#[test]
+fn shared_merge_paths_cache_misses_and_keep_precedence() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/merge-reuse.yml"
+    ));
+    let doc = Document::parse_with_scalars(source).expect("valid yaml");
+    let root = doc.roots()[0];
+    let choice = doc.field(root, "choice").expect("choice mapping");
+    let direct = doc.field(root, "direct").expect("direct mapping");
+    let mut misses = crate::fx::FxHashSet::default();
+
+    let (_, value) = doc
+        .field_pair_merged_in(choice, "name", false, 0, &mut misses)
+        .expect("inherited field");
+    assert_eq!(doc.scalar(value), Some("inherited"));
+    assert_eq!(misses.len(), 4);
+
+    let (_, value) = doc
+        .last_field_pair_merged(direct, "name")
+        .expect("direct field");
+    assert_eq!(doc.scalar(value), Some("direct"));
+}

@@ -1,0 +1,6 @@
+base: &base {other: 1}
+left: &left {<<: [*base, *base]}
+right: &right {<<: [*base, *base, *base]}
+shared: &shared {<<: [*left, *right, *left, *right]}
+choice: {<<: [*shared, *shared, {name: inherited}, {name: later}]}
+direct: {<<: *shared, name: direct}

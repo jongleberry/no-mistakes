@@ -76,7 +76,9 @@ matches the catalog name exactly.
 
 A primary key, a foreign key (including one that is not validated, or a
 composite key), and an identity column (`a`, `d`, `always`, or `by default`)
-are quiet without an exception. A generated or default copy of a primary or
+are exempt from identifier findings and need no exception. A `uuid[]` column
+that is a primary key still reports the array finding. A generated or default
+copy of a primary or
 foreign key, and a `CHECK` that equates the column to the primary key, are
 quiet only when an `aliases` entry names that column. Reviewed tokens and JSON
 columns are quiet when `opaqueIds` or `opaqueJson` names them.

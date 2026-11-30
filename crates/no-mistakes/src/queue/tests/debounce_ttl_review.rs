@@ -46,6 +46,9 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "bulk-elision",
         "spread-getter-overridden",
         "spread-replaced-inner-getter",
+        "computed-proto-replaces-getter",
+        "shorthand-proto-replaces-getter",
+        "method-proto-replaces-getter",
     ] {
         assert!(
             findings.iter().any(|line| line.contains(marker)),
@@ -100,6 +103,9 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "dedup-cycle",
         "spread-budget",
         "spread-getter-mutation",
+        "spread-alias-budget",
+        "options-alias-budget",
+        "prototype-initializer-keeps-getter",
         "flow-undeclared",
     ] {
         assert!(

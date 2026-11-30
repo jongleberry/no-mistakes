@@ -85,3 +85,8 @@ export function throwBeforeAliasDelayWrite(flag: boolean): never {
   alias.delayMs = 1000;
   throw alias;
 }
+
+export function attachUnrelatedProperty(): void {
+  const error = new Worker.RateLimitError();
+  error.retryCount = 1;
+}

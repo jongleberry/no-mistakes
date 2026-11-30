@@ -1,0 +1,9 @@
+testPlan:
+  dotnet:
+    fullSuiteTriggers:
+      projects:
+        dotnet-clients:
+          - Clients.sln
+          - src/App/App.csproj
+          - NuGet.config
+          - Directory.Build.props

@@ -11,6 +11,19 @@
   },
   {
     "file": "<input>",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "executorNames": [],
+        "transactionCallbackNames": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "<input>",
     "findings": [
       {
         "column": 9,

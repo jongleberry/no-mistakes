@@ -10,7 +10,10 @@ it("reports only simultaneous calls using one configured transaction executor", 
     "postgres-no-unbounded-query-fanout",
     { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
     {
-      valid: [{ code, options: [selected] }],
+      valid: [
+        { code, options: [selected] },
+        { code, options: [{ executorNames: [], transactionCallbackNames: ["withTransaction"] }] },
+      ],
       invalid: [
         { code, options: [{ ...selected, transactionCallbackNames: ["withTransaction"] }] },
       ],

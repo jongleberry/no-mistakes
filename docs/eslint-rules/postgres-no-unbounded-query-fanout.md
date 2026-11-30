@@ -208,7 +208,8 @@ configure `executorTypeNames: ["Pool", "Client"]` alongside
 ## Queries sharing a transaction
 
 Set `transactionCallbackNames` to the transaction-wrapper exports of
-`importSpecifier`. The list defaults to empty. The rule reports
+`importSpecifier`. Wrapper matching requires `importSpecifier` for both named
+imports and namespace member calls. The list defaults to empty. The rule reports
 `Promise.all([…])` when two calls use the same inline transaction callback's
 first parameter, either directly through `session.query` or through a literal
 `{ query }` argument forwarded by a single-call local helper. TypeScript

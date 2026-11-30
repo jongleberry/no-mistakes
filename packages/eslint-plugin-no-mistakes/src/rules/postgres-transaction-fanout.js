@@ -26,7 +26,7 @@ function transactionCallback(fn, context, options) {
   if (isRelativeSpecifier(binding.source) || (binding.status === "unresolved" && !binding.source)) {
     return "unresolved";
   }
-  return member && !options.importSpecifier && binding.status === "resolved";
+  return false;
 }
 
 function immutableParameter(id, context) {
@@ -147,6 +147,7 @@ function transactionOwner(argument, context) {
 
 function containsConcurrentTransactionQueries(call, context, options) {
   if (
+    !options.importSpecifier ||
     options.transactionCallbackNames.length === 0 ||
     !isPromiseAllCallee(call.callee) ||
     resolveRuntimeVariable(unwrapExpression(unwrapExpression(call.callee).object), context)

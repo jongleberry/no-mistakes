@@ -40,4 +40,9 @@ export function projectionScopes() {
 
   query(`WITH r AS (SELECT * FROM users)
     SELECT r.id, row_number() OVER w FROM r WINDOW w AS (ORDER BY r.id)`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.id, j.key FROM r CROSS JOIN LATERAL jsonb_each(to_jsonb(r)) j`);
+
+  query(`SELECT x.id FROM (SELECT * FROM users) x, unnest(ARRAY[x]) u`);
 }

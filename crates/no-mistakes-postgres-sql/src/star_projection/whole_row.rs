@@ -74,16 +74,7 @@ impl WholeRowUses {
 
     fn visit_factor(&mut self, factor: &TableFactor) {
         match factor {
-            TableFactor::Derived {
-                lateral: true,
-                subquery,
-                ..
-            } => {
-                let _ = subquery.visit(self);
-            }
-            TableFactor::Table { args, .. } => {
-                let _ = args.visit(self);
-            }
+            TableFactor::Derived { lateral: false, .. } => {}
             TableFactor::NestedJoin {
                 table_with_joins, ..
             } => {
@@ -93,7 +84,9 @@ impl WholeRowUses {
                     let _ = join.join_operator.visit(self);
                 }
             }
-            _ => {}
+            other => {
+                let _ = other.visit(self);
+            }
         }
     }
 

@@ -79,7 +79,11 @@ pub(super) fn scan(
             );
         }
     }
-    let mut findings = compiled.allow.clone().apply_objects(path, findings);
+    let mut findings = compiled
+        .allow
+        .clone()
+        .bind_catalog_columns(catalog)
+        .apply_objects(path, findings);
     super::super::sort_findings(&mut findings);
     findings
 }

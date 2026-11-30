@@ -99,13 +99,17 @@ pub(crate) fn check_with_files_sources_and_facts(
                 "allow",
                 opts.allow.len(),
             );
+            let allow = if compiled.schema_catalog_path.trim().is_empty() {
+                compiled.allow.clone()
+            } else {
+                let catalog = facts.postgres_schema_catalog(&compiled.schema_catalog_path)?;
+                compiled.allow.clone().bind_catalog_columns(catalog)
+            };
             let allows = |table: &str, column: &str| {
                 use crate::codebase::postgres::CatalogObjectRef;
                 let table_ref = CatalogObjectRef::Table(table.to_string());
                 if column.is_empty() {
-                    return audit
-                        .usage
-                        .suppress(compiled.allow.matching_objects([&table_ref]));
+                    return audit.usage.suppress(allow.matching_objects([&table_ref]));
                 }
                 let column_ref = CatalogObjectRef::Column {
                     table: table.to_string(),
@@ -113,7 +117,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 };
                 audit
                     .usage
-                    .suppress(compiled.allow.matching_objects([&table_ref, &column_ref]))
+                    .suppress(allow.matching_objects([&table_ref, &column_ref]))
             };
             let mut findings = scan::scan(root, &compiled, &files, sources, facts, &allows)?;
             findings.extend(audit.finish(

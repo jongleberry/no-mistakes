@@ -149,6 +149,10 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ## Suppression
 
+A column exception must identify a single catalog column. If the selector matches
+multiple table and column pairs, the rule reports the exception as stale and
+still checks each column.
+
 `allow` defaults to an empty list. For an intentional signed column, put
 `allow: [{ column: legacy_stats.delta_count, reason: signed delta by design }]`
 in the rule's options. The table portion follows PostgreSQL identifier quoting

@@ -60,7 +60,11 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
         );
     }
     apply_message(compiled, findings.iter_mut().map(|(_, finding)| finding));
-    let mut findings = compiled.allow.clone().apply_objects(path, findings);
+    let mut findings = compiled
+        .allow
+        .clone()
+        .bind_catalog_columns(catalog)
+        .apply_objects(path, findings);
     super::super::sort_findings(&mut findings);
     findings
 }

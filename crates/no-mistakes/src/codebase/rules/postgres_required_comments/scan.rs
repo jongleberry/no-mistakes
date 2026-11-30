@@ -75,6 +75,7 @@ pub(super) fn scan(
     }
     compiled
         .allow
+        .bind_catalog_columns(catalog)
         .apply_objects(&compiled.schema_catalog_path, findings)
 }
 

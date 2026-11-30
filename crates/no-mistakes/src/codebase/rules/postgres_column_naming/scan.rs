@@ -51,7 +51,11 @@ pub(super) fn scan(
         })
         .collect::<Vec<_>>();
     apply_message(compiled, findings.iter_mut().map(|(_, finding)| finding));
-    let mut findings = compiled.allow.clone().apply_objects(path, findings);
+    let mut findings = compiled
+        .allow
+        .clone()
+        .bind_catalog_columns(catalog)
+        .apply_objects(path, findings);
     findings.extend(stale_exempt(catalog, compiled, path));
     super::super::sort_findings(&mut findings);
     findings

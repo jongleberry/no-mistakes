@@ -4,6 +4,7 @@ void publish() {
   producer.produce(topic: r'raw.\x65');
   producer.produce(topic: 'ghost.\u{110000}');
   producer.produce(topic: 'ghost.$tenant\x65');
+  producer.produce(topic: "ghost.$\{tenant}");
   producer.produce(topic: "\$orders");
   producer.produce(topic: "quoted.\"");
   producer.produce(topic: "ghost.\r");

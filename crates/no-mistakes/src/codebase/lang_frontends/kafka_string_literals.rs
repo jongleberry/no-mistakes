@@ -69,10 +69,7 @@ fn delimited(token: &str, triple: bool) -> Option<(&str, &str)> {
         .iter()
         .copied()
         .find(|delimiter| token.starts_with(delimiter))?;
-    Some((
-        delimiter,
-        token.strip_prefix(delimiter)?.strip_suffix(delimiter)?,
-    ))
+    Some((delimiter, token[delimiter.len()..].strip_suffix(delimiter)?))
 }
 
 fn ruby_single_quoted(body: &str) -> String {

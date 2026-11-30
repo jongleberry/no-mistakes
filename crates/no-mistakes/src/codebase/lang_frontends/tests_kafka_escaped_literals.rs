@@ -9,6 +9,8 @@ fn incomplete_or_nested_syntax_does_not_invent_topics() {
             "mail.welcome",
         ),
         ("go/truncated.go", KafkaFile::Go, "before.incomplete"),
+        ("go/missing-value.go", KafkaFile::Go, "before.missing_value"),
+        ("php/dollar-topics.php", KafkaFile::Php, "php.literal.$1"),
     ] {
         let input = source("kafka-languages/regressions", fixture);
         assert_eq!(

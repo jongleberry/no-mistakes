@@ -71,22 +71,22 @@ fn collect_depth_one_topics(source: &str, i: &mut usize, spans: &mut Vec<(usize,
 }
 
 fn topic_literal_span(source: &str, i: usize) -> Option<(usize, usize, usize)> {
-    let rest = source.get(i..)?;
+    let rest = &source[i..];
     if !rest.starts_with("Topic") || !topic_boundary(source, i) {
         return None;
     }
     let mut cursor = i + "Topic".len();
     cursor = skip_ws(source, cursor);
-    if !source.get(cursor..)?.starts_with(':') {
+    if !source[cursor..].starts_with(':') {
         return None;
     }
     cursor = skip_ws(source, cursor + 1);
-    let quote = source.get(cursor..)?.chars().next()?;
+    let quote = source[cursor..].chars().next()?;
     if !matches!(quote, '"' | '\'' | '`') {
         return None;
     }
     cursor += quote.len_utf8();
-    let body = source.get(cursor..)?;
+    let body = &source[cursor..];
     let close = body.find(quote)?;
     let text = &body[..close];
     if text.is_empty() || text.contains(['\n', '\r']) {

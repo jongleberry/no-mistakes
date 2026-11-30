@@ -180,7 +180,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/pipeline.yml",
           "line": 123,
-          "message": ".github/workflows/pipeline.yml:123: job `bash` step 31 sets Bash lastpipe conditionally, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "message": ".github/workflows/pipeline.yml:123: job `bash` step 31 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "if true; then shopt -s lastpipe; fi",
           "target": "unanalyzable"
@@ -275,6 +275,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 228,
+          "message": ".github/workflows/pipeline.yml:228: job `bash-options` step 15 changes an unresolved Bash shell option, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "shopt \"$mode\" lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 232,
+          "message": ".github/workflows/pipeline.yml:232: job `bash-options` step 16 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "false && shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 236,
+          "message": ".github/workflows/pipeline.yml:236: job `bash-options` step 17 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "cond || shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 240,
+          "message": ".github/workflows/pipeline.yml:240: job `bash-options` step 18 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "{ shopt -s lastpipe; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 244,
+          "message": ".github/workflows/pipeline.yml:244: job `bash-options` step 19 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "(shopt -s lastpipe)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 248,
+          "message": ".github/workflows/pipeline.yml:248: job `bash-options` step 20 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "shopt -s lastpipe && true",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 252,
+          "message": ".github/workflows/pipeline.yml:252: job `bash-options` step 21 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "shopt -s lastpipe &",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 256,
+          "message": ".github/workflows/pipeline.yml:256: job `bash-options` step 22 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "configure() { shopt -s lastpipe; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 269,
+          "message": ".github/workflows/pipeline.yml:269: job `bash-options` step 25 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "sho\"pt\" -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 31,
           "message": ".github/workflows/pipeline.yml:31: job `bash` step 7 runs `scripts/from-unknown-stack.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
@@ -295,6 +367,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/pipeline.yml:78: job `bash` step 21 runs `./scripts/after-unknown-pushd.sh` under dynamic working directory `-`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./scripts/after-unknown-pushd.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 92,
+          "message": ".github/workflows/pipeline.yml:92: job `bash` step 24 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { shopt -s lastpipe; true | cd scripts; bash inside-lastpipe.sh; }",
           "target": "unanalyzable"
         },
         {
@@ -521,6 +601,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 221,
+          "message": ".github/workflows/pipeline.yml:221: job `bash-options` step 13 runs repository script `scripts/print-and-set-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/print-and-set-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash print-and-set-lastpipe.sh",
+          "target": "scripts/print-and-set-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 225,
+          "message": ".github/workflows/pipeline.yml:225: job `bash-options` step 14 runs repository script `scripts/print-only-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/print-only-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/print-only-lastpipe.sh",
+          "target": "scripts/print-only-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 25,
           "message": ".github/workflows/pipeline.yml:25: job `bash` step 5 runs repository script `scripts/arithmetic.sh`, which is not covered by on.push.paths. Add `scripts/arithmetic.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
@@ -534,6 +630,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: perl -wI lib scripts/cluster.pl",
           "target": "scripts/cluster.pl"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 262,
+          "message": ".github/workflows/pipeline.yml:262: job `bash-options` step 23 runs repository script `scripts/quoted-setting-control.sh`, which is not covered by on.push.paths. Add `scripts/quoted-setting-control.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/quoted-setting-control.sh",
+          "target": "scripts/quoted-setting-control.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 266,
+          "message": ".github/workflows/pipeline.yml:266: job `bash-options` step 24 runs repository script `scripts/after-unicode-setting.sh`, which is not covered by on.push.paths. Add `scripts/after-unicode-setting.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash after-unicode-setting.sh",
+          "target": "scripts/after-unicode-setting.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",
@@ -702,22 +814,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash after-redirection.sh",
           "target": "scripts/after-redirection.sh"
-        },
-        {
-          "file": ".github/workflows/pipeline.yml",
-          "line": 92,
-          "message": ".github/workflows/pipeline.yml:92: job `bash` step 24 runs repository script `scripts/inside-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/inside-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
-          "rule": "github-actions-workflow-script-paths",
-          "sourceLine": "true | { shopt -s lastpipe; true | cd scripts; bash inside-lastpipe.sh; }",
-          "target": "scripts/inside-lastpipe.sh"
-        },
-        {
-          "file": ".github/workflows/pipeline.yml",
-          "line": 94,
-          "message": ".github/workflows/pipeline.yml:94: job `bash` step 24 runs repository script `scripts/outside-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/outside-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
-          "rule": "github-actions-workflow-script-paths",
-          "sourceLine": "bash scripts/outside-lastpipe.sh",
-          "target": "scripts/outside-lastpipe.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",

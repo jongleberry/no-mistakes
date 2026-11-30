@@ -215,3 +215,57 @@ jobs:
           set -- -o "$opt"
           bash positional-monitor.sh
         working-directory: scripts
+      - run: |
+          shopt -ps lastpipe
+          true | cd scripts
+          bash print-and-set-lastpipe.sh
+      - run: |
+          shopt -p lastpipe
+          true | cd scripts
+          bash scripts/print-only-lastpipe.sh
+      - run: |
+          mode=-s
+          shopt "$mode" lastpipe
+          true | cd scripts
+          bash dynamic-shopt-mode.sh
+      - run: |
+          false && shopt -s lastpipe
+          true | cd scripts
+          bash scripts/skipped-and.sh
+      - run: |
+          cond || shopt -s lastpipe
+          true | cd scripts
+          bash scripts/conditional-or.sh
+      - run: |
+          { shopt -s lastpipe; }
+          true | cd scripts
+          bash compound-braces.sh
+      - run: |
+          (shopt -s lastpipe)
+          true | cd scripts
+          bash scripts/subshell-setting.sh
+      - run: |
+          shopt -s lastpipe && true
+          true | cd scripts
+          bash compound-left-operand.sh
+      - run: |
+          shopt -s lastpipe &
+          true | cd scripts
+          bash scripts/background-setting.sh
+      - run: |
+          configure() { shopt -s lastpipe; }
+          true | cd scripts
+          bash scripts/uncalled-function-setting.sh
+      - run: |
+          echo 'false && shopt -s lastpipe'
+          true | cd scripts
+          bash scripts/quoted-setting-control.sh
+      - run: |
+          echo 'café'; shopt -ps lastpipe
+          true | cd scripts
+          bash after-unicode-setting.sh
+      - run: |
+          false &&
+            sho"pt" -s lastpipe
+          true | cd scripts
+          bash scripts/multiline-and.sh

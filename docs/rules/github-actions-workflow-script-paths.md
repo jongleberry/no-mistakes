@@ -32,8 +32,11 @@ configured `scriptDirs`:
   literal `cd` and directory stack commands in the same step. Directory changes
   in a pipeline stay in the pipeline unless the shell runs the last stage in
   the parent shell, as Zsh and KornShell do. Bash does so only when `lastpipe`
-  is enabled and job control is off. Unresolved Bash options and explicit job
-  control can make pipeline directory changes unanalyzable. The
+  is enabled and job control is off. Only a plain top-level Bash command can
+  establish a new option setting. Changes inside short-circuit lists,
+  conditional statements, or other compound commands are unanalyzable.
+  Unresolved Bash options and explicit job control can also make pipeline
+  directory changes unanalyzable. The
   check follows directory changes inside a brace group in its pipeline stage
   and reports an uncertain directory after stack rotation or when it cannot prove the target of a stack
   removal. Substitutions used as directory operands run in the directory in

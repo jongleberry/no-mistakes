@@ -1,7 +1,9 @@
 use super::{paths::unanalyzable, ScriptHit, WorkingDir};
 use crate::codebase::rules::github_actions_download_integrity::words;
 
+mod option_scope;
 mod options;
+pub(super) use option_scope::OptionScope;
 pub(super) use options::{enables_monitor, pipeline_setting, uncertain_pipeline};
 
 pub(super) fn control_depth(words: &[words::Word]) -> (usize, usize) {

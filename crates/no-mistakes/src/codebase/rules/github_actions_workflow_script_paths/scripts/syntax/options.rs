@@ -6,22 +6,31 @@ use super::super::{
 use crate::codebase::rules::github_actions_download_integrity::words;
 
 fn last_pipe_setting(words: &[words::Word], dynamic: bool) -> Result<Option<bool>, &'static str> {
-    let (flags, names) = words.split_at(
-        words
-            .iter()
-            .take_while(|word| word.text.starts_with('-'))
-            .count(),
-    );
     let mut set = false;
     let mut unset = false;
     let mut shell_options = false;
-    for flag in flags {
+    let mut names = words;
+    while let Some((flag, rest)) = names.split_first() {
+        if is_dynamic_word(flag, dynamic) {
+            if set || unset || !rest.is_empty() || flag.expansion_may_split {
+                return Err("changes an unresolved Bash shell option");
+            }
+            return Ok(None);
+        }
+        if flag.text == "--" {
+            names = rest;
+            break;
+        }
+        if flag.text == "-" || !flag.text.starts_with('-') {
+            break;
+        }
+        names = rest;
         for option in flag.text.trim_start_matches('-').chars() {
             match option {
                 's' => set = true,
                 'u' => unset = true,
                 'o' => shell_options = true,
-                'q' => {}
+                'p' | 'q' => {}
                 _ => return Ok(None),
             }
         }
@@ -95,9 +104,10 @@ pub(in super::super) fn pipeline_setting(
         return Ok(None);
     }
     match last_pipe_setting(args, command.dynamic) {
-        Ok(Some(_)) if conditional => {
-            Err(uncertain_pipeline(line, "sets Bash lastpipe conditionally"))
-        }
+        Ok(Some(_)) if conditional => Err(uncertain_pipeline(
+            line,
+            "changes Bash lastpipe in a conditional or compound command",
+        )),
         Ok(setting) => Ok(setting),
         Err(reason) => Err(uncertain_pipeline(line, reason)),
     }

@@ -1,4 +1,5 @@
 use super::options::EmbeddedSqlOptions;
+use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -8,6 +9,7 @@ use std::sync::Arc;
 pub struct EmbeddedSqlRuleScan {
     pub(crate) rule_id: String,
     pub(crate) annotation_seed: bool,
+    pub(crate) non_ts_application: Option<Arc<RuleDef>>,
     pub(crate) suppression_audit: bool,
     include: Vec<String>,
     exclude: Vec<String>,
@@ -19,6 +21,7 @@ impl EmbeddedSqlRuleScan {
         Ok(Self {
             rule_id: rule_id.to_string(),
             annotation_seed: false,
+            non_ts_application: None,
             suppression_audit: false,
             include: include.to_vec(),
             exclude: exclude.to_vec(),
@@ -40,6 +43,7 @@ impl EmbeddedSqlRuleScan {
     pub(crate) fn same_application(&self, other: &Self) -> bool {
         self.rule_id == other.rule_id
             && self.annotation_seed == other.annotation_seed
+            && self.non_ts_application == other.non_ts_application
             && self.include == other.include
             && self.exclude == other.exclude
     }

@@ -1260,6 +1260,11 @@ files. Excluded defaults suppress those warnings; exclusions that are not
 default names or are never imported from the configured module and called in
 scoped files produce unused-entry warnings. See [executor selection](configuration/rules.md#postgresql-executor-selection).
 
+Async `check()` also returns statement rule findings for
+[configured Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
+The same `RuleFinding` report identifies the Rust source path and line.
+
+
 The opt-in [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
 rule runs through the existing asynchronous `check()` API and the same rule
 configuration as `no-mistakes check`; it adds no runtime export. Its public

@@ -56,6 +56,16 @@ impl CheckFactMap {
         path: &std::path::Path,
         options: &crate::codebase::postgres::EmbeddedSqlOptions,
     ) -> anyhow::Result<&crate::codebase::postgres::EmbeddedSqlFileFacts> {
+        if crate::codebase::postgres::supports_rust_sql(path, options) {
+            return self
+                .postgres()
+                .rust_embedded
+                .get(&(path.to_path_buf(), options.clone()))
+                .map(std::sync::Arc::as_ref)
+                .ok_or_else(|| {
+                    anyhow::anyhow!("prepared Rust SQL is missing for {}", path.display())
+                });
+        }
         let file = self
             .ts
             .get(path)

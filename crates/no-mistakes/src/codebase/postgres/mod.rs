@@ -186,3 +186,5 @@ mod scoped_bindings_nullable_tests;
 
 #[cfg(test)]
 mod sql_integration_tests;
+
+pub(crate) use prepared::rust_sql::supports as supports_rust_sql;

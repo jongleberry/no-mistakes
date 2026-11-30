@@ -46,3 +46,6 @@ mod cli_postgres_lock_reason;
 mod cli_postgres_snapshot_catalog_counts;
 #[path = "cli_postgres_snapshot_column_bound_evidence.rs"]
 mod cli_postgres_snapshot_column_bound_evidence;
+
+#[path = "cli_postgres_rust_sqlx.rs"]
+mod cli_postgres_rust_sqlx;

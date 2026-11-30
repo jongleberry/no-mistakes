@@ -173,6 +173,10 @@ and [`postgres-required-predicates`](../rules/postgres-required-predicates.md#ef
 also support `low` with the bounded SQL helper subset. Unsupported shapes follow
 the shared unanalyzable policy; selected `.sql` files retain their existing
 analysis. See the [bounded helper contract](../postgres-facts/low-helper-recovery.md).
+For Rust SQL, configure [SQLx executors](../configuration/rules.md#rust-sqlx-executors).
+The statement rules report findings at the Rust source line through the same
+`check --format json` output used for SQL files and TS/JS.
+
 The opt-in [`postgres-no-duplicate-keyed-lookups`](../rules/postgres-no-duplicate-keyed-lookups.md)
 rule runs on configured embedded TS/JS SQL and `sqlInclude` files, using the
 same shared prepared SQL facts, disable directives, and `unanalyzable` policy.

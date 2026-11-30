@@ -12,6 +12,13 @@ complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) shares the same prepared token analysis in CLI and Node check reports.
 
+The PostgreSQL statement family also checks configured Rust SQLx calls through
+CLI `check` and async Node `check()`. Bounded statements, explicit columns,
+no offset, and transformed UUID predicates share the prepared PostgreSQL
+statement facts used for SQL files and TypeScript and JavaScript executors.
+Rust-specific transaction, helper-flow, and annotation proofs are outside
+this frontend. See [Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
+
 The opt-in [`package-json-export-target-prefix`](rules/package-json-export-target-prefix.md)
 rule checks Node package export target syntax in both CLI and async Node reports.
 

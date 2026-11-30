@@ -166,6 +166,13 @@ fn run_prepared_filesystem_rules(
         }
     }
     if let Some(facts) = facts {
+        outcomes::report_embedded_parse_failures(
+            root,
+            config,
+            files,
+            &facts.postgres().embedded_parse_failures,
+            session,
+        )?;
         findings.extend(
             super::super::postgres_unanalyzable_schema::diagnostics(root, config, files, facts)?
                 .findings,

@@ -1,5 +1,8 @@
 # `postgres-bounded-statements`
 
+Applies to PostgreSQL files, configured TypeScript and JavaScript executors, and
+[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors).
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement

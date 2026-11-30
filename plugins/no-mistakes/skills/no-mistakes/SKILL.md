@@ -273,6 +273,12 @@ groups, limits, diffs, and deleted-file behavior.
 - [limits-and-fallbacks.md](references/limits-and-fallbacks.md): unsupported
   forms, confidence limits, and `rg` fallbacks.
 
+For Rust SQLx, configure `postgres-bounded-statements`, `postgres-explicit-columns`,
+`postgres-no-offset`, or `postgres-no-transformed-uuid-predicates` at max effort.
+`postgres-sql-statement-policy` only scans embedded SQL in TypeScript and
+JavaScript. See the
+[Rust executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#rust-sqlx-executors).
+
 For the schema catalog that PostgreSQL rules read through `schemaCatalogPath`, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; add `--coverage ordering` for only the facts conflict and lock ordering need. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 
 To enforce primary-key and foreign-key column types, configure the

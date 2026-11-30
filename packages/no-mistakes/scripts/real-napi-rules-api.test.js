@@ -41,6 +41,7 @@ require("./materialized-view-shape-api.test.js");
 require("./postgres-statement-policy-options-api.test.js");
 require("./postgres-returned-entrypoints-api.test.js");
 require("./postgres-helper-tracing-api.test.js");
+require("./postgres-rust-sqlx-api.test.js");
 require("./postgres-predicate-api.test.js");
 require("./postgres-cte-api.test.js");
 require("./postgres-cte-conflict-target.test.js");

@@ -32,7 +32,17 @@ pub(super) fn configured_embedded_sql_options_with_annotation(
                 if annotation_seed {
                     annotation_profiles.push(profile.clone());
                 }
-                scans::record(&mut grouped, profile, rule_id, &options, annotation_seed)?;
+                let reads_non_ts = scans::supports_non_ts(rule_id)
+                    && config.effective_rule_analysis(rule)?.effort
+                        != crate::config::v2::Effort::Low;
+                scans::record(
+                    &mut grouped,
+                    profile,
+                    rule_id,
+                    &options,
+                    annotation_seed,
+                    reads_non_ts.then_some(rule),
+                )?;
             }
         }
     }

@@ -271,6 +271,7 @@
   "PostgresCatalogColumn",
   "PostgresCatalogCountSelector",
   "PostgresCatalogCountShape",
+  "PostgresCatalogCountSqlShape",
   "PostgresCatalogCountsOptions",
   "PostgresCatalogCoverage",
   "PostgresCatalogEnum",

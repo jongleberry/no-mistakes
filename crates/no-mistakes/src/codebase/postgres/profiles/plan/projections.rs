@@ -3,9 +3,16 @@ use super::*;
 pub(super) fn configure(
     config: &NoMistakesConfig,
     plan: &mut crate::codebase::check_facts::CheckFactPlan,
-) {
+) -> Result<()> {
     plan.postgres_lock_inventory |= config.rule_configured("postgres-lock-inventory")
         || config.rule_configured("postgres-lock-reason");
+    if catalog_sql_requested(config) {
+        plan.postgres_schema = true;
+        plan.postgres_sql_include
+            .extend(sql_patterns(config, &["postgres-catalog-counts"])?);
+    }
+    plan.postgres_query_complexity |= query_complexity_requested(config);
+    plan.postgres_sql_failure_lines |= sql_failure_lines_requested(config);
     plan.postgres_grouping |= grouping_requested(config);
     plan.postgres_bounds |= !config
         .rule_applications("postgres-bounded-statements")
@@ -24,6 +31,35 @@ pub(super) fn configure(
     plan.postgres_fragments |= !config
         .rule_applications("postgres-sql-shape-policy")
         .is_empty();
+    Ok(())
+}
+
+fn catalog_sql_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-catalog-counts")
+        .iter()
+        .any(|rule| crate::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule))
+}
+
+pub(crate) fn sql_failure_lines_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-catalog-counts")
+        .iter()
+        .any(|rule| {
+            crate::codebase::rules::postgres_catalog_counts::sql_failure_lines_requested(rule)
+        })
+}
+
+pub(crate) fn query_complexity_requested(config: &NoMistakesConfig) -> bool {
+    catalog_sql_requested(config)
+        || config
+            .rule_applications("postgres-sql-statement-policy")
+            .iter()
+            .any(|rule| {
+                rule.options
+                    .get("planEvidence")
+                    .is_some_and(serde_yaml::Value::is_mapping)
+            })
 }
 
 pub(crate) fn grouping_requested(config: &NoMistakesConfig) -> bool {

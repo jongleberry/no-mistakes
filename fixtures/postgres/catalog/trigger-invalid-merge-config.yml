@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: trigger-invalid-merge-target.json
+      baselineFile: trigger-invalid-merge-baseline.json
+      shapes:
+        - {name: crossWrites, select: {kind: trigger-cross-table-write}}

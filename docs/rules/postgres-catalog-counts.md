@@ -61,6 +61,10 @@ removing its entry.
 
 The catalog and baseline paths have no defaults. `shapes` and `exclude` default
 to empty lists. Each shape has a unique, nonempty `name` and one selector.
+The application runs when its rule-level `include` and `exclude` select
+`schemaCatalogPath`. Keep the catalog in scope when using SQL selectors, and
+use `sqlInclude` to select the SQL files they count. If the filters select no
+SQL files, the rule reports a configuration finding on `sqlInclude`.
 
 | Selector | Keys counted |
 | --- | --- |
@@ -71,6 +75,25 @@ to empty lists. Each shape has a unique, nonempty `name` and one selector.
 | `triggers` | Table trigger names |
 | `indexes` | Table index names |
 | `table-index-count` with integer `above` | Tables with strictly more indexes than the threshold |
+
+Additional selectors use parsed query and trigger-body facts.
+
+| Selector | Keys counted |
+| --- | --- |
+| `trigger-cross-table-write` | Attached trigger functions with a direct insert, update, or delete of a relation other than the triggering table, including writes to a `MERGE` target |
+| `trigger-row-lock` | Attached trigger functions with a parsed row-locking query |
+| `sql-shape` with `shape` | Statements with `AS MATERIALIZED` CTEs (`materialized`), lateral derived tables or function table factors (`lateral`), `UNION` set operations (`union`), `SELECT DISTINCT` or `DISTINCT ON` (`distinct`), or `WITH RECURSIVE` clauses (`recursive-cte`). |
+| `sql-unanalyzable` | Unanalyzable statement occurrences from standalone SQL, including quoted SQL and PL/pgSQL routine bodies |
+
+Set an explicit `sqlInclude` for either SQL selector. The rule uses the
+prepared standalone SQL facts for matching paths. Its keys contain the
+relative file path, the starting line, and an occurrence number. Trigger
+selectors use catalog function keys and count a body once across multiple
+trigger attachments. The PostgreSQL parser identifies direct SQL in each
+function body. Dynamic SQL and calls through other functions fall outside
+the direct trigger-body selectors. The counts also omit behavior that cannot be
+recovered when an attached function is missing or ambiguous, its body is
+unavailable, its language is unsupported, or its SQL fails to parse.
 
 Table-scoped members use keys such as `notification_jobs.lease_token`.
 Optional `exclude` regexes match the reported keys. Partition leaves omitted

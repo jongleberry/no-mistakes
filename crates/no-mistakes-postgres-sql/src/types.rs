@@ -169,3 +169,6 @@ impl std::error::Error for PostgresFactError {}
 mod policy_clause;
 #[doc(hidden)]
 pub use policy_clause::{SqlPolicyClause, SqlPolicyClauseUse};
+
+mod query_complexity;
+pub use query_complexity::{SqlComplexQuery, SqlQueryComplexity};

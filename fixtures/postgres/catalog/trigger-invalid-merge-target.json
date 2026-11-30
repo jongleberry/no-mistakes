@@ -1,0 +1,19 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "triggers": {
+        "touch_job": {
+          "definition": "CREATE TRIGGER touch_job AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.touch_job()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "touch_job()": {
+      "definition": "CREATE FUNCTION public.touch_job() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN MERGE INTO (SELECT id FROM jobs) AS target USING jobs AS source ON target.id = source.id WHEN MATCHED THEN DELETE; RETURN NEW; END$$"
+    }
+  }
+}

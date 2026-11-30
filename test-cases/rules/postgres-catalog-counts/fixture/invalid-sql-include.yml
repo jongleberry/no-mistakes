@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      sqlInclude: ["["]
+      shapes:
+        - {name: unknown, select: {kind: sql-unanalyzable}}

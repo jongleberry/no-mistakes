@@ -148,7 +148,7 @@ pub fn configure_prepared_postgres_plan(
         .iter()
         .any(|id| !config.rule_applications(id).is_empty())
         || !configured_embedded_sql_options(config, &["postgres-sql-statement-policy"])?.is_empty();
-    projections::configure(config, plan);
+    projections::configure(config, plan)?;
     let schema_rules = [
         "postgres-no-transformed-uuid-predicates",
         "postgres-grouping-not-aggregation",
@@ -194,6 +194,7 @@ pub fn configure_prepared_postgres_plan(
 }
 mod write_patterns;
 pub(super) use write_patterns::write_patterns;
-
 mod projections;
-pub(super) use projections::grouping_requested;
+pub(super) use projections::{
+    grouping_requested, query_complexity_requested, sql_failure_lines_requested,
+};

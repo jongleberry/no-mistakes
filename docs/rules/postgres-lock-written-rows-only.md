@@ -31,6 +31,9 @@ finding for `share-lock-then-write`; `redundant-prelock` accepts only `advise`
 or `ignore`, and configuration with `fail` is invalid. `ignore` disables a
 check. Never interpret an unresolved statement as a proven write.
 
+With a complete schema catalog, trigger write evidence includes `MERGE` actions
+on the target table. The `USING` relation supplies rows to the merge.
+
 ## Ban advisory locks
 
 `constant-advisory-lock` reports only keys proven constant. To ban advisory

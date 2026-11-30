@@ -15,6 +15,7 @@ mod query_compat;
 mod recover;
 pub(crate) use recover::failure::extension_has_version;
 pub(super) mod rewrite;
+pub(super) mod routine_failures;
 mod source;
 pub(super) use chr::{expand_chr_encoded_sql, rewrite_chr_tokens};
 pub(crate) use recover::BodyState as ProceduralBodyState;
@@ -37,7 +38,7 @@ pub(super) fn parse_postgres_sql_lenient(sql: &str) -> Vec<Statement> {
         .collect()
 }
 
-pub(crate) fn parse_postgres_body_with_function_sources(sql: &str) -> Vec<LocatedStatement> {
+pub fn parse_postgres_body_with_function_sources(sql: &str) -> Vec<LocatedStatement> {
     parse_with_sources(sql, true, false, true)
 }
 

@@ -3,7 +3,9 @@ use sqlparser::ast::{ObjectType, Statement};
 use sqlparser::tokenizer::Location;
 
 mod clauses;
+mod query_complexity;
 mod transactions;
+pub use query_complexity::collect as collect_query_complexity;
 pub(super) use transactions::record_migration_policy;
 
 pub(super) fn record(

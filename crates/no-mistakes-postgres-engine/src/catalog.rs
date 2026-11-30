@@ -37,7 +37,10 @@ mod test_json;
 #[cfg(test)]
 mod tests;
 mod trigger;
+mod trigger_body_kinds;
+mod trigger_functions;
 mod trigger_writes;
+pub use trigger_body_kinds::CatalogTriggerBodyKind;
 pub use trigger_writes::{CatalogTriggerWrite, CatalogTriggerWrites};
 mod view_definition;
 mod view_relation;

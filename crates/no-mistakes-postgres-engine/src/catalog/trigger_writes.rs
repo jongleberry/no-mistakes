@@ -1,7 +1,9 @@
-use super::{SchemaCatalog, TriggerEvent};
+use super::{trigger_functions::TriggerFunctions, SchemaCatalog, TriggerEvent};
 use no_mistakes_postgres_sql::dml::writes::names;
 use no_mistakes_postgres_sql::idents::object_name_identity;
-use sqlparser::ast::{FromTable, OnConflictAction, OnInsert, Statement, Visit, Visitor};
+use sqlparser::ast::{
+    FromTable, MergeAction, MergeUpdateKind, OnConflictAction, OnInsert, Statement, Visitor,
+};
 use std::{collections::BTreeMap, ops::ControlFlow};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,80 +16,71 @@ pub struct CatalogTriggerWrites {
 pub use no_mistakes_postgres_sql::CatalogTriggerWrite;
 
 impl SchemaCatalog {
-    pub fn trigger_write_effects(&self) -> &[CatalogTriggerWrites] {
-        self.projections().trigger_writes.get_or_init(|| {
-            let mut functions: BTreeMap<String, Vec<_>> = BTreeMap::new();
-            for function in self.functions().filter(|function| function.returns_trigger) {
-                functions
-                    .entry(super::names::normalize_table_name(&function.name))
-                    .or_default()
-                    .push(function);
-            }
-            let mut parsed_writes = BTreeMap::new();
-            let mut out = Vec::new();
-            for table in self.tables() {
-                for trigger in &table.triggers {
-                    if trigger.when.is_some() {
-                        continue;
-                    }
-                    let identity = &self.trigger_function_identities[&table.name][&trigger.name];
-                    let selected = functions.get(identity).or_else(|| {
-                        let (schema, bare) = super::names::split_key(identity);
-                        if schema.as_deref()? != self.declared_schema()? {
-                            return None;
+    pub fn trigger_write_effects(&self) -> anyhow::Result<&[CatalogTriggerWrites]> {
+        self.projections()
+            .trigger_writes
+            .get_or_init(|| {
+                let functions = TriggerFunctions::new(self);
+                let mut parsed_writes = BTreeMap::new();
+                let mut out = Vec::new();
+                for table in self.tables() {
+                    for trigger in &table.triggers {
+                        if trigger.when.is_some() {
+                            continue;
                         }
-                        let bare = format!("\"{}\"", bare.replace('"', "\"\""));
-                        functions.get(&super::names::normalize_table_name(&bare))
-                    });
-                    let Some(functions) = selected else {
-                        continue;
-                    };
-                    let [function] = functions.as_slice() else {
-                        continue;
-                    };
-                    let Some(writes) = parsed_writes.entry(&function.key).or_insert_with(|| {
-                        function_writes(function.body.as_deref()?, function.language.as_deref())
-                    }) else {
-                        continue;
-                    };
-                    if !writes.is_empty() {
-                        out.push(CatalogTriggerWrites {
-                            source_relation: table.name.clone(),
-                            events: trigger.events.clone(),
-                            update_columns: trigger.update_columns.clone(),
-                            writes: writes.clone(),
+                        let Some(function) = functions.resolve(table, trigger) else {
+                            continue;
+                        };
+                        let writes = parsed_writes.entry(&function.key).or_insert_with(|| {
+                            function_writes(function.body.as_deref(), function.language.as_deref())
                         });
+                        let writes =
+                            super::trigger_body_kinds::with_function(writes, &function.key)?;
+                        if !writes.is_empty() {
+                            out.push(CatalogTriggerWrites {
+                                source_relation: table.name.clone(),
+                                events: trigger.events.clone(),
+                                update_columns: trigger.update_columns.clone(),
+                                writes: writes.clone(),
+                            });
+                        }
                     }
                 }
-            }
-            out
-        })
+                Ok(out)
+            })
+            .as_ref()
+            .map(Vec::as_slice)
+            .map_err(|reason| anyhow::anyhow!("{reason}"))
     }
 }
 
-fn function_writes(body: &str, language: Option<&str>) -> Option<Vec<CatalogTriggerWrite>> {
-    let sql = match language? {
-        "sql" => body,
-        "plpgsql" => procedural_sql(body)?,
-        _ => return None,
+fn function_writes(
+    body: Option<&str>,
+    language: Option<&str>,
+) -> Result<Vec<CatalogTriggerWrite>, &'static str> {
+    let sql = match (language, body) {
+        (Some("sql"), body) => body,
+        (Some("plpgsql"), body) => body.and_then(procedural_sql),
+        _ => None,
     };
-    let statements = no_mistakes_postgres_sql::parse::parse_postgres_sql(sql).ok()?;
+    let Some(statements) =
+        sql.and_then(|sql| no_mistakes_postgres_sql::parse::parse_postgres_sql(sql).ok())
+    else {
+        return Ok(Vec::new());
+    };
     if statements.iter().any(|statement| {
         !matches!(
             statement,
             Statement::Insert(_)
                 | Statement::Update(_)
                 | Statement::Delete(_)
+                | Statement::Merge(_)
                 | Statement::Query(_)
         )
     }) {
-        return None;
+        return Ok(Vec::new());
     }
-    let mut collector = Writes(Vec::new());
-    for statement in statements {
-        let _ = statement.visit(&mut collector);
-    }
-    Some(collector.0)
+    super::trigger_body_kinds::visit_body(&statements, Writes::default()).map(|writes| writes.0)
 }
 
 fn procedural_sql(body: &str) -> Option<&str> {
@@ -116,7 +109,8 @@ fn strip_word<'a>(text: &'a str, word: &str) -> Option<&'a str> {
     super::function_body::is_word_at(text, 0, word).then(|| &text[word.len()..])
 }
 
-struct Writes(Vec<CatalogTriggerWrite>);
+#[derive(Default)]
+pub(super) struct Writes(pub(super) Vec<CatalogTriggerWrite>);
 impl Writes {
     fn push(&mut self, relation: String, event: TriggerEvent, columns: Vec<String>) {
         self.0.push(CatalogTriggerWrite {
@@ -127,12 +121,13 @@ impl Writes {
     }
 }
 impl Visitor for Writes {
-    type Break = ();
-    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
+    type Break = &'static str;
+    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<Self::Break> {
         match statement {
             Statement::Insert(insert) => {
-                let table = names::table_object_name(&insert.table)
-                    .expect("PostgreSQL INSERT target is a table name");
+                let Some(table) = names::table_object_name(&insert.table) else {
+                    return ControlFlow::Break("INSERT target is not a named table");
+                };
                 self.push(table.clone(), TriggerEvent::Insert, Vec::new());
                 if let Some(OnInsert::OnConflict(conflict)) = &insert.on {
                     if let OnConflictAction::DoUpdate(update) = &conflict.action {
@@ -143,6 +138,30 @@ impl Visitor for Writes {
             Statement::Update(update) => {
                 if let Some(table) = names::table_with_joins_name(&update.table) {
                     self.push(table, TriggerEvent::Update, columns(&update.assignments));
+                }
+            }
+            Statement::Merge(merge) => {
+                let sqlparser::ast::TableFactor::Table {
+                    name, args: None, ..
+                } = &merge.table
+                else {
+                    return ControlFlow::Break("MERGE target is not a named table");
+                };
+                let table = object_name_identity(name);
+                for clause in &merge.clauses {
+                    let (event, columns) = match &clause.action {
+                        MergeAction::Insert(_) => (TriggerEvent::Insert, Vec::new()),
+                        MergeAction::Update(update) => {
+                            let columns = match &update.kind {
+                                MergeUpdateKind::Set(assignments) => columns(assignments),
+                                MergeUpdateKind::Wildcard => Vec::new(),
+                            };
+                            (TriggerEvent::Update, columns)
+                        }
+                        MergeAction::Delete { .. } => (TriggerEvent::Delete, Vec::new()),
+                        MergeAction::DoNothing { .. } => continue,
+                    };
+                    self.push(table.clone(), event, columns);
                 }
             }
             Statement::Delete(delete) => {

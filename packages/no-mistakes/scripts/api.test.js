@@ -593,6 +593,8 @@ require("./api-tests/declarations-lock-written-rows");
 test("catalog count options expose the baseline and named selectors", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-counts-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresCatalogCountsOptions/);
+  assert.match(types, /export type PostgresCatalogCountSqlShape/);
+  assert.match(types, /sqlInclude\?: string\[\];/);
   assert.match(types, /baselineFile: string;/);
   assert.match(types, /select: PostgresCatalogCountSelector;/);
   assert.match(types, /shapes\?: PostgresCatalogCountShape\[\];/);

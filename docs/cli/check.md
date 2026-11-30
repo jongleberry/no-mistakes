@@ -57,6 +57,9 @@ The [`postgres-catalog-counts`](../rules/postgres-catalog-counts.md) rule compar
 configured table, column, trigger, and index counts with a checked-in baseline.
 The JSON report identifies the shape and names additions or removals.
 
+The [catalog count ratchet](../rules/postgres-catalog-counts.md) can also
+count parsed standalone SQL shapes and direct trigger-body effects.
+
 The `postgres-sql-statement-policy` rule can ban extension version pins and
 cascading drops through `options.bannedClauses`. The setting applies to matching
 SQL files and configured executor calls. See the

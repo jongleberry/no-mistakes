@@ -1,0 +1,11 @@
+CREATE FUNCTION bad_query() RETURNS SETOF integer LANGUAGE plpgsql AS $fn$
+BEGIN
+  RETURN QUERY FROBULATE jobs;
+END
+$fn$;
+
+CREATE FUNCTION bad_sql() RETURNS integer LANGUAGE sql AS '
+  FROBULATE jobs;
+';
+
+CREATE FUNCTION good_sql() RETURNS integer LANGUAGE sql AS $$SELECT 1$$;

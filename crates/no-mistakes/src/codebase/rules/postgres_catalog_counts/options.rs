@@ -1,5 +1,7 @@
 use super::RULE_ID;
-use crate::codebase::postgres::{normalize_schema_catalog_path, require_catalog_path};
+use crate::codebase::postgres::{
+    compile_sql_include, normalize_schema_catalog_path, require_catalog_path, PostgresSchemaOptions,
+};
 use crate::codebase::ts_source::is_portably_absolute_path;
 use anyhow::{ensure, Context, Result};
 use regex::Regex;
@@ -12,6 +14,7 @@ use std::path::{Path, PathBuf};
 pub(in crate::codebase::rules) struct Options {
     schema_catalog_path: String,
     baseline_file: String,
+    sql_include: Vec<String>,
     shapes: Vec<ShapeOptions>,
 }
 
@@ -29,6 +32,12 @@ struct ShapeOptions {
 pub(super) enum Kind {
     Tables,
     Triggers,
+    TriggerCrossTableWrite,
+    TriggerRowLock,
+    SqlUnanalyzable,
+    SqlShape {
+        shape: no_mistakes_postgres_sql::SqlQueryComplexity,
+    },
     Indexes,
     #[serde(rename_all = "camelCase")]
     TableColumns {
@@ -52,6 +61,7 @@ pub(in crate::codebase::rules) struct Compiled {
     pub(super) schema_catalog_path: String,
     pub(super) baseline_file: PathBuf,
     pub(super) shapes: Vec<Shape>,
+    pub(super) sql: Option<PostgresSchemaOptions>,
 }
 
 pub(super) struct Shape {
@@ -81,10 +91,25 @@ pub(in crate::codebase::rules) fn compile(configured: Options) -> Result<Compile
         );
         shapes.push(compile_shape(shape)?);
     }
+    let sql = shapes
+        .iter()
+        .any(|shape| matches!(shape.kind, Kind::SqlShape { .. } | Kind::SqlUnanalyzable))
+        .then(|| -> Result<_> {
+            ensure!(
+                !configured.sql_include.is_empty(),
+                "{RULE_ID} option sqlInclude: select SQL files for SQL count shapes"
+            );
+            compile_sql_include(&configured.sql_include)?;
+            Ok(PostgresSchemaOptions {
+                sql_include: configured.sql_include,
+            })
+        })
+        .transpose()?;
     Ok(Compiled {
         schema_catalog_path: configured.schema_catalog_path,
         baseline_file,
         shapes,
+        sql,
     })
 }
 

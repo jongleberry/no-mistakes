@@ -107,6 +107,17 @@ pub(super) fn collect(
                             &tokens,
                             locs,
                         );
+                        if plan.postgres_sql_failure_lines {
+                            value.unanalyzable_sql_lines =
+                                crate::codebase::postgres::parse::statement_failure_lines(
+                                    source.as_ref().unwrap(), prepared.tokens(), failures,
+                                );
+                        }
+                        if plan.postgres_query_complexity {
+                            value.complex_queries = no_mistakes_postgres_sql::migration::collect_query_complexity(
+                                statements, &tokens, locs,
+                            );
+                        }
                         value.set_path(path.clone());
                         Arc::new(value)
                     })

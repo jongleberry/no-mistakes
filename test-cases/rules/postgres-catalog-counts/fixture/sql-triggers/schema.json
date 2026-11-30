@@ -1,0 +1,62 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": { "id": { "dataType": "uuid" } },
+      "triggers": {
+        "log_job": {
+          "definition": "CREATE TRIGGER log_job AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.record_job()"
+        },
+        "log_job_change": {
+          "definition": "CREATE TRIGGER log_job_change AFTER UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.record_job()"
+        },
+        "body_unavailable": {
+          "definition": "CREATE TRIGGER body_unavailable AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.body_unavailable()"
+        },
+        "missing_function": {
+          "definition": "CREATE TRIGGER missing_function AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.missing_function()"
+        },
+        "sql_update": {
+          "definition": "CREATE TRIGGER sql_update AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.sql_update()"
+        },
+        "unsupported_language": {
+          "definition": "CREATE TRIGGER unsupported_language AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.unsupported_language()"
+        },
+        "excluded_write": {
+          "definition": "CREATE TRIGGER excluded_write AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.excluded_write()"
+        },
+        "own_update": {
+          "definition": "CREATE TRIGGER own_update AFTER INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.update_job()"
+        }
+      }
+    },
+    "job_events": {
+      "columns": { "id": { "dataType": "uuid" } }
+    }
+  },
+  "functions": {
+    "record_job()": {
+      "definition": "CREATE FUNCTION public.record_job() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN PERFORM id FROM job_events WHERE id = NEW.id FOR UPDATE; INSERT INTO job_events (id) VALUES (NEW.id); RETURN NEW; END$$"
+    },
+    "update_job()": {
+      "definition": "CREATE FUNCTION public.update_job() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.jobs SET id = NEW.id WHERE id = OLD.id; RETURN NEW; END$$"
+    },
+    "body_unavailable()": {
+      "definition": "CREATE FUNCTION public.body_unavailable() RETURNS trigger LANGUAGE plpgsql"
+    },
+    "sql_update()": {
+      "definition": "CREATE FUNCTION public.sql_update() RETURNS trigger LANGUAGE sql AS $$UPDATE public.jobs SET id = NEW.id$$"
+    },
+    "unsupported_language()": {
+      "definition": "CREATE FUNCTION public.unsupported_language() RETURNS trigger LANGUAGE c AS 'library', 'symbol'"
+    },
+    "excluded_write()": {
+      "definition": "CREATE FUNCTION public.excluded_write() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN INSERT INTO job_events (id) VALUES (NEW.id); RETURN NEW; END$$"
+    },
+    "detached()": {
+      "definition": "CREATE FUNCTION public.detached() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN INSERT INTO job_events (id) VALUES (NEW.id); RETURN NEW; END$$"
+    }
+  }
+}

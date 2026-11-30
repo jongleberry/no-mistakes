@@ -1,0 +1,19 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      sqlInclude: [queries/*.sql]
+      shapes:
+        - {name: materialized, select: {kind: sql-shape, shape: materialized}}
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}
+        - {name: lateral, select: {kind: sql-shape, shape: lateral}}
+        - {name: recursion, select: {kind: sql-shape, shape: recursive-cte}}
+        - name: unknown
+          select: {kind: sql-unanalyzable}
+          exclude: ['^queries/excluded\.sql:']
+        - name: crossWrites
+          select: {kind: trigger-cross-table-write}
+          exclude: ['^excluded_write']
+        - {name: rowLocks, select: {kind: trigger-row-lock}}

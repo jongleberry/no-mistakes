@@ -177,8 +177,24 @@ Main, merge-queue, and manual runs restore the newest workspace with the same
 toolchain and rustflags, preferring one with identical manifests. When
 `Cargo.toml` or `Cargo.lock` changed, that restore still reuses compiled
 dependencies and Cargo fingerprints rebuild only the crates that changed. Both
-instrumented producers use `CARGO_BUILD_JOBS=2` with `coverage-rustc.sh`, which
-serializes only the `no_mistakes` crate compile to stay inside runner memory.
+instrumented producers use `coverage-rustc.sh`, which serializes only the
+`no_mistakes` crate compile to stay inside runner memory. The integration
+producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
+(`rust-coverage-build`) reads its job count from the repository variable
+`COVERAGE_CARGO_BUILD_JOBS`:
+
+- Unset (default): 4 on `pull_request`, 2 on `merge_group`, `push`, and manual
+  runs. A PR-only trial of 4 jobs means an out-of-memory failure hurts only that
+  PR's run.
+- Set: the value overrides every event, including the merge queue, as soon as the
+  next run starts. Set it with
+  `gh variable set COVERAGE_CARGO_BUILD_JOBS --body 4 -R jongleberry/no-mistakes`
+  and clear it with `gh variable delete COVERAGE_CARGO_BUILD_JOBS -R jongleberry/no-mistakes`.
+- Runners have 4 vCPU and 16 GB RAM, and the instrumented `no_mistakes` rustc
+  peaks near 9.4 GB. Raise the variable only after the peak-memory numbers are in:
+  `with-resource-samples.sh` prints `[resources] peak peak_used_mib=... peak_top_rss_mib=...`
+  at the end of the build step and writes it to the job summary. Merge-queue
+  builds took 14m19s with 1 job and 7m44s-9m00s with 2.
 The coverage build keeps the default codegen units and debug info: unlike the
 standalone library job, changing them could change instrumented region counts.
 

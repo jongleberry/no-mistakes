@@ -26,6 +26,7 @@ test("preserves the command's output and exit status", () => {
     /\[resources\] \S+ start mem_available_mib=\S+ swap_free_mib=\S+ disk_available_mib=\S+ oom_kills=\S+ memory_full_avg10=\S+ top_rss=\S+/,
   );
   assert.match(result.stdout, /\[resources\] \S+ exit-7 /);
+  assert.match(result.stdout, /\[resources\] peak peak_used_mib=\d+ peak_top_rss_mib=\d+ samples=\d+/);
 });
 
 test("samples while the command runs", () => {

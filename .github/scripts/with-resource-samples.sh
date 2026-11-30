@@ -6,6 +6,7 @@ if [[ $# -lt 1 ]]; then
   exit 2
 fi
 
+command_name="$1"
 interval="${RESOURCE_SAMPLE_INTERVAL_SECONDS:-15}"
 
 proc_value() {
@@ -35,7 +36,36 @@ top_process() {
   printf '%s' "${value:-n/a}"
 }
 
+samples="$(mktemp)"
+
+record_peak() {
+  local total available top
+  total="$(proc_value /proc/meminfo MemTotal: 2 1024)"
+  available="$(proc_value /proc/meminfo MemAvailable: 2 1024)"
+  top="$(top_process)"
+  top="${top%%MiB*}"
+  if [[ "$total" =~ ^[0-9]+$ && "$available" =~ ^[0-9]+$ && "$top" =~ ^[0-9]+$ ]]; then
+    printf '%s %s\n' "$((total - available))" "$top" >>"$samples"
+  fi
+}
+
+report_peak() {
+  local line
+  line="$(awk '
+    $1 > used { used = $1 }
+    $2 > top { top = $2 }
+    END { if (NR) printf "peak_used_mib=%d peak_top_rss_mib=%d samples=%d", used, top, NR }
+  ' "$samples" 2>/dev/null)"
+  rm -f "$samples"
+  [[ -n "$line" ]] || return 0
+  printf '[resources] peak %s\n' "$line"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    printf 'Peak memory while running `%s`: %s\n' "$1" "$line" >>"$GITHUB_STEP_SUMMARY"
+  fi
+}
+
 sample() {
+  record_peak
   printf '[resources] %s %s mem_available_mib=%s swap_free_mib=%s disk_available_mib=%s oom_kills=%s memory_full_avg10=%s top_rss=%s\n' \
     "$(date -u +%H:%M:%S)" \
     "$1" \
@@ -58,6 +88,7 @@ stop_sampler() {
 on_term() {
   stop_sampler
   sample received-sigterm
+  report_peak "$command_name"
   kill -TERM "$child" 2>/dev/null
   wait "$child" 2>/dev/null
   exit 143
@@ -78,4 +109,5 @@ wait "$child"
 status=$?
 stop_sampler
 sample "exit-$status"
+report_peak "$command_name"
 exit "$status"

@@ -135,6 +135,9 @@ fn go_client_calls_in_raw_string_examples_are_not_edges() {
     assert_eq!(extract_go(source), ["/exports", "/reports"]);
 }
 
+#[path = "http_client_recovery_tests.rs"]
+mod recovery;
+
 #[test]
 fn opposite_quotes_do_not_end_static_url_literals() {
     let python = include_str!(concat!(

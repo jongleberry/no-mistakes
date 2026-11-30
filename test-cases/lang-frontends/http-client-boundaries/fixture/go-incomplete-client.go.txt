@@ -1,0 +1,8 @@
+package reports
+
+func load(ctx context.Context, method string) {
+    http.NewRequestWithContext()
+    http.NewRequestWithContext(ctx, method, "/runtime-method", nil)
+    http.NewRequestWithContext(ctx, http.MethodGet, "/literal-endpoint", nil)
+    http.Get("http://[::1/broken-host")
+}

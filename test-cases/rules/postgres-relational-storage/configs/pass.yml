@@ -1,0 +1,32 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      allowedTypes:
+        - type: citext
+          reason: case-insensitive text from the citext extension
+        - type: shared.email
+          reason: email domain owned by the application
+      encodedIdTypes:
+        - type: user_id
+          reason: prefixed user identifiers stored as text
+      aliases:
+        - object: column:orders.copy_id
+          reason: default copies the primary key
+        - object: column:orders.shadow_id
+          reason: generated copy of the customer foreign key
+        - object: column:nodes.root_id
+          reason: generated copy of the primary key
+        - object: column:nodes.parent_id
+          reason: check keeps the column equal to the primary key
+      opaqueIds:
+        - object: column:sessions.token
+          reason: opaque session token, not a row reference
+        - object: column:sessions.cursor
+          reason: opaque pagination cursor
+      opaqueJson:
+        - object: column:orders.note
+          reason: reviewed provider payload
+        - object: column:orders.meta
+          reason: reviewed display document

@@ -35,6 +35,7 @@ pub mod postgres_no_unbounded_sql_identifier;
 pub mod postgres_object_naming;
 pub mod postgres_polymorphic_target;
 pub mod postgres_redundant_index;
+pub mod postgres_relational_storage;
 pub mod postgres_require_fk_on_delete;
 pub mod postgres_require_named_constraints;
 pub mod postgres_require_query_annotation;

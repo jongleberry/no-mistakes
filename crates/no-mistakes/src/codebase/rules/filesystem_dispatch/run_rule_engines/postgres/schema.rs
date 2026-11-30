@@ -117,6 +117,23 @@ pub(super) fn materialized_view_shape(
     }
 }
 
+pub(super) fn relational_storage(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &Arc<SourceStore>,
+    facts: Option<&CheckFactMap>,
+) -> Result<Vec<RuleFinding>> {
+    match facts {
+        Some(facts) => postgres_relational_storage::check_with_files_sources_and_facts(
+            root, config, files, sources, facts,
+        ),
+        None => {
+            postgres_relational_storage::check_with_files_and_sources(root, config, files, sources)
+        }
+    }
+}
+
 pub(super) fn polymorphic_target(
     root: &Path,
     config: &NoMistakesConfig,
@@ -150,6 +167,7 @@ pub(super) fn run(
             column_check_constraints(root, config, files, sources, facts)
         }
         POSTGRES_POLYMORPHIC_TARGET => polymorphic_target(root, config, files, sources, facts),
+        POSTGRES_RELATIONAL_STORAGE => relational_storage(root, config, files, sources, facts),
         POSTGRES_CATALOG_COUNTS => match facts {
             Some(facts) => postgres_catalog_counts::check_with_files_sources_and_facts(
                 root, config, files, sources, facts,

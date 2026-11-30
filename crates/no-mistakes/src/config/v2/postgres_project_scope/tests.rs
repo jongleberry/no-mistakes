@@ -314,6 +314,8 @@ rules:
     projects: [db]
     options:
       allowedTypes: [uuid]
+  - rule: postgres-relational-storage
+    projects: [db]
 "#,
     )
     .unwrap();
@@ -330,6 +332,11 @@ rules:
         .get("executorFactoryNames")
         .is_none());
     assert!(naming.rules[1].options.get("sqlIncludeLocked").is_none());
+    let storage: crate::codebase::rules::postgres_relational_storage::Options =
+        naming.rules[2].try_rule_options().unwrap();
+    assert_eq!(storage.schema_catalog_path, "backend/catalog.json");
+    assert!(naming.rules[2].options.get("importSpecifier").is_none());
+    assert!(naming.rules[2].options.get("sqlIncludeLocked").is_none());
 }
 
 #[test]

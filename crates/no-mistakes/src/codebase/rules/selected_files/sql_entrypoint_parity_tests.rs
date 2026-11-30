@@ -70,6 +70,10 @@ const CHECKS: &[(&str, Check)] = &[
         rules::postgres_polymorphic_target::check_with_files,
     ),
     (
+        "postgres-relational-storage",
+        rules::postgres_relational_storage::check_with_files,
+    ),
+    (
         "postgres-sql-shape-policy",
         rules::postgres_sql_shape_policy::check_with_files,
     ),

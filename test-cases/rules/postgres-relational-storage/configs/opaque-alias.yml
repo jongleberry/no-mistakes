@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      opaqueIds:
+        - object: column:sessions.token
+          reason: opaque session token, not a row reference
+      aliases:
+        - object: column:sessions.token
+          reason: claimed copy that is not a foreign key

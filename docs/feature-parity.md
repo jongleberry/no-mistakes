@@ -1502,6 +1502,13 @@ async Node `check()`, and prepared `analyzeProject()` check reports, flagging
 `<x>_type`/`<x>_id` (or configured suffix) pairs whose identifier column has no
 foreign key.
 
+The opt-in [`postgres-relational-storage`](rules/postgres-relational-storage.md)
+rule shares schema-catalog relational storage checks across Rust, CLI `check`,
+async Node `check()`, and prepared `analyzeProject()` check reports. It flags
+unknown column types, `uuid[]` columns, UUID and encoded-id columns without a
+foreign key, `json` / `jsonb` columns that have not been reviewed, and stale
+exceptions.
+
 The opt-in [grouping advice](rules/postgres-grouping-not-aggregation.md) shares
 prepared catalog and statement facts between selected raw PostgreSQL and embedded
 TS/JS SQL, including recovered template and `.append` fragments. All five shape

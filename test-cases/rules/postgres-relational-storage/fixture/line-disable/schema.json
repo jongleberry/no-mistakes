@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "owner_id": { "dataType": "uuid", "ordinalPosition": 2 }, // no-mistakes-disable-line postgres-relational-storage
+        "note": { "dataType": "jsonb", "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}

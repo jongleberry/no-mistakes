@@ -1,6 +1,6 @@
 # `github-actions-workflow-script-paths`
 
-<!-- cspell:ignore lastpipe -->
+<!-- cspell:ignore lastpipe pushd -->
 
 ## Why and when
 
@@ -36,11 +36,12 @@ configured `scriptDirs`:
   establish a new option setting. Changes inside short-circuit lists,
   conditional statements, or other compound commands are unanalyzable.
   Unresolved Bash options and explicit job control can also make pipeline
-  directory changes unanalyzable. The
-  check follows directory changes inside a brace group in its pipeline stage
-  and reports an uncertain directory after stack rotation or when it cannot prove the target of a stack
-  removal. Substitutions used as directory operands run in the directory in
-  effect before the change.
+  directory changes unanalyzable. The check follows directory changes inside
+  a brace group in its pipeline stage.
+  It reports an uncertain directory when Bash handles a possible `pushd`
+  failure, when a dynamic `dirs` argument can clear the stack, or when it
+  cannot prove the target of a stack removal or rotation. Substitutions used
+  as directory operands run in the directory in effect before the change.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,

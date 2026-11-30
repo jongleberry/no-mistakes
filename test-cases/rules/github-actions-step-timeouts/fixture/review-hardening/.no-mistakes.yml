@@ -13,3 +13,6 @@ rules:
           reason: fixture
         - step: .github/workflows/ci.yml#build#redundant
           reason: fixture
+        - step: .github/workflows/ci.yml#build#tighter-allow
+          reason: fixture
+          maxMinutes: 3

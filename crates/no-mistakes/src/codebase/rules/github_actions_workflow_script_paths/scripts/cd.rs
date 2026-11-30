@@ -2,9 +2,12 @@ use super::paths::{is_dynamic_word, resolve_rel_path};
 use super::WorkingDir;
 use crate::codebase::rules::github_actions_download_integrity::words::{Command, Word};
 
-pub(super) fn is_directory_command(name: &str, args: &[Word]) -> bool {
+pub(super) fn is_directory_command(name: &str, args: &[Word], dynamic: bool) -> bool {
     matches!(name, "cd" | "pushd" | "popd")
-        || name == "dirs" && args.iter().any(|word| word.text == "-c")
+        || name == "dirs"
+            && args
+                .iter()
+                .any(|word| word.text == "-c" || is_dynamic_word(word, dynamic))
 }
 
 #[derive(Clone, Default)]

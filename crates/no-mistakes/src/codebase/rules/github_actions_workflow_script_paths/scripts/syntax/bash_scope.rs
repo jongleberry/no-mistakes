@@ -2,12 +2,13 @@ use super::{options::pipeline_setting, words, ScriptHit};
 use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
-pub(in super::super) struct OptionScope {
+pub(in super::super) struct BashScope {
     plain_offsets: Vec<usize>,
+    guarded_pushd: Vec<usize>,
     uncertain: Option<(usize, ScriptHit)>,
 }
 
-impl OptionScope {
+impl BashScope {
     pub(in super::super) fn inspect(script: &str, line_offset: usize) -> Self {
         let mut scope = Self::default();
         let mut parser = Parser::new();
@@ -34,6 +35,9 @@ impl OptionScope {
         let mut pending = vec![tree.root_node()];
         while let Some(node) = pending.pop() {
             if node.kind() == "command" {
+                if let Some(byte) = guarded_pushd(script, node) {
+                    scope.guarded_pushd.push(char_offset(byte));
+                }
                 match inspect_command(script, node, line_offset) {
                     Ok(Some(byte)) => scope.plain_offsets.push(char_offset(byte)),
                     Ok(None) => {}
@@ -52,10 +56,11 @@ impl OptionScope {
     }
 
     pub(in super::super) fn is_plain(&self, start: usize, end: usize) -> bool {
-        let index = self.plain_offsets.partition_point(|offset| *offset < start);
-        self.plain_offsets
-            .get(index)
-            .is_some_and(|offset| *offset < end)
+        contains_offset(&self.plain_offsets, start, end)
+    }
+
+    pub(in super::super) fn guards_pushd(&self, start: usize, end: usize) -> bool {
+        contains_offset(&self.guarded_pushd, start, end)
     }
 
     pub(in super::super) fn take_uncertainty_before(&mut self, end: usize) -> Option<ScriptHit> {
@@ -63,6 +68,18 @@ impl OptionScope {
             .take_if(|(start, _)| *start < end)
             .map(|(_, hit)| hit)
     }
+}
+
+fn contains_offset(offsets: &[usize], start: usize, end: usize) -> bool {
+    let index = offsets.partition_point(|offset| *offset < start);
+    offsets.get(index).is_some_and(|offset| *offset < end)
+}
+
+fn guarded_pushd(script: &str, node: Node<'_>) -> Option<usize> {
+    let name = node.child_by_field_name("name")?;
+    (node.parent().is_some_and(|parent| parent.kind() == "list")
+        && &script[name.byte_range()] == "pushd")
+        .then(|| name.start_byte())
 }
 
 fn inspect_command(
@@ -96,7 +113,7 @@ fn inspect_command(
     }
     let parsed = words::parse(&script[node.byte_range()]);
     for command in parsed.commands {
-        let skip = usize::from(raw_name == "builtin");
+        let skip = wrapper_prefix(raw_name, &command.words);
         if let Some((name, at)) = command.words.get(skip..).and_then(words::command_at) {
             pipeline_setting(&name, &command, at + skip, line, true)?;
         }
@@ -115,4 +132,24 @@ fn is_option_builtin(raw_name: &str) -> bool {
                         .first()
                         .is_some_and(|word| names.contains(&word.text.as_str()))
             }))
+}
+
+fn wrapper_prefix(name: &str, words: &[words::Word]) -> usize {
+    if !matches!(name, "builtin" | "command") {
+        return 0;
+    }
+    let Some(index) = words.iter().position(|word| word.text == name) else {
+        return 0;
+    };
+    let mut offset = index + 1;
+    for word in &words[offset..] {
+        if word.text == "--" {
+            return offset + 1;
+        }
+        if name != "command" || word.text != "-p" {
+            break;
+        }
+        offset += 1;
+    }
+    offset
 }

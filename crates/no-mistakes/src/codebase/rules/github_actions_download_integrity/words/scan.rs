@@ -175,7 +175,9 @@ impl<'a> Scan<'a> {
             }
             self.line += 1;
         }
-        if double_ampersand || (ch == '|' && self.chars.get(self.index + 1) == Some(&'|')) {
+        if double_ampersand
+            || (ch == '|' && matches!(self.chars.get(self.index + 1), Some('|' | '&')))
+        {
             self.index += 1;
         }
         self.index += 1;

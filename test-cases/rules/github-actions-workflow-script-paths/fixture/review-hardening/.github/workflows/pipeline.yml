@@ -269,3 +269,57 @@ jobs:
             sho"pt" -s lastpipe
           true | cd scripts
           bash scripts/multiline-and.sh
+      - run: |
+          shopt -s lastpipe
+          true |& cd scripts
+          bash pipe-ampersand.sh
+      - run: |
+          pushd scripts
+          flag=-c
+          dirs "$flag"
+          popd || true
+          bash maybe-cleared-stack.sh
+      - run: |
+          pushd scripts
+          dirs
+          popd
+          bash scripts/displayed-stack.sh
+      - run: |
+          pushd scripts
+          pushd ../missing || true
+          popd
+          bash maybe-restored-stack.sh
+      - run: |
+          pushd scripts
+          pushd ../other
+          popd
+          bash restored-stack.sh
+      - run: |
+          shopt -s lastpipe | true
+          true | cd scripts
+          bash scripts/left-stage-option.sh
+      - run: |
+          true | shopt -s lastpipe
+          true | cd scripts
+          bash scripts/right-stage-option.sh
+      - run: |
+          builtin -- shopt -s lastpipe
+          true | cd scripts
+          bash builtin-wrapper-option.sh
+      - run: |
+          command -p shopt -s lastpipe
+          true | cd scripts
+          bash command-wrapper-option.sh
+      - run: |
+          command -v shopt
+          bash scripts/query-wrapper.sh
+      - run: |
+          mode=-m
+          shopt -s lastpipe
+          set "$mode"
+          true | cd scripts
+          bash scripts/dynamic-set-flag.sh
+      - run: |
+          mode=-m
+          set -- "$mode"
+          bash scripts/set-operand-control.sh

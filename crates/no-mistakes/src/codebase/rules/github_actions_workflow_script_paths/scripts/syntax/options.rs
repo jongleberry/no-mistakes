@@ -61,7 +61,10 @@ pub(in super::super) fn enables_monitor<'a>(options: impl Iterator<Item = &'a st
 }
 
 fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool)>) -> bool {
-    while let Some((option, _)) = options.next() {
+    while let Some((option, dynamic)) = options.next() {
+        if dynamic {
+            return true;
+        }
         if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
             return false;
         }

@@ -15,3 +15,6 @@ jobs:
       - id: local-other
         uses: ./.github/actions/release@other
         timeout-minutes: 9
+      - id: tighter-allow
+        uses: ${{ inputs.action }}
+        timeout-minutes: 2

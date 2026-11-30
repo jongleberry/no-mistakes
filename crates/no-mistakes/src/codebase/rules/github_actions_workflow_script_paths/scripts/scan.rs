@@ -19,10 +19,10 @@ pub(super) fn scan_nested(
         ));
         return;
     }
-    let mut option_scope = if state.bash {
-        syntax::OptionScope::inspect(script, state.line_offset)
+    let mut bash_scope = if state.bash {
+        syntax::BashScope::inspect(script, state.line_offset)
     } else {
-        syntax::OptionScope::default()
+        syntax::BashScope::default()
     };
     let groups = pipeline_groups(&parsed.commands);
     let mut last_pipe_in_parent = state.last_pipe_in_parent;
@@ -36,7 +36,7 @@ pub(super) fn scan_nested(
             .commands
             .get(index + 1)
             .map_or(usize::MAX, |next| next.anchor);
-        if let Some(hit) = option_scope.take_uncertainty_before(next_anchor) {
+        if let Some(hit) = bash_scope.take_uncertainty_before(next_anchor) {
             hits.push(hit);
             return;
         }
@@ -82,7 +82,7 @@ pub(super) fn scan_nested(
                 command,
                 at,
                 cmd_line,
-                !option_scope.is_plain(command.anchor, next_anchor),
+                !bash_scope.is_plain(command.anchor, next_anchor),
             ) {
                 Ok(Some(enabled)) => {
                     last_pipe_in_parent = enabled;
@@ -97,14 +97,15 @@ pub(super) fn scan_nested(
                 Ok(None) => {}
             }
         }
-        if is_directory_command(&name, &command.words[at + 1..]) {
+        if is_directory_command(&name, &command.words[at + 1..], command.dynamic) {
             if command.pipes_to_next
                 || command.pipeline && groups[index].is_empty() && !last_pipe_in_parent
             {
                 depth = (depth - closes as i32).max(0);
                 continue;
             }
-            conditional_cd = depth > 0;
+            conditional_cd = depth > 0
+                || (name == "pushd" && bash_scope.guards_pushd(command.anchor, next_anchor));
             dir = history.change(&name, &dir, command, at, conditional_cd);
             if let Some(next) = parsed.commands.get(index + 1) {
                 timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
@@ -138,7 +139,7 @@ pub(super) fn scan_nested(
         }
         visit::inspect_command(&name, command, at, &dir, state, hits);
     }
-    if let Some(hit) = option_scope.take_uncertainty_before(usize::MAX) {
+    if let Some(hit) = bash_scope.take_uncertainty_before(usize::MAX) {
         hits.push(hit);
         return;
     }

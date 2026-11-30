@@ -51,7 +51,11 @@ pub(super) fn check_dynamic_only(
             if value > global_cap {
                 cap != global_cap
             } else {
-                value > cap || ctx.opts.min_action_cap.is_none_or(|min| value > min)
+                value > cap
+                    || ctx
+                        .opts
+                        .min_action_cap
+                        .is_none_or(|min| value > min || cap < min.min(global_cap))
             }
         }) {
             used.insert(info.key.to_string());

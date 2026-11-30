@@ -64,6 +64,7 @@ fn case_function(parser: &Parser<'_>, index: usize) -> bool {
             word.quote_style.is_none()
                 && [
                     Keyword::SELECT,
+                    Keyword::CASE,
                     Keyword::THEN,
                     Keyword::ELSE,
                     Keyword::WHEN,

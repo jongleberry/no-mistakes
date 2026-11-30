@@ -283,6 +283,7 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
                 "TRUNCATE"
             ),
             ("migrations/009_procedural_case_atomic.sql", 6, "DROP TABLE"),
+            ("migrations/010_case_when_list.sql", 4, "DROP TABLE"),
             ("src/runner.ts", 4, "unanalyzable-sql"),
             ("src/runner.ts", 7, "COMMIT"),
             ("src/runner.ts", 8, "COMMIT"),

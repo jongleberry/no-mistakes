@@ -1,0 +1,6 @@
+CREATE FUNCTION clear_after_case() RETURNS integer LANGUAGE SQL
+BEGIN ATOMIC
+  SELECT CASE CASE left('a', 1) WHEN 'a' THEN 1 END
+         WHEN 1 THEN 2 END + 1;
+  SELECT 42;
+END;

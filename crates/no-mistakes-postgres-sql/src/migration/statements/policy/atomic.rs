@@ -119,6 +119,10 @@ pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {
             return None;
         }
     }
-    parser.parse_expr().ok()?;
+    if searched_case {
+        parser.parse_expr().ok()?;
+    } else {
+        parser.parse_comma_separated(Parser::parse_expr).ok()?;
+    }
     parser.parse_keyword(Keyword::THEN).then(|| parser.index())
 }

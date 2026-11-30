@@ -237,6 +237,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         },
         {
+          "file": "migrations/010_case_when_list.sql",
+          "line": 4,
+          "message": "migrations/010_case_when_list.sql:4: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
           "file": "src/runner.ts",
           "line": 10,
           "message": "src/runner.ts:10: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",

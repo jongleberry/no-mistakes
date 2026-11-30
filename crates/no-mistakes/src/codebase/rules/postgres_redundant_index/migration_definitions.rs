@@ -7,7 +7,7 @@ use no_mistakes_postgres_sql::types::{
     SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 pub(super) fn scan(
@@ -27,7 +27,7 @@ pub(super) fn scan(
     let mut findings = Vec::new();
     let mut search_path = SearchPath::default();
     for (rel, file) in &files {
-        let mut temporary_tables = BTreeSet::new();
+        let mut temporary_tables = BTreeMap::<&String, bool>::new();
         let search_path_settings = file
             .setting_uses
             .iter()
@@ -69,7 +69,7 @@ pub(super) fn scan(
                 Event::TransactionStart => search_path.begin(),
                 Event::TransactionEnd { chain, rolled_back } => {
                     search_path.end(*chain, *rolled_back);
-                    temporary_tables.clear();
+                    temporary_tables.retain(|_, on_commit_drop| !*on_commit_drop);
                     if *rolled_back {
                         live.clear();
                     }
@@ -78,8 +78,11 @@ pub(super) fn scan(
                     live.clear();
                     search_path.barrier();
                 }
-                Event::TemporaryTableOnCommitDrop(name) => {
-                    temporary_tables.insert(name);
+                Event::TemporaryTable {
+                    name,
+                    on_commit_drop,
+                } => {
+                    temporary_tables.insert(name, *on_commit_drop);
                 }
                 _ if skip_definitions || !search_path.known() => {}
                 Event::Create {
@@ -89,7 +92,7 @@ pub(super) fn scan(
                 } => {
                     if unqualified_index_table
                         .as_ref()
-                        .is_some_and(|table| temporary_tables.contains(table))
+                        .is_some_and(|table| temporary_tables.contains_key(table))
                     {
                         continue;
                     }

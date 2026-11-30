@@ -55,7 +55,10 @@ pub enum SqlMigrationDefinitionEvent {
         assignment: bool,
         local: bool,
     },
-    TemporaryTableOnCommitDrop(String),
+    TemporaryTable {
+        name: String,
+        on_commit_drop: bool,
+    },
     TransactionStart,
     TransactionEnd {
         chain: bool,

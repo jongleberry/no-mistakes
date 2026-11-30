@@ -134,8 +134,7 @@ An explicit drop allows a later definition. Operations whose effects on tracked
 identities are uncertain clear the comparison. These include table drops,
 schema moves, type renames, cascading drops, executable `DO` blocks, and
 `EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
-as well. Indexes on `ON COMMIT DROP` temporary tables are excluded from
-cross-migration comparison.
+as well. Indexes on temporary tables are excluded from cross-migration comparison.
 A change to `search_path` suspends tracking across files until the default
 path is restored. A transaction-local change restores the earlier session
 path when the transaction ends. Review intentional `CREATE OR REPLACE` statements and

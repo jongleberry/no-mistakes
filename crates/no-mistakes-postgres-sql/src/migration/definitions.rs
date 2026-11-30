@@ -21,7 +21,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             let Some([schema, table]) = qualified_name(&index.table_name) else {
                 return;
             };
-            if schema == "pg_temp" {
+            if temporary_schema(&schema) {
                 return;
             }
             if let Some([name]) = index.name.as_ref().and_then(identifier_parts) {
@@ -35,12 +35,13 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                 });
             }
         }
-        Statement::CreateTable(table)
-            if table.temporary && table.on_commit == Some(OnCommit::Drop) =>
-        {
+        Statement::CreateTable(table) => {
             if let Some([schema, name]) = qualified_name(&table.name) {
-                if table.name.0.len() == 1 || schema == "pg_temp" {
-                    out.push(Event::TemporaryTableOnCommitDrop(name));
+                if table.temporary || temporary_schema(&schema) {
+                    out.push(Event::TemporaryTable {
+                        name,
+                        on_commit_drop: table.on_commit == Some(OnCommit::Drop),
+                    });
                 }
             }
         }
@@ -124,6 +125,13 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         | Statement::Call(_) => out.push(Event::Reset),
         _ => {}
     }
+}
+
+fn temporary_schema(schema: &str) -> bool {
+    schema == "pg_temp"
+        || schema.strip_prefix("pg_temp_").is_some_and(|suffix| {
+            !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())
+        })
 }
 
 fn identifier_parts<const N: usize>(name: &ObjectName) -> Option<[String; N]> {

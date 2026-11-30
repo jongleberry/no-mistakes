@@ -102,7 +102,28 @@ fn call_barrier_and_temporary_table_lifetime_are_parsed() {
     ));
     assert!(matches!(
         temporary.definition_events.as_slice(),
-        [Event::Create { .. }, Event::TransactionStart, Event::TemporaryTableOnCommitDrop(name), Event::Create { unqualified_index_table: Some(table), .. }, Event::TransactionEnd { rolled_back: false, .. }]
+        [Event::Create { .. }, Event::TransactionStart, Event::TemporaryTable { name, on_commit_drop: true }, Event::Create { unqualified_index_table: Some(table), .. }, Event::TransactionEnd { rolled_back: false, .. }]
             if name == "scratch" && table == name
+    ));
+}
+
+#[test]
+fn regular_temporary_tables_and_qualified_index_are_recognized() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0035-regular-temporary-tables.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty());
+    assert!(matches!(
+        facts.definition_events.as_slice(),
+        [
+            Event::TransactionStart,
+            Event::TemporaryTable { name: short, on_commit_drop: false },
+            Event::TemporaryTable { name: long, on_commit_drop: false },
+            Event::TransactionEnd { rolled_back: false, .. },
+            Event::Create { unqualified_index_table: Some(short_index_table), .. },
+            Event::Create { unqualified_index_table: Some(long_index_table), .. },
+        ] if short == "scratch_short" && long == "Scratch Long"
+            && short_index_table == short && long_index_table == long
     ));
 }

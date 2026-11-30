@@ -30,8 +30,8 @@
         "endLine": 28,
         "file": "fixture.ts",
         "line": 28,
-        "message": "This mapped query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the fan-out can be judged. A dynamic module is not a clean result.",
-        "messageId": "unanalyzable",
+        "message": "This helper's mapped callback cannot be traced. Call an immutable helper with explicit arguments or literal array spreads so the fan-out can be checked.",
+        "messageId": "unanalyzableHelperCall",
         "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
         "severity": 2
       },
@@ -162,8 +162,8 @@
         "endLine": 98,
         "file": "fixture.ts",
         "line": 98,
-        "message": "This mapped query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the fan-out can be judged. A dynamic module is not a clean result.",
-        "messageId": "unanalyzable",
+        "message": "This helper's mapped callback cannot be traced. Call an immutable helper with explicit arguments or literal array spreads so the fan-out can be checked.",
+        "messageId": "unanalyzableHelperCall",
         "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
         "severity": 2
       }

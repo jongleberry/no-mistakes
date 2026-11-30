@@ -53,7 +53,7 @@ it("reports configured queries passed to a local per-item callback parameter", a
   expect(actual[0].findings.map(({ line, messageId }) => ({ line, messageId }))).toEqual([
     { line: 9, messageId: "unboundedFanout" },
     { line: 16, messageId: "unboundedFanout" },
-    { line: 28, messageId: "unanalyzable" },
+    { line: 28, messageId: "unanalyzableHelperCall" },
     { line: 32, messageId: "unanalyzable" },
     { line: 33, messageId: "unanalyzable" },
     { line: 40, messageId: "unboundedFanout" },
@@ -65,7 +65,7 @@ it("reports configured queries passed to a local per-item callback parameter", a
     { line: 88, messageId: "unboundedFanout" },
     { line: 90, messageId: "unboundedFanout" },
     { line: 92, messageId: "unboundedFanout" },
-    { line: 98, messageId: "unanalyzable" },
+    { line: 98, messageId: "unanalyzableHelperCall" },
   ]);
   await expect(snapshotDocument(actual)).toMatchFileSnapshot(
     "snapshots/postgres-fanout-callback-parameter.snap",

@@ -1,3 +1,4 @@
+use crate::parse::unicode::{decode_unicode_string, location_offset};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer};
@@ -43,7 +44,11 @@ fn quoted(token: &Token) -> Option<&str> {
     }
 }
 
-pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) -> Vec<Body> {
+pub(super) fn combine(
+    tokens: &mut Vec<TokenWithSpan>,
+    source: &str,
+    source_lines: &[&str],
+) -> Vec<Body> {
     let mut bodies = Vec::new();
     let mut input = std::mem::take(tokens).into_iter().peekable();
     while let Some(mut token) = input.next() {
@@ -53,19 +58,24 @@ pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) ->
             origins: Vec::new(),
         };
         if let Some(value) = quoted(&token.token) {
-            let mut escape = '\\';
-            if let Some(clause) = input.next_if(|next| {
+            let custom;
+            let (value, escape) = if let Some(clause) = input.next_if(|next| {
                 matches!(token.token, Token::UnicodeStringLiteral(_))
                     && super::keyword_of(&next.token) == Some(Keyword::UESCAPE)
             }) {
-                let Some(character) = input.peek().and_then(|next| escape_character(&next.token))
-                else {
+                let Some((value, character)) = input.peek().and_then(|next| {
+                    let character = escape_character(&next.token)?;
+                    Some((decode_custom_literal(source, &token, character)?, character))
+                }) else {
                     tokens.extend([token, clause]);
                     continue;
                 };
                 input.next();
-                escape = character;
-            }
+                custom = value;
+                (custom.as_str(), character)
+            } else {
+                (value, '\\')
+            };
             body.append(&token, value, source_lines, escape);
             while let Some(next) = input
                 .peek()
@@ -87,6 +97,15 @@ pub(super) fn combine(tokens: &mut Vec<TokenWithSpan>, source_lines: &[&str]) ->
         tokens.push(token);
     }
     bodies
+}
+
+fn decode_custom_literal(source: &str, token: &TokenWithSpan, escape: char) -> Option<String> {
+    let start = token.span.start;
+    let end = token.span.end;
+    let from = location_offset(source, start.line, start.column)?;
+    let to = location_offset(source, end.line, end.column)?;
+    let contents = source.get(from + 3..to)?.strip_suffix('\'')?;
+    decode_unicode_string(contents, escape).filter(|decoded| !decoded.contains('\0'))
 }
 
 fn escape_character(token: &Token) -> Option<char> {
@@ -140,9 +159,7 @@ fn physical_line_offsets(
                 raw
             };
             if prefix == "U&'" {
-                offset += crate::parse::unicode::decode_unicode_string(fragment, escape)?
-                    .chars()
-                    .count();
+                offset += decode_unicode_string(fragment, escape)?.chars().count();
                 return Some(offset);
             }
             let literal = format!("{prefix}{fragment}'");

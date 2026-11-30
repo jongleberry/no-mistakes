@@ -19,7 +19,7 @@ pub fn statement_lines(
     let mut wrappers = BTreeSet::new();
     let mut lines = Vec::new();
     for chunk in located_chunks(tokens) {
-        let Some((start, body, procedural)) = routine_body(chunk, &source_lines) else {
+        let Some((start, body, procedural)) = routine_body(chunk, source, &source_lines) else {
             continue;
         };
         wrappers.insert((start.line as usize, start.column as usize));
@@ -46,6 +46,7 @@ pub fn statement_lines(
 
 fn routine_body(
     tokens: &[TokenWithSpan],
+    source: &str,
     source_lines: &[&str],
 ) -> Option<(sqlparser::tokenizer::Location, Body, bool)> {
     let significant = tokens
@@ -58,7 +59,7 @@ fn routine_body(
     if procedure {
         code[kind].token = Token::make_keyword("FUNCTION");
     }
-    let bodies = literals::combine(&mut code, source_lines);
+    let bodies = literals::combine(&mut code, source, source_lines);
     let function = parse_declaration(code, procedure)?;
     let language = crate::idents::ident_key(function.language.as_ref()?);
     let procedural = match language.as_str() {

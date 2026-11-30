@@ -139,7 +139,7 @@ fn word(token: &TokenWithSpan, expected: &str) -> bool {
     matches!(&token.token, Token::Word(word) if word.value.eq_ignore_ascii_case(expected))
 }
 
-fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize> {
+pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize> {
     let line_start = sql
         .split_inclusive('\n')
         .take(line.saturating_sub(1) as usize)

@@ -20,10 +20,22 @@ CREATE FUNCTION invalid_support() RETURNS integer LANGUAGE sql SUPPORT 42 AS 'SE
 CREATE FUNCTION invalid_bare_option() RETURNS integer LANGUAGE sql whatever AS 'SELECT 1;';
 CREATE FUNCTION invalid_keyword_option() RETURNS integer LANGUAGE sql TABLE AS 'SELECT 1;';
 CREATE FUNCTION custom_unicode_body() RETURNS integer LANGUAGE sql
-AS U&'SELECT 1;!000AFROBULATE jobs;
+AS U&'SELECT 1;-- comment!000AFROBULATE jobs;
 FROBULATE queues;' UESCAPE '!';
 CREATE FUNCTION invalid_unicode_escape() RETURNS integer LANGUAGE sql
 AS U&'FROBULATE jobs; FROBULATE queues;' UESCAPE '+';
 CREATE FUNCTION invalid_prefixed_continuation() RETURNS integer LANGUAGE sql
 AS 'SELECT 1;'
 E'SELECT 2;';
+CREATE FUNCTION empty_unicode_escape() RETURNS integer LANGUAGE sql
+AS U&'FROBULATE jobs;' UESCAPE '';
+CREATE FUNCTION nonstring_unicode_escape() RETURNS integer LANGUAGE sql
+AS U&'FROBULATE jobs;' UESCAPE 1;
+CREATE FUNCTION invalid_unicode_sequence() RETURNS integer LANGUAGE sql
+AS U&'FROBULATE !xyz;' UESCAPE '!';
+CREATE FUNCTION multiline_escape_body() RETURNS integer LANGUAGE sql
+AS E'SELECT 1;-- comment\nFROBULATE first_table;
+FROBULATE second_table;
+FROBULATE third_table;';
+CREATE 42;
+42;

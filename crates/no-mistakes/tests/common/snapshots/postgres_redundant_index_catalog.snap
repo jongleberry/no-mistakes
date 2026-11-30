@@ -13,7 +13,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
-          "line": 1310,
+          "line": 1131,
+          "message": "nested_events_2026: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"nested_events_2026\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1315,
           "message": "order_lines.order_lines_order_idx: redundant index — its keys are a strict prefix of order_lines_pkey with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"order_lines\": {",
@@ -21,7 +29,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 1419,
+          "line": 1424,
           "message": "orders.orders_id_vacuous_idx: vacuous-partial-predicate — account_id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"orders\": {",
@@ -34,6 +42,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "\"accounts\": {",
           "target": "accounts.accounts_id_reverse_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 545,
+          "message": "events: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partition_indexes_and_unparseable_predicate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 81,
+          "message": "events_visible.events_visible_gin_idx: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events_visible\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 81,
+          "message": "events_visible.events_visible_owner_idx: redundant index — its keys are a strict prefix of events_visible_owner_code_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events_visible\": {",
+          "target": "events_visible.events_visible_owner_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 9,
+          "message": "events: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

@@ -45,21 +45,9 @@ fn collect_from(
 ) -> Vec<Rel> {
     let mut rels = Vec::new();
     for table in from {
-        push_factor(
-            &table.relation,
-            scope,
-            &mut rels,
-            whole_rows,
-            out,
-        );
+        push_factor(&table.relation, scope, &mut rels, whole_rows, out);
         for join in &table.joins {
-            push_factor(
-                &join.relation,
-                scope,
-                &mut rels,
-                whole_rows,
-                out,
-            );
+            push_factor(&join.relation, scope, &mut rels, whole_rows, out);
             let outer = extend_outer(&rels, scope.outer_rels);
             let join_scope = Scope {
                 ctes: scope.ctes,
@@ -152,7 +140,10 @@ fn push_factor(
             alias,
         } => {
             let mut inner = collect_from(
-                std::slice::from_ref(table_with_joins), scope, whole_rows.filter(|_| alias.is_none()), out,
+                std::slice::from_ref(table_with_joins),
+                scope,
+                whole_rows.filter(|_| alias.is_none()),
+                out,
             );
             if let Some(alias) = alias {
                 let name = ident_ref(&alias.name);
@@ -177,7 +168,10 @@ pub(super) fn order_subqueries(
         return;
     }
     let outer_rels = extend_outer(rels, scope.outer_rels);
-    let scope = Scope { outer_rels: &outer_rels, ..scope };
+    let scope = Scope {
+        outer_rels: &outer_rels,
+        ..scope
+    };
     for order in order {
         super::walk_subqueries(&order.expr, scope, out);
     }

@@ -1,6 +1,8 @@
 use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
-use no_mistakes_postgres_sql::star_projection::{keeps_narrowing, narrowed_ctes, query_order, visible_items};
-use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, Statement};
+use no_mistakes_postgres_sql::star_projection::{
+    keeps_narrowing, narrowed_ctes, query_order, visible_items,
+};
+use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, SetOperator, Statement};
 
 mod dml;
 mod exprs;
@@ -130,7 +132,9 @@ fn collect_set(
     out: &mut Vec<FragmentStar>,
 ) -> Vec<Rel> {
     match expr {
-        SetExpr::Select(select) => return collect_select(select, scope, in_exists, narrowed, order, out),
+        SetExpr::Select(select) => {
+            return collect_select(select, scope, in_exists, narrowed, order, out)
+        }
         SetExpr::Query(query) => collect_query_projection(query, scope, in_exists, narrowed, out),
         SetExpr::Insert(stmt) | SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
             collect_statement(stmt, scope, false, out);
@@ -142,11 +146,8 @@ fn collect_set(
             right,
         } => {
             let narrowed = narrowed && keeps_narrowing(op, set_quantifier);
-            let child_exists = in_exists
-                && !matches!(
-                    op,
-                    sqlparser::ast::SetOperator::Intersect | sqlparser::ast::SetOperator::Except
-                );
+            let child_exists =
+                in_exists && !matches!(op, SetOperator::Intersect | SetOperator::Except);
             collect_set(left, scope, child_exists, narrowed, &[], out);
             collect_set(right, scope, child_exists, narrowed, &[], out);
         }

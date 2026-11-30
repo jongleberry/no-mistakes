@@ -1,8 +1,8 @@
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{
-    AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select, SelectItem,
-    SelectItemQualifiedWildcardKind, TableFactor, Visit, Visitor,
+    AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select,
+    SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visit, Visitor,
 };
 use std::ops::ControlFlow;
 

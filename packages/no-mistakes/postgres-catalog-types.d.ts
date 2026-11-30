@@ -104,7 +104,7 @@ export interface PostgresCatalogForeignKey {
   onDelete: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
   onUpdate: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
   validated: boolean;
-  /** `pg_get_constraintdef` text; it ends in `NOT VALID` when the key is not validated. Absent in older catalogs. */
+  /** `pg_get_constraintdef` text; it ends in `NOT VALID` when an enforced key is not validated (a PostgreSQL 18 `NOT ENFORCED` key ends in `NOT ENFORCED`). Absent in older catalogs. */
   definition?: string;
 }
 export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable, "columns"> {

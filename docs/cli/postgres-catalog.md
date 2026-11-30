@@ -77,8 +77,8 @@ partitioned table in the schema:
 - foreign keys, including composite ones: columns, referenced table and columns,
   `ON DELETE` and `ON UPDATE` actions, whether they are validated, whether
   the constraint is deferrable (`pg_constraint.condeferrable`), and the
-  `pg_get_constraintdef` `definition`, which ends in `NOT VALID` when the key is not
-  validated;
+  `pg_get_constraintdef` `definition`, which ends in `NOT VALID` when an enforced
+  key is not validated (a PostgreSQL 18 `NOT ENFORCED` key ends in `NOT ENFORCED`);
 - check constraints: name, `pg_get_constraintdef` text, and whether they are
   validated. The text of a not-validated constraint ends in `NOT VALID`;
 - every index: uniqueness, primary and constraint-backed flags (an index behind a

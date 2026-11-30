@@ -6,6 +6,44 @@
   "functions": {},
   "schema": "public",
   "tables": {
+    "cross_schema_events": {
+      "checkConstraints": {},
+      "columns": {
+        "code": {
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "owner_id": {
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultOnly": false,
+        "key": "RANGE (owner_id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "events": {
       "checkConstraints": {},
       "columns": {
@@ -329,5 +367,17 @@
       "uniqueConstraints": {}
     }
   },
-  "views": {}
+  "views": {
+    "known_empty_index_inventory": {
+      "comment": null,
+      "definition": " SELECT id\n   FROM owners;",
+      "indexes": {},
+      "materialized": true
+    },
+    "missing_index_inventory": {
+      "comment": null,
+      "definition": " SELECT id\n   FROM owners;",
+      "materialized": true
+    }
+  }
 }

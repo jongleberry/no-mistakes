@@ -42,14 +42,14 @@ pub(super) fn scan(catalog: &SchemaCatalog) -> anyhow::Result<Vec<Diagnostic>> {
         );
     }
     for view in catalog.views().filter(|view| view.materialized) {
+        let line = catalog.view_line(&view.name);
         if let Some(indexes) = &view.indexes {
-            indexes::scan(
-                &view.name,
-                catalog.view_line(&view.name),
-                indexes,
-                false,
-                &mut diagnostics,
-            );
+            indexes::scan(&view.name, line, indexes, false, &mut diagnostics);
+        } else {
+            diagnostics.push(Diagnostic::unanalyzable(line, format!(
+                "{}: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
+                view.name,
+            )));
         }
     }
     Ok(diagnostics)

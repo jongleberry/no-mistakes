@@ -40,8 +40,9 @@ covering children in any schema, including partition leaves omitted from the
 snapshot. When the value is absent, descendant scope is unknown. Regenerate
 older catalogs to establish that a lock without `ONLY` covers just its target
 table.
-Complete catalogs also record `omittedPartitionLeaves`, the number of direct
-leaf partitions absent from each partitioned table’s catalog scope. Retained
+Complete catalogs also record `omittedPartitionLeaves`, the number of absent
+leaf partitions reached through omitted children of each retained partitioned
+table. Traversal stops at retained children, which report their own counts. Retained
 partition children record `attachedPartition` on each index, using PostgreSQL’s
 index attachment flag. Older catalogs may omit both fields.
 

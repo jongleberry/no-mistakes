@@ -2,7 +2,7 @@
 -- __COVERAGE__ (a string literal) and __COMPLETE__ (true or false). Facts that only a complete
 -- catalog carries sit behind CASE WHEN __COMPLETE__, so the two coverages cannot diverge: they
 -- run the same relation selection and the same expressions for every shared field.
-WITH selected AS (
+WITH RECURSIVE selected AS (
   SELECT oid FROM pg_namespace WHERE nspname = __SCHEMA__
 ), extension_members AS (
   SELECT classid, objid FROM pg_depend WHERE deptype = 'e'
@@ -31,6 +31,20 @@ WITH selected AS (
         AND local_key.contype IN ('p', 'f')))
     AND NOT EXISTS (SELECT 1 FROM extension_members e
                     WHERE e.classid = 'pg_class'::regclass AND e.objid = c.oid)
+), omitted_partition_nodes AS (
+  SELECT parent.oid AS parent_oid, child.oid, child.relkind
+  FROM relations parent
+  JOIN pg_inherits inheritance ON inheritance.inhparent = parent.oid
+  JOIN pg_class child ON child.oid = inheritance.inhrelid
+  WHERE parent.relkind = 'p' AND child.relispartition
+    AND NOT EXISTS (SELECT 1 FROM relations retained WHERE retained.oid = child.oid)
+  UNION ALL
+  SELECT parent.parent_oid, child.oid, child.relkind
+  FROM omitted_partition_nodes parent
+  JOIN pg_inherits inheritance ON inheritance.inhparent = parent.oid
+  JOIN pg_class child ON child.oid = inheritance.inhrelid
+  WHERE parent.relkind = 'p' AND child.relispartition
+    AND NOT EXISTS (SELECT 1 FROM relations retained WHERE retained.oid = child.oid)
 ), constraints AS (
   -- conparentid = 0 drops per-partition clones on ordinary leaves. Keep clones on nested
   -- partitioned parents so their own keys remain visible to catalog rules. contype 'n'
@@ -143,10 +157,8 @@ WITH selected AS (
       jsonb_build_object('definition', pg_get_triggerdef(t.oid))) FROM pg_trigger t
       WHERE t.tgrelid = r.oid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')), '{}'::jsonb)
   ) || CASE WHEN r.relkind = 'p' THEN jsonb_build_object(
-    'omittedPartitionLeaves', (SELECT count(*) FROM pg_inherits inheritance
-      JOIN pg_class leaf ON leaf.oid = inheritance.inhrelid
-      WHERE inheritance.inhparent = r.oid AND leaf.relispartition AND leaf.relkind = 'r'
-        AND NOT EXISTS (SELECT 1 FROM relations retained WHERE retained.oid = leaf.oid))
+    'omittedPartitionLeaves', (SELECT count(*) FROM omitted_partition_nodes leaf
+      WHERE leaf.parent_oid = r.oid AND leaf.relkind = 'r')
   ) ELSE '{}'::jsonb END
     || CASE WHEN r.partition_of IS NULL THEN '{}'::jsonb
        ELSE jsonb_build_object('partitionOf', r.partition_of) END

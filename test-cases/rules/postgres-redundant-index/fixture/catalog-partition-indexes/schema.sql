@@ -17,3 +17,18 @@ CREATE INDEX events_visible_owner_idx ON events_visible (owner_id);
 CREATE INDEX events_visible_owner_code_idx ON events_visible (owner_id, code);
 CREATE INDEX events_visible_gin_idx ON events_visible USING gin (to_tsvector('simple', payload))
     WHERE payload <> '';
+
+CREATE SCHEMA external_partitions;
+CREATE TABLE cross_schema_events (
+    owner_id integer NOT NULL,
+    code text NOT NULL
+) PARTITION BY RANGE (owner_id);
+CREATE TABLE external_partitions.cross_schema_branch PARTITION OF cross_schema_events
+    FOR VALUES FROM (0) TO (20) PARTITION BY RANGE (owner_id);
+CREATE TABLE external_partitions.cross_schema_leaf PARTITION OF external_partitions.cross_schema_branch
+    FOR VALUES FROM (0) TO (10);
+CREATE INDEX cross_schema_owner_idx ON external_partitions.cross_schema_leaf (owner_id);
+CREATE INDEX cross_schema_owner_code_idx ON external_partitions.cross_schema_leaf (owner_id, code);
+
+CREATE MATERIALIZED VIEW missing_index_inventory AS SELECT id FROM owners;
+CREATE MATERIALIZED VIEW known_empty_index_inventory AS SELECT id FROM owners;

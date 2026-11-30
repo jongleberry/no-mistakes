@@ -72,9 +72,13 @@ fn run_application(
     let baseline = BaselineIndex::build(RULE_ID, baseline.as_ref(), &options.exceptions)?;
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut coverage = PatchCoverage::new(&root.to_string_lossy());
+    let canonical_root = root.canonicalize()?;
     for file in &options.lcov_files {
-        let path = sources
-            .validated_regular_path(root, &root.join(file))
+        let path = root
+            .join(file)
+            .canonicalize()
+            .ok()
+            .filter(|path| path.starts_with(&canonical_root) && path.is_file())
             .with_context(|| {
                 format!("{RULE_ID}: LCOV report {file} is missing or outside the repository")
             })?;
@@ -128,3 +132,6 @@ fn unavailable(file: &str, line: usize, message: &str) -> RuleFinding {
         causes: Vec::new(),
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;

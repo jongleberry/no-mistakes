@@ -118,7 +118,9 @@ target `unanalyzable`:
   constructed instance that escapes to a helper or caller (`attachDelay(err)` or
   `return new Worker.RateLimitError()`).
   Reassigning the instance binding, creating an untracked alias, or mutating the
-  delay in a `finally` block also invalidates the delay proof.
+  delay in a `finally` block also invalidates the delay proof. See
+  [instance uses across loops and functions](#instance-uses-across-loops-and-functions)
+  when the rule cannot establish the order of uses.
   A `let` or `var` binding initialized with
   `Object.assign(new Worker.RateLimitError(), { delayMs: 1000 })` is
   `unanalyzable` even if it is never reassigned. Declare the binding with
@@ -137,6 +139,50 @@ target `unanalyzable`:
   (`const Err = getErr()`), including constructor aliases.
 - Selected files whose arguments could not be analyzed (for example due to a
   parse failure or dynamic `eval`/`with` scope).
+
+### Instance uses across loops and functions
+
+The rule reports `unanalyzable` when a loop can reuse an instance from a
+previous iteration or a nested function uses an instance from an enclosing
+function. In either case, source order cannot establish which delay writes
+reach a throw. This includes an instance declared outside the loop, a
+declaration in the loop header, and a `var` declaration in the loop body.
+
+The following example constructs a fresh error in the same iteration that
+sets its delay and throws it. The rule can verify that sequence.
+
+```ts
+import { Worker } from "glide-mq";
+
+export function handleReplies(replies: Iterable<{ retryAfterMs: number }>) {
+  for (const reply of replies) {
+    const error = new Worker.RateLimitError();
+    error.delayMs = reply.retryAfterMs;
+    throw error;
+  }
+}
+```
+
+This counterexample reuses the binding from outside the loop and reports
+`unanalyzable` under the configured policy.
+
+```ts
+import { Worker } from "glide-mq";
+
+export function handleReplies(replies: Iterable<{ retryAfterMs: number }>) {
+  const error = new Worker.RateLimitError();
+  for (const reply of replies) {
+    error.delayMs = reply.retryAfterMs;
+    throw error;
+  }
+}
+```
+
+Move the construction into the loop body as shown in the first example. If a
+callback or another nested function throws the error, construct it and attach
+the delay inside that function instead of capturing the instance. A direct
+`throw Object.assign(new Worker.RateLimitError(), { delayMs: retryAfterMs })`
+keeps both operations together at either throw site.
 
 ## Valid example
 

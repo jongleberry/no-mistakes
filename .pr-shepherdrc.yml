@@ -11,10 +11,9 @@ checks:
     # Local Criterion is the source of truth (AGENTS.md); GHA runners are not a
     # consistent architecture.
     - 'CodSpeed*'
-    # Codecov project statuses fail with "No coverage information found on base
-    # report" when main has no upload for that flag. Patch coverage still blocks.
-    - 'codecov/project'
-    - 'codecov/project/*'
+    # Codecov only reports; the coverage gates run in this repository's own CI
+    # jobs (Tests with coverage), so no Codecov status should hold a PR.
+    - 'codecov/*'
 
 # Bundled rules for vendor bot noise. They hide Codecov reports and CodeRabbit
 # and Codex notices, then minimize them on GitHub. A CodeRabbit progress

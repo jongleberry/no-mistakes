@@ -2938,14 +2938,14 @@ jobs:
           zip="$dir/ast-grep.zip"
           if [ ! -f "$zip" ]; then
             mkdir -p "$dir"
-            for attempt in 1 2 3; do
+            for attempt in 1 2; do
               timeout 60 gh release download 0.44.1 -R ast-grep/ast-grep -p app-x86_64-unknown-linux-gnu.zip -O "$zip" --clobber 2>"$dir/err" && break
               cat "$dir/err" >&2
               if grep -qE 'release not found|no assets match|HTTP (401|403|404)' "$dir/err"; then
                 echo "ast-grep release download failed permanently; check the tag and asset name" >&2
                 exit 1
               fi
-              [ "$attempt" -lt 3 ] || { echo "ast-grep release download failed after $attempt attempts" >&2; exit 1; }
+              [ "$attempt" -lt 2 ] || { echo "ast-grep release download failed after $attempt attempts" >&2; exit 1; }
               sleep 3
             done
             rm -f "$dir/err"

@@ -26,7 +26,7 @@ test("release downloads are authenticated, bounded, retried on transient errors,
     assert.match(run, /sha256sum -c/, `${where} must verify a checksum`);
     assert.ok(step["timeout-minutes"] <= 5, `${where} must keep its step timeout`);
     assert.match(run, /timeout \d+ gh release download/, `${where} must bound each attempt`);
-    assert.match(run, /for attempt in 1 2 3/, `${where} must retry a bounded number of times`);
+    assert.match(run, /for attempt in 1 2;/, `${where} must retry once, two attempts in all`);
     assert.match(run, /grep -qE '[^']*release not found[^']*no assets match[^']*'/, `${where} must stop on a permanent error`);
     assert.equal(step.env?.GH_TOKEN, "${{ github.token }}", `${where} must download authenticated`);
   }

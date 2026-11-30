@@ -32,6 +32,7 @@ pub(in super::super) const FILESYSTEM_RULE_IDS: &[&str] = &[
     rules::VERSION_PIN_CONSISTENCY,
     rules::BANNED_RENAMED_FILES,
     rules::COMPLEXITY,
+    rules::COVERAGE_PATCH,
     rules::CRAP,
     rules::DUPLICATION,
     rules::CONFIG_PATH_REFERENCES,

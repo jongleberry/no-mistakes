@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "rename-with-edit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "moved.ts",
+          "line": 5,
+          "message": "test this changed line: 0/1 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.ceil(totalAmount);",
+          "target": "uncovered-lines"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

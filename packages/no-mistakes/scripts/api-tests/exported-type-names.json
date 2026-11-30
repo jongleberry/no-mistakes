@@ -76,6 +76,7 @@
   "ConfigResolveView",
   "CoverageAssertionImport",
   "CoverageAssertionOwnership",
+  "CoveragePatchRuleOptions",
   "CoverageProducerAssertionOwnerOptions",
   "CoverageProducerFunction",
   "CrapRuleOptions",

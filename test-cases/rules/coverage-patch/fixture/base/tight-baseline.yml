@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [src/main.ts]
+    options:
+      base: HEAD
+      lcovFiles: [first.lcov]
+      min: 100
+      exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]

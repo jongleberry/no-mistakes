@@ -44,6 +44,7 @@ export type * from "./postgres-bounded-statements-types";
 export type * from "./query-reached-per-item-types";
 export type * from "./vitest-default-excludes-types";
 export type * from "./complexity-types";
+export type * from "./coverage-patch-types";
 export type * from "./crap-types";
 export type * from "./duplication-types";
 export type * from "./csp-allowed-origins-types";

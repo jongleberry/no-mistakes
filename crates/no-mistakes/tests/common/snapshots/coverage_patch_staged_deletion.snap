@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "staged": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test this changed line: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

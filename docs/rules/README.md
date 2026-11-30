@@ -69,6 +69,7 @@ explains which checks compose well and which one owns an overlapping concern.
 | [`banned-renamed-files`](banned-renamed-files.md)                             | Ban legacy filenames that should be renamed.                                    |
 | [`complexity`](complexity.md)                                                 | Enforce per-function cyclomatic complexity limits with per-folder thresholds and baseline ratchets. |
 | [`config-path-references`](config-path-references.md)                         | Validate path strings in structured config files, including well-known presets. |
+| [`coverage-patch`](coverage-patch.md) | Require LCOV coverage on changed lines. |
 | [`crap`](crap.md) | Flag high per-function change risk using complexity and LCOV line coverage. |
 | [`duplication`](duplication.md) | Find repeated JavaScript and TypeScript code using prepared tokens. |
 | [`csharp-max-lines-per-file`](csharp-max-lines-per-file.md)                   | Cap C# source/test file length by physical lines.                               |

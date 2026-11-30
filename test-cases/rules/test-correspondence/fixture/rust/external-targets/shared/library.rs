@@ -7,3 +7,5 @@ mod tests {
         assert_eq!(super::VALUE, 1);
     }
 }
+
+pub mod api;

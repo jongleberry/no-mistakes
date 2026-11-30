@@ -129,3 +129,15 @@ mod nested_macro {
         }
     }
 }
+
+mod repeated_macro {
+    const VALUE: u8 = 1;
+
+    #[cfg(test)]
+    mod checks {
+        #[test]
+        fn uses_its_parent_in_repeat_arguments() {
+            assert_eq!(vec![super::VALUE; 2], vec![1; 2]);
+        }
+    }
+}

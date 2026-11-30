@@ -12,6 +12,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "rust/app/src/block_scope.rs",
+          "line": 3,
+          "message": "rust/app/src/block_scope.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
           "file": "rust/app/src/broken.rs",
           "line": 1,
           "message": "rust/app/src/broken.rs: could not parse Rust test correspondence source",
@@ -101,6 +108,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "rust/external-targets/ambiguous-left/tests/public_api.rs: test must use its corresponding source module",
           "rule": "test-correspondence",
           "sourceLine": "#[test]"
+        },
+        {
+          "file": "rust/inferred-helper/tests/smoke.rs",
+          "line": 1,
+          "message": "rust/inferred-helper/tests/smoke.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[path = \"../support/helpers.rs\"]"
         },
         {
           "file": "rust/other/src/lib.rs",

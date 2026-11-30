@@ -1,4 +1,5 @@
-use super::{Manifest, Target};
+use super::super::modules::ParsedFile;
+use super::{Manifest, Package, Target};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
@@ -8,6 +9,7 @@ impl Manifest {
         &self,
         directory: &Path,
         owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
+        external: &mut Vec<(PathBuf, PathBuf)>,
     ) {
         if self
             .package
@@ -27,14 +29,10 @@ impl Manifest {
         {
             if let Some(path) = &target.path {
                 let path = normalize_path(&directory.join(path));
-                owners
-                    .entry(path)
-                    .and_modify(|owner| {
-                        if owner.as_deref() != Some(directory) {
-                            *owner = None;
-                        }
-                    })
-                    .or_insert_with(|| Some(directory.to_path_buf()));
+                if !path.starts_with(directory) {
+                    external.push((path.clone(), directory.to_path_buf()));
+                }
+                super::super::owners::record_owner(owners, path, directory);
             }
         }
     }
@@ -76,4 +74,23 @@ pub(super) fn conventional_targets(
         candidates.push(owner.join("src/main.rs"));
     }
     candidates
+}
+
+pub(in super::super) fn include_inferred_targets(
+    packages: &FxHashMap<PathBuf, Package>,
+    parsed: &[ParsedFile<'_>],
+    roots: &mut PathSet,
+    test_roots: &mut PathSet,
+) {
+    for (file, owner, _) in parsed {
+        if let Some(kind) = packages
+            .get(*owner)
+            .and_then(|package| package.inferred_directory(file, owner))
+        {
+            roots.insert((*file).clone());
+            if kind == "tests" {
+                test_roots.insert((*file).clone());
+            }
+        }
+    }
 }

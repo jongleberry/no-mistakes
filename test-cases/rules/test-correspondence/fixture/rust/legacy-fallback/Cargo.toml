@@ -1,7 +1,6 @@
 [package]
 name = "legacy-fallback"
 version = "0.0.0"
-edition = "2015"
 
 [[bin]]
 name = "runner"

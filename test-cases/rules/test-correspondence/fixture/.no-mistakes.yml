@@ -29,3 +29,12 @@ rules:
     include: ["narrow/*.test.ts"]
     options:
       direction: test-to-source
+
+  - rule: test-correspondence
+    scope: repository
+    include: ["markers/**"]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      testDirectories: [tests, tests/unit]

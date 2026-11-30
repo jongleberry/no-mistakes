@@ -133,7 +133,7 @@ impl<'a> Modules<'a> {
     }
 }
 
-fn declared_file<'a>(
+pub(super) fn declared_file<'a>(
     file: &Path,
     declaration: &super::syntax::Module,
     files: &'a PathSet,

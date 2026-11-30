@@ -30,10 +30,7 @@ fn collect(
         }
         syn::UseTree::Name(name) => {
             let path = record(prefix, &name.ident);
-            let binding = path
-                .last()
-                .filter(|_| path.len() > 1 || !prefix.is_empty())
-                .cloned();
+            let binding = path.last().filter(|_| path.len() > 1).cloned();
             paths.push((path, binding));
         }
         syn::UseTree::Rename(rename) => {

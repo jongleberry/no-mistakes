@@ -1,7 +1,6 @@
 use super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
-use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod manifests;
@@ -86,8 +85,13 @@ pub(super) fn collect(
         .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
         .cloned()
         .collect();
+    let mut external_targets = Vec::new();
     for (directory, manifest) in manifests {
-        manifest.record_explicit_targets(&directory, &mut facts.target_owners);
+        manifest.record_explicit_targets(
+            &directory,
+            &mut facts.target_owners,
+            &mut external_targets,
+        );
         let inherited = inherited_editions.get(&directory).map(String::as_str);
         if let Some(package) = manifest.package(
             &directory,
@@ -99,38 +103,25 @@ pub(super) fn collect(
             facts.crates.insert(directory, package);
         }
     }
-    let parsed: Vec<_> = files
-        .par_iter()
-        .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
-        .filter_map(|file| {
-            let owner = find_owner(file, &facts.target_owners, &facts.crates)?;
-            let parsed = sources
-                .read_path(file)
-                .ok()
-                .and_then(|source| syntax::parse(&source).ok());
-            Some((file, owner, parsed))
-        })
-        .collect();
-    let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
-    roots.extend(
-        parsed
-            .iter()
-            .filter(|(file, owner, _)| {
-                facts
-                    .crates
-                    .get(*owner)
-                    .is_some_and(|package| package.inferred_root(file, owner))
-            })
-            .map(|(file, _, _)| (*file).clone()),
+    let parsed = owners::owned_files(
+        files,
+        &rust_inventory,
+        &roots,
+        &external_targets,
+        &facts.crates,
+        &mut facts.target_owners,
+        sources,
     );
+    let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
+    let mut test_roots = facts.explicit_tests.clone();
+    manifests::include_inferred_targets(&facts.crates, &parsed, &mut roots, &mut test_roots);
     let modules = Modules::new(&parsed, &inventory, &roots);
-    if !facts.explicit_tests.is_empty() {
+    if !test_roots.is_empty() {
         facts.test_helpers.extend(
             parsed
                 .iter()
                 .filter(|(file, _, _)| {
-                    !roots.contains(file.as_path())
-                        && modules.only_test_roots(file, &facts.explicit_tests)
+                    !roots.contains(file.as_path()) && modules.only_test_roots(file, &test_roots)
                 })
                 .map(|(file, _, _)| (*file).clone()),
         );

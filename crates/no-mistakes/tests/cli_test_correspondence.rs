@@ -17,6 +17,8 @@ fn test_correspondence_check_json_snapshot() {
     let findings = report["layouts"]["report"]["rules"].as_array().unwrap();
     for file in [
         "rust/app/src/broken.rs",
+        "rust/app/src/block_scope.rs",
+        "rust/inferred-helper/tests/smoke.rs",
         "rust/app/src/inline_self.rs",
         "rust/shadow/src/lib.rs",
         "rust/app/src/double_super_tests.rs",
@@ -44,6 +46,10 @@ fn test_correspondence_check_json_snapshot() {
         "rust/app/src/implementation_tests.rs",
         "rust/external-targets/app/tests/public_api.rs",
         "rust/external-targets/shared/library.rs",
+        "rust/external-targets/shared/api.rs",
+        "rust/external-targets/shared/ambiguous_api.rs",
+        "rust/inferred-helper/support/helpers.rs",
+        "markers/tests/unit/value.test.ts",
         "rust/legacy-fallback/src/main.rs",
         "rust/no-autolib/src/lib.rs",
         "rust/no-autolib/src/lib/tests.rs",

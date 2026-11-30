@@ -36,7 +36,26 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
             for expression in &expressions {
                 visit::visit_expr(visitor, expression);
             }
+        } else if *name == "vec" {
+            if let Ok(repeat) = syn::parse2::<Repeat>(invocation.tokens.clone()) {
+                visit::visit_expr(visitor, &repeat.value);
+                visit::visit_expr(visitor, &repeat.count);
+            }
         }
+    }
+}
+
+struct Repeat {
+    value: Expr,
+    count: Expr,
+}
+
+impl Parse for Repeat {
+    fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
+        let value = input.parse()?;
+        input.parse::<Token![;]>()?;
+        let count = input.parse()?;
+        Ok(Self { value, count })
     }
 }
 

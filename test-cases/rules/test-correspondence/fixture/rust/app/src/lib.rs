@@ -28,3 +28,5 @@ mod widget_tests;
 pub mod alias;
 pub use self::alias as alias_api;
 mod inline_override;
+
+mod block_scope;

@@ -9,7 +9,9 @@ impl Parsed {
         let name = module.ident.unraw().to_string();
         let path = module_path(module);
         if self.block_depth != 0 {
+            self.scope.push(name);
             visit::visit_item_mod(self, module);
+            self.scope.pop();
             return;
         }
         if module.content.is_none() {

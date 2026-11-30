@@ -3,6 +3,7 @@ use crate::fx::PathSet;
 mod targets;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
+pub(super) use targets::include_inferred_targets;
 use targets::{conventional_targets, target_sources};
 
 #[derive(Deserialize)]
@@ -164,16 +165,16 @@ impl Manifest {
 }
 
 impl Package {
-    pub(super) fn inferred_root(&self, file: &Path, owner: &Path) -> bool {
-        !self.displaced_targets.contains(file)
-            && self.automatic_targets.iter().any(|(directory, enabled)| {
-                *enabled
-                    && file
-                        .strip_prefix(owner.join(directory))
-                        .is_ok_and(|relative| {
-                            let depth = relative.components().count();
-                            depth == 1 || (depth == 2 && relative.ends_with("main.rs"))
-                        })
+    pub(super) fn inferred_directory(&self, file: &Path, owner: &Path) -> Option<&'static str> {
+        if self.displaced_targets.contains(file) {
+            return None;
+        }
+        self.automatic_targets
+            .iter()
+            .find_map(|&(directory, enabled)| {
+                let relative = enabled.then(|| file.strip_prefix(owner.join(directory)).ok())??;
+                let depth = relative.components().count();
+                (depth == 1 || depth == 2 && relative.ends_with("main.rs")).then_some(directory)
             })
     }
 }

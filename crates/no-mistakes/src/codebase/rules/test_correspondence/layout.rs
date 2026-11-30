@@ -59,9 +59,7 @@ impl<'a> Layout<'a> {
         let name = file.file_name()?.to_str()?;
         let directory = file.parent()?;
         let integration = explicit_test || self.integration_relative(file, package).is_some();
-        let mirrored = self.directories.iter().find_map(|dir| {
-            remove_directory(package, directory, Path::new(dir))
-        });
+        let mirrored = self.mirrored_source_dirs(package, directory, integration);
         let mut named = self.patterns.iter().filter_map(|pattern| {
             let (prefix, suffix) = pattern.split_once('*')?;
             let stem = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
@@ -87,12 +85,16 @@ impl<'a> Layout<'a> {
         } else {
             None
         };
-        if !integration && !has_named && mirrored.is_none() && rust_parent.is_none() {
+        if !integration && !has_named && mirrored.is_empty() && rust_parent.is_none() {
             return None;
         }
         let mut expected = Vec::new();
         let fallback = if has_named { None } else { file.file_stem().and_then(|stem| stem.to_str()) };
-        let source_directory = mirrored.as_deref().unwrap_or(directory);
+        let source_dirs = if mirrored.is_empty() {
+            vec![directory]
+        } else {
+            mirrored.iter().map(PathBuf::as_path).collect()
+        };
         for stem in named.chain(fallback) {
             let stems = std::iter::once(stem).chain(
                 self.options.stem_suffixes_to_strip.iter().flatten().filter_map(|suffix| {
@@ -100,11 +102,8 @@ impl<'a> Layout<'a> {
                 }),
             );
             for stem in stems {
-                self.add_sources(source_directory, stem, &mut expected);
-                if (self.options.language == Language::TypeScript || integration) && mirrored.is_some() {
-                    if let Ok(relative) = source_directory.strip_prefix(package) {
-                        self.add_sources(&package.join("src").join(relative), stem, &mut expected);
-                    }
+                for source_directory in &source_dirs {
+                    self.add_sources(source_directory, stem, &mut expected);
                 }
             }
         }
@@ -119,6 +118,28 @@ impl<'a> Layout<'a> {
         }
         expected.retain(|path| path != file);
         Some(TestLocation { integration, expected, attached_sources, rust_child: rust_parent.is_some() })
+    }
+
+    fn mirrored_source_dirs(
+        &self,
+        package: &Path,
+        directory: &Path,
+        integration: bool,
+    ) -> Vec<PathBuf> {
+        let mut dirs: Vec<_> = self
+            .directories
+            .iter()
+            .filter_map(|dir| remove_directory(package, directory, Path::new(dir)))
+            .collect();
+        if self.options.language == Language::TypeScript || integration {
+            let src_dirs: Vec<_> = dirs
+                .iter()
+                .filter_map(|dir| dir.strip_prefix(package).ok())
+                .map(|dir| package.join("src").join(dir))
+                .collect();
+            dirs.extend(src_dirs);
+        }
+        dirs
     }
 
     pub(super) fn auxiliary_integration(&self, file: &Path, package: &Path, explicit_test: bool) -> bool {

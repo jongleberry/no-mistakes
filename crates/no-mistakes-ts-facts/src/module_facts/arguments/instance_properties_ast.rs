@@ -16,6 +16,7 @@ pub struct InstancePropertyEvidence {
     pub properties: FxHashMap<String, InstancePropertyValue>,
     pub opaque_mutation: bool,
     pub untracked_alias: bool,
+    pub unordered_use: bool,
     pub throw_count: u32,
     pub positive_through_throws: FxHashSet<String>,
 }
@@ -34,7 +35,7 @@ impl InstancePropertyEvidence {
 
     pub(super) fn note_throw(&mut self) {
         self.throw_count += 1;
-        if self.untracked_alias {
+        if self.untracked_alias || self.unordered_use {
             self.positive_through_throws.clear();
             return;
         }
@@ -53,9 +54,6 @@ impl InstancePropertyEvidence {
     }
 
     pub(super) fn record_write(&mut self, key: String, value: InstancePropertyValue) {
-        if value != InstancePropertyValue::Positive {
-            self.positive_through_throws.remove(&key);
-        }
         self.properties.insert(key, value);
     }
 
@@ -177,24 +175,4 @@ pub(super) fn nearest_function(semantic: &Semantic<'_>, node: NodeId) -> Option<
         )
         .then_some(ancestor.id())
     })
-}
-
-pub(super) fn sorted_symbol_refs(
-    semantic: &Semantic<'_>,
-    symbol: oxc_syntax::symbol::SymbolId,
-) -> Vec<(NodeId, bool)> {
-    let mut refs: Vec<(u32, NodeId, bool)> = semantic
-        .scoping()
-        .get_resolved_references(symbol)
-        .map(|r| {
-            let id = r.node_id();
-            (
-                semantic.nodes().kind(id).span().start,
-                id,
-                r.flags().is_write(),
-            )
-        })
-        .collect();
-    refs.sort_by_key(|(start, _, _)| *start);
-    refs.into_iter().map(|(_, id, w)| (id, w)).collect()
 }

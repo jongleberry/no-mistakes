@@ -17,6 +17,11 @@ pub(super) fn judge_instance_property(args: &CallDelayArgs<'_>, prop: &str) -> D
             "constructed instance has an untracked alias, so `{prop}` could not be verified"
         ));
     }
+    if evidence.unordered_use {
+        return DelayVerdict::Unanalyzable(format!(
+            "constructed instance has uses whose order could not be proven for `{prop}`"
+        ));
+    }
     if evidence.throw_count > 0 && !evidence.positive_through_throws.contains(prop) {
         return if evidence.opaque_mutation {
             DelayVerdict::Unanalyzable(format!(

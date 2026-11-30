@@ -144,3 +144,18 @@ export function throwWithUntrackedDelayAlias(): never {
   alias.delayMs = 0;
   throw error;
 }
+
+export function throwInLoopAfterPossibleReset(retry: () => boolean): void {
+  const error = new Worker.RateLimitError();
+  error.delayMs = 1000;
+  while (retry()) {
+    if (retry()) throw error;
+    error.delayMs = 0;
+  }
+}
+
+export function throwWithConditionalAssignAlias(flag: boolean): never {
+  const error = new Worker.RateLimitError();
+  const alias = flag ? Object.assign(error, { delayMs: 1000 }) : error;
+  throw alias;
+}

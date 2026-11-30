@@ -1,8 +1,9 @@
 use super::super::{ArgumentValue, Projector};
 use super::ast::{InstancePropertyEvidence, InstancePropertyValue};
-use crate::fx::FxHashSet;
+use super::InstanceWalk;
 use oxc_ast::ast::{Argument, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
 use oxc_ast::AstKind;
+use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
 use serde_json::Value;
@@ -12,9 +13,9 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         assign_call_id: NodeId,
         ev: &mut InstancePropertyEvidence,
-        visited: &mut FxHashSet<NodeId>,
+        walk: &mut InstanceWalk,
     ) {
-        if !visited.insert(assign_call_id) {
+        if !walk.visited.insert(assign_call_id) {
             ev.alias();
             return;
         }
@@ -31,13 +32,33 @@ impl<'a> Projector<'a, '_> {
                     .first()
                     .is_some_and(|arg| arg.span() == call_span)
             {
-                self.fold_assign_chain(parent_id, ev, visited);
+                self.fold_assign_chain(parent_id, ev, walk);
                 return;
             }
             ev.escape();
             return;
         }
-        self.absorb_assigned_binding(assign_call_id, ev, visited);
+        self.absorb_assigned_binding(assign_call_id, ev, walk);
+    }
+
+    fn absorb_assigned_binding(
+        &mut self,
+        assign_call_id: NodeId,
+        ev: &mut InstancePropertyEvidence,
+        walk: &mut InstanceWalk,
+    ) {
+        let (call_span, parent_id) =
+            super::ast::non_transparent_parent(self.semantic, assign_call_id);
+        let AstKind::VariableDeclarator(decl) = self.semantic.nodes().kind(parent_id) else {
+            return;
+        };
+        if decl
+            .init
+            .as_ref()
+            .is_some_and(|init| init.span() == call_span)
+        {
+            self.enqueue_binding(decl, parent_id, ev, walk);
+        }
     }
 
     pub(super) fn fold_assign_sources(
@@ -93,4 +114,44 @@ impl<'a> Projector<'a, '_> {
             _ => InstancePropertyValue::Invalid,
         }
     }
+}
+
+pub(super) fn has_unordered_use(semantic: &Semantic<'_>, node: NodeId, decl: NodeId) -> bool {
+    super::ast::nearest_function(semantic, node) != super::ast::nearest_function(semantic, decl)
+        || semantic
+            .nodes()
+            .ancestors(node)
+            .take_while(|ancestor| {
+                !matches!(
+                    ancestor.kind(),
+                    AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
+                )
+            })
+            .any(|ancestor| {
+                matches!(
+                    ancestor.kind(),
+                    AstKind::ForStatement(_)
+                        | AstKind::ForInStatement(_)
+                        | AstKind::ForOfStatement(_)
+                        | AstKind::WhileStatement(_)
+                        | AstKind::DoWhileStatement(_)
+                )
+            })
+}
+
+pub(super) fn is_unconditional_assign_initializer(
+    semantic: &Semantic<'_>,
+    call: NodeId,
+    decl_block: Option<NodeId>,
+) -> bool {
+    let (span, declarator) = super::ast::non_transparent_parent(semantic, call);
+    matches!(semantic.nodes().kind(declarator), AstKind::VariableDeclarator(decl)
+        if decl.init.as_ref().is_some_and(|init| init.span() == span))
+        && decl_block.is_some_and(|block| {
+            semantic
+                .nodes()
+                .ancestors(declarator)
+                .nth(1)
+                .is_some_and(|node| node.id() == block)
+        })
 }

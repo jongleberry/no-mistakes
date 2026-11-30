@@ -77,3 +77,11 @@ export function invalidatePreviouslyRecordedThrow(flag: boolean): never {
   error.delayMs = 1000;
   throw error;
 }
+
+export function throwBeforeAliasDelayWrite(flag: boolean): never {
+  const error = new Worker.RateLimitError();
+  const alias = Object.assign(error, { delayMs: 0 });
+  if (flag) throw error;
+  alias.delayMs = 1000;
+  throw alias;
+}

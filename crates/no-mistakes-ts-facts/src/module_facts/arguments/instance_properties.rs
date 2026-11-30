@@ -2,17 +2,22 @@ use super::*;
 use crate::fx::FxHashSet;
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
-
+use std::collections::BTreeMap;
 #[path = "instance_properties_ast.rs"]
 mod ast;
+#[path = "instance_properties_flow.rs"]
+mod flow;
 #[path = "instance_properties_sources.rs"]
 mod sources;
 
-#[path = "instance_properties_flow.rs"]
-mod flow;
-
 pub use ast::{InstancePropertyEvidence, InstancePropertyValue};
 pub(super) use flow::is_call_derived_construct;
+
+#[derive(Default)]
+struct InstanceWalk {
+    visited: FxHashSet<NodeId>,
+    pending: BTreeMap<(u32, usize), (NodeId, bool, NodeId)>,
+}
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn collect_instance_properties(
@@ -34,7 +39,9 @@ impl<'a> Projector<'a, '_> {
                 );
                 if receives_assign {
                     let mut ev = InstancePropertyEvidence::default();
-                    self.fold_assign_chain(parent_id, &mut ev, &mut FxHashSet::default());
+                    let mut walk = InstanceWalk::default();
+                    self.fold_assign_chain(parent_id, &mut ev, &mut walk);
+                    self.fold_pending_uses(&mut ev, &mut walk);
                     (!ev.is_empty()).then_some(ev)
                 } else {
                     Some(InstancePropertyEvidence::opaque())
@@ -55,37 +62,20 @@ impl<'a> Projector<'a, '_> {
         decl_id: NodeId,
     ) -> Option<InstancePropertyEvidence> {
         let mut ev = InstancePropertyEvidence::default();
-        self.fold_bound_declarator(decl, decl_id, &mut ev, &mut FxHashSet::default());
+        let mut walk = InstanceWalk::default();
+        self.enqueue_binding(decl, decl_id, &mut ev, &mut walk);
+        self.fold_pending_uses(&mut ev, &mut walk);
         (!ev.is_empty()).then_some(ev)
     }
 
-    fn absorb_assigned_binding(
-        &mut self,
-        assign_call_id: NodeId,
-        ev: &mut InstancePropertyEvidence,
-        visited: &mut FxHashSet<NodeId>,
-    ) {
-        let (call_span, parent_id) = ast::non_transparent_parent(self.semantic, assign_call_id);
-        let AstKind::VariableDeclarator(decl) = self.semantic.nodes().kind(parent_id) else {
-            return;
-        };
-        if decl
-            .init
-            .as_ref()
-            .is_some_and(|init| init.span() == call_span)
-        {
-            self.fold_bound_declarator(decl, parent_id, ev, visited);
-        }
-    }
-
-    fn fold_bound_declarator(
+    fn enqueue_binding(
         &mut self,
         decl: &VariableDeclarator<'a>,
         decl_id: NodeId,
         ev: &mut InstancePropertyEvidence,
-        visited: &mut FxHashSet<NodeId>,
+        walk: &mut InstanceWalk,
     ) {
-        if !visited.insert(decl_id) {
+        if !walk.visited.insert(decl_id) {
             ev.alias();
             return;
         }
@@ -101,37 +91,51 @@ impl<'a> Projector<'a, '_> {
             ev.escape();
             return;
         }
-        let decl_block = ast::enclosing_block(self.semantic, decl_id);
-        for (ref_id, is_write) in ast::sorted_symbol_refs(self.semantic, symbol) {
-            if is_write {
-                ev.escape();
-                break;
+        for reference in self.semantic.scoping().get_resolved_references(symbol) {
+            let id = reference.node_id();
+            let offset = self.semantic.nodes().kind(id).span().start;
+            if offset < decl.span.end {
+                ev.alias();
+                continue;
             }
-            self.fold_binding_use(ref_id, decl_block, decl_id, ev, visited);
+            walk.pending.insert(
+                (offset, id.index()),
+                (id, reference.flags().is_write(), decl_id),
+            );
+        }
+    }
+
+    fn fold_pending_uses(&mut self, ev: &mut InstancePropertyEvidence, walk: &mut InstanceWalk) {
+        while let Some((_, (id, write, decl_id))) = walk.pending.pop_first() {
+            if write {
+                ev.alias();
+            } else {
+                self.fold_binding_use(id, decl_id, ev, walk);
+            }
         }
     }
 
     fn fold_binding_use(
         &mut self,
         ref_id: NodeId,
-        decl_block: Option<NodeId>,
         decl_id: NodeId,
         ev: &mut InstancePropertyEvidence,
-        visited: &mut FxHashSet<NodeId>,
+        walk: &mut InstanceWalk,
     ) {
         let (child_span, use_id) = ast::non_transparent_parent(self.semantic, ref_id);
-        match self.semantic.nodes().kind(use_id) {
-            AstKind::ThrowStatement(_) => {
-                if ast::nearest_function(self.semantic, ref_id)
-                    == ast::nearest_function(self.semantic, decl_id)
-                {
-                    ev.note_throw();
-                } else {
-                    ev.opaque_mutation = true;
-                    ev.positive_through_throws.clear();
-                    ev.throw_count = ev.throw_count.saturating_add(1);
-                }
+        let kind = self.semantic.nodes().kind(use_id);
+        if sources::has_unordered_use(self.semantic, ref_id, decl_id) {
+            ev.opaque_mutation = true;
+            ev.unordered_use = true;
+            ev.positive_through_throws.clear();
+            if matches!(kind, AstKind::ThrowStatement(_)) {
+                ev.throw_count += 1;
             }
+            return;
+        }
+        let decl_block = ast::enclosing_block(self.semantic, decl_id);
+        match kind {
+            AstKind::ThrowStatement(_) => ev.note_throw(),
             AstKind::StaticMemberExpression(member) if member.object.span() == child_span => {
                 self.fold_member_use(
                     use_id,
@@ -152,10 +156,16 @@ impl<'a> Projector<'a, '_> {
                         .first()
                         .is_some_and(|a| a.span() == child_span) =>
             {
-                if ast::same_unconditional_block(self.semantic, use_id, decl_block) {
-                    self.fold_assign_chain(use_id, ev, visited);
+                if ast::same_unconditional_block(self.semantic, use_id, decl_block)
+                    || sources::is_unconditional_assign_initializer(
+                        self.semantic,
+                        use_id,
+                        decl_block,
+                    )
+                {
+                    self.fold_assign_chain(use_id, ev, walk);
                 } else {
-                    ev.escape();
+                    ev.alias();
                 }
             }
             AstKind::VariableDeclarator(decl)

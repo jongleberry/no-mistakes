@@ -1,22 +1,16 @@
 pub(crate) fn normalize_route_pattern(raw: &str) -> String {
-    let mut parameter = false;
-    let end = route_punctuation(raw)
-        .find_map(|(index, ch)| match ch {
-            "{" => {
-                parameter = true;
-                None
-            }
-            "}" => {
-                parameter = false;
-                None
-            }
-            "?" | "#" if !parameter => Some(index),
-            _ => None,
-        })
-        .unwrap_or(raw.len());
-    let path = raw[..end].trim_end_matches('/');
+    let end = route_separators(raw)
+        .find(|(_, token)| *token != "/")
+        .map_or(raw.len(), |(offset, _)| offset);
+    let path = raw[..end].trim_matches('/');
     let mut normalized = String::new();
-    for segment in path.trim_start_matches('/').split('/') {
+    let mut start = 0;
+    for end in route_separators(path)
+        .map(|(offset, _)| offset)
+        .chain(std::iter::once(path.len()))
+    {
+        let segment = &path[start..end];
+        start = end + 1;
         normalized.push('/');
         let Some(parameter) = segment
             .strip_prefix('{')
@@ -40,8 +34,23 @@ pub(crate) fn normalize_route_pattern(raw: &str) -> String {
     normalized
 }
 
+fn route_separators(source: &str) -> impl Iterator<Item = (usize, &str)> {
+    let mut parameter = false;
+    route_punctuation(source).filter(move |(_, token)| match *token {
+        "{" => {
+            parameter = true;
+            false
+        }
+        "}" => {
+            parameter = false;
+            false
+        }
+        _ => !parameter,
+    })
+}
+
 fn route_punctuation(source: &str) -> impl Iterator<Item = (usize, &str)> {
-    let mut punctuation = source.match_indices(['{', '}', '?', '#']).peekable();
+    let mut punctuation = source.match_indices(['{', '}', '?', '#', '/']).peekable();
     std::iter::from_fn(move || loop {
         let (offset, token) = punctuation.next()?;
         if matches!(token, "{" | "}") && punctuation.peek() == Some(&(offset + 1, token)) {

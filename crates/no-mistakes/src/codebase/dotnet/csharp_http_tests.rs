@@ -75,7 +75,9 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
             "/files/monthly/report.csv",
             "/pairs",
             "/reports",
-            "/reports/42"
+            "/reports/42",
+            "/slugs",
+            "/slugs/abc"
         ]
     );
     let routes: Vec<_> = super::extract_http_routes(source)
@@ -90,6 +92,7 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
             "/files/**",
             "/folders/:folder?/**",
             "/reports/:id?",
+            "/slugs/:slug?",
         ]
     );
     for (path, pattern) in [
@@ -99,6 +102,8 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
         ("/files/monthly/report.csv", "/files/**"),
         ("/reports", "/reports/:id?"),
         ("/reports/42", "/reports/:id?"),
+        ("/slugs", "/slugs/:slug?"),
+        ("/slugs/abc", "/slugs/:slug?"),
     ] {
         assert!(matcher::matches(path, pattern), "{path} and {pattern}");
     }

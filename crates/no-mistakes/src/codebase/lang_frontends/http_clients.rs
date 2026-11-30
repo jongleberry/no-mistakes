@@ -1,7 +1,10 @@
 use regex::Regex;
 
+#[path = "http_dotnet.rs"]
+mod dotnet;
 #[path = "http_client_regex.rs"]
 mod regexes;
+pub(crate) use dotnet::extract_dotnet;
 #[path = "http_route_pattern.rs"]
 mod route_pattern;
 pub(crate) use route_pattern::normalize_route_pattern;
@@ -82,8 +85,21 @@ pub(crate) fn extract_elixir(source: &str) -> Vec<String> {
     paths_from(source, &[regexes::elixir()])
 }
 
-pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
-    paths_from(source, &[regexes::dotnet(), regexes::dotnet_message()])
+pub(super) fn code_captures<'a>(
+    source: &'a str,
+    re: &'a Regex,
+    mut in_code: impl FnMut(usize) -> bool + 'a,
+) -> impl Iterator<Item = regex::Captures<'a>> + 'a {
+    let mut offset = 0;
+    std::iter::from_fn(move || loop {
+        let capture = re.captures_at(source, offset)?;
+        let matched = capture.get(0)?;
+        if in_code(matched.start()) {
+            offset = matched.end();
+            return Some(capture);
+        }
+        offset = matched.start() + source[matched.start()..].chars().next()?.len_utf8();
+    })
 }
 
 fn paths_from(source: &str, patterns: &[&Regex]) -> Vec<String> {
@@ -97,11 +113,10 @@ fn paths_from_matching(
 ) -> Vec<String> {
     let mut paths = Vec::new();
     for pattern in patterns {
-        paths.extend(pattern.captures_iter(source).filter_map(|cap| {
-            in_code(cap.get(0)?.start())
-                .then(|| static_path(first_group(&cap)))
-                .flatten()
-        }));
+        paths.extend(
+            code_captures(source, pattern, &mut in_code)
+                .filter_map(|cap| static_path(first_group(&cap))),
+        );
     }
     paths.sort();
     paths.dedup();

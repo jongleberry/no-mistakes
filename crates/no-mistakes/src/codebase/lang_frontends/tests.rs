@@ -171,7 +171,7 @@ fn go_raw_string_examples_do_not_create_graph_facts() {
     let store = store_for(&files);
     let facts = collect_go_facts(&root, &files, &[".".into()], &store);
     let file = &facts.files[&path];
-    assert_eq!(file.queue_enqueues, ["mail:welcome"]);
+    assert_eq!(file.queue_enqueues, ["mail:retry", "mail:welcome"]);
     assert_eq!(file.queue_workers, ["mail:welcome"]);
     assert_eq!(file.route_handlers, [("/ready".into(), "Ready".into())]);
     assert_eq!(file.http_calls, ["/exports", "/reports"]);

@@ -26,3 +26,9 @@ func load(ctx context.Context) {
 	http.Get(`/reports`)
 	http.NewRequestWithContext(ctx, "GET", "/exports", nil)
 }
+
+const truncatedTaskExample = `// asynq.NewTask("`
+
+func enqueueAfterDocumentation() {
+	asynq.NewTask("mail:retry", nil)
+}

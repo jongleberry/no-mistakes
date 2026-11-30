@@ -2,6 +2,7 @@ public static class Reports {
     public static void Map(WebApplication app) {
         app.MapGet("/files/{**path}", Handlers.Download);
         app.MapGet("/folders/{folder?}/{**path}", Handlers.Folder);
+        app.MapGet("/slugs/{slug:regex(^[^/]+$)?}", Handlers.Slug);
         app.MapGet("/constraints/{id:regex(^a{{2}}$)?}", Handlers.Constraint);
         app.MapGet("/complex/{name}.{ext?}", Handlers.Complex);
         app.MapGet("/reports/{id:int?}", Handlers.Find);
@@ -15,6 +16,9 @@ public static class Reports {
         client.GetAsync("/constraints");
         client.GetAsync("/constraints/aa");
         client.GetFromJsonAsync<List<(int Id, string Name)>>("/pairs");
+        client.GetAsync("/slugs");
+        client.GetAsync("/slugs/abc");
+        client.GetFromJsonAsync<Report>(BuildUrl<Report>("/ignored-nested"));
         client.GetFromJsonAsync<Report>("/ignored" + suffix);
     }
 }

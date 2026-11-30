@@ -1,5 +1,5 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
-use super::http_clients;
+use super::http_clients::{self, code_captures};
 use super::strip::strip_comments_keep_strings_go;
 #[path = "go_declarations.rs"]
 mod declarations;
@@ -144,15 +144,6 @@ fn extract_named(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> V
     values.sort();
     values.dedup();
     values
-}
-
-fn code_captures<'a>(
-    source: &'a str,
-    re: &'a Regex,
-    in_code: impl Fn(usize) -> bool + 'a,
-) -> impl Iterator<Item = regex::Captures<'a>> + 'a {
-    re.captures_iter(source)
-        .filter(move |cap| cap.get(0).is_some_and(|call| in_code(call.start())))
 }
 
 fn go_single_import_re() -> &'static Regex {

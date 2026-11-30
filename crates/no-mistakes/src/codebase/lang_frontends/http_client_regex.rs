@@ -141,16 +141,6 @@ pub(super) fn elixir() -> &'static Regex {
     })
 }
 
-pub(super) fn dotnet() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"\.(?:GetAsync|PostAsync|PutAsync|PatchAsync|DeleteAsync|GetFromJsonAsync|PostAsJsonAsync|PutAsJsonAsync|PatchAsJsonAsync)(?:\s*<[\w\s.,?\[\]()<>:]+>)?\s*\(\s*"([^"]+)"\s*[,)]"#,
-        )
-        .expect("dotnet client")
-    })
-}
-
 pub(super) fn dotnet_message() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {

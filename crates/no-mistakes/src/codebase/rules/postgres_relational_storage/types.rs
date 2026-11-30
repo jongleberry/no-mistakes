@@ -18,10 +18,8 @@ pub(super) struct TypeShape {
 
 pub(super) fn type_shape(data_type: &str) -> TypeShape {
     let (base, depth) = strip_arrays(data_type.trim());
-    let without_catalog = strip_pg_catalog(base);
-    let without_typmod = strip_typmods(without_catalog);
     TypeShape {
-        element: fold_unquoted(&collapse_ws(&without_typmod)),
+        element: normalize_element(strip_pg_catalog(base)),
         depth,
     }
 }
@@ -94,10 +92,31 @@ fn strip_pg_catalog(input: &str) -> &str {
     }
 }
 
-fn strip_typmods(input: &str) -> String {
+fn normalize_element(input: &str) -> String {
     let mut out = String::new();
+    let mut quoted = false;
+    let mut pending_space = false;
     let mut chars = input.chars().peekable();
     while let Some(ch) = chars.next() {
+        if ch == '"' {
+            push_space(&mut out, &mut pending_space);
+            out.push('"');
+            if quoted && chars.peek() == Some(&'"') {
+                out.push('"');
+                chars.next();
+            } else {
+                quoted = !quoted;
+            }
+            continue;
+        }
+        if quoted {
+            out.push(ch);
+            continue;
+        }
+        if ch.is_whitespace() {
+            pending_space = !out.is_empty();
+            continue;
+        }
         if ch == '(' {
             let rest: String = chars.clone().collect();
             if let Some(len) = typmod_len(&rest) {
@@ -107,9 +126,17 @@ fn strip_typmods(input: &str) -> String {
                 continue;
             }
         }
-        out.push(ch);
+        push_space(&mut out, &mut pending_space);
+        out.push(ch.to_ascii_lowercase());
     }
     out
+}
+
+fn push_space(out: &mut String, pending_space: &mut bool) {
+    if *pending_space {
+        out.push(' ');
+        *pending_space = false;
+    }
 }
 
 fn typmod_len(rest: &str) -> Option<usize> {
@@ -148,43 +175,6 @@ fn typmod_len(rest: &str) -> Option<usize> {
         index = comma;
     }
     (bytes.get(index) == Some(&b')')).then_some(index + 1)
-}
-
-fn collapse_ws(input: &str) -> String {
-    let mut out = String::new();
-    let mut pending = false;
-    for ch in input.chars() {
-        if ch.is_whitespace() {
-            pending = !out.is_empty();
-            continue;
-        }
-        if pending {
-            out.push(' ');
-            pending = false;
-        }
-        out.push(ch);
-    }
-    out
-}
-
-fn fold_unquoted(input: &str) -> String {
-    let mut out = String::new();
-    let mut quoted = false;
-    let mut chars = input.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '"' {
-            out.push('"');
-            if quoted && chars.peek() == Some(&'"') {
-                out.push('"');
-                chars.next();
-                continue;
-            }
-            quoted = !quoted;
-            continue;
-        }
-        out.push(if quoted { ch } else { ch.to_ascii_lowercase() });
-    }
-    out
 }
 
 fn unqualified(name: &str) -> &str {

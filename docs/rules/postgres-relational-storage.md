@@ -62,9 +62,10 @@ rules:
 
 Type names are trimmed, stripped of one leading `pg_catalog.`, stripped of
 repeated trailing `[]`, and stripped of numeric precision such as `(32)`,
-`(10, 2)`, or `(10, -2)`. Unquoted text is lowercased. Text inside double
-quotes keeps its case, so `"char"` does not collapse into `char` or
-`character`, and a quoted mixed-case name stays distinct from its lowercase form.
+`(10, 2)`, or `(10, -2)`. Unquoted text is lowercased, and unquoted spaces
+collapse to one space. Text inside double quotes keeps its case, spaces, and
+parentheses, so `"char"` does not collapse into `char` or `character`, and a
+quoted mixed-case name stays distinct from its lowercase form.
 A name that starts with `interval` and then ends or continues
 with a space is built in; `intervals` is not. Object references are
 case-sensitive against catalog names. An unquoted identifier in an alias
@@ -157,7 +158,7 @@ has a `generatedExpression` or `defaultExpression` that parses to one column,
 and that column participates in a foreign key on the same table. A self-root
 alias is the same kind of expression pointing at a primary-key column, or a
 `CHECK` constraint (validated or not) with a direct `=` between this column and
-a primary-key column, including inside `AND` or `OR`. A cast, a function call,
+a primary-key column, including inside `AND`. An `OR`, a cast, a function call,
 or a `NOT` around the comparison does not count. An unparsed check does not
 count. If the entry names an identifier the rule would still report and the
 shape does not match, the rule reports the identifier and

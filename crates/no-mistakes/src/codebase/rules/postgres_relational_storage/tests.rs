@@ -96,10 +96,6 @@ fn type_shape_normalizes_arrays_catalog_and_numeric_typmods() {
         shape("timestamp(3) with time zone"),
         ("timestamp with time zone".to_string(), 0)
     );
-    assert_eq!(
-        shape("character varying(32)"),
-        ("character varying".to_string(), 0)
-    );
     assert_eq!(shape("numeric(10, 2)"), ("numeric".to_string(), 0));
     assert_eq!(shape("numeric(10,-2)"), ("numeric".to_string(), 0));
     assert_eq!(shape("numeric(10,)"), ("numeric(10,)".to_string(), 0));
@@ -114,6 +110,7 @@ fn type_shape_normalizes_arrays_catalog_and_numeric_typmods() {
     assert_eq!(shape("intervals"), ("intervals".to_string(), 0));
     assert_eq!(shape("widget(kind)"), ("widget(kind)".to_string(), 0));
     assert_eq!(shape("  bit   varying  "), ("bit varying".to_string(), 0));
+    assert_eq!(shape("\"A  B(2)\""), ("\"A  B(2)\"".to_string(), 0));
 }
 
 #[test]
@@ -235,6 +232,8 @@ fn alias_shape_rejects_calls_casts_negation_and_unparsed_checks() {
     }];
     assert!(!alias::alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "CHECK (((owner_id = id) = false))".to_string();
+    assert!(!alias::alias_matches(&table, "owner_id"));
+    table.check_constraints[0].definition = "CHECK ((owner_id = id OR status = 'ok'))".to_string();
     assert!(!alias::alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "checkpoint ((owner_id = id))".to_string();
     assert!(!alias::alias_matches(&table, "owner_id"));

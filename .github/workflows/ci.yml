@@ -427,7 +427,7 @@ jobs:
       - name: Install nextest
         if: ${{ matrix.name == 'PostgreSQL source identities' }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
@@ -1986,7 +1986,7 @@ jobs:
       - name: Install nextest
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: &standalone-nextest
           tool: cargo-nextest@0.9.151
       - name: Build standalone library without a CLI
@@ -2108,7 +2108,7 @@ jobs:
         with: *standalone-cache
       - name: Install nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: *standalone-nextest
       - name: Restore cached Cargo input timestamps
         if: ${{ steps.standalone-lib-workspace-cache.outputs.cache-matched-key != '' }}
@@ -2139,7 +2139,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       - name: Download standalone library archive
@@ -2241,7 +2241,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Test Rust coverage sharding
@@ -2361,7 +2361,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: *coverage-tools
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
       - name: Build and archive instrumented Rust tests
@@ -2422,7 +2422,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2493,7 +2493,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2572,7 +2572,7 @@ jobs:
           components: llvm-tools-preview
       - name: Install coverage tools
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151,cargo-crap
       - name: Download instrumented Rust tests

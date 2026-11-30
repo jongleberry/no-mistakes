@@ -143,3 +143,37 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(19);
 COMMIT;
+
+SET default_transaction_isolation = serializable;
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(101);
+COMMIT;
+
+SET default_transaction_isolation = 'read committed';
+BEGIN;
+SET transaction_isolation = serializable;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(102);
+COMMIT;
+
+SET default_transaction_isolation = 'read committed';
+SELECT * FROM pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(103);
+COMMIT;
+
+SET default_transaction_isolation = 'read committed';
+SELECT * FROM LATERAL pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(104);
+COMMIT;
+
+SET default_transaction_isolation = 'read committed';
+SELECT * FROM pg_catalog.set_config('work_mem', '4MB', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(105);
+COMMIT;

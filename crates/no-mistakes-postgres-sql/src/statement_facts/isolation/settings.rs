@@ -29,6 +29,7 @@ pub(super) fn setting(set: &Set) -> Option<Setting> {
                     Value::SingleQuotedString(value) => named_level(value),
                     _ => SqlIsolation::Unknown,
                 },
+                [Expr::Identifier(value)] => named_level(&value.value),
                 _ => SqlIsolation::Unknown,
             };
             if has_name(variable, "transaction_isolation") {

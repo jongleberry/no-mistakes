@@ -1,12 +1,14 @@
+mod possible;
+
+use self::possible::possible_default_isolation;
 use super::{settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use crate::source::{explain_execution, PostgresSqlExecution};
 use sqlparser::ast::{
-    visit_expressions, AlterTableOperation, ColumnOption, CopySource, Distinct, Expr, Function,
-    FunctionArg, FunctionArguments, GroupByExpr, ObjectNamePart, Query, SelectItem, Statement,
-    Value, Visit,
+    AlterTableOperation, ColumnOption, CopySource, Distinct, Expr, Function, FunctionArg,
+    FunctionArguments, GroupByExpr, ObjectName, ObjectNamePart, Query, SelectItem, Statement,
+    Value,
 };
-use std::ops::ControlFlow;
 
 pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIsolation> {
     match statement {
@@ -81,16 +83,6 @@ fn default_isolation(query: &Query) -> Option<SqlIsolation> {
     possible_default_isolation(query)
 }
 
-fn possible_default_isolation(node: &impl Visit) -> Option<SqlIsolation> {
-    visit_expressions(node, |expr| match expr {
-        Expr::Function(function) if isolation_setting(function).is_some() => {
-            ControlFlow::Break(SqlIsolation::Unknown)
-        }
-        _ => ControlFlow::Continue(()),
-    })
-    .break_value()
-}
-
 fn unconditional_call(query: &Query) -> Option<&Function> {
     let select = query.body.as_select()?;
     let ungrouped = matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
@@ -141,7 +133,14 @@ enum IsolationSetting<'a> {
 }
 
 fn isolation_setting(function: &Function) -> Option<IsolationSetting<'_>> {
-    let qualified = match function.name.0.as_slice() {
+    let FunctionArguments::List(list) = &function.args else {
+        return None;
+    };
+    classify_call(&function.name, &list.args)
+}
+
+fn classify_call<'a>(name: &ObjectName, args: &'a [FunctionArg]) -> Option<IsolationSetting<'a>> {
+    let qualified = match name.0.as_slice() {
         [schema, name] if identifies(schema, "pg_catalog") && identifies(name, "set_config") => {
             true
         }
@@ -151,10 +150,7 @@ fn isolation_setting(function: &Function) -> Option<IsolationSetting<'_>> {
         [name] if identifies(name, "set_config") => false,
         _ => return None,
     };
-    let FunctionArguments::List(list) = &function.args else {
-        return None;
-    };
-    let (name, arguments) = list.args.split_first()?;
+    let (name, arguments) = args.split_first()?;
     if let Some(Expr::Value(name)) = function_arg_expr(name).map(unwrap_expr) {
         if let Value::SingleQuotedString(name) = &name.value {
             if !name.eq_ignore_ascii_case("default_transaction_isolation") {

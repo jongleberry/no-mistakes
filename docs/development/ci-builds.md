@@ -1256,7 +1256,7 @@ The checker sums covered and total counts across export records and compares
 unrounded percentages with the existing line, function, and region floors.
 Missing or malformed totals fail the check. This avoids the extra table and
 full JSON passes performed by native `--fail-under-*` flags; LCOV generation
-for CRAP and Codecov retains its existing settings.
+for CRAP retains its existing settings.
 
 The `rust-coverage-summary` artifact retains `target/llvm-cov/summary.json` for
 seven days whenever the export exists and the job was not cancelled. Once LCOV
@@ -1281,7 +1281,7 @@ remaining source-check budget.
 
 The Rust coverage job has a 30-minute aggregate deadline. In the same observed
 run, all 14,669 Rust tests, documentation tests, snapshot auditing, and coverage
-quality gates passed, and Codecov upload finished about 19 minutes 48 seconds
+quality gates passed, and the Codecov upload (since removed) finished about 19 minutes 48 seconds
 after the first runner log. The former 20-minute job deadline then cancelled
 post-job cache cleanup. Those completed checks passed, but the aggregate job
 was still cancelled. The extra budget reserves cleanup time; step deadlines,
@@ -1543,15 +1543,10 @@ instrumentation helpers remain available independently of the selected test
 slice.
 
 The JavaScript coverage merge keeps its required local coverage and shard
-checks separate from its best-effort upload. In run 45014849129, the required
-work took 263 seconds, the upload consumed 236 seconds before the eight-minute
-job was cancelled, and cleanup took another 67 seconds. The Codecov upload now
-has a one-minute step bound, and so does the fatal artifact upload that feeds the
-changed-line coverage gate: the observed required work, both bounds, and observed
-cleanup total 450 seconds within the unchanged 480-second job limit. Explicit
-`coverage/lcov.info` upload also disables unrelated coverage-file searches.
-The saved workflow contract retains fatal local coverage and shard checks;
-the shorter upload bound leaves 30 seconds of measured job headroom.
+checks fatal. The fatal artifact upload that feeds the changed-line coverage
+gate has a one-minute step bound. An earlier best-effort Codecov upload (run
+45014849129 spent 236 seconds on it before the eight-minute job was cancelled)
+was removed with Codecov.
 
 ## Changed-line coverage
 
@@ -1571,6 +1566,6 @@ The existing
 `Tests with coverage` job requires the patch result on both event types.
 The repository-wide coverage floors are still enforced by their producers.
 
-Codecov continues reporting during rollout. Once the changed-line gate is
-established, use the removal checklist in
-[#5009](https://github.com/jongleberry/no-mistakes/issues/5009).
+Codecov was removed once this gate was established
+([#5009](https://github.com/jongleberry/no-mistakes/issues/5009)); no `codecov/*`
+status is posted or required.

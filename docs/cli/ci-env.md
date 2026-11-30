@@ -37,12 +37,12 @@ The variable name is a positional argument and is matched case-sensitively.
 
 ```json
 {
-  "variable": "CODECOV_TOKEN",
+  "variable": "RELEASE_TOKEN",
   "files": [
     {
       "path": ".github/workflows/ci.yml",
       "locations": [
-        { "kind": "definition", "scope": "workflow", "value": "${{ secrets.CODECOV_TOKEN }}" },
+        { "kind": "definition", "scope": "workflow", "value": "${{ secrets.RELEASE_TOKEN }}" },
         { "kind": "reference", "scope": "step", "job": "tests" }
       ]
     }

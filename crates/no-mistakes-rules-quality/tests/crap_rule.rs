@@ -293,3 +293,55 @@ fn attributed_lcov_diagnostics_leave_other_files_scorable() {
         "fixtures/metrics/crap/ceiling.rs"
     );
 }
+
+#[test]
+fn diff_does_not_expire_a_baseline_needed_by_an_unchanged_sibling() {
+    let file = "fixtures/metrics/crap/diff-shared.rs";
+    let functions = collect_rust_complexity(&fixture("diff-shared.rs"), file).unwrap();
+    let doc = parse_baseline_json(RULE_ID, &fixture("diff-shared-baseline.json")).unwrap();
+    assert_eq!(
+        functions
+            .iter()
+            .filter(|function| function.name == doc.entries[0].symbol)
+            .count(),
+        2
+    );
+    let baseline = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("diff-shared.lcov").as_bytes());
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions,
+        unanalyzable: Vec::new(),
+    }];
+
+    let evaluate_at = |max, include_both| {
+        let options = CompiledCrapOptions::compile(CrapRuleOptions {
+            max: Some(max),
+            scope: no_mistakes_rules_quality::crap::CrapScope::Diff {
+                base: "HEAD".to_owned(),
+            },
+            ..Default::default()
+        })
+        .unwrap();
+        evaluate(EvaluateRequest {
+            files: &files,
+            coverage: &coverage,
+            options: &options,
+            baseline: &baseline,
+            unanalyzable: Unanalyzable::Report,
+            message: None,
+            includes: &|function| {
+                function.start_line == 5 || (include_both && function.start_line == 3)
+            },
+        })
+        .findings
+    };
+    let active = evaluate_at(2, false);
+    assert!(active.is_empty(), "{active:#?}");
+    let stale = evaluate_at(6, true);
+    assert_eq!(stale.len(), 1, "{stale:#?}");
+    assert_eq!(stale[0].target.as_deref(), Some("stale-baseline"));
+    assert_eq!(stale[0].line, 3);
+    insta::assert_snapshot!("diff_shared_baseline", stale[0].message);
+}

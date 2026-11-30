@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "fixtures/metrics/crap/diff-shared.rs", "symbol": "outer::check#f55b196286fc61ab", "max": 6 }
+  ]
+}

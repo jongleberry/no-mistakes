@@ -39,29 +39,31 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
             }
             output.unanalyzable(request.unanalyzable, failure);
         }
-        for function in input
-            .functions
-            .iter()
-            .filter(|function| (request.includes)(function))
-        {
-            let score = score_function(&request, function, &mut output);
+        for function in &input.functions {
             let key = (function.file.as_str(), function.name.as_str());
-            if request.baseline.get(key.0, key.1).is_some() {
+            let saved = request
+                .baseline
+                .get(key.0, key.1)
+                .map(|indexed| indexed.entry.max);
+            if !(request.includes)(function) {
+                if saved.is_some() {
+                    stale.insert(key, None);
+                }
+                continue;
+            }
+            let score = score_function(&request, function, saved, &mut output);
+            if saved.is_some() {
                 let candidate = score.map(|score| (function, score));
-                stale
-                    .entry(key)
-                    .and_modify(|best: &mut Option<(&FunctionComplexity, f64)>| {
-                        *best = best.zip(candidate).map(|(left, right)| {
-                            if left.1 > right.1
-                                || (left.1 == right.1 && left.0.start_line <= right.0.start_line)
-                            {
-                                left
-                            } else {
-                                right
-                            }
-                        });
-                    })
-                    .or_insert(candidate);
+                let best = stale.entry(key).or_insert(candidate);
+                *best = best.zip(candidate).map(|(left, right)| {
+                    if left.1 > right.1
+                        || (left.1 == right.1 && left.0.start_line <= right.0.start_line)
+                    {
+                        left
+                    } else {
+                        right
+                    }
+                });
             }
         }
     }
@@ -115,6 +117,7 @@ fn append_missing(
 fn score_function(
     request: &EvaluateRequest<'_>,
     function: &FunctionComplexity,
+    saved: Option<u32>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<f64> {
     let Some(hits) =
@@ -136,8 +139,7 @@ fn score_function(
     let complexity = f64::from(function.complexity);
     let score = complexity * complexity * (1.0 - fraction).powi(3) + complexity;
     let threshold = request.options.limits.threshold_for(&function.file);
-    let saved = request.baseline.get(&function.file, &function.name);
-    let limit = saved.map_or(threshold, |indexed| indexed.entry.max);
+    let limit = saved.unwrap_or(threshold);
     if hits.exceeds_score(function.complexity, limit) {
         let message = format!(
             "function `{}` has CRAP score {score:.2} (complexity {}, {:.1}% line coverage), above limit {limit}; add tests or simplify branching",

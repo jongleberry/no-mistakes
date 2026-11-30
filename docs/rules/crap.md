@@ -60,6 +60,8 @@ inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
 optional chaining as a decision point, as with [complexity](complexity.md).
 Project and file scopes
 report baseline entries whose symbols disappeared from fully analyzed files.
+In diff scope, the rule reports a shared baseline entry as stale only when
+the diff selects every function with that key and each is within the threshold.
 
 ## Valid example
 

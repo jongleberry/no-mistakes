@@ -2171,7 +2171,7 @@ jobs:
     timeout-minutes: 50
     env:
       COVERAGE_GROUP: ${{ github.event_name == 'pull_request' && 'lib' || 'all' }}
-      CARGO_BUILD_JOBS: "2"
+      CARGO_BUILD_JOBS: ${{ vars.COVERAGE_CARGO_BUILD_JOBS || (github.event_name == 'pull_request' && '4' || '2') }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
       CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
     outputs:

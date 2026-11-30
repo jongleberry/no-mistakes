@@ -1,0 +1,21 @@
+on:
+  push:
+    paths: [src/**]
+defaults: {}
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: "echo preparing\nbash scripts/escaped\x2dpath.sh"
+      - run: |
+          bash "../$EXTERNAL_SCRIPT"
+          bash scripts/after-external-operand.sh
+      - run: |
+          shopt -s lastpipe
+          false && set -m
+          true | { cd scripts; }
+          bash uncertain-pipeline-relative.sh
+          bash scripts/after-uncertain-pipeline.sh

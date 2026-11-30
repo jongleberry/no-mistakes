@@ -1573,6 +1573,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": ".github/workflows/defaults-and-operands.yml",
+          "line": 12,
+          "message": ".github/workflows/defaults-and-operands.yml:12: job `scripts` step 1 runs repository script `scripts/escaped-path.sh`, which is not covered by on.push.paths. Add `scripts/escaped-path.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: \"echo preparing\\nbash scripts/escaped\\x2dpath.sh\"",
+          "target": "scripts/escaped-path.sh"
+        },
+        {
+          "file": ".github/workflows/defaults-and-operands.yml",
+          "line": 15,
+          "message": ".github/workflows/defaults-and-operands.yml:15: job `scripts` step 2 runs repository script `scripts/after-external-operand.sh`, which is not covered by on.push.paths. Add `scripts/after-external-operand.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-external-operand.sh",
+          "target": "scripts/after-external-operand.sh"
+        },
+        {
+          "file": ".github/workflows/defaults-and-operands.yml",
+          "line": 18,
+          "message": ".github/workflows/defaults-and-operands.yml:18: job `scripts` step 3 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "false && set -m",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/defaults-and-operands.yml",
+          "line": 20,
+          "message": ".github/workflows/defaults-and-operands.yml:20: job `scripts` step 3 runs `uncertain-pipeline-relative.sh` under dynamic working directory `Bash pipeline directory`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash uncertain-pipeline-relative.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/defaults-and-operands.yml",
+          "line": 21,
+          "message": ".github/workflows/defaults-and-operands.yml:21: job `scripts` step 3 runs `scripts/after-uncertain-pipeline.sh` under dynamic working directory `Bash pipeline directory`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-uncertain-pipeline.sh",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/invalid-encoding.yml",
           "line": 2,
           "message": ".github/workflows/invalid-encoding.yml:2: cannot read workflow as UTF-8 (invalid utf-8 sequence of 1 bytes from index 15); fix the file encoding so workflow path filters can be checked.",

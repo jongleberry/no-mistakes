@@ -23,6 +23,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/nested-flag-expansions.yml",
+          "line": 7,
+          "message": ".github/workflows/nested-flag-expansions.yml:7: job `check` step 1 passes dynamic expansion `--dry-$(printf '%s' \"$(printf '%s' run)\")` to `example-tool`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool --dry-\"$(printf '%s' \"$(printf '%s' run)\")\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-flag-expansions.yml",
+          "line": 8,
+          "message": ".github/workflows/nested-flag-expansions.yml:8: job `check` step 1 passes dynamic expansion `--dry-$(( ( 2 + 3 ) * 4 ))` to `example-tool`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool --dry-\"$(( ( 2 + 3 ) * 4 ))\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/nested-shell.yml",
           "line": 8,
           "message": ".github/workflows/nested-shell.yml:8: job `check` step 1 exceeds the shell nesting limit at a literal shell script, so configured command policies could not be checked there. Move the nested commands to a direct run step.",
@@ -42,6 +58,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/deep-expansion.yml:17: job `check` step 2 runs `example-tool` without required argument `--dry-run`. Add `--dry-run` to the `example-tool` command.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "printf '%s' \"$(printf '%s' \"$(printf '%s' \"$(printf '%s' \"$(example-tool)\")\")\")\"",
+          "target": "example-tool"
+        },
+        {
+          "file": ".github/workflows/nested-flag-expansions.yml",
+          "line": 9,
+          "message": ".github/workflows/nested-flag-expansions.yml:9: job `check` step 1 runs `example-tool` without required argument `--dry-run`. Add `--dry-run` to the `example-tool` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool --write-\"$(printf '%s' \"\\\\$(printf '%s' run)\")\"",
           "target": "example-tool"
         },
         {
@@ -71,6 +95,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/deep-expansion.yml:17: job `check` step 2 runs `example-tool` without required argument `--dry-run`. Add `--dry-run` to the `example-tool` command.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "printf '%s' \"$(printf '%s' \"$(printf '%s' \"$(printf '%s' \"$(example-tool)\")\")\")\"",
+          "target": "example-tool"
+        },
+        {
+          "file": ".github/workflows/nested-flag-expansions.yml",
+          "line": 9,
+          "message": ".github/workflows/nested-flag-expansions.yml:9: job `check` step 1 runs `example-tool` without required argument `--dry-run`. Add `--dry-run` to the `example-tool` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool --write-\"$(printf '%s' \"\\\\$(printf '%s' run)\")\"",
           "target": "example-tool"
         },
         {
@@ -117,6 +149,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- env: [first, second}",
           "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-flag-expansions.yml",
+          "line": 7,
+          "message": ".github/workflows/nested-flag-expansions.yml:7: job `check` step 1 passes dynamic expansion `--dry-$(printf '%s' \"$(printf '%s' run)\")` to `example-tool`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool --dry-\"$(printf '%s' \"$(printf '%s' run)\")\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-flag-expansions.yml",
+          "line": 8,
+          "message": ".github/workflows/nested-flag-expansions.yml:8: job `check` step 1 passes dynamic expansion `--dry-$(( ( 2 + 3 ) * 4 ))` to `example-tool`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool --dry-\"$(( ( 2 + 3 ) * 4 ))\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/nested-flag-expansions.yml",
+          "line": 9,
+          "message": ".github/workflows/nested-flag-expansions.yml:9: job `check` step 1 runs `example-tool` without required argument `--dry-run`. Add `--dry-run` to the `example-tool` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "example-tool --write-\"$(printf '%s' \"\\\\$(printf '%s' run)\")\"",
+          "target": "example-tool"
         },
         {
           "file": ".github/workflows/nested-shell.yml",

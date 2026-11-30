@@ -1,0 +1,10 @@
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          example-tool --dry-"$(printf '%s' "$(printf '%s' run)")"
+          example-tool --dry-"$(( ( 2 + 3 ) * 4 ))"
+          example-tool --write-"$(printf '%s' "\\$(printf '%s' run)")"
+          example-tool --dry-run --label "$(printf '%s' "\\$(printf '%s' label)")"

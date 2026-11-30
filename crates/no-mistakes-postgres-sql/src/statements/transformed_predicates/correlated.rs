@@ -122,6 +122,11 @@ impl super::Collector<'_, '_> {
                         }
                     }
                 }
+                let relations = super::base_relations(&tables, &ctes);
+                for assignment in &update.assignments {
+                    self.correlated
+                        .register_predicate(&assignment.value, &relations);
+                }
                 self.predicates(&tables, update.selection.as_ref(), &ctes);
             }
             sqlparser::ast::Statement::Delete(delete) => {

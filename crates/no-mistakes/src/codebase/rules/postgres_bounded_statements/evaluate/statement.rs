@@ -67,6 +67,10 @@ pub(super) fn judgment(
         precise_columns || complete_target.is_some(),
         fact.target,
     );
+    let complete_target = complete_target.filter(|_| {
+        fact.target
+            .is_some_and(|index| !target::proven_bounded(&query, index, &evaluation, catalog))
+    });
     let offenders = if let Some((table, line, column)) = complete_target {
         let mut inputs = std::mem::take(&mut evaluation.offenders);
         inputs.retain(|offender| {

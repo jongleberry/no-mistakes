@@ -5,11 +5,20 @@
   "tables": {
     "entries": {
       "columns": {
+        "id": { "dataType": "integer", "nullable": false },
         "parent_id": { "dataType": "integer", "nullable": false },
         "code": { "dataType": "text", "nullable": false },
         "label": { "dataType": "text", "nullable": false }
       },
       "indexes": {
+        "entries_id": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
         "entries_parent": {
           "accessMethod": "btree",
           "valid": true,

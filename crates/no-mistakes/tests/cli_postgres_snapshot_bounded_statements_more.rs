@@ -473,7 +473,7 @@ fn postgres_index_evidence_check_json_snapshot() {
     let findings = report["configured"]["report"]["rules"].as_array().unwrap();
     for (file, expected) in [
         ("writes.sql", &[3, 4, 5, 6, 7][..]),
-        ("joins.sql", &[1, 2, 7, 8, 9, 11, 12, 13][..]),
+        ("joins.sql", &[1, 2, 7, 8, 9, 11, 12, 13, 15][..]),
     ] {
         let mut lines: Vec<_> = findings
             .iter()

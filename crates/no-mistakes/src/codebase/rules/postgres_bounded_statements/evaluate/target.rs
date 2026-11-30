@@ -4,6 +4,15 @@ use crate::codebase::postgres::{
     SchemaCatalog, SqlBoundInputMode, SqlBoundItemKind, SqlBoundQuery,
 };
 
+pub(super) fn proven_bounded(
+    query: &SqlBoundQuery,
+    target: usize,
+    evaluation: &Evaluation,
+    catalog: &SchemaCatalog,
+) -> bool {
+    super::reads::proven_capped(query, catalog) || evaluation.items[target]
+}
+
 pub(super) fn offenders(
     query: &SqlBoundQuery,
     target: usize,
@@ -11,7 +20,7 @@ pub(super) fn offenders(
     catalog: &SchemaCatalog,
     views: &ViewBounds,
 ) -> Vec<Offender> {
-    if super::reads::proven_capped(query, catalog) || evaluation.items[target] {
+    if proven_bounded(query, target, evaluation, catalog) {
         return Vec::new();
     }
     if let Some(roots) = driven::roots(query, target, &evaluation.offenders, catalog) {

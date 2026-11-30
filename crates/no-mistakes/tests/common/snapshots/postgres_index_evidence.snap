@@ -45,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "joins.sql",
+          "line": 15,
+          "message": "joins.sql:15: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "UPDATE entries e SET label = (SELECT b.label FROM labels b WHERE LOWER(b.code) = LOWER(e.code)) WHERE e.parent_id = $1;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
           "line": 2,
           "message": "joins.sql:2: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
           "rule": "postgres-no-transformed-uuid-predicates",

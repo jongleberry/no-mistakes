@@ -12,3 +12,4 @@ SELECT a.code FROM entries a JOIN LATERAL (SELECT b.code FROM labels b WHERE LOW
 SELECT a.code FROM entries a, LATERAL (SELECT b.code FROM labels b WHERE LOWER(a.code) = LOWER(b.code)) x;
 SELECT a.code FROM entries a LEFT JOIN labels b ON LOWER(a.code) = LOWER(b.code) WHERE a.parent_id = $1;
 SELECT a.code FROM entries a LEFT JOIN labels b ON LOWER(a.label) = LOWER(b.label) WHERE a.parent_id = $1;
+UPDATE entries e SET label = (SELECT b.label FROM labels b WHERE LOWER(b.code) = LOWER(e.code)) WHERE e.parent_id = $1;

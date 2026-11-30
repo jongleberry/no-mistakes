@@ -12,8 +12,9 @@ checks:
     # consistent architecture.
     - 'CodSpeed*'
     # Codecov only reports; the coverage gates run in this repository's own CI
-    # jobs (Tests with coverage), so no Codecov status should hold a PR.
-    - 'codecov/*'
+    # jobs (Tests with coverage), so no Codecov status should hold a PR. `**`
+    # because picomatch's `*` stops at `/` (codecov/patch/rust).
+    - 'codecov/**'
 
 # Bundled rules for vendor bot noise. They hide Codecov reports and CodeRabbit
 # and Codex notices, then minimize them on GitHub. A CodeRabbit progress

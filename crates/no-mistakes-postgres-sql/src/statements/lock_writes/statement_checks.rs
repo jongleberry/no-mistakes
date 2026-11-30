@@ -1,6 +1,6 @@
 use super::{cte_delete, helpers, PlaceholderPositions};
 use crate::idents::unwrap_expr;
-use relation_references::LockingCte;
+use relation_references::VisibleCte;
 use sqlparser::ast::{
     BinaryOperator, Expr, FromTable, InTarget, Query, SelectItem, SetExpr, Statement,
     TableWithJoins,
@@ -14,12 +14,16 @@ mod relation_references;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StatementLockCheck {
-    RedundantSubquery(Option<(String, String)>),
+    RedundantSubquery {
+        relation: String,
+        non_null_column: Option<String>,
+    },
     PriorValue {
         relation: String,
         column: String,
         only: bool,
         requires_non_null: bool,
+        unqualified_outputs: Vec<String>,
     },
     Guard,
 }
@@ -33,34 +37,28 @@ pub(super) fn collect(
         check_write(statement, &BTreeMap::new(), positions, out);
         return;
     };
-    let ctes = relation_references::locking_ctes(query);
-    if ctes.values().any(|cte| {
-        cte.single_reference
-            && lock_clause::replaceable(cte.query, true)
-            && cte.query.order_by.is_none()
-    }) && cte_delete::linked(statement, positions) == Some(cte_delete::CteWriteLink::Complete)
-    {
-        out.push(StatementLockCheck::RedundantSubquery(None));
-    }
-    for cte in query
-        .with
-        .iter()
-        .flat_map(|with| &with.cte_tables)
-        .map(|cte| cte.query.as_ref())
-        .chain(std::iter::once(query.as_ref()))
-    {
-        match cte.body.as_ref() {
-            SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
-                check_write(stmt, &ctes, positions, out)
+    if let Some(check) = cte_delete::linked(statement, positions) {
+        if let Some(locked) = relation_references::replaceable_cte(query) {
+            if let Some(relation) = simple_select_table(locked)
+                .and_then(|table| helpers::access(&table.relation, None, positions).relation)
+            {
+                let non_null_column = match check {
+                    cte_delete::CteWriteLink::Complete => None,
+                    cte_delete::CteWriteLink::RequiresNonNull(column) => Some(column),
+                };
+                out.push(StatementLockCheck::RedundantSubquery {
+                    relation,
+                    non_null_column,
+                });
             }
-            _ => {}
         }
     }
+    relation_references::check_query(query, &BTreeMap::new(), positions, out);
 }
 
 fn check_write(
     statement: &Statement,
-    ctes: &BTreeMap<String, LockingCte<'_>>,
+    ctes: &BTreeMap<String, VisibleCte<'_>>,
     positions: PlaceholderPositions<'_>,
     out: &mut Vec<StatementLockCheck>,
 ) {
@@ -186,9 +184,9 @@ fn projects_only(query: &Query, key: &str, positions: PlaceholderPositions<'_>) 
 
 fn cte_projection<'a>(
     query: &Query,
-    ctes: &BTreeMap<String, LockingCte<'a>>,
+    ctes: &BTreeMap<String, VisibleCte<'a>>,
     positions: PlaceholderPositions<'_>,
-) -> Option<LockingCte<'a>> {
+) -> Option<VisibleCte<'a>> {
     if query.with.is_some() || !query.locks.is_empty() {
         return None;
     }

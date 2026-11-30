@@ -45,18 +45,14 @@ pub(crate) fn prepare_rule_sql_facts(
     };
     let low_plan = prepare_low_sql_plan(root, config, rule_ids)?;
     let low_sql = low_plan.is_some();
-    let mut selected = if profiles.is_empty() && !low_sql {
-        crate::codebase::postgres::postgres_sql_paths(
-            root,
-            files,
-            &crate::codebase::postgres::PostgresSchemaOptions {
-                sql_include: patterns.clone(),
-            },
-        )
-        .map_err(|error| anyhow::anyhow!("{} option sqlInclude: {error}", rule_ids.join(", ")))?
-    } else {
-        files.to_vec()
-    };
+    let mut selected = source_paths(
+        root,
+        files,
+        &patterns,
+        rule_ids,
+        !profiles.is_empty(),
+        low_sql,
+    )?;
     selected.extend(lock_inventory_helpers.iter().cloned());
     selected.sort();
     selected.dedup();
@@ -145,4 +141,25 @@ pub(crate) fn prepare_rule_sql_facts(
             sources,
         ),
     )
+}
+
+fn source_paths(
+    root: &Path,
+    files: &[PathBuf],
+    patterns: &[String],
+    rule_ids: &[&str],
+    embedded: bool,
+    low_sql: bool,
+) -> Result<Vec<PathBuf>> {
+    if embedded || low_sql {
+        return Ok(files.to_vec());
+    }
+    crate::codebase::postgres::postgres_sql_paths(
+        root,
+        files,
+        &crate::codebase::postgres::PostgresSchemaOptions {
+            sql_include: patterns.to_vec(),
+        },
+    )
+    .map_err(|error| anyhow::anyhow!("{} option sqlInclude: {error}", rule_ids.join(", ")))
 }

@@ -106,6 +106,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 100,
+          "message": "src/query.ts:100: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"DELETE FROM links WHERE id IN (SELECT id AS key FROM links FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 108,
+          "message": "src/query.ts:108: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), removed AS (DELETE FROM picked RETURNING id) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 109,
+          "message": "src/query.ts:109: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (WITH picked AS (SELECT id FROM guards) SELECT id FROM picked) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 110,
+          "message": "src/query.ts:110: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (WITH picked AS (SELECT id FROM picked) SELECT id FROM picked) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 111,
+          "message": "src/query.ts:111: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (TABLE picked) DELETE FROM links WHERE id IN (SELECT id FROM picked)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
           "line": 16,
           "message": "src/query.ts:16: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
           "rule": "postgres-lock-written-rows-only",
@@ -362,11 +402,115 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 80,
+          "message": "src/query.ts:80: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH changed AS (WITH g AS (SELECT id FROM guards FOR UPDATE) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM g) RETURNING id) SELECT * FROM changed\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 81,
+          "message": "src/query.ts:81: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY public.scores WHERE scores.id = $1 FOR UPDATE) UPDATE ONLY public.scores SET score = 0 FROM prior AS p WHERE scores.id = p.id RETURNING p.score\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 82,
+          "message": "src/query.ts:82: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, score AS old_score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE s.id = p.id RETURNING old_score\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 83,
+          "message": "src/query.ts:83: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH prior AS (SELECT id, score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM prior AS p WHERE p.id = s.id RETURNING p\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 85,
+          "message": "src/query.ts:85: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH g(guard_id) AS (SELECT id FROM guards FOR UPDATE), lookup AS (SELECT guard_id FROM g) UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM lookup)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 89,
+          "message": "src/query.ts:89: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM (SELECT id FROM jobs FOR UPDATE NOWAIT) j FOR UPDATE OF j SKIP LOCKED)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
           "line": 9,
           "message": "src/query.ts:9: annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"/* lockParent */ SELECT id FROM parents WHERE id = $1\");",
           "target": "annotation-claims-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 90,
+          "message": "src/query.ts:90: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM (jobs j CROSS JOIN guards g) FOR UPDATE OF j SKIP LOCKED FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 91,
+          "message": "src/query.ts:91: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH picked AS (SELECT id FROM links FOR UPDATE) DELETE FROM links USING picked WHERE links.id = picked.id\");",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 92,
+          "message": "src/query.ts:92: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH picked AS (SELECT external_id FROM links FOR UPDATE) DELETE FROM links USING picked WHERE links.external_id = picked.external_id\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 94,
+          "message": "src/query.ts:94: annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"/* acquireLock */ SELECT 1\");",
+          "target": "annotation-claims-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 96,
+          "message": "src/query.ts:96: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE NOT EXISTS (SELECT 1 FROM guards FOR SHARE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 98,
+          "message": "src/query.ts:98: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id = ANY(ARRAY((SELECT id FROM links FOR SHARE)))\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 99,
+          "message": "src/query.ts:99: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"UPDATE links SET parent_id = NULL WHERE id IN (SELECT id FROM links WHERE id IN (SELECT id FROM guards) FOR UPDATE)\");",
+          "target": "guard-exists-lock"
         }
       ],
       "warnings": []

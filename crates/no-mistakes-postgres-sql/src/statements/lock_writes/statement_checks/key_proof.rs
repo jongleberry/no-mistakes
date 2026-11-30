@@ -4,9 +4,10 @@ use sqlparser::ast::{Expr, Query, SetExpr, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn redundancy(query: &Query, relation: &str, column: String) -> StatementLockCheck {
-    StatementLockCheck::RedundantSubquery(
-        (!explicit_non_null(query, &column)).then(|| (relation.to_owned(), column)),
-    )
+    StatementLockCheck::RedundantSubquery {
+        relation: relation.to_owned(),
+        non_null_column: (!explicit_non_null(query, &column)).then_some(column),
+    }
 }
 
 pub(super) fn explicit_non_null(query: &Query, column: &str) -> bool {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::idents::ident_key;
+use crate::idents::{ident_key, object_name_ident};
 mod wide;
 use wide::{bare_name, wide_column};
 
@@ -90,12 +90,11 @@ fn access_with(
 }
 pub(super) fn qualifier(table: &TableFactor) -> Option<String> {
     match table {
-        TableFactor::Table { name, alias, .. } => Some(
-            alias
-                .as_ref()
-                .map(|alias| ident_key(&alias.name))
-                .unwrap_or_else(|| object_name_identity(name)),
-        ),
+        TableFactor::Table { name, alias, .. } => alias
+            .as_ref()
+            .map(|alias| &alias.name)
+            .or_else(|| object_name_ident(name))
+            .map(ident_key),
         _ => None,
     }
 }

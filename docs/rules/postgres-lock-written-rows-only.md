@@ -45,7 +45,7 @@ under `checks` to enable it.
 | `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. PostgreSQL 18 supports `RETURNING old.column` directly. |
 | `guard-exists-lock` | A row lock in a write's `EXISTS` or membership guard. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file. Set `sqlInclude` to restrict which SQL files are analyzed. |
-| `annotation-claims-lock` | A leading query annotation, configured executor name, or named function with a single executor call containing `lock` on a resolved statement without a row lock, table lock, or recognized lock helper. |
+| `annotation-claims-lock` | A leading query annotation, configured executor name, or named function with a single executor call whose name includes a `lock` token on a resolved statement without a row lock, table lock, or recognized lock helper. |
 
 For example, remove the explicit row lock from a same-relation membership write:
 

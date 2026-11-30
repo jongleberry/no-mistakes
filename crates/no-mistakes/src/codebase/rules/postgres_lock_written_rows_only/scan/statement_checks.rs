@@ -25,9 +25,9 @@ pub(super) fn emit(
     unresolved: &BTreeSet<u32>,
 ) {
     for check in &access.statement_checks {
-        let (id, message) = match check {
-            StatementLockCheck::RedundantSubquery(requirement)
-                if requirement.as_ref().is_none_or(|(relation, column)| {
+        let (id, relation, message) = match check {
+            StatementLockCheck::RedundantSubquery { relation, non_null_column }
+                if non_null_column.as_ref().is_none_or(|column| {
                     CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved)
                         .is_some_and(|catalog| {
                             catalog.coverage() == CatalogCoverage::Complete
@@ -35,29 +35,41 @@ pub(super) fn emit(
                         })
                 }) => (
                 REDUNDANT_SUBQUERY,
+                Some(relation.as_str()),
                 "the key subquery locks rows that the same write already locks; remove the explicit row lock",
             ),
-            StatementLockCheck::PriorValue { relation, column, only, requires_non_null } => {
+            StatementLockCheck::PriorValue { relation, column, only, requires_non_null, unqualified_outputs } => {
                 let Some(catalog) = CatalogInvalidations::for_lock(catalog, site.call, Some(relation), unresolved) else {
                     continue;
                 };
                 if catalog.coverage() != CatalogCoverage::Complete
                     || !rows::upsert_lock_scope(*only, Some(catalog), relation)
                     || !catalog.columns_pin_one_row(relation, std::slice::from_ref(column))
+                    || !proves_returning(catalog, relation, unqualified_outputs)
                     || (*requires_non_null && !catalog.column_is_not_null(relation, column))
                 {
                     continue;
                 }
-                (PRIOR_VALUE, "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock")
+                (PRIOR_VALUE, Some(relation.as_str()), "the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock")
             }
 
-            StatementLockCheck::Guard | StatementLockCheck::RedundantSubquery(_) => (
+            StatementLockCheck::Guard | StatementLockCheck::RedundantSubquery { .. } => (
                 GUARD_EXISTS,
+                None,
                 "a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
             ),
         };
-        out.emit(site, id, None, None, message);
+        out.emit(site, id, relation, None, message);
     }
+}
+
+fn proves_returning(catalog: &SchemaCatalog, relation: &str, outputs: &[String]) -> bool {
+    outputs.is_empty() || catalog.bounded_relation(relation).is_some_and(|table| {
+        !table.columns.is_empty() && outputs.iter().any(|output| {
+            !matches!(output.as_str(), "ctid" | "tableoid" | "xmin" | "xmax" | "cmin" | "cmax")
+                && table.columns.iter().all(|column| &column.name != output)
+        })
+    })
 }
 
 pub(super) fn annotation(
@@ -85,13 +97,23 @@ pub(super) fn annotation(
         .map(|variant| variant.sql_text.as_str())
         .or(site.call.sql_text.as_deref());
     let claims_lock = owner_claim
-        || site.call.callee.to_ascii_lowercase().contains("lock")
+        || claims_lock_name(&site.call.callee)
         || sql
             .and_then(leading_query_annotation)
-            .is_some_and(|name| name.to_ascii_lowercase().contains("lock"));
+            .is_some_and(claims_lock_name);
     if claims_lock {
         out.emit(site, ANNOTATION_LOCK, None, None, "the query name claims a lock but the statement does not take one; rename the query or its annotation");
     }
+}
+
+fn claims_lock_name(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    name.to_ascii_lowercase().match_indices("lock").any(|(start, _)| {
+        let begins_word = start == 0 || !bytes[start - 1].is_ascii_alphabetic()
+            || (bytes[start].is_ascii_uppercase() && bytes[start - 1].is_ascii_lowercase());
+        let ends_word = bytes.get(start + 4).is_none_or(|next| !next.is_ascii_lowercase());
+        begins_word && ends_word
+    })
 }
 
 pub(super) fn trigger_file(
@@ -138,10 +160,7 @@ pub(super) fn named_callers(
         .filter_map(|site| {
             let owner = site.caller.as_deref()?;
             let owner_offset = site.caller_offset?;
-            owner
-                .to_ascii_lowercase()
-                .contains("lock")
-                .then_some((site.offset, owner_offset))
+            claims_lock_name(owner).then_some((site.offset, owner_offset))
         })
         .collect();
     let mut counts = BTreeMap::new();

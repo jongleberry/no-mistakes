@@ -15,3 +15,12 @@ rules:
         guard-exists-lock: fail
         row-lock-in-trigger-function: fail
         annotation-claims-lock: fail
+      allow:
+        - relation: links
+          file: src/query.ts
+          line: 114
+          reason: The lock is part of a documented protocol.
+        - relation: scores
+          file: src/query.ts
+          line: 115
+          reason: The SQL also runs on a pre-18 server.

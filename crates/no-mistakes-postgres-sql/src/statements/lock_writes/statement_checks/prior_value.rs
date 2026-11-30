@@ -2,14 +2,14 @@ use super::{
     helpers, lock_clause, simple_select_table, single, PlaceholderPositions, StatementLockCheck,
 };
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{
-    BinaryOperator, Expr, Query, SelectItem, SetExpr, Update, UpdateTableFromKind, Visit, Visitor,
-};
-use std::{collections::BTreeMap, ops::ControlFlow};
+use sqlparser::ast::{BinaryOperator, Expr, SelectItem, SetExpr, Update, UpdateTableFromKind};
+use std::collections::BTreeMap;
+
+mod returning;
 
 pub(super) fn classify(
     update: &Update,
-    ctes: &BTreeMap<String, super::LockingCte<'_>>,
+    ctes: &BTreeMap<String, super::VisibleCte<'_>>,
     positions: PlaceholderPositions<'_>,
 ) -> Option<StatementLockCheck> {
     let Some(UpdateTableFromKind::AfterSet(from) | UpdateTableFromKind::BeforeSet(from)) =
@@ -67,56 +67,56 @@ pub(super) fn classify(
         return None;
     };
     let qualifier = helpers::qualifier(&locked.relation);
-    let mut keys = false;
-    let mut prior = Vec::new();
-    for item in &select.projection {
-        let (expr, output) = match item {
-            SelectItem::UnnamedExpr(expr) => (expr, None),
-            SelectItem::ExprWithAlias { expr, alias } => (expr, Some(ident_key(alias))),
-            _ => return None,
-        };
-        let input = helpers::column(expr, qualifier.as_deref(), positions)?;
-        let output = output.unwrap_or_else(|| input.clone());
-        if output == cte_key {
-            keys = input == target_key;
-        } else if input != target_key {
-            prior.push(output);
-        }
-    }
-    if !keys {
-        return None;
-    }
+    let prior = prior_outputs(
+        &select.projection,
+        qualifier.as_deref(),
+        &target_key,
+        &cte_key,
+        positions,
+    )?;
     if prior.is_empty() {
         return (select.projection.len() == 1
             && query.order_by.is_none()
             && lock_clause::replaceable(query, false))
         .then(|| super::key_proof::redundancy(query, relation, target_key));
     }
-    (update
-        .assignments
-        .visit(&mut Referenced {
-            alias: &alias,
-            columns: &prior,
-            allow_unqualified: true,
-            query_depth: 0,
-        })
-        .is_continue()
-        && update.returning.as_ref().is_some_and(|returning| {
-            returning
-                .visit(&mut Referenced {
-                    alias: &alias,
-                    columns: &prior,
-                    allow_unqualified: false,
-                    query_depth: 0,
-                })
-                .is_break()
-        }))
-    .then_some(StatementLockCheck::PriorValue {
+    let unqualified_outputs = returning::prior_reads(update, &alias, &prior)?;
+    Some(StatementLockCheck::PriorValue {
         relation: locked_access.relation?,
         requires_non_null: !super::key_proof::explicit_non_null(query, &target_key),
         column: target_key,
         only: locked_access.only,
+        unqualified_outputs,
     })
+}
+
+fn prior_outputs(
+    projection: &[SelectItem],
+    qualifier: Option<&str>,
+    key: &str,
+    projected_key: &str,
+    positions: PlaceholderPositions<'_>,
+) -> Option<Vec<String>> {
+    let mut keys = false;
+    let mut prior = Vec::new();
+    for item in projection {
+        let (expr, output) = match item {
+            SelectItem::UnnamedExpr(expr) => (expr, None),
+            SelectItem::ExprWithAlias { expr, alias } => (expr, Some(ident_key(alias))),
+            _ => return None,
+        };
+        let input = helpers::column(expr, qualifier, positions)?;
+        let output = output.unwrap_or_else(|| input.clone());
+        if output == projected_key {
+            keys = input == key;
+        } else if input != key {
+            prior.push(output);
+        }
+    }
+    if !keys {
+        return None;
+    }
+    Some(prior)
 }
 
 fn qualified_column(expr: &Expr, alias: &str) -> Option<String> {
@@ -127,46 +127,4 @@ fn qualified_column(expr: &Expr, alias: &str) -> Option<String> {
         return None;
     };
     (ident_key(qualifier) == alias).then(|| ident_key(column))
-}
-
-struct Referenced<'a> {
-    alias: &'a str,
-    columns: &'a [String],
-    allow_unqualified: bool,
-    query_depth: usize,
-}
-
-impl Visitor for Referenced<'_> {
-    type Break = ();
-
-    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth += 1;
-        ControlFlow::Continue(())
-    }
-
-    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth -= 1;
-        ControlFlow::Continue(())
-    }
-
-    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if !self.allow_unqualified && self.query_depth != 0 {
-            return ControlFlow::Continue(());
-        }
-        let column = match unwrap_expr(expr) {
-            Expr::Identifier(column) if self.allow_unqualified => {
-                let name = ident_key(column);
-                if name == self.alias {
-                    return ControlFlow::Break(());
-                }
-                Some(name)
-            }
-            _ => qualified_column(expr, self.alias),
-        };
-        if column.is_some_and(|column| self.columns.contains(&column)) {
-            ControlFlow::Break(())
-        } else {
-            ControlFlow::Continue(())
-        }
-    }
 }

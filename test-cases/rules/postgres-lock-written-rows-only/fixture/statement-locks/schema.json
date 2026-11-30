@@ -1,6 +1,7 @@
 {
   "formatVersion": 2,
   "coverage": "complete",
+  "schema": "public",
   "tables": {
     "links": {
       "columns": {
@@ -9,6 +10,11 @@
       }
     },
     "scores": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true },
+        "score": { "dataType": "integer", "nullable": false },
+        "status": { "dataType": "text", "nullable": true }
+      },
       "indexes": {
         "scores_id_key": {
           "accessMethod": "btree",

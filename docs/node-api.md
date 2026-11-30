@@ -1375,8 +1375,8 @@ inputs, `unanalyzedByReason` and `unanalyzedByDirectory` summaries,
 `baselineFile`, `baselineUnanalyzed`, `added`, `removed`, `unanalyzedAdded`,
 `unanalyzedRemoved`, and `baselineUpdated`, plus optional invocation metadata
 such as `jobsPoolWarning`. With `requireReasonComment` configured,
-`unmarked` lists any inventoried sites missing a marker within the configured
-`reasonCommentWindow`. Exported contract types include
+`unmarked` lists inventoried sites missing a marker within the configured
+`reasonCommentWindow` and is omitted when every site has a marker. Exported contract types include
 `PostgresLockInventoryRuleOptions`, `LockInventoryBaselineUnanalyzed`, and
 `LockInventoryUnanalyzedDelta`. Site keys ignore comments and whitespace; SQL
 token changes create new keys. With `writeBaseline: true`, a missing baseline is

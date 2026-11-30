@@ -100,6 +100,7 @@ belonging to their row lock.
 
 For example, set `requireReasonComment: "deadlock-safe:"` and use the same
 prefix in `postgres-lock-ordering.options.safeDirective` to share a comment.
+A comment containing only the configured prefix satisfies the check.
 The standalone inventory report lists violations in `unmarked`.
 
 

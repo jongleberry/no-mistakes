@@ -112,11 +112,11 @@ fn issue_4768_check_json_snapshot() {
         .as_array()
         .unwrap();
     for (check, count) in [
-        ("redundant-subquery-lock", 6),
-        ("prelock-to-read-prior-value", 3),
-        ("guard-exists-lock", 19),
+        ("redundant-subquery-lock", 9),
+        ("prelock-to-read-prior-value", 6),
+        ("guard-exists-lock", 30),
         ("row-lock-in-trigger-function", 4),
-        ("annotation-claims-lock", 5),
+        ("annotation-claims-lock", 6),
     ] {
         assert_eq!(
             checks
@@ -138,4 +138,29 @@ fn issue_4768_check_json_snapshot() {
         4,
         "{inventory:?}"
     );
+}
+
+#[test]
+fn issue_4768_rejects_invalid_reason_marker_options() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "reason-marker");
+    for (config, expected) in [
+        (
+            "window-without-marker.yml",
+            "reasonCommentWindow requires requireReasonComment",
+        ),
+        (
+            "multiline-marker.yml",
+            "requireReasonComment must be a nonempty single-line marker",
+        ),
+    ] {
+        let result = no_mistakes::postgres_lock_inventory::run(
+            &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
+                root: root.clone(),
+                config: Some(config.into()),
+                write_baseline: false,
+            },
+        );
+        let error = result.expect_err("invalid marker options must be rejected");
+        assert!(format!("{error:#}").contains(expected), "{error:#}");
+    }
 }

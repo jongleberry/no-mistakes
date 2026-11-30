@@ -169,7 +169,11 @@ function classify(node, context, modules, seen = new Set()) {
   }
   // yield evaluates to the value passed to next(), not to its operand.
   if (node.type === "YieldExpression") return unknown();
-  if (node.type === "AssignmentExpression") return classify(node.right, context, modules, seen);
+  if (node.type === "AssignmentExpression") {
+    const right = classify(node.right, context, modules, seen);
+    const logical = node.operator === "||=" || node.operator === "&&=" || node.operator === "??=";
+    return logical ? merge(classify(node.left, context, modules, seen), right) : right;
+  }
   if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
     return merge(
       classify(

@@ -40,7 +40,9 @@ createClient().chat.completions.create({
 ```
 
 ```ts
-export function draftReply(client: { chat: { completions: { create(input: object): Promise<void> } } }) {
+export function draftReply(client: {
+  chat: { completions: { create(input: object): Promise<void> } };
+}) {
   return client.chat.completions.create({
     model: "gpt-4.1",
     messages: [{ role: "user", content: "Summarize the refund policy" }],
@@ -128,6 +130,10 @@ itself are unknown. An object pattern on a function parameter is an unknown
 receiver, with or without a default; the default is not the receiver. A
 `let` binding that is written again is unknown, including a function or class
 declaration that is assigned later and a rest binding that is assigned later.
+An ordinary assignment (`client = new OpenAI()`) is the right-hand side. A
+logical assignment (`client ||= {}`) can be either side, so it is unknown when
+those differ. Calling the result of the chain
+(`client.chat.completions.create.bind(receiver)(input)`) is still that chain.
 A `yield` expression is the value passed to `next()`, so it is unknown.
 Another file's re-export is
 not visible here, so `import { client } from "./openai-client"` reports

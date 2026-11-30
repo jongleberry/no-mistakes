@@ -51,6 +51,8 @@ function anchor(node) {
       continue;
     }
     if (callee && callee === unwrapped) {
+      // `.bind()()` is the inner call's result. Stop on that call.
+      if (unwrapped.type === "CallExpression" || unwrapped.type === "NewExpression") return current;
       current = parent;
       continue;
     }

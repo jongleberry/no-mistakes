@@ -44,6 +44,39 @@
     }
   },
   {
+    "file": "bind-call.mjs",
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 48,
+        "endLine": 5,
+        "file": "bind-call.mjs",
+        "line": 5,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 48,
+        "endLine": 9,
+        "file": "bind-call.mjs",
+        "line": 9,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "bind-call.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
     "file": "call-result.mjs",
     "findings": [
       {
@@ -882,6 +915,61 @@
     "file": "local-object.mjs",
     "findings": [],
     "name": "local-object.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
+    "file": "logical-assign.mjs",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 42,
+        "endLine": 4,
+        "file": "logical-assign.mjs",
+        "line": 4,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 52,
+        "endLine": 5,
+        "file": "logical-assign.mjs",
+        "line": 5,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 52,
+        "endLine": 6,
+        "file": "logical-assign.mjs",
+        "line": 6,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 9,
+        "file": "logical-assign.mjs",
+        "line": 9,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "logical-assign.mjs",
     "options": {
       "modules": [
         "openai"

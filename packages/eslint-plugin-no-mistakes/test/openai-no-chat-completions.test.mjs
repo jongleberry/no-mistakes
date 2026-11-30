@@ -25,6 +25,7 @@ function hits(name, options = modules) {
 
 const cases = [
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
+  ["bind-call.mjs", [`5:${violation}`, `9:${unknown}`]],
   ["call-result.mjs", [`4:${unknown}`, `5:${violation}`]],
   [
     "client.mjs",
@@ -75,6 +76,7 @@ const cases = [
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
   ["local-module.mjs", [`3:${unknown}`]],
   ["local-object.mjs", []],
+  ["logical-assign.mjs", [`4:${unknown}`, `5:${unknown}`, `6:${unknown}`, `9:${violation}`]],
   ["long.mjs", [`4:${violation}`]],
   ["mixed-factory.mjs", [`8:${unknown}`, `15:${violation}`, `22:${unknown}`]],
   ["named.mjs", [`3:${violation}`]],

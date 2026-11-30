@@ -18,13 +18,23 @@ impl Checks<'_> {
             return;
         };
         for column in columns {
-            let Some(entry) = table
-                .columns
-                .iter()
-                .find(|entry| entry.name == *column && !entry.nullable)
-            else {
+            let Some(entry) = table.columns.iter().find(|entry| entry.name == *column) else {
+                self.advise(
+                    file,
+                    source,
+                    location,
+                    VACUOUS_NOT_NULL_OR,
+                    SqlVerdictStatus::Abstain,
+                    format!(
+                        "Could not resolve column {}.{column} in the schema catalog.",
+                        table.name
+                    ),
+                );
                 continue;
             };
+            if entry.nullable {
+                continue;
+            }
             let (status, message) = if non_row_type(&entry.data_type) {
                 (
                     SqlVerdictStatus::Violation,

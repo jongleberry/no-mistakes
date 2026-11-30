@@ -321,5 +321,38 @@ enabling either of these shapes in `bannedShapes`.
 - `vacuous-not-null-or` advises removing an `IS NULL` arm from a
   single-relation `WHERE` disjunction when the catalog proves the column
   is a non-nullable scalar or array. Row-valued columns have different
-  null-test semantics. An unresolved relation or unverified type produces a
-  non-failing advisory.
+  null-test semantics. An unresolved relation or column, or an unverified
+  type, produces a non-failing advisory.
+
+#### Disjunctions across foreign-key targets
+
+Suppose `events.user_id` references `users.id` and `events.item_id`
+references `items.id`. The first query reuses the same parameter across
+those two targets. The second uses separate inputs and passes this check.
+
+```sql
+SELECT id FROM events WHERE user_id = $1 OR item_id = $1;
+SELECT id FROM events WHERE user_id = $1 OR item_id = $2;
+```
+
+When the inputs identify different entities, bind each ID to its own
+parameter as in the second query. If the same ID is deliberately searched
+across both targets, keep the query and document that intent with a
+suppression.
+
+#### Vacuous null tests
+
+If `events.user_id` is a `NOT NULL` UUID and `reviewer_id` is nullable,
+the first query gets an advisory. The second can match rows without a
+reviewer, so its null test stays.
+
+```sql
+SELECT id FROM events WHERE user_id IS NULL OR item_id = $1;
+SELECT id FROM events WHERE reviewer_id IS NULL OR item_id = $1;
+```
+
+Remove the impossible arm from the first query.
+
+```sql
+SELECT id FROM events WHERE item_id = $1;
+```

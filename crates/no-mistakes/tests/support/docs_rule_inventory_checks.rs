@@ -48,7 +48,11 @@ fn github_actions_job_permissions_is_in_the_public_rule_inventory() {
     let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_JOB_PERMISSIONS;
     assert_eq!(rule, "github-actions-job-permissions");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
-    assert!(repo_root().join(format!("docs/rules/{rule}.md")).is_file());
+    let root = repo_root();
+    assert!(
+        read(&root.join(format!("docs/rules/{rule}.md"))).contains("requireWorkflowPermissions")
+    );
+    assert!(read(&root.join("docs/configuration/rules.md")).contains("requireWorkflowPermissions"));
 }
 
 #[test]

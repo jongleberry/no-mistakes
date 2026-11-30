@@ -27,3 +27,15 @@ pub(super) fn unresolved(rel: &str, line: usize, job: &str, reason: &str) -> Rul
         target: Some(job.to_owned()),
     }
 }
+
+pub(super) fn missing_workflow(rel: &str, line: usize) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        rule: RULE_ID.to_owned(),
+        file: rel.to_owned(),
+        line,
+        message: format!("{rel}:{line}: workflow has no top-level permissions declaration. Add permissions: {{}} and grant each job the scopes it needs."),
+        import: None,
+        target: Some("workflow".to_owned()),
+    }
+}

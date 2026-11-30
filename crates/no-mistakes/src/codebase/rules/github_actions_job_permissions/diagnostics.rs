@@ -1,11 +1,11 @@
 use super::findings::unresolved;
 use super::scan::check_source;
 use super::{Options, RULE_ID};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::{self};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -18,12 +18,12 @@ pub(super) fn run(
 ) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
-        let _: Options = rule.try_rule_options()?;
+        let options: Options = rule.try_rule_options()?;
         let selected = rules::selected_rule_files(root, config, rule, files)?;
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let per_file: Vec<_> = selected
             .par_iter()
-            .map(|path| check_file(root, path, sources, policy, defer_suppression))
+            .map(|path| check_file(root, path, sources, policy, defer_suppression, &options))
             .collect();
         for mut result in per_file {
             if let Some(message) = &rule.message {
@@ -53,13 +53,14 @@ fn check_file(
     sources: &SourceStore,
     policy: Unanalyzable,
     defer_suppression: bool,
+    options: &Options,
 ) -> AnalysisDiagnostics {
     let rel = relative_slash_path(root, path);
     if rules::github_actions_workflow_files::gha_kind(&rel) != Some(false) {
         return AnalysisDiagnostics::default();
     }
     match sources.read_path(path) {
-        Ok(source) => check_source(&rel, &source, policy),
+        Ok(source) => check_source(&rel, &source, policy, options.require_workflow_permissions),
         Err(error) => {
             let mut diagnostics = AnalysisDiagnostics::default();
             let finding = rules::github_actions_workflow_files::unreadable_finding(

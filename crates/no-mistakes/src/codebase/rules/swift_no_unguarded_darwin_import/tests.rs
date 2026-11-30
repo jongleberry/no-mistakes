@@ -8,6 +8,32 @@ fn manifest_index(root: &Path, source: &str) -> packages::PackageIndex {
 }
 
 #[test]
+fn initializer_shapes_only_prove_a_direct_package_with_static_targets() {
+    let fixtures = crate::codebase::ts_resolver::normalize_path(
+        &crate::test_support::rule_fixture_root("swift-no-unguarded-darwin-import")
+            .join("initializer-shapes"),
+    );
+    for (name, proven) in [
+        ("contextual", true),
+        ("indirect", false),
+        ("deferred", false),
+        ("trailing", false),
+    ] {
+        let root = fixtures.join(name);
+        let manifest = std::fs::read_to_string(root.join("Package.swift")).unwrap();
+        let index = manifest_index(&root, &manifest);
+        let scope = index.classify(&root.join("Tests/ClockTests/ClockTests.swift"));
+        let actual = match scope {
+            FileScope::PortableTest => "portable",
+            FileScope::Uncertain(_) => "uncertain",
+            FileScope::Skip => "skip",
+        };
+        let expected = if proven { "portable" } else { "uncertain" };
+        assert_eq!(actual, expected, "{name}");
+    }
+}
+
+#[test]
 fn swift_darwin_imports_report_unreadable_selected_sources() {
     let fixture = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

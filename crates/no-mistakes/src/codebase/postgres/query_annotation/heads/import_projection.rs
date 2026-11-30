@@ -106,7 +106,7 @@ pub(crate) fn project(
                 continue;
             };
             if let Some(span) = pending.proven_executor(summary) {
-                callbacks.push((path.clone(), span));
+                callbacks.push((path.clone(), span, HeadProof::Literal));
             }
         }
         for pending in &heads.pending_effects {
@@ -124,41 +124,15 @@ pub(crate) fn project(
     }
     drop(effect_resolver);
     failed_sources.extend(super::async_returns::project(files, &resolve));
-    for (path, span, proof) in completed {
-        let Some(heads) = files
-            .get_mut(&path)
-            .and_then(CheckFileFacts::postgres_if_present_mut)
-            .and_then(|file| file.query_annotation_heads.as_mut())
-        else {
-            continue;
-        };
-        let heads: &mut AnnotationHeads = Arc::make_mut(heads);
-        if let Some(call) = heads.calls.get_mut(&span) {
+    for (path, span, proof) in completed.into_iter().chain(callbacks) {
+        if let Some(call) = heads_mut(files, &path).and_then(|heads| heads.calls.get_mut(&span)) {
             *call = proof;
         }
     }
-    for (path, span) in callbacks {
-        let Some(heads) = files
-            .get_mut(&path)
-            .and_then(CheckFileFacts::postgres_if_present_mut)
-            .and_then(|file| file.query_annotation_heads.as_mut())
-        else {
-            continue;
-        };
-        let heads = Arc::make_mut(heads);
-        if let Some(proof) = heads.calls.get_mut(&span) {
-            *proof = HeadProof::Literal;
-        }
-    }
     for (path, approved) in effects {
-        let Some(heads) = files
-            .get_mut(&path)
-            .and_then(CheckFileFacts::postgres_if_present_mut)
-            .and_then(|file| file.query_annotation_heads.as_mut())
-        else {
+        let Some(heads) = heads_mut(files, &path) else {
             continue;
         };
-        let heads: &mut AnnotationHeads = Arc::make_mut(heads);
         for condition in &heads.conditional_effects {
             if condition.required.iter().all(|span| {
                 if let Some(observer) = &observer {
@@ -176,4 +150,12 @@ pub(crate) fn project(
         record_failures::record(files, &path, span, failed);
     }
     super::import_gate::retain(files, &resolve);
+}
+
+fn heads_mut<'a>(
+    files: &'a mut FileIdMap<CheckFileFacts>,
+    path: &Path,
+) -> Option<&'a mut AnnotationHeads> {
+    let facts = files.get_mut(path)?.postgres_if_present_mut()?;
+    facts.query_annotation_heads.as_mut().map(Arc::make_mut)
 }

@@ -142,11 +142,19 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
     for (file, expected) in [
         (
             "dart/escaped-topics.dart",
-            &["orders", "raw.\\x65", "shipped"][..],
+            &["$orders", "orders", "quoted.\"", "raw.\\x65", "shipped"][..],
         ),
         (
             "ruby/escaped-topics.rb",
-            &["cafe", "café", "orders", "shipped", "single.\\x65"],
+            &[
+                "cafe",
+                "café",
+                "hash.#tag",
+                "octal",
+                "orders",
+                "shipped",
+                "single.\\x65",
+            ],
         ),
         (
             "rust/escaped-topics.rs",

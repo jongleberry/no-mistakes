@@ -97,19 +97,7 @@ fn append_escape(output: &mut Vec<u8>, token: &str, dart: bool, ruby_single: boo
         return Some(());
     }
     if let Some(unicode) = escape.strip_prefix('u') {
-        if let Some(list) = unicode
-            .strip_prefix('{')
-            .and_then(|part| part.strip_suffix('}'))
-        {
-            if !dart {
-                for code in list.split_ascii_whitespace() {
-                    append_scalar(output, u32::from_str_radix(code, 16).ok()?)?;
-                }
-                return (!list.trim().is_empty()).then_some(());
-            }
-            return append_scalar(output, u32::from_str_radix(list, 16).ok()?);
-        }
-        return append_scalar(output, u32::from_str_radix(unicode, 16).ok()?);
+        return append_unicode_escape(output, unicode, dart);
     }
     if let Some(hex) = escape.strip_prefix('x') {
         let byte = u8::from_str_radix(hex, 16).ok()?;
@@ -119,7 +107,28 @@ fn append_escape(output: &mut Vec<u8>, token: &str, dart: bool, ruby_single: boo
         output.push(byte);
         return Some(());
     }
-    let byte = match escape {
+    output.push(single_byte_escape(escape, dart)?);
+    Some(())
+}
+
+fn append_unicode_escape(output: &mut Vec<u8>, unicode: &str, dart: bool) -> Option<()> {
+    let Some(list) = unicode
+        .strip_prefix('{')
+        .and_then(|part| part.strip_suffix('}'))
+    else {
+        return append_scalar(output, u32::from_str_radix(unicode, 16).ok()?);
+    };
+    if dart {
+        return append_scalar(output, u32::from_str_radix(list, 16).ok()?);
+    }
+    for code in list.split_ascii_whitespace() {
+        append_scalar(output, u32::from_str_radix(code, 16).ok()?)?;
+    }
+    (!list.trim().is_empty()).then_some(())
+}
+
+fn single_byte_escape(escape: &str, dart: bool) -> Option<u8> {
+    Some(match escape {
         "\\" => b'\\',
         "\"" => b'"',
         "'" => b'\'',
@@ -138,9 +147,7 @@ fn append_escape(output: &mut Vec<u8>, token: &str, dart: bool, ruby_single: boo
             u8::from_str_radix(octal, 8).ok()?
         }
         _ => return None,
-    };
-    output.push(byte);
-    Some(())
+    })
 }
 
 fn append_scalar(output: &mut Vec<u8>, code: u32) -> Option<()> {

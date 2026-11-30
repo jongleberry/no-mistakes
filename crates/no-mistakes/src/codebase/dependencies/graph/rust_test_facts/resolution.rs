@@ -58,16 +58,20 @@ impl<'a> Resolver<'a, '_> {
         }
         if path.import.is_some() && !legacy_import {
             if let Some((root, binding)) = self.extern_prelude(current.file, head) {
-                return self.resolve_binding(root, binding, rest, aliases_left);
+                return self.resolve_binding(root, binding?, rest, aliases_left);
             }
         }
         self.resolve_crate(current.file, head, rest, aliases_left)
     }
 
-    fn extern_prelude(&self, file: &'a Path, name: &str) -> Option<(Module<'a>, &'a ScopedPath)> {
+    fn extern_prelude(
+        &self,
+        file: &'a Path,
+        name: &str,
+    ) -> Option<(Module<'a>, Option<&'a ScopedPath>)> {
         let root = self.modules.crate_root(file)?;
-        let binding = self.modules.binding(&root, name)?;
-        binding.import.is_none().then_some((root, binding))
+        let binding = self.modules.extern_alias(&root, name)?;
+        Some((root, binding))
     }
 
     fn resolve_crate(
@@ -151,7 +155,7 @@ impl<'a> Resolver<'a, '_> {
             } else if let Some(binding) = self.modules.binding(&module, segment) {
                 return self.resolve_binding(
                     module,
-                    binding,
+                    binding?,
                     &segments[position + 1..],
                     aliases_left,
                 );

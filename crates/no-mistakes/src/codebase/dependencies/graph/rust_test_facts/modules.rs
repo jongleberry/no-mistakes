@@ -1,7 +1,8 @@
-use super::syntax::{Parsed, ScopedPath};
+use super::syntax::Parsed;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
+mod bindings;
 mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
@@ -112,49 +113,6 @@ impl<'a> Modules<'a> {
                 })
         })
     }
-
-    pub(super) fn binding(&self, module: &Module<'a>, name: &str) -> Option<&'a ScopedPath> {
-        let (_, parsed) = self.inventory.get(module.file)?;
-        unique_binding(&parsed.bindings, &module.inline, name)?
-    }
-
-    pub(super) fn block_binding(
-        &self,
-        module: &Module<'a>,
-        mut block: Option<usize>,
-        name: &str,
-    ) -> Option<Option<&'a ScopedPath>> {
-        let (_, parsed) = self.inventory.get(module.file)?;
-        while let Some(index) = block {
-            let scope = &parsed.blocks[index];
-            if let Some(binding) = unique_binding(&scope.bindings, &module.inline, name) {
-                return Some(binding);
-            }
-            block = scope.parent;
-        }
-        None
-    }
-
-    pub(super) fn declares_type(&self, module: &Module<'a>, name: &str) -> bool {
-        self.inventory.get(module.file).is_some_and(|(_, parsed)| {
-            parsed
-                .types
-                .iter()
-                .any(|(scope, candidate)| *scope == module.inline && candidate == name)
-        })
-    }
-}
-
-fn unique_binding<'a>(
-    bindings: &'a [super::syntax::Binding],
-    scope: &[String],
-    name: &str,
-) -> Option<Option<&'a ScopedPath>> {
-    let mut matches = bindings
-        .iter()
-        .filter(|binding| binding.name == name && binding.path.scope == scope);
-    let first = matches.next()?;
-    Some(matches.next().is_none().then_some(&first.path))
 }
 
 pub(super) fn declared_file<'a>(

@@ -102,6 +102,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "rust/app/src/scenario.rs"
         },
         {
+          "file": "rust/cfg-alias/src/lib.rs",
+          "line": 1,
+          "message": "rust/cfg-alias/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
           "file": "rust/custom/spec/integration/wrong.rs",
           "line": 1,
           "message": "rust/custom/spec/integration/wrong.rs: test subject lives in another package; move the test to rust/other",
@@ -127,6 +134,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "rust/lexical-shadow/src/lib.rs",
           "line": 3,
           "message": "rust/lexical-shadow/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "rust/lexical-type/src/lib.rs",
+          "line": 1,
+          "message": "rust/lexical-type/src/lib.rs: inline test module must use its parent module",
           "rule": "test-correspondence",
           "sourceLine": "#[cfg(test)]"
         },

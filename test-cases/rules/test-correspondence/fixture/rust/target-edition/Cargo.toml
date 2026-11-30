@@ -7,3 +7,6 @@ edition = "2021"
 name = "target-edition"
 path = "src/main.rs"
 edition = "2015"
+
+[lib]
+edition = "2015"

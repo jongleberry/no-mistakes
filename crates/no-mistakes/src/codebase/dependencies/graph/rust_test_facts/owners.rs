@@ -49,8 +49,15 @@ pub(super) fn owned_files<'a>(
         .filter(|file| find_owner(file, owners, packages).is_some())
         .map(|file| (file.as_path(), parse(file, sources)))
         .collect();
+    let mut targets = external.to_vec();
+    targets.extend(parsed.keys().filter_map(|&file| {
+        let owner = find_owner(file, owners, packages)?;
+        let package = packages.get(owner)?;
+        let entrypoint = roots.contains(file) || package.inferred_directory(file, owner).is_some();
+        (entrypoint && file.starts_with(owner)).then(|| (file.to_path_buf(), owner.to_path_buf()))
+    }));
     let mut visited = FxHashSet::default();
-    for (target, owner) in external {
+    for (target, owner) in &targets {
         let Some(target) = inventory.get(target) else {
             continue;
         };

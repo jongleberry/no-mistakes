@@ -41,6 +41,8 @@ qualifies when its compound `cfg` predicate requires `test`. Cargo package manif
 identify crate boundaries and explicitly configured target paths. Integration
 helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
 This also applies to modules declared by explicitly configured Cargo test targets.
+A module loaded through `#[path]` can live outside the package directory when
+the declaring crate owns that module unambiguously.
 Rust subject resolution understands direct module paths, named imports and
 re-exports, root extern crate aliases, and common assertion macros. Imports in a
 block apply within that block. Cargo target editions determine how Rust resolves

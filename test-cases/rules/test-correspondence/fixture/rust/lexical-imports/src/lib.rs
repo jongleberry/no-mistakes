@@ -13,3 +13,5 @@ mod tests {
         assert_eq!(subject::VALUE, 1);
     }
 }
+
+extern crate self as _;

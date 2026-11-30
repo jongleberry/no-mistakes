@@ -39,7 +39,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT call `process.exit()` or `process.kill()` in library or long-running service code when it interrupts pending work or bypasses cleanup.
 - MUST NOT detect the entry module by comparing `process.argv[1]`; use the runtime's main-module check.
 - MUST NOT buffer large bodies or files in memory; stream them.
-- MUST NOT cancel a fetch `Response` body after reading it (`json()`, `text()`, `arrayBuffer()`) or while a reader holds it; cancel only a body that is unread and unlocked (`!res.bodyUsed && !res.body?.locked`), or cancel through the reader that holds it. The cancel rejects on a locked stream.
+- MUST NOT cancel a fetch `Response` body after reading it (`json()`, `text()`, `arrayBuffer()`) or while a reader holds it; cancel only a body that exists and is unread and unlocked (`res.body && !res.bodyUsed && !res.body.locked`), or cancel through the reader that holds it. The cancel rejects on a locked stream.
 - MUST NOT do blocking or CPU-heavy work on the event loop; use worker threads or async native calls.
 - MUST NOT read disk, spawn processes, or reparse inside a hot loop; hoist and reuse.
 - SHOULD NOT walk a repository without `.gitignore` awareness.

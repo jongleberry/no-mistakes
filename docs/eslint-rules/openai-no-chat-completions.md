@@ -1,0 +1,143 @@
+# `no-mistakes/openai-no-chat-completions`
+
+## Why
+
+OpenAI's Chat Completions API (`client.chat.completions`) and the Responses API
+(`client.responses.create`) are different product surfaces. A codebase that has
+adopted Responses still compiles if a new call uses Chat Completions, and the
+two clients then diverge. This is a vendor preference, so the rule is opt-in:
+it is not part of `configs.recommended` or `configs.strict`, and it checks
+nothing until `modules` names the SDK package.
+
+The rule resolves the receiver to a configured module. A same-named
+`chat.completions` chain on a local object or on another library stays quiet.
+A receiver this file cannot trace, including a parameter or a relative import,
+reports `unanalyzable` instead of passing silently.
+
+## Disallowed
+
+```ts
+import OpenAI from "openai";
+
+const client = new OpenAI();
+await client.chat.completions.create({
+  model: "gpt-4.1",
+  messages: [{ role: "user", content: "Summarize the refund policy" }],
+});
+```
+
+```ts
+import OpenAI from "openai";
+
+function createClient() {
+  return new OpenAI();
+}
+
+createClient().chat.completions.create({
+  model: "gpt-4.1",
+  messages: [{ role: "user", content: "Summarize the refund policy" }],
+});
+```
+
+```ts
+export function draftReply(client: { chat: { completions: { create(input: object): Promise<void> } } }) {
+  return client.chat.completions.create({
+    model: "gpt-4.1",
+    messages: [{ role: "user", content: "Summarize the refund policy" }],
+  });
+}
+```
+
+## Allowed
+
+```ts
+import OpenAI from "openai";
+
+const client = new OpenAI();
+await client.responses.create({
+  model: "gpt-4.1",
+  input: "Summarize the refund policy",
+});
+```
+
+```ts
+const transcript = {
+  chat: { completions: { create() {} } },
+};
+transcript.chat.completions.create();
+```
+
+```ts
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+client.chat.completions.create();
+```
+
+## Options
+
+```js
+{
+  files: ["src/**/*.{js,ts}"],
+  rules: {
+    "no-mistakes/openai-no-chat-completions": ["error", {
+      modules: ["openai"],
+      chain: ["chat", "completions"],
+      message: "Use client.responses.create for this support reply.",
+    }],
+  },
+}
+```
+
+- `modules` lists exact package specifiers whose default export, named
+  exports, or namespace construct a client. A relative specifier is never
+  treated as that package. The rule requires at least one entry, so enabling
+  it without a package name is a configuration error.
+- `chain` is the member path, one property per entry. It defaults to
+  `["chat", "completions"]`. A trailing call such as `.create()` may follow
+  the path. A call in the middle (`client.chat().completions`) is that call's
+  return value, not another member. `const chat = client.chat;
+  chat.completions.create()` is the same path.
+- `message` replaces the diagnostic. The default tells the reader to use the
+  Responses API (`responses.create`) instead of the configured chain.
+
+A static string key, a one-level `const` string key, optional chaining, and
+`new SDK()` through a `const` alias are the same access. Object destructuring
+that reads the path is the same access. `import OpenAI = require("openai")`,
+`require("openai")`, and `await import("openai")` are the same module when
+the specifier is listed.
+
+A dynamic property that could complete the path reports `unanalyzable` when
+the receiver is the SDK or is unknown. An unknown receiver whose visible
+tail is `completions` (for example `client.completions.create()` when `client`
+is a parameter) also reports `unanalyzable`, because the missing head might
+be `chat`. A rest element on a proper prefix of the path, such as
+`const { ...rest } = client.chat`, reports `unanalyzable` for the same reason.
+A rest of a local object stays quiet.
+
+A value traced to a different bare package, a local object, a local function
+that returns one, or a class that does not extend the SDK stays quiet. A
+`let` binding that is written again is unknown. Another file's re-export is
+not visible here, so `import { client } from "./openai-client"` reports
+`unanalyzable`.
+
+## Fix
+
+Call `client.responses.create` (or the project's Responses wrapper) instead of
+`client.chat.completions`. There is no autofix: the request body shape
+changes with the API.
+
+## Suppression
+
+```ts
+// no-mistakes-disable-next-line openai-no-chat-completions -- this worker still owns the Chat Completions migration
+await client.chat.completions.create({ model: "gpt-4.1", messages });
+```
+
+`no-mistakes-disable-line` and a leading `no-mistakes-disable-file` also work.
+A string that only looks like a directive does not suppress the finding.
+
+## Related rules
+
+- [`forbidden-member-chains`](forbidden-member-chains.md) bans a member path on every receiver, with no import binding.
+- [`restricted-api-usage`](restricted-api-usage.md) bans configured import and call names.

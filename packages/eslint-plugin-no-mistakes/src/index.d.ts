@@ -1,4 +1,5 @@
 import type { ESLint } from "eslint";
+import type { OpenAiNoChatCompletionsOptions as OpenAiChatOptions } from "./openai-no-chat-completions-options";
 import type * as PostgresOptions from "./postgres-options";
 
 declare const plugin: ESLint.Plugin;
@@ -7,6 +8,8 @@ declare namespace plugin {
     allowInImportMetaMain?: boolean;
     message?: string;
   }
+
+  export type OpenAiNoChatCompletionsOptions = OpenAiChatOptions;
 
   export type PlaywrightTimeoutExportRole = "assertion" | "ordinary" | "opaque";
 

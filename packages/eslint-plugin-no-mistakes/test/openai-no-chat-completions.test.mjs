@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { pluginFindings, snapshotCases, snapshotDocument } from "./diagnostic-snapshot.mjs";
+import { fixture, lint, plugin, __dirname } from "./helpers.mjs";
+
+const id = "openai-no-chat-completions";
+const modules = { modules: ["openai"] };
+const root = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", id);
+const violation = "chatCompletions";
+const unknown = "unanalyzable";
+
+function check(name, options = modules) {
+  return lint(
+    fixture(`${id}/${name}`),
+    { [`no-mistakes/${id}`]: ["error", options] },
+    resolve(root, name),
+  );
+}
+
+function hits(name, options = modules) {
+  return check(name, options).map((message) => `${message.line}:${message.messageId}`);
+}
+
+const cases = [
+  ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
+  ["call-result.mjs", [`4:${unknown}`, `5:${violation}`]],
+  [
+    "client.mjs",
+    [`4:${violation}`, `5:${violation}`, `8:${violation}`, `11:${violation}`, `13:${violation}`],
+  ],
+  ["conditional.mjs", [`6:${unknown}`, `8:${violation}`, `10:${unknown}`, `12:${violation}`]],
+  ["custom-module.mjs", []],
+  [
+    "destructure.mjs",
+    [
+      `4:${violation}`,
+      `5:${violation}`,
+      `7:${violation}`,
+      `9:${violation}`,
+      `10:${violation}`,
+      `11:${violation}`,
+    ],
+  ],
+  ["dynamic-import.mjs", [`3:${violation}`, `6:${unknown}`, `8:${unknown}`]],
+  ["dynamic.mjs", [`6:${unknown}`, `7:${unknown}`]],
+  [
+    "edges.mjs",
+    [
+      `5:${unknown}`,
+      `7:${unknown}`,
+      `9:${violation}`,
+      `11:${unknown}`,
+      `14:${violation}`,
+      `15:${unknown}`,
+      `24:${unknown}`,
+      `26:${unknown}`,
+      `29:${violation}`,
+      `31:${violation}`,
+      `33:${violation}`,
+      `37:${unknown}`,
+      `40:${violation}`,
+      `41:${unknown}`,
+    ],
+  ],
+  ["extends.mjs", [`4:${violation}`, `5:${violation}`, `10:${unknown}`]],
+  ["factory-object.mjs", []],
+  ["factory.mjs", [`8:${violation}`, `9:${violation}`, `11:${violation}`]],
+  ["file-specifier.mjs", [`4:${unknown}`, `5:${unknown}`]],
+  ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
+  ["local-module.mjs", [`3:${unknown}`]],
+  ["local-object.mjs", []],
+  ["long.mjs", [`4:${violation}`]],
+  ["mixed-factory.mjs", [`8:${unknown}`, `15:${violation}`, `22:${unknown}`]],
+  ["named.mjs", [`3:${violation}`]],
+  ["namespace.mjs", [`4:${violation}`, `5:${violation}`]],
+  ["other-library.mjs", []],
+  ["parameter.mjs", [`2:${unknown}`]],
+  ["reassigned.mjs", [`8:${unknown}`]],
+  ["require-local.cjs", [`2:${unknown}`]],
+  ["require-opaque.cjs", [`3:${unknown}`]],
+  ["require.cjs", [`2:${violation}`]],
+  ["responses.mjs", []],
+  ["rest.mjs", [`4:${unknown}`, `5:${unknown}`, `6:${unknown}`]],
+  ["shadow.mjs", [`3:${violation}`]],
+  ["short-tail.mjs", []],
+  [
+    "shapes.mjs",
+    [
+      `18:${unknown}`,
+      `19:${unknown}`,
+      `26:${violation}`,
+      `28:${violation}`,
+      `29:${violation}`,
+      `31:${violation}`,
+      `33:${violation}`,
+      `35:${unknown}`,
+      `38:${unknown}`,
+      `41:${unknown}`,
+      `45:${unknown}`,
+      `53:${unknown}`,
+      `58:${unknown}`,
+      `61:${violation}`,
+      `62:${violation}`,
+      `65:${unknown}`,
+    ],
+  ],
+  ["shapes.jsx", []],
+  ["string-directive.mjs", [`5:${violation}`]],
+  ["suppression-file.mjs", []],
+  ["suppressions.mjs", [`7:${violation}`]],
+];
+
+describe(id, () => {
+  for (const [name, expected] of cases) {
+    it(`reports ${name}`, () => {
+      assert.deepEqual(hits(name), expected);
+    });
+  }
+
+  it("reads the package and the chain from options", () => {
+    assert.deepEqual(hits("custom-module.mjs", { modules: ["@acme/openai"] }), [`4:${violation}`]);
+    assert.deepEqual(
+      hits("responses.mjs", { modules: ["openai"], chain: ["responses", "create"] }),
+      [`4:${violation}`],
+    );
+    assert.equal(
+      check("responses.mjs", { modules: ["openai"], chain: ["responses", "create"] })[0].message,
+      "Use the Responses API (responses.create) instead of responses.create.",
+    );
+    assert.equal(
+      check("client.mjs", { modules: ["openai"], message: "Use client.responses.create." })[0]
+        .message,
+      "Use client.responses.create.",
+    );
+    assert.match(check("parameter.mjs")[0].message, /was not checked/);
+    assert.deepEqual(
+      hits("short-tail.mjs", { modules: ["openai"], chain: ["chat", "completions", "create"] }),
+      [`2:${unknown}`],
+    );
+  });
+
+  it("is opt-in and rejects a config that names no package", () => {
+    assert.equal(plugin.configs.recommended.rules[`no-mistakes/${id}`], undefined);
+    assert.equal(plugin.configs.strict.rules[`no-mistakes/${id}`], undefined);
+    assert.equal(plugin.rules[id].meta.fixable, undefined);
+    assert.equal(plugin.rules[id].meta.docs.recommended, false);
+    assert.throws(() => check("responses.mjs", {}), /modules/);
+    assert.throws(() => check("responses.mjs", { modules: [] }), /fewer than 1 items/);
+    assert.throws(() => check("responses.mjs", { modules: ["openai"], message: "   " }), /pattern/);
+  });
+
+  it("pins fixture diagnostics", async () => {
+    const rows = [
+      ...cases.map(([name]) => ({ name, file: name, options: modules })),
+      {
+        name: "configured package",
+        file: "custom-module.mjs",
+        options: { modules: ["@acme/openai"] },
+      },
+      {
+        name: "responses chain",
+        file: "responses.mjs",
+        options: { modules: ["openai"], chain: ["responses", "create"] },
+      },
+      {
+        name: "short tail",
+        file: "short-tail.mjs",
+        options: { modules: ["openai"], chain: ["chat", "completions", "create"] },
+      },
+      {
+        name: "custom message",
+        file: "client.mjs",
+        options: { modules: ["openai"], message: "Use client.responses.create." },
+      },
+    ].map((item) => ({
+      ...item,
+      findings: pluginFindings(fixture(`${id}/${item.file}`), id, item.options, item.file),
+    }));
+    await expect(snapshotDocument(snapshotCases(rows))).toMatchFileSnapshot(
+      "./snapshots/openai-no-chat-completions.snap",
+    );
+  });
+
+  for (const [name, expected] of cases) {
+    it(`has actual Oxlint parity for ${name}`, () => {
+      const result = spawnSync(
+        process.execPath,
+        [
+          resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+          "--config",
+          resolve(root, ".oxlintrc.json"),
+          "--format",
+          "json",
+          resolve(root, name),
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status === 0 ? 0 : 1, expected.length ? 1 : 0, result.stderr);
+      const diagnostics = JSON.parse(result.stdout).diagnostics.filter((item) =>
+        item.code?.includes(id),
+      );
+      assert.equal(diagnostics.length, expected.length, result.stdout);
+    });
+  }
+});

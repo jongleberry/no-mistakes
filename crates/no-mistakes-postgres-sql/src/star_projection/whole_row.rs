@@ -46,6 +46,7 @@ impl WholeRowUses {
             uses.record_projection(item);
         }
         let _ = select.projection.visit(&mut uses);
+        let _ = select.distinct.visit(&mut uses);
         let _ = select.selection.visit(&mut uses);
         let _ = select.having.visit(&mut uses);
         let _ = select.group_by.visit(&mut uses);

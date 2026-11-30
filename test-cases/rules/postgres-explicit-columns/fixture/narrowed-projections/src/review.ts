@@ -22,4 +22,10 @@ export function projectionScopes() {
 
   query(`SELECT c.* FROM
     (users u JOIN LATERAL (SELECT * FROM users WHERE id = u.id) c ON true)`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT DISTINCT ON (r) r.id FROM r`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT DISTINCT ON (r.id) r.id FROM r`);
 }

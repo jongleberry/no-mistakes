@@ -123,7 +123,7 @@ pub struct AllowList {
 impl AllowList {
     pub fn contains(&self, object: &str) -> bool {
         let key = canonical_key(object);
-        self.keys.iter().any(|entry| *entry == key)
+        self.keys.contains(&key)
     }
 
     /// Entries and finding targets share one key: the table part decoded the way the catalog

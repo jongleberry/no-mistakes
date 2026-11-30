@@ -80,6 +80,13 @@ impl StaticConfig {
         {
             return false;
         }
+        if self
+            .levels
+            .iter()
+            .any(|layer| !file.starts_with(&layer.directory) && layer.rules.contains_key(rule))
+        {
+            return false;
+        }
         self.levels
             .iter()
             .rev()

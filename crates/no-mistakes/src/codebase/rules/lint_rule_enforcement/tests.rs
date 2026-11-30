@@ -79,10 +79,10 @@ fn proof_obeys_native_severity_aliases_and_exclusions() {
     let options = options(Linter::Oxlint, "positive-severities.json");
     let config = config::load(&root, &options, &sources).unwrap();
     for id in ["eslint/no-var", "no-proto", "prefer-const", "no-redeclare"] {
-        assert!(config.enforces("src/clean.js", id), "{id}");
+        assert!(config.enforces("configs/validation/clean.js", id), "{id}");
     }
     for id in ["no-eval", "no-with", "missing", "custom/unsupported"] {
-        assert!(!config.enforces("src/clean.js", id), "{id}");
+        assert!(!config.enforces("configs/validation/clean.js", id), "{id}");
     }
     assert!(!config.enforces("node_modules/lib.js", "no-var"));
     for file in ["configs/validation/off.js", "configs/validation/line.js"] {

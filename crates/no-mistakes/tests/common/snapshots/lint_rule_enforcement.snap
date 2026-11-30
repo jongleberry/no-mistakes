@@ -56,6 +56,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/bom.js",
+          "import": "configs/eslint.config.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in configs/eslint.config.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* ﻿eslint-disable no-var */",
+          "target": "no-var"
+        },
+        {
           "file": "src/off.js",
           "import": "configs/eslint.config.mjs",
           "line": 1,
@@ -107,6 +116,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "lint-rule-enforcement",
           "sourceLine": "export var nested = true;",
           "target": "no-var"
+        },
+        {
+          "file": "src/nested.js",
+          "import": "configs/nested.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/nested.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export var nested = true;",
+          "target": "no-var"
         }
       ],
       "warnings": []
@@ -121,6 +139,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/bom.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* ﻿eslint-disable no-var */",
+          "target": "no-var"
+        },
         {
           "file": "src/file.js",
           "import": ".oxlintrc.json",

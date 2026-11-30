@@ -1,7 +1,7 @@
 rules:
   - rule: lint-rule-enforcement
     scope: repository
-    include: ["src/clean.js", "src/off.js"]
+    include: ["src/bom.js", "src/clean.js", "src/off.js"]
     options:
       linter: eslint
       configFile: configs/eslint.config.mjs

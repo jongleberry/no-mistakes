@@ -25,7 +25,7 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
         .filter_map(|comment| {
             let span = comment.content_span();
             let raw = source.get(span.start as usize..span.end as usize)?;
-            let text = raw.trim_start();
+            let text = raw.trim_start_matches(syntax::lint_whitespace);
             // Leading prose and JSDoc stars are not lint directive headers.
             let inline = ["eslint", "oxlint"]
                 .iter()

@@ -1,0 +1,21 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    message: reviewed relational storage
+    options:
+      schemaCatalogPath: schema.json
+      opaqueIds:
+        - object: column:orders.missing
+          reason: removed column
+        - object: column:orders.customer_id
+          reason: now a foreign key
+        - object: column:orders.id
+          reason: primary key
+        - object: column:orders.coupon_ids
+          reason: array is not an opaque id
+      opaqueJson:
+        - object: column:orders.title
+          reason: text column
+      aliases:
+        - object: column:orders.customer_id
+          reason: foreign key column

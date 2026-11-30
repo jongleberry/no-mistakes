@@ -93,6 +93,7 @@ pub use super::postgres_no_unbounded_sql_identifier::RULE_ID as POSTGRES_NO_UNBO
 pub use super::postgres_object_naming::RULE_ID as POSTGRES_OBJECT_NAMING;
 pub use super::postgres_polymorphic_target::RULE_ID as POSTGRES_POLYMORPHIC_TARGET;
 pub use super::postgres_redundant_index::RULE_ID as POSTGRES_REDUNDANT_INDEX;
+pub use super::postgres_relational_storage::RULE_ID as POSTGRES_RELATIONAL_STORAGE;
 pub use super::postgres_require_fk_on_delete::RULE_ID as POSTGRES_REQUIRE_FK_ON_DELETE;
 pub use super::postgres_require_named_constraints::RULE_ID as POSTGRES_REQUIRE_NAMED_CONSTRAINTS;
 pub use super::postgres_require_query_annotation::RULE_ID as POSTGRES_REQUIRE_QUERY_ANNOTATION;

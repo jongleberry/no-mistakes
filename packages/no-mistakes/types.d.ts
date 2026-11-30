@@ -59,6 +59,7 @@ export type * from "./postgres-lock-inventory-types";
 export type * from "./postgres-lock-reason-types";
 export type * from "./postgres-column-check-constraints-types";
 export type * from "./postgres-polymorphic-target-types";
+export type * from "./postgres-relational-storage-types";
 
 export type * from "./postgres-grouping-not-aggregation-types";
 export type * from "./postgres-duplicate-keyed-lookups-types";

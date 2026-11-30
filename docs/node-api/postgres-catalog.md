@@ -26,6 +26,14 @@ reports. Import `PostgresPolymorphicTargetOptions` and
 `schemaCatalogPath`, optional `typeSuffix` / `idSuffix` (default `"_type"` and
 `"_id"`), and reasoned `table.column` `allow` entries.
 
+The [`postgres-relational-storage`](../rules/postgres-relational-storage.md)
+rule also runs through async `check()` and prepared `analyzeProject()` check
+reports. It adds no runtime export. Import `PostgresRelationalStorageOptions`,
+`PostgresRelationalStorageTypeEntry`, and
+`PostgresRelationalStorageColumnEntry` for typed options. Configure
+`schemaCatalogPath`, scalar `allowedTypes` and `encodedIdTypes`, and reasoned
+`column:<table>.<column>` entries for `aliases`, `opaqueIds`, and `opaqueJson`.
+
 For SQL text without a database or repository, use async
 [`parsePostgresSql(source)`](../postgres-source-api.md), including typed INSERT/ON CONFLICT
 expression arbiters (including operator classes and typed parameters), mixed array/composite assignment

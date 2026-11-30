@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "customer_id": { "dataType": "uuid", "ordinalPosition": 2 },
+        "title": { "dataType": "text", "ordinalPosition": 3 },
+        "note": { "dataType": "jsonb", "ordinalPosition": 4 },
+        "coupon_ids": { "dataType": "uuid[]", "ordinalPosition": 5 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {
+        "orders_customer_id_fkey": {
+          "columns": ["customer_id"],
+          "referencedTable": "customers",
+          "referencedColumns": ["id"],
+          "validated": true
+        }
+      }
+    }
+  }
+}

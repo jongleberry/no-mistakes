@@ -1,0 +1,62 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "customer_id": { "dataType": "uuid", "ordinalPosition": 2 },
+        "legacy_owner_id": { "dataType": "uuid", "ordinalPosition": 3 },
+        "tenant_id": { "dataType": "uuid", "ordinalPosition": 4 },
+        "member_id": { "dataType": "uuid", "ordinalPosition": 5 },
+        "catalog_uuid": { "dataType": "pg_catalog.uuid", "ordinalPosition": 6 },
+        "owner_id": { "dataType": "uuid", "ordinalPosition": 7 },
+        "coupon_ids": { "dataType": "uuid[]", "ordinalPosition": 8 },
+        "matrix_ids": { "dataType": "uuid[][]", "ordinalPosition": 9 },
+        "note": { "dataType": "jsonb", "ordinalPosition": 10 },
+        "meta": { "dataType": "json", "ordinalPosition": 11 },
+        "kind": { "dataType": "widget_kind", "ordinalPosition": 12 },
+        "login": { "dataType": "user_id", "ordinalPosition": 13 },
+        "title": { "dataType": "text", "ordinalPosition": 14 },
+        "created_at": { "dataType": "timestamp(3) with time zone", "ordinalPosition": 15 },
+        "sized_name": { "dataType": "character varying(32)", "ordinalPosition": 16 },
+        "tags": { "dataType": "json[]", "ordinalPosition": 17 },
+        "flag": { "dataType": "\"char\"", "ordinalPosition": 18 },
+        "code": { "dataType": "character", "ordinalPosition": 19 },
+        "legacy_code": { "dataType": "char", "ordinalPosition": 20 },
+        "span": { "dataType": "interval day to hour", "ordinalPosition": 21 },
+        "serial_key": { "dataType": "uuid", "identity": "a", "ordinalPosition": 22 },
+        "draft_key": { "dataType": "uuid", "identity": "d", "ordinalPosition": 23 },
+        "always_key": { "dataType": "uuid", "identity": "always", "ordinalPosition": 24 },
+        "default_key": { "dataType": "uuid", "identity": "by default", "ordinalPosition": 25 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {
+        "orders_customer_id_fkey": {
+          "columns": ["customer_id"],
+          "referencedTable": "customers",
+          "referencedColumns": ["id"],
+          "validated": true
+        },
+        "orders_legacy_owner_id_fkey": {
+          "columns": ["legacy_owner_id"],
+          "referencedTable": "customers",
+          "referencedColumns": ["id"],
+          "validated": false
+        },
+        "orders_member_fkey": {
+          "columns": ["tenant_id", "member_id"],
+          "referencedTable": "members",
+          "referencedColumns": ["tenant_id", "id"],
+          "validated": true
+        },
+        "orders_catalog_uuid_fkey": {
+          "columns": ["catalog_uuid"],
+          "referencedTable": "customers",
+          "referencedColumns": ["id"],
+          "validated": true
+        }
+      }
+    }
+  }
+}

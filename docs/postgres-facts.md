@@ -23,7 +23,7 @@ publishes partial diagnostics and source coordinates.
 `postgres-fk-index`, `postgres-redundant-index`,
 `postgres-constraint-validate`, `postgres-no-add-column`,
 `postgres-column-naming`, `postgres-finite-text-columns`,
-`postgres-array-columns`, `postgres-key-column-types`, and
+`postgres-array-columns`, `postgres-relational-storage`, `postgres-key-column-types`, and
 `postgres-identifier-length`, `postgres-required-predicates`, and
 `postgres-sql-shape-policy`
 consume the facts through `no-mistakes check`. `postgres-idempotent-insert`

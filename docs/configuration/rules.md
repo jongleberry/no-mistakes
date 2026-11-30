@@ -1058,6 +1058,13 @@ requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgr
 defaults `typeSuffix` to `"_type"` and `idSuffix` to `"_id"`, and accepts
 reasoned `allow` entries naming exact `table.column` exceptions.
 
+[`postgres-relational-storage`](../rules/postgres-relational-storage.md)
+requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
+and accepts reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
+and `opaqueJson` entries. It reports unknown column types, `uuid[]` columns,
+identifiers without a foreign key, unreviewed `json` / `jsonb` columns, and
+stale exceptions.
+
 `postgres-bounded-statements.options.materializedBodies` is `ignore` by default.
 `require-bound` / `advise` adds non-failing advisories for unbounded MATERIALIZED
 CTE and pool-building subquery bodies; `report` makes them findings. Existence

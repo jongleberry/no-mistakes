@@ -1,0 +1,77 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "enums": {
+    "public.priority": { "values": ["low", "high"] },
+    "shared.\"BadPriority\"": { "values": ["bad"] }
+  },
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "customer_id": { "dataType": "uuid", "ordinalPosition": 2 },
+        "copy_id": { "dataType": "uuid", "defaultExpression": "(id)", "ordinalPosition": 3 },
+        "shadow_id": { "dataType": "uuid", "generatedExpression": "customer_id", "ordinalPosition": 4 },
+        "note": { "dataType": "jsonb", "ordinalPosition": 5 },
+        "meta": { "dataType": "json", "ordinalPosition": 6 },
+        "label": { "dataType": "citext", "ordinalPosition": 7 },
+        "email": { "dataType": "shared.email", "ordinalPosition": 8 },
+        "priority": { "dataType": "priority", "ordinalPosition": 9 },
+        "quoted": { "dataType": "shared.\"BadPriority\"", "ordinalPosition": 10 },
+        "created_at": { "dataType": "timestamp(3) with time zone", "ordinalPosition": 11 },
+        "names": { "dataType": "user_id[]", "ordinalPosition": 12 },
+        "tags": { "dataType": "jsonb[]", "ordinalPosition": 13 },
+        "amount": { "dataType": "numeric(10, 2)", "ordinalPosition": 14 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {
+        "orders_customer_id_fkey": {
+          "columns": ["customer_id"],
+          "referencedTable": "customers",
+          "referencedColumns": ["id"],
+          "validated": true
+        }
+      }
+    },
+    "customers": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "login": { "dataType": "user_id", "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {
+        "customers_login_fkey": {
+          "columns": ["login"],
+          "referencedTable": "users",
+          "referencedColumns": ["id"],
+          "validated": true
+        }
+      }
+    },
+    "users": {
+      "columns": {
+        "id": { "dataType": "uuid", "identity": "a", "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "sessions": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "token": { "dataType": "uuid", "ordinalPosition": 2 },
+        "cursor": { "dataType": "uuid", "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "nodes": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "root_id": { "dataType": "uuid", "generatedExpression": "orders.id", "ordinalPosition": 2 },
+        "parent_id": { "dataType": "uuid", "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "checkConstraints": {
+        "nodes_parent_id_check": { "definition": "CHECK ((parent_id = id))" }
+      }
+    }
+  }
+}

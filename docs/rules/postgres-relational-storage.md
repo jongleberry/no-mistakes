@@ -1,0 +1,258 @@
+<!-- cspell:ignore citext -->
+# `postgres-relational-storage`
+
+## Why and when
+
+Flag columns that store relationships outside a foreign key. A complete schema
+catalog reports an unknown column type, a `uuid[]` column, a UUID or encoded-id
+column with no foreign key, a `json` or `jsonb` column that has not been
+reviewed, and an exception that no longer names a column the rule would report.
+
+This rule reads the configured schema catalog directly. It does not connect to
+a database or parse application SQL. Product-specific types and reviewed
+exceptions are parameters. The rule is off until configured.
+
+## Options
+
+```yaml
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: db/schema.json
+      allowedTypes:
+        - type: citext
+          reason: case-insensitive text from the citext extension
+      encodedIdTypes:
+        - type: user_id
+          reason: prefixed user identifiers stored as text
+      aliases:
+        - object: column:orders.parent_id
+          reason: check keeps the column equal to the primary key
+      opaqueIds:
+        - object: column:orders.token
+          reason: opaque session token, not a row reference
+      opaqueJson:
+        - object: column:orders.note
+          reason: reviewed provider payload
+```
+
+- `schemaCatalogPath` (required): repository-relative path to a complete schema
+  catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md).
+  An empty path fails with `postgres-relational-storage option schemaCatalogPath: required`.
+  Ordering-only catalogs are rejected. Project-targeted rules inherit
+  `schemaCatalogPath` from [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope).
+  Rule `include` and `exclude` select the catalog file.
+- `allowedTypes` (optional, default `[]`): `{ type, reason }` entries. `type` is
+  a nonempty scalar (not an array) such as an extension type or a domain.
+  `reason` is nonempty. Duplicate names are compared after normalization
+  (`CIText` and `citext` collide). These entries are not stale-checked.
+- `encodedIdTypes` (optional, default `[]`): the same shape as `allowedTypes`.
+  A scalar column of one of these types is an identifier and needs a foreign
+  key, the same way `uuid` does. The same type may appear in both lists;
+  encoded-id semantics win, so listing `jsonb` here makes it an identifier
+  instead of a JSON review. These entries are not stale-checked.
+- `aliases`, `opaqueIds`, and `opaqueJson` (optional, default `[]`):
+  `{ object, reason }` entries. `object` is `column:<table>.<column>` using the
+  catalog's exact table and column spelling. `reason` is nonempty. Duplicate
+  objects are configuration errors.
+- Application-level `message` replaces the policy text only. Stale and
+  mismatched-alias text stay fixed. The default severity is `error`. Set
+  `severity: advisory` to adopt without failing `check`.
+
+Type names are trimmed, lowercased, stripped of one leading `pg_catalog.`,
+stripped of repeated trailing `[]`, and stripped of numeric precision such as
+`(32)` or `(10, 2)`. `"char"` stays quoted so it does not collapse into `char`
+or `character`. A name that starts with `interval` and then ends or continues
+with a space is built in; `intervals` is not. Object references are
+case-sensitive against catalog names. Comparisons inside an alias expression
+are case-insensitive.
+
+## Valid example
+
+A primary key, a foreign key (including an unvalidated or composite key), and
+an identity column (`a`, `d`, `always`, or `by default`) are quiet without an
+exception. A generated or default copy of a primary or foreign key, and a
+`CHECK` that equates the column to the primary key, are quiet only when an
+`aliases` entry names that column. Reviewed tokens and JSON columns are quiet
+when `opaqueIds` or `opaqueJson` names them.
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: db/schema.json
+      aliases:
+        - object: column:orders.parent_id
+          reason: check keeps the column equal to the primary key
+      opaqueIds:
+        - object: column:orders.token
+          reason: opaque session token, not a row reference
+      opaqueJson:
+        - object: column:orders.note
+          reason: reviewed provider payload
+```
+
+```json
+// db/schema.json
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "customer_id": { "dataType": "uuid", "ordinalPosition": 2 },
+        "parent_id": { "dataType": "uuid", "ordinalPosition": 3 },
+        "token": { "dataType": "uuid", "ordinalPosition": 4 },
+        "note": { "dataType": "jsonb", "ordinalPosition": 5 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {
+        "orders_customer_id_fkey": {
+          "columns": ["customer_id"],
+          "referencedTable": "customers",
+          "referencedColumns": ["id"],
+          "validated": true
+        }
+      },
+      "checkConstraints": {
+        "orders_parent_id_check": { "definition": "CHECK ((parent_id = id))" }
+      }
+    }
+  }
+}
+```
+
+## What it requires
+
+For each logical table, the rule looks at each column and reports at most one
+policy finding, in this order:
+
+1. The element type is `uuid` and the type is an array, including `uuid[][]`:
+   `column is a uuid[] array; model each reference as a child row with a foreign key`.
+2. The element type is not a built-in PostgreSQL type, a catalog enum, or an
+   `allowedTypes` / `encodedIdTypes` entry. The message keeps the original
+   `dataType`. Enum matching uses the catalog key, the same key with quotes
+   removed, and the unqualified name only when the enum is in the catalog
+   schema. An unqualified name does not match an enum from another schema.
+3. The column is scalar `uuid` or a scalar encoded-id type, and it is not the
+   table's primary key, not part of any foreign key, and not an identity column:
+   `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.
+4. The column is scalar `json` or `jsonb`:
+   `column is <json|jsonb> and is not listed in opaqueJson with a reason`.
+
+`json[]`, `jsonb[]`, and encoded-id arrays such as `user_id[]` are known arrays.
+They are not the JSON review and not identifier findings.
+[`postgres-array-columns`](postgres-array-columns.md) covers other arrays.
+
+An `aliases` entry suppresses an identifier finding only when the column is a
+generated foreign-key alias or a self-root alias. A generated foreign-key alias
+has a `generatedExpression` or `defaultExpression` that parses to one column,
+and that column participates in a foreign key on the same table. A self-root
+alias is the same kind of expression pointing at a primary-key column, or a
+`CHECK` constraint (validated or not) with a direct `=` between this column and
+a primary-key column, including inside `AND` or `OR`. A cast, a function call,
+or a `NOT` around the comparison does not count. An unparsed check does not
+count. If the entry names an identifier the rule would still report and the
+shape does not match, the rule reports the identifier and
+`alias entry <object> is not a generated foreign-key or self-root alias`.
+
+`opaqueIds` suppresses only an identifier finding. `opaqueJson` suppresses only
+a JSON finding. A column that is exempt because it is a primary key, foreign
+key, or identity column is not an identifier finding, so an exception on it is
+stale. An exception that names a missing column, or a column that would not be
+reported, is stale:
+
+`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases> entry: <object>`
+
+The stale finding is on line 1 and its `target` is the object. A custom
+`message` does not replace it. When both `opaqueIds` and a valid alias name the
+same identifier, both are used and the finding is suppressed once. When
+`opaqueIds` covers the column and the alias shape does not match, the
+identifier stays suppressed, the mismatch is not reported, and the alias entry
+is stale.
+
+## Counterexample
+
+`coupon_ids` is `uuid[]`, `owner_id` is a UUID with no foreign key, `login` is
+an encoded id with no foreign key, `payload` is unreviewed `jsonb`, and `kind`
+is not a built-in type, a catalog enum, or an allowed type:
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: db/schema.json
+      encodedIdTypes:
+        - type: user_id
+          reason: prefixed user identifiers stored as text
+```
+
+```json
+// db/schema.json
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "coupon_ids": { "dataType": "uuid[]", "ordinalPosition": 2 },
+        "owner_id": { "dataType": "uuid", "ordinalPosition": 3 },
+        "login": { "dataType": "user_id", "ordinalPosition": 4 },
+        "payload": { "dataType": "jsonb", "ordinalPosition": 5 },
+        "kind": { "dataType": "widget_kind", "ordinalPosition": 6 }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}
+```
+
+Findings name `column:<table>.<column>` on the column key's catalog line.
+
+## Fix
+
+Give each row reference a foreign key, or replace a `uuid[]` column with a
+child table whose foreign key points at the parent. Replace an unknown type
+with a built-in type, an enum declared in the catalog, or an `allowedTypes`
+entry that explains the extension or domain. For a token, cursor, protocol id,
+or audit snapshot that is not a row reference, add an `opaqueIds` entry with a
+reason. For a JSON document that should stay JSON, add an `opaqueJson` entry
+with a reason. For a generated copy of a key or a `CHECK` that keeps a column
+equal to the primary key, add an `aliases` entry with a reason. Remove
+exceptions that no longer match a reported column. There is no automatic fix
+because choosing the target table and the exception reason is a schema decision.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an
+analysis warning (`requested effort low; effective effort max because this rule
+has no low implementation`) and runs the rule at `max`.
+
+## Suppression
+
+`opaqueIds`, `opaqueJson`, and `aliases` default to empty lists. Each entry
+needs an exact `column:<table>.<column>` object and a nonempty `reason`.
+Duplicate entries, objects that are not `column:<table>.<column>`, empty
+reasons, and non-scalar type names are configuration errors. Unused entries are
+reported as stale so exceptions stay current.
+
+Catalog JSONC also supports `no-mistakes-disable-file`,
+`no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.
+Line directives apply to the column key's catalog source line. See
+[suppressions](../configuration/suppressions.md).
+
+## Related rules
+
+- [`postgres-array-columns`](postgres-array-columns.md) flags array columns other than the `uuid[]` relationship this rule reports.
+- [`postgres-json-relation-ids`](postgres-json-relation-ids.md) flags relation ids stored inside JSON values.
+- [`postgres-key-column-types`](postgres-key-column-types.md) controls primary-key and foreign-key column types.
+- [`postgres-polymorphic-target`](postgres-polymorphic-target.md) flags type/id column pairs whose identifier has no foreign key.

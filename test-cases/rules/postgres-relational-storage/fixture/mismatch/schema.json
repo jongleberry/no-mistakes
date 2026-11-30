@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "owner_id": { "dataType": "uuid", "generatedExpression": "now()", "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": {
+    "public.priority": { "values": ["low", "high"] },
+    "shared.\"BadPriority\"": { "values": ["bad"] }
+  },
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "local": { "dataType": "priority", "ordinalPosition": 2 },
+        "qualified": { "dataType": "public.priority", "ordinalPosition": 3 },
+        "quoted": { "dataType": "shared.\"BadPriority\"", "ordinalPosition": 4 },
+        "stripped": { "dataType": "shared.badpriority", "ordinalPosition": 5 },
+        "bare": { "dataType": "BadPriority", "ordinalPosition": 6 }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}

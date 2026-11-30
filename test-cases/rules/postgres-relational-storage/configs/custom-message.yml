@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    message: store the reference in a child table
+    options:
+      schemaCatalogPath: schema.json

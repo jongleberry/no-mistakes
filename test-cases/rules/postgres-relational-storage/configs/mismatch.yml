@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    message: use a foreign key
+    options:
+      schemaCatalogPath: schema.json
+      aliases:
+        - object: column:orders.owner_id
+          reason: claimed copy of another row

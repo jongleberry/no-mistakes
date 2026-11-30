@@ -275,6 +275,12 @@ For polymorphic type/id pairs, use `postgres-polymorphic-target` with
 `_type` / `_id`). Exceptions name an exact `table.column` and a reason. See
 the [rule contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-polymorphic-target.md).
 
+For relational storage, use `postgres-relational-storage` with
+`schemaCatalogPath`. It reports unknown types, `uuid[]` columns, UUID and
+encoded-id columns without a foreign key, unreviewed `json` / `jsonb` columns,
+and stale `opaqueIds`, `opaqueJson`, and `aliases` entries. See
+the [rule contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-relational-storage.md).
+
 For catalog review, opt into `postgres-materialized-view-shape` with
 `schemaCatalogPath`. The shared application `severity` defaults to `error`;
 set `severity: advisory` for non-failing findings. It checks for missing

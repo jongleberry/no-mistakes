@@ -41,6 +41,7 @@ pub(super) fn write_catalog_only(rule: &str, options: &mut Mapping, path: &str) 
             | "postgres-key-column-types"
             | "postgres-column-check-constraints"
             | "postgres-polymorphic-target"
+            | "postgres-relational-storage"
             | "postgres-catalog-counts"
     ) {
         return false;

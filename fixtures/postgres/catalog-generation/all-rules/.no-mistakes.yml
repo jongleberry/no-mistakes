@@ -129,6 +129,12 @@ rules:
       typeSuffix: _cents
       idSuffix: _dollars
 
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      # Exercise existing uuid columns and the unused priority domain.
+
   - rule: postgres-materialized-view-shape
     scope: repository
     options:

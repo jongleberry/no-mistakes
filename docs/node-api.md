@@ -1306,6 +1306,12 @@ catalog rule runs through async `check()` and `analyzeProject()` check reports;
 it adds no runtime export. Import `PostgresPolymorphicTargetOptions` and
 `PostgresPolymorphicTargetAllowEntry` from `no-mistakes`.
 
+The [`postgres-relational-storage`](rules/postgres-relational-storage.md)
+catalog rule runs through async `check()` and `analyzeProject()` check reports;
+it adds no runtime export. Import `PostgresRelationalStorageOptions`,
+`PostgresRelationalStorageTypeEntry`, and
+`PostgresRelationalStorageColumnEntry` from `no-mistakes`.
+
 The always-advisory [`postgres-grouping-not-aggregation`](rules/postgres-grouping-not-aggregation.md)
 rule runs through the existing asynchronous `check()` and `analyzeProject()` check
 report APIs; no additional runtime export is needed. Import

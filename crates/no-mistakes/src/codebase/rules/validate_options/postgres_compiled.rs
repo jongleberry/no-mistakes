@@ -130,4 +130,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         )
         .map(drop)
     }),
+    (rules::postgres_relational_storage::RULE_ID, |rule, _| {
+        rules::postgres_relational_storage::compile::compile(
+            &rule.strict_rule_options()?,
+            rule.message.clone(),
+        )
+        .map(drop)
+    }),
 ];

@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      allowedTypes:
+        - type: uuid[]
+          reason: arrays are not scalar types

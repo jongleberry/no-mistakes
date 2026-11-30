@@ -451,6 +451,12 @@ Use `postgres-polymorphic-target` with a catalog path to flag `<x>_type` /
 lacks a foreign key. Exceptions need an exact `table.column` and reason. See
 [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-polymorphic-target.md).
 
+Use `postgres-relational-storage` with a catalog path to flag unknown column
+types, `uuid[]` columns, UUID or encoded-id columns without a foreign key, and
+unreviewed `json` / `jsonb` columns. Exceptions need an exact
+`column:<table>.<column>` object and a reason. See
+[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-relational-storage.md).
+
 Use `postgres-materialized-view-shape` to require refresh and read indexes and
 bounded base-table reads. Adopt with application-level `severity: advisory`;
 the default severity is `error`. See the catalog configuration and examples in

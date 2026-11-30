@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      bogusOption: true

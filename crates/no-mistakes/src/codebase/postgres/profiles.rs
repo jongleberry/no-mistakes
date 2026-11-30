@@ -16,6 +16,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-lock-written-rows-only",
     "postgres-column-check-constraints",
     "postgres-polymorphic-target",
+    "postgres-relational-storage",
     "postgres-catalog-counts",
     "postgres-column-requires-trigger",
     "postgres-conflict-ordering",

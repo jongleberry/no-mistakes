@@ -631,6 +631,34 @@ test("column CHECK options export named predicates, requirements and exceptions"
   );
 });
 
+test("relational storage options export named type and column exception contracts", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "postgres-relational-storage-types.d.ts"),
+    "utf8",
+  );
+  for (const name of [
+    "PostgresRelationalStorageTypeEntry",
+    "PostgresRelationalStorageColumnEntry",
+    "PostgresRelationalStorageOptions",
+  ]) {
+    assert.match(declarations, new RegExp(`export interface ${name}\\b`));
+  }
+  assert.match(declarations, /schemaCatalogPath\?: string;/);
+  assert.match(declarations, /allowedTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
+  assert.match(declarations, /encodedIdTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
+  assert.match(declarations, /aliases\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /opaqueIds\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /opaqueJson\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /type: string;/);
+  assert.match(declarations, /object: string;/);
+  assert.match(declarations, /reason: string;/);
+  assert.ok(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
+      'export type * from "./postgres-relational-storage-types";',
+    ),
+  );
+});
+
 test("polymorphic target options export named suffix and exception contracts", () => {
   const declarations = readFileSync(
     join(packageRoot, "postgres-polymorphic-target-types.d.ts"),

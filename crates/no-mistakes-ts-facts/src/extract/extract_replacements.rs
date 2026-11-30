@@ -93,12 +93,12 @@ impl ImportCollector {
     fn invalidate_replacement_expression(&mut self) {
         #[cfg(feature = "test-instrumentation")]
         {
-            self.value_flow.replacement_expression_guard_entries += 1;
+            self.value_flow.replacement_checks.expression_guard_entries += 1;
         }
         if self.collect_value_flow {
             #[cfg(feature = "test-instrumentation")]
             {
-                self.value_flow.replacement_expression_checks += 1;
+                self.value_flow.replacement_checks.expression_checks += 1;
             }
             self.invalidate_replacement_execution();
         }
@@ -147,7 +147,7 @@ fn with_replacement_region(
     }
     #[cfg(feature = "test-instrumentation")]
     {
-        collector.value_flow.replacement_region_frames += 1;
+        collector.value_flow.replacement_checks.region_frames += 1;
     }
     let owner = collector.current_function_id();
     // Nested control is unsupported, rather than replayed as an interpreter.

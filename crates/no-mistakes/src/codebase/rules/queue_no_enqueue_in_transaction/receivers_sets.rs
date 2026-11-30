@@ -44,7 +44,13 @@ pub(in super::super) fn written_members(
     flow.identifier_writes
         .iter()
         .filter(|write| write.members.len() == 1)
-        .map(|write| (write.scope, write.name.as_str(), write.members[0].as_deref()))
+        .map(|write| {
+            (
+                write.scope,
+                write.name.as_str(),
+                write.members[0].as_deref(),
+            )
+        })
         .collect()
 }
 
@@ -59,5 +65,33 @@ impl FileEnv<'_> {
         };
         matches!(expr, ValueExpression::Named { name, scope: Some(scope), .. }
             if self.promise_settler_params.contains(&(owner, *scope, name.as_str())))
+    }
+}
+
+pub(in super::super) fn nested_member_writes(
+    flow: &ValueFlowFacts,
+) -> FxHashSet<(usize, &str, Option<&str>)> {
+    flow.identifier_writes
+        .iter()
+        .filter(|write| write.members.len() > 1)
+        .map(|write| {
+            (
+                write.scope,
+                write.name.as_str(),
+                write.members[0].as_deref(),
+            )
+        })
+        .collect()
+}
+
+impl FileEnv<'_> {
+    pub(in super::super) fn has_member_write(
+        &self,
+        scope: usize,
+        name: &str,
+        member: &str,
+    ) -> bool {
+        self.written_members.contains(&(scope, name, Some(member)))
+            || self.written_members.contains(&(scope, name, None))
     }
 }

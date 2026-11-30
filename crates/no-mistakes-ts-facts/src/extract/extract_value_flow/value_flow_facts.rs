@@ -1,3 +1,6 @@
+include!("flow_fact_groups.rs");
+
+/// Syntactic value flow retained by the import collector without reparsing.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ValueFlowFacts {
     pub catalogs: literal_catalogs::LiteralCatalogFacts,
@@ -12,15 +15,7 @@ pub struct ValueFlowFacts {
     pub has_nullish_alternatives: bool,
     pub callable_value_uses: Option<std::sync::Arc<FxHashMap<usize, FxHashSet<String>>>>,
     #[cfg(feature = "test-instrumentation")]
-    pub replacement_statement_checks: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_expression_checks: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_expression_guard_entries: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_region_frames: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_loop_classifications: usize,
+    pub replacement_checks: ReplacementChecks,
     #[cfg(feature = "test-instrumentation")]
     pub callable_assignment_name_clones: usize,
     #[cfg(feature = "test-instrumentation")]
@@ -141,6 +136,7 @@ pub struct ValueFlowFacts {
     /// Proven terminal paths in the mutable-coordinate traversal.
     #[cfg(feature = "test-instrumentation")]
     pub reference_terminal_paths: usize,
+    /// Actual active/visited bookkeeping attempts, including rejected revisits.
     #[cfg(feature = "test-instrumentation")]
     pub reference_successor_bookkeeping: usize,
     /// Allocated overflow version buckets in mutable receiver traversals.
@@ -181,8 +177,7 @@ pub struct ValueFlowFacts {
     pub widened_string_assertions: FxHashMap<u32, Vec<ValueType>>,
     pub returns: Vec<(CallableId, ValueExpression)>,
     pub calls: Vec<ValueCall>,
-    pub callback_arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
-    pub callback_bindings: FxHashMap<usize, FxHashMap<String, ValueExpression>>,
+    pub callbacks: CallbackFacts,
     pub scoped_handles: super::extract_scoped_handles::ScopedHandles,
     pub deferred_calls: FxHashSet<u32>,
     pub type_exports: Vec<ExportedBinding>,

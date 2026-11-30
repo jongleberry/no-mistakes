@@ -109,6 +109,7 @@ impl<'a> Visit<'a> for ImportCollector {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         self.invalidate_bounded_expression(&assignment.right);
+        self.note_callback_escape(assignment.span.start, &assignment.right);
         visit_assignment_expression_with_calls(self, assignment);
     }
 

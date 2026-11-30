@@ -1,6 +1,7 @@
 #[path = "scoped_helper_values.rs"]
 mod scoped_helper_values;
-use super::{builtins, classify_builtin_site, reexports, site_key, FileEnv, ResolvedApi};
+use super::super::{builtins, receivers::classify_builtin_site};
+use super::{reexports, site_key, FileEnv, ResolvedApi};
 use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression,
 };
@@ -8,7 +9,8 @@ use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::fx::{FxHashMap, FxHashSet};
-use scoped_helper_values::{callback_publishes, unresolved_import_reaches_publisher};
+pub(in super::super) use scoped_helper_values::callback_publishes;
+use scoped_helper_values::{unproven_member_callback, unresolved_import_reaches_publisher};
 use std::path::Path;
 
 pub(super) fn local_targets<'a>(
@@ -47,7 +49,7 @@ pub(in super::super) fn may_call_publisher(
         })
 }
 
-fn reaches_publisher(
+pub(in super::super) fn reaches_publisher(
     env: &FileEnv<'_>,
     root: CallableId,
     sites_by_caller: &FxHashMap<CallableId, Vec<&ResolvedCallSite>>,
@@ -65,6 +67,18 @@ fn reaches_publisher(
         {
             continue;
         }
+        if env
+            .file_facts
+            .value_flow
+            .callbacks
+            .escapes
+            .get(&Some(owner))
+            .into_iter()
+            .flatten()
+            .any(|escape| escape.opaque || callback_publishes(env, &escape.value, &mut pending))
+        {
+            return true;
+        }
         for site in sites_by_caller.get(&owner).into_iter().flatten() {
             let call = calls_by_key.get(&site_key(site)).and_then(|calls| {
                 calls
@@ -72,7 +86,10 @@ fn reaches_publisher(
                     .copied()
                     .find(|call| call.context == Some(owner))
             });
-            if call.is_some_and(|call| call.bound) {
+            if let Some(call) = call.filter(|call| call.bound) {
+                if argument_escapes(env, call, &[], &mut pending) {
+                    return true;
+                }
                 continue;
             }
             if inspect_site(env, site, call, owner, &mut pending) {
@@ -142,23 +159,37 @@ fn inspect_site(
             ResolvedCallTarget::Unknown => classify_builtin_site(env, site, call, owner, 0),
             _ => None,
         };
-        if let Some(builtin) = builtin {
-            for &slot in builtin.callbacks {
-                if call.spread_at.is_some_and(|spread| spread <= slot) {
-                    return true;
-                }
-                let Some(argument) = builtins::callback_argument(env, call, slot) else {
-                    continue;
-                };
-                if callback_publishes(env, argument, pending) {
-                    return true;
-                }
-            }
+        if builtin.is_some_and(|builtin| {
+            builtin.callbacks.iter().any(|&slot| {
+                call.spread_at.is_some_and(|spread| spread <= slot)
+                    || builtins::callback_argument(env, call, slot)
+                        .is_some_and(|argument| unproven_member_callback(env, argument))
+            })
+        }) || argument_escapes(env, call, &[], pending)
+        {
+            return true;
         }
     }
     site.alternatives
         .iter()
         .any(|alt| inspect_site(env, alt, call, owner, pending))
+}
+
+pub(in super::super) fn argument_escapes(
+    env: &FileEnv<'_>,
+    call: &ValueCall,
+    followed: &[usize],
+    pending: &mut Vec<CallableId>,
+) -> bool {
+    (0..call
+        .arguments
+        .len()
+        .max(usize::from(call.spread_at == Some(0))))
+        .filter(|index| !followed.contains(index))
+        .any(|index| {
+            builtins::callback_argument(env, call, index)
+                .is_some_and(|argument| callback_publishes(env, argument, pending))
+        })
 }
 
 #[cfg(test)]

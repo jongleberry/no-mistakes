@@ -2,7 +2,9 @@ use super::builtins;
 use super::callbacks::CallbackWalk;
 use super::callbacks_deferred::CallbackContext;
 use super::options::Targets;
-use super::receivers::{invalidated_locals, structural_params, written_members, FileEnv};
+use super::receivers::{
+    invalidated_locals, nested_member_writes, structural_params, written_members, FileEnv,
+};
 use super::reexports;
 pub(super) use super::targets::{
     any_candidate_matches, exact_target, is_ambiguous, site_key, CallKey,
@@ -61,8 +63,10 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         if site.invocation == InvocationKind::Construct {
             construct_offsets.insert(site.offset);
         }
-        if matches!(site.invocation, InvocationKind::Call | InvocationKind::Construct)
-            && !flow.deferred_calls.contains(&site.offset)
+        if matches!(
+            site.invocation,
+            InvocationKind::Call | InvocationKind::Construct
+        ) && !flow.deferred_calls.contains(&site.offset)
         {
             if let Some(caller) = site.caller_id {
                 sites_by_caller.entry(caller).or_default().push(site);
@@ -80,8 +84,15 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         })
         .map(|c| c.offset)
         .collect();
-    let boundaries =
-        collect_boundaries(ctx, file, sites, &calls_by_key, &imports, file_facts, diagnostics);
+    let boundaries = collect_boundaries(
+        ctx,
+        file,
+        sites,
+        &calls_by_key,
+        &imports,
+        file_facts,
+        diagnostics,
+    );
     let tx_callbacks = &boundaries.callbacks;
     let scoped_handle_calls = boundaries
         .handles
@@ -147,6 +158,7 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         structural_params: structural_params(&flow.parameters),
         invalidated_locals: invalidated_locals(flow, &file_facts.callable_binding_declared_at),
         written_members: written_members(flow),
+        nested_member_writes: nested_member_writes(flow),
         scoped_handle_calls,
     };
     super::scoped::check(
@@ -159,8 +171,15 @@ pub(super) fn check_file(ctx: &Context<'_>, file: &Path, diagnostics: &mut Analy
         diagnostics,
     );
     let mut walk = CallbackWalk {
-        visited: tx_callbacks.iter().copied().map(|cb| (cb, CallbackContext::ordinary(cb))).collect(),
-        worklist: tx_callbacks.iter().map(|&cb| (cb, CallbackContext::ordinary(cb))).collect(),
+        visited: tx_callbacks
+            .iter()
+            .copied()
+            .map(|cb| (cb, CallbackContext::ordinary(cb)))
+            .collect(),
+        worklist: tx_callbacks
+            .iter()
+            .map(|&cb| (cb, CallbackContext::ordinary(cb)))
+            .collect(),
         reported: FxHashSet::default(),
         defer_async: false,
         diagnostics,

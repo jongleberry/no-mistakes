@@ -20,6 +20,7 @@ mod reexports;
 mod scoped;
 mod scoped_callbacks;
 mod scoped_candidates;
+mod scoped_escapes;
 mod targets;
 mod transactions;
 use options::{Api, Options};
@@ -44,12 +45,8 @@ pub(crate) fn check(
         let options = application.try_rule_options::<Options>()?;
         let targets = options.targets()?;
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
-        let files = super::selected_rule_files(
-            &root,
-            config,
-            application,
-            facts.graph_file_universe(),
-        )?;
+        let files =
+            super::selected_rule_files(&root, config, application, facts.graph_file_universe())?;
         let ctx = analyze::Context {
             root: &root,
             application,
@@ -81,7 +78,11 @@ fn finding(ctx: &analyze::Context<'_>, site: &ResolvedCallSite, api: Api<'_>) ->
     build_finding(ctx, site, body, format!("{}#{}", api.0, api.1))
 }
 
-fn scoped_finding(ctx: &analyze::Context<'_>, site: &ResolvedCallSite, api: Api<'_>) -> RuleFinding {
+fn scoped_finding(
+    ctx: &analyze::Context<'_>,
+    site: &ResolvedCallSite,
+    api: Api<'_>,
+) -> RuleFinding {
     build_finding(
         ctx,
         site,
@@ -100,6 +101,24 @@ fn build_finding(
     body: &str,
     target: String,
 ) -> RuleFinding {
+    finding_at(
+        ctx,
+        &site.file,
+        site.line,
+        Some(site.source_callee.clone()),
+        body,
+        target,
+    )
+}
+
+fn finding_at(
+    ctx: &analyze::Context<'_>,
+    file: &Path,
+    line: u32,
+    import: Option<String>,
+    body: &str,
+    target: String,
+) -> RuleFinding {
     let message = ctx
         .application
         .message
@@ -107,10 +126,10 @@ fn build_finding(
         .map_or_else(|| body.to_owned(), |p| format!("{p}: {body}"));
     RuleFinding {
         rule: RULE_ID.into(),
-        file: relative_slash_path(ctx.root, &site.file),
-        line: site.line as usize,
+        file: relative_slash_path(ctx.root, file),
+        line: line as usize,
         message,
-        import: Some(site.source_callee.clone()),
+        import,
         target: Some(target),
         causes: Vec::new(),
     }

@@ -67,7 +67,14 @@ to the helper invocation inside the handle scope, including a publisher
 reached through a deferred callback passed to a recognized built-in method or
 global function. The rule traces an inline executor passed to the built-in
 `Promise` constructor from a local helper. A non-inline executor follows the
-`unanalyzable` policy at the helper invocation.
+`unanalyzable` policy at the helper invocation. It also follows conditional callbacks
+stored in immutable object members, including nested properties whose
+values can be tracked without intervening writes. In a scoped handle, passing a
+publisher or a callback that can publish to a call whose behavior is unproven follows the
+`unanalyzable` policy. The same policy applies to assignments and returns that
+carry a publisher out of the proven execution path, including `Object.assign`
+with an unresolved source shape. Keep the publisher out of arguments, shared
+state, and return values. Pass or return the job data and publish after commit.
 
 Bind the result of a direct call to a configured begin API to one local
 `const`, `let`, or `await using` variable. Await the begin call if it returns

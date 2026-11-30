@@ -1,6 +1,6 @@
 use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueExpression};
 
-pub(super) fn callback_publishes<'a>(
+pub(in super::super::super) fn callback_publishes<'a>(
     env: &FileEnv<'a>,
     argument: &'a ValueExpression,
     pending: &mut Vec<CallableId>,
@@ -30,25 +30,33 @@ pub(super) fn callback_publishes<'a>(
                 ..
             } => {
                 let key = (*scope, name.as_str());
-                if env.invalidated_locals.contains(&key) {
-                    continue;
-                }
-                if let Some(callback) = env.local_callable(*scope, name) {
-                    pending.push(callback);
-                } else if let Some(bound) = env
-                    .file_facts
-                    .value_flow
-                    .callback_bindings
-                    .get(scope)
-                    .and_then(|bindings| bindings.get(name))
-                    .or_else(|| env.local_bindings.get(&key).copied())
+                if let Some(callback) = env
+                    .local_callable(*scope, name)
+                    .filter(|_| !env.invalidated_locals.contains(&key))
                 {
+                    pending.push(callback);
+                } else if let Some(bound) = callback_binding(env, *scope, name) {
                     arguments.push(bound);
                 }
             }
             ValueExpression::Member(receiver, member) => {
-                if let Some(value) = immutable_member(env, receiver, member) {
-                    arguments.push(value);
+                arguments.push(immutable_member(env, receiver, member).unwrap_or(receiver));
+            }
+            ValueExpression::Object(fields, _) | ValueExpression::Array(fields) => {
+                arguments.extend(fields.values());
+            }
+            ValueExpression::Call(start, end) => {
+                if let Some(call) = env
+                    .calls_by_span
+                    .get(&(*start, *end))
+                    .filter(|call| call.bound)
+                {
+                    arguments.push(&call.callee);
+                    arguments.extend(
+                        (0..call.arguments.len()).filter_map(|index| {
+                            super::builtins::callback_argument(env, call, index)
+                        }),
+                    );
                 }
             }
             ValueExpression::Either(left, right)
@@ -62,32 +70,69 @@ pub(super) fn callback_publishes<'a>(
     false
 }
 
+pub(super) fn unproven_member_callback(env: &FileEnv<'_>, argument: &ValueExpression) -> bool {
+    let ValueExpression::Member(receiver, member) = argument else {
+        return false;
+    };
+    reexports::resolve_imported_expr(env, argument).is_none()
+        && immutable_member(env, receiver, member).is_none()
+}
+
+fn callback_binding<'a>(
+    env: &FileEnv<'a>,
+    scope: usize,
+    name: &'a str,
+) -> Option<&'a ValueExpression> {
+    env.file_facts
+        .value_flow
+        .callbacks
+        .bindings
+        .get(&scope)
+        .and_then(|bindings| bindings.get(name))
+        .or_else(|| env.local_bindings.get(&(scope, name)).copied())
+}
+
 fn immutable_member<'a>(
     env: &FileEnv<'a>,
     receiver: &'a ValueExpression,
-    member: &str,
+    member: &'a str,
 ) -> Option<&'a ValueExpression> {
     let mut receiver = receiver;
+    let mut path = vec![member];
     let mut seen = FxHashSet::default();
     loop {
-        let ValueExpression::Named {
-            name,
-            scope: Some(scope),
-            ..
-        } = receiver
-        else {
-            return None;
+        let Some(&member) = path.last() else {
+            return Some(receiver);
         };
-        let key = (*scope, name.as_str());
-        if !seen.insert(key)
-            || env.invalidated_locals.contains(&key)
-            || env.has_member_write(*scope, name, member)
-        {
-            return None;
-        }
-        match env.local_bindings.get(&key).copied()? {
-            ValueExpression::Object(fields, _) => return fields.get(member),
-            bound => receiver = bound,
+        match receiver {
+            ValueExpression::Member(parent, name) => {
+                path.push(name);
+                receiver = parent;
+            }
+            ValueExpression::Named {
+                scope: Some(scope),
+                name,
+                ..
+            } => {
+                let key = (*scope, name.as_str());
+                if !seen.insert(key)
+                    || env.invalidated_locals.contains(&key)
+                    || env.has_member_write(*scope, name, member)
+                    || (path.len() > 1
+                        && (env
+                            .nested_member_writes
+                            .contains(&(*scope, name, Some(member)))
+                            || env.nested_member_writes.contains(&(*scope, name, None))))
+                {
+                    return None;
+                }
+                receiver = callback_binding(env, *scope, name)?;
+            }
+            ValueExpression::Object(fields, _) | ValueExpression::Array(fields) => {
+                receiver = fields.get(member)?;
+                path.pop();
+            }
+            _ => return None,
         }
     }
 }

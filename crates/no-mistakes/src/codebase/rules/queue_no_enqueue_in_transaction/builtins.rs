@@ -164,7 +164,8 @@ pub(super) fn callback_argument<'a>(
 ) -> Option<&'a ValueExpression> {
     env.file_facts
         .value_flow
-        .callback_arguments
+        .callbacks
+        .arguments
         .get(&(call.offset, call.end, index))
         .or_else(|| call.arguments.get(index))
 }

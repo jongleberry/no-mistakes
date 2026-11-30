@@ -4,6 +4,7 @@ use super::callbacks::CallbackWalk;
 use super::callbacks_deferred::CallbackContext;
 use super::receivers::{classify_builtin_site, is_callback_param_handle, FileEnv};
 use super::reexports::{self, ResolvedApi};
+use super::scoped_escapes::{self, EscapeChecks};
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, ResolvedCallSite, ResolvedCallTarget,
@@ -18,7 +19,15 @@ pub(super) fn drain_callbacks<'a>(
     helper_publishes: &mut FxHashMap<CallableId, bool>,
 ) {
     let mut cursors = FxHashMap::default();
+    let escapes = EscapeChecks {
+        env,
+        sites_by_caller,
+        calls_by_key,
+    };
     while let Some((caller, context)) = walk.worklist.pop() {
+        if walk.defer_async {
+            escapes.storage(Some(caller), 0..u32::MAX, walk, helper_publishes, |_| {});
+        }
         cursors.clear();
         let Some(caller_sites) = sites_by_caller.get(&caller) else {
             continue;
@@ -33,6 +42,15 @@ pub(super) fn drain_callbacks<'a>(
                     .copied()
             });
             *cursor += 1;
+            if let Some(call) = call.filter(|_| walk.defer_async) {
+                let builtin = scoped_escapes::followed_builtin(env, site, call, context, false);
+                if escapes.arguments(call, builtin, helper_publishes) {
+                    walk.report_unanalyzable(env, site, scoped_escapes::ARGUMENT);
+                    if builtin.is_none() && exact_target(site).is_none() {
+                        continue;
+                    }
+                }
+            }
             check_callback_site(env, site, call, context, walk, || {
                 super::scoped::helpers::may_call_publisher(
                     env,

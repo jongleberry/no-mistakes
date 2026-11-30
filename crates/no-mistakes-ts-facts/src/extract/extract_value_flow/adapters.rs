@@ -78,7 +78,12 @@ impl ImportCollector {
                 };
                 if raw.ends_with(".call") {
                     let (arguments, spread) = self.value_arguments(&call.arguments);
-                    let shifted = arguments.into_iter().skip(1).collect();
+                    let shifted: Vec<_> = arguments.into_iter().skip(1).collect();
+                    self.note_callback_arguments(
+                        call.span,
+                        call.arguments.get(1..).unwrap_or_default(),
+                        &shifted,
+                    );
                     return (
                         callee,
                         shifted,
@@ -100,7 +105,7 @@ impl ImportCollector {
                         (callee, Vec::new(), None, false, false)
                     }
                     Some(Expression::ArrayExpression(array)) => {
-                        let arguments = array
+                        let arguments: Vec<_> = array
                             .elements
                             .iter()
                             .map(|element| {
@@ -117,6 +122,19 @@ impl ImportCollector {
                                     })
                             })
                             .collect();
+                        for (slot, (element, ordinary)) in
+                            array.elements.iter().zip(&arguments).enumerate()
+                        {
+                            let (expression, spread) = match element {
+                                oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) => {
+                                    (Some(&spread.argument), true)
+                                }
+                                element => (element.as_expression(), false),
+                            };
+                            self.note_callback_argument(
+                                call.span, slot, expression, ordinary, spread,
+                            );
+                        }
                         let spread = array.elements.iter().position(|element| {
                             matches!(
                                 element,
@@ -131,12 +149,21 @@ impl ImportCollector {
                         );
                         (callee, arguments, spread, false, literal)
                     }
-                    _ => (callee, Vec::new(), Some(0), false, false),
+                    Some(expression) => {
+                        self.note_callback_argument(
+                            call.span,
+                            0,
+                            Some(expression),
+                            &ValueExpression::Unknown,
+                            true,
+                        );
+                        (callee, Vec::new(), Some(0), false, false)
+                    }
                 };
             }
         }
-        self.note_callback_arguments(call);
         let (arguments, spread) = self.value_arguments(&call.arguments);
+        self.note_callback_arguments(call.span, &call.arguments, &arguments);
         (
             self.value_expression(&call.callee),
             arguments,
@@ -150,6 +177,7 @@ impl ImportCollector {
             return;
         }
         let (arguments, spread_at) = self.value_arguments(&new.arguments);
+        self.note_callback_arguments(new.span, &new.arguments, &arguments);
         let value_call = ValueCall {
             context: self.current_function_id(),
             offset: new.span.start,

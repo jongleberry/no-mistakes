@@ -103,7 +103,9 @@ function gateRepository() {
   const base = git(repo, "rev-parse", "HEAD");
   git(repo, "checkout", "-q", "-b", "pr");
   fs.cpSync(path.join(gateFixture, "change"), repo, { recursive: true });
-  git(repo, "commit", "-q", "-am", "change");
+  git(repo, "mv", "crates/demo/src/mod_list.rs", "crates/demo/src/mod_renamed.rs");
+  git(repo, "add", "-A");
+  git(repo, "commit", "-q", "-m", "change");
   git(repo, "checkout", "-q", "-b", "merge", base);
   git(repo, "merge", "-q", "--no-ff", "-m", "merge", "pr");
   fs.mkdirSync(path.join(repo, ".coverage-patch/javascript"), { recursive: true });
@@ -143,6 +145,16 @@ test("the gate script picks the base per event and merges both reports", () => {
     assert.match(seen, /SF:\/repo\/web\.js/);
     assert.match(seen, /SF:\/repo\/other\.rs/);
     assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`), label);
+    for (const empty of ["lib.rs", "mod_renamed.rs", "traits.rs"]) {
+      assert.ok(
+        seen.includes(`SF:${repo}/crates/demo/src/${empty}\nend_of_record`),
+        `${label} ${empty}`,
+      );
+    }
+    assert.ok(
+      !seen.includes("body.rs"),
+      `${label}: a file with a function body gets no empty record`,
+    );
     const args = fs.readFileSync(path.join(repo, ".coverage-patch/cli-args.txt"), "utf8");
     assert.match(
       args,

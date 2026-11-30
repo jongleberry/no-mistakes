@@ -13,6 +13,7 @@ fn queue_debounce_ttl_check_json_snapshot() {
     let report = &reports["debounce-ttl"]["report"];
     assert_eq!(reports["debounce-ttl"]["exitCode"], 1);
     let findings = report["queues"].as_array().unwrap();
+    assert!(!findings.is_empty());
     assert!(
         findings.iter().all(|f| f["kind"] == "debounce-ttl"),
         "{findings:?}"
@@ -21,11 +22,44 @@ fn queue_debounce_ttl_check_json_snapshot() {
         findings.iter().all(|f| f["file"] != "suppressed.ts"),
         "suppressed calls should not be reported: {findings:?}"
     );
-    let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 6, "{warnings:?}");
-    assert!(warnings.iter().all(|w| {
-        let text = w.as_str().unwrap_or("");
-        text.starts_with("queues-check: producers.ts:")
-            && text.contains("debounce-ttl was not judged")
-    }));
+    assert_eq!(report["warnings"], serde_json::json!([]));
+}
+
+#[test]
+fn queue_debounce_ttl_dynamic_options_are_diagnostic_detail() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/debounce-ttl-dynamic/fixture");
+    let run_check = |jobs, flags: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "--jobs", jobs, "queues", "--root"])
+            .arg(&root)
+            .args(["--format", "json", "check"])
+            .args(flags)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{stderr}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        (report, stderr)
+    };
+
+    let (findings, stderr) = run_check("1", &[]);
+    assert_eq!(findings, serde_json::json!([]));
+    assert!(!stderr.contains("debounce-ttl"), "{stderr}");
+
+    let (mut details, _) = run_check("1", &["--include-diagnostics"]);
+    let (parallel_details, _) = run_check("2", &["--include-diagnostics"]);
+    assert_eq!(parallel_details, details);
+    crate::check_json_snapshot::source_lines::add_source_lines(&mut details, &root, &root);
+    details.sort_all_objects();
+    insta::with_settings!({
+        snapshot_path => "common/snapshots",
+        prepend_module_to_snapshot => false,
+        omit_expression => true,
+    }, {
+        insta::assert_snapshot!(
+            "queue_debounce_ttl_dynamic_options",
+            format!("{}\n", serde_json::to_string_pretty(&details).unwrap())
+        );
+    });
 }

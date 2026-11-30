@@ -25,23 +25,7 @@ fn queue_priority_mix_check_json_snapshot() {
         1
     );
     assert_eq!(findings.len(), 19, "{findings:?}");
-    let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 6, "{warnings:?}");
-    for location in [
-        "abstain.ts:36",
-        "bundles-far.ts:4",
-        "loops.ts:64",
-        "mixed.ts:12",
-        "opaque.ts:4",
-    ] {
-        assert!(
-            warnings.iter().any(|warning| {
-                let warning = warning.as_str().unwrap();
-                warning.contains(location) && warning.contains("debounce-ttl was not judged")
-            }),
-            "{location}: {warnings:?}"
-        );
-    }
+    assert_eq!(report["warnings"], serde_json::json!([]));
     for key in ["rules", "codebase", "integration", "react", "advisories"] {
         assert!(
             report[key].as_array().unwrap().is_empty(),

@@ -1,11 +1,8 @@
 use super::super::embedded_call_facts;
-use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+use crate::statements::SqlFactSite;
+use crate::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 
-fn facts() -> (
-    String,
-    Vec<crate::codebase::postgres::SqlStatementFileFacts>,
-) {
+fn facts() -> (String, Vec<crate::SqlStatementFileFacts>) {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/embedded/variants-position-facts.ts");
     let source = std::fs::read_to_string(&path).unwrap();
@@ -14,7 +11,7 @@ fn facts() -> (
         &source,
         &EmbeddedSqlOptions {
             import_specifier: "@example/db".into(),
-            trusted_sql_tags: vec![crate::codebase::postgres::TrustedSqlTag {
+            trusted_sql_tags: vec![crate::TrustedSqlTag {
                 module: "@example/db".into(),
                 name: "sql".into(),
             }],
@@ -47,7 +44,7 @@ fn repeated_mutation_columns_and_merge_clauses_have_distinct_origins() {
             assert!(source[first.source_offset.unwrap()..].starts_with("created_at = $1"));
         }
     }
-    let merge = facts.iter().find(|fact| fact.variant_locations.as_ref().is_some_and(|locations| locations.call_index == 9) && matches!(&fact.writes[0].columns, crate::codebase::postgres::SqlWriteColumns::Named(columns) if columns.len() == 2)).unwrap();
+    let merge = facts.iter().find(|fact| fact.variant_locations.as_ref().is_some_and(|locations| locations.call_index == 9) && matches!(&fact.writes[0].columns, crate::SqlWriteColumns::Named(columns) if columns.len() == 2)).unwrap();
     let locations = merge.variant_locations.as_ref().unwrap();
     let first = locations
         .position(SqlFactSite::WriteColumn(0, "created_at".into()))
@@ -196,7 +193,7 @@ fn prepared_locking_metadata_preserves_existing_query_traversal() {
         for (variant_index, projected) in call.statement_calls().enumerate() {
             let sql = projected.sql_text.as_deref().unwrap();
             let expected =
-                crate::codebase::postgres::extract_locking_select_metadata_with_placeholders(
+                no_mistakes_postgres_sql::locking::extract_locking_select_metadata_with_placeholders(
                     sql,
                     &projected.recovered_placeholder_positions,
                 )

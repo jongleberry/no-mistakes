@@ -1,10 +1,13 @@
 use super::rebase_embedded_lines;
-mod variant_metadata;
+mod grouping_rebase;
+#[cfg(feature = "test-instrumentation")]
+mod location_work;
+#[cfg(feature = "test-instrumentation")]
+mod mapped_work;
+mod parse_failures;
 mod variants;
-use crate::codebase::postgres::embedded::{
-    EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlSourcePosition,
-};
-use crate::codebase::postgres::statements::extract_sql_statement_facts;
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlSourcePosition};
+use crate::statements::extract_sql_statement_facts;
 
 #[test]
 fn embedded_line_shift_covers_returning_stars_and_triggers() {

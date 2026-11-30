@@ -1,4 +1,4 @@
-use crate::codebase::postgres::statements::{
+use crate::statements::{
     extract_sql_statement_facts_with_policy, SqlFactSite, SqlLocationDemand, SqlStatementFileFacts,
     StatementPolicySources,
 };
@@ -24,7 +24,7 @@ fn extract(enabled: bool) -> SqlStatementFileFacts {
 
 #[test]
 fn grouping_positions_keep_sql_identity_when_embedded_locations_are_rebased() {
-    use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
+    use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
     let mut facts = extract(true);
     let call = EmbeddedSqlCall {
         line: 20,
@@ -32,7 +32,7 @@ fn grouping_positions_keep_sql_identity_when_embedded_locations_are_rebased() {
         sql_text: Some(SQL.to_string()),
         ..Default::default()
     };
-    crate::codebase::postgres::collect::dml::rebase_embedded_lines(&mut facts, &call, false);
+    crate::embedded_dml::rebase_embedded_lines(&mut facts, &call, false);
     for (query, fact) in facts.grouping_queries.iter().enumerate() {
         for (select, &(line, column)) in fact.sites.iter().enumerate() {
             let position = facts

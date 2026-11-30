@@ -1,15 +1,15 @@
-use super::embedded::relative::{
+use super::{
     package_name, package_root_for_specifier, project_relative_scoped_facts, PendingRelativeCall,
     PendingRelativeScope, PendingRelativeSpan, RelativeScopedCandidate,
 };
-use super::{
+use crate::{
     extract_embedded_sql_from_source, EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
 };
-use crate::codebase::package_analysis::load_indexed_from_source_store;
-use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{discover_visible_paths, FileInventory, SourceStore};
+use no_mistakes_ts_analysis::ts_resolver::normalize_path;
+use no_mistakes_ts_analysis::workspace_resolution::{
+    IndexedWorkspaceMap, WorkspaceMap, WorkspacePackage,
+};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 mod consumer_escapes;
 
@@ -109,10 +109,27 @@ fn fixture_root() -> PathBuf {
     ))
 }
 
-fn workspace(root: &Path) -> crate::codebase::workspace_resolution::IndexedWorkspaceMap {
-    let files = discover_visible_paths(root);
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
-    load_indexed_from_source_store(root, &sources).expect("workspace")
+fn workspace(root: &Path) -> IndexedWorkspaceMap {
+    let packages = ["db", "other"]
+        .into_iter()
+        .map(|name| {
+            let dir = root.join("packages").join(name);
+            let manifest = std::fs::read_to_string(dir.join("package.json")).unwrap();
+            let manifest: serde_json::Value = serde_json::from_str(&manifest).unwrap();
+            WorkspacePackage {
+                name: manifest["name"].as_str().unwrap().to_owned(),
+                dir,
+                entry: None,
+                exports: None,
+                imports: None,
+            }
+        })
+        .collect();
+    IndexedWorkspaceMap::new(
+        WorkspaceMap::from_packages(packages),
+        Default::default(),
+        Default::default(),
+    )
 }
 
 #[test]

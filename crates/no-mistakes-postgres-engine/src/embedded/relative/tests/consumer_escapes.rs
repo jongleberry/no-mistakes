@@ -1,5 +1,5 @@
 use super::*;
-use crate::codebase::postgres::embedded::EmbeddedSqlKind;
+use crate::embedded::EmbeddedSqlKind;
 
 #[test]
 fn unconfirmed_relative_consumers_invalidate_builders_but_preserve_copied_sql() {

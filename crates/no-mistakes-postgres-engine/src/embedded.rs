@@ -22,6 +22,8 @@ mod bindings;
 mod byte_origins;
 mod call;
 #[cfg(test)]
+mod configured_sql_tag_tests;
+#[cfg(test)]
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::MAX_FROZEN_OBJECT_SQL_VARIANTS;
@@ -29,6 +31,10 @@ pub use call::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant, MAX_EMBEDDE
 mod dml_kind;
 pub mod helpers;
 mod options;
+#[cfg(test)]
+mod nullable_executor_tests;
+#[cfg(test)]
+mod parent_fields_tests;
 mod placeholders;
 pub use placeholders::{
     count_placeholders, internal_bind, publish_placeholders_with_positions, renumber_placeholders,

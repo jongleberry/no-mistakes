@@ -34,7 +34,22 @@ checks:
       include:
         - "crates/no-mistakes-postgres-engine/**"
         - "crates/no-mistakes/fixtures/postgres-lock-inventory-core/**"
-      command: [cargo, test, --locked, -p, no-mistakes-postgres-engine]
+        - "fixtures/postgres-facts/embedded/**"
+        - "fixtures/postgres/catalog-logical-scope/**"
+        - "test-cases/check-runner/postgres-parse-failure-locations/fixture/**"
+        - "test-cases/postgres-facts/grouping/fixture/**"
+        - "test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-shadow-drop.sql"
+        - "test-cases/rules/postgres-lock-ordering/fixture/fail-scoped-relative-executors/**"
+        - "test-cases/rules/postgres-no-test-state-mutation/fixture/tests/prefix-policy.test.ts"
+        - "test-cases/rules/postgres-required-predicates/fixture/nullable-executors/**"
+      command: [cargo, test, --locked, -p, no-mistakes-postgres-engine, --features, test-instrumentation]
+      fileArgs: none
+    - name: rust-postgres-engine-contract
+      include:
+        - "crates/no-mistakes-postgres-engine/**"
+        - crates/no-mistakes/tests/postgres_engine_contract.rs
+        - fixtures/postgres-facts/embedded/closed-identifiers-exported-flat.ts
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_engine_contract::"]
       fileArgs: none
     - name: rust-postgres-rules-validation
       include:
@@ -74,6 +89,8 @@ checks:
         - Cargo.toml
         - Cargo.lock
         - .no-mistakes.yml
+      exclude:
+        - crates/no-mistakes/tests/postgres_engine_contract.rs
       command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-architecture-validation

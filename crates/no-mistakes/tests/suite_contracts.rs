@@ -17,6 +17,8 @@ mod integration_suites;
 #[cfg(feature = "mermaid-validation")]
 #[path = "mermaid_validation.rs"]
 mod mermaid_validation;
+#[path = "postgres_engine_contract.rs"]
+mod postgres_engine_contract;
 #[path = "release_validate_cache.rs"]
 mod release_validate_cache;
 #[path = "rule_finding_api.rs"]

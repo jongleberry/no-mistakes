@@ -77,7 +77,8 @@ pub(super) fn collect(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
+#[path = "dml/tests/variant_metadata.rs"]
+mod variant_metadata;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod grouping_projection_tests;

@@ -1,7 +1,4 @@
-use super::{
-    extract_embedded_sql_from_source, extract_executed_postgres_sql_with_imports,
-    EmbeddedSqlOptions, ExecutedPostgresSource,
-};
+use crate::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -48,7 +45,7 @@ fn proven_singletons_sync_parent_fields_without_promoting_unknown_residuals() {
 }
 
 #[test]
-fn exported_flat_maps_keep_the_legacy_precise_record_projection() {
+fn exported_flat_maps_retain_unknown_residuals_in_engine_facts() {
     let options = EmbeddedSqlOptions::configured("@example/db", &[]);
     let source = read_fixture("closed-identifiers-exported-flat.ts");
     let path = fixture("closed-identifiers-exported-flat.ts");
@@ -60,21 +57,4 @@ fn exported_flat_maps_keep_the_legacy_precise_record_projection() {
     }
     assert!(facts.calls[2].is_unanalyzable());
     assert!(facts.calls[2].variants_truncated());
-    let projected = extract_executed_postgres_sql_with_imports(
-        &[ExecutedPostgresSource {
-            file_name: path.to_string_lossy().into_owned(),
-            source,
-        }],
-        &options,
-        &[],
-    )
-    .unwrap();
-    for (sql, expected) in projected.iter().take(2).zip(["app.users", "app.posts"]) {
-        assert!(sql.complete, "{sql:#?}");
-        assert!(
-            sql.sql_text.as_deref().unwrap().contains(expected),
-            "{sql:#?}"
-        );
-    }
-    assert!(!projected[2].complete, "{:#?}", projected[2]);
 }

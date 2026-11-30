@@ -17,6 +17,7 @@ multiline");
     let _ = FutureRecord::to("");
     let _ = BaseRecord::to(b"ghost.bytes");
     let _ = FutureRecord::to('x');
+    let _ = FutureRecord::to('\'');
     let _ = FutureRecord::to();
     let _ = FutureRecord::to(topic);
     let _ = FutureRecord::other("ghost.method");

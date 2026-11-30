@@ -1,6 +1,25 @@
 use super::{extract_kafka_topics_for, source, KafkaFile, Path};
 
 #[test]
+fn incomplete_or_nested_syntax_does_not_invent_topics() {
+    for (fixture, file, expected) in [
+        (
+            "shared-nested-operation.txt",
+            KafkaFile::Shared,
+            "mail.welcome",
+        ),
+        ("go/truncated.go", KafkaFile::Go, "before.incomplete"),
+    ] {
+        let input = source("kafka-languages/regressions", fixture);
+        assert_eq!(
+            extract_kafka_topics_for(&input, file),
+            (vec![expected.to_owned()], Vec::new()),
+            "{fixture}"
+        );
+    }
+}
+
+#[test]
 fn kafka_escaped_producer_topics_match_literal_consumers() {
     for (file, expected) in [
         (
@@ -31,6 +50,8 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
                 "ruby.other_keys",
                 "ruby.typed_keys",
                 "shipped",
+                "single.'quote",
+                "single.\\path",
                 "single.\\x65",
                 "space. value",
             ],
@@ -42,6 +63,8 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
                 "generic.receiver",
                 "orders",
                 "raw.\\x65",
+                "raw.macro",
+                "raw.method",
                 "shipped",
             ],
         ),

@@ -44,7 +44,7 @@ fn call_topic(call: Node<'_>, source: &str) -> Option<String> {
         function = function.child_by_field_name("function")?;
     }
     if function.kind() != "scoped_identifier"
-        || text(function.child_by_field_name("name")?, source) != "to"
+        || identifier(function.child_by_field_name("name")?, source) != "to"
         || !record_name(function.child_by_field_name("path")?, source)
     {
         return None;
@@ -65,7 +65,7 @@ fn record_name(mut node: Node<'_>, source: &str) -> bool {
         node = ty;
     }
     let name = node.child_by_field_name("name").unwrap_or(node);
-    matches!(text(name, source), "FutureRecord" | "BaseRecord")
+    matches!(identifier(name, source), "FutureRecord" | "BaseRecord")
 }
 
 fn macro_topics(tree: Node<'_>, source: &str, topics: &mut Vec<String>) {
@@ -74,13 +74,10 @@ fn macro_topics(tree: Node<'_>, source: &str, topics: &mut Vec<String>) {
         .children(&mut cursor)
         .filter(|node| !node.is_extra())
         .collect();
-    for range in tokens.windows(4) {
-        let [record, separator, method, args] = range else {
-            continue;
-        };
+    for [record, separator, method, args] in tokens.array_windows::<4>() {
         if !record_name(*record, source)
             || separator.kind() != "::"
-            || text(*method, source) != "to"
+            || identifier(*method, source) != "to"
             || args.kind() != "token_tree"
         {
             continue;
@@ -111,4 +108,9 @@ fn literal_topic(value: Node<'_>, source: &str) -> Option<String> {
 
 fn text<'a>(node: Node<'_>, source: &'a str) -> &'a str {
     &source[node.byte_range()]
+}
+
+fn identifier<'a>(node: Node<'_>, source: &'a str) -> &'a str {
+    let name = text(node, source);
+    name.strip_prefix("r#").unwrap_or(name)
 }

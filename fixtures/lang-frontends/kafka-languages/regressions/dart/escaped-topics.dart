@@ -7,6 +7,8 @@ void publish() {
   producer.produce(topic: "\$orders");
   producer.produce(topic: "quoted.\"");
   producer.produce(topic: "ghost.\r");
+  producer.produce(topic: 'ghost.\uD800');
+  producer.produce(topic: 'ghost.\q');
   producer.produce(topic: """triple""");
   producer.produce(topic: """ghost.$tenant""");
   producer.produce({'topic': 'ghost.spread', ...overrides});
@@ -18,7 +20,7 @@ void publish() {
   producer.produce(topic: "hash.#{tenant}");
   producer.produce(topic: r"hash.raw.#{tenant}");
   producer.produce(topic: """hash.triple.#{tenant}""");
-  producer.produce({'topic': 'map.typed_keys', 0: false, true: false});
+  producer.produce({'topic': 'map.typed_keys', 0: false, true: false, null: false, 1.5: false});
   producer.produce(topic: """ghost.
 multiline""");
   producer.produce(topic: r"""ghost.

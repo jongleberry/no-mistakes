@@ -3,7 +3,9 @@ func raw() {
     _ = Writer{Topic: `raw.go.publish`}
     _ = `C:\\`
     _ = `C:\`
-    consumer.SubscribeTopics([]string{`raw.go.consume`, `^ghost.*`}, nil)
+    consumer.SubscribeTopics([]string{`raw.go.consume`, `^ghost.*`, `ghost.*`, ``, `ghost,split`}, nil)
+    consumer.SubscribeTopics([]string{`ghost.
+multiline`}, nil)
     _ = Writer{Topic: `ghost.prefix` + suffix}
     _ = Writer{Topic: `ghost.slice`[offset:]}
     _ = Writer{Topic: configuredTopic}

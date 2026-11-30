@@ -168,6 +168,7 @@ fn kafka_rust_comment_removal_preserves_raw_identifiers() {
     let code = super::strip::strip_comments_keep_strings_rust(&source);
     assert!(!code.contains("ghost.comment"));
     assert!(code.contains("let r#type ="));
+    assert!(code.contains(r"FutureRecord::to('\'')"));
 }
 
 #[test]

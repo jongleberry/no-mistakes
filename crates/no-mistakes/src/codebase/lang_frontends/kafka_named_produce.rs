@@ -2,6 +2,9 @@ use super::kafka::KafkaFile;
 use super::{kafka_ruby_keywords, kafka_string_literals};
 use tree_sitter::{Node, Parser};
 
+#[path = "kafka_php_template.rs"]
+mod php_template;
+
 type CallArguments = for<'tree> fn(Node<'tree>, &str) -> Option<Node<'tree>>;
 
 pub(super) struct Scan {
@@ -22,23 +25,14 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
     parser
         .set_language(&language.into())
         .expect("compatible grammar");
-    let mut tree = parser.parse(source, None)?;
-    if matches!(file, KafkaFile::Php) && tree.root_node().has_error() {
-        parser
-            .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
-            .expect("compatible mixed PHP grammar");
-        if let Some(mixed) = parser.parse(source, None) {
-            let root = mixed.root_node();
-            let mut cursor = root.walk();
-            let has_tag = root
-                .named_children(&mut cursor)
-                .any(|node| node.kind() == "php_tag" && !php_literal_tag(tree.root_node(), node));
-            drop(cursor);
-            if has_tag {
-                tree = mixed;
-            }
-        }
-    }
+    let tree = parser
+        .parse(source, None)
+        .expect("source parse is not cancelled");
+    let tree = if matches!(file, KafkaFile::Php) && tree.root_node().has_error() {
+        php_template::parse_mixed(&mut parser, source, tree)
+    } else {
+        tree
+    };
     let mut produces = Vec::new();
     let mut scan_source = source.as_bytes().to_vec();
     let mut code = source.as_bytes().to_vec();
@@ -81,20 +75,6 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         code: String::from_utf8(code).expect("source mask preserves UTF-8"),
         produces,
     })
-}
-
-fn php_literal_tag(root: Node<'_>, tag: Node<'_>) -> bool {
-    let mut ancestor = root.descendant_for_byte_range(tag.start_byte(), tag.end_byte());
-    while let Some(node) = ancestor {
-        if matches!(
-            node.kind(),
-            "string" | "encapsed_string" | "heredoc" | "nowdoc" | "comment"
-        ) {
-            return true;
-        }
-        ancestor = node.parent();
-    }
-    false
 }
 
 pub(super) fn blank(bytes: &mut [u8]) {
@@ -178,7 +158,12 @@ fn dart_map_key(entry: Node<'_>, source: &str) -> Option<bool> {
     match key.kind() {
         "string_literal" => kafka_string_literals::static_string(key, source, KafkaFile::Dart)
             .map(|value| value == "topic"),
-        "decimal_integer_literal" | "hex_integer_literal" | "true" | "false" => Some(false),
+        "decimal_integer_literal"
+        | "hex_integer_literal"
+        | "decimal_floating_point_literal"
+        | "null_literal"
+        | "true"
+        | "false" => Some(false),
         _ => None,
     }
 }

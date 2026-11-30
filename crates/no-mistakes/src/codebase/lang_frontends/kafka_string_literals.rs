@@ -1,4 +1,6 @@
 use super::kafka::KafkaFile;
+use regex::Regex;
+use std::sync::OnceLock;
 use tree_sitter::Node;
 
 pub(super) fn topic(node: Node<'_>, source: &str, file: KafkaFile) -> Option<String> {
@@ -33,9 +35,11 @@ pub(super) fn static_string(node: Node<'_>, source: &str, file: KafkaFile) -> Op
     if body.contains(['\n', '\r']) {
         return None;
     }
+    if !dart && delimiter == "'" {
+        return Some(ruby_single_quoted(body));
+    }
     let start = literal.start_byte() + delimiter.len();
     let end = start + body.len();
-    let ruby_single = !dart && delimiter == "'";
     let mut previous = start;
     let mut decoded = Vec::new();
     let mut cursor = literal.walk();
@@ -43,18 +47,14 @@ pub(super) fn static_string(node: Node<'_>, source: &str, file: KafkaFile) -> Op
         match child.kind() {
             "interpolation" | "template_substitution" => return None,
             "escape_sequence" => {
-                append_text(
-                    &mut decoded,
-                    source.get(previous..child.start_byte())?,
-                    ruby_single,
-                )?;
-                append_escape(&mut decoded, &source[child.byte_range()], dart, ruby_single)?;
+                append_text(&mut decoded, source.get(previous..child.start_byte())?)?;
+                append_escape(&mut decoded, &source[child.byte_range()], dart)?;
                 previous = child.end_byte();
             }
             _ => {}
         }
     }
-    append_text(&mut decoded, source.get(previous..end)?, ruby_single)?;
+    append_text(&mut decoded, source.get(previous..end)?)?;
     String::from_utf8(decoded).ok()
 }
 
@@ -75,27 +75,22 @@ fn delimited(token: &str, triple: bool) -> Option<(&str, &str)> {
     ))
 }
 
-fn append_text(output: &mut Vec<u8>, text: &str, ruby_single: bool) -> Option<()> {
-    if text.contains('\\') && (!ruby_single || (text.contains("\\\\") || text.contains("\\'"))) {
+fn ruby_single_quoted(body: &str) -> String {
+    static ESCAPE: OnceLock<Regex> = OnceLock::new();
+    let escape = ESCAPE.get_or_init(|| Regex::new(r"\\([\\'])").expect("Ruby single-quote escape"));
+    escape.replace_all(body, "$1").into_owned()
+}
+
+fn append_text(output: &mut Vec<u8>, text: &str) -> Option<()> {
+    if text.contains('\\') {
         return None;
     }
     output.extend_from_slice(text.as_bytes());
     Some(())
 }
 
-fn append_escape(output: &mut Vec<u8>, token: &str, dart: bool, ruby_single: bool) -> Option<()> {
+fn append_escape(output: &mut Vec<u8>, token: &str, dart: bool) -> Option<()> {
     let escape = token.strip_prefix('\\')?;
-    if ruby_single {
-        output.extend_from_slice(
-            if matches!(escape, "\\" | "'") {
-                escape
-            } else {
-                token
-            }
-            .as_bytes(),
-        );
-        return Some(());
-    }
     if let Some(unicode) = escape.strip_prefix('u') {
         return append_unicode_escape(output, unicode, dart);
     }

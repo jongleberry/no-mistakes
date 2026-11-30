@@ -2,7 +2,7 @@ use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
 use super::projection::Policy;
 use super::{from, nested, shapes, stars, uses};
-use crate::star_projection::{narrowed_ctes, query_order, WholeRowUses};
+use crate::star_projection::{keeps_narrowing, narrowed_ctes, query_order, WholeRowUses};
 use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, Statement};
 
 struct Collector<'sql, 'positions, 'out, P> {
@@ -83,9 +83,17 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
                 self.policy.with_narrowed(self.narrowed),
                 self.out,
             ),
-            SetExpr::SetOperation { left, right, .. } => {
+            SetExpr::SetOperation {
+                op,
+                set_quantifier,
+                left,
+                right,
+            } => {
+                let narrowed = self.narrowed;
+                self.narrowed = narrowed && keeps_narrowing(op, set_quantifier);
                 self.collect_set(left, ctes, in_insert_select, in_exists, &[]);
                 self.collect_set(right, ctes, in_insert_select, in_exists, &[]);
+                self.narrowed = narrowed;
             }
             SetExpr::Table(_) => self.policy.projection.table_arm(),
             SetExpr::Values(values) => {

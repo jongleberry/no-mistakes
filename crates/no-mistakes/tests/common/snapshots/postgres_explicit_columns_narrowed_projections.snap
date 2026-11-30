@@ -93,6 +93,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/review.ts",
+          "line": 51,
+          "message": "src/review.ts:51: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT d.id FROM (SELECT DISTINCT * FROM users) d`);",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
+          "line": 58,
+          "message": "src/review.ts:58: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM users EXCEPT SELECT * FROM users",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
+          "line": 62,
+          "message": "src/review.ts:62: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM users UNION SELECT * FROM users",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
           "line": 8,
           "message": "src/review.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",

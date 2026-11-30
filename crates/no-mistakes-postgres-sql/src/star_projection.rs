@@ -1,8 +1,8 @@
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{
-    OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, TableFactor, TableWithJoins,
-    Visit, Visitor,
+    Distinct, OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, SetOperator,
+    SetQuantifier, TableFactor, TableWithJoins, Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -153,6 +153,7 @@ pub fn narrowed_ctes(query: &Query) -> FxHashSet<String> {
 }
 
 pub fn visible_items(select: &Select, narrowed: bool) -> impl Iterator<Item = &SelectItem> {
+    let narrowed = narrowed && !matches!(select.distinct, Some(Distinct::Distinct));
     select.projection.iter().filter(move |item| {
         !narrowed
             || !matches!(
@@ -160,4 +161,14 @@ pub fn visible_items(select: &Select, narrowed: bool) -> impl Iterator<Item = &S
                 SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..)
             )
     })
+}
+
+pub fn keeps_narrowing(op: &SetOperator, quantifier: &SetQuantifier) -> bool {
+    matches!(
+        (op, quantifier),
+        (
+            SetOperator::Union,
+            SetQuantifier::All | SetQuantifier::AllByName
+        )
+    )
 }

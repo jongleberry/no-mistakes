@@ -1,7 +1,7 @@
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{
-    Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select, SelectItem,
+    AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select, SelectItem,
     SelectItemQualifiedWildcardKind, TableFactor, Visit, Visitor,
 };
 use std::ops::ControlFlow;
@@ -11,6 +11,7 @@ pub struct WholeRowUses {
     all: bool,
     names: FxHashSet<String>,
     depth: usize,
+    field_roots: Vec<*const Expr>,
 }
 
 impl WholeRowUses {
@@ -124,7 +125,18 @@ impl Visitor for WholeRowUses {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         match expr {
             Expr::Identifier(name) => {
-                self.names.insert(ident_key(name));
+                if !self.field_roots.contains(&(expr as *const Expr)) {
+                    self.names.insert(ident_key(name));
+                }
+            }
+            Expr::CompoundFieldAccess { root, access_chain }
+                if matches!(access_chain.first(), Some(AccessExpr::Dot(_))) =>
+            {
+                let mut root = root.as_ref();
+                while let Expr::Nested(inner) = root {
+                    root = inner;
+                }
+                self.field_roots.push(root);
             }
             Expr::QualifiedWildcard(name, _) => {
                 self.names.insert(object_name_key(name));

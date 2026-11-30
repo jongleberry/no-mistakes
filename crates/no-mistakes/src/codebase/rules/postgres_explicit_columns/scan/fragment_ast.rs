@@ -1,5 +1,5 @@
 use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
-use no_mistakes_postgres_sql::star_projection::{narrowed_ctes, query_order, visible_items};
+use no_mistakes_postgres_sql::star_projection::{keeps_narrowing, narrowed_ctes, query_order, visible_items};
 use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, Statement};
 
 mod dml;
@@ -136,8 +136,12 @@ fn collect_set(
             collect_statement(stmt, scope, false, out);
         }
         SetExpr::SetOperation {
-            op, left, right, ..
+            op,
+            set_quantifier,
+            left,
+            right,
         } => {
+            let narrowed = narrowed && keeps_narrowing(op, set_quantifier);
             let child_exists = in_exists
                 && !matches!(
                     op,

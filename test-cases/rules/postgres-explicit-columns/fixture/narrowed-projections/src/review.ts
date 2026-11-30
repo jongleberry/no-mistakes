@@ -46,3 +46,23 @@ export function projectionScopes() {
 
   query(`SELECT x.id FROM (SELECT * FROM users) x, unnest(ARRAY[x]) u`);
 }
+
+export function wholeRowOperations() {
+  query(`SELECT d.id FROM (SELECT DISTINCT * FROM users) d`);
+
+  query(`SELECT d.id FROM (SELECT DISTINCT ON (id) * FROM users) d`);
+
+  query(`SELECT (r).id FROM (SELECT * FROM users) r`);
+
+  query(`SELECT d.id FROM (
+    SELECT * FROM users EXCEPT SELECT * FROM users
+  ) d`);
+
+  query(`SELECT d.id FROM (
+    SELECT * FROM users UNION SELECT * FROM users
+  ) d`);
+
+  query(`SELECT d.id FROM (
+    SELECT * FROM users UNION ALL SELECT * FROM users
+  ) d`);
+}

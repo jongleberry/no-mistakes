@@ -24,7 +24,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT leave jobs without `timeout-minutes`, or set one at or above the platform cap.
 - MUST NOT path-filter a required check; skipped jobs look missing. Use an always-reporting gate.
 - MUST NOT report a required check as successful when its required validation failed or did not run.
-- SHOULD NOT make a third-party reporting service's status (such as Codecov) a required check; it can fail or never report for reasons the change did not cause. Enforce the threshold in a CI job of your own, and remove the requirement where one exists.
+- SHOULD NOT make a third-party reporting service's status (such as Codecov) a required check; it can fail or never report for reasons the change did not cause. Enforce the threshold in a CI job of your own, make that job required, then remove the third-party requirement.
 - MUST NOT rely on implicit success for jobs that must run after a failure; check `needs.<job>.result`.
 - SHOULD NOT cancel in-progress runs on the default branch when each commit needs check results; the cancelled commit is left without them.
 - MUST NOT use a local action before checking out its repository, or workflow-only keys in composite steps.

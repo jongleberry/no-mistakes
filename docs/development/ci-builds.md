@@ -1200,18 +1200,23 @@ discovery can inspect the fixture without reading the checkout's Git index.
 For each fixture it compares standalone CommonJS and ESM checks, batched
 reports from both facades, and the CLI report and exit status.
 
-Test CI cancels superseded in-progress runs only for pull requests. An active
-main run always finishes and uploads Rust coverage when another merge lands.
-Each push to main gets its own concurrency group (`main-<run_id>`), and the
-macOS jobs get per-run slots too, so every merge gets a full Test CI run and
-coverage result and none waits for another. Set the repository variable
-`MAIN_CI_SUPERSEDE` to `true` (`gh variable set MAIN_CI_SUPERSEDE --body true`)
-when runner capacity is short: main pushes then group by ref, a new main run
-waits for the one in progress, and GitHub keeps only the newest waiting run, so
-a commit superseded while waiting gets no Test CI run. Delete the variable to
-return to one run per push. Other push branches always group by ref. Manual `workflow_dispatch` runs use a
-per-run group (`dispatch-<run_id>`) so pushes never replace a pending dispatch.
-Because middle push commits can be skipped, push path-scoping steps resolve
+When the `main` ruleset requires the merge queue, pull requests reach main only
+through it. The queue runs Test CI on the `merge_group` event with the full suite, on the exact commit main
+receives, and both required checks must pass there. Test CI still runs on each
+push to main, because pull request runs restore only caches saved on main:
+caches saved on a merge queue ref are not visible to pull requests. Main pushes
+group by ref without cancelling. A started run finishes and saves its caches,
+and GitHub keeps only the newest waiting run, so a main push superseded while
+waiting gets no run. Cancelling the run in progress would stop caches from
+being saved while merges land steadily.
+
+Test CI cancels superseded in-progress runs only for pull requests. Merge queue
+groups each run on their own temporary ref, so each gets its own concurrency
+group, and the macOS jobs use per-run slots on every event. Push branches group
+by ref. Manual `workflow_dispatch` runs use a per-run group
+(`dispatch-<run_id>`) so pushes never replace a pending dispatch.
+Merge queue runs use full scope. On push branches,
+because middle push commits can be skipped, path-scoping steps resolve
 their diff base through
 [`push-diff-base.cjs`](../../.github/scripts/push-diff-base.cjs) from the most
 recent successful Test CI push run on the branch, falling back to full scope

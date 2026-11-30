@@ -71,3 +71,10 @@ test("PR standalone slices build and test in independent runners with the main c
   assert.ok(pr.steps.at(-1).run.endsWith("standalone-shards.cjs local ${{ matrix.shard }}"));
   assert.ok(ci.jobs["tests-gate"].needs.includes("standalone-pr"));
 });
+
+test("the merge queue runs Test CI and main pushes keep running to refresh caches", () => {
+  assert.deepEqual(ci.on.merge_group, { types: ["checks_requested"] });
+  assert.equal(ci.on.schedule, undefined);
+  assert.ok(ci.on.push.branches.includes("main"));
+  assert.equal(ci.concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request' }}");
+});

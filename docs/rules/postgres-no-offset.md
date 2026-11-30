@@ -1,7 +1,8 @@
 # `postgres-no-offset`
 
-Applies to PostgreSQL files, configured TypeScript and JavaScript executors, and
-[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors).
+Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
+[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors),
+and [configured Python executors](../configuration/rules.md#python-psycopg-executors).
 
 Scalar holes in parameterized tags remain value binds in every expression
 position, including imported constants in `SELECT` and `CASE`. They retain

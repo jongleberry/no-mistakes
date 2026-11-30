@@ -1008,6 +1008,38 @@ Cooked multiline literals with escapes report at the opening literal line. Rust
 files rejected by the parser appear under incomplete analysis. Scope the rules
 to PostgreSQL calls when the application also uses SQLx with another backend.
 
+### Python Psycopg executors
+
+<!-- cspell:ignore psycopg -->
+
+Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
+`include` matching the Python sources. Use `effort: max` for the statement
+checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
+imports, direct `connect` calls, simple and annotated assignments, and connection,
+cursor, or transaction context managers in the same straight-line scope. A
+transaction block retains unchanged bindings on exit. Unrelated augmented
+assignments and deletions preserve receiver proof. An assertion preserves
+unchanged bindings while its expressions are visited. The analyzer visits calls
+inside expressions, including comprehensions and Python 3.12 f-string
+interpolations. It visits statement headers, including conditions, iterables,
+context expressions, exception types, match guards, decorators, defaults, and
+annotations. Import the driver inside each function or method to analyze its
+body. Calls on arbitrary parameters, module-global imports used from a
+function, and receivers reassigned to an unknown value have no executor proof.
+
+The analyzer visits function and class definitions inside `if`, `try`, `with`,
+`for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
+body and derives proof from imports and assignments inside it.
+
+Pass a literal SQL string as the only argument or as `query=`. Adjacent
+string literals and triple-quoted plain strings retain physical line reporting.
+Dynamic SQL, multiline escape
+sequences without a direct source map, and calls with Psycopg bind arguments
+follow the rule's `unanalyzableSql` policy. The frontend does not translate
+Psycopg bind markers or infer driver types across function boundaries. Python
+files rejected by the parser appear under incomplete analysis alongside findings
+from the other files.
+
 ### PostgreSQL executor selection
 
 For every PostgreSQL rule accepting `executorNames`, that option **replaces**

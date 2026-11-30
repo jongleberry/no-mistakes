@@ -19,6 +19,11 @@ statement facts used for SQL files and TypeScript and JavaScript executors.
 Rust-specific transaction, helper-flow, and annotation proofs are outside
 this frontend. See [Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
 
+The same four PostgreSQL statement rules also check
+[configured Python executors](configuration/rules.md#python-psycopg-executors)
+through the CLI and async Node API. This covers SQL literals on proven
+PostgreSQL driver connections and cursors.
+
 The opt-in [`package-json-export-target-prefix`](rules/package-json-export-target-prefix.md)
 rule checks Node package export target syntax in both CLI and async Node reports.
 

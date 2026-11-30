@@ -181,4 +181,4 @@ mod configured_sql_tag_tests;
 #[cfg(test)]
 mod sql_integration_tests;
 
-pub(crate) use prepared::rust_sql::supports as supports_rust_sql;
+pub(crate) use prepared::supports_non_ts_sql;

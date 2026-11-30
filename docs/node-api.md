@@ -1274,7 +1274,8 @@ scoped files produce unused-entry warnings. See [executor selection](configurati
 
 Async `check()` also returns statement rule findings for
 [configured Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
-The same `RuleFinding` report identifies the Rust source path and line.
+It also recognizes [configured Python executors](configuration/rules.md#python-psycopg-executors).
+The same `RuleFinding` report identifies the source path and line.
 
 
 The opt-in [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)

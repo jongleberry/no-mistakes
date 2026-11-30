@@ -18,11 +18,11 @@ pub(super) fn collect(
     let observer = crate::diagnostics::current();
     for path in files {
         let typescript = crate::codebase::dependencies::extract::is_indexable(path);
-        let rust = path.extension().is_some_and(|extension| extension == "rs");
-        if !typescript && !rust {
+        let extension = path.extension().and_then(|extension| extension.to_str());
+        if !typescript && !matches!(extension, Some("rs" | "py")) {
             continue;
         }
-        let rust_calls = std::cell::OnceCell::new();
+        let non_ts_calls = std::cell::OnceCell::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         for profile in &plan.embedded_sql_options {
             // Keep extraction broad for imported helpers; only consumer-owned
@@ -40,14 +40,19 @@ pub(super) fn collect(
             {
                 continue;
             }
-            let file = if rust {
-                if !super::rust_sql::supports(path, profile) {
+            let file = if !typescript {
+                if !super::supports_non_ts_sql(path, profile) {
                     continue;
                 }
-                let calls = rust_calls.get_or_init(|| {
+                let calls = non_ts_calls.get_or_init(|| {
                     sources
                         .read_source_path(path)
-                        .map(|source| super::rust_sql::calls(&source))
+                        .map(|source| match extension {
+                            Some("py") => super::python_sql::extract(&source)
+                                .map_err(|error| format!("could not analyze Python SQL: {error}")),
+                            _ => super::rust_sql::calls(&source)
+                                .map_err(|error| format!("could not analyze Rust SQL: {error}")),
+                        })
                 });
                 let calls = calls.as_ref().map(|parsed| match parsed {
                     Ok(calls) => calls.as_slice(),
@@ -60,7 +65,7 @@ pub(super) fn collect(
                                 .get(profile)
                                 .map(Vec::as_slice)
                                 .unwrap_or_default(),
-                            format!("could not analyze Rust SQL: {error}"),
+                            error.clone(),
                         );
                         &[]
                     }
@@ -79,7 +84,7 @@ pub(super) fn collect(
                             ..Default::default()
                         };
                         let stored = out
-                            .rust_embedded
+                            .non_ts_embedded
                             .entry((path.clone(), profile.clone()))
                             .or_insert_with(|| Arc::new(file));
                         Ok(Arc::as_ref(stored))

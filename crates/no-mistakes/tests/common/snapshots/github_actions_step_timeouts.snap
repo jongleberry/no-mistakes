@@ -2236,7 +2236,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "review-hardening": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 24,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"below-global\" uses dynamic action `${{ inputs.action }}`, which cannot be statically matched against configured actionCaps; use a concrete action reference or set timeout-minutes within the strictest action cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: below-global",
+          "target": ".github/workflows/ci.yml#build#below-global"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -2265,6 +2274,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: local",
           "target": ".github/workflows/ci.yml#build#local"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 21,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"over-allow\" timeout-minutes is 7, over the 3-minute cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: over-allow",
+          "target": ".github/workflows/ci.yml#build#over-allow"
         },
         {
           "file": ".github/workflows/ci.yml",

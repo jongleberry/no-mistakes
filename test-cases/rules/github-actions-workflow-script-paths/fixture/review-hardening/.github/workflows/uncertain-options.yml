@@ -74,3 +74,12 @@ jobs:
           bash +eo errexit scripts/uncovered-after-clustered-plus-o.sh
           bash --init-file init.sh scripts/uncovered-after-init-file.sh
           bash --init-file init.sh -c 'bash scripts/uncovered-after-init-inline.sh'
+      - run: |
+          pnpm --filter workspace exec bash scripts/uncovered-after-package-filter.sh
+          pnpm -C./ exec bash scripts/uncovered-after-root-directory-option.sh
+          pnpm -Cother exec bash scripts/unknown-after-directory-option.sh
+      - run: |
+          cd -- scripts
+          bash uncovered-after-cd-terminator.sh
+          cd --
+          bash scripts/unknown-after-cd-home.sh

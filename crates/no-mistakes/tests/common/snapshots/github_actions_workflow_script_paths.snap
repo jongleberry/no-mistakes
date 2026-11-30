@@ -739,6 +739,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/uncertain-options.yml",
+          "line": 80,
+          "message": ".github/workflows/uncertain-options.yml:80: job `bash` step 17 runs `pnpm` with `-Cother`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "pnpm -Cother exec bash scripts/unknown-after-directory-option.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
           "line": 9,
           "message": ".github/workflows/uncertain-options.yml:9: job `bash` step 1 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
@@ -1478,6 +1486,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash --init-file init.sh -c 'bash scripts/uncovered-after-init-inline.sh'",
           "target": "scripts/uncovered-after-init-inline.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 78,
+          "message": ".github/workflows/uncertain-options.yml:78: job `bash` step 17 runs repository script `scripts/uncovered-after-package-filter.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-package-filter.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "pnpm --filter workspace exec bash scripts/uncovered-after-package-filter.sh",
+          "target": "scripts/uncovered-after-package-filter.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 79,
+          "message": ".github/workflows/uncertain-options.yml:79: job `bash` step 17 runs repository script `scripts/uncovered-after-root-directory-option.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-root-directory-option.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "pnpm -C./ exec bash scripts/uncovered-after-root-directory-option.sh",
+          "target": "scripts/uncovered-after-root-directory-option.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 83,
+          "message": ".github/workflows/uncertain-options.yml:83: job `bash` step 18 runs repository script `scripts/uncovered-after-cd-terminator.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-cd-terminator.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash uncovered-after-cd-terminator.sh",
+          "target": "scripts/uncovered-after-cd-terminator.sh"
         }
       ],
       "warnings": []

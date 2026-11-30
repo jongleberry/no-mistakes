@@ -18,3 +18,9 @@ jobs:
       - id: tighter-allow
         uses: ${{ inputs.action }}
         timeout-minutes: 2
+      - id: over-allow
+        uses: ${{ inputs.action }}
+        timeout-minutes: 7
+      - id: below-global
+        uses: ${{ inputs.action }}
+        timeout-minutes: 7

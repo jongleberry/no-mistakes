@@ -101,8 +101,25 @@ fn rust_trait_methods_include_the_trait_in_their_identity() {
         "rust_trait_methods.rs",
     )
     .unwrap();
-    assert_eq!(functions.len(), 3);
+    assert_eq!(functions.len(), 4);
     assert_eq!(by_name(&functions, "<Value as Debug>::fmt"), 1);
-    assert_eq!(by_name(&functions, "<Value as std::fmt::Display>::fmt"), 1);
+    assert_eq!(
+        by_name(&functions, "<Value as ::std::fmt::Display>::fmt"),
+        1
+    );
     assert_eq!(by_name(&functions, "Value::fmt"), 1);
+    assert_eq!(by_name(&functions, "<Other as Debug>::fmt"), 1);
+}
+
+#[test]
+fn generated_keys_preserve_explicit_callable_names() {
+    let functions = parse_ts("reserved-callable-key.ts", ComplexityOptions::default());
+    assert_eq!(functions.len(), 4);
+    assert_eq!(by_name(&functions, "obj::f#2862062324a1f8b6"), 1);
+    let shared = functions
+        .iter()
+        .filter(|function| function.name == "obj::f#2862062324a1f8b6#")
+        .collect::<Vec<_>>();
+    assert_eq!(shared.len(), 2);
+    assert!(shared.iter().all(|function| function.complexity == 1));
 }

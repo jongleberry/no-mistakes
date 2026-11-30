@@ -33,3 +33,24 @@ pub(super) fn read(root: &Path, sources: &SourceStore, file: &Path) -> Result<Ba
         })
         .collect()
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[test]
+fn baseline_errors_distinguish_a_missing_root_from_malformed_json() {
+    use crate::codebase::ts_source::FileInventory;
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-catalog-counts/fixture");
+    let file = Path::new("invalid-baseline/malformed.json");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[root.join(file)])));
+
+    let missing_root = read(&root.join("missing-root"), &sources, file).unwrap_err();
+    assert_eq!(missing_root.to_string(), "resolve repository root");
+
+    let malformed = read(&root, &sources, file).unwrap_err();
+    assert!(malformed
+        .to_string()
+        .starts_with("read postgres-catalog-counts baseline invalid-baseline"));
+    assert!(format!("{malformed:#}").contains("line 1 column"));
+}

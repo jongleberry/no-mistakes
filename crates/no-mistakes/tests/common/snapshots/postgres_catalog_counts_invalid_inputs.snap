@@ -24,6 +24,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "baseline-syntax": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-catalog-counts",
+          "message": "read postgres-catalog-counts baseline invalid-baseline/malformed.json: trailing comma at line 1 column 20: trailing comma at line 1 column 20"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "baseline-type": {
     "exitCode": 1,
     "report": {
@@ -75,6 +93,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "invalid-pattern": {
     "exitCode": 2,
     "stderr": "error: invalid-pattern.yml:7: postgres-catalog-counts option shapes.pattern: regex parse error:\n    [\n    ^\nerror: unclosed character class\n"
+  },
+  "invalid-shape-type": {
+    "exitCode": 2,
+    "stderr": "error: invalid-shape-type.yml:8: invalid options for rule `postgres-catalog-counts` at options.shapes[0].select: invalid type: string \"many\", expected usize\n"
   },
   "invalid-sql-include": {
     "exitCode": 2,

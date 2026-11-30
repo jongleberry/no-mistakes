@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      shapes:
+        - {name: indexes, select: {kind: table-index-count, above: many}}

@@ -47,6 +47,8 @@ fn postgres_catalog_counts_invalid_inputs_match_snapshot() {
         "absolute-baseline",
         "baseline-directory",
         "baseline-type",
+        "baseline-syntax",
+        "invalid-shape-type",
         "ordering-catalog",
         "invalid-columns",
         "duplicate-shapes",

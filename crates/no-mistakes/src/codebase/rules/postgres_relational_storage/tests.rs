@@ -234,6 +234,8 @@ fn alias_shape_rejects_calls_casts_negation_and_unparsed_checks() {
         validated: true,
     }];
     assert!(!alias::alias_matches(&table, "owner_id"));
+    table.check_constraints[0].definition = "CHECK (((owner_id = id) = false))".to_string();
+    assert!(!alias::alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "checkpoint ((owner_id = id))".to_string();
     assert!(!alias::alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "not sql".to_string();

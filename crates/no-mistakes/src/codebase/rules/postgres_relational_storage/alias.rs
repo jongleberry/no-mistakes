@@ -43,8 +43,11 @@ fn has_primary_key_equality(table: &CatalogTable, column: &str, expression: &Exp
             {
                 return true;
             }
-            has_primary_key_equality(table, column, left)
-                || has_primary_key_equality(table, column, right)
+            if matches!(op, BinaryOperator::And | BinaryOperator::Or) {
+                return has_primary_key_equality(table, column, left)
+                    || has_primary_key_equality(table, column, right);
+            }
+            false
         }
         _ => false,
     }

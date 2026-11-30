@@ -6,7 +6,7 @@ mod boundary;
 pub(super) mod options;
 mod pending_factory;
 pub(super) use boundary::end_boundary;
-use pending_factory::annotate_pending_receiver;
+pub(super) use pending_factory::annotate_pending_receiver;
 
 pub(super) fn annotate(
     visitor: &ScopeVisitor<'_>,

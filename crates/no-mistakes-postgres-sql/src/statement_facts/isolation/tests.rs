@@ -33,3 +33,25 @@ fn savepoint_restore_tracks_active_isolation_and_released_names() {
     assert_eq!(changes.at(8, 1, None), SqlIsolation::Unknown);
     assert_eq!(changes.after_call(), Some(SqlIsolation::Unknown));
 }
+
+#[test]
+fn catalog_qualification_and_computed_values_preserve_isolation_uncertainty() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-lock-reason/fixture/review-imported-effects/sql/settings-mutations.sql"
+    ));
+    let mut locations = Vec::new();
+    let statements = crate::parse::PreparedSql::new(sql)
+        .parse_policy_with_locations(Some(&mut locations))
+        .unwrap();
+    let changes = SqlIsolationChanges::collect(&statements, Some(&locations), false);
+
+    for line in [34, 42, 66, 75, 91, 98] {
+        assert_eq!(
+            changes.at(line, 1, None),
+            SqlIsolation::Unknown,
+            "line {line}"
+        );
+    }
+    assert_eq!(changes.at(105, 1, None), SqlIsolation::Other);
+}

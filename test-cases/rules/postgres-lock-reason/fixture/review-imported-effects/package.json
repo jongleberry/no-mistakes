@@ -1,0 +1,5 @@
+{
+  "name": "lock-imported-effects-fixture",
+  "private": true,
+  "workspaces": ["src/db"]
+}

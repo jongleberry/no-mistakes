@@ -19,6 +19,7 @@ impl<'a> ScopeVisitor<'a> {
                 call.span.start,
                 &mut fact,
             );
+            super::super::transaction::annotate_pending_receiver(self, receiver, &mut fact);
             if !fact.executor_transaction_known || fact.transaction_id.is_none() {
                 continue;
             }

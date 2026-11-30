@@ -106,11 +106,14 @@ ISOLATION LEVEL` within one SQL file or recovered executor call. It also tracks
 session defaults, including literal calls to `pg_catalog.set_config` inside
 executing `EXPLAIN ANALYZE` and `CREATE TABLE AS` queries. `WITH NO DATA` leaves
 the default in place, and `IF NOT EXISTS` can make the outcome uncertain.
-An unqualified `set_config` call, unresolved setting name, or update to `pg_settings` can make the
-default uncertain. The check restores the isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT`
-resolves within the same SQL text. For configured
-TypeScript executor factories it recognizes a literal `isolationLevel` property
-in the first options argument or after a transaction callback. A literal
+An unqualified `set_config` call, a database-qualified `pg_catalog.set_config`
+call without a known database identity, an unresolved setting name, or an
+update to `pg_settings` can make the default uncertain. The check restores the
+isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT` resolves within
+the same SQL text. For configured TypeScript executor factories it recognizes
+a literal `isolationLevel` property in the first options argument or after a
+transaction callback. Imported lock helpers carry the factory's transaction
+context when a relative re-export resolves to the configured factory. A literal
 `isolationLevel` after a spread determines the setting. A subsequent spread
 can make it uncertain.
 A proven, awaited `SET TRANSACTION` call on the same transaction handle can

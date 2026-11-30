@@ -132,6 +132,9 @@ fn isolation_setting(function: &Function) -> Option<IsolationSetting<'_>> {
         [schema, name] if identifies(schema, "pg_catalog") && identifies(name, "set_config") => {
             true
         }
+        [_, schema, name] if identifies(schema, "pg_catalog") && identifies(name, "set_config") => {
+            false
+        }
         [name] if identifies(name, "set_config") => false,
         _ => return None,
     };

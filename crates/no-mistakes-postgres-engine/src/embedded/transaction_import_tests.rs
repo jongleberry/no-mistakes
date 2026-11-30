@@ -48,3 +48,29 @@ fn imported_lock_helpers_keep_only_proven_transaction_isolation() {
     }
     assert_eq!(proven, [SqlIsolation::Serializable, SqlIsolation::Other]);
 }
+
+#[test]
+fn relative_projection_rechecks_pending_factories_used_by_imported_lock_helpers() {
+    use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
+
+    let path = crate::test_support::rule_fixture_root("postgres-lock-reason")
+        .join("review-imported-effects/src/pending-lock-helper.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+    let mut facts = extract_embedded_sql_from_source(&path, &source, &options);
+    assert_eq!(facts.imported_lock_helpers.len(), 2);
+    assert!(facts.imported_lock_helpers.iter().all(|invocation| {
+        invocation.call.executor_transaction_known && invocation.call.transaction_id.is_some()
+    }));
+
+    super::project_relative_scoped_facts(&mut facts, &source, None, |_| None);
+
+    assert!(facts.imported_lock_helpers.iter().all(|invocation| {
+        let call = &invocation.call;
+        !call.executor_transaction_known
+            && call.transaction_id.is_none()
+            && call.transaction_isolation == SqlIsolation::Unknown
+    }));
+}

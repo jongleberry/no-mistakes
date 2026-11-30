@@ -83,3 +83,24 @@ BEGIN;
 -- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
 SELECT pg_advisory_xact_lock(29);
 COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+SELECT postgres.pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(30);
+COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+SELECT coalesce(postgres.pg_catalog.set_config('default_transaction_isolation', 'serializable', false), 'read committed');
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(31);
+COMMIT;
+
+SET default_transaction_isolation TO 'read committed';
+SELECT postgres.pg_temp.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+-- lock-reason: category: ux; prevents: duplicate actions; writer: request retry
+SELECT pg_advisory_xact_lock(32);
+COMMIT;

@@ -74,9 +74,7 @@ pub fn extract_from_parsed_with_failures(
 
 pub(crate) use statements::policy_facts_with_locations;
 #[doc(hidden)]
-pub use statements::{
-    collect_query_complexity, policy_facts, SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS,
-};
+pub use statements::{collect_query_complexity, SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
 
 fn extract_parsed_migration_facts(
     sql: &str,

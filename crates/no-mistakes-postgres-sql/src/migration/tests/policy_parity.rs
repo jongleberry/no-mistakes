@@ -105,34 +105,3 @@ fn clause_sites_match_in_schema_and_shared_statement_projections() {
         assert_eq!(columns, [36, 59]);
     }
 }
-
-#[test]
-fn prepared_policy_projection_preserves_transaction_order_and_source_lines() {
-    let sql =
-        include_str!("../../../../../fixtures/postgres-facts/migration-policy-api/transaction.sql");
-    let statements = crate::parse::parse_postgres_sql(sql).unwrap();
-    let tokens =
-        sqlparser::tokenizer::Tokenizer::new(&sqlparser::dialect::PostgreSqlDialect {}, sql)
-            .tokenize_with_location()
-            .unwrap();
-    let statements_tokens = tokens
-        .split_inclusive(|token| token.token == sqlparser::tokenizer::Token::SemiColon)
-        .collect::<Vec<_>>();
-    let facts = super::super::policy_facts(sql, &statements, &statements_tokens);
-    let kinds = facts
-        .statement_kinds
-        .iter()
-        .map(|kind| (kind.line, kind.kind.as_str()))
-        .collect::<Vec<_>>();
-    assert_eq!(
-        kinds,
-        [
-            (1, "BEGIN"),
-            (2, "CREATE TABLE"),
-            (3, "SAVEPOINT"),
-            (4, "CREATE INDEX"),
-            (5, "ROLLBACK TO SAVEPOINT"),
-            (6, "COMMIT"),
-        ]
-    );
-}

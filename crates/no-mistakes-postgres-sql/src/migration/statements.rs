@@ -80,15 +80,6 @@ mod policy;
 pub(super) use policy::record as record_new;
 pub use policy::{SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
 
-/// Reuse the prepared AST and the existing recursive routine projection.
-pub fn policy_facts(
-    sql: &str,
-    statements: &[Statement],
-    tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
-) -> SqlSchemaFileFacts {
-    policy_facts_inner(sql, statements, tokens, None, false)
-}
-
 pub(crate) fn policy_facts_with_locations(
     sql: &str,
     statements: &[Statement],

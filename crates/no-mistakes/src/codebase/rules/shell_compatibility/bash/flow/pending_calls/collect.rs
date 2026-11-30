@@ -1,4 +1,7 @@
-use super::{super::Flow, CallerArrays, Frame, PendingCall, WriteSets};
+use super::{
+    super::super::assign::static_command_name, super::Flow, CallerArrays, Frame, PendingCall,
+    WriteSets,
+};
 use crate::codebase::rules::shell_compatibility::{
     lex::{assignment, Word},
     read_targets::targets,
@@ -34,7 +37,8 @@ impl Flow<'_> {
                     .iter()
                     .copied()
                     .find(|w| assignment(w.raw).is_none())
-                    .map(|w| (w.raw.to_owned(), false))
+                    .and_then(static_command_name)
+                    .map(|name| (name, false))
             });
         let Some((callee, is_cb)) = target.filter(|(c, _)| {
             write_sets.is_known_function(c)

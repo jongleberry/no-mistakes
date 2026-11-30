@@ -3,7 +3,7 @@ set +u
 after=()
 before=()
 wrapper() {
-    read_after
+    'read_after'
     after=(ready)
     before=(ready)
     read_before

@@ -94,6 +94,13 @@ pub(super) fn array_assignment(word: &str) -> Option<(&str, bool)> {
     })
 }
 
+pub(super) fn static_command_name(word: &Word<'_>) -> Option<String> {
+    if word.dynamic || has_expansion(word.raw) {
+        return None;
+    }
+    single_word(word.raw)
+}
+
 pub(super) fn single_word(raw: &str) -> Option<String> {
     let mut parts = split_quoted_words(raw, Whitespace::Ascii)?;
     (parts.len() == 1).then(|| parts.swap_remove(0))

@@ -3,11 +3,7 @@ use super::super::super::{
     read_targets::targets,
 };
 use super::{
-    super::{
-        assign::{has_expansion, single_word},
-        frames::Group,
-        write_sets::WriteSets,
-    },
+    super::{assign::static_command_name, frames::Group, write_sets::WriteSets},
     Flow, Frame,
 };
 use crate::fx::{FxHashMap, FxHashSet};
@@ -54,8 +50,7 @@ impl<'a> Flow<'a> {
         let target = callback.or_else(|| {
             command_words(words)
                 .find(|word| assignment(word.raw).is_none())
-                .filter(|word| !word.dynamic && !has_expansion(word.raw))
-                .and_then(|word| single_word(word.raw))
+                .and_then(static_command_name)
         });
         if let Some(name) = target
             .as_deref()

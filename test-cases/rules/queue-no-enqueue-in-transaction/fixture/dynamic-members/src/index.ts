@@ -36,3 +36,29 @@ export async function runWithHandle(key: "send" | "clean") {
   executeJob(key);
   await tx.commit();
 }
+
+function invoke(callback: (id: string) => unknown) {
+  return callback("job");
+}
+
+function arrangePublish() {
+  const publish = invoke.bind(undefined, enqueue);
+  publish();
+}
+
+function arrangeFormatting() {
+  const format = invoke.bind(undefined, (id: string) => id);
+  format();
+}
+
+function recursiveFormatter(id: string, attempts: number): string {
+  return attempts > 0 ? recursiveFormatter(id, attempts - 1) : id;
+}
+
+export async function arrangeWithHandle() {
+  const tx = await beginTransaction();
+  arrangePublish();
+  arrangeFormatting();
+  recursiveFormatter("job", 1);
+  await tx.commit();
+}

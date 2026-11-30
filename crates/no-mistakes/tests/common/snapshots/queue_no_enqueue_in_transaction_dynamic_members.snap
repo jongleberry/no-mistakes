@@ -67,6 +67,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/index.ts",
+          "import": "arrangePublish",
+          "line": 60,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "arrangePublish();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/index.ts",
           "import": "executeJob",
           "line": 36,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",

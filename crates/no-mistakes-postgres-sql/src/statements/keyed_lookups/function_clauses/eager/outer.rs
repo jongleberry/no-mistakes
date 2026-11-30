@@ -60,6 +60,12 @@ impl Visitor for OuterReference<'_> {
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         let qualifier = match expr {
+            Expr::Identifier(_)
+                if !self.owners.in_query()
+                    && self.current.is_none_or(WildcardOwners::has_inputs) =>
+            {
+                return ControlFlow::Break(());
+            }
             Expr::CompoundIdentifier(parts) => {
                 let Some((_, prefix)) = parts.split_last() else {
                     return ControlFlow::Continue(());

@@ -36,7 +36,7 @@ impl WildcardOwners {
         }
     }
 
-    pub(super) fn in_query(&self) -> bool {
+    pub(in crate::statements::keyed_lookups) fn in_query(&self) -> bool {
         !self.queries.is_empty()
     }
 
@@ -57,7 +57,10 @@ impl WildcardOwners {
     }
 
     fn enter_chains(&mut self, chains: &[TableWithJoins]) {
-        let mut scope = LocalScope::default();
+        let mut scope = LocalScope {
+            has_inputs: !chains.is_empty(),
+            ..LocalScope::default()
+        };
         for chain in chains {
             register_chain(chain, &mut scope.names, &mut scope.prefixes);
         }
@@ -66,6 +69,10 @@ impl WildcardOwners {
 
     fn leave_scope(&mut self) {
         self.local.pop();
+    }
+
+    pub(in crate::statements::keyed_lookups) fn has_inputs(&self) -> bool {
+        self.local.iter().any(|scope| scope.has_inputs)
     }
 
     pub(in crate::statements::keyed_lookups) fn contains(&self, qualifier: &str) -> bool {

@@ -1,7 +1,8 @@
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments, Query, Select,
-    SelectItem, SetExpr, TableFactor, TableWithJoins, TimezoneInfo,
+    ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments, ObjectName,
+    Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
+    TableWithJoins, TimezoneInfo,
 };
 
 pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
@@ -25,13 +26,19 @@ pub(super) fn scalar_subquery(query: &Query) -> Option<(String, bool)> {
         [SelectItem::ExprWithAlias { alias, .. }] => Some((super::idents::ident_key(alias), true)),
         [SelectItem::UnnamedExpr(expr)] => output_label(expr).map(|(name, _)| (name, true)),
         [SelectItem::Wildcard(options)] if *options == Default::default() => {
-            single_values_label(select).map(|name| (name, true))
+            single_values_label(select, None).map(|name| (name, true))
+        }
+        [SelectItem::QualifiedWildcard(
+            SelectItemQualifiedWildcardKind::ObjectName(name),
+            options,
+        )] if *options == Default::default() => {
+            single_values_label(select, Some(name)).map(|name| (name, true))
         }
         _ => None,
     }
 }
 
-fn single_values_label(select: &Select) -> Option<String> {
+fn single_values_label(select: &Select, qualifier: Option<&ObjectName>) -> Option<String> {
     let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
         return None;
     };
@@ -46,6 +53,14 @@ fn single_values_label(select: &Select) -> Option<String> {
     };
     if !joins.is_empty() || values.rows.first()?.len() != 1 {
         return None;
+    }
+    if let Some(qualifier) = qualifier {
+        let [part] = qualifier.0.as_slice() else {
+            return None;
+        };
+        if ident_key(part.as_ident()?) != ident_key(&alias.as_ref()?.name) {
+            return None;
+        }
     }
     Some(
         alias
@@ -147,42 +162,4 @@ fn output_label(expr: &Expr) -> Option<(String, bool)> {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests {
-    use super::*;
-    use sqlparser::ast::Statement;
-    use sqlparser::dialect::PostgreSqlDialect;
-    use sqlparser::parser::Parser;
-
-    #[test]
-    fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
-        let sql = include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/output-labels.sql"
-        ));
-        let stmts = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
-        let [Statement::Query(query)] = stmts.as_slice() else {
-            panic!("expected one saved SELECT");
-        };
-        let select = query.body.as_select().unwrap();
-        let labels: Vec<_> = select
-            .projection
-            .iter()
-            .map(|item| {
-                let SelectItem::UnnamedExpr(expr) = item else {
-                    panic!("expected unnamed output");
-                };
-                implicit_output_label(expr)
-            })
-            .collect();
-        assert_eq!(
-            labels,
-            [
-                Some("inner_name".into()),
-                None,
-                None,
-                Some("case".into()),
-                None
-            ]
-        );
-    }
-}
+mod tests;

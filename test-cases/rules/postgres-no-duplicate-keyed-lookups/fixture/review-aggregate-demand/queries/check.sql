@@ -115,9 +115,9 @@ SELECT (
 FROM orders o
 WHERE o.enabled IS TRUE;
 
--- The local function can be a user-defined aggregate and return a group.
+-- FILTER identifies a user-defined aggregate that can return an empty group.
 SELECT (
-  SELECT public.total(i.id)
+  SELECT public.total(i.id) FILTER (WHERE true)
        + (SELECT a.id FROM accounts a WHERE a.id = o.id)
        + (SELECT b.id FROM accounts b WHERE b.id = o.id)
   FROM orders i
@@ -125,3 +125,34 @@ SELECT (
 )
 FROM orders o
 WHERE o.enabled IS TRUE;
+
+-- Scalar calls cannot make this empty projection execute.
+SELECT pg_catalog.pg_typeof(o.id),
+       (SELECT a.id FROM accounts a WHERE a.id = o.id),
+       (SELECT b.id FROM accounts b WHERE b.id = o.id)
+FROM orders o
+WHERE FALSE;
+
+SELECT pg_catalog.random(),
+       (SELECT a.id FROM accounts a WHERE a.id = o.id),
+       (SELECT b.id FROM accounts b WHERE b.id = o.id)
+FROM orders o
+WHERE o.enabled IS TRUE AND o.enabled IS FALSE;
+
+-- The from-free scalar subquery takes its unqualified argument from the parent.
+SELECT (SELECT pg_catalog.sum(id)),
+       (SELECT a.id FROM accounts a WHERE a.id = t.id),
+       (SELECT b.id FROM accounts b WHERE b.id = t.id)
+FROM (VALUES (1)) AS t(id)
+WHERE FALSE
+GROUP BY t.id;
+
+-- A global aggregate still returns an output row with no FROM rows.
+SELECT (
+    SELECT (SELECT pg_catalog.sum(amount))
+         + (SELECT a.id FROM accounts a WHERE a.id = o.id)
+         + (SELECT b.id FROM accounts b WHERE b.id = o.id)
+    FROM (VALUES (1)) AS t(amount)
+    WHERE FALSE
+)
+FROM orders o;

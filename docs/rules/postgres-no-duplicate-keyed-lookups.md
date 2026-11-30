@@ -140,7 +140,9 @@ The rule stays silent when the lookups are not proven to read the same row:
   skipped by zero row demand are also ignored. Data-modifying CTEs and CTEs
   referenced by limit expressions remain eligible. Simple per-row outputs
   are also skipped under literal `WHERE FALSE` or `WHERE NULL`. Grouping
-  sets with no key can still produce a row on empty input. A proven false
+  sets with no key can still produce a row on empty input. A recognized
+  aggregate or aggregate-only syntax can also establish a global group.
+  A proven false
   or null `HAVING` suppresses post-grouping projections while preserving
   inspection of ordinary aggregate inputs. An unsorted `VALUES` query with
   an explicit row limit contributes only the demanded rows.

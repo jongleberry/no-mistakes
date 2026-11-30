@@ -4,6 +4,7 @@ use sqlparser::ast::TableFactor;
 
 #[derive(Default)]
 pub(super) struct LocalScope {
+    pub(super) has_inputs: bool,
     pub(super) names: FxHashSet<String>,
     pub(super) prefixes: FxHashMap<*const TableFactor, FxHashSet<String>>,
 }
@@ -44,6 +45,7 @@ impl WildcardOwners {
             depth,
         });
         self.local.push(LocalScope {
+            has_inputs: !names.is_empty(),
             names,
             ..LocalScope::default()
         });

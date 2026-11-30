@@ -793,6 +793,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/check.sql",
+          "line": 154,
+          "message": "queries/check.sql:154: duplicate keyed lookup of `accounts` on `id = o.id` (already looked up at line 153). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "+ (SELECT b.id FROM accounts b WHERE b.id = o.id)",
+          "target": "accounts"
+        },
+        {
+          "file": "queries/check.sql",
           "line": 20,
           "message": "queries/check.sql:20: duplicate keyed lookup of `accounts` on `id = o.id` (already looked up at line 19). Verify that consolidation preserves row multiplicity and unmatched rows.",
           "rule": "postgres-no-duplicate-keyed-lookups",

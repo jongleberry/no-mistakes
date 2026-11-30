@@ -102,7 +102,7 @@ pub(crate) fn prepare_rule_sql_facts(
                 .any(|rule| rule.options.get("idKeyPattern").is_some()),
         postgres_duplicate_keyed_lookups: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups"),
         postgres_view_uses: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups")
-            && super::plan::view_uses_requested(config),
+            && super::plan::projections::view_uses_requested(config),
         postgres_grouping: rule_ids.contains(&"postgres-grouping-not-aggregation")
             && super::plan::grouping_requested(config),
         postgres_catalog_usage: rule_ids.contains(&"postgres-table-shape")

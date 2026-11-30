@@ -818,3 +818,10 @@ SELECT to_jsonb(v.*),
         JOIN (VALUES (1)) b(z) ON v.display_name = 'Alice')
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id;
+
+-- The scalar VALUES output supplies the ORDER BY name.
+SELECT to_jsonb(v.*),
+       (SELECT i.* FROM (VALUES (1)) AS i(display_name))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+ORDER BY display_name;

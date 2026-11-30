@@ -105,10 +105,8 @@ fn visit_early_functions(
             }
             is_eager(function)
                 || self.phase == Phase::GuardSelection
-                    && (self.current.is_some()
-                        && !super::super::query::outputs::known_scalar(function)
-                        || matches!(function.name.0.as_slice(), [name]
-                            if name.as_ident().is_some_and(known_aggregate_name)))
+                    && matches!(function.name.0.as_slice(), [name]
+                        if name.as_ident().is_some_and(known_aggregate_name))
         }
     }
 

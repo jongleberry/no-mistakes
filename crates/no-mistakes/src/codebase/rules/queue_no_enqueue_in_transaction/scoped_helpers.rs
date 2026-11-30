@@ -121,6 +121,17 @@ fn inspect_site(
         pending.extend(candidate.node.and_then(|node| local_node(env.file, node)));
     }
     if let Some(call) = call {
+        if site.invocation == InvocationKind::Construct
+            && builtins::is_promise_constructor(env, call)
+        {
+            let Some(ValueExpression::Callable(executor)) =
+                builtins::callback_argument(env, call, 0)
+            else {
+                return true;
+            };
+            pending.push(*executor);
+            return false;
+        }
         if matches!(site.target, ResolvedCallTarget::Unknown)
             && unresolved_import_reaches_publisher(env, &call.callee)
         {
@@ -136,8 +147,7 @@ fn inspect_site(
                 if call.spread_at.is_some_and(|spread| spread <= slot) {
                     return true;
                 }
-                let Some(argument) = super::super::callbacks::callback_argument(env, call, slot)
-                else {
+                let Some(argument) = builtins::callback_argument(env, call, slot) else {
                     continue;
                 };
                 if callback_publishes(env, argument, pending) {

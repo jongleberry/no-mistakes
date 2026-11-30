@@ -69,7 +69,7 @@ impl CallbackWalk<'_> {
                     "built-in call inside transaction callback has a spread argument at or before its callback slot; pass arguments positionally so callbacks can be checked");
                 return;
             }
-            if let Some(arg) = callback_argument(env, call, index) {
+            if let Some(arg) = builtins::callback_argument(env, call, index) {
                 self.inspect_arg(env, site, arg, builtin.slot, context, 0);
             }
         }
@@ -194,16 +194,4 @@ impl CallbackWalk<'_> {
         self.report_unanalyzable(env, site,
             "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit");
     }
-}
-
-pub(super) fn callback_argument<'a>(
-    env: &FileEnv<'a>,
-    call: &'a ValueCall,
-    index: usize,
-) -> Option<&'a ValueExpression> {
-    env.file_facts
-        .value_flow
-        .callback_arguments
-        .get(&(call.offset, call.end, index))
-        .or_else(|| call.arguments.get(index))
 }

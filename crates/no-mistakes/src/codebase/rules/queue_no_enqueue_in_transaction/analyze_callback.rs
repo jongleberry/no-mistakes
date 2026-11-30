@@ -4,9 +4,7 @@ use super::callbacks::CallbackWalk;
 use super::callbacks_deferred::CallbackContext;
 use super::receivers::{classify_builtin_site, is_callback_param_handle, FileEnv};
 use super::reexports::{self, ResolvedApi};
-use crate::codebase::dependencies::extract::{
-    CallableId, InvocationKind, ValueCall, ValueExpression,
-};
+use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, ResolvedCallSite, ResolvedCallTarget,
 };
@@ -57,10 +55,7 @@ fn check_callback_site(
     publishes_through_local_helper: impl FnOnce() -> bool,
 ) {
     if site.invocation == InvocationKind::Construct {
-        if let Some(call) = call.filter(|call| {
-            env.builtin_construct_offsets.contains(&call.offset)
-                && matches!(&call.callee, ValueExpression::Named { name, .. } if name == "Promise")
-        }) {
+        if let Some(call) = call.filter(|call| builtins::is_promise_constructor(env, call)) {
             walk.inspect_builtin(env, site, call, builtins::PROMISE_EXECUTOR, context);
         }
         return;

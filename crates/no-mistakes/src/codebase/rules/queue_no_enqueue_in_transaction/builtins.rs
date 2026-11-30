@@ -1,4 +1,5 @@
-use crate::codebase::dependencies::extract::{ImportedBinding, ValueExpression};
+use super::receivers::FileEnv;
+use crate::codebase::dependencies::extract::{ImportedBinding, ValueCall, ValueExpression};
 use crate::fx::FxHashMap;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -149,6 +150,23 @@ pub(super) fn is_builtin_global_fn(
         },
         _ => false,
     }
+}
+
+pub(super) fn is_promise_constructor(env: &FileEnv<'_>, call: &ValueCall) -> bool {
+    env.builtin_construct_offsets.contains(&call.offset)
+        && matches!(&call.callee, ValueExpression::Named { name, .. } if name == "Promise")
+}
+
+pub(super) fn callback_argument<'a>(
+    env: &FileEnv<'a>,
+    call: &'a ValueCall,
+    index: usize,
+) -> Option<&'a ValueExpression> {
+    env.file_facts
+        .value_flow
+        .callback_arguments
+        .get(&(call.offset, call.end, index))
+        .or_else(|| call.arguments.get(index))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

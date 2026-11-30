@@ -65,7 +65,9 @@ A local helper called while a handle is live follows the `unanalyzable`
 policy if its call chain reaches a configured publisher. The finding points
 to the helper invocation inside the handle scope, including a publisher
 reached through a deferred callback passed to a recognized built-in method or
-global function.
+global function. The rule traces an inline executor passed to the built-in
+`Promise` constructor from a local helper. A non-inline executor follows the
+`unanalyzable` policy at the helper invocation.
 
 Bind the result of a direct call to a configured begin API to one local
 `const`, `let`, or `await using` variable. Await the begin call if it returns

@@ -407,6 +407,19 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     ] {
         assert!(helper_rows.contains(&(Some(line), Some("unanalyzable"))));
     }
+    let mut executors: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding["file"] == "src/local-helper-promise.ts")
+        .map(|finding| (finding["line"].as_u64(), finding["target"].as_str()))
+        .collect();
+    executors.sort_unstable();
+    assert_eq!(
+        executors,
+        [
+            (Some(21), Some("unanalyzable")),
+            (Some(22), Some("unanalyzable"))
+        ],
+    );
     let mut uncertain: Vec<_> = findings
         .iter()
         .filter(|finding| finding["target"] == "unanalyzable")
@@ -422,6 +435,7 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
             "src/conditional.ts",
             "src/edges.ts",
             "src/escape.ts",
+            "src/local-helper-promise.ts",
             "src/local-helpers.ts",
             "src/long-chain.ts",
             "src/statements.ts",

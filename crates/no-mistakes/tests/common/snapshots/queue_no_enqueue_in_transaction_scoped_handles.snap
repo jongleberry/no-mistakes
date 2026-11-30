@@ -321,6 +321,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@sample/jobs#enqueue"
         },
         {
+          "file": "src/local-helper-promise.ts",
+          "import": "queueInExecutor",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueInExecutor()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-promise.ts",
+          "import": "runUnknownExecutor",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await runUnknownExecutor(executor)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/local-helpers.ts",
           "import": "queueAfterMicrotask",
           "line": 39,
@@ -821,6 +839,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "const tx = await beginTransaction();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-promise.ts",
+          "import": "queueInExecutor",
+          "line": 21,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await queueInExecutor()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/local-helper-promise.ts",
+          "import": "runUnknownExecutor",
+          "line": 22,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await runUnknownExecutor(executor)",
           "target": "unanalyzable"
         },
         {

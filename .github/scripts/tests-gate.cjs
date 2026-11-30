@@ -14,7 +14,6 @@ const windowsJobs = new Set([
   "native-api-tests",
 ]);
 const jobs = JSON.parse(process.env.RESULTS);
-const mainPush = process.env.MACOS_EVENT === "push" && process.env.MACOS_REF === "refs/heads/main";
 
 for (const [name, { result }] of Object.entries(jobs)) {
   if (result === "success") continue;
@@ -31,7 +30,6 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (macos && process.env.MACOS_REQUIRED === "false") continue;
     if (windows && process.env.WINDOWS_REQUIRED === "false") continue;
   }
-  if (mainPush && macos && result === "cancelled") continue;
   console.error(`${name}: ${result}`);
   process.exitCode = 1;
 }

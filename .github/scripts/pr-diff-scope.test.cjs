@@ -60,18 +60,16 @@ test("native suites use only the path scope to decide which jobs run", () => {
   assert.doesNotMatch(release, /pr-diff-scope|outputs\.macos/);
 });
 
-test("main macOS jobs share supersession slots only when MAIN_CI_SUPERSEDE is set", () => {
-  const mainPush =
-    "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAIN_CI_SUPERSEDE == 'true'";
+test("macOS jobs use a per-run concurrency slot on every event", () => {
   for (const name of macosJobs) {
     const body = workflowJob(source, name);
     assert.ok(
       body.includes(
-        `group: \${{ ${mainPush} && format('ci-macos-main-${name}-{0}', matrix.shard) || format('ci-macos-{0}-${name}-{1}', github.run_id, matrix.shard) }}`,
+        `group: \${{ format('ci-macos-{0}-${name}-{1}', github.run_id, matrix.shard) }}`,
       ),
       name,
     );
-    assert.doesNotMatch(body, /github\.job/);
+    assert.doesNotMatch(body, /github\.job|ci-macos-main/);
     assert.match(body, /cancel-in-progress: false/);
   }
   for (const name of windowsJobs)
@@ -99,7 +97,7 @@ function gate(jobs, result, required, event, ref = "refs/heads/main") {
 }
 
 test("the aggregate accepts path skips and rejects suite failures on every event", () => {
-  for (const event of ["pull_request", "push", "workflow_dispatch"]) {
+  for (const event of ["pull_request", "merge_group", "schedule", "push", "workflow_dispatch"]) {
     for (const jobs of [macosJobs, windowsJobs]) {
       assert.equal(gate(jobs, "skipped", "false", event), 0);
       assert.equal(gate(jobs, "skipped", "true", event), 1);
@@ -110,12 +108,11 @@ test("the aggregate accepts path skips and rejects suite failures on every event
   }
 });
 
-test("only a superseded main push can tolerate cancellation of a macOS job", () => {
-  assert.equal(gate(macosJobs, "cancelled", "true", "push"), 0);
-  assert.equal(gate(windowsJobs, "cancelled", "true", "push"), 1);
-  assert.equal(gate(macosJobs, "cancelled", "true", "push", "refs/heads/ci/cold-build"), 1);
-  assert.equal(gate(macosJobs, "cancelled", "true", "pull_request"), 1);
-  assert.equal(gate(macosJobs, "cancelled", "true", "workflow_dispatch"), 1);
+test("a cancelled macOS or Windows job fails the aggregate on every event", () => {
+  for (const event of ["pull_request", "merge_group", "schedule", "push", "workflow_dispatch"]) {
+    assert.equal(gate(macosJobs, "cancelled", "true", event), 1);
+    assert.equal(gate(windowsJobs, "cancelled", "true", event), 1);
+  }
 });
 
 test("pull requests compare Rust paths from the merge base", () => {

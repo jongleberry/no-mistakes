@@ -282,15 +282,15 @@ test("native build timings workflow compiles darwin and linux-x64 without publis
   assert.doesNotMatch(workflow, /pull_request:|id-token:|publish-npm/);
 });
 
-test("CI cancels superseded PR runs but keeps active main coverage runs", () => {
+test("CI cancels superseded PR runs but never queue or main runs", () => {
   const workflow = readFileSync(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
   const concurrency = workflow.match(/^concurrency:\n((?: {2}[^\n]+\n)+)/m);
   assert.ok(concurrency, "CI must retain workflow-level concurrency");
-  // PRs group per PR number, manual dispatches and main pushes get their own
-  // per-run group, and MAIN_CI_SUPERSEDE='true' puts main pushes back on the ref.
+  // PRs group per PR number, manual dispatches get a per-run group, and merge
+  // queue groups, scheduled main runs and other pushes group by their ref.
   assert.match(
     concurrency[1],
-    /group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event_name == 'pull_request' && format\('pr-\{0\}', github\.event\.pull_request\.number\) \|\| \(github\.event_name == 'workflow_dispatch' && format\('dispatch-\{0\}', github\.run_id\) \|\| \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && vars\.MAIN_CI_SUPERSEDE != 'true' && format\('main-\{0\}', github\.run_id\) \|\| github\.ref\)\) \}\}\n/,
+    /group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event_name == 'pull_request' && format\('pr-\{0\}', github\.event\.pull_request\.number\) \|\| \(github\.event_name == 'workflow_dispatch' && format\('dispatch-\{0\}', github\.run_id\) \|\| github\.ref\) \}\}\n/,
   );
   assert.match(
     concurrency[1],

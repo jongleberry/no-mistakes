@@ -201,6 +201,7 @@ function trustedEvent(name, event, repository, ref) {
       event.repository?.full_name === repository
     );
   if (name === "workflow_dispatch") return ref === "refs/heads/main";
+  if (name === "schedule") return ref === "refs/heads/main";
   if (name === "pull_request_target")
     return (
       event.action === "closed" &&
@@ -213,7 +214,7 @@ function trustedEvent(name, event, repository, ref) {
     name === "workflow_run" &&
     event.action === "completed" &&
     run?.status === "completed" &&
-    run.event === "push" &&
+    (run.event === "push" || run.event === "schedule") &&
     run.head_branch === "main" &&
     run.repository?.full_name === repository &&
     run.head_repository?.full_name === repository &&

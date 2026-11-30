@@ -20,9 +20,12 @@ on:
         type: boolean
         default: false
   pull_request:
+  merge_group:
+    types: [checks_requested]
+  schedule:
+    - cron: "17 */3 * * *"
   push:
     branches:
-      - main
       - ci/cold-build
       - "ci/warm-build-*"
 
@@ -32,20 +35,13 @@ permissions:
 
 # PRs share a group per PR so superseded runs are cancelled. Manual dispatches
 # use a per-run group (`dispatch-<run_id>`) so a push never replaces a pending
-# dispatch. Each push to main gets its own group (`main-<run_id>`), so every
-# merge runs and none waits for or replaces another. Set the repository
-# variable MAIN_CI_SUPERSEDE to 'true' to group main pushes by ref instead: a
-# started run still completes, but GitHub keeps only the newest waiting run.
-# Other push branches group by ref.
-# macOS jobs add a job-level group. With MAIN_CI_SUPERSEDE 'true', a push to main shares
-# ci-macos-main-<job>-<shard> for each build-and-test job, with
-# cancel-in-progress false: a newer main push drops the
-# older pending job in that slot, and a running job finishes. The group uses
-# the literal job id because github.job is unset outside a step. Pull requests,
-# dispatch, and other branches use a per-run slot, so they never join
-# ci-macos-main.
+# dispatch. Merge queue groups run on their own temporary ref, so each gets its
+# own group. main has no push trigger: the merge queue runs the full suite on the
+# exact commit main receives, and the schedule refreshes main's caches. macOS
+# jobs add a per-run job-level group; the group uses the literal job id because
+# github.job is unset outside a step.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAIN_CI_SUPERSEDE != 'true' && format('main-{0}', github.run_id) || github.ref)) }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -1278,7 +1274,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.macos == 'true' }}
     concurrency:
-      group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAIN_CI_SUPERSEDE == 'true' && format('ci-macos-main-native-rust-tests-macos-{0}', matrix.shard) || format('ci-macos-{0}-native-rust-tests-macos-{1}', github.run_id, matrix.shard) }}
+      group: ${{ format('ci-macos-{0}-native-rust-tests-macos-{1}', github.run_id, matrix.shard) }}
       cancel-in-progress: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -1691,7 +1687,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.macos == 'true' }}
     concurrency:
-      group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAIN_CI_SUPERSEDE == 'true' && format('ci-macos-main-native-api-tests-macos-{0}', matrix.shard) || format('ci-macos-{0}-native-api-tests-macos-{1}', github.run_id, matrix.shard) }}
+      group: ${{ format('ci-macos-{0}-native-api-tests-macos-{1}', github.run_id, matrix.shard) }}
       cancel-in-progress: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 65
@@ -2939,7 +2935,7 @@ jobs:
         rust-coverage-build,
       ]
     if: >-
-      ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      ${{ always() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
           (contains(needs.*.result, 'success') || needs.native-api-tests.outputs.built == 'true' ||
            needs.native-api-tests-macos.outputs.built == 'true' ||
            needs.native-rust-tests-macos.outputs.built == 'true') }}

@@ -235,6 +235,12 @@ Changes under `crates/no-mistakes-postgres-sql/` select
 which runs one saved SQL fixture through the rule runner. The crate's saved
 fixtures under `fixtures/postgres*` and `test-cases/rules/postgres-*` select the crate suite too.
 
+Changes under `crates/no-mistakes-postgres-engine/` select
+`cargo test --locked -p no-mistakes-postgres-engine --features test-instrumentation`
+plus `cargo test --locked -p no-mistakes --test suite_contracts postgres_engine_contract::`,
+which projects one saved TypeScript fixture through the executed-SQL API. Engine
+behavior tests, including the embedded statement API, live in the crate.
+
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.

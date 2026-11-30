@@ -285,6 +285,47 @@ fn repository_postgres_sql_changes_select_the_crate_and_consumer_contract() {
 }
 
 #[test]
+fn repository_postgres_engine_changes_select_the_crate_and_consumer_contract() {
+    for file in [
+        "crates/no-mistakes-postgres-engine/src/catalog.rs",
+        "crates/no-mistakes-postgres-engine/Cargo.toml",
+        "crates/no-mistakes/fixtures/postgres-lock-inventory-core/before/locks.sql",
+    ] {
+        let commands: Vec<_> = repository_report(&[file])
+            .checks
+            .into_iter()
+            .map(|check| check.command)
+            .filter(|command| command.first().is_some_and(|program| program == "cargo"))
+            .collect();
+        let crate_suite = vec![
+            "cargo",
+            "test",
+            "--locked",
+            "-p",
+            "no-mistakes-postgres-engine",
+            "--features",
+            "test-instrumentation",
+        ];
+        let contract = vec![
+            "cargo",
+            "test",
+            "--locked",
+            "-p",
+            "no-mistakes",
+            "--test",
+            "suite_contracts",
+            "postgres_engine_contract::",
+        ];
+        let expected = if file.contains("/fixtures/") {
+            vec![crate_suite]
+        } else {
+            vec![contract, crate_suite]
+        };
+        assert_eq!(commands, expected, "{file}");
+    }
+}
+
+#[test]
 fn repository_quality_metric_changes_select_only_focused_rust_tests() {
     for file in [
         "crates/no-mistakes-metrics/src/ts.rs",

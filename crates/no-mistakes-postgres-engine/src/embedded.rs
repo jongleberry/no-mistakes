@@ -24,6 +24,8 @@ mod call;
 #[cfg(test)]
 mod configured_sql_tag_tests;
 #[cfg(test)]
+mod statement_api_tests;
+#[cfg(test)]
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::MAX_FROZEN_OBJECT_SQL_VARIANTS;

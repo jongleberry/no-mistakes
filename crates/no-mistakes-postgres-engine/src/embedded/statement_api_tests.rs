@@ -1,7 +1,7 @@
-use no_mistakes::codebase::postgres::{
+use crate::{
     extract_embedded_sql_from_source, extract_sql_statement_facts,
     extract_sql_statement_facts_for_embedded_call, EmbeddedSqlCall, EmbeddedSqlKind,
-    EmbeddedSqlOptions, EmbeddedSqlVariant, SqlCursorBound, SqlValueForm,
+    EmbeddedSqlOptions, EmbeddedSqlVariant, SqlBoundItemKind, SqlCursorBound, SqlValueForm,
     MAX_EMBEDDED_SQL_VARIANTS,
 };
 use std::path::PathBuf;
@@ -132,7 +132,7 @@ fn embedded_placeholder_positions_are_authoritative_across_fact_families() {
         .query
         .items
         .iter()
-        .find(|item| matches!(&item.kind, no_mistakes::codebase::postgres::SqlBoundItemKind::Table(table) if table == "orders"))
+        .find(|item| matches!(&item.kind, SqlBoundItemKind::Table(table) if table == "orders"))
         .unwrap();
     assert_eq!(
         order

@@ -7,7 +7,7 @@ export async function helper() {
 }
 
 function buildQuery() {
-  return sql`SELECT execution.id FROM accounts a
+  return sql`SELECT execution.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts attempt
       WHERE attempt.id = a.id

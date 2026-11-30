@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "users": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "name": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "view_users_public": {
+      "definition": "SELECT id FROM users",
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

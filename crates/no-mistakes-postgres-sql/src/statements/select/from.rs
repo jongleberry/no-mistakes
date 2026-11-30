@@ -1,6 +1,7 @@
 use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
 use super::projection::Policy;
+use crate::star_projection::WholeRowUses;
 use sqlparser::ast::{Expr, JoinConstraint, Select, TableFactor, TableWithJoins};
 
 pub(super) fn table_names(from: &[TableWithJoins], ctes: &[String]) -> Vec<String> {
@@ -20,13 +21,13 @@ pub(super) fn collect_derived_queries(
     ctes: &[String],
     in_insert_select: bool,
     policy: Policy<'_, impl Projection>,
+    whole_rows: Option<&WholeRowUses>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    for table in from {
-        collect_derived_factor(sql, &table.relation, ctes, in_insert_select, policy, out);
-        for join in &table.joins {
-            collect_derived_factor(sql, &join.relation, ctes, in_insert_select, policy, out);
-        }
+    for factor in from.iter().flat_map(|table| {
+        std::iter::once(&table.relation).chain(table.joins.iter().map(|join| &join.relation))
+    }) {
+        collect_derived_factor(sql, factor, ctes, in_insert_select, policy, whole_rows, out);
     }
 }
 
@@ -36,28 +37,32 @@ fn collect_derived_factor(
     ctes: &[String],
     in_insert_select: bool,
     policy: Policy<'_, impl Projection>,
+    whole_rows: Option<&WholeRowUses>,
     out: &mut Vec<SqlSelectFact>,
 ) {
     match table {
         TableFactor::Derived { subquery, .. } => {
+            let narrowed = whole_rows.is_some_and(|uses| uses.narrows_derived(table));
             super::collector::collect_query_projected(
                 sql,
                 subquery,
                 ctes,
                 in_insert_select,
                 false,
-                policy,
+                policy.with_narrowed(narrowed),
                 out,
             );
         }
         TableFactor::NestedJoin {
-            table_with_joins, ..
+            table_with_joins,
+            alias,
         } => collect_derived_queries(
             sql,
             std::slice::from_ref(table_with_joins),
             ctes,
             in_insert_select,
             policy,
+            whole_rows.filter(|_| alias.is_none()),
             out,
         ),
         _ => {}

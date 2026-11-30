@@ -2,7 +2,7 @@ import { read } from '@example/db'
 import sql from 'sql-template-strings'
 
 function base() {
-  return sql`SELECT a.id FROM accounts a
+  return sql`SELECT f.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts first
       WHERE first.id = a.id
@@ -11,7 +11,7 @@ function base() {
 
 function withAppend() {
   const query = base()
-  query.append(sql` UNION ALL SELECT a.id FROM accounts a
+  query.append(sql` UNION ALL SELECT s.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts second
       WHERE second.id = a.id

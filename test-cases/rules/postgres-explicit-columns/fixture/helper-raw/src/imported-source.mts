@@ -1,12 +1,12 @@
 import sql from 'sql-template-strings'
 
 export function importedQuery() {
-  const query = sql`SELECT a.id FROM accounts a
+  const query = sql`SELECT f.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts imported_first
       WHERE imported_first.id = a.id
     ) f ON true`
-  query.append(sql` UNION ALL SELECT a.id FROM accounts a
+  query.append(sql` UNION ALL SELECT s.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts imported_second
       WHERE imported_second.id = a.id
@@ -15,7 +15,7 @@ export function importedQuery() {
 }
 
 export function directImportedQuery() {
-  return sql`SELECT a.id FROM accounts a
+  return sql`SELECT d.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts imported_direct
       WHERE imported_direct.id = a.id

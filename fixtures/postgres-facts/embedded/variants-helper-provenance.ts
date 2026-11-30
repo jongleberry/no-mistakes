@@ -9,14 +9,14 @@ export async function helper(include: boolean) {
 }
 
 function buildQuery() {
-  return sql`SELECT execution.id FROM accounts a
+  return sql`SELECT execution.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts attempt
       WHERE attempt.id = a.id
       ORDER BY attempt.id DESC LIMIT 1
     ) execution ON true
     UNION ALL
-    SELECT execution.id FROM accounts a
+    SELECT execution.* FROM accounts a
     JOIN LATERAL (
       SELECT * FROM accounts attempt
       WHERE attempt.id = a.id

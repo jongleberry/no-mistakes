@@ -153,3 +153,16 @@ fn postgres_explicit_columns_fragment_review_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_explicit_columns_narrowed_projections_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_narrowed_projections",
+        &[(
+            "narrowed_projections",
+            rules_path(rule, "fixture", "narrowed-projections"),
+            rules_path(rule, "configs", "narrowed-projections.yml"),
+        )],
+    );
+}

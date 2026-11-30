@@ -998,14 +998,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         },
         {
-          "file": "sql/cte.sql",
-          "line": 1,
-          "message": "sql/cte.sql:1: SELECT * reads all 40 columns of orders (limit 12); list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "WITH recent AS (SELECT * FROM orders WHERE id > $1) SELECT id FROM recent;",
-          "target": "orders"
-        },
-        {
           "file": "sql/join.sql",
           "line": 1,
           "message": "sql/join.sql:1: SELECT * reads all 40 columns of orders (limit 12); list the columns the caller uses",

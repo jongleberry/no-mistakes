@@ -128,14 +128,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "coverage": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "coverage-writes.sql",
+          "line": 3,
+          "message": "coverage-writes.sql:3: Update can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE wide_slots SET label = labels.label FROM labels WHERE wide_slots.parent_id = $1 AND wide_slots.label = labels.label;",
+          "target": "table:labels"
+        },
+        {
+          "file": "coverage-writes.sql",
+          "line": 4,
+          "message": "coverage-writes.sql:4: Update can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE wide_slots SET label = labels.label FROM labels WHERE wide_slots.parent_id = $1 AND wide_slots.label = labels.label AND wide_slots.rank BETWEEN 0 AND 9223372036854775807;",
+          "target": "table:labels"
+        }
+      ],
       "warnings": []
     }
   },
@@ -210,8 +227,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.code) = lower(b.code)\");",
           "target": "transformed-join"
+        },
+        {
+          "file": "low.ts",
+          "line": 8,
+          "message": "low.ts:8: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN label_view b ON lower(a.label) = lower(b.label)\");",
+          "target": "transformed-join"
         }
       ],
+      "warnings": []
+    }
+  },
+  "proof_unenforced": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: public.slots.rank cannot verify check evidence \"slots_unenforced\" on table slots"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "proof_unterminated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: public.slots.rank cannot verify check evidence \"slots_unterminated\" on table slots"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "proof_wrong_constraint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: public.slots.rank cannot verify check evidence \"slots_wrong_constraint\" on table slots"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

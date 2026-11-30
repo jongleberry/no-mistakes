@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 use std::path::PathBuf;
 
 fn repo_rel(rel: &str) -> PathBuf {
@@ -439,58 +439,4 @@ fn postgres_bounded_statements_bodies_check_json_snapshot() {
         cases.push((label, probes.clone(), probes.join(format!("{policy}.yml"))));
     }
     assert_saved_fixture("postgres_bounded_statements_bodies", &cases);
-}
-
-#[test]
-fn postgres_index_evidence_check_json_snapshot() {
-    let rule = "postgres-index-evidence";
-    let report = assert_saved_fixture_report(
-        "postgres_index_evidence",
-        &[
-            ("configured", "config.yml"),
-            ("coverage", "coverage.yml"),
-            ("default_joins", "default-joins.yml"),
-            ("low", "low.yml"),
-            ("unknown_target", "unknown-target.yml"),
-            ("unindexed_parent", "unindexed-parent.yml"),
-            ("duplicate_target", "duplicate-target.yml"),
-        ]
-        .map(|(label, config)| {
-            (
-                label,
-                rules_path(rule, "fixture", "."),
-                rules_path(rule, "fixture", config),
-            )
-        }),
-        &[],
-        &[],
-    );
-    assert_eq!(report["configured"]["exitCode"], 1);
-    assert_eq!(report["coverage"]["exitCode"], 0);
-    assert_eq!(report["default_joins"]["exitCode"], 0);
-    assert_eq!(report["low"]["exitCode"], 1);
-    let low = &report["low"]["report"];
-    assert_eq!(low["rules"].as_array().unwrap().len(), 1);
-    assert_eq!(low["rules"][0]["line"], 3);
-    assert_eq!(low["advisories"].as_array().unwrap().len(), 3);
-    for case in ["unknown_target", "unindexed_parent", "duplicate_target"] {
-        assert_eq!(report[case]["exitCode"], 1, "{case}");
-        assert_eq!(
-            report[case]["report"]["incomplete"][0]["consumer"], "postgres-bounded-statements",
-            "{case}"
-        );
-    }
-    let findings = report["configured"]["report"]["rules"].as_array().unwrap();
-    for (file, expected) in [
-        ("writes.sql", &[3, 4, 5, 6, 7][..]),
-        ("joins.sql", &[1, 2, 7, 8, 9, 11, 12, 13, 15][..]),
-    ] {
-        let mut lines: Vec<_> = findings
-            .iter()
-            .filter(|finding| finding["file"] == file)
-            .map(|finding| finding["line"].as_u64().unwrap())
-            .collect();
-        lines.sort_unstable();
-        assert_eq!(lines, expected, "{file}");
-    }
 }

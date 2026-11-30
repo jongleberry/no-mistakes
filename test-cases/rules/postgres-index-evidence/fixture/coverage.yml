@@ -11,6 +11,7 @@ rules:
       completeSetWrites:
         public.entries: parent_id
         public.slots: parent_id
+        public.wide_slots: parent_id
   - rule: postgres-no-transformed-uuid-predicates
     severity: error
     scope: repository

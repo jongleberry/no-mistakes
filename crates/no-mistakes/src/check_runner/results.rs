@@ -151,6 +151,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         &mut codebase.findings,
         &mut advisories,
     );
+    no_mistakes::codebase::rules::lint_rule_enforcement::coalesce(&mut rules.findings);
     let codebase_findings = codebase.findings.into_iter().map(|p| p.finding).collect();
     Ok(CheckResults {
         incomplete: Vec::new(),

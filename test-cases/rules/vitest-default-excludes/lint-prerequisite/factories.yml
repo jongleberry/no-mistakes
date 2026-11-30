@@ -1,0 +1,12 @@
+rules:
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      files: ["factories.mjs"]
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["factories.mjs"]
+    options:
+      linter: oxlint
+      configFile: warn.json
+      requiredRules: [no-var]

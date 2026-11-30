@@ -1405,3 +1405,8 @@ run through `check()` and `analyzeProject()` check reports. Use
 `LintRuleEnforcementOptions` and `LintRuleEnforcementLinter` for configuration.
 The existing asynchronous `checkJson` binding returns the same `RuleFinding`
 rows as the CLI.
+
+When `lint-rule-enforcement` reports an unproven `no-var` prerequisite
+that caused `vitest-default-excludes` to abstain, the finding's
+`FindingCause.kind` is `lint-prerequisite` and `callee` is the dependent
+analyzer ID.

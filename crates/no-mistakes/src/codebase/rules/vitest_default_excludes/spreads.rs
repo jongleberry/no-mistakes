@@ -3,6 +3,7 @@ use crate::ast::{js_literal, module_export_name};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ImportDeclarationSpecifier, Program, Statement,
+    VariableDeclarationKind,
 };
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SymbolId};
@@ -11,6 +12,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub(super) enum Spread {
     Literal(FxHashSet<String>),
     Imported(SpreadImport),
+    Var,
     Unknown,
 }
 
@@ -114,15 +116,29 @@ pub(super) fn read(
         .reference_id
         .get()
         .and_then(|id| scoping.get_reference(id).symbol_id())
-        .filter(|&symbol| safe_references(semantic, symbol))
     else {
         return Spread::Unknown;
     };
     if let Some(import) = imports.get(&symbol) {
-        return Spread::Imported(import.clone());
+        return if safe_references(semantic, symbol) {
+            Spread::Imported(import.clone())
+        } else {
+            Spread::Unknown
+        };
     }
     let declaration = semantic.nodes().kind(scoping.symbol_declaration(symbol));
-    if scoping.symbol_flags(symbol).is_const_variable() {
+    if matches!(declaration, AstKind::VariableDeclarator(_))
+        && semantic
+            .nodes()
+            .parent_kind(scoping.symbol_declaration(symbol))
+            .as_variable_declaration()
+            .is_some_and(|declaration| {
+                declaration.kind == VariableDeclarationKind::Var && !declaration.declare
+            })
+    {
+        return Spread::Var;
+    }
+    if scoping.symbol_flags(symbol).is_const_variable() && safe_references(semantic, symbol) {
         if let Some(declaration) = declaration.as_variable_declarator() {
             if declaration.span.end <= identifier.span.start
                 && declaration.id.is_binding_identifier()

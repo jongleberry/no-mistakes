@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::check_facts::CheckFactPlan;
 
 fn fixture_root() -> PathBuf {
     normalize_path(
@@ -149,10 +150,18 @@ rules:
     super::options::collect_config_errors(&root, None, &bad_filter, &mut errors);
     let config_path = root.join(".no-mistakes.yml");
     let mut with_location = Vec::new();
-    super::options::collect_config_errors(&root, Some(&config_path), &bad_filter, &mut with_location);
+    super::options::collect_config_errors(
+        &root,
+        Some(&config_path),
+        &bad_filter,
+        &mut with_location,
+    );
     assert_eq!(
         with_location,
-        errors.iter().map(|error| format!(".no-mistakes.yml: {error}")).collect::<Vec<_>>()
+        errors
+            .iter()
+            .map(|error| format!(".no-mistakes.yml: {error}"))
+            .collect::<Vec<_>>()
     );
     let joined = errors.join("\n");
     assert!(joined.contains("[unclosed"), "{joined}");
@@ -239,4 +248,47 @@ fn overlapping_files_and_config_with_test_projects_report_every_line_once() {
             ("vitest.config.ts", 14),
         ]
     );
+}
+
+#[test]
+fn standalone_check_keeps_the_fallback_when_lint_is_unproven() {
+    let root = lint_prerequisite_root();
+    let files = [root.join("vitest.config.mjs")];
+    let config = load(&root, "unproven.yml");
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+}
+
+#[test]
+fn combined_check_keeps_the_fallback_outside_the_candidate_inventory() {
+    let root = lint_prerequisite_root();
+    let config = load(&root, "unproven.yml");
+    let findings =
+        super::super::filesystem_dispatch::run_filesystem_rules_with_config(&root, &config, &[])
+            .unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+}
+
+#[test]
+fn standalone_lint_fact_collection_stays_in_vitest_scope() {
+    let fixture = crate::test_support::materialize_saved_fixture(&lint_prerequisite_root());
+    let root = normalize_path(fixture.path());
+    let selected = root.join("vitest.config.mjs");
+    let unrelated = root.join("factories.mjs");
+    let config = load(&root, "repository-lint.yml");
+    crate::ast::begin_parse_count(&root);
+    let findings = check_with_files(&root, &config, &[selected.clone(), unrelated.clone()]);
+    let parses = crate::ast::finish_parse_count(&root);
+    assert!(findings.unwrap().is_empty());
+    assert_eq!(parses.get(&selected), Some(&1));
+    assert!(!parses.contains_key(&unrelated), "{parses:#?}");
+}
+
+fn lint_prerequisite_root() -> PathBuf {
+    normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/vitest-default-excludes/lint-prerequisite"),
+    )
 }

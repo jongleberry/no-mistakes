@@ -75,6 +75,6 @@ test("coverage owner findings expose structured uncertainty causes", () => {
   assert.match(declarations, /causes\?: FindingCause\[\];/);
   assert.match(
     declarations,
-    /interface FindingCause[\s\S]*kind: "unresolved-dispatch" \| "traversal-limit" \| "unmodeled-generator";[\s\S]*detail: string;/,
+    /interface FindingCause[\s\S]*kind: "unresolved-dispatch" \| "traversal-limit" \| "unmodeled-generator" \| "lint-prerequisite";[\s\S]*detail: string;/,
   );
 });

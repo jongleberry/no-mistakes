@@ -2,7 +2,6 @@ use sqlparser::ast::Statement;
 use sqlparser::parser::ParserError;
 use std::fmt;
 mod copy_data;
-pub(crate) use lenient::procedural_assignment_value;
 mod ddl_compat;
 mod derived_table;
 mod distinct_group;
@@ -12,7 +11,7 @@ pub(crate) use function_sources::orphan_chunk_tokens;
 #[doc(hidden)]
 pub use function_sources::partition as partition_function_sources;
 mod lenient;
-pub(crate) use lenient::extension_has_version;
+pub(crate) use lenient::{extension_has_version, procedural_assignment_value};
 mod lock_of_list;
 mod lock_strength;
 mod named_arguments;
@@ -46,7 +45,6 @@ use sql_text::located_statements;
 pub(super) use sql_text::{normalize_copy_data, normalize_copy_data_for_tokens};
 pub(super) mod unicode;
 mod unicode_decode;
-
 /// Match the built-in language using PostgreSQL identifier casing.
 pub(super) fn is_plpgsql_language(token: &sqlparser::tokenizer::Token) -> bool {
     matches!(token, sqlparser::tokenizer::Token::Word(language)

@@ -15,13 +15,11 @@ mod table_events;
 mod trigger_locks;
 #[doc(hidden)]
 pub use recovery::recovery_failures;
+pub(crate) use trigger_locks::body_facts as extract_migration_body_facts;
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
     extract_located_migration_facts(sql, parsed, false)
 }
-
-pub(crate) use trigger_locks::body_facts as extract_migration_body_facts;
-
 fn extract_located_migration_facts(
     sql: &str,
     parsed: Vec<super::parse::LocatedStatement>,

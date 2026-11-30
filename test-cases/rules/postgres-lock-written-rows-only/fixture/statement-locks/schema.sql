@@ -66,3 +66,17 @@ BEGIN
   PERFORM id FROM links FOR SHARE;
 END;
 $body$;
+
+CREATE FUNCTION locking_trigger_trailing_cost() RETURNS trigger AS $body$
+BEGIN
+  PERFORM id FROM links WHERE id = NEW.id FOR UPDATE;
+  RETURN NEW;
+END;
+$body$ LANGUAGE plpgsql COST 200;
+
+CREATE FUNCTION malformed_trigger_cost() RETURNS trigger LANGUAGE plpgsql COST unknown AS $body$
+BEGIN
+  PERFORM id FROM links WHERE id = NEW.id FOR UPDATE;
+  RETURN NEW;
+END;
+$body$;

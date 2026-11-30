@@ -131,3 +131,11 @@ await query("WITH p AS (SELECT id, score + 1 AS total FROM ONLY scores WHERE id 
 await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = previous FROM p WHERE s.id = p.id RETURNING p.previous");
 await query("WITH p AS (SELECT id, score AS old_score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id");
 await query("WITH p AS (SELECT id, score AS old_score FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM (SELECT id, old_score FROM p) AS alias WHERE s.id = alias.id RETURNING alias.old_score");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM (SELECT id FROM jobs FOR UPDATE SKIP LOCKED) pending FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM (SELECT j.id FROM jobs j CROSS JOIN guards g FOR UPDATE OF j SKIP LOCKED) pending FOR UPDATE)");
+await query("WITH g AS MATERIALIZED (SELECT id FROM guards FOR UPDATE) UPDATE links SET parent_id = NULL WHERE EXISTS (WITH p AS (SELECT id FROM g), g AS (SELECT 1 AS id) SELECT 1 FROM p)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM (SELECT id FROM jobs FOR UPDATE SKIP LOCKED) pending FOR UPDATE OF pending)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM (WITH c AS (SELECT id FROM guards) SELECT j.id FROM jobs j CROSS JOIN c FOR UPDATE OF j SKIP LOCKED) pending FOR UPDATE)");
+await query("UPDATE links SET parent_id = NULL WHERE EXISTS (WITH c AS (SELECT id FROM guards FOR UPDATE) TABLE c UNION ALL SELECT id FROM jobs)");
+await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (WITH RECURSIVE picked AS (SELECT id FROM guards) SELECT id FROM picked) DELETE FROM links WHERE id IN (SELECT id FROM picked)");
+await query("WITH picked AS (SELECT id FROM links WHERE id = $1 FOR UPDATE), copy AS (SELECT id FROM guards ORDER BY (SELECT max(id) FROM picked)) DELETE FROM links WHERE id IN (SELECT id FROM picked)");

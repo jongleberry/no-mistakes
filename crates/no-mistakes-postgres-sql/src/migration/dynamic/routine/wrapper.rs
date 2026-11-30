@@ -45,14 +45,14 @@ fn parse_with_header_options(mut tokens: Vec<TokenWithSpan>) -> Option<CreateFun
             return None;
         }
         parser.parse_number().ok()?;
-        let start = tokens.iter().position(|token| token.span == next.span)?;
         let after = parser.peek_token();
-        let end = if after.token == Token::EOF {
-            tokens.len()
-        } else {
-            tokens.iter().position(|token| token.span == after.span)?
-        };
-        tokens.drain(start..end);
+        let position = |token: &TokenWithSpan| (token.span.start.line, token.span.start.column);
+        let start = position(&next);
+        let end = (after.token != Token::EOF).then(|| position(&after));
+        tokens.retain(|token| {
+            let at = position(token);
+            at < start || end.is_some_and(|end| at >= end)
+        });
     }
 }
 

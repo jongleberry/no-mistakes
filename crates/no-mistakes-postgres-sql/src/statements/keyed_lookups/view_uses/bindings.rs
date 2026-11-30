@@ -27,6 +27,9 @@ pub(super) fn collect_bindings(
             sole_input,
             select.selection.as_ref(),
         );
+        bindings
+            .finished_roots
+            .merge(std::mem::take(&mut bindings.scope));
     }
     let mut scope = bindings.finish();
     scope.output_aliases.extend(
@@ -52,6 +55,7 @@ pub(super) struct Bindings<'a> {
     id_refs: &'a mut FxHashSet<*const Expr>,
     enclosing_on: Vec<&'a Expr>,
     scope: Scope,
+    finished_roots: Scope,
 }
 
 impl<'a> Bindings<'a> {
@@ -66,6 +70,7 @@ impl<'a> Bindings<'a> {
             id_refs,
             enclosing_on: Vec::new(),
             scope: Scope::default(),
+            finished_roots: Scope::default(),
         }
     }
 
@@ -81,8 +86,9 @@ impl<'a> Bindings<'a> {
             .extend(columns.iter().map(object_name_identity));
     }
 
-    pub(super) fn finish(self) -> Scope {
-        self.scope
+    pub(super) fn finish(mut self) -> Scope {
+        self.finished_roots.merge(self.scope);
+        self.finished_roots
     }
 
     pub(super) fn register(
@@ -101,7 +107,11 @@ impl<'a> Bindings<'a> {
                 | TableFactor::UNNEST { .. }
                 | TableFactor::NestedJoin { alias: Some(_), .. }
         ) {
-            self.scope.save_prefix(factor);
+            let mut prefix = self.finished_roots.snapshot();
+            prefix.merge(self.scope.snapshot());
+            self.scope
+                .preceding
+                .insert(std::ptr::from_ref(factor), prefix);
         }
         let name = match factor {
             TableFactor::Table {

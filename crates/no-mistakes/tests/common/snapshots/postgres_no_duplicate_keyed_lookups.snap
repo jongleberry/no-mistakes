@@ -4175,6 +4175,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/check.sql",
+          "line": 796,
+          "message": "queries/check.sql:796: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 801,
+          "message": "queries/check.sql:801: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id AND display_name = 'Alice'",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 812,
+          "message": "queries/check.sql:812: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM ((VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id) j",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 820,
+          "message": "queries/check.sql:820: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
           "line": 98,
           "message": "queries/check.sql:98: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
@@ -4865,6 +4897,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:781: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 796,
+          "message": "queries/check.sql:796: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 801,
+          "message": "queries/check.sql:801: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id AND display_name = 'Alice'",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 812,
+          "message": "queries/check.sql:812: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM ((VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id) j",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 820,
+          "message": "queries/check.sql:820: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
           "target": "view_people"
         },
         {
@@ -5791,6 +5855,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id",
           "target": "unanalyzable"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 796,
+          "message": "queries/check.sql:796: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 801,
+          "message": "queries/check.sql:801: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id AND display_name = 'Alice'",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 812,
+          "message": "queries/check.sql:812: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM ((VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id) j",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 820,
+          "message": "queries/check.sql:820: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
         },
         {
           "file": "queries/check.sql",
@@ -6757,6 +6853,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
           "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 796,
+          "message": "queries/check.sql:796: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 801,
+          "message": "queries/check.sql:801: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id AND display_name = 'Alice'",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 812,
+          "message": "queries/check.sql:812: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM ((VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id) j",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 820,
+          "message": "queries/check.sql:820: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
         }
       ],
       "warnings": []
@@ -7377,6 +7505,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:781: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 796,
+          "message": "queries/check.sql:796: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 801,
+          "message": "queries/check.sql:801: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id AND display_name = 'Alice'",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 812,
+          "message": "queries/check.sql:812: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM ((VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id) j",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 820,
+          "message": "queries/check.sql:820: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
           "target": "view_people"
         },
         {
@@ -8070,6 +8230,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries/check.sql:781: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 796,
+          "message": "queries/check.sql:796: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 801,
+          "message": "queries/check.sql:801: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id AND display_name = 'Alice'",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 812,
+          "message": "queries/check.sql:812: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM ((VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id) j",
+          "target": "view_people"
+        },
+        {
+          "file": "queries/check.sql",
+          "line": 820,
+          "message": "queries/check.sql:820: plain view `view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_people v ON v.id = n.owner_id;",
           "target": "view_people"
         },
         {

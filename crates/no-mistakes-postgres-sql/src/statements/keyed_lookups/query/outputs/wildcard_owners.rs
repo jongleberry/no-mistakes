@@ -1,20 +1,24 @@
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
-    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint, ObjectName,
-    Query, Select, TableFactor, TableWithJoins,
+    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentClause, FunctionArguments,
+    JoinConstraint, ObjectName, Query, Select, TableFactor, TableWithJoins,
 };
 mod filter;
+mod visibility;
+use visibility::{LocalScope, SavedInputs};
 
 #[derive(Default)]
 pub(in crate::statements::keyed_lookups) struct WildcardOwners {
-    local: Vec<FxHashSet<String>>,
+    local: Vec<LocalScope>,
+    saved: Vec<SavedInputs>,
     queries: Vec<QueryScope>,
 }
 
 struct QueryScope {
     direct_select: Option<*const Select>,
     retained: bool,
+    depth: usize,
 }
 
 impl WildcardOwners {
@@ -22,6 +26,7 @@ impl WildcardOwners {
         self.queries.push(QueryScope {
             direct_select: query.body.as_select().map(std::ptr::from_ref),
             retained: false,
+            depth: self.local.len(),
         });
     }
 
@@ -51,28 +56,12 @@ impl WildcardOwners {
         }
     }
 
-    pub(in crate::statements::keyed_lookups) fn enter_factor(&mut self, factor: &TableFactor) {
-        if let TableFactor::NestedJoin {
-            table_with_joins,
-            alias: Some(_),
-        } = factor
-        {
-            self.enter_chains(std::slice::from_ref(table_with_joins));
-        }
-    }
-
-    pub(in crate::statements::keyed_lookups) fn leave_factor(&mut self, factor: &TableFactor) {
-        if matches!(factor, TableFactor::NestedJoin { alias: Some(_), .. }) {
-            self.leave_scope();
-        }
-    }
-
     fn enter_chains(&mut self, chains: &[TableWithJoins]) {
-        let mut qualifiers = FxHashSet::default();
+        let mut scope = LocalScope::default();
         for chain in chains {
-            register_chain(chain, &mut qualifiers);
+            register_chain(chain, &mut scope.names, &mut scope.prefixes);
         }
-        self.local.push(qualifiers);
+        self.local.push(scope);
     }
 
     fn leave_scope(&mut self) {
@@ -83,7 +72,7 @@ impl WildcardOwners {
         self.local
             .iter()
             .rev()
-            .any(|scope| scope.contains(qualifier))
+            .any(|scope| scope.names.contains(qualifier))
     }
 
     pub(in crate::statements::keyed_lookups) fn uses_outside_wildcard(
@@ -112,10 +101,16 @@ impl WildcardOwners {
             outside = Some(true);
         }
         if outside.is_some()
-            && function
+            && (function
                 .filter
                 .as_deref()
                 .is_some_and(|condition| filter::uses_local_row(condition, self))
+                || list.clauses.iter().any(|clause| match clause {
+                    FunctionArgumentClause::OrderBy(ordering) => ordering
+                        .iter()
+                        .any(|item| filter::uses_local_row(&item.expr, self)),
+                    _ => false,
+                }))
         {
             return Some(false);
         }
@@ -123,10 +118,14 @@ impl WildcardOwners {
     }
 }
 
-fn register_chain(chain: &TableWithJoins, local: &mut FxHashSet<String>) {
-    register_factor(&chain.relation, local);
+fn register_chain(
+    chain: &TableWithJoins,
+    local: &mut FxHashSet<String>,
+    prefixes: &mut FxHashMap<*const TableFactor, FxHashSet<String>>,
+) {
+    register_factor(&chain.relation, local, prefixes);
     for join in &chain.joins {
-        register_factor(&join.relation, local);
+        register_factor(&join.relation, local, prefixes);
         if let Some(JoinConstraint::UsingAlias(_, alias)) =
             super::super::super::join::join_constraint(&join.join_operator)
         {
@@ -135,14 +134,29 @@ fn register_chain(chain: &TableWithJoins, local: &mut FxHashSet<String>) {
     }
 }
 
-fn register_factor(factor: &TableFactor, local: &mut FxHashSet<String>) {
+fn register_factor(
+    factor: &TableFactor,
+    local: &mut FxHashSet<String>,
+    prefixes: &mut FxHashMap<*const TableFactor, FxHashSet<String>>,
+) {
+    if matches!(
+        factor,
+        TableFactor::Derived { lateral: true, .. }
+            | TableFactor::NestedJoin { alias: Some(_), .. }
+            | TableFactor::Table { args: Some(_), .. }
+            | TableFactor::TableFunction { .. }
+            | TableFactor::Function { .. }
+            | TableFactor::UNNEST { .. }
+    ) {
+        prefixes.insert(std::ptr::from_ref(factor), local.clone());
+    }
     match factor {
         TableFactor::NestedJoin {
             table_with_joins,
             alias: None,
             ..
         } => {
-            register_chain(table_with_joins, local);
+            register_chain(table_with_joins, local, prefixes);
             return;
         }
         TableFactor::Table {

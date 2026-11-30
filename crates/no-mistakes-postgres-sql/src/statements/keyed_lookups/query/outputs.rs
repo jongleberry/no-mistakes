@@ -161,3 +161,6 @@ fn nonempty_group_key(expr: &Expr) -> bool {
         _ => true,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

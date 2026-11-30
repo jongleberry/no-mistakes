@@ -8,6 +8,7 @@ pub(in super::super) struct Scope {
     pub(in super::super) candidates: Vec<usize>,
     pub(in super::super) join_outputs: FxHashMap<String, JoinOutput>,
     pub(in super::super) nested_joins: FxHashMap<*const TableFactor, Scope>,
+    pub(in super::super) predicates: FxHashMap<*const Expr, Scope>,
     pub(in super::super) preceding: FxHashMap<*const TableFactor, Scope>,
     pub(in super::super) physical_inputs: Vec<PhysicalInput>,
     pub(in super::super) bindings: FxHashMap<String, Option<usize>>,
@@ -26,8 +27,8 @@ pub(in super::super) struct PhysicalInput {
 }
 
 impl Scope {
-    pub(super) fn save_prefix(&mut self, factor: &TableFactor) {
-        let prefix = Self {
+    pub(super) fn snapshot(&self) -> Self {
+        Self {
             candidates: self.candidates.clone(),
             join_outputs: self.join_outputs.clone(),
             physical_inputs: self.physical_inputs.clone(),
@@ -36,7 +37,19 @@ impl Scope {
             known_inputs: self.known_inputs,
             known_columns: self.known_columns.clone(),
             ..Self::default()
-        };
-        self.preceding.insert(std::ptr::from_ref(factor), prefix);
+        }
+    }
+
+    pub(super) fn merge(&mut self, other: Self) {
+        self.candidates.extend(other.candidates);
+        self.join_outputs.extend(other.join_outputs);
+        self.nested_joins.extend(other.nested_joins);
+        self.preceding.extend(other.preceding);
+        self.predicates.extend(other.predicates);
+        self.physical_inputs.extend(other.physical_inputs);
+        self.bindings.extend(other.bindings);
+        self.inputs += other.inputs;
+        self.known_inputs += other.known_inputs;
+        self.known_columns.extend(other.known_columns);
     }
 }

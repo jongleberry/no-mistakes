@@ -22,9 +22,11 @@ impl<'a> Bindings<'a> {
     ) {
         if let Some(alias) = alias {
             let outer = std::mem::take(&mut self.scope);
+            let finished_roots = std::mem::take(&mut self.finished_roots);
             let enclosing_on = std::mem::take(&mut self.enclosing_on);
             self.join_chain(join, candidate, false, None);
             self.enclosing_on = enclosing_on;
+            self.finished_roots = finished_roots;
             let inner = std::mem::replace(&mut self.scope, outer);
             let qualifier = relation_part_key(&ident_key(&alias.name));
             let candidates = inner
@@ -89,13 +91,30 @@ impl<'a> Bindings<'a> {
             self.scope.inputs += 1;
             self.scope.bindings.insert(qualifier, None);
         } else {
-            let sole = join.joins.is_empty() && selection.is_some_and(|(_, sole)| sole);
-            let depth = self.enclosing_on.len();
-            if let Some(JoinConstraint::On(predicate)) = constraint {
-                self.enclosing_on.push(predicate);
-            }
-            self.join_chain(join, candidate, sole, selection.map(|(expr, _)| expr));
-            self.enclosing_on.truncate(depth);
+            self.register_unaliased_join(join, candidate, constraint, selection);
         }
+    }
+
+    fn register_unaliased_join(
+        &mut self,
+        join: &'a TableWithJoins,
+        candidate: bool,
+        constraint: Option<&'a JoinConstraint>,
+        selection: Option<(&Expr, bool)>,
+    ) {
+        let sole = join.joins.is_empty() && selection.is_some_and(|(_, sole)| sole);
+        let depth = self.enclosing_on.len();
+        if let Some(JoinConstraint::On(predicate)) = constraint {
+            self.enclosing_on.push(predicate);
+        }
+        let mut outer = std::mem::take(&mut self.scope);
+        let previous_roots = std::mem::take(&mut self.finished_roots);
+        self.finished_roots = previous_roots.snapshot();
+        self.finished_roots.merge(outer.snapshot());
+        self.join_chain(join, candidate, sole, selection.map(|(expr, _)| expr));
+        outer.merge(std::mem::take(&mut self.scope));
+        self.scope = outer;
+        self.finished_roots = previous_roots;
+        self.enclosing_on.truncate(depth);
     }
 }

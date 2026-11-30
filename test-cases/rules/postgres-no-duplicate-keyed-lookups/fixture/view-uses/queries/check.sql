@@ -786,3 +786,35 @@ SELECT to_jsonb(v.*)
 FROM (VALUES (1)) n(owner_id)
 JOIN view_people v ON v.id = n.owner_id
 JOIN (VALUES (1)) x(id) USING (id);
+
+-- A later JOIN operand cannot hide an outer reference in an earlier ON.
+SELECT to_jsonb(v.*),
+       (SELECT count(*) FROM (VALUES (1)) a(x)
+        JOIN (VALUES (1)) b(y) ON v.display_name = 'Alice'
+        CROSS JOIN (VALUES (1)) v(z))
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;
+
+-- The earlier ON reads the view even when a later input has the same column.
+SELECT to_jsonb(v.*)
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id AND display_name = 'Alice'
+CROSS JOIN (VALUES ('Alice')) later(display_name);
+
+-- The later alias remains available in the projection.
+SELECT to_jsonb(v.*), later.display_name
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id
+CROSS JOIN (VALUES ('Alice')) later(display_name);
+
+-- An aliased join's USING can read a view inside the left join output.
+SELECT to_jsonb(j.*)
+FROM ((VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id) j
+JOIN (VALUES ('Alice')) other(display_name) USING (display_name);
+
+-- A comma sibling cannot hide an ancestor's alias inside the JOIN ON.
+SELECT to_jsonb(v.*),
+       (SELECT count(*) FROM (VALUES (1)) v(x), (VALUES (1)) a(y)
+        JOIN (VALUES (1)) b(z) ON v.display_name = 'Alice')
+FROM (VALUES (1)) n(owner_id)
+JOIN view_people v ON v.id = n.owner_id;

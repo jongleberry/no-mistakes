@@ -4,7 +4,7 @@ rules:
     options:
       executorNames: []
       sqlInclude: ["queries/**/*.sql"]
-      schemaCatalogPath: schema.json
+      schemaCatalogPath: ' schema.json '
       views:
         namePattern: "^view_"
         plain: [explicit_plain, view_summary]

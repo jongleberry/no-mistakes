@@ -46,6 +46,7 @@ struct Audit {
     candidates: Vec<Candidate>,
     queries: Vec<QueryFrame>,
     selects: Vec<Scope>,
+    active_predicates: Vec<join_scopes::ActivePredicate>,
     active_joins: Vec<join_scopes::ActiveJoin>,
     hidden_derived_inputs: Vec<join_scopes::HiddenDerivedInputs>,
     scalar_queries: FxHashSet<*const Query>,
@@ -175,23 +176,13 @@ impl Visitor for Audit {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        let ptr = std::ptr::from_ref(expr);
-        if self.id_refs.remove(&ptr) || self.row_refs.remove(&ptr) {
-            return ControlFlow::Continue(());
-        }
-        match expr {
-            Expr::Subquery(query) => {
-                self.scalar_queries
-                    .insert(std::ptr::from_ref(query.as_ref()));
-            }
-            Expr::Function(function) => self.inspect_function(ptr, function),
-            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
-                self.inspect_qualified_identifier(parts);
-            }
-            Expr::QualifiedWildcard(name, _) => self.disallow_wildcard(&object_name_identity(name)),
-            Expr::Identifier(name) => self.inspect_bare_identifier(&ident_key(name), ptr),
-            _ => {}
-        }
+        self.enter_predicate(expr);
+        self.inspect_expr(expr);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.leave_predicate(expr);
         ControlFlow::Continue(())
     }
 }

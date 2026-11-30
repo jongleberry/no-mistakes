@@ -116,9 +116,14 @@ pub fn configured_schema_catalog_paths(
         for rule in config.rule_applications(rule_id) {
             let options: CatalogRuleOptions = rule.try_rule_options()?;
             let opted_out = *rule_id == "postgres-redundant-index" && !options.use_schema_catalog;
-            if !opted_out && !options.schema_catalog_path.is_empty() {
+            let path = if *rule_id == "postgres-no-duplicate-keyed-lookups" {
+                options.schema_catalog_path.trim()
+            } else {
+                &options.schema_catalog_path
+            };
+            if !opted_out && !path.is_empty() {
                 paths.push(
-                    super::catalog::normalize_catalog_path(&options.schema_catalog_path)?
+                    super::catalog::normalize_catalog_path(path)?
                         .to_string_lossy()
                         .into_owned(),
                 );

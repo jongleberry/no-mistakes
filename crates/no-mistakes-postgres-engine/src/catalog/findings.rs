@@ -119,6 +119,7 @@ pub struct AllowList {
     rule_id: String,
     entries: Vec<AllowEntry>,
     table_keys: Vec<Option<TableKey>>,
+    ambiguous_columns: Vec<bool>,
 }
 
 impl AllowList {
@@ -133,14 +134,15 @@ impl AllowList {
         let keys = objects.map(TableKey::parse);
         self.entries
             .iter()
-            .zip(&self.table_keys)
-            .map(move |(entry, key)| {
-                objects.iter().zip(&keys).any(|(object, target_key)| {
-                    entry.object == *object
-                        || key
-                            .as_ref()
-                            .is_some_and(|key| target_key.as_ref() == Some(key))
-                })
+            .zip(self.table_keys.iter().zip(&self.ambiguous_columns))
+            .map(move |(entry, (key, ambiguous))| {
+                !ambiguous
+                    && objects.iter().zip(&keys).any(|(object, target_key)| {
+                        entry.object == *object
+                            || key
+                                .as_ref()
+                                .is_some_and(|key| target_key.as_ref() == Some(key))
+                    })
             })
     }
 
@@ -173,6 +175,7 @@ impl AllowList {
             }
         }
         Ok(Self {
+            ambiguous_columns: vec![false; entries.len()],
             table_keys,
             rule_id: rule_id.to_string(),
             entries,

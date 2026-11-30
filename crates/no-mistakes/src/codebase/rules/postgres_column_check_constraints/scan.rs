@@ -13,7 +13,10 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog, path: &str) -> V
         .par_iter()
         .flat_map_iter(|table| table_findings(&compiled, catalog, table, path))
         .collect();
-    let mut findings = compiled.allow.apply_objects(path, findings);
+    let mut findings = compiled
+        .allow
+        .bind_catalog_columns(catalog)
+        .apply_objects(path, findings);
     super::super::sort_findings(&mut findings);
     findings
 }

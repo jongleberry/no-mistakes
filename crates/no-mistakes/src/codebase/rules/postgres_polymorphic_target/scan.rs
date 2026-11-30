@@ -7,7 +7,12 @@ use std::collections::BTreeSet;
 
 const FIX_ADVICE: &str = "use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target";
 
-pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
+pub(super) fn scan(
+    mut compiled: Compiled,
+    catalog: &SchemaCatalog,
+    path: &str,
+) -> Vec<RuleFinding> {
+    compiled.allow = compiled.allow.bind_catalog_columns(catalog);
     let tables: Vec<_> = catalog.logical_tables().collect();
     let allow_objects: Vec<&str> = compiled
         .allow

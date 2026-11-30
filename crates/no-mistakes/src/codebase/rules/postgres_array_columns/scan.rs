@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec<RuleFinding> {
     let enums = enum_names(catalog);
+    let allow = compiled.allow.clone().bind_catalog_columns(catalog);
     let mut ordinary = Vec::new();
     let mut never = Vec::new();
     let mut never_types = BTreeMap::new();
@@ -23,10 +24,11 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
                 column: column.name.clone(),
             };
             if Compiled::listed(&compiled.never, element) {
-                let matching = compiled.allow.matching_objects([&object]);
-                for ((_, selector), matched) in compiled.allow.entry_objects().zip(matching) {
+                let matching = allow.matching_objects([&object]);
+                for ((_, selector), matched) in allow.entry_objects().zip(matching) {
                     if matched {
-                        never_types.insert(selector, (object.clone(), element.to_string()));
+                        never_types
+                            .insert(selector.to_owned(), (object.clone(), element.to_string()));
                     }
                 }
                 never.push(catalog_finding(
@@ -44,7 +46,7 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
     }
     apply_message(compiled, ordinary.iter_mut().map(|(_, finding)| finding));
     apply_message(compiled, never.iter_mut());
-    let mut findings = compiled.allow.clone().apply_objects(path, ordinary);
+    let mut findings = allow.apply_objects(path, ordinary);
     let mut excused = Vec::new();
     findings.retain(|finding| {
         let Some(target) = finding.target.as_deref() else {

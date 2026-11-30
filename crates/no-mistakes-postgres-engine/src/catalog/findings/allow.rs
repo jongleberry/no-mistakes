@@ -1,6 +1,20 @@
 use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding, TableKey};
 
 impl AllowList {
+    pub fn bind_catalog_columns(mut self, catalog: &crate::catalog::SchemaCatalog) -> Self {
+        if self
+            .entries
+            .iter()
+            .any(|entry| entry.object.starts_with("column:"))
+        {
+            self.ambiguous_columns = table_key::ambiguous_columns(
+                self.entries.iter().map(|entry| entry.object.as_str()),
+                catalog,
+            );
+        }
+        self
+    }
+
     pub fn apply(self, catalog_path: &str, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
         self.apply_with(
             catalog_path,
@@ -41,18 +55,19 @@ impl AllowList {
         let keys = objects.map(TableKey::from_object);
         self.entries
             .iter()
-            .zip(&self.table_keys)
-            .map(move |(entry, key)| {
-                objects.iter().zip(rendered.iter().zip(&keys)).any(
-                    |(object, (target, target_key))| {
-                        entry.object == *target
-                            || key
-                                .as_ref()
-                                .is_some_and(|key| target_key.as_ref() == Some(key))
-                            || matches!(object, CatalogObjectRef::Column { table, column }
+            .zip(self.table_keys.iter().zip(&self.ambiguous_columns))
+            .map(move |(entry, (key, ambiguous))| {
+                !ambiguous
+                    && objects.iter().zip(rendered.iter().zip(&keys)).any(
+                        |(object, (target, target_key))| {
+                            entry.object == *target
+                                || key
+                                    .as_ref()
+                                    .is_some_and(|key| target_key.as_ref() == Some(key))
+                                || matches!(object, CatalogObjectRef::Column { table, column }
                         if table_key::matches_column(&entry.object, table, column))
-                    },
-                )
+                        },
+                    )
             })
     }
 

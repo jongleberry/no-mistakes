@@ -41,7 +41,7 @@ function localCallable(node, context) {
   ) {
     return null;
   }
-  if (def.type === "FunctionName" || isFunction(def.node))
+  if (def.type === "FunctionName")
     return { kind: "function", node: def.node };
   if (def.type === "ClassName") return { kind: "class", node: def.node };
   if (

@@ -312,7 +312,7 @@ Source text this rule reads, including standalone SQL, is decoded lossily, so a 
 ## Catalog-backed predicates
 
 Set `schemaCatalogPath` to a complete generated PostgreSQL catalog when
-enabling either of these shapes in `bannedShapes`.
+enabling any of these shapes in `bannedShapes`.
 
 - `disjoint-target-or` flags a single-relation `WHERE` disjunction when
   every arm compares the same parameter with a distinct column and each

@@ -40,3 +40,4 @@ CREATE TABLE audit.events (id uuid PRIMARY KEY, auditor_id uuid NOT NULL);
 
 CREATE TYPE event_meta AS (user_id uuid);
 ALTER TABLE public.events ADD COLUMN meta event_meta;
+ALTER TABLE events ADD CONSTRAINT "Events_Case_Key" UNIQUE (id);

@@ -67,3 +67,7 @@ INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
 ON CONFLICT ON CONSTRAINT audit_expression_key DO UPDATE SET auditor_id = EXCLUDED.auditor_id;
 INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
 ON CONFLICT ON CONSTRAINT audit_empty_key DO UPDATE SET auditor_id = EXCLUDED.auditor_id;
+INSERT INTO events (id, user_id) VALUES ($1, $2)
+ON CONFLICT ON CONSTRAINT "Events_Case_Key" DO UPDATE SET user_id = EXCLUDED.user_id;
+INSERT INTO events (id, user_id) VALUES ($1, $2)
+ON CONFLICT ON CONSTRAINT Events_Case_Key DO UPDATE SET user_id = EXCLUDED.user_id;

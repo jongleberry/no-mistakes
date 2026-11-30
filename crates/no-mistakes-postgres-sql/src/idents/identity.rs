@@ -22,6 +22,16 @@ pub fn object_name_identity(name: &ObjectName) -> String {
         .join(".")
 }
 
+/// Compare a stored catalog name with a SQL name normalized by `object_name_identity`.
+/// Catalog snapshots can encode names with PostgreSQL's quote_ident.
+pub fn catalog_name_key(stored: &str) -> String {
+    stored
+        .starts_with('"')
+        .then(|| parse_relation_identity(stored))
+        .flatten()
+        .unwrap_or_else(|| relation_part_key(stored))
+}
+
 pub fn relation_part_key(value: &str) -> String {
     if value.contains(['.', '"'])
         || value

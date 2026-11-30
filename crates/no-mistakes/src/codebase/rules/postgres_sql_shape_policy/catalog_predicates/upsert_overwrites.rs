@@ -2,9 +2,10 @@ use super::{
     locations::CatalogSite, Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts,
 };
 use crate::codebase::postgres::{
-    normalize_catalog_identifier, CatalogTable, SqlConflictArbiter, SqlInsertFact,
-    SqlOnConflictAction, SqlVerdictStatus,
+    CatalogTable, SqlConflictArbiter, SqlInsertFact, SqlOnConflictAction, SqlVerdictStatus,
 };
+
+use no_mistakes_postgres_sql::idents::{catalog_name_key, relation_part_key};
 
 fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
     let Some(conflict) = insert
@@ -18,7 +19,7 @@ fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
         SqlConflictArbiter::Columns(columns) => columns.iter().map(String::as_str).collect(),
         SqlConflictArbiter::Constraint(name) => {
             let Some(index) = table.indexes.iter().find(|index| {
-                normalize_catalog_identifier(&index.name) == *name
+                catalog_name_key(&index.name) == relation_part_key(name)
                     && index.constraint_backed
                     && index.unique
                     && index.immediate

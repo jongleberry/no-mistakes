@@ -1,7 +1,6 @@
 <!-- cspell:ignore rustc -->
 ## Workspace crates
-[Public APIs](../docs/development/change-classes.md#breaking)
-- `no-mistakes` — CLI, graph, rules.
+- `no-mistakes` — CLI, graph, rules ([public API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
 - `no-mistakes-invocation` — locking, deadlines, watchdogs, process trees, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfile parsers, `pnpm_lock`, `swift_resolved`, validation, `keyed_diff` (`no-mistakes-invocation` dep).

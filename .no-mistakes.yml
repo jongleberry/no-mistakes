@@ -61,6 +61,20 @@ checks:
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
       fileArgs: none
+    - name: rust-postgres-rules-contract
+      include:
+        - "crates/no-mistakes-postgres-rules/**"
+        - crates/no-mistakes/tests/postgres_rules_contract.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
+        - "crates/no-mistakes/src/codebase/rules/simple_schema_rule/**"
+        - crates/no-mistakes/src/codebase/rules/simple_schema_rule.rs
+        - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"
+        - "test-cases/rules/postgres-require-named-constraints/fixture/fail-fk/**"
+        - "test-cases/rules/postgres-require-fk-on-delete/fixture/fail/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_rules_contract::"]
+      fileArgs: none
     - name: rust-complexity-validation
       include:
         - "crates/no-mistakes-metrics/**"
@@ -93,6 +107,7 @@ checks:
         - .no-mistakes.yml
       exclude:
         - crates/no-mistakes/tests/postgres_engine_contract.rs
+        - crates/no-mistakes/tests/postgres_rules_contract.rs
       command: [cargo, test, --locked, --workspace, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-architecture-validation

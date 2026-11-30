@@ -19,6 +19,8 @@ mod integration_suites;
 mod mermaid_validation;
 #[path = "postgres_engine_contract.rs"]
 mod postgres_engine_contract;
+#[path = "postgres_rules_contract.rs"]
+mod postgres_rules_contract;
 #[path = "release_validate_cache.rs"]
 mod release_validate_cache;
 #[path = "rule_finding_api.rs"]

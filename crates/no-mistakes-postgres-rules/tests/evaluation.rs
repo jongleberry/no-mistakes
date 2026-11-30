@@ -101,3 +101,33 @@ fn pairs_constraints_across_files_by_table_and_name() {
         ]
     );
 }
+
+#[test]
+fn constraint_validation_accepts_matched_additions_and_validations() {
+    for scenario in [
+        "pass",
+        "pass-do-block",
+        "pass-set-null",
+        "pass-postgres-regress",
+    ] {
+        let (root, facts) = load_facts(constraint_validate::RULE_ID, scenario);
+        assert!(
+            constraint_validate::evaluate(&root, &[&facts]).is_empty(),
+            "{scenario}"
+        );
+    }
+}
+
+#[test]
+fn unmatched_additions_and_orphan_validations_keep_their_identity() {
+    for (scenario, target) in [
+        ("fail-missing", "comments.comments_body_check"),
+        ("fail-do-missing", "comments.comments_body_check"),
+        ("fail-orphan", "comments.comments_body_check"),
+    ] {
+        let (root, facts) = load_facts(constraint_validate::RULE_ID, scenario);
+        let findings = constraint_validate::evaluate(&root, &[&facts]);
+        assert_eq!(targets(&findings), [target], "{scenario}");
+        assert_eq!(findings[0].file, "migrations/001.sql");
+    }
+}

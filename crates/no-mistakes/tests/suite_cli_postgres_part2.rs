@@ -61,8 +61,6 @@ mod cli_check_rules_postgres_dml;
 mod cli_check_rules_postgres_duplicate_function;
 #[path = "cli_check_rules_postgres_finite_text.rs"]
 mod cli_check_rules_postgres_finite_text;
-#[path = "cli_check_rules_postgres_fk_on_delete.rs"]
-mod cli_check_rules_postgres_fk_on_delete;
 #[path = "cli_check_rules_postgres_generated.rs"]
 mod cli_check_rules_postgres_generated;
 #[path = "cli_check_rules_postgres_helper_flow.rs"]

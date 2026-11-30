@@ -48,3 +48,39 @@ fn postgres_rust_sqlx_check_json_snapshot() {
     assert_eq!(advisories[0]["rule"], "postgres-no-offset");
     assert_eq!(advisories[0]["line"], 10);
 }
+
+#[test]
+fn filesystem_rules_surface_selected_rust_parse_errors() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx");
+    let invalid = root.join("src/invalid.rs");
+    let error = no_mistakes::codebase::rules::run_filesystem_rules_with_files(
+        &root,
+        Some(&root.join(".no-mistakes.yml")),
+        std::slice::from_ref(&invalid),
+    )
+    .unwrap_err();
+    let diagnostic = error
+        .downcast_ref::<no_mistakes::codebase::check_outcome::CheckInputFailure>()
+        .unwrap();
+    assert!(diagnostic
+        .file
+        .as_ref()
+        .unwrap()
+        .ends_with("src/invalid.rs"));
+    assert!(diagnostic.message.contains("could not analyze Rust SQL"));
+}
+
+#[test]
+fn rust_sqlx_parentheses_and_multiline_literals_keep_the_sql_line() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-call-shapes");
+    let findings = no_mistakes::codebase::rules::run_filesystem_rules_with_files(
+        &root,
+        Some(&root.join(".no-mistakes.yml")),
+        &[root.join("src/queries.rs")],
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].file, "src/queries.rs");
+    assert_eq!(findings[0].line, 3);
+    assert_eq!(findings[0].target.as_deref(), Some("offset"));
+}

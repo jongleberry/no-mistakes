@@ -52,3 +52,26 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppr
 ) -> Result<Vec<RuleFinding>> {
     next_config::run(root, config, files, prepared, facts, true)
 }
+
+pub(super) fn report_embedded_parse_failures(
+    config: &crate::config::v2::NoMistakesConfig,
+    failures: &[crate::codebase::check_outcome::CheckFailure],
+    session: Option<&AnalysisSession>,
+) -> Result<()> {
+    for failure in failures
+        .iter()
+        .filter(|failure| config.rule_configured(&failure.consumer))
+    {
+        if let Some(session) = session {
+            session.record_check_failure(failure.clone());
+        } else {
+            return Err(crate::codebase::check_outcome::CheckInputFailure {
+                file: failure.file.clone(),
+                property: failure.property.clone(),
+                message: format!("{}: {}", failure.consumer, failure.message),
+            }
+            .into());
+        }
+    }
+    Ok(())
+}

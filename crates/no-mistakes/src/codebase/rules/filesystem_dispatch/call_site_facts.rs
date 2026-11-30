@@ -90,6 +90,7 @@ pub(super) fn prepare_call_site_facts(
     let files = collect_fact_files(
         root,
         &plan,
+        files,
         call_site_files,
         lock_inventory_helpers,
         sources,
@@ -126,6 +127,7 @@ fn has_fact_demand(plan: &CheckFactPlan, needs_call_sites: bool) -> bool {
 fn collect_fact_files(
     root: &Path,
     plan: &CheckFactPlan,
+    selected_files: &[PathBuf],
     mut files: Vec<PathBuf>,
     lock_inventory_helpers: Vec<PathBuf>,
     sources: &SourceStore,
@@ -160,6 +162,16 @@ fn collect_fact_files(
                 .target_file_paths()
                 .into_iter()
                 .filter(|path| crate::codebase::dependencies::extract::is_indexable(path)),
+        );
+        files.extend(
+            selected_files
+                .iter()
+                .filter(|path| {
+                    plan.embedded_sql_options
+                        .iter()
+                        .any(|profile| crate::codebase::postgres::supports_rust_sql(path, profile))
+                })
+                .cloned(),
         );
     }
     files.sort();

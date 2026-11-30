@@ -15,6 +15,17 @@
         "write_only": { "dataType": "text" }
       }
     },
+    "named_import": {
+      "columns": {
+        "loaded": { "dataType": "text" },
+        "unseen": { "dataType": "text" }
+      }
+    },
+    "whole_import": {
+      "columns": {
+        "imported_value": { "dataType": "text" }
+      }
+    },
     "retired_shadow": {
       "columns": {
         "id": { "dataType": "integer" }

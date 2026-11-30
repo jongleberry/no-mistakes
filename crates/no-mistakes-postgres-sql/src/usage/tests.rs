@@ -73,6 +73,7 @@ fn usage_records_copy_direction_custom_types_join_columns_and_routine_reads() {
     }
     assert!(usage.enums.contains("app.payload_type"));
     assert!(usage.wildcard_relations.contains("public.whole_export"));
+    assert!(usage.positional_writes.contains("public.whole_import"));
 }
 
 #[test]
@@ -132,4 +133,57 @@ fn cte_names_and_wildcards_resolve_in_their_own_query_scopes() {
             "{statement}"
         );
     }
+}
+
+#[test]
+fn returning_and_nested_relation_bindings_track_only_visible_catalog_relations() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-returning-and-bindings.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect(&statements);
+    assert_eq!(
+        usage
+            .wildcard_relations
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        [
+            "public.cutoffs",
+            "public.expired",
+            "public.received",
+            "public.source_rows",
+            "public.table_reads"
+        ],
+    );
+    assert!(usage.relations.contains("public.table_origin"));
+    assert!(usage.relations.contains("base_rows"));
+    assert!(usage.relations.contains("public.incoming"));
+    assert!(!usage.relations.contains("table_shadow"));
+    assert!(!usage.relations.contains("app.make_rows"));
+    assert!(usage.functions.contains("app.make_rows"));
+    assert!(usage.enums.contains("app.item"));
+}
+
+#[test]
+fn static_sql_function_bodies_produce_reads_while_c_functions_have_no_sql_ast() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-static-routine-forms.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect_with_routines(&statements).unwrap();
+    assert_eq!(
+        usage.columns.iter().map(String::as_str).collect::<Vec<_>>(),
+        ["atomic_id", "expression_id"],
+    );
+    assert_eq!(
+        usage
+            .relations
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["app.atomic_rows", "app.expression_rows"],
+    );
 }

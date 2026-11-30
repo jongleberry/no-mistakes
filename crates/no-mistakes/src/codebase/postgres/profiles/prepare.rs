@@ -73,15 +73,14 @@ pub(crate) fn prepare_rule_sql_facts(
         raw_source: low_plan.raw_source,
         sql_identifier_profiles: low_plan.sql_identifier_profiles,
         postgres_schema: schema_facts_requested(rule_ids),
-        postgres_dml: ["postgres-lock-inventory", "postgres-lock-reason"]
-            .iter()
-            .any(|id| rule_ids.contains(id) && !config.rule_applications(id).is_empty())
-            || (rule_ids.contains(&"postgres-no-duplicate-keyed-lookups") && !patterns.is_empty())
-            || low_sql
-            || (!profiles.is_empty()
-                && dml_ids
-                    .iter()
-                    .any(|id| !matches!(*id, "postgres-require-query-annotation"))),
+        postgres_dml: dml_facts_requested(
+            config,
+            rule_ids,
+            &dml_ids,
+            !patterns.is_empty(),
+            low_sql,
+            !profiles.is_empty(),
+        ),
         postgres_variants: evaluated_annotation
             || dml_ids.iter().any(|id| {
                 matches!(
@@ -171,4 +170,23 @@ fn schema_facts_requested(rule_ids: &[&str]) -> bool {
                 | "postgres-conflict-ordering"
         )
     })
+}
+
+fn dml_facts_requested(
+    config: &NoMistakesConfig,
+    rule_ids: &[&str],
+    dml_ids: &[&str],
+    has_sql_files: bool,
+    low_sql: bool,
+    has_profiles: bool,
+) -> bool {
+    ["postgres-lock-inventory", "postgres-lock-reason"]
+        .iter()
+        .any(|id| rule_ids.contains(id) && !config.rule_applications(id).is_empty())
+        || (rule_ids.contains(&"postgres-no-duplicate-keyed-lookups") && has_sql_files)
+        || low_sql
+        || (has_profiles
+            && dml_ids
+                .iter()
+                .any(|id| !matches!(*id, "postgres-require-query-annotation")))
 }

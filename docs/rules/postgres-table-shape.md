@@ -465,8 +465,8 @@ the application’s repository or project file inventory. Use
 - `reportUnreferencedObjects` reports tables, columns, enum types, and SQL
   function names absent from the selected standalone SQL. An enum reference
   must be explicit, such as a cast. Trigger functions are attached through the
-  catalog and are excluded. Positional inserts conservatively retain the
-  target table’s columns for this check. A common table expression can hide a
+  catalog and are excluded. Positional inserts and imports with no column
+  list conservatively retain the target table’s columns for this check. A common table expression can hide a
   catalog table of the same name within its query scope.
 - `reportWriteOnlyColumns` reports named writes with no observed read in the
   selected SQL, catalog views, or static SQL routine bodies. An ambiguous

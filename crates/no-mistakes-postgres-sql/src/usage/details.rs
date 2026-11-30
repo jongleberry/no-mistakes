@@ -133,6 +133,8 @@ pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement)
             if columns.is_empty() {
                 usage.wildcard_relations.insert(table.clone());
             }
+        } else if columns.is_empty() {
+            usage.positional_writes.insert(table);
         } else {
             usage.writes.extend(
                 columns

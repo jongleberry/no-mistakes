@@ -1,0 +1,67 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "incomplete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "incomplete-queries/recovered.sql: could not verify catalog usage in this SQL file"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: invalid-queries.yml:7: postgres-table-shape option sqlInclude: invalid sqlInclude glob \"[unfinished\": error parsing glob '[unfinished': unclosed character class; missing ']'\n"
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "postgres-table-shape option sqlInclude: no production SQL files matched"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "routine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "broken-routine-catalog.json: could not verify column reads in function failed_reader"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unspecified": {
+    "exitCode": 2,
+    "stderr": "error: unspecified-queries.yml:5: postgres-table-shape option sqlInclude: select production SQL files\n"
+  }
+}

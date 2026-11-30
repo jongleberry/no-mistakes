@@ -93,15 +93,22 @@ fn check_source(
     let mut findings = Vec::new();
 
     match sources.parse_yaml_documents_path(path) {
-        Ok(_) => match Document::parse_with_comments(content) {
-            Some(doc) => {
-                yaml_uses::append_uses(&doc, content, &file, sha_re, version_re, &mut findings);
-                if images {
-                    yaml_images::append_images(&doc, &file, &mut findings);
-                }
+        Ok(_) => {
+            let (doc, incomplete_line) = Document::parse_with_comments(content);
+            yaml_uses::append_uses(&doc, content, &file, sha_re, version_re, &mut findings);
+            if images {
+                yaml_images::append_images(&doc, &file, &mut findings);
             }
-            None => {
-                append_malformed_uses(content, &file, uses_re, sha_re, version_re, &mut findings);
+            if let Some(line) = incomplete_line {
+                append_malformed_uses(
+                    content,
+                    &file,
+                    uses_re,
+                    sha_re,
+                    version_re,
+                    line,
+                    &mut findings,
+                );
                 findings.push(super::source_access::unanalyzable_source(
                     root,
                     path,
@@ -109,9 +116,17 @@ fn check_source(
                     "cannot parse YAML with comment locations".to_string(),
                 ));
             }
-        },
+        }
         Err(error) => {
-            append_malformed_uses(content, &file, uses_re, sha_re, version_re, &mut findings);
+            append_malformed_uses(
+                content,
+                &file,
+                uses_re,
+                sha_re,
+                version_re,
+                1,
+                &mut findings,
+            );
             findings.push(super::source_access::unanalyzable_source(
                 root,
                 path,
@@ -135,9 +150,14 @@ fn append_malformed_uses(
     uses_re: &Regex,
     sha_re: &Regex,
     version_re: &Regex,
+    first_line: usize,
     findings: &mut Vec<RuleFinding>,
 ) {
-    for (i, line) in content.lines().enumerate() {
+    for (i, line) in content
+        .lines()
+        .enumerate()
+        .skip(first_line.saturating_sub(1))
+    {
         let Some(caps) = uses_re.captures(line) else {
             continue;
         };

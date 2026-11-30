@@ -6,16 +6,16 @@ pub(super) fn parse_internal(
     source: &str,
     values: bool,
     comments: bool,
-    lenient: bool,
-) -> Option<Document> {
+) -> (Document, Option<(usize, usize)>) {
     let mut document = Document::empty();
     let mut stack: Vec<usize> = Vec::new();
+    let mut complete_roots = 0;
+    let mut document_start = 1;
     let options = granit_parser::options! { emit_comments: comments };
     for event in Parser::new_from_str_with_options(source, options) {
         let (event, span) = match event {
             Ok(pair) => pair,
-            Err(_) if lenient => break,
-            Err(_) => return None,
+            Err(_) => return (document, Some((complete_roots, document_start))),
         };
         if let Event::Comment(_, placement) = event {
             if placement == Placement::Right {
@@ -29,8 +29,13 @@ pub(super) fn parse_internal(
             continue;
         }
         if let Event::DocumentStart(..) = event {
+            document_start = span.start.line();
             document.anchors.clear();
             stack.clear();
+            continue;
+        }
+        if matches!(event, Event::DocumentEnd) {
+            complete_roots = document.roots.len();
             continue;
         }
         if matches!(event, Event::MappingEnd | Event::SequenceEnd) {
@@ -73,7 +78,7 @@ pub(super) fn parse_internal(
             stack.push(id);
         }
     }
-    Some(document)
+    (document, None)
 }
 
 struct BuiltNode {

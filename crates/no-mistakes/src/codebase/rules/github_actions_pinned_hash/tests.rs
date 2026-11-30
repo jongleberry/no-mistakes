@@ -150,6 +150,7 @@ jobs: [
         &uses_re,
         &sha_re,
         &version_re,
+        1,
         &mut findings,
     );
     let lines: Vec<usize> = findings.iter().map(|finding| finding.line).collect();

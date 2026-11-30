@@ -1,8 +1,14 @@
 use super::collect_uses;
 use crate::codebase::yaml_document::Document;
 
+fn parse_valid(source: &str) -> Document {
+    let (doc, incomplete_line) = Document::parse_with_comments(source);
+    assert_eq!(incomplete_line, None);
+    doc
+}
+
 fn lines_for(source: &str) -> Vec<usize> {
-    let doc = Document::parse_with_comments(source).expect("valid yaml");
+    let doc = parse_valid(source);
     let source_lines: Vec<&str> = source.lines().collect();
     collect_uses(&doc, &source_lines)
         .into_iter()
@@ -33,7 +39,7 @@ fn flow_block_and_comment_shapes_resolve_to_exact_lines() {
 #[test]
 fn block_header_and_folded_quote_preserve_version_comment_lines() {
     let block = "- uses: >- # v6.0.2\n    actions/checkout@sha\n";
-    let doc = Document::parse_with_comments(block).unwrap();
+    let doc = parse_valid(block);
     let uses = collect_uses(&doc, &block.lines().collect::<Vec<_>>());
     assert_eq!(uses.len(), 1);
     assert_eq!(uses[0].line, 2);
@@ -41,7 +47,7 @@ fn block_header_and_folded_quote_preserve_version_comment_lines() {
 
     let folded =
         "- { uses: \"actions/checkout@\\\nde0fac2e4500dabe0009e67214ff5f5447ce83dd\" } # v6.0.2\n";
-    let doc = Document::parse_with_comments(folded).unwrap();
+    let doc = parse_valid(folded);
     let uses = collect_uses(&doc, &folded.lines().collect::<Vec<_>>());
     assert_eq!(uses.len(), 1);
     assert_eq!(uses[0].line, 1);
@@ -77,7 +83,7 @@ fn aliased_steps_and_jobs_use_the_defining_comment_line() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/github-actions-pinned-hash/fixture/pass/.github/workflows/aliased-container.yml"
     ));
-    let doc = Document::parse_with_comments(source).unwrap();
+    let doc = parse_valid(source);
     let uses = collect_uses(&doc, &source.lines().collect::<Vec<_>>());
     assert_eq!(
         uses.iter()

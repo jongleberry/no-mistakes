@@ -1,0 +1,12 @@
+DO $$
+DECLARE entry record;
+BEGIN
+  CREATE EXTENSION IF NOT EXISTS hstore VERSION '1.8';
+  FOR entry IN SELECT 1 LOOP
+    PERFORM 2;
+  END LOOP;
+  CREATE PROCEDURE finish_widget_batch() LANGUAGE SQL
+  BEGIN ATOMIC
+    SELECT 1;
+  END;
+END $$;

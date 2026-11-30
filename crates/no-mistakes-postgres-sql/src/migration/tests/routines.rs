@@ -124,3 +124,26 @@ fn dynamic_sql_remaps_constraint_and_drop_table_fact_lines() {
     assert_eq!(facts.not_valid_constraints[0].line, 5);
     assert_eq!(facts.validated_constraints[0].line, 6);
 }
+
+#[test]
+fn procedural_select_loop_preserves_following_atomic_routine_and_clause_lines() {
+    use crate::types::SqlPolicyClause;
+
+    let facts = extract_migration_facts(include_str!(
+        "../../../../../fixtures/rules/postgres-routine-statement-policy/version-and-loop.sql"
+    ));
+    let version_lines: Vec<_> = facts
+        .clause_uses
+        .iter()
+        .filter(|used| used.clause == SqlPolicyClause::CreateExtensionVersion)
+        .map(|used| used.line)
+        .collect();
+    assert_eq!(version_lines, [4]);
+    let procedures: Vec<_> = facts
+        .statement_kinds
+        .iter()
+        .filter(|statement| statement.kind == "CREATE PROCEDURE")
+        .map(|statement| statement.line)
+        .collect();
+    assert_eq!(procedures, [8]);
+}

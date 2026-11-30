@@ -7,3 +7,7 @@ fn calls() {
     ((::sqlx::query))("SELECT id FROM accounts OFFSET 5");
     ((sqlx::query))("SELECT id FROM accounts OFFSET 11");
 }
+
+mod sqlx {
+    pub fn query(_: &str) {}
+}

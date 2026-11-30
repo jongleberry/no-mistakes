@@ -22,11 +22,11 @@ pub use super::github_actions_action_input_policy::RULE_ID as GITHUB_ACTIONS_ACT
 pub use super::github_actions_action_timeout_pair::RULE_ID as GITHUB_ACTIONS_ACTION_TIMEOUT_PAIR;
 pub use super::github_actions_composite_step_schema::RULE_ID as GITHUB_ACTIONS_COMPOSITE_STEP_SCHEMA;
 pub use super::github_actions_job_permissions::RULE_ID as GITHUB_ACTIONS_JOB_PERMISSIONS;
-pub use super::github_actions_reusable_workflow_permissions::RULE_ID as GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS;
 pub use super::github_actions_job_timeouts::RULE_ID as GITHUB_ACTIONS_JOB_TIMEOUTS;
 pub use super::github_actions_local_action_checkout::RULE_ID as GITHUB_ACTIONS_LOCAL_ACTION_CHECKOUT;
 pub use super::github_actions_no_insta_snapshot_updates::RULE_ID as GITHUB_ACTIONS_NO_INSTA_SNAPSHOT_UPDATES;
 pub use super::github_actions_no_required_pr_path_filters::RULE_ID as GITHUB_ACTIONS_NO_REQUIRED_PR_PATH_FILTERS;
+pub use super::github_actions_reusable_workflow_permissions::RULE_ID as GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS;
 pub use super::github_actions_run_command_policy::RULE_ID as GITHUB_ACTIONS_RUN_COMMAND_POLICY;
 pub use super::github_actions_step_timeouts::RULE_ID as GITHUB_ACTIONS_STEP_TIMEOUTS;
 pub use super::github_actions_test_timeout_literals::RULE_ID as GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS;

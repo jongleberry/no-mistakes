@@ -14,8 +14,8 @@ use super::{
     github_actions_download_integrity, github_actions_job_permissions, github_actions_job_timeouts,
     github_actions_local_action_checkout, github_actions_max_inline_script_lines,
     github_actions_no_insta_snapshot_updates, github_actions_no_required_pr_path_filters,
-    github_actions_reusable_workflow_permissions,
-    github_actions_pinned_hash, github_actions_script_expressions, github_actions_step_timeouts,
+    github_actions_pinned_hash, github_actions_reusable_workflow_permissions,
+    github_actions_script_expressions, github_actions_step_timeouts,
     github_actions_test_timeout_literals, github_actions_vitest_project_selection,
     integration_test_no_mocks, lockfile_allowlist, markdown_child_links, markdown_eval_tests,
     markdown_link_display_text, markdown_mermaid_validation, markdown_reachability,
@@ -69,8 +69,7 @@ pub(in crate::codebase::rules) use super::shell_compatibility;
 #[macro_use]
 mod registry;
 use super::{
-    github_actions_workflow_files, rule_enabled, suppress_rule_findings_with_sources_except,
-    RuleFinding, AGENTS_MD_MAX_SIZE, AST_GREP_IGNORE_FRESHNESS, BANNED_PATHS, BANNED_RENAMED_FILES,
+    AGENTS_MD_MAX_SIZE, AST_GREP_IGNORE_FRESHNESS, BANNED_PATHS, BANNED_RENAMED_FILES,
     BASH_EMPTY_ARRAY_NOUNSET, COMPLEXITY, CONFIG_PATH_REFERENCES, CRAP, CSHARP_MAX_LINES_PER_FILE,
     CSHARP_NO_ASYNC_VOID_DELEGATE, CSP_ALLOWED_ORIGINS, DECLARED_PAYLOAD_COMPATIBILITY,
     DEPENDABOT_COOLDOWN_POLICY, DOC_CONSISTENCY, DUPLICATION, FILE_EXTENSION_POLICY,
@@ -93,21 +92,22 @@ use super::{
     POSTGRES_NO_ADD_COLUMN, POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS,
     POSTGRES_NO_GENERATED_COLUMN_WRITES, POSTGRES_NO_OFFSET, POSTGRES_NO_TEST_STATE_MUTATION,
     POSTGRES_NO_TRANSFORMED_UUID_PREDICATES, POSTGRES_OBJECT_NAMING, POSTGRES_POLYMORPHIC_TARGET,
-    POSTGRES_REDUNDANT_INDEX, POSTGRES_REQUIRED_COMMENTS, POSTGRES_REQUIRED_PREDICATES,
-    POSTGRES_REQUIRE_FK_ON_DELETE, POSTGRES_REQUIRE_NAMED_CONSTRAINTS,
-    POSTGRES_REQUIRE_QUERY_ANNOTATION, POSTGRES_SQL_SHAPE_POLICY, POSTGRES_SQL_STATEMENT_POLICY,
+    POSTGRES_REDUNDANT_INDEX, POSTGRES_REQUIRE_FK_ON_DELETE, POSTGRES_REQUIRE_NAMED_CONSTRAINTS,
+    POSTGRES_REQUIRE_QUERY_ANNOTATION, POSTGRES_REQUIRED_COMMENTS, POSTGRES_REQUIRED_PREDICATES,
+    POSTGRES_SQL_SHAPE_POLICY, POSTGRES_SQL_STATEMENT_POLICY,
     POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS, POSTGRES_TABLE_SHAPE,
     PRODUCTION_DEPENDENCY_DECLARATIONS, REACT_NO_NESTED_BUTTONS_AND_LINKS,
-    REQUIRED_COMPANION_IMPORTS, REQUIRED_DOC_SECTION, REQUIRED_LOCAL_DOCS,
-    REQUIRE_FILES_IN_SUBDIRS, REQUIRE_TEST_PER_SUBDIR, RUST_MAX_LINES_PER_FILE,
-    RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS, SHELLCHECK_RUNNER, STRICT_PACKAGE_LAYOUT,
+    REQUIRE_FILES_IN_SUBDIRS, REQUIRE_TEST_PER_SUBDIR, REQUIRED_COMPANION_IMPORTS,
+    REQUIRED_DOC_SECTION, REQUIRED_LOCAL_DOCS, RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_ALLOWS,
+    RUST_NO_INLINE_TESTS, RuleFinding, SHELLCHECK_RUNNER, STRICT_PACKAGE_LAYOUT,
     STRUCTURED_CONFIG_POLICY, SWIFT_NO_RAW_PRINT, SWIFT_NO_UNGUARDED_DARWIN_IMPORT,
     SWIFT_VIEWMODEL_MAIN_ACTOR, TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS, TEST_EMAIL_DOMAIN_POLICY,
     TEST_FIXTURE_SIZE_CAP, TEST_NO_DEPENDENCY_PINS, TEST_NO_RETRIES, TSCONFIG_ALIAS_FOLDER_MAPPING,
     TSCONFIG_FILE_COVERAGE, TSCONFIG_GATE_COVERAGE, VITEST_CI_PATH_COVERAGE,
     VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_MAPPING, VITEST_PROJECT_POLICY,
     VITEST_TEST_CORRESPONDENCE, WORKFLOW_TOPOLOGY_POLICY, WORKSPACE_PACKAGE_CYCLES,
-    ZSH_READONLY_PARAMETER,
+    ZSH_READONLY_PARAMETER, github_actions_workflow_files, rule_enabled,
+    suppress_rule_findings_with_sources_except,
 };
 pub use entrypoints::{
     run_filesystem_rules, run_filesystem_rules_with_config,
@@ -130,7 +130,8 @@ pub(super) const GITHUB_ACTIONS_LOCAL_ACTION_CHECKOUT: &str =
 pub(super) const GITHUB_ACTIONS_NO_REQUIRED_PR_PATH_FILTERS: &str =
     github_actions_no_required_pr_path_filters::RULE_ID;
 pub(super) const GITHUB_ACTIONS_JOB_PERMISSIONS: &str = github_actions_job_permissions::RULE_ID;
-pub(super) const GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS: &str = super::github_actions_reusable_workflow_permissions::RULE_ID;
+pub(super) const GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS: &str =
+    super::github_actions_reusable_workflow_permissions::RULE_ID;
 pub(super) const GITHUB_ACTIONS_MAX_INLINE_SCRIPT_LINES: &str =
     github_actions_max_inline_script_lines::RULE_ID;
 pub(super) const GITHUB_ACTIONS_STEP_TIMEOUTS: &str = github_actions_step_timeouts::RULE_ID;
@@ -184,11 +185,10 @@ macro_rules! define_filesystem_rule_ids {
 
 crate::filesystem_rules!(define_filesystem_rule_ids);
 pub use execute::{
-    run_filesystem_rules_with_config_snapshot_catalog_and_sources,
+    PreparedFilesystemRuleInputs, run_filesystem_rules_with_config_snapshot_catalog_and_sources,
     run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts,
     run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppression,
     run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppression_and_session,
-    PreparedFilesystemRuleInputs,
 };
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

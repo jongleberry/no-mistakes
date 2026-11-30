@@ -24,3 +24,18 @@ jobs:
           cond || shopt -s lastpipe
           true | { cd scripts; ./uncovered-inside-group.sh; }
           bash maybe-relative-after-group.sh
+      - run: |
+          "$COMMAND" scripts/unresolved-command.sh
+          ./scripts/uncovered-after-dynamic-command.sh
+      - run: |
+          bash -c 'printf "unterminated'
+          ./scripts/uncovered-after-malformed-nested-shell.sh
+      - run: |
+          shopt -s -- lastpipe
+          shopt -s -o posix
+          true | cd scripts
+          bash uncovered-after-option-query.sh
+      - run: |
+          set -o errexit
+          true | shopt -s "$OPTION"
+          ./scripts/uncovered-after-isolated-setting.sh

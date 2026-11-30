@@ -1,6 +1,7 @@
 "use strict";
 
 const { unwrapSequence } = require("./async-ast");
+const { patternExport } = require("./ast-property-name");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const {
   bindingRoot,
@@ -20,7 +21,8 @@ function constDestructureInitializer(node, context, seen) {
     def?.type !== "Variable" ||
     def.node?.id?.type !== "ObjectPattern" ||
     def.node.parent?.kind !== "const" ||
-    !patternTests(def.node.id).some((entry) => entry.local.name === node.name)
+    (patternExport(def.node.id, node.name) !== "default" &&
+      !patternTests(def.node.id).some((entry) => entry.local.name === node.name))
   )
     return null;
   seen.add(variable);

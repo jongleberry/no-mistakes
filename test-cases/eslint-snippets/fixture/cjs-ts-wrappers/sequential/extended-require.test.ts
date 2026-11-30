@@ -17,3 +17,9 @@ commaRun.sequential("comma wrapped", () => {});
 
 const { test: destructured } = (0, ns);
 destructured.sequential("sequence initializer", () => {});
+const { default: wrappedDefault } = (0, require(source));
+wrappedDefault.test.sequential("opaque wrapped default", () => {});
+const { default: directDefault } = require(source);
+directDefault.test.sequential("opaque direct default", () => {});
+const { default: knownDefault } = (0, require("vitest"));
+knownDefault.test.sequential("static wrapped default", () => {});

@@ -46,3 +46,8 @@ INSERT INTO public.events (id, user_id) VALUES ($1, $2)
 ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.item_id;
 INSERT INTO public.events (id, user_id) VALUES ($1, $2)
 ON CONFLICT (id) DO UPDATE SET user_id = (EXCLUDED.meta).user_id;
+INSERT INTO public.events (id, user_id) VALUES ($1, $2)
+ON CONFLICT (id) DO UPDATE SET user_id = public.events.user_id;
+
+INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
+ON CONFLICT (id) DO UPDATE SET auditor_id = EXCLUDED.auditor_id;

@@ -75,6 +75,11 @@ publisher or a callback that can publish to a call whose behavior is unproven fo
 carry a publisher out of the proven execution path, including `Object.assign`
 with an unresolved source shape. Keep the publisher out of arguments, shared
 state, and return values. Pass or return the job data and publish after commit.
+The rule follows named `Object.assign` sources through their bindings and
+allows a local alias whose call occurs after commit. A generator that can reach
+a publisher follows the `unanalyzable` policy when it can be consumed while
+the handle is live. A discarded generator with simple parameters stays clean
+because its body runs on iteration.
 
 Bind the result of a direct call to a configured begin API to one local
 `const`, `let`, or `await using` variable. Await the begin call if it returns

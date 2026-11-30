@@ -1,4 +1,4 @@
-use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueExpression};
+use super::{reexports, CallableId, FileEnv, FxHashSet, ResolvedApi, ValueCall, ValueExpression};
 
 pub(in super::super::super) fn callback_publishes<'a>(
     env: &FileEnv<'a>,
@@ -161,4 +161,33 @@ pub(super) fn unresolved_import_reaches_publisher(
             &env.ctx.targets.publisher_modules,
         )
     })
+}
+
+pub(super) fn discarded_generator(
+    env: &FileEnv<'_>,
+    call: Option<&ValueCall>,
+    target: CallableId,
+) -> bool {
+    let callbacks = &env.file_facts.value_flow.callbacks;
+    callbacks
+        .generators_with_simple_parameters
+        .contains(&target)
+        && call.is_some_and(|call| callbacks.discarded_calls.contains(&(call.offset, call.end)))
+}
+
+pub(in super::super::super) fn argument_escapes(
+    env: &FileEnv<'_>,
+    call: &ValueCall,
+    followed: &[usize],
+    pending: &mut Vec<CallableId>,
+) -> bool {
+    (0..call
+        .arguments
+        .len()
+        .max(usize::from(call.spread_at == Some(0))))
+        .filter(|index| !followed.contains(index))
+        .any(|index| {
+            super::builtins::callback_argument(env, call, index)
+                .is_some_and(|argument| callback_publishes(env, argument, pending))
+        })
 }

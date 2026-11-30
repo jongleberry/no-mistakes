@@ -563,6 +563,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/publisher-escape-generator.ts",
+          "import": "toJobs",
+          "line": 13,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "for (const job of toJobs([{ id: 'from-generator' }])) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-mutable-alias.ts",
+          "import": "retain",
+          "line": 18,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "retain(send)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/publisher-escape-return.ts",
           "import": "storeFromHelper",
           "line": 22,
@@ -1209,6 +1227,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "register(publishLater)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-generator.ts",
+          "import": "toJobs",
+          "line": 13,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "for (const job of toJobs([{ id: 'from-generator' }])) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/publisher-escape-mutable-alias.ts",
+          "import": "retain",
+          "line": 18,
+          "message": "an argument can carry a configured publisher outside the proven transaction execution path; pass job data and publish after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "retain(send)",
           "target": "unanalyzable"
         },
         {

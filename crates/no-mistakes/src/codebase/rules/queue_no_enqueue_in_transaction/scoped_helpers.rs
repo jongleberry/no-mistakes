@@ -9,8 +9,10 @@ use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::fx::{FxHashMap, FxHashSet};
-pub(in super::super) use scoped_helper_values::callback_publishes;
-use scoped_helper_values::{unproven_member_callback, unresolved_import_reaches_publisher};
+pub(in super::super) use scoped_helper_values::{argument_escapes, callback_publishes};
+use scoped_helper_values::{
+    discarded_generator, unproven_member_callback, unresolved_import_reaches_publisher,
+};
 use std::path::Path;
 
 pub(super) fn local_targets<'a>(
@@ -37,16 +39,19 @@ fn local_node(file: &Path, node: &NodeId) -> Option<CallableId> {
 pub(in super::super) fn may_call_publisher(
     env: &FileEnv<'_>,
     site: &ResolvedCallSite,
+    call: Option<&ValueCall>,
     sites_by_caller: &FxHashMap<CallableId, Vec<&ResolvedCallSite>>,
     calls_by_key: &FxHashMap<super::CallKey<'_>, Vec<&ValueCall>>,
     memo: &mut FxHashMap<CallableId, bool>,
 ) -> bool {
     site.invocation == InvocationKind::Call
-        && local_targets(env.file, site).any(|target| {
-            *memo
-                .entry(target)
-                .or_insert_with(|| reaches_publisher(env, target, sites_by_caller, calls_by_key))
-        })
+        && local_targets(env.file, site)
+            .filter(|&target| !discarded_generator(env, call, target))
+            .any(|target| {
+                *memo.entry(target).or_insert_with(|| {
+                    reaches_publisher(env, target, sites_by_caller, calls_by_key)
+                })
+            })
 }
 
 pub(in super::super) fn reaches_publisher(
@@ -58,13 +63,7 @@ pub(in super::super) fn reaches_publisher(
     let mut pending = vec![root];
     let mut visited = FxHashSet::default();
     while let Some(owner) = pending.pop() {
-        if !visited.insert(owner)
-            || env
-                .file_facts
-                .value_flow
-                .generator_callables
-                .contains(&owner)
-        {
+        if !visited.insert(owner) {
             continue;
         }
         if env
@@ -135,7 +134,12 @@ fn inspect_site(
                 return true;
             }
         }
-        pending.extend(candidate.node.and_then(|node| local_node(env.file, node)));
+        pending.extend(
+            candidate
+                .node
+                .and_then(|node| local_node(env.file, node))
+                .filter(|&target| !discarded_generator(env, call, target)),
+        );
     }
     if let Some(call) = call {
         if site.invocation == InvocationKind::Construct
@@ -173,23 +177,6 @@ fn inspect_site(
     site.alternatives
         .iter()
         .any(|alt| inspect_site(env, alt, call, owner, pending))
-}
-
-pub(in super::super) fn argument_escapes(
-    env: &FileEnv<'_>,
-    call: &ValueCall,
-    followed: &[usize],
-    pending: &mut Vec<CallableId>,
-) -> bool {
-    (0..call
-        .arguments
-        .len()
-        .max(usize::from(call.spread_at == Some(0))))
-        .filter(|index| !followed.contains(index))
-        .any(|index| {
-            builtins::callback_argument(env, call, index)
-                .is_some_and(|argument| callback_publishes(env, argument, pending))
-        })
 }
 
 #[cfg(test)]

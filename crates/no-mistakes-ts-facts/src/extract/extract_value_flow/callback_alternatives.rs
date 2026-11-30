@@ -9,6 +9,7 @@ impl ImportCollector {
         declarator: &VariableDeclarator<'_>,
         init: &Expression<'_>,
         ordinary: &ValueExpression,
+        mutable: bool,
     ) {
         if self
             .unreachable_value_binding_after
@@ -22,7 +23,8 @@ impl ImportCollector {
         if let (Some(scope), Some(value)) = (
             self.callee_binding_scope(binding.name.as_str()),
             self.callback_alternative(init)
-                .or_else(|| self.callback_aggregate_alternative(init, ordinary)),
+                .or_else(|| self.callback_aggregate_alternative(init, ordinary))
+                .or_else(|| (mutable && may_carry_callback(ordinary)).then(|| ordinary.clone())),
         ) {
             self.value_flow
                 .callbacks
@@ -90,6 +92,10 @@ impl ImportCollector {
                 matches!(property, ObjectPropertyKind::SpreadProperty(spread)
                     if !matches!(expressions::unwrap_value_wrappers(&spread.argument), Expression::ObjectExpression(_)))
             }),
+            Expression::Identifier(_) | Expression::StaticMemberExpression(_) => false,
+            Expression::ComputedMemberExpression(member) => {
+                write_targets::static_key(&member.expression).is_none()
+            }
             expression => !expression.is_literal(),
         };
         self.note_callback_value(offset, expression, opaque);
@@ -104,20 +110,7 @@ impl ImportCollector {
             return;
         }
         let value = self.callback_escape_value(expression);
-        if opaque
-            || matches!(
-                value,
-                ValueExpression::Named { .. }
-                    | ValueExpression::Callable(_)
-                    | ValueExpression::Member(..)
-                    | ValueExpression::Object(..)
-                    | ValueExpression::Array(_)
-                    | ValueExpression::Either(..)
-                    | ValueExpression::Nullish(..)
-                    | ValueExpression::Default(..)
-                    | ValueExpression::Call(..)
-            )
-        {
+        if opaque || may_carry_callback(&value) {
             self.value_flow
                 .callbacks
                 .escapes
@@ -175,4 +168,19 @@ impl ImportCollector {
     fn callback_arm(&self, expression: &Expression<'_>) -> std::sync::Arc<ValueExpression> {
         std::sync::Arc::new(self.callback_escape_value(expression))
     }
+}
+
+fn may_carry_callback(value: &ValueExpression) -> bool {
+    matches!(
+        value,
+        ValueExpression::Named { .. }
+            | ValueExpression::Callable(_)
+            | ValueExpression::Member(..)
+            | ValueExpression::Object(..)
+            | ValueExpression::Array(_)
+            | ValueExpression::Either(..)
+            | ValueExpression::Nullish(..)
+            | ValueExpression::Default(..)
+            | ValueExpression::Call(..)
+    )
 }

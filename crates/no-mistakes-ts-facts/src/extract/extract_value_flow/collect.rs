@@ -46,7 +46,7 @@ impl ImportCollector {
                 self.value_expression(init)
             };
             if !immutable {
-                self.note_callback_escape(declarator.span.start, init);
+                self.note_callback_binding(declarator, init, &value, true);
                 for name in binding_names(&declarator.id) {
                     if let Some(scope) = self.callee_binding_scope(&name) {
                         self.invalidate_value_write(scope, &name, declarator.span.start);
@@ -61,7 +61,7 @@ impl ImportCollector {
             }
             if immutable {
                 self.note_text_binding_origin(&declarator.id, init, declarator.span.start, &value);
-                self.note_callback_binding(declarator, init, &value);
+                self.note_callback_binding(declarator, init, &value, false);
             }
             self.record_value_pattern(&declarator.id, value, declarator.span.start, immutable);
             if immutable {

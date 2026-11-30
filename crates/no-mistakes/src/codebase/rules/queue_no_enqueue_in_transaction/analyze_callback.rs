@@ -55,6 +55,7 @@ pub(super) fn drain_callbacks<'a>(
                 super::scoped::helpers::may_call_publisher(
                     env,
                     site,
+                    call,
                     sites_by_caller,
                     calls_by_key,
                     helper_publishes,

@@ -22,7 +22,7 @@ pub(super) fn walk_function_with_body_bindings<'a>(
         if owner_entered {
             collector.call_repeat_base = collector.repeat_depth;
         }
-        collector.record_callable_result_kind(function.r#async, function.generator);
+        collector.record_function_result_kind(function);
         // Default parameters run in the parameter environment, before the body
         // lexical environment exists. Visit them before introducing body bindings.
         visit_type_parameter_constraints(collector, function.type_parameters.as_deref());
@@ -58,7 +58,7 @@ pub(super) fn walk_arrow_function_with_body_bindings<'a>(
         if owner_entered {
             collector.call_repeat_base = collector.repeat_depth;
         }
-        collector.record_callable_result_kind(arrow.r#async, false);
+        collector.record_callable_result_kind(arrow.r#async, false, false);
         // Default parameters run before the body lexical environment exists.
         visit_type_parameter_constraints(collector, arrow.type_parameters.as_deref());
         walk::walk_formal_parameters(collector, &arrow.params);

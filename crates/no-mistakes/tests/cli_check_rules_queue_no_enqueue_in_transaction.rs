@@ -442,6 +442,8 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
             "src/long-chain.ts",
             "src/publisher-escape-argument.ts",
             "src/publisher-escape-callback.ts",
+            "src/publisher-escape-generator.ts",
+            "src/publisher-escape-mutable-alias.ts",
             "src/publisher-escape-return.ts",
             "src/publisher-escape-storage.ts",
             "src/statements.ts",

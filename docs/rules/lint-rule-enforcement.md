@@ -53,8 +53,8 @@ The supported static subset is:
 
 A finding identifies the source file and line, the lint ID in `target`, and
 the lint configuration file in `import`. Unreadable configuration, unknown
-settings, and ambiguous directives leave the proof unavailable. The check is
-available through the CLI and the async Node check API.
+settings, ambiguous directives, and fatal source parse errors leave the proof
+unavailable. The check is available through the CLI and the async Node check API.
 
 ## Valid example
 

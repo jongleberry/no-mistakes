@@ -161,7 +161,9 @@ fn unproven(
         return Some((1, "the rule is not enabled at error for this file"));
     }
     let Some(comments) = facts
-        .and_then(|facts| facts.lint_suppressions_payload(path))
+        .and_then(|facts| facts.ts.get(path))
+        .filter(|file| !file.ts.fatal_parse_error)
+        .and_then(|file| file.lint_suppressions.as_deref())
         .and_then(|payload| payload.downcast_ref::<Vec<Suppression>>())
     else {
         return Some((1, "the file's lint directives could not be established"));

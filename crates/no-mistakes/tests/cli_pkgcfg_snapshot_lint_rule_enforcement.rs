@@ -28,6 +28,7 @@ fn lint_rule_enforcement_check_json_snapshot() {
         files("oxlint"),
         [
             "src/bom.js",
+            "src/fatal-directive.js",
             "src/file.js",
             "src/inline.js",
             "src/line.js",
@@ -42,6 +43,18 @@ fn lint_rule_enforcement_check_json_snapshot() {
             "src/warn.js"
         ]
     );
+    let fatal = report["oxlint"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|finding| finding["file"] == "src/fatal-directive.js")
+        .unwrap();
+    assert_eq!(fatal["line"], 1);
+    assert_eq!(fatal["target"], "no-var");
+    assert!(fatal["message"]
+        .as_str()
+        .unwrap()
+        .contains("lint directives could not be established"));
     assert_eq!(files("eslint"), ["src/bom.js", "src/off.js"]);
     assert_eq!(files("dynamic"), ["src/clean.js"]);
     assert_eq!(files("missing-extends"), ["src/clean.js"]);

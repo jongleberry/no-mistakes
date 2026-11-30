@@ -149,6 +149,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "no-var"
         },
         {
+          "file": "src/fatal-directive.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the file's lint directives could not be established. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const broken = ;",
+          "target": "no-var"
+        },
+        {
           "file": "src/file.js",
           "import": ".oxlintrc.json",
           "line": 1,

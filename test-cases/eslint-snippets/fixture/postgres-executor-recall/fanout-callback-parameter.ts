@@ -91,3 +91,8 @@ await runBatch?.(ids, write);
 await runBatch?.(["bounded"], write);
 await runBatch(...[ids, write]);
 await runBatch(...[["bounded"], write]);
+
+let runReplaceable = (items: string[], update: (id: string) => unknown) => {
+  return Promise.all(items.map(update));
+};
+await runReplaceable(ids, write);

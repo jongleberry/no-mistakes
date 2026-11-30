@@ -73,10 +73,15 @@ module.exports = Object.assign(
             context.report({ node, messageId: "unboundedFanout" });
             return;
           }
-          for (const { call, argument, collection } of mappedParameterCalls(mapped, context)) {
+          for (const { call, argument, collection, unresolved } of mappedParameterCalls(
+            mapped,
+            context,
+          )) {
             if (parameterCalls.get(call) === true || suppressed(call)) continue;
             if (isStaticallyBounded(collection, options.chunkFunctionNames, context)) continue;
-            const argumentHit = callbackContainsExecutor(argument, bindings, context, true);
+            const argumentHit = unresolved
+              ? "unresolved"
+              : callbackContainsExecutor(argument, bindings, context, true);
             if (argumentHit) parameterCalls.set(call, argumentHit);
           }
         },

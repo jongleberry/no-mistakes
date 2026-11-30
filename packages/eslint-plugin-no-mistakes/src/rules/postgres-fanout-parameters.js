@@ -22,7 +22,7 @@ function ownerBinding(owner, context) {
       .find((variable) => variable.defs.some((def) => def.type === "FunctionName"));
   }
   const parent = unwrapTransparentParent(owner).parent;
-  if (parent?.type !== "VariableDeclarator" || parent.parent.kind !== "const") return null;
+  if (parent?.type !== "VariableDeclarator") return null;
   return resolveVariable(parent.id, context);
 }
 
@@ -74,6 +74,14 @@ function argumentPrefix(argumentsList, limit, prefix = []) {
   return prefix;
 }
 
+function isStableOwner(binding) {
+  const definition = binding.defs[0];
+  return (
+    !isReassigned(binding) &&
+    (definition.type === "FunctionName" || definition.parent?.kind === "const")
+  );
+}
+
 function parameterCalls(identifier, source, context) {
   const parameter = resolveVariable(identifier, context);
   const definition = parameter?.defs.length === 1 ? parameter.defs[0] : null;
@@ -85,7 +93,8 @@ function parameterCalls(identifier, source, context) {
   const sourceDefinition = collectionParameter(source, context);
   const sourceIndex = sourceDefinition?.node === owner ? parameterIndex(sourceDefinition) : -1;
   const binding = ownerBinding(owner, context);
-  if (!binding || binding.defs.length !== 1 || isReassigned(binding)) return [];
+  if (!binding || binding.defs.length !== 1) return [];
+  const stable = isStableOwner(binding);
 
   const argumentsAtCalls = [];
   for (const reference of binding.references) {
@@ -93,7 +102,11 @@ function parameterCalls(identifier, source, context) {
     const call = callee.parent;
     if (call?.type !== "CallExpression" || call.callee !== callee) continue;
     const args = argumentPrefix(call.arguments, Math.max(index, sourceIndex) + 1);
-    const argument = args?.[index];
+    if (!args || !stable) {
+      argumentsAtCalls.push({ call, unresolved: true });
+      continue;
+    }
+    const argument = args[index];
     if (!argument) continue;
     argumentsAtCalls.push({ call, argument, collection: args[sourceIndex] });
   }

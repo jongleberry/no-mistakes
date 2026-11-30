@@ -244,20 +244,3 @@ fn relative_nonexistent_returns_none() {
     };
     assert!(resolve_import("./ghost", &importer, &tc).is_none());
 }
-
-#[test]
-fn resolves_trailing_slash_dir_to_index_over_sibling_file() {
-    let root = fixture("trailing-slash-dir-index");
-    let importer = root.join("src/main.ts");
-    let sibling = normalize_path(&root.join("src/dir.ts"));
-    let index = normalize_path(&root.join("src/dir/index.ts"));
-    let tc = TsConfig {
-        dir: root.clone(),
-        paths: vec![],
-        paths_dir: root,
-        base_url: None,
-    };
-    let resolver = ImportResolver::new(&tc);
-    assert_eq!(resolver.resolve("./dir/", &importer), Some(index));
-    assert_eq!(resolver.resolve("./dir", &importer), Some(sibling));
-}

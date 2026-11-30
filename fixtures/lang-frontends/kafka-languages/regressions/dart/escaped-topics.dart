@@ -18,5 +18,10 @@ void publish() {
   producer.produce(topic: "hash.#{tenant}");
   producer.produce(topic: r"hash.raw.#{tenant}");
   producer.produce(topic: """hash.triple.#{tenant}""");
+  producer.produce({'topic': 'map.typed_keys', 0: false, true: false});
+  producer.produce(topic: """ghost.
+multiline""");
+  producer.produce(topic: r"""ghost.
+multiline""");
   consumer.subscribe({topic: "orders"});
 }

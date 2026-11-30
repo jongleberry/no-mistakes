@@ -149,6 +149,7 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
                 "hash.triple.#{tenant}",
                 "map.empty_key",
                 "map.last",
+                "map.typed_keys",
                 "orders",
                 "quoted.\"",
                 "raw.\\x65",
@@ -164,13 +165,22 @@ fn kafka_escaped_producer_topics_match_literal_consumers() {
                 "hash.#tag",
                 "octal",
                 "orders",
+                "ruby.other_keys",
+                "ruby.typed_keys",
                 "shipped",
                 "single.\\x65",
+                "space. value",
             ],
         ),
         (
             "rust/escaped-topics.rs",
-            &["orders", "raw.\\x65", "shipped"],
+            &[
+                "generic.method",
+                "generic.receiver",
+                "orders",
+                "raw.\\x65",
+                "shipped",
+            ],
         ),
     ] {
         let input = source("kafka-languages/regressions", file);

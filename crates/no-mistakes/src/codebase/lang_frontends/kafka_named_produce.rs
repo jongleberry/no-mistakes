@@ -32,7 +32,7 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
             let mut cursor = root.walk();
             let has_tag = root
                 .named_children(&mut cursor)
-                .any(|node| node.kind() == "php_tag");
+                .any(|node| node.kind() == "php_tag" && !php_literal_tag(tree.root_node(), node));
             drop(cursor);
             if has_tag {
                 tree = mixed;
@@ -81,6 +81,20 @@ pub(super) fn scan_source(source: &str, file: KafkaFile) -> Option<Scan> {
         code: String::from_utf8(code).expect("source mask preserves UTF-8"),
         produces,
     })
+}
+
+fn php_literal_tag(root: Node<'_>, tag: Node<'_>) -> bool {
+    let mut ancestor = root.descendant_for_byte_range(tag.start_byte(), tag.end_byte());
+    while let Some(node) = ancestor {
+        if matches!(
+            node.kind(),
+            "string" | "encapsed_string" | "heredoc" | "nowdoc" | "comment"
+        ) {
+            return true;
+        }
+        ancestor = node.parent();
+    }
+    false
 }
 
 pub(super) fn blank(bytes: &mut [u8]) {

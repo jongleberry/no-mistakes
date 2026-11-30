@@ -94,8 +94,7 @@ Use `no-mistakes-disable-next-line postgres-redundant-index` for a one-off, or
 the configured SQL comment directive when the exemption should stay next to
 the DDL.
 
-v1 does not model quoted mixed-case identifier quote semantics (`"Events"`
-versus `Events`), implicit constraint indexes at line 1,
+v1 does not model implicit constraint indexes at line 1,
 `CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME TO`,
 `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
 COLUMN` invalidating indexes.

@@ -1,6 +1,5 @@
 mod creators;
 mod reasons;
-
 use super::super::{sql_rel, CompiledOptions, RULE_ID};
 use super::{indexes::usable, SchemaCatalog};
 use crate::codebase::check_facts::CheckFactMap;
@@ -10,11 +9,10 @@ use crate::codebase::postgres::{
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_sql::{bound_expr, parse_postgres_expression, parse_postgres_sql};
 use sqlparser::ast::Statement;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const CHECK: &str = "narrower-partial-twin";
-
 struct Partial<'a> {
     index: &'a CatalogIndexInfo,
     key: (Vec<String>, BTreeSet<String>),
@@ -57,6 +55,7 @@ impl Context<'_> {
         catalog: &SchemaCatalog,
     ) -> anyhow::Result<()> {
         let creators = creators::collect(&self, catalog)?;
+        let mut tokens = BTreeMap::new();
         let tables = catalog.tables().map(|table| {
             (
                 &table.name,
@@ -136,24 +135,25 @@ impl Context<'_> {
                         [creator] => Some(*creator),
                         _ => None,
                     });
-                let (file, line, source) = match creator {
-                    Some(creator) => (
-                        sql_rel(self.root, creator.path),
-                        creator.line,
-                        self.sources.read_source_path(creator.path)?,
-                    ),
-                    None => (
+                let (file, line, source) = if let Some(creator) = creator {
+                    let Some(source) = creators::read_source(&self, creator.path) else {
+                        continue;
+                    };
+                    let tokens = tokens
+                        .entry(creator.path)
+                        .or_insert_with(|| reasons::tokenize(&source));
+                    if reasons::has_reason(tokens, creator, &self.options.allow_directive) {
+                        continue;
+                    }
+                    (sql_rel(self.root, creator.path), creator.line, source)
+                } else {
+                    (
                         catalog_path.into(),
                         catalog_line,
                         self.sources
                             .read_source_path(&self.root.join(catalog_path))?,
-                    ),
+                    )
                 };
-                if creator.is_some_and(|creator| {
-                    reasons::has_reason(&source, creator, &self.options.allow_directive)
-                }) {
-                    continue;
-                }
                 self.report(
                     file,
                     line,

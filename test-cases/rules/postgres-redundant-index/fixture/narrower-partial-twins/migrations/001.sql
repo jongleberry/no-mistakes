@@ -22,3 +22,4 @@ CREATE INDEX "Daily.Owner" ON events (owner) WHERE active AND tier = 33;
 CREATE INDEX unrelated_owner_idx ON other.events_reporting (owner) WHERE active AND tier = 40;
 CREATE INDEX "MixedCaseOwner" ON events (owner);
 CREATE INDEX wide_owner_idx ON events (owner, tier);
+CREATE INDEX unnamed_neighbor_owner ON events (owner) WHERE active AND tier = 44; CREATE INDEX ON events (tier); -- redundant-index-allow: The unnamed tier index is needed.

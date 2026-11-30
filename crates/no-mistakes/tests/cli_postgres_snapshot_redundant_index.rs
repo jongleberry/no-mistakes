@@ -198,12 +198,66 @@ fn postgres_redundant_index_catalog_opt_in_check_json_snapshot() {
 #[test]
 fn postgres_redundant_index_narrower_partial_twins_check_json_snapshot() {
     let rule = "postgres-redundant-index";
+    let root = rules_path(rule, "fixture", "narrower-partial-twins");
     assert_saved_fixture(
         "postgres_redundant_index_narrower_partial_twins",
+        &[
+            (
+                "narrower",
+                root.clone(),
+                rules_path(rule, "configs", "narrower-partial-twins.yml"),
+            ),
+            (
+                "default_sql_scope",
+                root,
+                rules_path(rule, "configs", "narrower-partial-twins-default-scope.yml"),
+            ),
+        ],
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn postgres_redundant_index_unreadable_creator_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    let fixture = super::saved_fixture::materialize_path(&rules_path(
+        rule,
+        "fixture",
+        "narrower-partial-twins",
+    ));
+    let root = fixture.path();
+    for args in [
+        &["init", "--quiet"][..],
+        &[
+            "add",
+            "--force",
+            "--",
+            "migrations",
+            "other",
+            "unreadable.link",
+        ],
+    ] {
+        assert!(std::process::Command::new("git")
+            .current_dir(root)
+            .args(args)
+            .status()
+            .unwrap()
+            .success());
+    }
+    std::fs::rename(root.join("unreadable.link"), root.join("unreadable.sql")).unwrap();
+    // Retain the SQL path in the inventory even though its source cannot be read.
+    assert!(std::process::Command::new("git")
+        .current_dir(root)
+        .args(["add", "--force", "--", "unreadable.sql"])
+        .status()
+        .unwrap()
+        .success());
+    assert_saved_fixture(
+        "postgres_redundant_index_unreadable_creator",
         &[(
-            "narrower",
-            rules_path(rule, "fixture", "narrower-partial-twins"),
-            rules_path(rule, "configs", "narrower-partial-twins.yml"),
+            "unreadable_creator",
+            root.to_path_buf(),
+            rules_path(rule, "configs", "narrower-partial-twins-default-scope.yml"),
         )],
     );
 }

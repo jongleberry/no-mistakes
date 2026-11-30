@@ -1,7 +1,8 @@
 use super::{Context, SchemaCatalog};
-use crate::codebase::postgres::collect_prepared_schema_facts;
+use crate::codebase::postgres::{postgres_sql_paths, SqlVerdictStatus};
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 
 #[derive(Clone, Copy)]
 pub(super) struct Creator<'a> {
@@ -21,14 +22,14 @@ pub(super) fn collect<'a>(
     if context.options.schema.sql_include.is_empty() {
         return Ok(creators);
     }
-    for file in collect_prepared_schema_facts(
-        context.root,
-        context.files,
-        &context.options.schema,
-        context.facts,
-    )? {
+    for path in postgres_sql_paths(context.root, context.files, &context.options.schema)? {
+        let Some(file) = context.facts.postgres_readable_schema(&path)? else {
+            read_source(context, &path);
+            continue;
+        };
+        let file = file.ddl_facts();
         let mut index_order = BTreeMap::<usize, (usize, usize)>::new();
-        for index in file.indexes.iter().filter(|index| index.name.is_some()) {
+        for index in &file.indexes {
             let (first, last) = index_order
                 .entry(index.line)
                 .or_insert((index.source_order, index.source_order));
@@ -57,4 +58,20 @@ pub(super) fn collect<'a>(
         }
     }
     Ok(creators)
+}
+
+pub(super) fn read_source(context: &Context<'_>, path: &Path) -> Option<Arc<str>> {
+    match context.sources.read_source_path(path) {
+        Ok(source) => Some(source),
+        Err(_) => {
+            context.report(
+                super::sql_rel(context.root, path),
+                1,
+                "",
+                SqlVerdictStatus::Abstain,
+                "Cannot analyze the narrower partial-index creator: could not read the SQL file. Restore read access to the migration.".into(),
+            );
+            None
+        }
+    }
 }

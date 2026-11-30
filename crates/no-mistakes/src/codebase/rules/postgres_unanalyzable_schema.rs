@@ -85,9 +85,7 @@ fn diagnostics_for_ids(
             let options: ScopeOptions = rule.try_rule_options()?;
             let catalog_mode = *rule_id == super::postgres_redundant_index::RULE_ID
                 && options.use_schema_catalog;
-            if catalog_mode
-                && (!options.advise_narrower_partial_twins || options.sql_include.is_empty())
-            {
+            if catalog_mode && !options.advise_narrower_partial_twins {
                 continue;
             }
             let mut selected = selected_rule_files(root, config, rule, files)?;
@@ -122,7 +120,7 @@ fn diagnostics_for_ids(
                 &paths,
                 facts,
                 &mut output,
-                strict_read_errors,
+                strict_read_errors && !catalog_mode,
             )?;
         }
     }
@@ -145,7 +143,9 @@ fn append_rule(
         let file = if !strict_read_errors
             && matches!(
                 rule_id,
-                "postgres-idempotent-insert" | "postgres-no-generated-column-writes"
+                "postgres-idempotent-insert"
+                    | "postgres-no-generated-column-writes"
+                    | "postgres-redundant-index"
             ) {
             // These scans tolerate recorded source failures but still reject missing fact demand.
             let Some(file) = facts.postgres_readable_schema(path)? else {

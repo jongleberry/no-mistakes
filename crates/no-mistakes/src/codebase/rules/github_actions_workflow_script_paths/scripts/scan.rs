@@ -11,7 +11,13 @@ pub(super) fn scan_nested(
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
-    let parsed = words::parse(script);
+    let mut bash_scope = if state.bash {
+        syntax::BashScope::inspect(script, state.line_offset)
+    } else {
+        syntax::BashScope::default()
+    };
+    let source = syntax::mask_subshell_delimiters(script, &bash_scope.subshells);
+    let parsed = words::parse_with_quoted_variadics(&source);
     if let Some(reason) = syntax_abstention(&parsed) {
         hits.push(unanalyzable(
             1 + state.line_offset,
@@ -20,12 +26,7 @@ pub(super) fn scan_nested(
         ));
         return;
     }
-    let mut bash_scope = if state.bash {
-        syntax::BashScope::inspect(script, state.line_offset)
-    } else {
-        syntax::BashScope::default()
-    };
-    let groups = pipeline_groups(&parsed.commands);
+    let groups = pipeline_groups(&parsed.commands, &bash_scope.subshells);
     let mut pipeline = state.pipeline;
     let mut group_dirs = Vec::new();
     let mut history = DirectoryHistory::default();

@@ -148,8 +148,7 @@ fn first_script_arg<'a>(
             return None;
         }
         if value_flags.contains(&text)
-            || (value_flags == SHELL_VAL_FLAGS
-                && super::shell_cmd::clustered_value_option(text, "oO", None))
+            || (value_flags == SHELL_VAL_FLAGS && super::shell_cmd::takes_option_name(text))
             || (value_flags == PYTHON_VAL_FLAGS
                 && super::shell_cmd::clustered_value_option(text, "WX", Some("bBdEiIOPqRsSuvx")))
             || (value_flags == RUBY_VAL_FLAGS

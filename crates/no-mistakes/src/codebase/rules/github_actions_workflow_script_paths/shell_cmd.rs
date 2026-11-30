@@ -16,7 +16,8 @@ pub(super) fn shell_c_operand(words: &[Word], mut index: usize) -> Option<&Word>
         if !text.starts_with(['-', '+']) {
             return None;
         }
-        index += 1 + usize::from(takes_option_name(text) || text == "--rcfile");
+        index +=
+            1 + usize::from(takes_option_name(text) || matches!(text, "--rcfile" | "--init-file"));
     }
     None
 }

@@ -57,3 +57,20 @@ jobs:
           bash /tmp/*.sh
           bash "/tmp/${FILE}.sh"
           bash "$FILE"
+      - run: |
+          true | ( cd scripts; bash uncovered-in-subshell.sh)
+          bash scripts/uncovered-after-subshell.sh
+      - run: |
+          (cd scripts; bash uncovered-in-producer.sh) | cat
+          bash scripts/uncovered-after-producer.sh
+      - run: |
+          set -- -s lastpipe
+          shopt "$@"
+          true | cd scripts
+          bash maybe-relative-after-variadics.sh
+      - run: |
+          bash +o errexit scripts/uncovered-after-plus-o.sh
+          bash +O lastpipe scripts/uncovered-after-plus-big-o.sh
+          bash +eo errexit scripts/uncovered-after-clustered-plus-o.sh
+          bash --init-file init.sh scripts/uncovered-after-init-file.sh
+          bash --init-file init.sh -c 'bash scripts/uncovered-after-init-inline.sh'

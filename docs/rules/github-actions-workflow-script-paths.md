@@ -1,6 +1,6 @@
 # `github-actions-workflow-script-paths`
 
-<!-- cspell:ignore lastpipe pushd -->
+<!-- cspell:ignore lastpipe pushd subshell -->
 
 ## Why and when
 
@@ -37,8 +37,10 @@ configured `scriptDirs`:
   conditional statements, or other compound commands are unanalyzable.
   Unresolved Bash options and explicit job control can also make pipeline
   directory changes unanalyzable. Commands whose directory is still known
-  continue to be checked. The check follows directory changes inside
-  a brace group in its pipeline stage.
+  continue to be checked. Quoted variadic arguments such as `"$@"` can
+  change shell options. The check follows directory changes inside a brace
+  group in its pipeline stage and keeps Bash subshell changes local to that
+  subshell.
   It reports an uncertain directory when Bash handles a possible `pushd`
   failure, when a dynamic `dirs` argument can clear the stack, or when it
   cannot prove the target of a stack removal or rotation. Substitutions used

@@ -5,6 +5,7 @@ use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
 pub(in super::super) struct BashScope {
+    pub(in super::super) subshells: Vec<(usize, usize)>,
     plain_offsets: Vec<usize>,
     guarded_pushd: Vec<usize>,
     uncertain: VecDeque<(usize, PipelineUncertainty, bool)>,
@@ -38,6 +39,14 @@ impl BashScope {
         while let Some(node) = pending.pop() {
             if node.kind() == "command_substitution" {
                 continue;
+            }
+            if node.kind() == "subshell"
+                && !node.has_error()
+                && node.parent().is_some_and(|p| p.kind() == "pipeline")
+            {
+                scope
+                    .subshells
+                    .push((char_offset(node.start_byte()), char_offset(node.end_byte())));
             }
             if node.kind() == "command" {
                 if let Some(byte) = guarded_pushd(script, node) {
@@ -133,7 +142,7 @@ fn inspect_command(
     if plain {
         return Ok(Some(start));
     }
-    let parsed = words::parse(&script[node.byte_range()]);
+    let parsed = words::parse_with_quoted_variadics(&script[node.byte_range()]);
     for command in parsed.commands {
         let skip = wrapper_prefix(raw_name, &command.words);
         if let Some((name, at)) = command.words.get(skip..).and_then(words::command_at) {

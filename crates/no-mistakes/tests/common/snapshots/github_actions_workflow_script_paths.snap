@@ -723,6 +723,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/uncertain-options.yml",
+          "line": 68,
+          "message": ".github/workflows/uncertain-options.yml:68: job `bash` step 15 changes an unresolved Bash shell option, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "shopt \"$@\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 70,
+          "message": ".github/workflows/uncertain-options.yml:70: job `bash` step 15 runs `maybe-relative-after-variadics.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash maybe-relative-after-variadics.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
           "line": 9,
           "message": ".github/workflows/uncertain-options.yml:9: job `bash` step 1 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
@@ -1390,6 +1406,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./scripts/uncovered-after-isolated-setting.sh",
           "target": "scripts/uncovered-after-isolated-setting.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 61,
+          "message": ".github/workflows/uncertain-options.yml:61: job `bash` step 13 runs repository script `scripts/uncovered-in-subshell.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-in-subshell.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | ( cd scripts; bash uncovered-in-subshell.sh)",
+          "target": "scripts/uncovered-in-subshell.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 62,
+          "message": ".github/workflows/uncertain-options.yml:62: job `bash` step 13 runs repository script `scripts/uncovered-after-subshell.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-subshell.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/uncovered-after-subshell.sh",
+          "target": "scripts/uncovered-after-subshell.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 64,
+          "message": ".github/workflows/uncertain-options.yml:64: job `bash` step 14 runs repository script `scripts/uncovered-in-producer.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-in-producer.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "(cd scripts; bash uncovered-in-producer.sh) | cat",
+          "target": "scripts/uncovered-in-producer.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 65,
+          "message": ".github/workflows/uncertain-options.yml:65: job `bash` step 14 runs repository script `scripts/uncovered-after-producer.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-producer.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/uncovered-after-producer.sh",
+          "target": "scripts/uncovered-after-producer.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 72,
+          "message": ".github/workflows/uncertain-options.yml:72: job `bash` step 16 runs repository script `scripts/uncovered-after-plus-o.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-plus-o.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash +o errexit scripts/uncovered-after-plus-o.sh",
+          "target": "scripts/uncovered-after-plus-o.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 73,
+          "message": ".github/workflows/uncertain-options.yml:73: job `bash` step 16 runs repository script `scripts/uncovered-after-plus-big-o.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-plus-big-o.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash +O lastpipe scripts/uncovered-after-plus-big-o.sh",
+          "target": "scripts/uncovered-after-plus-big-o.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 74,
+          "message": ".github/workflows/uncertain-options.yml:74: job `bash` step 16 runs repository script `scripts/uncovered-after-clustered-plus-o.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-clustered-plus-o.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash +eo errexit scripts/uncovered-after-clustered-plus-o.sh",
+          "target": "scripts/uncovered-after-clustered-plus-o.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 75,
+          "message": ".github/workflows/uncertain-options.yml:75: job `bash` step 16 runs repository script `scripts/uncovered-after-init-file.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-init-file.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash --init-file init.sh scripts/uncovered-after-init-file.sh",
+          "target": "scripts/uncovered-after-init-file.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 76,
+          "message": ".github/workflows/uncertain-options.yml:76: job `bash` step 16 runs repository script `scripts/uncovered-after-init-inline.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-init-inline.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash --init-file init.sh -c 'bash scripts/uncovered-after-init-inline.sh'",
+          "target": "scripts/uncovered-after-init-inline.sh"
         }
       ],
       "warnings": []

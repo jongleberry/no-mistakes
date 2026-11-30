@@ -1,4 +1,4 @@
-pub(super) const SHELL_VAL_FLAGS: &[&str] = &["-o", "-O", "--rcfile"];
+pub(super) const SHELL_VAL_FLAGS: &[&str] = &["-o", "+o", "-O", "+O", "--rcfile", "--init-file"];
 pub(super) const RUBY_VAL_FLAGS: &[&str] = &["-I", "-r", "-E"];
 pub(super) const PERL_VAL_FLAGS: &[&str] = &["-I", "-M", "-m"];
 pub(super) const PYTHON_VAL_FLAGS: &[&str] = &["-W", "-X", "--check-hash-based-pycs"];

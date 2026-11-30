@@ -50,7 +50,10 @@ pub(super) fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
         .then_some("an unterminated shell expansion")
 }
 
-pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Vec<(usize, bool)>> {
+pub(super) fn pipeline_groups(
+    commands: &[words::Command],
+    subshells: &[(usize, usize)],
+) -> Vec<Vec<(usize, bool)>> {
     let mut starts = Vec::new();
     let mut groups = vec![Vec::new(); commands.len()];
     for (index, command) in commands.iter().enumerate() {
@@ -78,7 +81,42 @@ pub(super) fn pipeline_groups(commands: &[words::Command]) -> Vec<Vec<(usize, bo
     for ending in &mut groups {
         ending.reverse();
     }
+    for &(start, end) in subshells {
+        let start = commands
+            .partition_point(|command| command.anchor <= start)
+            .saturating_sub(1);
+        let end = commands.partition_point(|command| command.anchor < end);
+        if let Some(group) = groups.get_mut(start) {
+            group.push((end, false));
+            group.sort_by_key(|&(end, _)| std::cmp::Reverse(end));
+        }
+    }
     groups
+}
+
+pub(super) fn mask_subshell_delimiters<'a>(
+    script: &'a str,
+    subshells: &[(usize, usize)],
+) -> std::borrow::Cow<'a, str> {
+    if subshells.is_empty() {
+        return script.into();
+    }
+    let delimiters: crate::fx::FxHashSet<_> = subshells
+        .iter()
+        .flat_map(|&(start, end)| [start, end - 1])
+        .collect();
+    script
+        .chars()
+        .enumerate()
+        .map(|(offset, ch)| {
+            if delimiters.contains(&offset) && matches!(ch, '(' | ')') {
+                ' '
+            } else {
+                ch
+            }
+        })
+        .collect::<String>()
+        .into()
 }
 
 pub(in super::super) fn scan_run(

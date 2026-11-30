@@ -135,9 +135,6 @@ impl<'a> Checks<'a> {
 }
 
 fn different_foreign_targets(table: &CatalogTable, columns: &[String]) -> bool {
-    if columns.len() < 2 {
-        return false;
-    }
     let mut targets = BTreeSet::new();
     for column in columns {
         let mut matching = table.foreign_keys.iter().filter(|key| {

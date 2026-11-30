@@ -30,6 +30,103 @@
       "triggers": {},
       "uniqueConstraints": {}
     },
+    "ambiguous_events": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "item_id": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
+        "user_id": {
+          "comment": null,
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": null,
+      "foreignKeys": {
+        "a_user_fk": {
+          "columns": [
+            "user_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "b_same_user_fk": {
+          "columns": [
+            "user_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "users",
+          "validated": true
+        },
+        "c_conflicting_user_fk": {
+          "columns": [
+            "user_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "items",
+          "validated": true
+        },
+        "item_fk": {
+          "columns": [
+            "item_id"
+          ],
+          "deferrable": false,
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "items",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "child_labels": {
       "checkConstraints": {},
       "columns": {
@@ -419,6 +516,16 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 1
+        },
+        "legacy_code": {
+          "comment": null,
+          "dataType": "bad 'type",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 8
         },
         "network": {
           "comment": null,

@@ -309,7 +309,7 @@ low effort that falls back to the full `max` analysis can establish complete sco
 
 Source text this rule reads, including standalone SQL, is decoded lossily, so a stray byte does not drop the file or replace it with an encoding failure. Other read errors contribute no source text. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
 
-### Catalog-backed predicates
+## Catalog-backed predicates
 
 Set `schemaCatalogPath` to a complete generated PostgreSQL catalog when
 enabling either of these shapes in `bannedShapes`.
@@ -324,7 +324,7 @@ enabling either of these shapes in `bannedShapes`.
   null-test semantics. An unresolved relation or column, or an unverified
   type, produces a non-failing advisory.
 
-#### Disjunctions across foreign-key targets
+### Disjunctions across foreign-key targets
 
 Suppose `events.user_id` references `users.id` and `events.item_id`
 references `items.id`. The first query reuses the same parameter across
@@ -340,7 +340,7 @@ parameter as in the second query. If the same ID is deliberately searched
 across both targets, keep the query and document that intent with a
 suppression.
 
-#### Vacuous null tests
+### Vacuous null tests
 
 If `events.user_id` is a `NOT NULL` UUID and `reviewer_id` is nullable,
 the first query gets an advisory. The second can match rows without a

@@ -43,6 +43,98 @@
       "foreignKeys": {},
       "hasDescendants": false,
       "indexes": {
+        "generated_owner": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX generated_owner ON events (owner) WHERE active AND tier = 34",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 34))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "multiple_index_statements": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX multiple_index_statements ON events (owner) WHERE active AND tier = 37; SELECT 1",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 37))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "non_index_definition": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "SELECT 1",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 36))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "unique_owner": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX unique_owner ON events (owner) WHERE active AND tier = 35",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 35))",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
         "\"Daily.Owner\"": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -489,6 +581,7 @@
     }
   },
   "views": {
+    "missing_index_inventory": {"materialized": true, "definition": "SELECT owner FROM events"},
     "events_reporting": {
       "definition": "SELECT owner, active, tier FROM public.events;",
       "indexes": {

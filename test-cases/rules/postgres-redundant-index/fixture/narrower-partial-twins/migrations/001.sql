@@ -19,3 +19,4 @@ CREATE INDEX events_reporting_premium ON public.events_reporting (owner) WHERE a
 CREATE INDEX "Foo_owner" ON events (owner) WHERE active AND tier = 31; -- redundant-index-allow: measured benefit for the premium owner report
 CREATE INDEX foo_owner ON events (owner) WHERE active AND tier = 32;
 CREATE INDEX "Daily.Owner" ON events (owner) WHERE active AND tier = 33;
+CREATE INDEX unrelated_owner_idx ON other.events_reporting (owner) WHERE active AND tier = 40;

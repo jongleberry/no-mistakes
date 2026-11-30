@@ -108,8 +108,7 @@ fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
 }
 
 pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {
-    let tokens = code.iter().map(|token| (*token).clone()).collect();
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
+    let mut parser = header_parser(code);
     let searched_case = parser.parse_keyword(Keyword::CASE) && parser.parse_keyword(Keyword::WHEN);
     if !searched_case {
         if word(code[0], "CASE") {
@@ -125,4 +124,16 @@ pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {
         parser.parse_comma_separated(Parser::parse_expr).ok()?;
     }
     parser.parse_keyword(Keyword::THEN).then(|| parser.index())
+}
+
+pub(super) fn if_action(code: &[&TokenWithSpan]) -> Option<usize> {
+    let mut parser = header_parser(code);
+    parser.next_token();
+    parser.parse_expr().ok()?;
+    parser.parse_keyword(Keyword::THEN).then(|| parser.index())
+}
+
+fn header_parser(code: &[&TokenWithSpan]) -> Parser<'static> {
+    let tokens = code.iter().map(|token| (*token).clone()).collect();
+    Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens)
 }

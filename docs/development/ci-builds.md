@@ -1202,9 +1202,14 @@ reports from both facades, and the CLI report and exit status.
 
 Test CI cancels superseded in-progress runs only for pull requests. An active
 main run always finishes and uploads Rust coverage when another merge lands.
-Push runs group by ref, so a new main run waits for the one in progress and
-GitHub keeps only the newest waiting run: a commit superseded while waiting
-gets no Test CI run or Codecov upload. Manual `workflow_dispatch` runs use a
+Each push to main gets its own concurrency group (`main-<run_id>`), and the
+macOS jobs get per-run slots too, so every merge gets a full Test CI run and
+coverage result and none waits for another. Set the repository variable
+`MAIN_CI_SUPERSEDE` to `true` (`gh variable set MAIN_CI_SUPERSEDE --body true`)
+when runner capacity is short: main pushes then group by ref, a new main run
+waits for the one in progress, and GitHub keeps only the newest waiting run, so
+a commit superseded while waiting gets no Test CI run. Delete the variable to
+return to one run per push. Other push branches always group by ref. Manual `workflow_dispatch` runs use a
 per-run group (`dispatch-<run_id>`) so pushes never replace a pending dispatch.
 Because middle push commits can be skipped, push path-scoping steps resolve
 their diff base through

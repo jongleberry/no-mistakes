@@ -60,8 +60,9 @@ test("native suites use only the path scope to decide which jobs run", () => {
   assert.doesNotMatch(release, /pr-diff-scope|outputs\.macos/);
 });
 
-test("main macOS jobs retain their own supersession slots", () => {
-  const mainPush = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+test("main macOS jobs share supersession slots only when MAIN_CI_SUPERSEDE is set", () => {
+  const mainPush =
+    "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAIN_CI_SUPERSEDE == 'true'";
   for (const name of macosJobs) {
     const body = workflowJob(source, name);
     assert.ok(
@@ -78,6 +79,15 @@ test("main macOS jobs retain their own supersession slots", () => {
   const profile = workflowJob(source, "native-compile-profile");
   assert.doesNotMatch(profile, /outputs\.macos|ci-macos-main/);
   assert.match(profile, /cancel-in-progress: false/);
+});
+
+test("each main push gets its own Test CI run unless MAIN_CI_SUPERSEDE is set", () => {
+  assert.ok(
+    source.includes(
+      "(github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAIN_CI_SUPERSEDE != 'true' && format('main-{0}', github.run_id) || github.ref)",
+    ),
+  );
+  assert.match(source, /^  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m);
 });
 
 function gate(jobs, result, required, event, ref = "refs/heads/main") {

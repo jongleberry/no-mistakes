@@ -8,16 +8,7 @@ pub(super) fn matches(
     table: &CatalogTable,
     object: &CatalogObjectRef,
 ) -> bool {
-    if !shape.match_default_only_range_partition {
-        return true;
-    }
-    let Some(key) = &table.partition_key else {
-        return false;
-    };
-    if key.strategy != PartitionStrategy::Range {
-        return false;
-    }
-    match key.default_only {
+    match selection(shape, table) {
         Some(value) => value,
         None => {
             findings.push(report(
@@ -30,5 +21,15 @@ pub(super) fn matches(
             ));
             false
         }
+    }
+}
+
+pub(super) fn selection(shape: &Shape, table: &CatalogTable) -> Option<bool> {
+    if !shape.match_default_only_range_partition {
+        return Some(true);
+    }
+    match &table.partition_key {
+        Some(key) if key.strategy == PartitionStrategy::Range => key.default_only,
+        _ => Some(false),
     }
 }

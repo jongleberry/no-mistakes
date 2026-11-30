@@ -14,6 +14,7 @@ pub(super) struct Shape {
     pub(super) match_columns: Vec<String>,
     pub(super) comment_reason_tokens: Vec<String>,
     pub(super) match_default_only_range_partition: bool,
+    pub(super) report_duplicate_column_sets: bool,
     pub(super) columns: Vec<RequiredColumn>,
     pub(super) primary_key_types: Vec<String>,
     pub(super) forbidden: Vec<String>,
@@ -105,6 +106,7 @@ fn compile_shape(shape: &ShapeOptions, name: &str) -> Result<Shape> {
         match_columns: shape.match_columns.clone(),
         comment_reason_tokens: shape.comment_reason_tokens.clone(),
         match_default_only_range_partition: shape.match_default_only_range_partition,
+        report_duplicate_column_sets: shape.report_duplicate_column_sets,
         columns: shape
             .required_columns
             .iter()

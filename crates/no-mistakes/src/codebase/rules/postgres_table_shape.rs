@@ -29,6 +29,7 @@ struct ShapeOptions {
     match_columns: Vec<String>,
     comment_reason_tokens: Vec<String>,
     match_default_only_range_partition: bool,
+    report_duplicate_column_sets: bool,
     required_columns: Vec<ColumnOptions>,
     primary_key_types: Vec<String>,
     forbidden_columns: Vec<String>,

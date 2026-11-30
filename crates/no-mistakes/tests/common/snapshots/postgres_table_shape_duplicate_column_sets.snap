@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "duplicates": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:backfill_cursors: (shape cursor) shares its column names with legacy_cursors; consolidate the tables or record an exception",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:backfill_cursors"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

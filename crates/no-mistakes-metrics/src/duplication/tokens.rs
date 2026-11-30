@@ -1,7 +1,7 @@
 use crate::model::LineIndex;
 use cpd_core::hash::hash_token;
 use cpd_core::models::{DetectionToken, Location, TokenKind, MEMBER_NAME};
-use oxc_ast::ast::{Program, PropertyKey};
+use oxc_ast::ast::{JSXAttributeName, Program, PropertyKey};
 use oxc_ast_visit::{walk, Visit};
 use oxc_parser::{Kind, Token};
 use std::collections::BTreeSet;
@@ -74,6 +74,18 @@ fn classify(kind: Kind) -> TokenKind {
 struct StaticKeys(BTreeSet<u32>);
 
 impl<'a> Visit<'a> for StaticKeys {
+    fn visit_jsx_attribute_name(&mut self, name: &JSXAttributeName<'a>) {
+        match name {
+            JSXAttributeName::Identifier(identifier) => {
+                self.0.insert(identifier.span.start);
+            }
+            JSXAttributeName::NamespacedName(name) => {
+                self.0.insert(name.namespace.span.start);
+                self.0.insert(name.name.span.start);
+            }
+        }
+    }
+
     fn visit_property_key(&mut self, key: &PropertyKey<'a>) {
         if let PropertyKey::StaticIdentifier(identifier) = key {
             self.0.insert(identifier.span.start);

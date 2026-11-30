@@ -35,7 +35,8 @@ Set `maxGapLines` to zero to disable joining across gaps. The first
 matching `thresholds` entry supplies `minLines` or `minSimilarity` for
 its `paths` globs. Both fragments must meet their configured thresholds.
 The default and folder `minSimilarity` settings accept values from 0.5 to 1,
-inclusive.
+inclusive. The underlying detector can collapse candidates that start on the
+same lines in both files, even when their token offsets differ.
 
 Set `baselineFile` to a committed version 1 baseline JSON file. Use the
 finding's `file` and `target` for the entry's `file` and `symbol`.

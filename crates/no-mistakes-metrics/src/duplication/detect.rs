@@ -40,7 +40,7 @@ pub fn detect(
     min_tokens: usize,
     max_gap_lines: usize,
 ) -> Vec<CloneMatch> {
-    detect_selected(sources, min_tokens, max_gap_lines, |matches| matches)
+    detect_selected(sources, min_tokens, max_gap_lines, None, |matches| matches)
 }
 
 /// Selects candidates by location and size before computing their fingerprints.
@@ -48,9 +48,10 @@ pub fn detect_selected(
     sources: &[DuplicationSource<'_>],
     min_tokens: usize,
     max_gap_lines: usize,
+    eligible: Option<&dyn Fn(&CloneMatch) -> bool>,
     select: impl FnOnce(Vec<CloneMatch>) -> Vec<CloneMatch>,
 ) -> Vec<CloneMatch> {
-    let mut matches = select(candidates(sources, min_tokens, max_gap_lines));
+    let mut matches = select(candidates(sources, min_tokens, max_gap_lines, eligible));
     let tokens_by_file: BTreeMap<_, _> = sources
         .iter()
         .map(|source| (source.file, source.tokens))
@@ -67,9 +68,11 @@ fn candidates(
     sources: &[DuplicationSource<'_>],
     min_tokens: usize,
     max_gap_lines: usize,
+    eligible: Option<&dyn Fn(&CloneMatch) -> bool>,
 ) -> Vec<CloneMatch> {
     let mut prepared = Vec::new();
     let mut file_by_id = Vec::new();
+    let mut tokens_by_id = Vec::new();
     for source in sources {
         for segment in segments(source).filter(|segment| segment.len() >= min_tokens) {
             let tokens = segment
@@ -82,34 +85,43 @@ fn candidates(
             input.track_renames(&tokens);
             prepared.push(input);
             file_by_id.push(source.file);
+            tokens_by_id.push(segment);
         }
     }
     if prepared.is_empty() {
         return Vec::new();
     }
-    let mut clones = detect_prepared(vec![prepared], min_tokens, 0, &PathFilters::default());
+    let clones = detect_prepared(vec![prepared], min_tokens, 0, &PathFilters::default());
+    let project = |matched: &cpd_core::models::CpdClone| {
+        let mut first = clone_span(&matched.fragment_a, &file_by_id, matched.unmatched_lines[0]);
+        let mut second = clone_span(&matched.fragment_b, &file_by_id, matched.unmatched_lines[1]);
+        if second < first {
+            std::mem::swap(&mut first, &mut second);
+        }
+        CloneMatch {
+            first,
+            second,
+            token_count: matched.token_count,
+            similarity: matched.similarity.unwrap_or(1.0),
+        }
+    };
+    let mut matches: Vec<_> = clones
+        .iter()
+        .map(project)
+        .filter(|matched| eligible.is_none_or(|keep| keep(matched)))
+        .collect();
     if max_gap_lines > 0 {
-        let joined = gaps::joined_candidates(&clones, max_gap_lines);
-        clones.extend(joined);
+        let gap_eligible = |candidate: &cpd_core::models::CpdClone| {
+            eligible.is_none_or(|keep| keep(&project(candidate)))
+        };
+        let joined = gaps::joined_candidates(
+            &clones,
+            max_gap_lines,
+            |candidate| gaps::rename_pairs(candidate, &tokens_by_id),
+            eligible.map(|_| &gap_eligible as &dyn Fn(&cpd_core::models::CpdClone) -> bool),
+        );
+        matches.extend(joined.iter().map(project));
     }
-    let mut matches = clones
-        .into_iter()
-        .map(|matched| {
-            let mut first =
-                clone_span(&matched.fragment_a, &file_by_id, matched.unmatched_lines[0]);
-            let mut second =
-                clone_span(&matched.fragment_b, &file_by_id, matched.unmatched_lines[1]);
-            if second < first {
-                std::mem::swap(&mut first, &mut second);
-            }
-            CloneMatch {
-                first,
-                second,
-                token_count: matched.token_count,
-                similarity: matched.similarity.unwrap_or(1.0),
-            }
-        })
-        .collect::<Vec<_>>();
     matches.sort_by(|left, right| {
         (&left.first, &left.second, left.token_count)
             .cmp(&(&right.first, &right.second, right.token_count))

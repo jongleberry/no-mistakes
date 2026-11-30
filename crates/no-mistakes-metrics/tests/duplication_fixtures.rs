@@ -12,9 +12,13 @@ fn tokens(filename: &str) -> Vec<SourceToken> {
         .join(filename);
     let source = std::fs::read_to_string(path).unwrap();
     let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, &source, SourceType::ts())
-        .with_config(TokensParserConfig)
-        .parse();
+    let parsed = Parser::new(
+        &allocator,
+        &source,
+        SourceType::from_path(filename).unwrap(),
+    )
+    .with_config(TokensParserConfig)
+    .parse();
     assert!(parsed.diagnostics.is_empty());
     collect_tokens(&parsed.program, &source, &parsed.tokens)
 }
@@ -54,6 +58,7 @@ fn detects_consistent_renames_and_honors_suppression_boundaries() {
         ],
         20,
         0,
+        None,
         |mut candidates| {
             assert!(candidates.iter().all(|matched| {
                 matched.first.fingerprint.is_empty() && matched.second.fingerprint.is_empty()
@@ -195,6 +200,36 @@ fn retains_qualifying_intermediate_gap_joins() {
             && matched.first.end_line > 10
             && (0.5..0.95).contains(&matched.similarity)
     }));
+    let filtered = detect_selected(
+        &[
+            DuplicationSource {
+                file: "chain-send.ts",
+                tokens: &tokens("chain-send.ts"),
+                suppressed: &[],
+            },
+            DuplicationSource {
+                file: "chain-refund.ts",
+                tokens: &tokens("chain-refund.ts"),
+                suppressed: &[],
+            },
+        ],
+        16,
+        2,
+        Some(&|matched| matched.similarity >= 0.95),
+        |matches| matches,
+    );
+    assert_eq!(
+        filtered
+            .iter()
+            .filter(|matched| { matched.first.start_line == 1 && matched.similarity < 1.0 })
+            .count(),
+        1
+    );
+    assert!(filtered.iter().any(|matched| {
+        matched.first.start_line == 1
+            && (8..=10).contains(&matched.first.end_line)
+            && (0.95..1.0).contains(&matched.similarity)
+    }));
 }
 
 #[test]
@@ -208,4 +243,30 @@ fn gap_joins_can_start_at_a_later_segment() {
     let eligible = matches.iter().filter(qualifies).collect::<Vec<_>>();
     assert!(!eligible.is_empty(), "{matches:#?}");
     assert!(eligible.iter().all(|matched| matched.first.start_line > 1));
+}
+
+#[test]
+fn jsx_prop_names_are_not_renamed() {
+    let left = tokens("jsx-pending.tsx");
+    let right = tokens("jsx-queued.tsx");
+    let detect_pair = |right| {
+        detect(
+            &[
+                DuplicationSource {
+                    file: "left.tsx",
+                    tokens: &left,
+                    suppressed: &[],
+                },
+                DuplicationSource {
+                    file: "right.tsx",
+                    tokens: right,
+                    suppressed: &[],
+                },
+            ],
+            left.len() - 1,
+            0,
+        )
+    };
+    assert!(!detect_pair(&left).is_empty());
+    assert!(detect_pair(&right).is_empty());
 }

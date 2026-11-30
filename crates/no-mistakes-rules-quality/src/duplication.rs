@@ -122,26 +122,24 @@ fn eligible_matches(
         sources,
         options.min_tokens,
         options.max_gap_lines,
-        |matches| select_eligible(matches, options),
+        Some(&|matched| {
+            [&matched.first, &matched.second].into_iter().all(|span| {
+                let threshold = options.threshold_for(&span.file);
+                span.matched_lines >= threshold.min_lines
+                    && matched.similarity >= threshold.min_similarity
+            })
+        }),
+        select_eligible,
     )
 }
 
-fn select_eligible(
-    matches: Vec<CloneMatch>,
-    options: &CompiledDuplicationOptions,
-) -> Vec<CloneMatch> {
+fn select_eligible(matches: Vec<CloneMatch>) -> Vec<CloneMatch> {
     let mut groups: BTreeMap<_, Vec<CloneMatch>> = BTreeMap::new();
     for matched in matches {
-        if [&matched.first, &matched.second].into_iter().all(|span| {
-            let threshold = options.threshold_for(&span.file);
-            span.matched_lines >= threshold.min_lines
-                && matched.similarity >= threshold.min_similarity
-        }) {
-            groups
-                .entry((matched.first.file.clone(), matched.second.file.clone()))
-                .or_default()
-                .push(matched);
-        }
+        groups
+            .entry((matched.first.file.clone(), matched.second.file.clone()))
+            .or_default()
+            .push(matched);
     }
     let mut selected = Vec::new();
     for mut group in groups.into_values() {

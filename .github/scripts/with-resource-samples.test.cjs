@@ -61,10 +61,17 @@ test("repeated SIGTERM during shutdown does not wedge the wrapper", { timeout: 1
     stdout += chunk;
   });
   const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
-  while (!stdout.includes(" running ")) await new Promise((resolve) => setTimeout(resolve, 20));
-  const burst = setInterval(() => child.kill("SIGTERM"), 2);
-  const status = await exited;
-  clearInterval(burst);
-
-  assert.equal(status, 143);
+  let burst;
+  try {
+    const deadline = Date.now() + 10000;
+    while (!stdout.includes(" running ") && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    burst = setInterval(() => child.kill("SIGTERM"), 2);
+    burst.unref();
+    const wedged = new Promise((resolve) => setTimeout(resolve, 8000, "wedged").unref());
+    assert.equal(await Promise.race([exited, wedged]), 143);
+  } finally {
+    clearInterval(burst);
+    child.kill("SIGKILL");
+  }
 });

@@ -218,6 +218,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT count(name IS NOT NORMALIZED) FROM events;",
           "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/006-distinct-on.sql",
+          "line": 3,
+          "message": "sql/006-distinct-on.sql:3: A MATERIALIZED CTE wraps only bind parameters or constants. Use those expressions directly.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "WITH c AS MATERIALIZED (SELECT DISTINCT 1 AS n)",
+          "target": "constant-materialized-cte"
+        },
+        {
+          "file": "sql/006-distinct-on.sql",
+          "line": 5,
+          "message": "sql/006-distinct-on.sql:5: A MATERIALIZED CTE wraps only bind parameters or constants. Use those expressions directly.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "WITH c AS MATERIALIZED (SELECT DISTINCT ON (2::integer) 1 AS n)",
+          "target": "constant-materialized-cte"
+        },
+        {
+          "file": "sql/007-json-operators.sql",
+          "line": 1,
+          "message": "sql/007-json-operators.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(payload @> '{\"a\":1}'::jsonb) FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/007-json-operators.sql",
+          "line": 2,
+          "message": "sql/007-json-operators.sql:2: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(payload <@ '{\"a\":1}'::jsonb) FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/007-json-operators.sql",
+          "line": 3,
+          "message": "sql/007-json-operators.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(payload ? 'a') FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/007-json-operators.sql",
+          "line": 4,
+          "message": "sql/007-json-operators.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(payload ?& ARRAY['a', 'b']) FROM events;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/007-json-operators.sql",
+          "line": 5,
+          "message": "sql/007-json-operators.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(payload ?| ARRAY['a', 'b']) FROM events;",
+          "target": "count-boolean-expression"
         }
       ],
       "warnings": []

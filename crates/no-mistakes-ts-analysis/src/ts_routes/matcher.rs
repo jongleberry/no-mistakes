@@ -46,7 +46,11 @@ fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
         (["**"], []) => true,
         (_, []) => false,
         ([], ["**"]) => true,
-        ([], remaining) | ([""], remaining) if remaining.iter().all(|seg| is_optional(seg)) => true,
+        ([], remaining) | ([""], remaining)
+            if remaining.iter().all(|seg| *seg == "**" || is_optional(seg)) =>
+        {
+            true
+        }
         ([ref_head, ref_rest @ ..], defined)
             if (*ref_head == "**" || *ref_head == "*") && ref_rest.is_empty() =>
         {

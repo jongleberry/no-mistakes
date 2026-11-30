@@ -1,6 +1,8 @@
 public static class Reports {
     public static void Map(WebApplication app) {
         app.MapGet("/files/{**path}", Handlers.Download);
+        app.MapGet("/folders/{folder?}/{**path}", Handlers.Folder);
+        app.MapGet("/complex/{name}.{ext?}", Handlers.Complex);
         app.MapGet("/reports/{id:int?}", Handlers.Find);
     }
 

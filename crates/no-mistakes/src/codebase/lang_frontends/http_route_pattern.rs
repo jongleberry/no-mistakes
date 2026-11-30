@@ -26,13 +26,14 @@ pub(crate) fn normalize_route_pattern(raw: &str) -> String {
             normalized.push_str(segment);
             continue;
         };
-        if parameter.starts_with('*') {
+        let standalone = !parameter.contains(['{', '}']);
+        if standalone && parameter.starts_with('*') {
             normalized.push_str("**");
         } else {
-            let name = parameter.split(':').next().unwrap_or(parameter);
+            let name = parameter.split([':', '}', '{']).next().unwrap_or(parameter);
             normalized.push(':');
             normalized.push_str(name.trim_end_matches('?'));
-            if parameter.ends_with('?') || name.ends_with('?') {
+            if standalone && (parameter.ends_with('?') || name.ends_with('?')) {
                 normalized.push('?');
             }
         }

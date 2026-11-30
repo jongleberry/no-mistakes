@@ -5,7 +5,7 @@ pub(super) fn python() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"(?x)\b(?:requests|httpx)\.(?:get|post|put|patch|delete|head|options)\(\s*(?:"([^"\\]+)"|'([^'\\]+)')\s*[,)]"#,
+            r#"(?x)\b(?:requests|httpx)\.(?:get|post|put|patch|delete|head|options)\(\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
         )
         .expect("python client")
     })
@@ -73,7 +73,7 @@ pub(super) fn ruby() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"\b(?:Faraday|HTTParty|RestClient)\.(?:get|post|put|patch|delete)\(\s*(?:"([^"\\]+)"|'([^'\\]+)')\s*[,)]"#,
+            r#"\b(?:Faraday|HTTParty|RestClient)\.(?:get|post|put|patch|delete)\(\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
         )
         .expect("ruby client")
     })
@@ -83,7 +83,7 @@ pub(super) fn ruby_bare() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"\b(?:Faraday|HTTParty|RestClient)\.(?:get|post|put|patch|delete)[ \t]+(?:"([^"\\]+)"|'([^'\\]+)')[ \t]*(?:[,;]|\r?\n|$)"#,
+            r#"\b(?:Faraday|HTTParty|RestClient)\.(?:get|post|put|patch|delete)[ \t]+(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')[ \t]*(?:[,;]|\r?\n|$)"#,
         )
         .expect("ruby client without parentheses")
     })
@@ -92,7 +92,7 @@ pub(super) fn ruby_bare() -> &'static Regex {
 pub(super) fn ruby_net() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#"\bNet::HTTP\.get\(\s*URI\(\s*(?:"([^"\\]+)"|'([^'\\]+)')\s*\)\s*[,)]"#)
+        Regex::new(r#"\bNet::HTTP\.get\(\s*URI\(\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*\)\s*[,)]"#)
             .expect("net http")
     })
 }
@@ -101,7 +101,7 @@ pub(super) fn php() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"\bHttp::(?:get|post|put|patch|delete)\(\s*(?:"([^"\\]+)"|'([^'\\]+)')\s*[,)]"#,
+            r#"\bHttp::(?:get|post|put|patch|delete)\(\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
         )
         .expect("laravel http")
     })
@@ -111,7 +111,7 @@ pub(super) fn php_request() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"->request\(\s*['"](?:GET|POST|PUT|PATCH|DELETE)['"]\s*,\s*(?:"([^"\\]+)"|'([^'\\]+)')\s*[,)]"#,
+            r#"->request\(\s*['"](?:GET|POST|PUT|PATCH|DELETE)['"]\s*,\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
         )
         .expect("php request")
     })

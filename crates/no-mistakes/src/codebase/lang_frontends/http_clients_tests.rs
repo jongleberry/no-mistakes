@@ -145,7 +145,23 @@ fn opposite_quotes_do_not_end_static_url_literals() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/lang-frontends/http-client-boundaries/fixture/client.php"
     ));
-    assert_eq!(python_paths(python), ["/teams", "/users"]);
-    assert_eq!(extract_ruby(ruby), ["/exports", "/teams", "/users"]);
-    assert_eq!(extract_php(php), ["/teams", "/users"]);
+    assert_eq!(
+        python_paths(python),
+        ["/escaped-python", "/teams", "/users"]
+    );
+    assert_eq!(
+        extract_ruby(ruby),
+        [
+            "/escaped-bare",
+            "/escaped-net",
+            "/escaped-ruby",
+            "/exports",
+            "/teams",
+            "/users"
+        ]
+    );
+    assert_eq!(
+        extract_php(php),
+        ["/escaped-php", "/escaped-request", "/teams", "/users"]
+    );
 }

@@ -79,12 +79,24 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
         .into_iter()
         .map(|(route, _)| normalize_route_pattern(&route))
         .collect();
-    assert_eq!(routes, ["/files/**", "/reports/:id?"]);
+    assert_eq!(
+        routes,
+        [
+            "/complex/:name",
+            "/files/**",
+            "/folders/:folder?/**",
+            "/reports/:id?"
+        ]
+    );
     for (path, pattern) in clients
         .iter()
-        .zip(routes.iter().flat_map(|pattern| [pattern; 2]))
+        .zip([&routes[1], &routes[1], &routes[3], &routes[3]])
     {
         assert!(matcher::matches(path, pattern), "{path} and {pattern}");
     }
-    assert!(!matcher::matches("/reports/42/extra", &routes[1]));
+    assert!(matcher::matches("/folders", &routes[2]));
+    assert!(matcher::matches("/folders/monthly/report.csv", &routes[2]));
+    assert!(matcher::matches("/complex/report", &routes[0]));
+    assert!(!matcher::matches("/complex", &routes[0]));
+    assert!(!matcher::matches("/reports/42/extra", &routes[3]));
 }

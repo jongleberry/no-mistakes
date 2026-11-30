@@ -254,11 +254,15 @@ See [catalog views](../rules/postgres-bounded-statements.md#catalog-views) for
 identity validation, examples and suppression.
 
 `postgres-bounded-statements` accepts application-local `options.columnBounds`,
-a map from catalog `table.column` names to `{reason: "..."}` entries. Each
-nonempty reason declares bounded fan-out per key; a caller-bounded equality or
-key array can then bound the statement without a unique constraint. This does
-not exempt other predicates or SQL-derived unbounded key sets. See
-[per-column bounds](../rules/postgres-bounded-statements.md#per-column-bounds).
+a map from catalog `table.column` names to entries with a required nonempty
+`reason` and an optional `proof` object with `kind` and `name` fields. The reason
+declares bounded fan-out per key for caller-bounded equality and key-array
+predicates. A proof names a catalog object on the bound table, with kind
+`unique-index`, `check`, or `trigger-cap`. Set
+`options.reportUnverifiedColumnBounds: true` to get an advisory for entries
+with only a reason. See
+[per-column bounds](../rules/postgres-bounded-statements.md#per-column-bounds)
+for the evidence requirements and predicate limits.
 
 `postgres-bounded-statements` accepts `options.maxDomainRows`, a non-negative
 integer that defaults to unset. When set, a lookup whose free unique-key

@@ -355,6 +355,7 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
         &[
             fixture("repeated-partition-and-inheritance"),
             fixture("repeated-opaque-search-path"),
+            fixture("repeated-transactional-inheritance"),
         ],
         &[],
         &[],
@@ -375,6 +376,10 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
         lines
     };
     assert_eq!(
+        lines("repeated-transactional-inheritance"),
+        [("migrations/0002.sql", 4), ("migrations/0002.sql", 5)]
+    );
+    assert_eq!(
         lines("repeated-partition-and-inheritance"),
         [
             ("migrations/0002.sql", 8),
@@ -388,7 +393,9 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
         [
             ("migrations/0005.sql", 1),
             ("migrations/0006.sql", 1),
-            ("migrations/0008.sql", 1)
+            ("migrations/0008.sql", 1),
+            ("migrations/0013.sql", 1),
+            ("migrations/0016.sql", 1),
         ]
     );
 }

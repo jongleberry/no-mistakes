@@ -145,8 +145,11 @@ schema moves, type renames, cascading drops, executable `DO` blocks, and
 as well. Indexes on temporary tables are excluded from cross-migration comparison.
 A change to `search_path` suspends tracking across files until the default
 path is restored. Resetting the path preserves previously resolved table
-inheritance and partition relationships. A transaction-local change restores
-the earlier session path when the transaction ends. Review intentional
+inheritance and partition relationships. Explicitly schema-qualified
+relationships remain trackable while the active path is unknown. A rollback
+restores the relationship state from the start of the transaction. A
+transaction-local change restores the earlier session path when the
+transaction ends. Review intentional
 `CREATE OR REPLACE` statements and record the reason next to their disable
 directives.
 

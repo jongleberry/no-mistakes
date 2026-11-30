@@ -40,20 +40,29 @@ impl Visitor for IndexColumns {
 }
 
 pub(super) fn record_parents(table: &CreateTable, name: [String; 2], out: &mut Vec<Event>) {
+    let table_qualified = table.name.0.len() == 2;
     for parent in table.inherits.iter().flatten() {
-        out.push(inheritance(&name, parent, true, false));
+        out.push(inheritance(&name, parent, true, false, table_qualified));
     }
     if let Some(parent) = &table.partition_of {
-        out.push(inheritance(&name, parent, true, true));
+        out.push(inheritance(&name, parent, true, true, table_qualified));
     }
 }
 
-fn inheritance(table: &[String; 2], parent: &ObjectName, add: bool, partition: bool) -> Event {
+fn inheritance(
+    table: &[String; 2],
+    parent: &ObjectName,
+    add: bool,
+    partition: bool,
+    table_qualified: bool,
+) -> Event {
+    let qualified = table_qualified && parent.0.len() == 2;
     qualified_name(parent).map_or(Event::Reset, |parent| Event::TableInheritance {
         table: table.clone(),
         parent,
         add,
         partition,
+        qualified,
     })
 }
 
@@ -62,6 +71,7 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
         out.push(Event::Reset);
         return;
     };
+    let table_qualified = alter.name.0.len() == 2;
     for operation in &alter.operations {
         let effect = match operation {
             Operation::Inherit { parent } | Operation::NoInherit { parent } => {
@@ -70,17 +80,20 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
                     parent,
                     matches!(operation, Operation::Inherit { .. }),
                     false,
+                    table_qualified,
                 ));
                 continue;
             }
             Operation::AttachPartitionOf { partition, .. }
             | Operation::DetachPartitionOf { partition, .. } => {
+                let qualified = table_qualified && partition.0.len() == 2;
                 out.push(qualified_name(partition).map_or(Event::Reset, |partition| {
                     Event::TableInheritance {
                         table: partition,
                         parent: table.clone(),
                         add: matches!(operation, Operation::AttachPartitionOf { .. }),
                         partition: true,
+                        qualified,
                     }
                 }));
                 continue;

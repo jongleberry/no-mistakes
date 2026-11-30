@@ -1,0 +1,5 @@
+DO $$
+BEGIN
+    CREATE EXTENSION pg_trgm VERSION '1.6';
+END
+$$;

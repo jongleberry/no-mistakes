@@ -2,6 +2,7 @@ use no_mistakes_postgres_sql::types::{
     SqlMigrationDefinition, SqlMigrationIndexEffect as Effect, SqlMigrationIndexOwner,
 };
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 pub(super) type LiveDefinitions<'a> = BTreeMap<&'a SqlMigrationDefinition, LiveDefinition<'a>>;
 
@@ -27,8 +28,10 @@ impl<'a> LiveDefinition<'a> {
     }
 }
 
-#[derive(Default)]
-pub(super) struct TableParents(BTreeMap<[String; 2], BTreeMap<[String; 2], bool>>);
+type ParentMap = BTreeMap<[String; 2], BTreeMap<[String; 2], bool>>;
+
+#[derive(Clone, Default)]
+pub(super) struct TableParents(Rc<ParentMap>);
 
 impl TableParents {
     pub(super) fn update(
@@ -38,7 +41,7 @@ impl TableParents {
         add: bool,
         partition: bool,
     ) {
-        let parents = self.0.entry(table.clone()).or_default();
+        let parents = Rc::make_mut(&mut self.0).entry(table.clone()).or_default();
         if add {
             parents.insert(parent.clone(), partition);
         } else {
@@ -47,10 +50,11 @@ impl TableParents {
     }
 
     fn rename(&mut self, old: &[String; 2], new: &[String; 2]) {
-        if let Some(parents) = self.0.remove(old) {
-            self.0.insert(new.clone(), parents);
+        let tables = Rc::make_mut(&mut self.0);
+        if let Some(parents) = tables.remove(old) {
+            tables.insert(new.clone(), parents);
         }
-        for parents in self.0.values_mut() {
+        for parents in tables.values_mut() {
             if let Some(partition) = parents.remove(old) {
                 parents.insert(new.clone(), partition);
             }

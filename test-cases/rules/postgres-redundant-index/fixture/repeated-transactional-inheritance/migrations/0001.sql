@@ -1,0 +1,16 @@
+CREATE SCHEMA tenant;
+CREATE TABLE public.parent_entries (id integer);
+CREATE TABLE tenant.parent_entries (id integer);
+SET search_path TO tenant, public;
+CREATE TABLE public.qualified_child () INHERITS (public.parent_entries);
+CREATE TABLE public.opaque_child () INHERITS (parent_entries);
+CREATE TABLE public.detached_child () INHERITS (public.parent_entries);
+RESET search_path;
+BEGIN;
+ALTER TABLE public.qualified_child NO INHERIT public.parent_entries;
+ROLLBACK AND CHAIN;
+ALTER TABLE public.detached_child NO INHERIT public.parent_entries;
+COMMIT;
+CREATE INDEX qualified_child_idx ON public.qualified_child (id);
+CREATE INDEX opaque_child_idx ON public.opaque_child (id);
+CREATE INDEX detached_child_idx ON public.detached_child (id);

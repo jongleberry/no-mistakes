@@ -5,7 +5,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "repeated-opaque-search-path": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "migrations/0014.sql",
+          "line": 3,
+          "message": "migrations/0014.sql:3: SQL statement `CREATE EXTENSION pg_trgm VERSION '1.6'` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE EXTENSION pg_trgm VERSION '1.6';",
+          "target": "CREATE EXTENSION pg_trgm VERSION '1.6'"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -33,6 +42,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "function \"public\".\"recovered_path\"() was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE FUNCTION public.recovered_path() RETURNS integer LANGUAGE SQL AS 'SELECT 4';",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0013.sql",
+          "line": 1,
+          "message": "function \"public\".\"recovered_path\"() was already created in migrations/0012.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION public.recovered_path() RETURNS integer LANGUAGE SQL AS 'SELECT 8';",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0016.sql",
+          "line": 1,
+          "message": "function \"public\".\"recovered_path\"() was already created in migrations/0015.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION public.recovered_path() RETURNS integer LANGUAGE SQL AS 'SELECT 10';",
           "target": "repeated-migration-definition"
         }
       ],
@@ -78,6 +103,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "index \"public\".\"legacy_control_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX legacy_control_idx ON public.legacy_other (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repeated-transactional-inheritance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 4,
+          "message": "index \"public\".\"opaque_child_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX opaque_child_idx ON public.opaque_child (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 5,
+          "message": "index \"public\".\"detached_child_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX detached_child_idx ON public.detached_child (id);",
           "target": "repeated-migration-definition"
         }
       ],

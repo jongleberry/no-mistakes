@@ -315,3 +315,38 @@ fn native_aliases_and_user_types_resolve_without_merging_distinct_signatures() {
         facts.definition_events
     );
 }
+
+#[test]
+fn unrepresentable_type_identity_skips_creates_and_treats_drops_as_barriers() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/unsupported-definition-types.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty());
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [Event::Reset, Event::Create { definition, line: 5, .. }, Event::Drop(dropped)]
+                if definition == dropped
+        ),
+        "{:?}",
+        facts.definition_events
+    );
+}
+
+#[test]
+fn alter_identity_guards_preserve_same_named_indexes_and_reject_ambiguous_moves() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/alter-definition-identity-boundaries.sql"
+    )));
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [Event::Create { definition, line: 2, .. }, Event::Reset, Event::Reset]
+                if definition.name == ["public", "items_key"]
+        ),
+        "{:?}",
+        facts.definition_events
+    );
+}

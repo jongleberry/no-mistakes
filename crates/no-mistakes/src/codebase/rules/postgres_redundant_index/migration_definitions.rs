@@ -29,6 +29,7 @@ pub(super) fn scan(
     files.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
     let mut live = LiveDefinitions::new();
     let mut parents = TableParents::default();
+    let mut transaction_parents = None;
     let mut findings = Vec::new();
     let mut search_path = SearchPath::default();
     for (rel, file) in &files {
@@ -56,6 +57,7 @@ pub(super) fn scan(
         if skip_definitions {
             live.clear();
             parents = TableParents::default();
+            transaction_parents = None;
             if unmodeled_setting || modeled_settings != 0 {
                 search_path.invalidate();
             } else {
@@ -72,13 +74,20 @@ pub(super) fn scan(
                         search_path.set(*default, *local);
                     }
                 }
-                Event::TransactionStart => search_path.begin(),
+                Event::TransactionStart => {
+                    search_path.begin();
+                    transaction_parents.get_or_insert_with(|| parents.clone());
+                }
                 Event::TransactionEnd { chain, rolled_back } => {
                     search_path.end(*chain, *rolled_back);
                     temporary_tables.retain(|_, on_commit_drop| !*on_commit_drop);
+                    let original_parents = transaction_parents.take();
                     if *rolled_back {
                         live.clear();
-                        parents = TableParents::default();
+                        parents = original_parents.unwrap_or_default();
+                    }
+                    if *chain {
+                        transaction_parents = Some(parents.clone());
                     }
                 }
                 Event::Reset => {
@@ -92,13 +101,18 @@ pub(super) fn scan(
                 } => {
                     temporary_tables.insert(name, *on_commit_drop);
                 }
-                _ if skip_definitions || !search_path.known() => {}
                 Event::TableInheritance {
                     table,
                     parent,
                     add,
                     partition,
-                } => parents.update(table, parent, *add, *partition),
+                    qualified,
+                } => {
+                    if !skip_definitions && (*qualified || search_path.known()) {
+                        parents.update(table, parent, *add, *partition);
+                    }
+                }
+                _ if skip_definitions || !search_path.known() => {}
                 Event::AlterIndexOwner { table, effect } => {
                     index_effects::apply(&mut live, table, effect, &mut parents)
                 }

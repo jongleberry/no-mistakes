@@ -8,40 +8,15 @@ mod dml;
 mod exprs;
 mod factors;
 mod items;
+mod types;
 use dml::{collect_delete, collect_insert, collect_table_expr, collect_update};
 use exprs::walk_subqueries;
 use factors::order_subqueries;
 use factors::{collect_rels, collect_select_rels, extend_outer};
 use items::collect_items;
+pub(super) use types::{FragmentStar, Rel, Scope};
 
 pub(super) const SYNTHETIC_TARGET: &str = "__nm_frag_target";
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct FragmentStar {
-    pub(super) returning: bool,
-    pub(super) physical_target: bool,
-    pub(super) qualifier: Option<String>,
-    pub(super) relation: Option<String>,
-    pub(super) within_function: Option<String>,
-    pub(super) line: usize,
-}
-
-#[derive(Clone)]
-pub(super) struct Rel {
-    pub(super) table: String,
-    pub(super) alias: Option<String>,
-    pub(super) join_aliases: Vec<String>,
-    pub(super) is_local_derived: bool,
-    pub(super) physical_target: bool,
-    pub(super) hidden_by_join_alias: bool,
-    pub(super) depth: usize,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct Scope<'a> {
-    pub(super) ctes: &'a [String],
-    pub(super) outer_rels: &'a [Rel],
-}
 
 pub(super) fn collect_statements(
     statements: &[Statement],
@@ -79,7 +54,7 @@ pub(super) fn collect_query(
     in_exists: bool,
     out: &mut Vec<FragmentStar>,
 ) {
-    collect_query_projection(query, scope, in_exists, false, out);
+    collect_query_projection(query, scope, in_exists, false, &[], out);
 }
 
 fn collect_query_projection(
@@ -87,6 +62,7 @@ fn collect_query_projection(
     scope: Scope<'_>,
     in_exists: bool,
     narrowed: bool,
+    outer_order: &[OrderByExpr],
     out: &mut Vec<FragmentStar>,
 ) {
     let mut ctes = scope.ctes.to_vec();
@@ -107,6 +83,7 @@ fn collect_query_projection(
                 cte_scope,
                 false,
                 narrowed_ctes.contains(&ident_key(&cte.alias.name)),
+                &[],
                 out,
             );
             if !with.recursive {
@@ -119,7 +96,13 @@ fn collect_query_projection(
         outer_rels: scope.outer_rels,
     };
     let order = query_order(query);
-    let simple_rels = collect_set(&query.body, body_scope, in_exists, narrowed, order, out);
+    let merged: Vec<OrderByExpr> = order.iter().chain(outer_order).cloned().collect();
+    let set_order = if outer_order.is_empty() {
+        order
+    } else {
+        &merged
+    };
+    let simple_rels = collect_set(&query.body, body_scope, in_exists, narrowed, set_order, out);
     order_subqueries(order, &simple_rels, body_scope, out);
 }
 
@@ -135,7 +118,9 @@ fn collect_set(
         SetExpr::Select(select) => {
             return collect_select(select, scope, in_exists, narrowed, order, out)
         }
-        SetExpr::Query(query) => collect_query_projection(query, scope, in_exists, narrowed, out),
+        SetExpr::Query(query) => {
+            collect_query_projection(query, scope, in_exists, narrowed, order, out)
+        }
         SetExpr::Insert(stmt) | SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
             collect_statement(stmt, scope, false, out);
         }

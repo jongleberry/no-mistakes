@@ -117,6 +117,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/review.ts",
+          "line": 69,
+          "message": "src/review.ts:69: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT d.id FROM (SELECT * FROM users) d NATURAL JOIN accounts a`);",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
+          "line": 71,
+          "message": "src/review.ts:71: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH n AS (SELECT 1 AS one) (SELECT d.id FROM (SELECT * FROM users) d, n) ORDER BY d`);",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
           "line": 8,
           "message": "src/review.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",

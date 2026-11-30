@@ -121,9 +121,9 @@ fn push_factor(
                     ctes: scope.ctes,
                     outer_rels: &outer,
                 };
-                collect_query_projection(subquery, lat_scope, false, narrowed, out);
+                collect_query_projection(subquery, lat_scope, false, narrowed, &[], out);
             } else {
-                collect_query_projection(subquery, scope, false, narrowed, out);
+                collect_query_projection(subquery, scope, false, narrowed, &[], out);
             }
             rels.push(Rel {
                 table: String::new(),

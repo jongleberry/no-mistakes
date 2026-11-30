@@ -65,4 +65,8 @@ export function wholeRowOperations() {
   query(`SELECT d.id FROM (
     SELECT * FROM users UNION ALL SELECT * FROM users
   ) d`);
+
+  query(`SELECT d.id FROM (SELECT * FROM users) d NATURAL JOIN accounts a`);
+
+  query(`WITH n AS (SELECT 1 AS one) (SELECT d.id FROM (SELECT * FROM users) d, n) ORDER BY d`);
 }

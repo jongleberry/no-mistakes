@@ -1,8 +1,9 @@
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{
-    AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select,
-    SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visit, Visitor,
+    AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint,
+    JoinOperator, OrderByExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind,
+    TableFactor, Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -60,6 +61,7 @@ impl WholeRowUses {
             for join in &table.joins {
                 uses.visit_factor(&join.relation);
                 let _ = join.join_operator.visit(&mut uses);
+                uses.all |= is_natural(&join.join_operator);
             }
         }
         uses
@@ -100,6 +102,20 @@ impl WholeRowUses {
             _ => {}
         }
     }
+}
+
+fn is_natural(op: &JoinOperator) -> bool {
+    use JoinOperator::*;
+    matches!(
+        op,
+        Join(JoinConstraint::Natural)
+            | Inner(JoinConstraint::Natural)
+            | Left(JoinConstraint::Natural)
+            | LeftOuter(JoinConstraint::Natural)
+            | Right(JoinConstraint::Natural)
+            | RightOuter(JoinConstraint::Natural)
+            | FullOuter(JoinConstraint::Natural)
+    )
 }
 
 impl Visitor for WholeRowUses {

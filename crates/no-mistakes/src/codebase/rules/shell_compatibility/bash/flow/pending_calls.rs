@@ -129,11 +129,7 @@ impl<'a> Flow<'a> {
         &mut self,
         call: &PendingCall,
         conditional: bool,
-        caller: (
-            Option<usize>,
-            Option<&FxHashSet<String>>,
-            &FxHashSet<String>,
-        ),
+        caller: CallerArrays<'_>,
         write_sets: &WriteSets,
         blocked_nonempty: &FxHashSet<String>,
         (visited, budget): (&mut FxHashSet<String>, &mut usize),

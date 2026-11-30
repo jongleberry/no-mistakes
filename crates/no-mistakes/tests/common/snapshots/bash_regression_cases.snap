@@ -816,6 +816,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "through_helper"
         },
         {
+          "file": "forward-array-order.sh",
+          "line": 11,
+          "message": "Array `after` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${after[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "read_after() { printf '%s\\n' \"${after[@]}\"; }",
+          "target": "after"
+        },
+        {
           "file": "forward-calls.sh",
           "line": 6,
           "message": "Array `enabled` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${enabled[@]+...} to guard it and keep the original array selector.",

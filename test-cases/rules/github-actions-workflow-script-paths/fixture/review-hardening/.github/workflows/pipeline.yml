@@ -193,3 +193,25 @@ jobs:
       - run: |
           shopt -s nullglob
           ./scripts/unrelated-option.sh
+      - run: |
+          shopt -s lastpipe
+          shopt -so monitor
+          true | cd ..
+          bash shopt-monitor.sh
+        working-directory: scripts
+      - run: |
+          opt=monitor
+          shopt -s lastpipe
+          set -o "$opt"
+          true | cd ..
+          bash set-dynamic-monitor.sh
+        working-directory: scripts
+      - run: |
+          shopt -qo monitor
+          bash query-monitor.sh
+        working-directory: scripts
+      - run: |
+          opt=monitor
+          set -- -o "$opt"
+          bash positional-monitor.sh
+        working-directory: scripts

@@ -228,7 +228,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/pipeline.yml",
           "line": 177,
-          "message": ".github/workflows/pipeline.yml:177: job `bash-options` step 3 enables Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "message": ".github/workflows/pipeline.yml:177: job `bash-options` step 3 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "set -m",
           "target": "unanalyzable"
@@ -247,6 +247,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/pipeline.yml:188: job `bash-options` step 6 invokes Bash with unresolved options or job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: bash -eO lastpipe -mc 'true | cd scripts; ./scripts/nested-monitor.sh'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 198,
+          "message": ".github/workflows/pipeline.yml:198: job `bash-options` step 9 changes Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "shopt -so monitor",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 205,
+          "message": ".github/workflows/pipeline.yml:205: job `bash-options` step 10 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "set -o \"$opt\"",
           "target": "unanalyzable"
         },
         {
@@ -486,6 +502,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./scripts/unrelated-option.sh",
           "target": "scripts/unrelated-option.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 211,
+          "message": ".github/workflows/pipeline.yml:211: job `bash-options` step 11 runs repository script `scripts/query-monitor.sh`, which is not covered by on.push.paths. Add `scripts/query-monitor.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash query-monitor.sh",
+          "target": "scripts/query-monitor.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 216,
+          "message": ".github/workflows/pipeline.yml:216: job `bash-options` step 12 runs repository script `scripts/positional-monitor.sh`, which is not covered by on.push.paths. Add `scripts/positional-monitor.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash positional-monitor.sh",
+          "target": "scripts/positional-monitor.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",

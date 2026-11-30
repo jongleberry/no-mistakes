@@ -72,6 +72,7 @@ pub(super) fn literal_origins(
         Expression::StringLiteral(_) => true,
         Expression::TemplateLiteral(template) => template.expressions.is_empty(),
         Expression::TaggedTemplateExpression(tagged) => tagged.quasi.expressions.is_empty(),
+        Expression::Identifier(_) => false,
         _ => return Default::default(),
     };
     if complete_literal && crate::embedded::unpublished_sql_text(leaf).as_deref() == Some(sql) {

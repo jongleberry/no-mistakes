@@ -22,3 +22,8 @@ export function quotedSuffix(filter: string) {
   q.append("'");
   return query(q);
 }
+
+export function declarationTail(filter: string) {
+  const tail = " OFFSET 40";
+  return query("SELECT id FROM entries WHERE active " + filter + tail);
+}

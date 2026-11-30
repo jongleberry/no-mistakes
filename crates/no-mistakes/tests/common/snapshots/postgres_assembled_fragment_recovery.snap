@@ -29,6 +29,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "query.ts",
+          "line": 27,
+          "message": "query.ts:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const tail = \" OFFSET 40\";",
+          "target": "offset#4"
+        },
+        {
+          "file": "query.ts",
           "line": 6,
           "message": "query.ts:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",

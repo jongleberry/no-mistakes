@@ -372,8 +372,13 @@ fn postgres_assembled_fragment_recovery_check_json_snapshot() {
         .iter()
         .map(|row| row["sourceLine"].as_str().unwrap())
         .collect();
-    assert_eq!(source_lines.len(), 3, "{findings:?}");
-    for offset in ["OFFSET 1\"", "OFFSET 10\"", "OFFSET 20 LIMIT"] {
+    assert_eq!(source_lines.len(), 4, "{findings:?}");
+    for offset in [
+        "OFFSET 1\"",
+        "OFFSET 10\"",
+        "OFFSET 20 LIMIT",
+        "const tail = \" OFFSET 40",
+    ] {
         assert!(source_lines.iter().any(|line| line.contains(offset)));
     }
 }

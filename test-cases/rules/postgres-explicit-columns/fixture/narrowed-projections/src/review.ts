@@ -1,0 +1,25 @@
+import { query } from "@example/db";
+
+export function projectionScopes() {
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.id FROM r
+    WHERE EXISTS (SELECT * FROM users)`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.id FROM r ORDER BY r`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.id FROM r ORDER BY r.id`);
+
+  query(`SELECT r.id, s.payload FROM (SELECT * FROM users) r
+    CROSS JOIN LATERAL (SELECT row_to_json(r) AS payload) s`);
+
+  query(`SELECT s.id FROM (SELECT * FROM (SELECT * FROM users) t) s`);
+  query(`SELECT s.* FROM (SELECT * FROM (SELECT * FROM users) t) s`);
+
+  query(`SELECT c.id FROM
+    (users u JOIN LATERAL (SELECT * FROM users WHERE id = u.id) c ON true)`);
+
+  query(`SELECT c.* FROM
+    (users u JOIN LATERAL (SELECT * FROM users WHERE id = u.id) c ON true)`);
+}

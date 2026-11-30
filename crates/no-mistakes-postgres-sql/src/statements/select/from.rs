@@ -17,28 +17,17 @@ pub(super) fn table_names(from: &[TableWithJoins], ctes: &[String]) -> Vec<Strin
 
 pub(super) fn collect_derived_queries(
     sql: &str,
-    select: &Select,
+    from: &[TableWithJoins],
     ctes: &[String],
     in_insert_select: bool,
     policy: Policy<'_, impl Projection>,
+    whole_rows: Option<&WholeRowUses>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    let mut whole_rows = None;
-    for factor in select.from.iter().flat_map(|table| {
+    for factor in from.iter().flat_map(|table| {
         std::iter::once(&table.relation).chain(table.joins.iter().map(|join| &join.relation))
     }) {
-        let narrowed = matches!(factor, TableFactor::Derived { .. })
-            && whole_rows
-                .get_or_insert_with(|| WholeRowUses::in_select(select))
-                .narrows_derived(factor);
-        collect_derived_factor(
-            sql,
-            factor,
-            ctes,
-            in_insert_select,
-            policy.with_narrowed(narrowed),
-            out,
-        );
+        collect_derived_factor(sql, factor, ctes, in_insert_select, policy, whole_rows, out);
     }
 }
 
@@ -48,35 +37,34 @@ fn collect_derived_factor(
     ctes: &[String],
     in_insert_select: bool,
     policy: Policy<'_, impl Projection>,
+    whole_rows: Option<&WholeRowUses>,
     out: &mut Vec<SqlSelectFact>,
 ) {
     match table {
         TableFactor::Derived { subquery, .. } => {
+            let narrowed = whole_rows.is_some_and(|uses| uses.narrows_derived(table));
             super::collector::collect_query_projected(
                 sql,
                 subquery,
                 ctes,
                 in_insert_select,
                 false,
-                policy,
+                policy.with_narrowed(narrowed),
                 out,
             );
         }
         TableFactor::NestedJoin {
-            table_with_joins, ..
-        } => {
-            collect_derived_factor(
-                sql,
-                &table_with_joins.relation,
-                ctes,
-                in_insert_select,
-                policy,
-                out,
-            );
-            for join in &table_with_joins.joins {
-                collect_derived_factor(sql, &join.relation, ctes, in_insert_select, policy, out);
-            }
-        }
+            table_with_joins,
+            alias,
+        } => collect_derived_queries(
+            sql,
+            std::slice::from_ref(table_with_joins),
+            ctes,
+            in_insert_select,
+            policy,
+            whole_rows.filter(|_| alias.is_none()),
+            out,
+        ),
         _ => {}
     }
 }

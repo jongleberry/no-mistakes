@@ -51,7 +51,7 @@ fn ast_covers_dml_set_ops_table_and_nested_subqueries() {
             vec![(true, Some("records"))],
         ),
         (
-            "UPDATE narrow SET n = (SELECT count(*) FROM (SELECT * FROM wide) w) WHERE id IN (SELECT * FROM extra)",
+            "UPDATE narrow SET n = (SELECT count(w.*) FROM (SELECT * FROM wide) w) WHERE id IN (SELECT * FROM extra)",
             vec![(false, Some("wide")), (false, Some("extra"))],
         ),
         (
@@ -59,11 +59,11 @@ fn ast_covers_dml_set_ops_table_and_nested_subqueries() {
             vec![(false, Some("wide"))],
         ),
         (
-            "SELECT id FROM narrow ORDER BY (SELECT count(*) FROM (SELECT * FROM wide) w)",
+            "SELECT id FROM narrow ORDER BY (SELECT count(w.*) FROM (SELECT * FROM wide) w)",
             vec![(false, Some("wide"))],
         ),
         (
-            "INSERT INTO narrow (id) VALUES ((SELECT count(*) FROM (SELECT * FROM wide) AS w))",
+            "INSERT INTO narrow (id) VALUES ((SELECT count(w.*) FROM (SELECT * FROM wide) AS w))",
             vec![(false, Some("wide"))],
         ),
         (
@@ -75,11 +75,11 @@ fn ast_covers_dml_set_ops_table_and_nested_subqueries() {
             vec![],
         ),
         (
-            "WITH a AS (SELECT * FROM wide), wide AS (SELECT 1 AS id) SELECT id FROM a",
+            "WITH a AS (SELECT * FROM wide), wide AS (SELECT 1 AS id) SELECT a.* FROM a",
             vec![(false, Some("wide"))],
         ),
         (
-            "INSERT INTO narrow (id, n) VALUES (1, 0) ON CONFLICT (id) DO UPDATE SET n = (SELECT count(*) FROM (SELECT * FROM wide) w) WHERE id IN (SELECT * FROM extra)",
+            "INSERT INTO narrow (id, n) VALUES (1, 0) ON CONFLICT (id) DO UPDATE SET n = (SELECT count(w.*) FROM (SELECT * FROM wide) w) WHERE id IN (SELECT * FROM extra)",
             vec![(false, Some("wide")), (false, Some("extra"))],
         ),
         (
@@ -95,7 +95,7 @@ fn ast_covers_dml_set_ops_table_and_nested_subqueries() {
             vec![(false, Some("wide"))],
         ),
         (
-            "SELECT g.n FROM generate_series(1, (SELECT count(*) FROM (SELECT * FROM wide) w)) AS g(n)",
+            "SELECT g.n FROM generate_series(1, (SELECT count(w.*) FROM (SELECT * FROM wide) w)) AS g(n)",
             vec![(false, Some("wide"))],
         ),
         (
@@ -222,7 +222,7 @@ fn ast_covers_dml_set_ops_table_and_nested_subqueries() {
     .is_empty());
 
     let filter_stars = extract_fragment_stars(
-        "SELECT count(*) FILTER (WHERE (SELECT count(*) FROM (SELECT * FROM wide) w) > 0) FROM narrow WHERE count(*) FILTER (WHERE (SELECT count(*) FROM (SELECT * FROM extra) e) > 0) > 0",
+        "SELECT count(*) FILTER (WHERE (SELECT count(w.*) FROM (SELECT * FROM wide) w) > 0) FROM narrow WHERE count(*) FILTER (WHERE (SELECT count(e.*) FROM (SELECT * FROM extra) e) > 0) > 0",
         None,
     );
     let filter_rels: Vec<_> = filter_stars.iter().map(|s| s.relation.as_deref()).collect();

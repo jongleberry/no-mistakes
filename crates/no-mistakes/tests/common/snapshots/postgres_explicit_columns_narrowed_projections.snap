@@ -26,6 +26,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "CROSS JOIN LATERAL (SELECT p.* FROM users p WHERE p.id = u.id LIMIT 1) c`);",
           "target": "users"
+        },
+        {
+          "file": "src/review.ts",
+          "line": 14,
+          "message": "src/review.ts:14: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT r.id, s.payload FROM (SELECT * FROM users) r",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
+          "line": 18,
+          "message": "src/review.ts:18: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT s.* FROM (SELECT * FROM (SELECT * FROM users) t) s`);",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
+          "line": 24,
+          "message": "src/review.ts:24: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "(users u JOIN LATERAL (SELECT * FROM users WHERE id = u.id) c ON true)`);",
+          "target": "users"
+        },
+        {
+          "file": "src/review.ts",
+          "line": 8,
+          "message": "src/review.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH r AS (SELECT * FROM users)",
+          "target": "users"
         }
       ],
       "warnings": []

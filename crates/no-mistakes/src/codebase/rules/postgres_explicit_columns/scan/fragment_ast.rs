@@ -1,6 +1,6 @@
 use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
-use no_mistakes_postgres_sql::star_projection::{narrowed_ctes, visible_items};
-use sqlparser::ast::{Query, Select, SetExpr, Statement};
+use no_mistakes_postgres_sql::star_projection::{narrowed_ctes, query_order, visible_items};
+use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, Statement};
 
 mod dml;
 mod exprs;
@@ -8,6 +8,7 @@ mod factors;
 mod items;
 use dml::{collect_delete, collect_insert, collect_table_expr, collect_update};
 use exprs::walk_subqueries;
+use factors::order_subqueries;
 use factors::{collect_rels, collect_select_rels, extend_outer};
 use items::collect_items;
 
@@ -115,16 +116,9 @@ fn collect_query_projection(
         ctes: &ctes,
         outer_rels: scope.outer_rels,
     };
-    let simple_rels = collect_set(&query.body, body_scope, in_exists, narrowed, out);
-    if let Some(sqlparser::ast::OrderByKind::Expressions(exprs)) =
-        query.order_by.as_ref().map(|order_by| &order_by.kind)
-    {
-        let order_outer = extend_outer(&simple_rels, body_scope.outer_rels);
-        let order_scope = Scope { outer_rels: &order_outer, ..body_scope };
-        for expr in exprs {
-            walk_subqueries(&expr.expr, order_scope, out);
-        }
-    }
+    let order = query_order(query);
+    let simple_rels = collect_set(&query.body, body_scope, in_exists, narrowed, order, out);
+    order_subqueries(order, &simple_rels, body_scope, out);
 }
 
 fn collect_set(
@@ -132,10 +126,11 @@ fn collect_set(
     scope: Scope<'_>,
     in_exists: bool,
     narrowed: bool,
+    order: &[OrderByExpr],
     out: &mut Vec<FragmentStar>,
 ) -> Vec<Rel> {
     match expr {
-        SetExpr::Select(select) => return collect_select(select, scope, in_exists, narrowed, out),
+        SetExpr::Select(select) => return collect_select(select, scope, in_exists, narrowed, order, out),
         SetExpr::Query(query) => collect_query_projection(query, scope, in_exists, narrowed, out),
         SetExpr::Insert(stmt) | SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
             collect_statement(stmt, scope, false, out);
@@ -148,8 +143,8 @@ fn collect_set(
                     op,
                     sqlparser::ast::SetOperator::Intersect | sqlparser::ast::SetOperator::Except
                 );
-            collect_set(left, scope, child_exists, narrowed, out);
-            collect_set(right, scope, child_exists, narrowed, out);
+            collect_set(left, scope, child_exists, narrowed, &[], out);
+            collect_set(right, scope, child_exists, narrowed, &[], out);
         }
         SetExpr::Table(table) if !in_exists => collect_table_expr(table, scope.ctes, out),
         SetExpr::Values(values) => {
@@ -169,9 +164,10 @@ fn collect_select(
     scope: Scope<'_>,
     in_exists: bool,
     narrowed: bool,
+    order: &[OrderByExpr],
     out: &mut Vec<FragmentStar>,
 ) -> Vec<Rel> {
-    let rels = collect_select_rels(select, scope, out);
+    let rels = collect_select_rels(select, scope, narrowed, order, out);
     if !in_exists {
         for item in visible_items(select, narrowed) {
             collect_items(std::slice::from_ref(item), &rels, scope, false, out);

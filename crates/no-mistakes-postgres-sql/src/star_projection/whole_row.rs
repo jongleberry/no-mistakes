@@ -1,0 +1,155 @@
+use crate::fx::FxHashSet;
+use crate::idents::{ident_key, object_name_key};
+use sqlparser::ast::{
+    Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select, SelectItem,
+    SelectItemQualifiedWildcardKind, TableFactor, Visit, Visitor,
+};
+use std::ops::ControlFlow;
+
+#[derive(Default)]
+pub struct WholeRowUses {
+    all: bool,
+    names: FxHashSet<String>,
+    depth: usize,
+}
+
+impl WholeRowUses {
+    pub fn for_derived(select: &Select, narrowed: bool, order: &[OrderByExpr]) -> Option<Self> {
+        fn has_derived(factor: &TableFactor) -> bool {
+            match factor {
+                TableFactor::Derived { .. } => true,
+                TableFactor::NestedJoin {
+                    table_with_joins, ..
+                } => {
+                    has_derived(&table_with_joins.relation)
+                        || table_with_joins
+                            .joins
+                            .iter()
+                            .any(|join| has_derived(&join.relation))
+                }
+                _ => false,
+            }
+        }
+        select
+            .from
+            .iter()
+            .any(|table| {
+                has_derived(&table.relation)
+                    || table.joins.iter().any(|join| has_derived(&join.relation))
+            })
+            .then(|| Self::in_select(select, narrowed, order))
+    }
+
+    pub(super) fn in_select(select: &Select, narrowed: bool, order: &[OrderByExpr]) -> Self {
+        let mut uses = Self::default();
+        for item in super::visible_items(select, narrowed) {
+            uses.record_projection(item);
+        }
+        let _ = select.projection.visit(&mut uses);
+        let _ = select.selection.visit(&mut uses);
+        let _ = select.having.visit(&mut uses);
+        let _ = select.group_by.visit(&mut uses);
+        for expression in order {
+            let _ = expression.visit(&mut uses);
+        }
+        for table in &select.from {
+            uses.visit_factor(&table.relation);
+            for join in &table.joins {
+                uses.visit_factor(&join.relation);
+                let _ = join.join_operator.visit(&mut uses);
+            }
+        }
+        uses
+    }
+
+    pub fn narrows_derived(&self, factor: &TableFactor) -> bool {
+        matches!(factor, TableFactor::Derived { alias, .. }
+            if self.narrows(alias.as_ref().map(|alias| ident_key(&alias.name)).as_deref()))
+    }
+    pub(super) fn narrows(&self, name: Option<&str>) -> bool {
+        !self.all && name.is_none_or(|name| !self.names.contains(name))
+    }
+
+    fn visit_factor(&mut self, factor: &TableFactor) {
+        match factor {
+            TableFactor::Derived {
+                lateral: true,
+                subquery,
+                ..
+            } => {
+                let _ = subquery.visit(self);
+            }
+            TableFactor::Table { args, .. } => {
+                let _ = args.visit(self);
+            }
+            TableFactor::NestedJoin {
+                table_with_joins, ..
+            } => {
+                self.visit_factor(&table_with_joins.relation);
+                for join in &table_with_joins.joins {
+                    self.visit_factor(&join.relation);
+                    let _ = join.join_operator.visit(self);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn record_projection(&mut self, item: &SelectItem) {
+        match item {
+            SelectItem::Wildcard(_) if self.depth == 0 => self.all = true,
+            SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) => {
+                self.names.insert(object_name_key(name));
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Visitor for WholeRowUses {
+    type Break = ();
+
+    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.depth += 1;
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.depth -= 1;
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        for item in &select.projection {
+            self.record_projection(item);
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        match expr {
+            Expr::Identifier(name) => {
+                self.names.insert(ident_key(name));
+            }
+            Expr::QualifiedWildcard(name, _) => {
+                self.names.insert(object_name_key(name));
+            }
+            Expr::Wildcard(_) if self.depth == 0 => self.all = true,
+            Expr::Function(func) => {
+                if let FunctionArguments::List(args) = &func.args {
+                    for arg in &args.args {
+                        if let FunctionArgExpr::QualifiedWildcard(name) = match arg {
+                            FunctionArg::Unnamed(arg)
+                            | FunctionArg::Named { arg, .. }
+                            | FunctionArg::ExprNamed { arg, .. } => arg,
+                        } {
+                            self.names.insert(object_name_key(name));
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        ControlFlow::Continue(())
+    }
+}

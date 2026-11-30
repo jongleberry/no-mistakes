@@ -2,7 +2,7 @@ use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
 use super::projection::Policy;
 use super::{from, nested, shapes, stars, uses};
-use crate::star_projection::narrowed_ctes;
+use crate::star_projection::{narrowed_ctes, query_order, WholeRowUses};
 use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, Statement};
 
 struct Collector<'sql, 'positions, 'out, P> {
@@ -59,13 +59,6 @@ pub fn collect_query_projected(
         narrowed,
     }
     .collect_set(&query.body, &ctes, in_insert_select, in_exists, order);
-}
-
-fn query_order(query: &Query) -> &[sqlparser::ast::OrderByExpr] {
-    match query.order_by.as_ref().map(|order| &order.kind) {
-        Some(sqlparser::ast::OrderByKind::Expressions(exprs)) => exprs,
-        _ => &[],
-    }
 }
 
 impl<P: Projection> Collector<'_, '_, '_, P> {
@@ -143,7 +136,17 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
             policy.positions,
             &mut exists_set_operations,
         );
-        from::collect_derived_queries(sql, select, ctes, in_insert_select, policy, out);
+        if let Some(whole_rows) = WholeRowUses::for_derived(select, self.narrowed, order) {
+            from::collect_derived_queries(
+                sql,
+                &select.from,
+                ctes,
+                in_insert_select,
+                policy,
+                Some(&whole_rows),
+                out,
+            );
+        }
         nested::collect_at(sql, select, ctes, in_insert_select, policy, out);
         let relations = super::super::predicates::select_relations_projected(
             sql,

@@ -20,11 +20,11 @@ fn dml_correlated_case_window_distinct_join_on_quoted_and_token_edges() {
             vec![(Some("wide"), Some("row_to_json"))],
         ),
         (
-            "SELECT row_number() OVER (PARTITION BY (SELECT count(*) FROM (SELECT * FROM a) x) ORDER BY (SELECT count(*) FROM (SELECT * FROM wide) w)) FROM narrow WHERE row_number() OVER (ORDER BY (SELECT count(*) FROM (SELECT * FROM extra) e)) > 0",
+            "SELECT row_number() OVER (PARTITION BY (SELECT count(x.*) FROM (SELECT * FROM a) x) ORDER BY (SELECT count(w.*) FROM (SELECT * FROM wide) w)) FROM narrow WHERE row_number() OVER (ORDER BY (SELECT count(e.*) FROM (SELECT * FROM extra) e)) > 0",
             vec![(Some("a"), None), (Some("wide"), None), (Some("extra"), None)],
         ),
         (
-            "SELECT id FROM narrow WHERE (SELECT count(*) FROM (SELECT * FROM wide) w) IS DISTINCT FROM 0 AND (SELECT count(*) FROM (SELECT * FROM extra) e) IS NOT DISTINCT FROM 1",
+            "SELECT id FROM narrow WHERE (SELECT count(w.*) FROM (SELECT * FROM wide) w) IS DISTINCT FROM 0 AND (SELECT count(e.*) FROM (SELECT * FROM extra) e) IS NOT DISTINCT FROM 1",
             vec![(Some("wide"), None), (Some("extra"), None)],
         ),
         (

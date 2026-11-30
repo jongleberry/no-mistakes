@@ -110,6 +110,14 @@ fn fragment_origin_maps_unique_tokens_and_rejects_ambiguous_text() {
     assert_eq!(unique.position(source, 1, 8), source.find("FROM"));
     assert_eq!(unique.position(source, 2, 14), source.find("OFFSET 10"));
     assert_eq!(unique.position(source, 1, 1), None);
+    assert_eq!(unique.position(source, 0, 8), None);
+    let mid_character = source.find('é').unwrap() as u32 + 1;
+    let misaligned = fragments::locations::FragmentOrigin {
+        span: (mid_character, unique.span.1),
+        sql: sql.into(),
+        prefix_size: unique.prefix_size,
+    };
+    assert_eq!(misaligned.position(source, 1, 8), None);
     assert_eq!(unique.position(source, 3, 1), None);
     assert_eq!(unique.position(source, 2, 80), None);
     let ambiguous = fragments::locations::FragmentOrigin {
@@ -123,4 +131,26 @@ fn fragment_origin_maps_unique_tokens_and_rejects_ambiguous_text() {
         ..ambiguous
     };
     assert_eq!(wrong_span.position(source, 1, 2), None);
+}
+
+#[test]
+fn fragment_byte_origins_require_a_statement_location_projection() {
+    use crate::codebase::postgres::{SqlByteOrigins, SqlStatementFileFacts};
+
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/query.ts",
+    ));
+    let offset = source.find("OFFSET 10").unwrap();
+    let sql = &source[offset..offset + "OFFSET 10".len()];
+    let origins =
+        SqlByteOrigins::from((offset as u32..(offset + sql.len()) as u32).collect::<Vec<_>>());
+    assert!(fragments::locations::collect(
+        &SqlStatementFileFacts::default(),
+        sql,
+        sql,
+        &origins,
+        0,
+    )
+    .is_empty());
 }

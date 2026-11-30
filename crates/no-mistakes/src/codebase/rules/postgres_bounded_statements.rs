@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 mod arrays;
 mod bodies;
+mod complete_sets;
 mod declared;
 pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
 mod column_bounds;
@@ -52,6 +53,7 @@ pub(in crate::codebase::rules) struct Options {
     view_bounds: BTreeMap<String, ViewBoundMode>,
     column_bounds: BTreeMap<String, column_bounds::ColumnBound>,
     report_unverified_column_bounds: bool,
+    complete_set_writes: BTreeMap<String, String>,
     materialized_bodies: bodies::Policy,
     max_domain_rows: Option<u64>,
 }
@@ -67,6 +69,7 @@ pub(crate) struct CompiledOptions {
     view_bounds: BTreeMap<String, ViewBoundMode>,
     column_bounds: BTreeMap<String, column_bounds::ColumnBound>,
     report_unverified_column_bounds: bool,
+    complete_set_writes: BTreeMap<String, String>,
     materialized_bodies: bodies::Policy,
     max_domain_rows: Option<u64>,
 }
@@ -121,6 +124,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         view_bounds: opts.view_bounds.clone(),
         column_bounds: opts.column_bounds.clone(),
         report_unverified_column_bounds: opts.report_unverified_column_bounds,
+        complete_set_writes: opts.complete_set_writes.clone(),
         materialized_bodies: opts.materialized_bodies,
         max_domain_rows: opts.max_domain_rows,
     })

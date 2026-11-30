@@ -253,6 +253,12 @@ contain, and a bare name shared by a table and a view, remain unknown.
 See [catalog views](../rules/postgres-bounded-statements.md#catalog-views) for
 identity validation, examples and suppression.
 
+`postgres-bounded-statements` accepts `options.completeSetWrites`, a map from
+catalog tables to parent columns. A parent column must lead a usable
+non-partial B-tree index. An equality to one parent can bound the complete
+target child set of an `UPDATE` or `DELETE`. Other inputs still need a bound.
+See [complete child sets](../rules/postgres-bounded-statements.md#complete-child-sets).
+
 `postgres-bounded-statements` accepts application-local `options.columnBounds`,
 a map from catalog `table.column` names to entries with a required nonempty
 `reason` and an optional `proof` object with `kind` and `name` fields. The reason
@@ -766,6 +772,9 @@ For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exa
 requires `schemaCatalogPath` and explicit executor selection (`importSpecifier`
 or `executorNames`; use `executorNames: []` for SQL files only).
 It supports `effort: low` for literal SQL and the common `unanalyzable` policy.
+Set `options.checkTransformedJoins: true` to check comparisons whose operands
+wrap columns from different input relations. The option defaults to `false`.
+See [transformed joins](../rules/postgres-no-transformed-uuid-predicates.md).
 
 ### Coverage producer assertion ownership
 

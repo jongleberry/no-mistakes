@@ -233,6 +233,22 @@ remains unknown; use the qualified relation name.
 `allow` and line/file suppressions apply to view findings using `view:<name>`.
 See the [saved policy example](../../test-cases/rules/postgres-bounded-statements/fixture/catalog-resolution/view-bounds.yml).
 
+### Complete child sets
+
+Use `completeSetWrites` when an `UPDATE` or `DELETE` has to cover all
+children of one parent. Map the catalog table name to its parent column.
+The column must lead a valid, ready, live, non-partial B-tree index.
+
+```yaml
+completeSetWrites:
+  public.entries: parent_id
+```
+
+`DELETE FROM entries WHERE parent_id = $1 AND code <> $2` satisfies the
+declaration. A missing parent predicate, a range, or `= ANY($1)` still
+requires a separate bound. The rule keeps checking inputs outside the target
+write.
+
 ### Per-column bounds
 
 `columnBounds` defaults to `{}`. It declares an application-owned maximum fan-out

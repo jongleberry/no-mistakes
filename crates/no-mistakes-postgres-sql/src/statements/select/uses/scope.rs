@@ -2,6 +2,7 @@ use super::super::super::predicates::base_table;
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{TableFactor, TableWithJoins};
 
+#[derive(Clone)]
 pub(in crate::statements) struct BaseRel {
     pub(in crate::statements) table: String,
     pub(in crate::statements) alias: Option<String>,

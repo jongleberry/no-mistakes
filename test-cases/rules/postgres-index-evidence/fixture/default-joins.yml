@@ -1,0 +1,10 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [joins.sql]
+      unanalyzableSql: ignore

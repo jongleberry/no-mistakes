@@ -5,6 +5,14 @@ Applies to PostgreSQL files, configured TypeScript and JavaScript executors, and
 
 # `postgres-no-transformed-uuid-predicates`
 
+Set `checkTransformedJoins: true` to also report comparisons between two
+wrapped column expressions on separately qualified relations, regardless of
+column type. For example, a join on `LOWER(a.name) = LOWER(b.name)` can use a
+matching expression index, or it can compare bare columns where the data
+model permits. Use guarded `UNION ALL` branches for polymorphic keys. The
+rule accepts an indexed residual filter and comparisons with a bare operand
+or a parameter under this option. Existing UUID checks still apply.
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement
@@ -32,7 +40,9 @@ comparisons against UUID parameters or bounds.
 rules:
   - rule: postgres-no-transformed-uuid-predicates
     scope: repository
+    severity: error
     options:
+      checkTransformedJoins: true
       schemaCatalogPath: db/schema.json
       sqlInclude: ["db/**/*.sql"]
       executorNames: []

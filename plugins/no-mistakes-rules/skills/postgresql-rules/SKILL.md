@@ -10,7 +10,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 ## Queries
 
 - MUST NOT build SQL text or identifiers from input; bind values and pick identifiers from a closed allowlist.
-- MUST NOT run an unbounded `SELECT`, `UPDATE`, or `DELETE` in a job or endpoint; add a `LIMIT` or required predicates.
+- MUST NOT run an unbounded `SELECT`, `UPDATE`, or `DELETE` in a job or endpoint; add a `LIMIT` or required predicates. For a write that must cover one complete child set, declare the indexed parent key with `postgres-bounded-statements` option `completeSetWrites`.
 - SHOULD NOT paginate a growing result with `OFFSET`; its cost grows with page depth and concurrent inserts shift rows between pages. Use keyset `(key, id) < ($1, $2)` ordered the same way.
 - MUST NOT trust a client page size; clamp it to a static ceiling.
 - MUST NOT derive a next-page flag from whether the page is full when rows are filtered or dropped in application code after the query; a short or empty page then hides later rows. Set it from whether the underlying read has more rows (for example, fetch `LIMIT n + 1` before filtering).
@@ -28,7 +28,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - SHOULD NOT `UPDATE t SET c = c` to fire a trigger; the assignment still writes a row version.
 - MUST NOT read `COUNT(expr)` as a count of true rows; it counts non-NULL values. Use `COUNT(*) FILTER (WHERE expr)`.
 - SHOULD NOT use `COUNT(*) > 0` or `GROUP BY` to test existence or dedupe; use `EXISTS`.
-- SHOULD NOT cast or wrap an indexed column in a predicate (UUIDs, timestamps); compare the raw column to a bound.
+- SHOULD NOT cast or wrap an indexed column in a predicate (UUIDs, timestamps); compare the raw column to a bound. Enable `checkTransformedJoins` on `postgres-no-transformed-uuid-predicates` to also check comparisons with wrapped columns on both sides.
 - SHOULD NOT keep a predicate arm that cannot match when removing it leaves the result unchanged (`OR FALSE`, or `col IS NULL` on a `NOT NULL` column that no outer join or grouping set (`ROLLUP`, `CUBE`, `GROUPING SETS`) null-extends). Leave an intentional empty predicate such as `AND FALSE`; removing it returns rows.
 - SHOULD NOT let k in a nearest-neighbor `LIMIT k` grow without a hard maximum (for example, retrying with a larger k until enough filtered rows match, or taking k from the client) unless the caller's contract fixes k; an ever-growing k scans an ever-larger share of the index.
 - SHOULD NOT cap or truncate stored product data only to make a query cheap, since the data is silently lost; cap the number of filter terms in the request instead. A cap the product itself defines is fine.

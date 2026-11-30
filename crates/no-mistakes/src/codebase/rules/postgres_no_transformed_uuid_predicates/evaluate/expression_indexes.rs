@@ -41,16 +41,7 @@ impl Columns<'_> {
             .1
     }
     fn compute_expression_index(&self, use_: &SqlTransformedColumnUseFact, table: &str) -> bool {
-        if use_.expression_relations.is_empty()
-            || !use_.expression_relations.iter().all(|reference| {
-                self.resolve_owner(
-                    &reference.table,
-                    &reference.column,
-                    reference.candidate_tables.as_deref(),
-                )
-                .is_ok_and(|(owner, _)| owner == table)
-            })
-        {
+        if !self.references_match(use_, table) {
             return false;
         }
         let Some(table) = self.catalog.bounded_relation(table) else {

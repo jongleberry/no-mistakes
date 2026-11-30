@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
 pub(super) fn mark(
-    tables: &[TableWithJoins],
+    tables: &[&TableWithJoins],
     selection: &Expr,
     ctes: &[String],
     uses: &mut [SqlTransformedColumnUseFact],
@@ -81,14 +81,14 @@ pub(super) fn mark(
     });
 }
 
-fn nullable_identities(tables: &[TableWithJoins], ctes: &[String]) -> BTreeSet<String> {
+fn nullable_identities(tables: &[&TableWithJoins], ctes: &[String]) -> BTreeSet<String> {
     let mut nullable = BTreeSet::new();
     let _introduced = introduced(tables, ctes, &mut nullable);
     nullable
 }
 
 fn introduced(
-    tables: &[TableWithJoins],
+    tables: &[&TableWithJoins],
     ctes: &[String],
     nullable: &mut BTreeSet<String>,
 ) -> Vec<BaseRel> {
@@ -126,7 +126,7 @@ fn factor_relations(
         alias: None,
     } = factor
     {
-        return introduced(std::slice::from_ref(table_with_joins), ctes, nullable);
+        return introduced(&[table_with_joins], ctes, nullable);
     }
     let mut relations = Vec::new();
     scope::push_factor(factor, ctes, &mut relations);

@@ -199,3 +199,38 @@ fn cast_sites_use_operator_tokens_without_inheriting_boolean_or_subquery_wrapper
         ]
     );
 }
+
+#[test]
+fn transformed_comparisons_preserve_correlation_and_join_side() {
+    let facts = facts("comparison-review.sql");
+    let comparisons = facts
+        .transformed_column_uses
+        .iter()
+        .filter_map(|fact| {
+            let peer = fact.comparison_peer.as_ref()?;
+            Some((
+                fact.line,
+                fact.table.as_str(),
+                peer.table.as_str(),
+                fact.index_operand,
+                peer.index_operand,
+            ))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        comparisons,
+        [
+            (1, "children", "parents", true, false),
+            (2, "parents", "children", false, true),
+            (3, "parents", "children", true, true),
+            (4, "children", "parents", true, false),
+            (5, "children", "parents", true, false),
+            (6, "children", "parents", true, false),
+            (7, "children", "parents", true, false),
+            (9, "children", "parents", true, false),
+            (10, "children", "parents", true, false),
+            (11, "parents", "children", true, false),
+            (12, "parents", "children", false, false),
+        ]
+    );
+}

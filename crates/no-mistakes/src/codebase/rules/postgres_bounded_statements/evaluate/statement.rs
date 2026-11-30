@@ -59,10 +59,34 @@ pub(super) fn judgment(
     let temporary = possible_temporary::project(&fact.query, catalog);
     let query = scalar_reads::project(&temporary, fact.scalar_reads.as_ref(), catalog);
     let query = super::body_reads::project(&query, &fact.lateral_qualified_reads, catalog, views);
-    let mut evaluation = evaluate(&query, catalog, views, precise_columns, fact.target);
-    let offenders = match fact.target {
-        Some(target_index) => target::offenders(&query, target_index, &evaluation, catalog, views),
-        None => std::mem::take(&mut evaluation.offenders),
+    let complete_target = views.complete_sets.target(fact, &query, catalog);
+    let mut evaluation = evaluate(
+        &query,
+        catalog,
+        views,
+        precise_columns || complete_target.is_some(),
+        fact.target,
+    );
+    let complete_target = complete_target.filter(|_| {
+        fact.target
+            .is_some_and(|index| !target::proven_bounded(&query, index, &evaluation, catalog))
+    });
+    let offenders = if let Some((table, line, column)) = complete_target {
+        let mut inputs = std::mem::take(&mut evaluation.offenders);
+        inputs.retain(|offender| {
+            (offender.table.as_str(), offender.line, offender.column) != (table, line, column)
+        });
+        for input in &mut inputs {
+            input.complete_set_input = true;
+        }
+        inputs
+    } else {
+        match fact.target {
+            Some(target_index) => {
+                target::offenders(&query, target_index, &evaluation, catalog, views)
+            }
+            None => std::mem::take(&mut evaluation.offenders),
+        }
     };
     Judgment {
         offenders,

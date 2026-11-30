@@ -16,6 +16,7 @@ pub(super) enum ViewBoundMode {
 pub(super) struct ViewBounds {
     views: BTreeMap<String, ViewBoundMode>,
     pub(super) keys: super::column_bounds::ColumnBounds,
+    pub(super) complete_sets: super::complete_sets::CompleteSets,
     pub(super) domain_rows: Option<u64>,
 }
 
@@ -37,6 +38,7 @@ impl ViewBounds {
             views: resolved,
             keys: Default::default(),
             domain_rows: None,
+            complete_sets: Default::default(),
         })
     }
 

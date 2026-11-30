@@ -71,8 +71,10 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
         [
             "/constraints",
             "/constraints/aa",
+            "/escaped-query",
             "/files",
             "/files/monthly/report.csv",
+            "/message-query",
             "/pairs",
             "/reports",
             "/reports/42",

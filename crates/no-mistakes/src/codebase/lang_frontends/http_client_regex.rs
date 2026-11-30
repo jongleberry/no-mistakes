@@ -144,7 +144,9 @@ pub(super) fn elixir() -> &'static Regex {
 pub(super) fn dotnet_message() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#"\bnew\s+HttpRequestMessage\(\s*HttpMethod\.\w+\s*,\s*"([^"]+)"\s*[,)]"#)
-            .expect("dotnet message")
+        Regex::new(
+            r#"\bnew\s+HttpRequestMessage\(\s*HttpMethod\.\w+\s*,\s*"((?:[^"\\\r\n]|\\[^\r\n])+)"\s*[,)]"#,
+        )
+        .expect("dotnet message")
     })
 }

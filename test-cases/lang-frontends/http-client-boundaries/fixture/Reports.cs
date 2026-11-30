@@ -25,5 +25,9 @@ public static class Reports {
         client.GetAsync("/slugs/abc");
         client.GetFromJsonAsync<Report>(BuildUrl<Report>("/ignored-nested"));
         client.GetFromJsonAsync<Report>("/ignored" + suffix);
+        client.GetFromJsonAsync<Report>("/ignored-escaped?x=\")" + suffix);
+        client.GetFromJsonAsync<Report>("/escaped-query?x=\")");
+        _ = new HttpRequestMessage(HttpMethod.Get, "/ignored-message?x=\")" + suffix);
+        _ = new HttpRequestMessage(HttpMethod.Get, "/message-query?x=\")");
     }
 }

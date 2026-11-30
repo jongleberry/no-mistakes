@@ -55,5 +55,7 @@ fn dotnet_method() -> &'static Regex {
 
 fn literal_argument() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"^\(\s*"([^"]+)"\s*[,)]"#).expect("dotnet client argument"))
+    RE.get_or_init(|| {
+        Regex::new(r#"^\(\s*"((?:[^"\\\r\n]|\\[^\r\n])+)"\s*[,)]"#).expect("dotnet client argument")
+    })
 }

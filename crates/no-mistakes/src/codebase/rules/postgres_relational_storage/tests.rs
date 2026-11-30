@@ -118,6 +118,8 @@ fn builtins_stay_sorted_and_interval_prefixes_stay_narrow() {
     assert!(builtins::BUILTINS.windows(2).all(|pair| pair[0] < pair[1]));
     let empty = BTreeSet::new();
     assert!(types::classify("\"char\"", &empty, &empty, &empty).is_none());
+    assert!(types::classify("aclitem", &empty, &empty, &empty).is_none());
+    assert!(types::classify("aclitem[]", &empty, &empty, &empty).is_none());
     assert!(types::classify("interval day to hour", &empty, &empty, &empty).is_none());
     assert!(matches!(
         types::classify("intervals", &empty, &empty, &empty),

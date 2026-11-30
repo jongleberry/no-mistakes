@@ -1,5 +1,6 @@
 pub(super) const BUILTINS: &[&str] = &[
     "\"char\"",
+    "aclitem",
     "bigint",
     "bigserial",
     "bit",

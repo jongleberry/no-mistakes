@@ -226,7 +226,8 @@ Findings name `column:<table>.<column>` on the column key's catalog line.
 ## Fix
 
 Give each row reference a foreign key, or replace a `uuid[]` column with a
-child table whose foreign key points at the parent. Replace an unknown type
+child table that has a foreign key to the parent and a foreign key to the
+referenced row. Replace an unknown type
 with a built-in type, an enum declared in the catalog, or an `allowedTypes`
 entry that explains the extension or domain. For a token, cursor, protocol id,
 or audit snapshot that is not a row reference, add an `opaqueIds` entry with a

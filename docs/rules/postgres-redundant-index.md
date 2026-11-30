@@ -34,7 +34,6 @@ same-key primary or unique constraint. The covering index must preserve
 NULL placement in its forward or backward scan and cover the smaller
 index's included columns. Catalog findings identify the index in
 `schema.json`. Use `allowedIndexes` for catalog findings, including
-`schema.json`. Use `allowedIndexes` for catalog findings, including
 index-specific analysis failures. An unused entry is unverified when catalog
 analysis is incomplete. Expression keys and keys with unsupported ordering,
 operator classes, or collations report as unanalyzable. Migration directives

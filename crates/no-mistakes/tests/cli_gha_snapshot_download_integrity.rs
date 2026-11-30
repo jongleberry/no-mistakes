@@ -4,6 +4,27 @@ use super::git_tracked_rule::materialize_tracked;
 const RULE: &str = "github-actions-download-integrity";
 
 #[test]
+fn github_actions_download_integrity_shell_env_writes_match_snapshot() {
+    let report = assert_saved_fixture_report(
+        "github_actions_download_integrity_shell_env_writes",
+        &[(
+            "step-writes",
+            rules_path(RULE, "fixture", "shell-env-writes"),
+            rules_path(RULE, "configs", "url-assignments.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_finding_locations(
+        &report["step-writes"],
+        &[
+            (".github/workflows/env.yml", 9),
+            (".github/workflows/env.yml", 39),
+        ],
+    );
+}
+
+#[test]
 fn github_actions_download_integrity_json_matches_snapshot() {
     assert_saved_fixture(
         "github_actions_download_integrity",

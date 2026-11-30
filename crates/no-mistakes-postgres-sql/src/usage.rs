@@ -2,6 +2,8 @@ use sqlparser::ast::{DataType, SetExpr, Statement, Visit};
 use std::collections::BTreeSet;
 
 mod details;
+mod dml;
+mod scope;
 mod visitor;
 
 /// Conservative catalog references projected from a prepared SQL program.
@@ -13,10 +15,9 @@ pub struct SqlCatalogUsage {
     pub functions: BTreeSet<String>,
     pub positional_writes: BTreeSet<String>,
     pub writes: BTreeSet<(String, String)>,
-    pub has_wildcard: bool,
-    skip_function_relation: Option<String>,
-    relation_names: BTreeSet<String>,
-    bare_columns: BTreeSet<String>,
+    pub wildcard_relations: BTreeSet<String>,
+    skip_table_relation: Option<String>,
+    scope: scope::Scope,
 }
 
 impl SqlCatalogUsage {
@@ -40,7 +41,7 @@ impl SqlCatalogUsage {
                 {
                     let mut cursor = Self::default();
                     let _ = query.visit(&mut cursor);
-                    usage.merge(&cursor.finish());
+                    usage.merge(&cursor);
                 }
             }
             if matches!(
@@ -89,14 +90,7 @@ impl SqlCatalogUsage {
     fn from_statement(statement: &Statement) -> Self {
         let mut usage = Self::default();
         let _ = statement.visit(&mut usage);
-        usage.finish()
-    }
-
-    fn finish(mut self) -> Self {
-        self.has_wildcard |= !self.bare_columns.is_disjoint(&self.relation_names);
-        self.relation_names.clear();
-        self.bare_columns.clear();
-        self
+        usage
     }
 
     pub fn merge(&mut self, other: &Self) {
@@ -107,17 +101,12 @@ impl SqlCatalogUsage {
         self.positional_writes
             .extend(other.positional_writes.iter().cloned());
         self.writes.extend(other.writes.iter().cloned());
-        self.has_wildcard |= other.has_wildcard;
+        self.wildcard_relations
+            .extend(other.wildcard_relations.iter().cloned());
     }
 
     fn collect_select(&mut self, expr: &SetExpr) {
         match expr {
-            SetExpr::Select(select) => {
-                self.has_wildcard |= details::wildcards(&select.projection);
-                for from in &select.from {
-                    details::join_reads(from, &mut self.columns, &mut self.has_wildcard);
-                }
-            }
             SetExpr::Table(table) => details::read_table(self, table),
             SetExpr::SetOperation { left, right, .. } => {
                 self.collect_select(left);

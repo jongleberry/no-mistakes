@@ -178,6 +178,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
             ("natural", root.clone(), root.join("natural-queries.yml")),
             ("table", root.clone(), root.join("table-queries.yml")),
             ("whole_row", root.clone(), root.join("row-queries.yml")),
+            ("scoped", root.clone(), root.join("scoped-queries.yml")),
         ],
         &[],
         &[],
@@ -203,6 +204,19 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
         ])
     );
     assert_eq!(report["usage"]["exitCode"], 0);
+    let scoped: std::collections::BTreeSet<_> = report["scoped"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|advisory| advisory["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        scoped,
+        std::collections::BTreeSet::from([
+            "column:secondary_items.write_only",
+            "table:retired_shadow",
+        ])
+    );
     for case in ["insert_row", "merge", "natural", "table", "whole_row"] {
         assert_eq!(report[case]["report"]["advisories"], serde_json::json!([]));
     }

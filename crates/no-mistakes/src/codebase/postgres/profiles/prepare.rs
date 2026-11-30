@@ -72,20 +72,7 @@ pub(crate) fn prepare_rule_sql_facts(
     let mut fact_plan = crate::codebase::check_facts::CheckFactPlan {
         raw_source: low_plan.raw_source,
         sql_identifier_profiles: low_plan.sql_identifier_profiles,
-        postgres_schema: rule_ids.iter().any(|id| {
-            !matches!(
-                *id,
-                "postgres-no-test-state-mutation"
-                    | "postgres-lock-inventory"
-                    | "postgres-lock-reason"
-                    | "postgres-sql-shape-policy"
-                    | "postgres-no-duplicate-keyed-lookups"
-                    | "postgres-require-query-annotation"
-                    | "postgres-lock-ordering"
-                    | "postgres-lock-written-rows-only"
-                    | "postgres-conflict-ordering"
-            )
-        }),
+        postgres_schema: schema_facts_requested(rule_ids),
         postgres_dml: ["postgres-lock-inventory", "postgres-lock-reason"]
             .iter()
             .any(|id| rule_ids.contains(id) && !config.rule_applications(id).is_empty())
@@ -167,4 +154,21 @@ pub(crate) fn prepare_rule_sql_facts(
             sources,
         ),
     )
+}
+
+fn schema_facts_requested(rule_ids: &[&str]) -> bool {
+    rule_ids.iter().any(|id| {
+        !matches!(
+            *id,
+            "postgres-no-test-state-mutation"
+                | "postgres-lock-inventory"
+                | "postgres-lock-reason"
+                | "postgres-sql-shape-policy"
+                | "postgres-no-duplicate-keyed-lookups"
+                | "postgres-require-query-annotation"
+                | "postgres-lock-ordering"
+                | "postgres-lock-written-rows-only"
+                | "postgres-conflict-ordering"
+        )
+    })
 }

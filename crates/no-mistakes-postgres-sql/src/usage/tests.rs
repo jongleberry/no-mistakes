@@ -27,3 +27,109 @@ fn usage_distinguishes_wrapped_queries_positional_writes_and_table_functions() {
     assert!(!usage.relations.contains("public.independent_items"));
     assert!(!usage.relations.contains("public.function_with_subquery"));
 }
+
+#[test]
+fn whole_row_usage_distinguishes_join_aliases_and_expression_wildcards() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-whole-row-expressions.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let observed: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            !SqlCatalogUsage::collect(std::slice::from_ref(statement))
+                .wildcard_relations
+                .is_empty()
+        })
+        .collect();
+    assert_eq!(observed, [true, false, true, false]);
+}
+
+#[test]
+fn usage_records_copy_direction_custom_types_join_columns_and_routine_reads() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-copies-and-routines.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect_with_routines(&statements).unwrap();
+    assert!(usage
+        .writes
+        .contains(&("public.imports".into(), "ExternalId".into())));
+    assert!(!usage
+        .writes
+        .iter()
+        .any(|(table, _)| table == "public.exports"));
+    for column in [
+        "key",
+        "detail_key",
+        "parent_key",
+        "message_id",
+        "import_id",
+        "export_id",
+    ] {
+        assert!(usage.columns.contains(column), "missing {column}");
+    }
+    assert!(usage.enums.contains("app.payload_type"));
+    assert!(usage.wildcard_relations.contains("public.whole_export"));
+}
+
+#[test]
+fn usage_falls_back_when_procedural_routine_reads_cannot_be_verified() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-procedural-routine.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    assert!(SqlCatalogUsage::collect_with_routines(&statements).is_none());
+}
+
+#[test]
+fn cte_names_and_wildcards_resolve_in_their_own_query_scopes() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-cte-scopes.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let cases = [
+        (&["public.shadow", "shadow"][..], &[][..]),
+        (
+            &["public.\"Shadow\"", "retained"][..],
+            &["public.\"Shadow\""][..],
+        ),
+        (&["starts"][..], &[][..]),
+        (
+            &["child", "parent", "untouched"][..],
+            &["child", "parent"][..],
+        ),
+        (
+            &["first_source", "second_source"][..],
+            &["first_source"][..],
+        ),
+        (&["update_source", "updated"][..], &["updated"][..]),
+        (&["parent", "untouched"][..], &["parent"][..]),
+    ];
+    assert_eq!(statements.len(), cases.len());
+    for (statement, (relations, wildcards)) in statements.iter().zip(cases) {
+        let usage = SqlCatalogUsage::collect(std::slice::from_ref(statement));
+        assert_eq!(
+            usage
+                .relations
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            relations,
+            "{statement}"
+        );
+        assert_eq!(
+            usage
+                .wildcard_relations
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            wildcards,
+            "{statement}"
+        );
+    }
+}

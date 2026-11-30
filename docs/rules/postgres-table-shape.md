@@ -466,12 +466,14 @@ the application’s repository or project file inventory. Use
   function names absent from the selected standalone SQL. An enum reference
   must be explicit, such as a cast. Trigger functions are attached through the
   catalog and are excluded. Positional inserts conservatively retain the
-  target table’s columns for this check.
+  target table’s columns for this check. A common table expression can hide a
+  catalog table of the same name within its query scope.
 - `reportWriteOnlyColumns` reports named writes with no observed read in the
   selected SQL, catalog views, or static SQL routine bodies. An ambiguous
-  column name, a wildcard read, or a `NATURAL JOIN` is treated conservatively.
-  Column reads are matched by name, including qualified reads. Alias matches
-  within a statement can also suppress findings in nested queries.
+  column name is treated conservatively. Column reads are matched by name,
+  including qualified reads. Wildcards and whole-row expressions protect the
+  columns of their bound relations. A `NATURAL JOIN` protects both sides of
+  the join because the database can read any same-named column.
 
 Set an exact catalog-object entry in `allow` for a preserved audit column or
 an object whose caller lives outside the selected SQL scope.

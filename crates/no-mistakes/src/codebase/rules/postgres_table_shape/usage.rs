@@ -107,6 +107,8 @@ pub(super) fn collect(
             write_only_reads.merge(&body_usage);
         }
     }
+    let wildcard_reads = catalog_wildcard_reads(catalog, &usage);
+    let additional_wildcard_reads = catalog_wildcard_reads(catalog, &write_only_reads);
     let mut findings = Vec::new();
     for table in catalog.logical_tables() {
         if options.unreferenced && !used_tables.contains(&table.name) {
@@ -118,7 +120,8 @@ pub(super) fn collect(
         }
         for column in &table.columns {
             let writes = written.contains(&(&table.name, &column.name));
-            let reads = usage.has_wildcard || usage.columns.contains(&column.name);
+            let reads =
+                wildcard_reads.contains(&table.name) || usage.columns.contains(&column.name);
             let object = CatalogObjectRef::Column {
                 table: table.name.clone(),
                 column: column.name.clone(),
@@ -137,7 +140,7 @@ pub(super) fn collect(
             if options.write_only
                 && writes
                 && !reads
-                && !write_only_reads.has_wildcard
+                && !additional_wildcard_reads.contains(&table.name)
                 && !write_only_reads.columns.contains(&column.name)
             {
                 findings.push(report(&options.catalog_path, &object, "column is written without a read in the selected production SQL, catalog views, or SQL routines"));
@@ -177,4 +180,15 @@ fn has_name(names: &BTreeSet<String>, target: &str) -> bool {
         name == target
             || (name_suffix == target_suffix && (name_suffix == name || target_suffix == target))
     })
+}
+
+fn catalog_wildcard_reads<'a>(
+    catalog: &'a SchemaCatalog,
+    usage: &SqlCatalogUsage,
+) -> BTreeSet<&'a String> {
+    usage
+        .wildcard_relations
+        .iter()
+        .filter_map(|name| catalog.relation(name).map(|table| &table.name))
+        .collect()
 }

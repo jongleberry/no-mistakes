@@ -1,69 +1,110 @@
-use super::{details, SqlCatalogUsage};
-use crate::idents::{ident_key, object_name_identity};
+use super::{details, scope::Bindings, SqlCatalogUsage};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
-    Expr, FunctionArguments, ObjectName, OutputClause, Query, Statement, TableFactor, Visitor,
+    Expr, FunctionArguments, ObjectName, Query, Select, SelectItem,
+    SelectItemQualifiedWildcardKind, Statement, TableFactor, Visitor,
 };
-use std::ops::ControlFlow;
+use std::{collections::BTreeSet, ops::ControlFlow};
+
+impl SqlCatalogUsage {
+    pub(super) fn project(&mut self, items: &[SelectItem], star: &BTreeSet<String>) {
+        for item in items {
+            match item {
+                SelectItem::Wildcard(_) => self.wildcard_relations.extend(star.iter().cloned()),
+                SelectItem::QualifiedWildcard(
+                    SelectItemQualifiedWildcardKind::ObjectName(name),
+                    _,
+                ) => {
+                    self.mark_whole_row(&object_name_identity(name));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn mark_whole_row(&mut self, qualifier: &str) {
+        self.wildcard_relations
+            .extend(self.scope.lookup(qualifier).cloned());
+    }
+
+    fn mark_wildcard_arguments(&mut self, args: &[sqlparser::ast::FunctionArg]) {
+        for name in details::qualified_stars(args) {
+            self.mark_whole_row(&object_name_identity(name));
+        }
+    }
+}
 
 impl Visitor for SqlCatalogUsage {
     type Break = ();
 
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
         details::collect_writes(self, statement);
-        let returning = match statement {
-            Statement::Insert(value) => {
-                self.relation_names.extend(details::insert_qualifier(value));
-                value.returning.as_deref()
-            }
-            Statement::Update(value) => value.returning.as_deref(),
-            Statement::Delete(value) => value.returning.as_deref(),
-            Statement::Merge(value) => match &value.output {
-                Some(OutputClause::Returning { select_items, .. }) => Some(select_items.as_slice()),
-                _ => None,
-            },
-            _ => None,
-        };
-        self.has_wildcard |= returning.is_some_and(details::wildcards);
+        self.enter_statement(statement);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_statement(&mut self, _: &Statement) -> ControlFlow<()> {
+        self.scope.bindings.pop();
         ControlFlow::Continue(())
     }
 
     fn pre_visit_relation(&mut self, name: &ObjectName) -> ControlFlow<()> {
         let identity = object_name_identity(name);
-        if self.skip_function_relation.take().as_ref() != Some(&identity) {
+        if self.skip_table_relation.take().as_ref() != Some(&identity) {
             self.relations.insert(identity);
         }
         ControlFlow::Continue(())
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if let TableFactor::Function { name, args, .. } = factor {
-            self.functions.insert(object_name_identity(name));
-            self.has_wildcard |= details::has_qualified_star(args);
-        }
-        if let TableFactor::Table {
-            name, alias, args, ..
-        } = factor
-        {
-            if let Some(args) = args {
+        match factor {
+            TableFactor::Function { name, args, .. } => {
+                self.functions.insert(object_name_identity(name));
+                self.mark_wildcard_arguments(args);
+            }
+            TableFactor::Table {
+                name,
+                args: Some(args),
+                ..
+            } => {
                 let identity = object_name_identity(name);
-                self.skip_function_relation = Some(identity.clone());
+                self.skip_table_relation = Some(identity.clone());
                 self.functions.insert(identity);
-                self.has_wildcard |= details::has_qualified_star(&args.args);
-                return ControlFlow::Continue(());
+                self.mark_wildcard_arguments(&args.args);
             }
-            let qualifier = alias
-                .as_ref()
-                .map(|alias| &alias.name)
-                .or_else(|| name.0.last()?.as_ident());
-            if let Some(qualifier) = qualifier {
-                self.relation_names.insert(ident_key(qualifier));
+            TableFactor::Table { name, .. } if self.scope.is_cte(name) => {
+                self.skip_table_relation = Some(object_name_identity(name));
             }
+            _ => {}
         }
         ControlFlow::Continue(())
     }
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.scope.enter_query(query);
         self.collect_select(&query.body);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.scope.leave_query();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        let mut bindings = Bindings::default();
+        for from in &select.from {
+            bindings.joined(from, &self.scope, &mut self.wildcard_relations);
+            details::join_reads(from, &mut self.columns);
+        }
+        let star = bindings.tables.clone();
+        self.scope.bindings.push(bindings);
+        self.project(&select.projection, &star);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.scope.leave_select(select);
         ControlFlow::Continue(())
     }
 
@@ -71,7 +112,7 @@ impl Visitor for SqlCatalogUsage {
         match expr {
             Expr::Identifier(name) => {
                 let name = ident_key(name);
-                self.bare_columns.insert(name.clone());
+                self.mark_whole_row(&relation_part_key(&name));
                 self.columns.insert(name);
             }
             Expr::CompoundIdentifier(names) => {
@@ -82,9 +123,10 @@ impl Visitor for SqlCatalogUsage {
             Expr::Function(function) => {
                 self.functions.insert(object_name_identity(&function.name));
                 if let FunctionArguments::List(args) = &function.args {
-                    self.has_wildcard |= details::has_qualified_star(&args.args);
+                    self.mark_wildcard_arguments(&args.args);
                 }
             }
+            Expr::QualifiedWildcard(name, _) => self.mark_whole_row(&object_name_identity(name)),
             Expr::Cast { data_type, .. } => self.data_type(data_type),
             Expr::TypedString(value) => self.data_type(&value.data_type),
             _ => {}

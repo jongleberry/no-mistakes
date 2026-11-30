@@ -38,6 +38,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scoped": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "scoped-catalog.json",
+          "line": 1,
+          "message": "scoped-catalog.json: column:secondary_items.write_only: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:secondary_items.write_only"
+        },
+        {
+          "file": "scoped-catalog.json",
+          "line": 1,
+          "message": "scoped-catalog.json: table:retired_shadow: table has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:retired_shadow"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "table": {
     "exitCode": 0,
     "report": {

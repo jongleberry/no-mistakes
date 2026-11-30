@@ -2,8 +2,8 @@ use super::SqlCatalogUsage;
 use crate::idents::{ident_key, object_name_identity, relation_part_key, unwrap_expr};
 use sqlparser::ast::{
     ArrayElemTypeDef, CopySource, CreateFunction, CreateFunctionBody, DataType, Expr, FunctionArg,
-    FunctionArgExpr, Insert, JoinConstraint, JoinOperator, SelectItem, Statement, Table,
-    TableFactor, TableObject, TableWithJoins, Value, Visit,
+    FunctionArgExpr, JoinConstraint, JoinOperator, ObjectName, Statement, Table, TableFactor,
+    TableWithJoins, Value, Visit,
 };
 use std::collections::BTreeSet;
 
@@ -21,47 +21,23 @@ pub(super) fn type_reference(kind: &DataType) -> Option<String> {
     }
 }
 
-pub(super) fn join_reads(
-    table: &TableWithJoins,
-    columns: &mut BTreeSet<String>,
-    whole_row: &mut bool,
-) {
+pub(super) fn join_reads(table: &TableWithJoins, columns: &mut BTreeSet<String>) {
     if let TableFactor::NestedJoin {
         table_with_joins, ..
     } = &table.relation
     {
-        join_reads(table_with_joins, columns, whole_row);
+        join_reads(table_with_joins, columns);
     }
     for join in &table.joins {
         if let TableFactor::NestedJoin {
             table_with_joins, ..
         } = &join.relation
         {
-            join_reads(table_with_joins, columns, whole_row);
+            join_reads(table_with_joins, columns);
         }
-        use JoinOperator::*;
-        let constraint = match &join.join_operator {
-            Join(value)
-            | Inner(value)
-            | Left(value)
-            | LeftOuter(value)
-            | Right(value)
-            | RightOuter(value)
-            | FullOuter(value)
-            | Semi(value)
-            | LeftSemi(value)
-            | RightSemi(value)
-            | Anti(value)
-            | LeftAnti(value)
-            | RightAnti(value)
-            | CrossJoin(value)
-            | StraightJoin(value)
-            | AsOf {
-                constraint: value, ..
-            } => value,
-            _ => continue,
+        let Some(constraint) = join_constraint(&join.join_operator) else {
+            continue;
         };
-        *whole_row |= matches!(constraint, JoinConstraint::Natural);
         if let JoinConstraint::Using(names) | JoinConstraint::UsingAlias(names, _) = constraint {
             columns.extend(
                 names
@@ -73,14 +49,42 @@ pub(super) fn join_reads(
     }
 }
 
-pub(super) fn has_qualified_star(args: &[FunctionArg]) -> bool {
-    args.iter().any(|argument| {
+pub(super) fn join_constraint(operator: &JoinOperator) -> Option<&JoinConstraint> {
+    use JoinOperator::*;
+    Some(match operator {
+        Join(value)
+        | Inner(value)
+        | Left(value)
+        | LeftOuter(value)
+        | Right(value)
+        | RightOuter(value)
+        | FullOuter(value)
+        | Semi(value)
+        | LeftSemi(value)
+        | RightSemi(value)
+        | Anti(value)
+        | LeftAnti(value)
+        | RightAnti(value)
+        | CrossJoin(value)
+        | StraightJoin(value)
+        | AsOf {
+            constraint: value, ..
+        } => value,
+        _ => return None,
+    })
+}
+
+pub(super) fn qualified_stars(args: &[FunctionArg]) -> impl Iterator<Item = &ObjectName> {
+    args.iter().filter_map(|argument| {
         let value = match argument {
             FunctionArg::Named { arg, .. }
             | FunctionArg::ExprNamed { arg, .. }
             | FunctionArg::Unnamed(arg) => arg,
         };
-        matches!(value, FunctionArgExpr::QualifiedWildcard(_))
+        match value {
+            FunctionArgExpr::QualifiedWildcard(name) => Some(name),
+            _ => None,
+        }
     })
 }
 
@@ -109,7 +113,7 @@ pub(super) fn routine(function: &CreateFunction) -> Option<SqlCatalogUsage> {
         }
     }
     let _ = body.visit(&mut usage);
-    Some(usage.finish())
+    Some(usage)
 }
 
 pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement) {
@@ -126,7 +130,9 @@ pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement)
         usage.relations.insert(table.clone());
         if *to {
             usage.columns.extend(columns.iter().map(ident_key));
-            usage.has_wildcard |= columns.is_empty();
+            if columns.is_empty() {
+                usage.wildcard_relations.insert(table.clone());
+            }
         } else {
             usage.writes.extend(
                 columns
@@ -163,34 +169,19 @@ pub(super) fn collect_writes(usage: &mut SqlCatalogUsage, statement: &Statement)
     }
 }
 
-pub(super) fn insert_qualifier(insert: &Insert) -> Option<String> {
-    if let Some(alias) = &insert.table_alias {
-        return Some(ident_key(&alias.alias));
-    }
-    let TableObject::TableName(table) = &insert.table else {
-        return None;
-    };
-    table.0.last()?.as_ident().map(ident_key)
-}
-
 pub(super) fn read_table(usage: &mut SqlCatalogUsage, table: &Table) {
     let Some(name) = &table.table_name else {
         return;
     };
-    let name = relation_part_key(&ident_key(name));
+    let name = ident_key(name);
+    if table.schema_name.is_none() && usage.scope.has_cte(&name) {
+        return;
+    }
+    let name = relation_part_key(&name);
     let relation = match &table.schema_name {
         Some(schema) => format!("{}.{name}", relation_part_key(&ident_key(schema))),
         None => name,
     };
-    usage.relations.insert(relation);
-    usage.has_wildcard = true;
-}
-
-pub(super) fn wildcards(items: &[SelectItem]) -> bool {
-    items.iter().any(|item| {
-        matches!(
-            item,
-            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _)
-        )
-    })
+    usage.relations.insert(relation.clone());
+    usage.wildcard_relations.insert(relation);
 }

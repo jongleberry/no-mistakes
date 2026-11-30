@@ -1,0 +1,27 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "primary_items": {
+      "columns": {
+        "id": { "dataType": "integer" },
+        "value": { "dataType": "text" }
+      }
+    },
+    "secondary_items": {
+      "columns": {
+        "id": { "dataType": "integer" },
+        "write_only": { "dataType": "text" }
+      }
+    },
+    "retired_shadow": {
+      "columns": {
+        "id": { "dataType": "integer" }
+      }
+    }
+  },
+  "views": {
+    "visible_items": { "definition": "SELECT * FROM primary_items" }
+  }
+}

@@ -2,9 +2,9 @@ use super::super::super::lex::{assignment, command_words, Word};
 use super::super::assign::{has_expansion, single_word};
 use super::super::case_unset::extract_single_var;
 use super::arithmetic_words::{
-    named_length_expansion, visit_arithmetic, visit_variable_test_subscripts,
+    binary_comparison, named_length_expansion, visit_arithmetic, visit_variable_test_subscripts,
 };
-use super::vars::{arith_body, collect_arithmetic_reads, is_arith_cmp, scan_arith_writes};
+use super::vars::{arith_body, collect_arithmetic_reads, scan_arith_writes};
 use crate::codebase::command_lex::heredoc::unquote_bash_word;
 use crate::fx::{FxHashMap, FxHashSet};
 
@@ -138,28 +138,23 @@ impl ArithmeticValues {
     ) -> bool {
         let mut arithmetic = FxHashSet::default();
         let mut opaque_operand = false;
-        for (index, word) in words.iter().enumerate() {
+        for word in words {
             if let Some(expr) = arith_body(word.raw) {
                 collect_arithmetic_reads(expr, &mut arithmetic);
-            } else if is_arith_cmp(word.raw) {
-                for operand in [
-                    index.checked_sub(1).and_then(|i| words.get(i)),
-                    words.get(index + 1),
-                ]
-                .into_iter()
-                .flatten()
-                {
-                    if named_length_expansion(operand.raw) {
-                        continue;
-                    }
-                    opaque_operand |=
-                        has_expansion(operand.raw) && extract_single_var(operand.raw).is_none();
-                    let value = literal_word(operand.raw);
-                    collect_arithmetic_reads(
-                        value.as_deref().unwrap_or(operand.raw),
-                        &mut arithmetic,
-                    );
+            }
+        }
+        for triple in words.windows(3) {
+            if !binary_comparison(triple[0].raw, triple[1].raw, triple[2].raw) {
+                continue;
+            }
+            for operand in [triple[0], triple[2]] {
+                if named_length_expansion(operand.raw) {
+                    continue;
                 }
+                opaque_operand |=
+                    has_expansion(operand.raw) && extract_single_var(operand.raw).is_none();
+                let value = literal_word(operand.raw);
+                collect_arithmetic_reads(value.as_deref().unwrap_or(operand.raw), &mut arithmetic);
             }
         }
         for word in words {

@@ -1,5 +1,10 @@
 use super::{
-    super::{frames::Group, guard::Leave, state::ArrayState, write_sets::WriteSets},
+    super::{
+        frames::{has_dead_arm, Group},
+        guard::Leave,
+        state::ArrayState,
+        write_sets::WriteSets,
+    },
     Boundary, Flow, Frame,
 };
 use crate::fx::FxHashMap;
@@ -102,7 +107,7 @@ impl<'a> Flow<'a> {
                 self.reset_list();
             }
             Boundary::Close { completes_list } => {
-                if !empty {
+                if !empty && !has_dead_arm(&self.frames) {
                     if let Some(Frame::Group(group)) = self.frames.last() {
                         if group.enters_function {
                             let mut redir = group.before.clone();

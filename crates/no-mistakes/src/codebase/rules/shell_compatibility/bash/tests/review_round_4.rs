@@ -192,3 +192,25 @@ fn deferred_redirection_and_named_length_use_their_own_facts() {
     assert!(length.findings.is_empty());
     assert!(length.unanalyzable.is_empty());
 }
+
+#[test]
+fn unary_operands_and_dead_definitions_do_not_create_arithmetic_effects() {
+    let unary = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/compound-boundaries/unary-arithmetic-looking-operand.sh"
+    ));
+    let unreachable = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/shell-compatibility/compound-boundaries/unreachable-function-redirection.sh"
+    ));
+    let result = analyze(unary);
+    assert_eq!(result.findings, [("arr", 6)]);
+    assert_eq!(result.unanalyzable.len(), 1);
+    assert!(result.unanalyzable[0]
+        .1
+        .contains("after arithmetic array write"));
+
+    let result = analyze(unreachable);
+    assert!(result.findings.is_empty());
+    assert!(result.unanalyzable.is_empty());
+}

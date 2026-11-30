@@ -29,11 +29,10 @@ pub(super) fn visit_arithmetic(
             }
         } else if first.raw == "[[" {
             let rest: Vec<&str> = cmd.map(|w| w.raw).collect();
-            for (idx, raw) in rest.iter().enumerate() {
-                let adj_op = (idx > 0 && is_arith_cmp(rest[idx - 1]))
-                    || rest.get(idx + 1).is_some_and(|next| is_arith_cmp(next));
-                if adj_op {
-                    opaque_operand |= scan_operand(raw, on_write, &mut scan);
+            for triple in rest.windows(3) {
+                if binary_comparison(triple[0], triple[1], triple[2]) {
+                    opaque_operand |= scan_operand(triple[0], on_write, &mut scan);
+                    opaque_operand |= scan_operand(triple[2], on_write, &mut scan);
                 }
             }
         } else if first.raw == "let" {
@@ -47,6 +46,11 @@ pub(super) fn visit_arithmetic(
         super::arith::scan_inline_arith_writes(word.raw, on_write, &mut scan);
     }
     opaque_operand
+}
+
+pub(super) fn binary_comparison(left: &str, op: &str, right: &str) -> bool {
+    let boundary = |word| matches!(word, "[[" | "]]" | "[" | "]" | "(" | ")" | "&&" | "||");
+    is_arith_cmp(op) && !boundary(left) && !boundary(right)
 }
 
 fn scan_operand(

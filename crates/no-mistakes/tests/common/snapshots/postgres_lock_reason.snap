@@ -450,9 +450,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "advisory-lock"
         },
         {
-          "file": "src/imported-lock-helper.ts",
-          "line": 26,
-          "message": "src/imported-lock-helper.ts:26: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "file": "src/imported-helper-after-set.ts",
+          "line": 7,
+          "message": "src/imported-helper-after-set.ts:7: PostgreSQL advisory-lock lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockJob(tx.query);",
           "target": "advisory-lock"

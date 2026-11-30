@@ -19,10 +19,3 @@ export async function lockThroughOutsideFactory() {
   await lockJob(tx.query);
   await tx.commit();
 }
-
-export async function importedHelperAfterSet() {
-  const tx = await beginTransaction({ isolationLevel: "read committed" });
-  await tx.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
-  await lockJob(tx.query);
-  await tx.commit();
-}

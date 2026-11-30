@@ -74,3 +74,29 @@ fn relative_projection_rechecks_pending_factories_used_by_imported_lock_helpers(
             && call.transaction_isolation == SqlIsolation::Unknown
     }));
 }
+
+#[test]
+fn imported_helper_shares_the_callers_execution_order() {
+    let path = crate::test_support::rule_fixture_root("postgres-lock-reason")
+        .join("review-imported-effects/src/imported-helper-after-set.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+    let facts = extract_embedded_sql_from_source(&path, &source, &options);
+
+    let setting = facts
+        .calls
+        .iter()
+        .find(|call| {
+            call.sql_text.as_deref() == Some("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+        })
+        .expect("transaction setting call");
+    let [invocation] = facts.imported_lock_helpers.as_slice() else {
+        panic!("expected one imported lock helper");
+    };
+    assert!(invocation.resolve_helper);
+    assert_ne!(setting.execution_scope, 0);
+    assert_eq!(invocation.call.execution_scope, setting.execution_scope);
+    assert!(invocation.call.execution_range.0 > setting.execution_range.1);
+}

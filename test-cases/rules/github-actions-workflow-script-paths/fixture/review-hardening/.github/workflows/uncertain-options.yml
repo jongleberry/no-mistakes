@@ -39,3 +39,21 @@ jobs:
           set -o errexit
           true | shopt -s "$OPTION"
           ./scripts/uncovered-after-isolated-setting.sh
+      - run: |
+          printf '%s\n' 'café'
+          cond && shopt -s lastpipe
+          true | cd scripts
+          bash maybe-relative-after-unicode.sh
+      - working-directory: scripts
+        run: |
+          bash "$FILE"
+          bash nested/*.sh
+      - working-directory: /tmp
+        run: |
+          bash "$FILE"
+          bash scripts/*.sh
+      - run: |
+          bash *.sh
+          bash /tmp/*.sh
+          bash "/tmp/${FILE}.sh"
+          bash "$FILE"

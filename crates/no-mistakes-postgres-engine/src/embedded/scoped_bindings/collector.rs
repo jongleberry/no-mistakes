@@ -62,7 +62,7 @@ impl ScopeCollector {
         init: &oxc_ast::ast::Expression<'_>,
         confirmed: bool,
     ) {
-        if confirmed {
+        if confirmed || self.track_resource_transactions {
             self.found
                 .transactions
                 .entry(name.into())

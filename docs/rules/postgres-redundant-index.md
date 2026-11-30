@@ -70,7 +70,9 @@ Skip unnamed/implicit indexes; they cannot be dropped with `DROP INDEX`.
 Same-line `-- allowDirective:` comments (default `redundant-index-allow`) skip
 that create (the comment must sit on the `CREATE INDEX` keyword line, which
 may be above a wrapped name). `allowedIndexes` entries are `table.index`,
-including any schema qualifier. Stale allowlist entries are findings.
+including any schema qualifier. In SQL-file mode, unquoted identifiers fold
+to lowercase and double-quoted identifiers keep their case. Stale allowlist
+entries are findings.
 
 Counterexample: `events.idx_events__topic_id` is a prefix of
 `idx_events__topic_id__created_at`.

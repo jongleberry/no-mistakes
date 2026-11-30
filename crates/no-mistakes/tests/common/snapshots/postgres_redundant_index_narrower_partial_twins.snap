@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/001.sql",
+          "line": 18,
+          "message": "migrations/001.sql:18: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events_reporting.events_reporting_premium has the same keys and a strictly narrower predicate than events_reporting_active. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX events_reporting_premium ON public.events_reporting (owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
           "line": 3,
           "message": "migrations/001.sql:3: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.premium_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
           "rule": "postgres-redundant-index",
@@ -72,6 +80,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "schema.json",
           "line": 8,
           "message": "events.unparsed_definition: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.unparsed_predicate: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events\": {",
           "target": "unanalyzable"

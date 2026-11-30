@@ -118,8 +118,14 @@ same report. A rest element on a proper prefix of the path, such as
 `const { ...rest } = client.chat`, reports `unanalyzable` for the same reason.
 A rest of a local object stays quiet.
 
-A value traced to a different bare package, a local object, a local function
-that returns one, or a class that does not extend the SDK stays quiet. A
+A value traced to a different bare package stays quiet, including a direct
+`require("other-library")` call. A dynamic or shadowed `require` stays
+unknown. A local object, a local function that returns one, or a class that
+does not extend the SDK stays quiet. A constructor that returns an object is
+that object, so `return new OpenAI()` is the SDK. A return the rule cannot
+trace, a constructor that only sometimes returns, and a class that extends
+itself are unknown. An object pattern on a function parameter is an unknown
+receiver, with or without a default; the default is not the receiver. A
 `let` binding that is written again is unknown, including a function or class
 declaration that is assigned later and a rest binding that is assigned later.
 A `yield` expression is the value passed to `next()`, so it is unknown.

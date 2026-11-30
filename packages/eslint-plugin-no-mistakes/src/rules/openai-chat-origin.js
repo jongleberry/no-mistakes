@@ -2,6 +2,7 @@
 
 const { isFunction, traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { classOrigin: originOfClass } = require("./openai-chat-class");
 const { resolveModuleBinding } = require("./module-binding");
 const {
   SDK,
@@ -57,10 +58,7 @@ function localCallable(node, context) {
 }
 
 function classOrigin(classNode, context, modules, seen) {
-  if (!classNode?.superClass) return other();
-  const superOrigin = classify(classNode.superClass, context, modules, seen);
-  if (superOrigin.status === SDK) return sdk();
-  return superOrigin.status === OTHER ? other() : unknown();
+  return originOfClass(classNode, context, modules, seen, classify);
 }
 
 function functionResult(fn, context, modules, seen) {
@@ -84,6 +82,8 @@ function functionResult(fn, context, modules, seen) {
 }
 
 function classifyCall(node, context, modules, seen) {
+  const binding = resolveModuleBinding(node, context);
+  if (binding) return moduleOrigin(binding, modules);
   const callee = unwrapSequence(unwrapExpression(node.callee));
   const local = localCallable(callee, context);
   if (local?.kind === "function") return functionResult(local.node, context, modules, seen);

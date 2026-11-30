@@ -163,6 +163,24 @@ module.exports = {
       walk(pattern, combined.segments, combined.status);
     }
 
+    function isParameter(node) {
+      const parent = node.parent;
+      return (
+        (parent?.type === "FunctionDeclaration" ||
+          parent?.type === "FunctionExpression" ||
+          parent?.type === "ArrowFunctionExpression") &&
+        parent.params.includes(node)
+      );
+    }
+
+    // A parameter's default is not the receiver: callers can pass the SDK.
+    function checkParameters(fn) {
+      for (const param of fn.params) {
+        const pattern = objectPattern(param);
+        if (pattern) walk(pattern, [], UNKNOWN);
+      }
+    }
+
     return {
       MemberExpression: consider,
       CallExpression: consider,
@@ -177,9 +195,13 @@ module.exports = {
         if (pattern) checkPattern(pattern, node.right);
       },
       AssignmentPattern(node) {
+        if (isParameter(node)) return;
         const pattern = objectPattern(node.left);
         if (pattern) checkPattern(pattern, node.right);
       },
+      FunctionDeclaration: checkParameters,
+      FunctionExpression: checkParameters,
+      ArrowFunctionExpression: checkParameters,
     };
   },
 };

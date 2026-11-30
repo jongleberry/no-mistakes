@@ -1,0 +1,19 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": {
+        "parent_id": {
+          "dataType": "uuid"
+        }
+      },
+      "triggers": {
+        "bad_guard": {
+          "definition": "CREATE TRIGGER bad_guard BEFORE INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION guard"
+        }
+      }
+    }
+  }
+}

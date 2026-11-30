@@ -1,0 +1,36 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": {
+        "parent_id": {
+          "dataType": "uuid"
+        }
+      },
+      "triggers": {
+        "qualified": {
+          "definition": "CREATE TRIGGER qualified BEFORE INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION public.local_guard()"
+        },
+        "bare": {
+          "definition": "CREATE TRIGGER bare BEFORE INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION local_guard()"
+        }
+      }
+    },
+    "parents": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "kind": {
+          "dataType": "text"
+        }
+      }
+    }
+  },
+  "functions": {
+    "local_guard()": {
+      "definition": "CREATE FUNCTION local_guard() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NOT EXISTS (SELECT 1 FROM parents p WHERE p.id = NEW.parent_id AND p.kind = 'queue') THEN RAISE EXCEPTION 'unexpected parent kind'; END IF; RETURN NEW; END$$"
+    }
+  }
+}

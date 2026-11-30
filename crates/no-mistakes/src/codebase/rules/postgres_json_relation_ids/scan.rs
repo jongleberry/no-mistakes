@@ -20,37 +20,51 @@ pub(super) fn scan(
     let catalog = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
         .transpose()?;
-    let mut findings = PostgresFindings::default();
-    if let Some(catalog) = catalog {
-        findings.extend(super::fingerprint::scan(opts, catalog, &|table, column| {
-            allows(&allow, table, column)
-        }));
-    }
-    if opts.id_key_pattern.is_none() {
-        return Ok(findings);
-    }
     let mut selected = Vec::new();
-    for path in files {
-        let rel = relative_slash_path(root, path);
-        let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);
-        let statements = match facts.postgres_statements(path, profile) {
-            Ok(statements) => statements,
-            Err(_) if profile.is_none() && facts.postgres().sql_source_not_found(path) => continue,
-            Err(error) => return Err(error),
-        };
-        selected.push((path, rel, statements));
+    if opts.id_key_pattern.is_some() {
+        for path in files {
+            let rel = relative_slash_path(root, path);
+            let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);
+            let statements = match facts.postgres_statements(path, profile) {
+                Ok(statements) => statements,
+                Err(_) if profile.is_none() && facts.postgres().sql_source_not_found(path) => {
+                    continue
+                }
+                Err(error) => return Err(error),
+            };
+            selected.push((path, rel, statements));
+        }
     }
-    let allow = if catalog.is_none() && allow.has_column_selectors() {
-        let candidates = selected
+    let allow = if allow.has_column_selectors() {
+        let catalog_columns = catalog
+            .into_iter()
+            .flat_map(|catalog| catalog.tables())
+            .flat_map(|table| {
+                table
+                    .columns
+                    .iter()
+                    .map(|column| (table.name.as_str(), column.name.as_str()))
+            });
+        let written_columns = selected
             .iter()
             .flat_map(|(_, _, statements)| statements.iter())
             .flat_map(|statement| &statement.json_writes)
-            .filter_map(|write| Some((write.table.as_str(), write.column.as_deref()?)));
-        allow.bind_column_candidates(candidates)
+            .filter_map(|write| {
+                let table = catalog.and_then(|catalog| catalog.relation(&write.table));
+                Some((
+                    table.map_or(write.table.as_str(), |table| table.name.as_str()),
+                    write.column.as_deref()?,
+                ))
+            });
+        allow.bind_column_candidates(catalog_columns.chain(written_columns))
     } else {
         allow
     };
     let allowed = |table: &str, column: &str| allows(&allow, table, column);
+    let mut findings = PostgresFindings::default();
+    if let Some(catalog) = catalog {
+        findings.extend(super::fingerprint::scan(opts, catalog, &allowed));
+    }
     // Literal JSON documents give every key the same SQL token origin. Keep
     // separate key identities while still deduplicating repeated branch variants.
     let mut dedup = std::collections::BTreeMap::new();

@@ -25,7 +25,8 @@ rules:
 Run `no-mistakes check --format json` from the repository root after collecting
 coverage for the same checkout. The merge base of `options.base` and HEAD
 defines the older tree. The current worktree supplies added and modified lines,
-including untracked source files. Deleted lines and changed lines without LCOV
+including untracked source files. When Git detects a rename, only edits in the
+renamed file count as changes. Deleted lines and changed lines without LCOV
 line entries are outside the denominator. The check reports a scoped changed file
 with no LCOV record as unanalyzable. Configure `options.unanalyzable` using the
 [analysis policy](../configuration/rules.md); it defaults to `report`.

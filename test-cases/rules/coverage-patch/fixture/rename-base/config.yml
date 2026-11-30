@@ -1,0 +1,8 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [moved.ts]
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 100

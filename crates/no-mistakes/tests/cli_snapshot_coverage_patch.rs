@@ -143,3 +143,41 @@ fn coverage_patch_json_matches_snapshot() {
         "unanalyzable"
     );
 }
+
+#[test]
+fn coverage_patch_rename_json_matches_snapshot() {
+    let base = rules_path("coverage-patch", "fixture", "rename-base");
+    let patch = rules_path("coverage-patch", "fixture", "rename-patch");
+    let repository = super::saved_fixture::materialize_path(&base);
+    let root = repository.path();
+    let git = Repository::init(root).unwrap();
+    let mut index = git.index().unwrap();
+    index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
+    index.write().unwrap();
+    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
+    let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
+    std::fs::rename(root.join("original.ts"), root.join("moved.ts")).unwrap();
+    let pure = assert_saved_fixture_report(
+        "coverage_patch_rename",
+        &[("pure-rename", root.to_owned(), root.join("config.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(pure["pure-rename"]["exitCode"], 0);
+
+    std::fs::copy(patch.join("moved.ts"), root.join("moved.ts")).unwrap();
+    let edited = assert_saved_fixture_report(
+        "coverage_patch_rename_edited",
+        &[("rename-with-edit", root.to_owned(), root.join("config.yml"))],
+        &[],
+        &[],
+    );
+    let findings = edited["rename-with-edit"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(edited["rename-with-edit"]["exitCode"], 1);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["line"], 5);
+}

@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use git2::{Delta, DiffOptions, Repository};
+use git2::{Delta, DiffFindOptions, DiffOptions, Repository};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -36,20 +36,27 @@ pub(super) fn changed_lines(
     let merge_base = repo
         .find_commit(repo.merge_base(base.id(), head.id())?)?
         .tree()?;
-    let mut options = DiffOptions::new();
-    options
-        .disable_pathspec_match(true)
-        .context_lines(0)
-        .include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .show_untracked_content(true);
+    let mut selected = BTreeSet::new();
+    let mut options = diff_options();
     for path in paths {
         let relative = path
             .strip_prefix(root)
             .with_context(|| format!("{label} diff target is outside its root"))?;
-        options.pathspec(prefix.join(relative));
+        let path = prefix.join(relative);
+        options.pathspec(&path);
+        selected.insert(path);
     }
-    let diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut options))?;
+    let mut diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut options))?;
+    if diff
+        .deltas()
+        .any(|delta| matches!(delta.status(), Delta::Added | Delta::Untracked))
+    {
+        // A rename can originate outside the selected paths.
+        diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut diff_options()))?;
+        diff.find_similar(Some(
+            DiffFindOptions::new().renames(true).for_untracked(true),
+        ))?;
+    }
     let mut changed: BTreeMap<String, ChangedLines> = BTreeMap::new();
     diff.foreach(
         &mut |_, _| true,
@@ -67,6 +74,7 @@ pub(super) fn changed_lines(
             let path = delta
                 .new_file()
                 .path()
+                .filter(|path| selected.contains(*path))
                 .and_then(|path| path.strip_prefix(prefix).ok());
             if let (Some(path), Some((number, deletion))) = (path, position) {
                 let file = path
@@ -83,6 +91,17 @@ pub(super) fn changed_lines(
         }),
     )?;
     Ok(changed)
+}
+
+fn diff_options() -> DiffOptions {
+    let mut options = DiffOptions::new();
+    options
+        .disable_pathspec_match(true)
+        .context_lines(0)
+        .include_untracked(true)
+        .recurse_untracked_dirs(true)
+        .show_untracked_content(true);
+    options
 }
 
 #[cfg(test)]

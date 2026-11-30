@@ -46,4 +46,36 @@ fn relation_appends_preserve_their_site_and_only_advance_reachable_prefixes() {
             .collect::<Vec<_>>(),
         [(Some(50), 4), (Some(60), 5)]
     );
+
+    let saturated: Vec<_> = (0..crate::embedded::MAX_EMBEDDED_SQL_VARIANTS)
+        .map(|index| format!("{base}_{index}"))
+        .collect();
+    trace.alt_prefixes.clone_from(&saturated);
+    apply_relation_append(&mut trace, &prefix, &relations, false, 70, 6);
+    assert_eq!(trace.alt_prefixes, saturated);
+    assert_eq!(trace.prefix.as_deref(), Some(base));
+}
+
+#[test]
+fn duplicate_prefixes_after_a_relation_append_collapse_to_one_query() {
+    let base = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/prefix-alternatives.sql",
+    ))
+    .lines()
+    .next()
+    .unwrap();
+    let (prefix, relation) = base.rsplit_once(' ').unwrap();
+    let context = format!("{prefix} ");
+    let mut trace = super::super::super::BuilderTrace {
+        prefix: Some(context.clone()),
+        alt_prefixes: vec![context.clone()],
+        ..Default::default()
+    };
+    super::alternatives::extend(&mut trace, &context, &[relation.into()], 12, 2);
+    assert_eq!(trace.prefix.as_deref(), Some(base));
+    assert!(trace.alt_prefixes.is_empty());
+    assert_eq!(trace.fragments.len(), 1);
+    assert_eq!(trace.fragments[0].sql, base);
+    assert_eq!(trace.fragments[0].append_site, Some(12));
 }

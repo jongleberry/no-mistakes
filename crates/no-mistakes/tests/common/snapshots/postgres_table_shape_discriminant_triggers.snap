@@ -14,6 +14,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: trigger:jobs.bare_reversed_guard: trigger checks a parent discriminant with a single lookup; use a composite foreign key and a CHECK constraint where they preserve the same invariant",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "trigger:jobs.bare_reversed_guard"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: trigger:jobs.dollar_guard: trigger checks a parent discriminant with a single lookup; use a composite foreign key and a CHECK constraint where they preserve the same invariant",
           "rule": "postgres-table-shape",
           "sourceLine": "{",

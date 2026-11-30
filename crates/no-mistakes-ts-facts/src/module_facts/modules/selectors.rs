@@ -169,7 +169,7 @@ fn object_names(object: &ObjectPattern<'_>) -> Option<Vec<String>> {
         .properties
         .iter()
         .map(|property| {
-            if property.computed {
+            if property.key.is_computed() {
                 return None;
             }
             crate::ast::property_key_name(&property.key).map(|name| name.into_owned())

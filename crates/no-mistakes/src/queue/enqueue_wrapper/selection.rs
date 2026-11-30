@@ -128,7 +128,7 @@ pub(super) fn closed_property<'a>(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.computed || property.kind != PropertyKind::Init {
+        if property.key.is_computed() || property.kind != PropertyKind::Init {
             return None;
         }
         let name = crate::ast::property_key_name(&property.key)?;

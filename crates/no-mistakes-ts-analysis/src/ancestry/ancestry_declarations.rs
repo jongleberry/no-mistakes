@@ -20,7 +20,7 @@ pub(super) fn aliases(declaration: &VariableDeclarator<'_>) -> Vec<(String, Stri
                 let TSSignature::TSPropertySignature(property) = member else {
                     return None;
                 };
-                if property.computed || property.optional {
+                if property.key.is_computed() || property.optional {
                     return None;
                 }
                 let member =

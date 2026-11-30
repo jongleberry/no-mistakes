@@ -22,7 +22,7 @@ pub(super) fn plain_parameter(
             }
             let mut property_default = false;
             let valid = object.properties.iter().all(|property| {
-                !property.computed
+                !property.key.is_computed()
                     && crate::ast::property_key_name(&property.key)
                         .is_some_and(|name| name != "__proto__")
                     && match &property.value {
@@ -67,7 +67,7 @@ pub(super) fn closed_object(value: &Expression<'_>) -> bool {
     };
     object.properties.iter().all(|entry| match entry {
         ObjectPropertyKind::ObjectProperty(property) => {
-            !property.computed
+            !property.key.is_computed()
                 && !property.method
                 && property.kind == PropertyKind::Init
                 && crate::ast::property_key_name(&property.key)

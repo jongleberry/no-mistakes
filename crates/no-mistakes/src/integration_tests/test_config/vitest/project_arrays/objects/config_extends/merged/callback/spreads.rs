@@ -38,7 +38,7 @@ impl<'a> Visit<'a> for Proof<'a, '_> {
                     }
                 }
                 ObjectPropertyKind::ObjectProperty(property) => {
-                    if property.computed
+                    if property.key.is_computed()
                         && crate::integration_tests::test_config::shared::property_key_name(
                             &property.key,
                         )

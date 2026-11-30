@@ -36,7 +36,7 @@ impl ImportCollector {
             BindingPattern::ObjectPattern(object) => {
                 let shared = std::sync::Arc::new(value);
                 for property in &object.properties {
-                    let Some(key) = (!property.computed)
+                    let Some(key) = (!property.key.is_computed())
                         .then(|| crate::syntax_helpers::static_property_key_name(&property.key))
                         .flatten()
                     else {

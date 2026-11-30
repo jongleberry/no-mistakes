@@ -108,12 +108,12 @@ fn object_literal(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.kind != PropertyKind::Init || property.method || property.computed {
+        if property.kind != PropertyKind::Init || property.method || property.key.is_computed() {
             return None;
         }
         let key = match &property.key {
             PropertyKey::StaticIdentifier(ident) => ident.name.to_string(),
-            PropertyKey::StringLiteral(literal) => {
+            PropertyKey::StaticStringLiteral(literal) => {
                 no_mistakes_ts_facts::ast::js_literal(literal).into_owned()
             }
             _ => return None,

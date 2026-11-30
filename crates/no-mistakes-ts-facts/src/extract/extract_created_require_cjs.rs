@@ -26,14 +26,13 @@ fn record_cjs_created_require_factory(
                 }
                 BindingPattern::ObjectPattern(object) => {
                     for property in &object.properties {
-                        if property.computed {
+                        if property.key.is_computed() {
                             continue;
                         }
                         let BindingPattern::BindingIdentifier(local) = &property.value else {
                             continue;
                         };
-                        if crate::syntax_helpers::static_property_key_name(&property.key)
-                            .as_deref()
+                        if crate::syntax_helpers::static_property_key_name(&property.key).as_deref()
                             == Some("createRequire")
                         {
                             collector

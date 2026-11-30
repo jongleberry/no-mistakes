@@ -145,7 +145,7 @@ fn cursor_object_keys(expression: &Expression<'_>, keys: &mut FxHashSet<String>)
         Expression::ObjectExpression(object) => {
             object.properties.iter().all(|property| match property {
                 ObjectPropertyKind::ObjectProperty(property) => {
-                    !property.computed
+                    !property.key.is_computed()
                         && property.key.static_name().is_some_and(|key| {
                             key.as_str()
                                 .is_some_and(|name| keys.insert(name.to_string()))

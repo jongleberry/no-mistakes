@@ -101,7 +101,7 @@ fn returned(body: &FunctionBody<'_>) -> Option<Summary> {
         let ObjectPropertyKind::ObjectProperty(property) = entry else {
             return None;
         };
-        if property.computed || property.method || property.kind != PropertyKind::Init {
+        if property.key.is_computed() || property.method || property.kind != PropertyKind::Init {
             return None;
         }
         let key = crate::ast::property_key_name(&property.key)?;

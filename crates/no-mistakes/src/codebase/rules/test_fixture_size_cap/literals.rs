@@ -60,11 +60,17 @@ enum LengthKey {
 fn length_key(property: &ObjectProperty) -> LengthKey {
     match &property.key {
         PropertyKey::StaticIdentifier(identifier) => named_length(identifier.name.as_str()),
-        PropertyKey::StringLiteral(literal) if literal.value == "length" => LengthKey::Named,
-        PropertyKey::StringLiteral(_)
+        PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal)
+            if literal.value == "length" =>
+        {
+            LengthKey::Named
+        }
+        PropertyKey::StaticStringLiteral(_)
+        | PropertyKey::StringLiteral(_)
+        | PropertyKey::StaticNumericLiteral(_)
         | PropertyKey::NumericLiteral(_)
         | PropertyKey::PrivateIdentifier(_) => LengthKey::Other,
-        _ if property.computed => LengthKey::Dynamic,
+        _ if property.key.is_computed() => LengthKey::Dynamic,
         _ => LengthKey::Other,
     }
 }
@@ -97,7 +103,9 @@ pub(super) fn count_oversized_table_cells(
 ) -> Option<usize> {
     let flat_time = TimeCells::for_elements(&array.elements);
     array.elements.iter().try_fold(0, |count, element| {
-        if let Some(Expression::ArrayExpression(row)) = element.as_expression().map(unwrap_ts_wrappers) {
+        if let Some(Expression::ArrayExpression(row)) =
+            element.as_expression().map(unwrap_ts_wrappers)
+        {
             let row_time = TimeCells::for_elements(&row.elements);
             row.elements.iter().try_fold(count, |count, cell| {
                 count_cell(cell, &row_time, &is_oversized, count)
@@ -120,7 +128,9 @@ fn count_cell(
     match unwrap_ts_wrappers(element.as_expression()?) {
         Expression::NumericLiteral(literal) if time.contains(literal.value) => Some(count),
         Expression::NumericLiteral(literal) => is_oversized(literal.value).then_some(count + 1),
-        Expression::BooleanLiteral(_) | Expression::NullLiteral(_) | Expression::StringLiteral(_) => Some(count),
+        Expression::BooleanLiteral(_)
+        | Expression::NullLiteral(_)
+        | Expression::StringLiteral(_) => Some(count),
         _ => None,
     }
 }

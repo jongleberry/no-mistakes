@@ -123,7 +123,7 @@ fn literal_object(object: &ObjectExpression<'_>) -> bool {
         };
         property.kind == PropertyKind::Init
             && !property.method
-            && !property.computed
+            && !property.key.is_computed()
             && crate::ast::property_key_name(&property.key).is_some_and(|key| key != "__proto__")
             && literal_value(&property.value)
     })

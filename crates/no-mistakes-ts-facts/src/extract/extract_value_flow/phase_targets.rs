@@ -37,10 +37,8 @@ impl PhaseWalk<'_> {
                             );
                         }
                         AssignmentTargetProperty::AssignmentTargetPropertyProperty(property) => {
-                            if property.computed {
-                                if let Some(key) = property.name.as_expression() {
-                                    self.expression(key);
-                                }
+                            if let Some(key) = property.name.as_expression() {
+                                self.expression(key);
                             }
                             self.maybe_default(&property.binding);
                         }

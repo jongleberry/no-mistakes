@@ -12,7 +12,7 @@ impl Evaluator<'_, '_> {
                     let name = crate::integration_tests::test_config::shared::property_key_name(
                         &property.key,
                     );
-                    if property.computed || property.method || name.is_none() {
+                    if property.key.is_computed() || property.method || name.is_none() {
                         properties.clear();
                         opaque = true;
                         continue;

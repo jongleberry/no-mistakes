@@ -3,7 +3,7 @@ fn collect_from_default_export(kind: &ExportDefaultDeclarationKind<'_>, values: 
         ExportDefaultDeclarationKind::ObjectExpression(obj) => {
             for prop in &obj.properties {
                 if let ObjectPropertyKind::ObjectProperty(p) = prop {
-                    if !p.computed {
+                    if !p.key.is_computed() {
                         if let Expression::StringLiteral(lit) = &p.value {
                             values.push(crate::ast::js_literal(lit).into_owned());
                         }

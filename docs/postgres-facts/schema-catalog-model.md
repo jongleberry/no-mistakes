@@ -86,7 +86,12 @@ unique btree indexes), `triggers`, and `physicalPartition` (`null` means the
 table is not partitioned). Column objects carry `dataType` (verbatim, such
 as `timestamp with time zone` or `text[]`), `nullable`, `defaultExpression`,
 `generated` (`stored` or `virtual`), `generatedExpression`, `identity`,
-`comment`, and `ordinalPosition`. Columns are sorted by `ordinalPosition`,
+`comment`, `collation` (schema-qualified, only when not the type's default, else
+`null`), and `ordinalPosition`. `primaryKey` and each foreign key also carry
+`definition`, the `pg_get_constraintdef` text. An index carries `includedColumns`
+(raw `INCLUDE` column names, separate from `keys`). A complete catalog has a top-level
+`extensions` map of installed extensions (`schema`, `version`). The rules read none of
+these four facts; they exist for drift checks and downstream tools. Columns are sorted by `ordinalPosition`,
 then name. Foreign-key `onDelete` and `onUpdate` are stored lowercased. `deferrable` is
 true when PostgreSQL can postpone the check (`condeferrable`). An older snapshot
 that omits the field reads as false.
@@ -173,7 +178,6 @@ finding per unused entry:
 `<rule-id> option schemaCatalogPath: required` when the path is empty.
 
 [PostgreSQL fact sources](../postgres-facts.md)
-
 
 `postgres-column-check-constraints` uses integer column types and validated CHECK
 constraints to prove configured lower bounds. It shares the prepared catalog and

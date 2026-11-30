@@ -1,4 +1,5 @@
-<!-- cspell:ignore libpq dbname sslmode sslrootcert sslcert sslkey PGSERVICE PGSERVICEFILE PGHOSTADDR partkeydef functiondef viewdef constraintdef triggerdef indexdef -->
+<!-- cspell:ignore libpq dbname sslmode sslrootcert sslcert sslkey PGSERVICE PGSERVICEFILE PGHOSTADDR partkeydef functiondef viewdef constraintdef triggerdef indexdef extversion -->
+
 # `postgres catalog`
 
 Generate a schema catalog directly from a live PostgreSQL schema. no-mistakes owns
@@ -67,21 +68,36 @@ partitioned table in the schema:
   leaves omitted from the catalog;
 - every column: `dataType` (`format_type`), nullability, default expression,
   identity, comment, ordinal position among the live columns, and generated kind
-  (`stored`, or PostgreSQL 18 `virtual`) with its expression;
-- the primary key and unique constraints;
+  (`stored`, or PostgreSQL 18 `virtual`) with its expression. `collation` is the
+  schema-qualified collation (`pg_catalog."C"`, `app."Fold Case"`) only when it
+  differs from the type's default, and `null` otherwise, including for a column
+  that names the default collation or has a type with no collation;
+- the primary key (`columns` and its `pg_get_constraintdef` `definition`, such as
+  `PRIMARY KEY (tenant_id, id)`) and unique constraints;
 - foreign keys, including composite ones: columns, referenced table and columns,
-  `ON DELETE` and `ON UPDATE` actions, whether they are validated, and whether
-  the constraint is deferrable (`pg_constraint.condeferrable`);
+  `ON DELETE` and `ON UPDATE` actions, whether they are validated, whether
+  the constraint is deferrable (`pg_constraint.condeferrable`), and the
+  `pg_get_constraintdef` `definition`, which ends in `NOT VALID` when the key is not
+  validated;
 - check constraints: name, `pg_get_constraintdef` text, and whether they are
   validated. The text of a not-validated constraint ends in `NOT VALID`;
 - every index: uniqueness, primary and constraint-backed flags (an index behind a
   primary key, unique or exclusion constraint is constraint-backed), access method,
-  key columns or expressions with direction and NULL ordering, predicate and
+  key columns or expressions with direction and NULL ordering, `includedColumns`
+  (the raw names of the `INCLUDE (...)` columns, never repeated in `keys`; an empty
+  list when there are none), predicate and
   `pg_get_indexdef` text, plus the validity, readiness, liveness and
   whether the index is deferrable, which ordering proofs need;
 - triggers as `pg_get_triggerdef` text. Only a trigger that fires in a normal session is
   listed: one disabled with `ALTER TABLE … DISABLE TRIGGER`, or enabled only for the
   replica role, is left out, because the definition text does not say so.
+
+It also holds `extensions`: every extension installed in the database, keyed by
+name (quoted where required, such as `"uuid-ossp"`), with the raw `schema` that holds
+it and its `version` (`pg_extension.extversion`). The list is database-wide because
+an extension belongs to the database, not to the selected schema, and it includes
+`plpgsql`. A removed, added or upgraded extension changes the file, so a freshness
+check catches the drift. The objects an extension owns stay excluded, as below.
 
 It also holds the schema's functions and procedures (`pg_get_functiondef`
 text and `returnsSet` from `pg_proc.proretset`, keyed by name and identity arguments so every overload has its own stable
@@ -155,15 +171,17 @@ host, so it can be committed and regenerated after migrations.
 Portable fixture comparisons validate `currentDatabase` separately, then omit
 only that field when comparing the remaining catalog bytes across database names.
 
-Some text is produced by PostgreSQL itself and can differ between major versions:
+Extension versions can also differ between major versions. Some text is produced by
+PostgreSQL itself and can differ between major versions:
 `pg_get_functiondef`, `pg_get_viewdef`, `pg_get_constraintdef`, `pg_get_triggerdef`
 and `format_type`. Generate the committed catalog and the CI catalog with the same
 PostgreSQL major version, or the regenerated file will show spurious differences.
 
 ### Ordering coverage
 
-`--coverage ordering` writes `"coverage": "ordering"` with only the table columns,
-primary and unique constraints and indexes. It includes validity/readiness, key
+`--coverage ordering` writes `"coverage": "ordering"` with only the table columns
+(including `collation`), primary (including its `definition`) and unique constraints
+and indexes (including `includedColumns`). It carries no `extensions` or foreign keys. It includes validity/readiness, key
 expressions, direction, NULL ordering and predicates. INCLUDE columns do not become
 ordering keys. Invalid, not-ready or non-live indexes remain visible and cannot
 prove order. Deferrable indexes cannot resolve conflict arbiters. Non-default operator
@@ -257,7 +275,6 @@ arithmetic or unknown function operands, `SOME`, and unsupported operators remai
 with query diagnostics. Quantified equality does not add an ordinary equality
 fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
-
 
 Complete catalogs record `physicalPartition.defaultOnly` on partitioned
 tables. It is true when the default partition is the only direct child,

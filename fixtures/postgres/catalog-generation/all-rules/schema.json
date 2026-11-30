@@ -21,6 +21,12 @@
       ]
     }
   },
+  "extensions": {
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  },
   "formatVersion": 2,
   "functions": {
     "fn_reject_account_delete()": {
@@ -42,6 +48,7 @@
       "checkConstraints": {},
       "columns": {
         "active": {
+          "collation": null,
           "comment": null,
           "dataType": "boolean",
           "defaultExpression": "true",
@@ -52,6 +59,7 @@
           "ordinalPosition": 4
         },
         "email": {
+          "collation": null,
           "comment": null,
           "dataType": "text",
           "defaultExpression": null,
@@ -62,6 +70,7 @@
           "ordinalPosition": 2
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -72,6 +81,7 @@
           "ordinalPosition": 1
         },
         "priority": {
+          "collation": null,
           "comment": null,
           "dataType": "shared.priority",
           "defaultExpression": "'low'::shared.priority",
@@ -82,6 +92,7 @@
           "ordinalPosition": 5
         },
         "tags": {
+          "collation": null,
           "comment": null,
           "dataType": "text[]",
           "defaultExpression": "'{}'::text[]",
@@ -92,6 +103,7 @@
           "ordinalPosition": 3
         },
         "updated_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": "now()",
@@ -111,6 +123,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX accounts_email_key ON catalog_demo.accounts USING btree (email)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": "pg_catalog.\"default\"",
@@ -134,6 +147,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX accounts_pkey ON catalog_demo.accounts USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -157,7 +171,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {
@@ -180,6 +195,7 @@
       "checkConstraints": {},
       "columns": {
         "item_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -190,6 +206,7 @@
           "ordinalPosition": 1
         },
         "tag_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -209,6 +226,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX alias_tags_pkey ON catalog_demo.alias_tags USING btree (item_id, tag_id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -242,7 +260,8 @@
         "columns": [
           "item_id",
           "tag_id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (item_id, tag_id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -252,6 +271,7 @@
       "checkConstraints": {},
       "columns": {
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -271,6 +291,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX archived_posts_pkey ON catalog_demo.archived_posts USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -294,7 +315,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -304,6 +326,7 @@
       "checkConstraints": {},
       "columns": {
         "active": {
+          "collation": null,
           "comment": null,
           "dataType": "boolean",
           "defaultExpression": null,
@@ -314,6 +337,7 @@
           "ordinalPosition": 3
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -324,6 +348,7 @@
           "ordinalPosition": 1
         },
         "post_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -343,6 +368,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX blocked_posts_pkey ON catalog_demo.blocked_posts USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -366,7 +392,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -376,6 +403,7 @@
       "checkConstraints": {},
       "columns": {
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -395,6 +423,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX current_posts_pkey ON catalog_demo.current_posts USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -418,7 +447,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -428,6 +458,7 @@
       "checkConstraints": {},
       "columns": {
         "item_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -438,6 +469,7 @@
           "ordinalPosition": 1
         },
         "tag_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -457,6 +489,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX direct_tags_pkey ON catalog_demo.direct_tags USING btree (item_id, tag_id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -490,7 +523,8 @@
         "columns": [
           "item_id",
           "tag_id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (item_id, tag_id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -500,6 +534,7 @@
       "checkConstraints": {},
       "columns": {
         "created_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
@@ -510,6 +545,7 @@
           "ordinalPosition": 2
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "bigint",
           "defaultExpression": null,
@@ -520,6 +556,7 @@
           "ordinalPosition": 1
         },
         "kind": {
+          "collation": null,
           "comment": null,
           "dataType": "text",
           "defaultExpression": null,
@@ -539,6 +576,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX events_pkey ON ONLY catalog_demo.events USING btree (id, created_at)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -575,7 +613,8 @@
         "columns": [
           "id",
           "created_at"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id, created_at)"
       },
       "relationKind": "partitioned table",
       "triggers": {},
@@ -585,6 +624,7 @@
       "checkConstraints": {},
       "columns": {
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "shared.unused_priority_domain",
           "defaultExpression": null,
@@ -604,6 +644,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX external_enum_domain_keys_pkey ON catalog_demo.external_enum_domain_keys USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -627,7 +668,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -637,6 +679,7 @@
       "checkConstraints": {},
       "columns": {
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "shared.priority",
           "defaultExpression": null,
@@ -656,6 +699,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX external_enum_keys_pkey ON catalog_demo.external_enum_keys USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -679,7 +723,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -689,6 +734,7 @@
       "checkConstraints": {},
       "columns": {
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "shared.\"BadPriority\"",
           "defaultExpression": null,
@@ -708,6 +754,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX external_enum_name_keys_pkey ON catalog_demo.external_enum_name_keys USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -731,7 +778,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -746,6 +794,7 @@
       },
       "columns": {
         "failed_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
@@ -756,6 +805,7 @@
           "ordinalPosition": 6
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -766,6 +816,7 @@
           "ordinalPosition": 1
         },
         "line_no": {
+          "collation": null,
           "comment": null,
           "dataType": "integer",
           "defaultExpression": null,
@@ -776,6 +827,7 @@
           "ordinalPosition": 3
         },
         "order_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -786,6 +838,7 @@
           "ordinalPosition": 2
         },
         "sent_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
@@ -796,6 +849,7 @@
           "ordinalPosition": 5
         },
         "status": {
+          "collation": null,
           "comment": null,
           "dataType": "text",
           "defaultExpression": null,
@@ -814,6 +868,7 @@
             "line_no"
           ],
           "deferrable": false,
+          "definition": "FOREIGN KEY (order_id, line_no) REFERENCES order_lines(order_id, line_no) ON UPDATE RESTRICT ON DELETE CASCADE",
           "onDelete": "CASCADE",
           "onUpdate": "RESTRICT",
           "referencedColumns": [
@@ -831,6 +886,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX invoices_pkey ON catalog_demo.invoices USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -854,7 +910,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -864,6 +921,7 @@
       "checkConstraints": {},
       "columns": {
         "deleted_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
@@ -874,6 +932,7 @@
           "ordinalPosition": 2
         },
         "topic_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -893,6 +952,7 @@
           "constraintBacked": false,
           "definition": "CREATE UNIQUE INDEX live_topics_topic_id_live_key ON catalog_demo.live_topics USING btree (topic_id) WHERE (deleted_at IS NULL)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -922,6 +982,7 @@
       "checkConstraints": {},
       "columns": {
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -939,6 +1000,7 @@
             "id"
           ],
           "deferrable": false,
+          "definition": "FOREIGN KEY (id) REFERENCES accounts(id)",
           "onDelete": "NO ACTION",
           "onUpdate": "NO ACTION",
           "referencedColumns": [
@@ -955,6 +1017,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX local_key_leaf_pkey ON catalog_demo.local_key_leaf USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -985,6 +1048,7 @@
       "checkConstraints": {},
       "columns": {
         "created_at": {
+          "collation": null,
           "comment": null,
           "dataType": "date",
           "defaultExpression": null,
@@ -995,6 +1059,7 @@
           "ordinalPosition": 2
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "bigint",
           "defaultExpression": null,
@@ -1014,6 +1079,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX nested_events_pkey ON ONLY catalog_demo.nested_events USING btree (id, created_at)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1050,7 +1116,8 @@
         "columns": [
           "id",
           "created_at"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id, created_at)"
       },
       "relationKind": "partitioned table",
       "triggers": {},
@@ -1060,6 +1127,7 @@
       "checkConstraints": {},
       "columns": {
         "created_at": {
+          "collation": null,
           "comment": null,
           "dataType": "date",
           "defaultExpression": null,
@@ -1070,6 +1138,7 @@
           "ordinalPosition": 2
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "bigint",
           "defaultExpression": null,
@@ -1089,6 +1158,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX nested_events_2026_pkey ON ONLY catalog_demo.nested_events_2026 USING btree (id, created_at)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1126,7 +1196,8 @@
         "columns": [
           "id",
           "created_at"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id, created_at)"
       },
       "relationKind": "partitioned table",
       "triggers": {},
@@ -1136,6 +1207,7 @@
       "checkConstraints": {},
       "columns": {
         "slug": {
+          "collation": null,
           "comment": null,
           "dataType": "text",
           "defaultExpression": null,
@@ -1155,6 +1227,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX nullable_slugs_slug_key ON catalog_demo.nullable_slugs USING btree (slug)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": "pg_catalog.\"default\"",
@@ -1190,6 +1263,7 @@
       "checkConstraints": {},
       "columns": {
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1209,6 +1283,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX order_history_pkey ON catalog_demo.order_history USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1232,7 +1307,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -1242,6 +1318,7 @@
       "checkConstraints": {},
       "columns": {
         "line_no": {
+          "collation": null,
           "comment": null,
           "dataType": "integer",
           "defaultExpression": null,
@@ -1252,6 +1329,7 @@
           "ordinalPosition": 2
         },
         "order_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1269,6 +1347,7 @@
             "order_id"
           ],
           "deferrable": false,
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE",
           "onDelete": "CASCADE",
           "onUpdate": "NO ACTION",
           "referencedColumns": [
@@ -1285,6 +1364,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX order_lines_pkey ON catalog_demo.order_lines USING btree (order_id, line_no)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1318,7 +1398,8 @@
         "columns": [
           "order_id",
           "line_no"
-        ]
+        ],
+        "definition": "PRIMARY KEY (order_id, line_no)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -1328,6 +1409,7 @@
       "checkConstraints": {},
       "columns": {
         "account_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1338,6 +1420,7 @@
           "ordinalPosition": 2
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1348,6 +1431,7 @@
           "ordinalPosition": 1
         },
         "state": {
+          "collation": null,
           "comment": null,
           "dataType": "invoice_state",
           "defaultExpression": "'draft'::invoice_state",
@@ -1358,6 +1442,7 @@
           "ordinalPosition": 3
         },
         "states": {
+          "collation": null,
           "comment": null,
           "dataType": "invoice_state[]",
           "defaultExpression": null,
@@ -1368,6 +1453,7 @@
           "ordinalPosition": 4
         },
         "total_cents": {
+          "collation": null,
           "comment": null,
           "dataType": "integer",
           "defaultExpression": null,
@@ -1378,6 +1464,7 @@
           "ordinalPosition": 5
         },
         "total_dollars": {
+          "collation": null,
           "comment": null,
           "dataType": "numeric",
           "defaultExpression": null,
@@ -1388,6 +1475,7 @@
           "ordinalPosition": 6
         },
         "total_is_even": {
+          "collation": null,
           "comment": null,
           "dataType": "boolean",
           "defaultExpression": null,
@@ -1398,6 +1486,7 @@
           "ordinalPosition": 7
         },
         "updated_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": "now()",
@@ -1415,6 +1504,7 @@
             "account_id"
           ],
           "deferrable": false,
+          "definition": "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE",
           "onDelete": "CASCADE",
           "onUpdate": "NO ACTION",
           "referencedColumns": [
@@ -1431,6 +1521,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX orders_account_id_idx ON catalog_demo.orders USING btree (account_id) WHERE (state <> 'paid'::invoice_state)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1454,6 +1545,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX orders_pkey ON catalog_demo.orders USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1477,7 +1569,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {
@@ -1491,6 +1584,7 @@
       "checkConstraints": {},
       "columns": {
         "created_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
@@ -1501,6 +1595,7 @@
           "ordinalPosition": 4
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1511,6 +1606,7 @@
           "ordinalPosition": 1
         },
         "post_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1521,6 +1617,7 @@
           "ordinalPosition": 2
         },
         "reader_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1540,6 +1637,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX post_reads_pkey ON catalog_demo.post_reads USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1563,7 +1661,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -1573,6 +1672,7 @@
       "checkConstraints": {},
       "columns": {
         "created_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
@@ -1583,6 +1683,7 @@
           "ordinalPosition": 4
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1593,6 +1694,7 @@
           "ordinalPosition": 1
         },
         "post_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1603,6 +1705,7 @@
           "ordinalPosition": 2
         },
         "tag_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1622,6 +1725,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX post_tags_pkey ON catalog_demo.post_tags USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1645,7 +1749,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -1655,6 +1760,7 @@
       "checkConstraints": {},
       "columns": {
         "author_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1665,6 +1771,7 @@
           "ordinalPosition": 3
         },
         "created_at": {
+          "collation": null,
           "comment": null,
           "dataType": "timestamp with time zone",
           "defaultExpression": null,
@@ -1675,6 +1782,7 @@
           "ordinalPosition": 4
         },
         "id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1685,6 +1793,7 @@
           "ordinalPosition": 1
         },
         "parent_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1695,6 +1804,7 @@
           "ordinalPosition": 5
         },
         "slug": {
+          "collation": null,
           "comment": null,
           "dataType": "text",
           "defaultExpression": null,
@@ -1714,6 +1824,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX posts_pkey ON catalog_demo.posts USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1737,6 +1848,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX posts_slug_key ON catalog_demo.posts USING btree (slug)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": "pg_catalog.\"default\"",
@@ -1760,7 +1872,8 @@
       "primaryKey": {
         "columns": [
           "id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -1776,6 +1889,7 @@
       "checkConstraints": {},
       "columns": {
         "score": {
+          "collation": null,
           "comment": null,
           "dataType": "integer",
           "defaultExpression": null,
@@ -1786,6 +1900,7 @@
           "ordinalPosition": 2
         },
         "topic_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1810,6 +1925,7 @@
       "checkConstraints": {},
       "columns": {
         "input_order": {
+          "collation": null,
           "comment": null,
           "dataType": "integer",
           "defaultExpression": null,
@@ -1820,6 +1936,7 @@
           "ordinalPosition": 1
         },
         "slug": {
+          "collation": null,
           "comment": null,
           "dataType": "text",
           "defaultExpression": null,
@@ -1839,6 +1956,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX request_items_pkey ON catalog_demo.request_items USING btree (input_order)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1862,7 +1980,8 @@
       "primaryKey": {
         "columns": [
           "input_order"
-        ]
+        ],
+        "definition": "PRIMARY KEY (input_order)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -1872,6 +1991,7 @@
       "checkConstraints": {},
       "columns": {
         "post_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1882,6 +2002,7 @@
           "ordinalPosition": 1
         },
         "topic_id": {
+          "collation": null,
           "comment": null,
           "dataType": "uuid",
           "defaultExpression": null,
@@ -1901,6 +2022,7 @@
           "constraintBacked": true,
           "definition": "CREATE UNIQUE INDEX topic_memberships_pkey ON catalog_demo.topic_memberships USING btree (post_id, topic_id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1934,7 +2056,8 @@
         "columns": [
           "post_id",
           "topic_id"
-        ]
+        ],
+        "definition": "PRIMARY KEY (post_id, topic_id)"
       },
       "relationKind": "table",
       "triggers": {},
@@ -1951,6 +2074,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX bounded_orders_ranking ON catalog_demo.bounded_orders USING btree (total_cents DESC)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1974,6 +2098,7 @@
           "constraintBacked": false,
           "definition": "CREATE UNIQUE INDEX bounded_orders_refresh ON catalog_demo.bounded_orders USING btree (id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,

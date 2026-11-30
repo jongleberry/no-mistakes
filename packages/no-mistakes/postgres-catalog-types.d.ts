@@ -42,6 +42,8 @@ export interface PostgresCompleteCatalog {
   tables: Record<string, PostgresCompleteCatalogTable>;
   functions: Record<string, PostgresCatalogFunction>;
   enums: Record<string, PostgresCatalogEnum>;
+  /** Installed extensions in the whole database, keyed by name (quoted where required). */
+  extensions: Record<string, PostgresCatalogExtension>;
   views: Record<string, PostgresCatalogView>;
 }
 export type PostgresCatalog = PostgresOrderingCatalog | PostgresCompleteCatalog;
@@ -53,6 +55,8 @@ export interface PostgresCatalogColumn {
   generated: "stored" | "virtual" | null;
   generatedExpression: string | null;
   identity: "a" | "d" | null;
+  /** Schema-qualified collation such as `pg_catalog."C"`; `null` when it is the type's default. */
+  collation: string | null;
 }
 export interface PostgresCompleteCatalogColumn extends PostgresCatalogColumn {
   comment: string | null;
@@ -78,6 +82,8 @@ export interface PostgresCatalogIndex {
   predicate: string | null;
   definition: string;
   keys: PostgresCatalogIndexKey[];
+  /** Raw names of the `INCLUDE (...)` columns, never part of `keys`; empty when there are none. */
+  includedColumns: string[];
 }
 export interface PostgresCatalogTable {
   relationKind: "table" | "partitioned table";
@@ -86,7 +92,8 @@ export interface PostgresCatalogTable {
   /** Ordinary inheritance parents; absent when none are recorded. */
   inheritedFrom?: string[];
   columns: Record<string, PostgresCatalogColumn>;
-  primaryKey: { columns: string[] } | null;
+  /** `definition` is `pg_get_constraintdef` text such as `PRIMARY KEY (id)`. */
+  primaryKey: { columns: string[]; definition: string } | null;
   uniqueConstraints: Record<string, { columns: string[] }>;
   indexes: Record<string, PostgresCatalogIndex>;
 }
@@ -97,6 +104,8 @@ export interface PostgresCatalogForeignKey {
   onDelete: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
   onUpdate: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
   validated: boolean;
+  /** `pg_get_constraintdef` text; it ends in `NOT VALID` when the key is not validated. */
+  definition: string;
 }
 export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable, "columns"> {
   columns: Record<string, PostgresCompleteCatalogColumn>;
@@ -117,6 +126,12 @@ export interface PostgresCatalogFunction {
   returnsSet?: boolean;
   /** `pg_get_functiondef` text. */
   definition: string;
+}
+export interface PostgresCatalogExtension {
+  /** Raw name of the schema that holds the extension's objects. */
+  schema: string;
+  /** `pg_extension.extversion`. */
+  version: string;
 }
 export interface PostgresCatalogEnum {
   /** Labels in `enumsortorder`. */

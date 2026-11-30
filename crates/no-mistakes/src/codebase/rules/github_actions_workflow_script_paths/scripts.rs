@@ -1,9 +1,11 @@
 mod cd;
 mod paths;
+mod pipeline;
 mod scan;
 mod syntax;
 mod visit;
 pub(super) use paths::resolve_rel_path;
+use pipeline::{PipelineSettings, UncertainOption};
 use scan::scan_nested;
 pub(super) use syntax::scan_run;
 use syntax::shell_base;
@@ -40,7 +42,7 @@ struct ScanState<'a> {
     script_dirs: &'a [String],
     line_offset: usize,
     depth: usize,
-    last_pipe_in_parent: bool,
+    pipeline: PipelineSettings,
     bash: bool,
 }
 
@@ -50,27 +52,32 @@ pub(super) fn scan_script_in_shell(
     script_dirs: &[String],
     shell: Option<&str>,
 ) -> Vec<ScriptHit> {
-    if shell.is_some_and(|shell| {
+    let mut hits = Vec::new();
+    let monitor = shell.is_some_and(|shell| {
         shell_base(shell) == "bash"
             && syntax::enables_monitor(syntax::shell_invocation_options(shell))
-    }) {
-        return vec![syntax::uncertain_pipeline(
+    });
+    if monitor {
+        hits.push(syntax::uncertain_pipeline(
             1,
             "invokes Bash with job control",
-        )];
+        ));
     }
-    let mut hits = Vec::new();
+    let mut pipeline = PipelineSettings::known(shell.is_some_and(|shell| {
+        super::shell_cmd::last_pipe_in_parent(
+            shell_base(shell),
+            syntax::shell_invocation_options(shell),
+        )
+    }));
+    if monitor {
+        pipeline.uncertain(UncertainOption::Monitor);
+    }
     let state = ScanState {
         script_dirs,
         line_offset: 0,
         depth: 0,
         bash: shell.is_none_or(|shell| shell_base(shell) == "bash"),
-        last_pipe_in_parent: shell.is_some_and(|shell| {
-            super::shell_cmd::last_pipe_in_parent(
-                shell_base(shell),
-                syntax::shell_invocation_options(shell),
-            )
-        }),
+        pipeline,
     };
     scan_nested(script, initial_dir, &state, &mut hits);
     hits.sort_by_key(|hit| hit.line);

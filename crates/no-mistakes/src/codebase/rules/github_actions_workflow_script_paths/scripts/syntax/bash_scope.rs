@@ -1,11 +1,13 @@
-use super::{options::pipeline_setting, words, ScriptHit};
+use super::super::pipeline::PipelineUncertainty;
+use super::{options::pipeline_setting, words};
+use std::collections::VecDeque;
 use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
 pub(in super::super) struct BashScope {
     plain_offsets: Vec<usize>,
     guarded_pushd: Vec<usize>,
-    uncertain: Option<(usize, ScriptHit)>,
+    uncertain: VecDeque<(usize, PipelineUncertainty, bool)>,
 }
 
 impl BashScope {
@@ -34,6 +36,9 @@ impl BashScope {
         };
         let mut pending = vec![tree.root_node()];
         while let Some(node) = pending.pop() {
+            if node.kind() == "command_substitution" {
+                continue;
+            }
             if node.kind() == "command" {
                 if let Some(byte) = guarded_pushd(script, node) {
                     scope.guarded_pushd.push(char_offset(byte));
@@ -41,10 +46,11 @@ impl BashScope {
                 match inspect_command(script, node, line_offset) {
                     Ok(Some(byte)) => scope.plain_offsets.push(char_offset(byte)),
                     Ok(None) => {}
-                    Err(hit) => {
-                        scope.uncertain = Some((char_offset(node.start_byte()), hit));
-                        break;
-                    }
+                    Err(change) => scope.uncertain.push_back((
+                        char_offset(node.start_byte()),
+                        change,
+                        affects_current_shell(node),
+                    )),
                 }
             }
             let mut cursor = node.walk();
@@ -63,11 +69,27 @@ impl BashScope {
         contains_offset(&self.guarded_pushd, start, end)
     }
 
-    pub(in super::super) fn take_uncertainty_before(&mut self, end: usize) -> Option<ScriptHit> {
+    pub(in super::super) fn take_uncertainty_before(
+        &mut self,
+        end: usize,
+    ) -> Option<(PipelineUncertainty, bool)> {
         self.uncertain
-            .take_if(|(start, _)| *start < end)
-            .map(|(_, hit)| hit)
+            .front()
+            .filter(|(start, _, _)| *start < end)?;
+        self.uncertain
+            .pop_front()
+            .map(|(_, change, applies)| (change, applies))
     }
+}
+
+fn affects_current_shell(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        if matches!(parent.kind(), "subshell" | "function_definition") {
+            return false;
+        }
+        node = parent;
+    }
+    true
 }
 
 fn contains_offset(offsets: &[usize], start: usize, end: usize) -> bool {
@@ -86,7 +108,7 @@ fn inspect_command(
     script: &str,
     node: Node<'_>,
     line_offset: usize,
-) -> Result<Option<usize>, ScriptHit> {
+) -> Result<Option<usize>, PipelineUncertainty> {
     let Some(raw_name) = node.child_by_field_name("name") else {
         return Ok(None);
     };

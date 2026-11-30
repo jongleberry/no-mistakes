@@ -1,0 +1,26 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  bash:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cond || shopt -s lastpipe
+          ./scripts/uncovered-after-conditional.sh
+          true | bash scripts/uncovered-without-directory-change.sh
+      - run: |
+          shopt -s "$OPTION"
+          ./scripts/uncovered-after-dynamic.sh
+          echo "$(bash scripts/uncovered-in-substitution.sh)"
+          true | cd scripts
+          bash maybe-relative-after-pipeline.sh
+      - run: |
+          cond || shopt -s lastpipe
+          shopt -u lastpipe
+          true | cd scripts
+          ./scripts/uncovered-after-reset.sh
+      - run: |
+          cond || shopt -s lastpipe
+          true | { cd scripts; ./uncovered-inside-group.sh; }
+          bash maybe-relative-after-group.sh

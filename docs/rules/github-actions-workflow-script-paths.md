@@ -36,7 +36,8 @@ configured `scriptDirs`:
   establish a new option setting. Changes inside short-circuit lists,
   conditional statements, or other compound commands are unanalyzable.
   Unresolved Bash options and explicit job control can also make pipeline
-  directory changes unanalyzable. The check follows directory changes inside
+  directory changes unanalyzable. Commands whose directory is still known
+  continue to be checked. The check follows directory changes inside
   a brace group in its pipeline stage.
   It reports an uncertain directory when Bash handles a possible `pushd`
   failure, when a dynamic `dirs` argument can clear the stack, or when it

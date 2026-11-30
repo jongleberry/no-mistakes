@@ -1,11 +1,15 @@
 use super::super::super::shell_cmd;
 use super::super::{
     paths::{is_dynamic_word, unanalyzable},
+    pipeline::{PipelineUncertainty, UncertainOption},
     ScriptHit,
 };
 use crate::codebase::rules::github_actions_download_integrity::words;
 
-fn last_pipe_setting(words: &[words::Word], dynamic: bool) -> Result<Option<bool>, &'static str> {
+fn last_pipe_setting(
+    words: &[words::Word],
+    dynamic: bool,
+) -> Result<Option<bool>, (UncertainOption, &'static str)> {
     let mut set = false;
     let mut unset = false;
     let mut shell_options = false;
@@ -13,7 +17,10 @@ fn last_pipe_setting(words: &[words::Word], dynamic: bool) -> Result<Option<bool
     while let Some((flag, rest)) = names.split_first() {
         if is_dynamic_word(flag, dynamic) {
             if set || unset || !rest.is_empty() || flag.expansion_may_split {
-                return Err("changes an unresolved Bash shell option");
+                return Err((
+                    UncertainOption::Both,
+                    "changes an unresolved Bash shell option",
+                ));
             }
             return Ok(None);
         }
@@ -41,11 +48,14 @@ fn last_pipe_setting(words: &[words::Word], dynamic: bool) -> Result<Option<bool
         _ => return Ok(None),
     };
     if names.iter().any(|word| is_dynamic_word(word, dynamic)) {
-        return Err("changes an unresolved Bash shell option");
+        return Err((
+            UncertainOption::Both,
+            "changes an unresolved Bash shell option",
+        ));
     }
     if shell_options {
         return if names.iter().any(|word| word.text == "monitor") {
-            Err("changes Bash job control")
+            Err((UncertainOption::Monitor, "changes Bash job control"))
         } else {
             Ok(None)
         };
@@ -93,7 +103,7 @@ pub(in super::super) fn pipeline_setting(
     at: usize,
     line: usize,
     conditional: bool,
-) -> Result<Option<bool>, ScriptHit> {
+) -> Result<Option<bool>, PipelineUncertainty> {
     let args = &command.words[at + 1..];
     if name == "set"
         && monitor_may_be_enabled(
@@ -101,18 +111,27 @@ pub(in super::super) fn pipeline_setting(
                 .map(|word| (word.text.as_str(), is_dynamic_word(word, command.dynamic))),
         )
     {
-        return Err(uncertain_pipeline(line, "may enable Bash job control"));
+        return Err(PipelineUncertainty {
+            option: UncertainOption::Monitor,
+            hit: uncertain_pipeline(line, "may enable Bash job control"),
+        });
     }
     if name != "shopt" {
         return Ok(None);
     }
     match last_pipe_setting(args, command.dynamic) {
-        Ok(Some(_)) if conditional => Err(uncertain_pipeline(
-            line,
-            "changes Bash lastpipe in a conditional or compound command",
-        )),
+        Ok(Some(_)) if conditional => Err(PipelineUncertainty {
+            option: UncertainOption::Lastpipe,
+            hit: uncertain_pipeline(
+                line,
+                "changes Bash lastpipe in a conditional or compound command",
+            ),
+        }),
         Ok(setting) => Ok(setting),
-        Err(reason) => Err(uncertain_pipeline(line, reason)),
+        Err((option, reason)) => Err(PipelineUncertainty {
+            option,
+            hit: uncertain_pipeline(line, reason),
+        }),
     }
 }
 

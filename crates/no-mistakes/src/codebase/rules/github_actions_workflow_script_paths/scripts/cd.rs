@@ -10,7 +10,7 @@ pub(super) fn is_directory_command(name: &str, args: &[Word], dynamic: bool) -> 
                 .any(|word| word.text == "-c" || is_dynamic_word(word, dynamic))
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Eq, PartialEq)]
 pub(super) struct DirectoryHistory {
     previous: Option<WorkingDir>,
     stack: Vec<WorkingDir>,

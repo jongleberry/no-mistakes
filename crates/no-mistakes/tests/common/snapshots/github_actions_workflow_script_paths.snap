@@ -187,6 +187,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 125,
+          "message": ".github/workflows/pipeline.yml:125: job `bash` step 31 runs `./conditional-lastpipe.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./conditional-lastpipe.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 131,
           "message": ".github/workflows/pipeline.yml:131: job `bash` step 32 runs `after-clearing-stack.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
@@ -219,8 +227,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 171,
+          "message": ".github/workflows/pipeline.yml:171: job `bash-options` step 1 runs `./dynamic-shopt.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./dynamic-shopt.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 174,
           "message": ".github/workflows/pipeline.yml:174: job `bash-options` step 2 invokes Bash with unresolved options or job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash -O \"$opt\" -c 'true | cd scripts; ./dynamic-invocation.sh'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 174,
+          "message": ".github/workflows/pipeline.yml:174: job `bash-options` step 2 runs `./dynamic-invocation.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash -O \"$opt\" -c 'true | cd scripts; ./dynamic-invocation.sh'",
           "target": "unanalyzable"
@@ -235,6 +259,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 179,
+          "message": ".github/workflows/pipeline.yml:179: job `bash-options` step 3 runs `./scripts/monitor-mode.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/monitor-mode.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 185,
           "message": ".github/workflows/pipeline.yml:185: job `bash-options` step 5 invokes Bash with job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
@@ -243,8 +275,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 186,
+          "message": ".github/workflows/pipeline.yml:186: job `bash-options` step 5 runs `./scripts/invocation-monitor.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/invocation-monitor.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 188,
           "message": ".github/workflows/pipeline.yml:188: job `bash-options` step 6 invokes Bash with unresolved options or job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bash -eO lastpipe -mc 'true | cd scripts; ./scripts/nested-monitor.sh'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 188,
+          "message": ".github/workflows/pipeline.yml:188: job `bash-options` step 6 runs `./scripts/nested-monitor.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: bash -eO lastpipe -mc 'true | cd scripts; ./scripts/nested-monitor.sh'",
           "target": "unanalyzable"
@@ -259,10 +307,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 200,
+          "message": ".github/workflows/pipeline.yml:200: job `bash-options` step 9 runs `shopt-monitor.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash shopt-monitor.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 205,
           "message": ".github/workflows/pipeline.yml:205: job `bash-options` step 10 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "set -o \"$opt\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 207,
+          "message": ".github/workflows/pipeline.yml:207: job `bash-options` step 10 runs `set-dynamic-monitor.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash set-dynamic-monitor.sh",
           "target": "unanalyzable"
         },
         {
@@ -283,10 +347,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 230,
+          "message": ".github/workflows/pipeline.yml:230: job `bash-options` step 15 runs `dynamic-shopt-mode.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash dynamic-shopt-mode.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 232,
           "message": ".github/workflows/pipeline.yml:232: job `bash-options` step 16 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "false && shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 234,
+          "message": ".github/workflows/pipeline.yml:234: job `bash-options` step 16 runs `scripts/skipped-and.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/skipped-and.sh",
           "target": "unanalyzable"
         },
         {
@@ -299,10 +379,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 238,
+          "message": ".github/workflows/pipeline.yml:238: job `bash-options` step 17 runs `scripts/conditional-or.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/conditional-or.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 240,
           "message": ".github/workflows/pipeline.yml:240: job `bash-options` step 18 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "{ shopt -s lastpipe; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 242,
+          "message": ".github/workflows/pipeline.yml:242: job `bash-options` step 18 runs `compound-braces.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash compound-braces.sh",
           "target": "unanalyzable"
         },
         {
@@ -323,10 +419,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 250,
+          "message": ".github/workflows/pipeline.yml:250: job `bash-options` step 20 runs `compound-left-operand.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash compound-left-operand.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 252,
           "message": ".github/workflows/pipeline.yml:252: job `bash-options` step 21 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "shopt -s lastpipe &",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 254,
+          "message": ".github/workflows/pipeline.yml:254: job `bash-options` step 21 runs `scripts/background-setting.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/background-setting.sh",
           "target": "unanalyzable"
         },
         {
@@ -343,6 +455,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/pipeline.yml:269: job `bash-options` step 25 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "sho\"pt\" -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 271,
+          "message": ".github/workflows/pipeline.yml:271: job `bash-options` step 25 runs `scripts/multiline-and.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/multiline-and.sh",
           "target": "unanalyzable"
         },
         {
@@ -387,6 +507,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 308,
+          "message": ".github/workflows/pipeline.yml:308: job `bash-options` step 33 runs `builtin-wrapper-option.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash builtin-wrapper-option.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 31,
           "message": ".github/workflows/pipeline.yml:31: job `bash` step 7 runs `scripts/from-unknown-stack.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
@@ -403,10 +531,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 312,
+          "message": ".github/workflows/pipeline.yml:312: job `bash-options` step 34 runs `command-wrapper-option.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash command-wrapper-option.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 319,
           "message": ".github/workflows/pipeline.yml:319: job `bash-options` step 36 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "set \"$mode\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 321,
+          "message": ".github/workflows/pipeline.yml:321: job `bash-options` step 36 runs `scripts/dynamic-set-flag.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/dynamic-set-flag.sh",
           "target": "unanalyzable"
         },
         {
@@ -429,6 +573,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": ".github/workflows/pipeline.yml",
           "line": 92,
           "message": ".github/workflows/pipeline.yml:92: job `bash` step 24 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { shopt -s lastpipe; true | cd scripts; bash inside-lastpipe.sh; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 92,
+          "message": ".github/workflows/pipeline.yml:92: job `bash` step 24 runs `inside-lastpipe.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "true | { shopt -s lastpipe; true | cd scripts; bash inside-lastpipe.sh; }",
           "target": "unanalyzable"
@@ -463,6 +615,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/shell.yml:44: job `override` step 12 invokes dynamic script path `other/${segment}/../scripts/build.sh`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- run: bash \"other/${segment}/../scripts/build.sh\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 13,
+          "message": ".github/workflows/uncertain-options.yml:13: job `bash` step 2 changes an unresolved Bash shell option, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "shopt -s \"$OPTION\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 17,
+          "message": ".github/workflows/uncertain-options.yml:17: job `bash` step 2 runs `maybe-relative-after-pipeline.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash maybe-relative-after-pipeline.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 19,
+          "message": ".github/workflows/uncertain-options.yml:19: job `bash` step 3 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "cond || shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 24,
+          "message": ".github/workflows/uncertain-options.yml:24: job `bash` step 4 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "cond || shopt -s lastpipe",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 26,
+          "message": ".github/workflows/uncertain-options.yml:26: job `bash` step 4 runs `maybe-relative-after-group.sh` under dynamic working directory `Bash pipeline directory`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash maybe-relative-after-group.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 9,
+          "message": ".github/workflows/uncertain-options.yml:9: job `bash` step 1 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "cond || shopt -s lastpipe",
           "target": "unanalyzable"
         }
       ],
@@ -673,11 +873,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 246,
+          "message": ".github/workflows/pipeline.yml:246: job `bash-options` step 19 runs repository script `scripts/subshell-setting.sh`, which is not covered by on.push.paths. Add `scripts/subshell-setting.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/subshell-setting.sh",
+          "target": "scripts/subshell-setting.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 25,
           "message": ".github/workflows/pipeline.yml:25: job `bash` step 5 runs repository script `scripts/arithmetic.sh`, which is not covered by on.push.paths. Add `scripts/arithmetic.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "./arithmetic.sh",
           "target": "scripts/arithmetic.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 258,
+          "message": ".github/workflows/pipeline.yml:258: job `bash-options` step 22 runs repository script `scripts/uncalled-function-setting.sh`, which is not covered by on.push.paths. Add `scripts/uncalled-function-setting.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/uncalled-function-setting.sh",
+          "target": "scripts/uncalled-function-setting.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",
@@ -726,6 +942,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "bash restored-stack.sh",
           "target": "scripts/restored-stack.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 300,
+          "message": ".github/workflows/pipeline.yml:300: job `bash-options` step 31 runs repository script `scripts/left-stage-option.sh`, which is not covered by on.push.paths. Add `scripts/left-stage-option.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/left-stage-option.sh",
+          "target": "scripts/left-stage-option.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
+          "line": 304,
+          "message": ".github/workflows/pipeline.yml:304: job `bash-options` step 32 runs repository script `scripts/right-stage-option.sh`, which is not covered by on.push.paths. Add `scripts/right-stage-option.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/right-stage-option.sh",
+          "target": "scripts/right-stage-option.sh"
         },
         {
           "file": ".github/workflows/pipeline.yml",
@@ -913,6 +1145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/pipeline.yml",
+          "line": 94,
+          "message": ".github/workflows/pipeline.yml:94: job `bash` step 24 runs repository script `scripts/outside-lastpipe.sh`, which is not covered by on.push.paths. Add `scripts/outside-lastpipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/outside-lastpipe.sh",
+          "target": "scripts/outside-lastpipe.sh"
+        },
+        {
+          "file": ".github/workflows/pipeline.yml",
           "line": 97,
           "message": ".github/workflows/pipeline.yml:97: job `bash` step 25 runs repository script `scripts/after-child-pipe.sh`, which is not covered by on.push.paths. Add `scripts/after-child-pipe.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",
@@ -1006,6 +1246,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "- uses: ./.github/actions/root",
           "target": "scripts/leaf.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 10,
+          "message": ".github/workflows/uncertain-options.yml:10: job `bash` step 1 runs repository script `scripts/uncovered-after-conditional.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-conditional.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/uncovered-after-conditional.sh",
+          "target": "scripts/uncovered-after-conditional.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 11,
+          "message": ".github/workflows/uncertain-options.yml:11: job `bash` step 1 runs repository script `scripts/uncovered-without-directory-change.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-without-directory-change.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | bash scripts/uncovered-without-directory-change.sh",
+          "target": "scripts/uncovered-without-directory-change.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 14,
+          "message": ".github/workflows/uncertain-options.yml:14: job `bash` step 2 runs repository script `scripts/uncovered-after-dynamic.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-dynamic.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/uncovered-after-dynamic.sh",
+          "target": "scripts/uncovered-after-dynamic.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 15,
+          "message": ".github/workflows/uncertain-options.yml:15: job `bash` step 2 runs repository script `scripts/uncovered-in-substitution.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-in-substitution.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "echo \"$(bash scripts/uncovered-in-substitution.sh)\"",
+          "target": "scripts/uncovered-in-substitution.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 22,
+          "message": ".github/workflows/uncertain-options.yml:22: job `bash` step 3 runs repository script `scripts/uncovered-after-reset.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-after-reset.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "./scripts/uncovered-after-reset.sh",
+          "target": "scripts/uncovered-after-reset.sh"
+        },
+        {
+          "file": ".github/workflows/uncertain-options.yml",
+          "line": 25,
+          "message": ".github/workflows/uncertain-options.yml:25: job `bash` step 4 runs repository script `scripts/uncovered-inside-group.sh`, which is not covered by on.push.paths. Add `scripts/uncovered-inside-group.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { cd scripts; ./uncovered-inside-group.sh; }",
+          "target": "scripts/uncovered-inside-group.sh"
         }
       ],
       "warnings": []

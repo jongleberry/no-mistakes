@@ -25,10 +25,10 @@ pub(super) fn scan_nested(
         syntax::BashScope::default()
     };
     let groups = pipeline_groups(&parsed.commands);
-    let mut last_pipe_in_parent = state.last_pipe_in_parent;
+    let mut pipeline = state.pipeline;
     let mut group_dirs = Vec::new();
     let mut history = DirectoryHistory::default();
-    let mut timeline = vec![(0usize, dir.clone(), last_pipe_in_parent)];
+    let mut timeline = vec![(0usize, dir.clone(), pipeline)];
     let mut depth = 0i32;
     let mut conditional_cd = false;
     for (index, command) in parsed.commands.iter().enumerate() {
@@ -36,19 +36,17 @@ pub(super) fn scan_nested(
             .commands
             .get(index + 1)
             .map_or(usize::MAX, |next| next.anchor);
-        if let Some(hit) = bash_scope.take_uncertainty_before(next_anchor) {
-            hits.push(hit);
-            return;
-        }
         for &(end, final_stage) in &groups[index] {
-            if !final_stage || !last_pipe_in_parent {
+            let parent = pipeline.parent();
+            if !final_stage || parent != Some(true) {
                 group_dirs.push((
                     end,
                     dir.clone(),
                     history.clone(),
                     depth,
                     conditional_cd,
-                    last_pipe_in_parent,
+                    pipeline,
+                    final_stage && parent.is_none(),
                 ));
             }
         }
@@ -58,15 +56,39 @@ pub(super) fn scan_nested(
             parent_history,
             parent_depth,
             parent_conditional,
-            parent_pipe,
+            parent_pipeline,
+            may_run_in_parent,
         )) = group_dirs.pop_if(|group| group.0 == index)
         {
-            dir = parent_dir;
-            history = parent_history;
+            if may_run_in_parent {
+                if dir != parent_dir {
+                    dir = WorkingDir::Dynamic("Bash pipeline directory".to_string());
+                }
+                if history != parent_history {
+                    history = DirectoryHistory::default();
+                }
+                pipeline = pipeline.join(parent_pipeline);
+            } else {
+                dir = parent_dir;
+                history = parent_history;
+                pipeline = parent_pipeline;
+            }
             depth = parent_depth;
             conditional_cd = parent_conditional;
-            last_pipe_in_parent = parent_pipe;
-            timeline.push((command.anchor, dir.clone(), last_pipe_in_parent));
+            timeline.push((command.anchor, dir.clone(), pipeline));
+        }
+        let parent = pipeline.parent();
+        let plain_pipeline_stage = command.pipeline && groups[index].is_empty();
+        let can_change_parent =
+            !command.pipes_to_next && (!plain_pipeline_stage || parent != Some(false));
+        let mut recorded_option = false;
+        while let Some((change, applies)) = bash_scope.take_uncertainty_before(next_anchor) {
+            hits.push(change.hit);
+            if applies && can_change_parent {
+                pipeline.uncertain(change.option);
+                timeline.push((next_anchor, dir.clone(), pipeline));
+            }
+            recorded_option = true;
         }
         let (opens, closes) = control_depth(&command.words);
         depth += opens as i32;
@@ -76,7 +98,7 @@ pub(super) fn scan_nested(
         };
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + state.line_offset;
-        if state.bash {
+        if state.bash && !recorded_option {
             match syntax::pipeline_setting(
                 &name,
                 command,
@@ -84,38 +106,38 @@ pub(super) fn scan_nested(
                 cmd_line,
                 !bash_scope.is_plain(command.anchor, next_anchor),
             ) {
-                Ok(Some(enabled)) => {
-                    last_pipe_in_parent = enabled;
-                    if let Some(next) = parsed.commands.get(index + 1) {
-                        timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
+                Ok(Some(enabled)) if can_change_parent => {
+                    pipeline.set_lastpipe(enabled);
+                    timeline.push((next_anchor, dir.clone(), pipeline));
+                }
+                Err(change) => {
+                    hits.push(change.hit);
+                    if can_change_parent {
+                        pipeline.uncertain(change.option);
+                        timeline.push((next_anchor, dir.clone(), pipeline));
                     }
                 }
-                Err(hit) => {
-                    hits.push(hit);
-                    return;
-                }
-                Ok(None) => {}
+                Ok(_) => {}
             }
         }
         if is_directory_command(&name, &command.words[at + 1..], command.dynamic) {
-            if command.pipes_to_next
-                || command.pipeline && groups[index].is_empty() && !last_pipe_in_parent
-            {
+            if !can_change_parent {
                 depth = (depth - closes as i32).max(0);
                 continue;
             }
             conditional_cd = depth > 0
+                || (plain_pipeline_stage && parent.is_none())
                 || (name == "pushd" && bash_scope.guards_pushd(command.anchor, next_anchor));
             dir = history.change(&name, &dir, command, at, conditional_cd);
             if let Some(next) = parsed.commands.get(index + 1) {
-                timeline.push((next.anchor, dir.clone(), last_pipe_in_parent));
+                timeline.push((next.anchor, dir.clone(), pipeline));
             }
             depth = (depth - closes as i32).max(0);
             continue;
         }
         if closes > 0 && conditional_cd {
             dir = WorkingDir::Dynamic("conditional cd".to_string());
-            timeline.push((command.anchor, dir.clone(), last_pipe_in_parent));
+            timeline.push((command.anchor, dir.clone(), pipeline));
         }
         depth = (depth - closes as i32).max(0);
         if is_dynamic_word(cmd_word, command.dynamic) {
@@ -139,9 +161,8 @@ pub(super) fn scan_nested(
         }
         visit::inspect_command(&name, command, at, &dir, state, hits);
     }
-    if let Some(hit) = bash_scope.take_uncertainty_before(usize::MAX) {
-        hits.push(hit);
-        return;
+    while let Some((change, _)) = bash_scope.take_uncertainty_before(usize::MAX) {
+        hits.push(change.hit);
     }
     visit::scan_substitutions(&parsed.substitutions, &timeline, state, hits);
 }

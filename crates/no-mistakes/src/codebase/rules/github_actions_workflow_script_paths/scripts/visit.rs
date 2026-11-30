@@ -1,4 +1,5 @@
 use super::paths::{self, unanalyzable};
+use super::pipeline::{PipelineSettings, UncertainOption};
 use super::{ScanState, ScriptHit, WorkingDir, MAX_NESTED_DEPTH};
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Command};
 use crate::codebase::rules::github_actions_workflow_script_paths::extract::{self, ScriptArg};
@@ -75,28 +76,34 @@ pub(super) fn try_shell_c(
     let options = command.words[at + 1..]
         .iter()
         .take_while(|word| !std::ptr::eq(*word, operand));
-    if name == "bash"
-        && (options
+    let monitor = name == "bash"
+        && super::syntax::enables_monitor(options.clone().map(|word| word.text.as_str()));
+    let dynamic = name == "bash"
+        && options
             .clone()
-            .any(|word| paths::is_dynamic_word(word, command.dynamic))
-            || super::syntax::enables_monitor(options.map(|word| word.text.as_str())))
-    {
+            .any(|word| paths::is_dynamic_word(word, command.dynamic));
+    let mut pipeline = PipelineSettings::known(super::super::shell_cmd::last_pipe_in_parent(
+        name,
+        command.words[at + 1..]
+            .iter()
+            .map(|word| word.text.as_str()),
+    ));
+    if dynamic {
+        pipeline.uncertain(UncertainOption::Both);
+    } else if monitor {
+        pipeline.uncertain(UncertainOption::Monitor);
+    }
+    if dynamic || monitor {
         hits.push(super::syntax::uncertain_pipeline(
             op_line,
             "invokes Bash with unresolved options or job control",
         ));
-        return true;
     }
     descend(
         &operand.text,
         dir.clone(),
         op_line,
-        super::super::shell_cmd::last_pipe_in_parent(
-            name,
-            command.words[at + 1..]
-                .iter()
-                .map(|word| word.text.as_str()),
-        ),
+        pipeline,
         name == "bash",
         state,
         hits,
@@ -106,21 +113,21 @@ pub(super) fn try_shell_c(
 
 pub(super) fn scan_substitutions(
     substitutions: &[(usize, usize, String)],
-    timeline: &[(usize, WorkingDir, bool)],
+    timeline: &[(usize, WorkingDir, PipelineSettings)],
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
     for (sub_line, start, body) in substitutions {
-        let (_, active, last_pipe_in_parent) = timeline
+        let (_, active, pipeline) = timeline
             .iter()
-            .rev()
-            .find(|(anchor, _, _)| *anchor <= *start)
+            .filter(|(anchor, _, _)| *anchor <= *start)
+            .max_by_key(|(anchor, _, _)| *anchor)
             .unwrap_or(&timeline[0]);
         descend(
             body,
             active.clone(),
             state.line_offset + sub_line,
-            *last_pipe_in_parent,
+            *pipeline,
             state.bash,
             state,
             hits,
@@ -132,7 +139,7 @@ fn descend(
     body: &str,
     dir: WorkingDir,
     line: usize,
-    last_pipe_in_parent: bool,
+    pipeline: PipelineSettings,
     bash: bool,
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
@@ -149,7 +156,7 @@ fn descend(
         script_dirs: state.script_dirs,
         line_offset: line.saturating_sub(1),
         depth: state.depth + 1,
-        last_pipe_in_parent,
+        pipeline,
         bash,
     };
     super::scan_nested(body, dir, &nested, hits);

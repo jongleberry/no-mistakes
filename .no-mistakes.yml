@@ -106,7 +106,28 @@ checks:
       include:
         - "crates/no-mistakes-postgres-sql/**"
         - crates/no-mistakes/tests/postgres_sql_contract.rs
-        - "test-cases/rules/postgres-no-offset/fixture/fail-sql/**"
+        - "fixtures/postgres/**"
+        - "fixtures/postgres-facts/**"
+        - "fixtures/performance/postgres-scopes/**"
+        - "fixtures/rules/postgres-dynamic-sql/**"
+        - "fixtures/rules/postgres-migration-statement-lines/**"
+        - "fixtures/rules/postgres-routine-statement-policy/**"
+        - "fixtures/rules/postgres-routine-string-literals/**"
+        - "fixtures/rules/postgres-statement-kinds/**"
+        - "test-cases/postgres/**"
+        - "test-cases/postgres-facts/**"
+        - "test-cases/check-runner/postgres-parse-failure-locations/**"
+        - "test-cases/rules/postgres-bounded-statements/**"
+        - "test-cases/rules/postgres-ddl-unanalyzable/**"
+        - "test-cases/rules/postgres-explicit-columns/**"
+        - "test-cases/rules/postgres-grouping-not-aggregation/**"
+        - "test-cases/rules/postgres-json-relation-ids/**"
+        - "test-cases/rules/postgres-lock-written-rows-only/**"
+        - "test-cases/rules/postgres-no-generated-column-writes/**"
+        - "test-cases/rules/postgres-no-offset/**"
+        - "test-cases/rules/postgres-required-predicates/**"
+        - "test-cases/rules/postgres-sql-shape-policy/**"
+        - "test-cases/rules/postgres-sql-verdicts/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_sql_contract::"]
       fileArgs: none
     - name: rust-complexity-validation

@@ -249,6 +249,8 @@ fn repository_postgres_sql_changes_select_the_crate_and_consumer_contract() {
     for file in [
         "crates/no-mistakes-postgres-sql/src/dml.rs",
         "crates/no-mistakes-postgres-sql/Cargo.toml",
+        "fixtures/postgres/function-call-clauses/queries.sql",
+        "test-cases/rules/postgres-no-offset/fixture/fail-sql/db/views.sql",
     ] {
         let commands: Vec<_> = repository_report(&[file])
             .checks

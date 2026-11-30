@@ -13,6 +13,12 @@ mod collect;
 
 const MAX_PENDING_CALL_STEPS: usize = 256;
 
+struct CallerArrays<'a> {
+    index: Option<usize>,
+    at_entry: &'a FxHashSet<String>,
+    at_exit: Option<&'a FxHashSet<String>>,
+}
+
 impl<'a> Flow<'a> {
     pub(super) fn apply_function_call(
         &mut self,
@@ -30,6 +36,7 @@ impl<'a> Flow<'a> {
             conditional,
             write_sets,
             &blocked,
+            &self.state.true_arrays(),
             (&mut visited, &mut budget),
         );
     }
@@ -40,6 +47,7 @@ impl<'a> Flow<'a> {
         conditional: bool,
         write_sets: &WriteSets,
         blocked_nonempty: &FxHashSet<String>,
+        entry_nonempty: &FxHashSet<String>,
         (visited, budget): (&mut FxHashSet<String>, &mut usize),
     ) {
         if *budget == 0 {
@@ -53,7 +61,7 @@ impl<'a> Flow<'a> {
         let own_nonempty = self.fn_nonempty.get(called).cloned();
         let own_effect = self.fn_nounset.get(called).copied();
         let own_idx = self.active_functions.get(called).copied();
-        self.record_call_time_expansions(called, write_sets);
+        self.record_call_time_expansions(called, write_sets, entry_nonempty);
         for name in own_nonempty.iter().flatten() {
             if !blocked_nonempty.contains(name) {
                 self.state.set_known(name, ArrayState::Nonempty);
@@ -97,7 +105,11 @@ impl<'a> Flow<'a> {
             self.apply_pending_call(
                 &call,
                 conditional,
-                (own_idx, own_nonempty.as_ref()),
+                CallerArrays {
+                    index: own_idx,
+                    at_entry: entry_nonempty,
+                    at_exit: own_nonempty.as_ref(),
+                },
                 write_sets,
                 blocked_nonempty,
                 (visited, budget),
@@ -117,18 +129,23 @@ impl<'a> Flow<'a> {
         &mut self,
         call: &PendingCall,
         conditional: bool,
-        (own_idx, own_nonempty): (Option<usize>, Option<&FxHashSet<String>>),
+        caller: (
+            Option<usize>,
+            Option<&FxHashSet<String>>,
+            &FxHashSet<String>,
+        ),
         write_sets: &WriteSets,
         blocked_nonempty: &FxHashSet<String>,
         (visited, budget): (&mut FxHashSet<String>, &mut usize),
     ) {
+        let at_call = call.nonempty_on_entry(&caller, write_sets);
         let Some(&callee_idx) = self.active_functions.get(call.callee.as_str()) else {
-            self.record_call_time_expansions(&call.callee, write_sets);
+            self.record_call_time_expansions(&call.callee, write_sets, &at_call);
             return;
         };
         let mut child_blocked = blocked_nonempty.clone();
         child_blocked.extend(call.shadowed_locals.iter().cloned());
-        if let Some(idx) = own_idx {
+        if let Some(idx) = caller.index {
             for name in write_sets.empties(idx) {
                 if write_sets.emptied_in_range(name, call.call_index + 1, call.end_index) {
                     child_blocked.insert(name.clone());
@@ -153,9 +170,10 @@ impl<'a> Flow<'a> {
             eff_cond,
             write_sets,
             &child_blocked,
+            &at_call,
             (visited, budget),
         );
-        if let Some(nonempty) = own_nonempty {
+        if let Some(nonempty) = caller.at_exit {
             for name in empties {
                 if nonempty.contains(name)
                     && write_sets.touched_in_range(name, call.call_index + 1, call.end_index)

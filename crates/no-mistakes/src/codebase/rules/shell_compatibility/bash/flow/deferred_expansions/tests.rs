@@ -14,10 +14,10 @@ fn truncation_allows_discarded_deferred_advisories_to_be_replayed() {
                 ..DeferredExpansions::default()
             },
         );
-        flow.emit_deferred_expansions(index, true, &write_sets);
+        flow.emit_deferred_expansions(index, true, &write_sets, &Default::default());
     }
     flow.truncate_unanalyzable(1);
-    flow.emit_deferred_expansions(1, true, &write_sets);
-    flow.emit_deferred_expansions(2, true, &write_sets);
+    flow.emit_deferred_expansions(1, true, &write_sets, &Default::default());
+    flow.emit_deferred_expansions(2, true, &write_sets, &Default::default());
     assert_eq!(flow.unanalyzable, [first, second]);
 }

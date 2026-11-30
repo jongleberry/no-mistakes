@@ -24,6 +24,7 @@ pub(super) struct PendingCall {
     pub nounset_revision: usize,
     pub end_nounset_revision: usize,
     pub shadowed_locals: FxHashSet<String>,
+    pub nonempty_at_call: FxHashSet<String>,
 }
 
 pub(super) struct Group<'a> {

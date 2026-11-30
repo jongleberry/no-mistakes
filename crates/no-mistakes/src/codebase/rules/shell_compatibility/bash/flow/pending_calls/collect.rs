@@ -1,8 +1,9 @@
-use super::{super::Flow, Frame, PendingCall, WriteSets};
+use super::{super::Flow, CallerArrays, Frame, PendingCall, WriteSets};
 use crate::codebase::rules::shell_compatibility::{
     lex::{assignment, Word},
     read_targets::targets,
 };
+use crate::fx::FxHashSet;
 
 impl Flow<'_> {
     pub(in super::super) fn record_pending_call(
@@ -52,6 +53,30 @@ impl Flow<'_> {
             nounset_revision: self.state.nounset_revision,
             end_nounset_revision: self.state.nounset_revision,
             shadowed_locals: self.state.may_locals.clone(),
+            nonempty_at_call: self.state.true_arrays(),
         });
+    }
+}
+
+impl PendingCall {
+    pub(super) fn nonempty_on_entry(
+        &self,
+        caller: &CallerArrays<'_>,
+        write_sets: &WriteSets,
+    ) -> FxHashSet<String> {
+        let mut at_call = self.nonempty_at_call.clone();
+        at_call.extend(
+            caller
+                .at_entry
+                .iter()
+                .filter(|name| {
+                    !self.shadowed_locals.contains(*name)
+                        && !caller.index.is_some_and(|start| {
+                            write_sets.touched_in_range(name, start + 1, self.call_index)
+                        })
+                })
+                .cloned(),
+        );
+        at_call
     }
 }

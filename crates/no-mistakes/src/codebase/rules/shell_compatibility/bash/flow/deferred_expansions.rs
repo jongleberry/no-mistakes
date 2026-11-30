@@ -3,7 +3,7 @@ use super::super::super::{
     read_targets::targets,
 };
 use super::{
-    super::{frames::Group, state::ArrayState, write_sets::WriteSets},
+    super::{frames::Group, write_sets::WriteSets},
     Flow, Frame,
 };
 use crate::fx::FxHashSet;
@@ -53,11 +53,16 @@ impl<'a> Flow<'a> {
                 .map(|word| word.raw)
         });
         if let Some(name) = target.filter(|name| self.isolated_function(name).is_some()) {
-            self.record_call_time_expansions(name, write_sets);
+            self.record_call_time_expansions(name, write_sets, &self.state.true_arrays());
         }
     }
 
-    pub(super) fn record_call_time_expansions(&mut self, called: &str, write_sets: &WriteSets) {
+    pub(super) fn record_call_time_expansions(
+        &mut self,
+        called: &str,
+        write_sets: &WriteSets,
+        entry_nonempty: &FxHashSet<String>,
+    ) {
         let Some((name, index)) = self.diagnostic_function(called) else {
             return;
         };
@@ -70,7 +75,7 @@ impl<'a> Flow<'a> {
                 .callees
                 .insert((name, index, self.state.nounset_effect));
         } else {
-            self.emit_deferred_expansions(index, self.state.active, write_sets);
+            self.emit_deferred_expansions(index, self.state.active, write_sets, entry_nonempty);
         }
     }
 
@@ -80,7 +85,13 @@ impl<'a> Flow<'a> {
             .retain(|_, offset| *offset < len);
     }
 
-    fn emit_deferred_expansions(&mut self, root: usize, active: bool, write_sets: &WriteSets) {
+    fn emit_deferred_expansions(
+        &mut self,
+        root: usize,
+        active: bool,
+        write_sets: &WriteSets,
+        entry_nonempty: &FxHashSet<String>,
+    ) {
         let mut pending = vec![(root, active)];
         let mut seen = FxHashSet::default();
         while let Some((index, active)) = pending.pop() {
@@ -92,7 +103,7 @@ impl<'a> Flow<'a> {
                     self.call_time_hits
                         .extend(expansions.hits.iter().filter(|(name, _)| {
                             index != root
-                                || self.state.arrays.get(*name) != Some(&ArrayState::Nonempty)
+                                || !entry_nonempty.contains(*name)
                                 || write_sets.touches(index).contains(*name)
                                 || write_sets.locals(index).contains(*name)
                         }));

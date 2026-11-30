@@ -129,3 +129,53 @@ fn repository_config_keeps_the_workspace_integration_command() {
     let fixture = repo_root.join("test-cases/impacted-checks/rust-integration-validation");
     assert_eq!(configured(&repo_root), configured(&fixture));
 }
+
+#[test]
+fn engine_changes_select_only_focused_rust_commands() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "impacted-checks",
+            "crates/no-mistakes-postgres-engine/src/lib.rs",
+            "crates/no-mistakes/tests/postgres_engine_contract.rs",
+            "--root",
+        ])
+        .arg(repo_root)
+        .args(["--generic-only", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    let rust_checks = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["command"][0] == "cargo")
+        .map(|check| check["command"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        rust_checks,
+        [
+            serde_json::json!([
+                "cargo",
+                "test",
+                "--locked",
+                "-p",
+                "no-mistakes",
+                "--test",
+                "suite_contracts",
+                "postgres_engine_contract::"
+            ]),
+            serde_json::json!([
+                "cargo",
+                "test",
+                "--locked",
+                "-p",
+                "no-mistakes-postgres-engine",
+                "--features",
+                "test-instrumentation"
+            ])
+        ]
+    );
+}

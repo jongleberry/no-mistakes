@@ -2,6 +2,30 @@ use super::*;
 use sqlparser::{dialect::PostgreSqlDialect, tokenizer::Tokenizer};
 
 #[test]
+fn recovery_keeps_authored_heads_and_character_columns_after_unicode() {
+    let path = crate::test_support::rule_fixture_root("postgres-ddl-unanalyzable")
+        .join("issue-2731/head-cases/unicode-columns.sql");
+    let sql = std::fs::read_to_string(path).unwrap();
+    let statements = super::super::parse_postgres_sql_lenient_with_sources(&sql, &sql);
+    let failures = statements
+        .iter()
+        .filter_map(|item| item.recovery_failure.as_ref())
+        .map(|failure| (failure.line, failure.column, failure.head.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        failures,
+        [
+            (1, 16, "FROBULATE \"dépôt\" RETURNING shipped"),
+            (2, 14, "FROBULATE \"倉庫\" RETURNING delivered"),
+        ]
+    );
+    assert_eq!(
+        statements.last().unwrap().statement.to_string(),
+        "SELECT 42"
+    );
+}
+
+#[test]
 fn mismatched_source_views_preserve_the_entire_existing_failure() {
     let sql = std::fs::read_to_string(
         crate::test_support::rule_fixture_root("postgres-ddl-unanalyzable")

@@ -90,13 +90,17 @@ fn included_columns_subsumed(
 }
 
 pub(super) fn describe_index(index: &SqlCreateIndexMetadata) -> String {
-    index.name.clone().unwrap_or_else(|| {
-        let columns = index
-            .columns
-            .iter()
-            .map(|column| column.name.as_deref().unwrap_or("<expr>"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        format!("implicit index on ({columns})")
-    })
+    index
+        .raw_name
+        .clone()
+        .or_else(|| index.name.clone())
+        .unwrap_or_else(|| {
+            let columns = index
+                .columns
+                .iter()
+                .map(|column| column.name.as_deref().unwrap_or("<expr>"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("implicit index on ({columns})")
+        })
 }

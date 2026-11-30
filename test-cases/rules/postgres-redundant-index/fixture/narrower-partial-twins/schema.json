@@ -571,6 +571,61 @@
           "ready": true,
           "unique": false,
           "valid": true
+        },
+        "\"MixedCaseOwner\"": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX \"MixedCaseOwner\" ON public.events USING btree (owner)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "wide_owner_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX wide_owner_idx ON public.events USING btree (owner, tier)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "tier",
+              "descending": false,
+              "expression": "tier",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
         }
       },
       "physicalPartition": null,
@@ -581,7 +636,10 @@
     }
   },
   "views": {
-    "missing_index_inventory": {"materialized": true, "definition": "SELECT owner FROM events"},
+    "missing_index_inventory": {
+      "materialized": true,
+      "definition": "SELECT owner FROM events"
+    },
     "events_reporting": {
       "definition": "SELECT owner, active, tier FROM public.events;",
       "indexes": {

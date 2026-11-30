@@ -126,7 +126,10 @@ impl Context<'_> {
                 {
                     continue;
                 }
-                let creator_key = (key.0, creators::catalog_index_key(&key.1));
+                let creator_key = (
+                    key.0,
+                    no_mistakes_postgres_sql::idents::catalog_name_key(&key.1),
+                );
                 let creator = creators
                     .get(&creator_key)
                     .and_then(|sites| match sites.as_slice() {

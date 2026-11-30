@@ -89,7 +89,8 @@ fn scan_table(
         if directive_on_line(&source, shorter.index.line, &opts.allow_directive) {
             continue;
         }
-        let key = format!("{}.{}", shorter.index.table_name, name);
+        let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
+        let key = format!("{}.{}", shorter.index.table_name, raw_name);
         if opts.record_allowed_sql_index(shorter.index, name, &key, used) {
             continue;
         }

@@ -2,7 +2,9 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use no_mistakes_postgres_sql::idents::parse_relation_identity;
+use no_mistakes_postgres_sql::idents::{
+    catalog_name_key, parse_relation_identity, relation_suffix_name,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,15 +52,25 @@ impl CompiledOptions {
     ) -> bool {
         let canonical = index.table_identity.as_deref().unwrap_or(&index.table_name);
         let identity = format!("{canonical}.{name}");
+        let mut matched = false;
         if let Some(names) = self.sql_allowed_index_names.get(&identity) {
             used.extend(names.iter().cloned());
-            true
-        } else if self.allowed_indexes.contains(key) {
-            used.insert(key.into());
-            true
-        } else {
-            false
+            matched = true;
         }
+        if self.allowed_indexes.contains(key) {
+            used.insert(key.into());
+            matched = true;
+        }
+        let raw = relation_suffix_name(name);
+        let raw_key = format!("{}.{raw}", index.table_name);
+        if raw_key != key
+            && catalog_name_key(&raw) == name
+            && self.allowed_indexes.contains(&raw_key)
+        {
+            used.insert(raw_key);
+            matched = true;
+        }
+        matched
     }
 }
 

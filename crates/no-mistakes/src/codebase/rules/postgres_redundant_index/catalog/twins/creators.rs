@@ -1,6 +1,5 @@
 use super::{Context, SchemaCatalog};
 use crate::codebase::postgres::collect_prepared_schema_facts;
-use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_part_key};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -58,11 +57,4 @@ pub(super) fn collect<'a>(
         }
     }
     Ok(creators)
-}
-
-pub(super) fn catalog_index_key(name: &str) -> String {
-    name.starts_with('"')
-        .then(|| parse_relation_identity(name))
-        .flatten()
-        .unwrap_or_else(|| relation_part_key(name))
 }

@@ -15,6 +15,7 @@ pub(super) fn from_create_index(
         table_name: qualified_relation(&index.table_name),
         table_identity: Some(object_name_identity(&index.table_name)),
         name: name.clone(),
+        raw_name: index.name.as_ref().map(qualified_relation),
         leading_column: leading_column.clone(),
         columns,
         include_columns: index

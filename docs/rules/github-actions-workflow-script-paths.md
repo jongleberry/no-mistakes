@@ -71,6 +71,11 @@ a local composite action, or a nested `./` action that is dynamic or cannot be
 resolved—the rule abstains from reporting a pass and records an `unanalyzable`
 diagnostic governed by `options.unanalyzable` (default `advise`).
 
+A literal directory prefix still leaves a dynamic script path unanalyzable.
+For example, with `scriptDirs: [scripts]`, `node "other/${FILE}.sh"` can
+reach `scripts/` if the expansion contains `../scripts/`. The current
+fallback also reports expansions such as `${#name}` in that position.
+
 ## Options and defaults
 
 `options.scriptDirs` defaults to `[]`, so the rule reports nothing until

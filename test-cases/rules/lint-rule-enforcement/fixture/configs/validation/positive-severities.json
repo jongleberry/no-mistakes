@@ -1,0 +1,1 @@
+{"rules":{"no-var":"deny","no-redeclare":"allow","no-eval":0,"no-with":1,"no-proto":2,"prefer-const":"error"}}

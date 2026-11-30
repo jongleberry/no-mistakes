@@ -1,0 +1,336 @@
+{
+  "coverage": "complete",
+  "enums": {},
+  "extensions": {
+    "\"uuid-ossp\"": {
+      "schema": "facts_demo",
+      "version": "1.1"
+    },
+    "pg_trgm": {
+      "schema": "facts_demo",
+      "version": "1.6"
+    },
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  },
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "facts_demo",
+  "tables": {
+    "accounts": {
+      "checkConstraints": {},
+      "columns": {
+        "Slug Col": {
+          "collation": "pg_catalog.\"POSIX\"",
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        },
+        "amount": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 8
+        },
+        "email": {
+          "collation": "pg_catalog.\"C\"",
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "explicit_default": {
+          "collation": null,
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
+        "handle": {
+          "collation": "facts_demo.\"Fold Case\"",
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "plain": {
+          "collation": null,
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
+        "tenant_id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {
+        "accounts_email": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX accounts_email ON facts_demo.accounts USING btree (email)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": "pg_catalog.\"C\"",
+              "column": "email",
+              "descending": false,
+              "expression": "email",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "accounts_lookup": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX accounts_lookup ON facts_demo.accounts USING btree (tenant_id, lower(email)) INCLUDE (plain, \"Slug Col\")",
+          "immediate": true,
+          "includedColumns": [
+            "plain",
+            "Slug Col"
+          ],
+          "keys": [
+            {
+              "collation": null,
+              "column": "tenant_id",
+              "descending": false,
+              "expression": "tenant_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": "pg_catalog.\"C\"",
+              "column": null,
+              "descending": false,
+              "expression": "lower(email)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": false
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "accounts_pk": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX accounts_pk ON facts_demo.accounts USING btree (tenant_id, id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "tenant_id",
+              "descending": false,
+              "expression": "tenant_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": [
+          "tenant_id",
+          "id"
+        ],
+        "definition": "PRIMARY KEY (tenant_id, id)"
+      },
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "orders": {
+      "checkConstraints": {},
+      "columns": {
+        "account_id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "bigint",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "tenant_id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": null,
+      "foreignKeys": {
+        "orders_account_fk": {
+          "columns": [
+            "tenant_id",
+            "account_id"
+          ],
+          "deferrable": true,
+          "definition": "FOREIGN KEY (tenant_id, account_id) REFERENCES accounts(tenant_id, id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED",
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "tenant_id",
+            "id"
+          ],
+          "referencedTable": "accounts",
+          "validated": true
+        },
+        "orders_tenant_fk": {
+          "columns": [
+            "tenant_id",
+            "account_id"
+          ],
+          "deferrable": false,
+          "definition": "FOREIGN KEY (tenant_id, account_id) REFERENCES accounts(tenant_id, id) NOT VALID",
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": [
+            "tenant_id",
+            "id"
+          ],
+          "referencedTable": "accounts",
+          "validated": false
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "orders_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX orders_pkey ON facts_demo.orders USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {}
+}

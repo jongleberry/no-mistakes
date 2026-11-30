@@ -282,6 +282,7 @@
   "PostgresCatalogCountsOptions",
   "PostgresCatalogCoverage",
   "PostgresCatalogEnum",
+  "PostgresCatalogExtension",
   "PostgresCatalogForeignKey",
   "PostgresCatalogFunction",
   "PostgresCatalogIndex",

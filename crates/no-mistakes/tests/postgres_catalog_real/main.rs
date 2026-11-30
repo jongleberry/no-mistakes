@@ -4,6 +4,7 @@ mod bounded;
 mod current_database;
 mod edges;
 mod enum_arrays;
+mod facts;
 mod inheritance;
 mod parity;
 mod rules;

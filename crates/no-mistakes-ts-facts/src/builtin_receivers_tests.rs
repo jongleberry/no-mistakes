@@ -140,6 +140,25 @@ fn class_field_initializers_require_matching_runtime_values() {
 }
 
 #[test]
+fn only_consistent_fields_and_supported_receiver_uses_are_proven() {
+    let source = include_str!(
+        "../../../test-cases/typescript/builtin-receivers/fixture/class-field-edge-cases.ts"
+    );
+    let receiver_calls: Vec<_> = proven(source)
+        .into_iter()
+        .filter(|call| call.starts_with("this."))
+        .collect();
+    assert_eq!(
+        receiver_calls,
+        [
+            "this.repeated.trim",
+            "this.stringResult.replace",
+            "this.grouped.toFixed"
+        ]
+    );
+}
+
+#[test]
 fn deeply_chained_initializers_stop_at_the_depth_bound() {
     let mut source = String::from("const v0 = [];\n");
     for n in 1..12 {

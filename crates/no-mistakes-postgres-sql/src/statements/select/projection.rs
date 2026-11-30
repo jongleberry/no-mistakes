@@ -3,6 +3,7 @@ use super::super::predicates::Projection;
 pub struct Policy<'a, P> {
     pub(super) positions: super::super::value::PlaceholderPositions<'a>,
     pub(super) projection: &'a P,
+    pub(super) narrowed: bool,
 }
 
 impl<P> Copy for Policy<'_, P> {}
@@ -19,5 +20,12 @@ pub fn policy<'a, P: Projection>(
     Policy {
         positions,
         projection,
+        narrowed: false,
+    }
+}
+
+impl<P> Policy<'_, P> {
+    pub(super) fn with_narrowed(self, narrowed: bool) -> Self {
+        Self { narrowed, ..self }
     }
 }

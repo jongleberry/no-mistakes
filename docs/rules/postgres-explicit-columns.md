@@ -62,11 +62,13 @@ the schema catalog. It reports a star when the catalog table has more than
 `maxColumns: 0` reports every catalog table, whatever its width.
 
 It does not report `EXISTS (SELECT *)`, `NOT EXISTS (SELECT *)`, `COUNT(*)`, a
-star inside `allowWholeRowFunctions`, or a star over a CTE or derived-table
-alias. Recursive WITH makes every sibling alias local in each body; non-recursive
+star inside `allowWholeRowFunctions`. When the consuming query selects only
+named columns from a CTE or derived table (including a `LATERAL` subquery),
+the rule skips that inner projection's star. A whole-row selection such as
+`cte.*` keeps the inner star subject to the catalog and `relations` checks.
+Recursive WITH makes every sibling alias local in each body. Non-recursive
 WITH makes an alias local only after its definition. Schema-qualified physical
-relations remain checked. The inner `SELECT *` of that CTE or subquery is still checked. One
-finding is emitted per star and relation. `RETURNING *` uses the same rule when
+relations remain checked. One finding is emitted per star and relation. `RETURNING *` uses the same rule when
 `checkReturning` is true, including data-modifying CTEs. Bare RETURNING stars
 expand the mutation target; qualified stars can also refer to UPDATE FROM or
 DELETE USING tables. Schema-qualified relations retain their full catalog
@@ -344,8 +346,8 @@ WITH recent AS (SELECT * FROM orders WHERE id > $1) SELECT id FROM recent;
 ```
 
 `orders` is listed in `relations`. The join reports `orders`. It also reports `accounts`
-when that name is in `relations` and the query stars it. The CTE reports the
-inner `SELECT *`.
+when that name is in `relations` and the query stars it. The CTE example
+selects only `id` and passes.
 
 Assembled builders, closed-union table interpolations containing a base table,
 and shared `RETURNING *` constants are also reported (even under

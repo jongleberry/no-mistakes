@@ -452,30 +452,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "src/composed.mts",
-          "line": 16,
-          "message": "src/composed.mts:16: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts second",
-          "target": "accounts"
-        },
-        {
-          "file": "src/composed.mts",
-          "line": 7,
-          "message": "src/composed.mts:7: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts first",
-          "target": "accounts"
-        },
-        {
-          "file": "src/helper.mts",
-          "line": 12,
-          "message": "src/helper.mts:12: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts attempt",
-          "target": "accounts"
-        },
-        {
           "file": "src/imported-other.mts",
           "line": 4,
           "message": "src/imported-other.mts:4: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
@@ -485,42 +461,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/imported-source.mts",
-          "line": 11,
-          "message": "src/imported-source.mts:11: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts imported_second",
-          "target": "accounts"
-        },
-        {
-          "file": "src/imported-source.mts",
-          "line": 20,
-          "message": "src/imported-source.mts:20: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts imported_direct",
-          "target": "accounts"
-        },
-        {
-          "file": "src/imported-source.mts",
           "line": 32,
           "message": "src/imported-source.mts:32: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return sql`SELECT * FROM accounts suppressed`",
-          "target": "accounts"
-        },
-        {
-          "file": "src/imported-source.mts",
-          "line": 6,
-          "message": "src/imported-source.mts:6: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts imported_first",
-          "target": "accounts"
-        },
-        {
-          "file": "src/single.mts",
-          "line": 7,
-          "message": "src/single.mts:7: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts attempt",
           "target": "accounts"
         }
       ],
@@ -537,67 +481,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "src/composed.mts",
-          "line": 16,
-          "message": "src/composed.mts:16: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts second",
-          "target": "accounts"
-        },
-        {
-          "file": "src/composed.mts",
-          "line": 7,
-          "message": "src/composed.mts:7: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts first",
-          "target": "accounts"
-        },
-        {
-          "file": "src/helper.mts",
-          "line": 12,
-          "message": "src/helper.mts:12: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts attempt",
-          "target": "accounts"
-        },
-        {
           "file": "src/imported-other.mts",
           "line": 4,
           "message": "src/imported-other.mts:4: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return sql`SELECT * FROM accounts other_imported`",
-          "target": "accounts"
-        },
-        {
-          "file": "src/imported-source.mts",
-          "line": 11,
-          "message": "src/imported-source.mts:11: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts imported_second",
-          "target": "accounts"
-        },
-        {
-          "file": "src/imported-source.mts",
-          "line": 20,
-          "message": "src/imported-source.mts:20: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts imported_direct",
-          "target": "accounts"
-        },
-        {
-          "file": "src/imported-source.mts",
-          "line": 6,
-          "message": "src/imported-source.mts:6: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts imported_first",
-          "target": "accounts"
-        },
-        {
-          "file": "src/single.mts",
-          "line": 7,
-          "message": "src/single.mts:7: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts attempt",
           "target": "accounts"
         }
       ],
@@ -605,7 +493,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "helper_without_caller": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [
         {
@@ -621,40 +509,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/composed.mts",
-          "line": 16,
-          "message": "src/composed.mts:16: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts second",
-          "target": "accounts"
-        },
-        {
-          "file": "src/composed.mts",
-          "line": 7,
-          "message": "src/composed.mts:7: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts first",
-          "target": "accounts"
-        },
-        {
-          "file": "src/helper.mts",
-          "line": 12,
-          "message": "src/helper.mts:12: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts attempt",
-          "target": "accounts"
-        },
-        {
-          "file": "src/single.mts",
-          "line": 7,
-          "message": "src/single.mts:7: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "SELECT * FROM accounts attempt",
-          "target": "accounts"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -996,14 +851,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM accounts WHERE id = $1;",
           "target": "accounts"
-        },
-        {
-          "file": "sql/cte.sql",
-          "line": 1,
-          "message": "sql/cte.sql:1: SELECT * reads all 40 columns of orders (limit 12); list the columns the caller uses",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "WITH recent AS (SELECT * FROM orders WHERE id > $1) SELECT id FROM recent;",
-          "target": "orders"
         },
         {
           "file": "sql/join.sql",

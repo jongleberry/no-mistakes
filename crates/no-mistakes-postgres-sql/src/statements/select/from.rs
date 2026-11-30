@@ -1,6 +1,7 @@
 use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
 use super::projection::Policy;
+use crate::star_projection::WholeRowUses;
 use sqlparser::ast::{Expr, JoinConstraint, Select, TableFactor, TableWithJoins};
 
 pub(super) fn table_names(from: &[TableWithJoins], ctes: &[String]) -> Vec<String> {
@@ -16,17 +17,28 @@ pub(super) fn table_names(from: &[TableWithJoins], ctes: &[String]) -> Vec<Strin
 
 pub(super) fn collect_derived_queries(
     sql: &str,
-    from: &[TableWithJoins],
+    select: &Select,
     ctes: &[String],
     in_insert_select: bool,
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    for table in from {
-        collect_derived_factor(sql, &table.relation, ctes, in_insert_select, policy, out);
-        for join in &table.joins {
-            collect_derived_factor(sql, &join.relation, ctes, in_insert_select, policy, out);
-        }
+    let mut whole_rows = None;
+    for factor in select.from.iter().flat_map(|table| {
+        std::iter::once(&table.relation).chain(table.joins.iter().map(|join| &join.relation))
+    }) {
+        let narrowed = matches!(factor, TableFactor::Derived { .. })
+            && whole_rows
+                .get_or_insert_with(|| WholeRowUses::in_select(select))
+                .narrows_derived(factor);
+        collect_derived_factor(
+            sql,
+            factor,
+            ctes,
+            in_insert_select,
+            policy.with_narrowed(narrowed),
+            out,
+        );
     }
 }
 
@@ -52,14 +64,19 @@ fn collect_derived_factor(
         }
         TableFactor::NestedJoin {
             table_with_joins, ..
-        } => collect_derived_queries(
-            sql,
-            std::slice::from_ref(table_with_joins),
-            ctes,
-            in_insert_select,
-            policy,
-            out,
-        ),
+        } => {
+            collect_derived_factor(
+                sql,
+                &table_with_joins.relation,
+                ctes,
+                in_insert_select,
+                policy,
+                out,
+            );
+            for join in &table_with_joins.joins {
+                collect_derived_factor(sql, &join.relation, ctes, in_insert_select, policy, out);
+            }
+        }
         _ => {}
     }
 }

@@ -32,3 +32,17 @@ CREATE INDEX cross_schema_owner_code_idx ON external_partitions.cross_schema_lea
 
 CREATE MATERIALIZED VIEW missing_index_inventory AS SELECT id FROM owners;
 CREATE MATERIALIZED VIEW known_empty_index_inventory AS SELECT id FROM owners;
+
+CREATE TABLE legacy_events (owner_id integer PRIMARY KEY, code text NOT NULL)
+    PARTITION BY RANGE (owner_id);
+CREATE TABLE legacy_events_visible PARTITION OF legacy_events FOR VALUES FROM (0) TO (10);
+ALTER TABLE legacy_events_visible ADD FOREIGN KEY (owner_id) REFERENCES owners (id);
+CREATE INDEX legacy_code_idx ON legacy_events_visible (code);
+CREATE INDEX legacy_code_owner_idx ON legacy_events_visible (code, owner_id);
+CREATE TABLE legacy_empty_events (owner_id integer) PARTITION BY RANGE (owner_id);
+
+CREATE INDEX events_visible_payload_idx ON events_visible (payload);
+CREATE INDEX events_visible_payload_owner_idx ON events_visible (payload, owner_id);
+CREATE INDEX events_visible_expression_idx ON events_visible (lower(code));
+CREATE INDEX events_visible_not_null_expression_idx ON events_visible (owner_id)
+    WHERE length(code) IS NOT NULL;

@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      allowedIndexes: [events_visible.events_visible_payload_idx]

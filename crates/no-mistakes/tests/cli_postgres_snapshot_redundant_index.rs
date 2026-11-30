@@ -80,7 +80,7 @@ fn postgres_redundant_index_catalog_check_json_snapshot() {
     assert_saved_fixture(
         "postgres_redundant_index_catalog",
         &[
-            ("complete", root, config.clone()),
+            ("complete", root, config),
             (
                 "partition_indexes_and_unparseable_predicate",
                 rules_path(
@@ -88,7 +88,11 @@ fn postgres_redundant_index_catalog_check_json_snapshot() {
                     "fixture",
                     "catalog-partition-indexes",
                 ),
-                config,
+                rules_path(
+                    "postgres-redundant-index",
+                    "configs",
+                    "catalog-partition-indexes.yml",
+                ),
             ),
             (
                 "scalar_modifier",

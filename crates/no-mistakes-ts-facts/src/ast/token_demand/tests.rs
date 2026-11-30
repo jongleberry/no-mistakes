@@ -66,3 +66,38 @@ fn late_token_demand_upgrades_a_warm_cache_once() {
     });
     assert_eq!(parses, 2);
 }
+
+#[test]
+fn cached_tokens_belong_to_the_requested_path_and_program() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/metrics/duplication");
+    let path = fixtures.join("one-line.ts");
+    let other = fixtures.join("one-line-renamed.ts");
+    let source: Arc<str> = std::fs::read_to_string(&path).unwrap().into();
+    let other_source: Arc<str> = std::fs::read_to_string(&other).unwrap().into();
+    with_token_demand(&path, true, || {
+        let cache = current_request_parse_cache().unwrap();
+        cache
+            .with_program_observed(
+                &path,
+                source,
+                || {},
+                |program, _| {
+                    assert!(with_cached_tokens(&other, program, |tokens| tokens.len()).is_none());
+                    assert!(
+                        with_cached_tokens(&path, program, |tokens| !tokens.is_empty()).unwrap()
+                    );
+                },
+            )
+            .unwrap();
+        cache
+            .with_program_observed(
+                &other,
+                other_source,
+                || {},
+                |program, _| {
+                    assert!(with_cached_tokens(&path, program, |tokens| tokens.len()).is_none());
+                },
+            )
+            .unwrap();
+    });
+}

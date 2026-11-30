@@ -284,3 +284,25 @@ fn intrinsic_jsx_tags_are_fixed_and_component_references_can_rename() {
     )
     .is_empty());
 }
+
+#[test]
+fn actual_gap_matches_require_a_consistent_identifier_mapping() {
+    let left = "rename-gap-left.ts";
+    for (right, should_join) in [
+        ("rename-gap-consistent.ts", true),
+        ("rename-gap-conflict.ts", false),
+    ] {
+        let matches = compare(left, right, &[], 18);
+        assert!(matches
+            .iter()
+            .any(|matched| matched.first.file != matched.second.file));
+        let joined = matches.iter().any(|matched| {
+            matched.first.file != matched.second.file
+                && matched.first.start_line < 5
+                && matched.first.end_line > 5
+                && matched.second.start_line < 5
+                && matched.second.end_line > 5
+        });
+        assert_eq!(joined, should_join, "{matches:#?}");
+    }
+}

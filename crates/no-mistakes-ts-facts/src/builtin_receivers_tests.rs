@@ -154,7 +154,8 @@ fn only_consistent_fields_and_supported_receiver_uses_are_proven() {
         [
             "this.repeated.trim",
             "this.stringResult.replace",
-            "this.grouped.toFixed"
+            "this.grouped.toFixed",
+            "this.items.push"
         ]
     );
 }

@@ -65,3 +65,46 @@ class Escaped {
     this.items.push('ready')
   }
 }
+
+class StaticDecorators {
+  items: string[] = []
+  run() {
+    class Keys {
+      @mutateInstance(this.items) static method() {}
+      @mutateInstance(this.items) static property = 0
+      @mutateInstance(this.items) static accessor marker = 0
+    }
+    withTx(() => {
+      this.items.push('decorated')
+    })
+  }
+}
+
+class StaticComputedKeys {
+  items: string[] = []
+  run() {
+    class Keys {
+      static [(mutateInstance(this.items), 'method')]() {}
+      static [(mutateInstance(this.items), 'property')] = 0
+      static accessor [(mutateInstance(this.items), 'marker')] = 0
+    }
+    withTx(() => {
+      this.items.push('computed')
+    })
+  }
+}
+
+class StaticBodies {
+  items: string[] = []
+  run() {
+    class Keys {
+      static {
+        mutateInstance(this)
+      }
+      static accessor marker = mutateInstance(this)
+    }
+    withTx(() => {
+      this.items.push('proven')
+    })
+  }
+}

@@ -275,6 +275,8 @@ fn queue_no_enqueue_in_transaction_json_matches_snapshot() {
             ("src/alternatives.ts", 8, "unanalyzable"),
             ("src/callback-builtins.ts", 6, "unanalyzable"),
             ("src/class-field-edge-cases.ts", 39, "unanalyzable"),
+            ("src/class-field-edge-cases.ts", 78, "unanalyzable"),
+            ("src/class-field-edge-cases.ts", 92, "unanalyzable"),
             ("src/coverage-paths.ts", 32, "unanalyzable"),
             ("src/coverage-paths.ts", 33, "unanalyzable"),
             ("src/coverage-paths.ts", 34, "unanalyzable"),

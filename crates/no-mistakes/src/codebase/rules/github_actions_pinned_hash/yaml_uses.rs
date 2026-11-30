@@ -7,8 +7,8 @@ use granit_parser::ScalarStyle;
 use regex::Regex;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct ActionUse {
-    pub(super) value: String,
+pub(super) struct ActionUse<'doc> {
+    pub(super) value: &'doc str,
     pub(super) line: usize,
     pub(super) comment_line: usize,
 }
@@ -33,18 +33,13 @@ pub(super) fn append_uses(
         target: Some("unanalyzable".to_string()),
     }));
     for action in actions {
-        if exempt(&action.value) {
+        if exempt(action.value) {
             continue;
         }
         let comment = doc.comment(action.comment_line).unwrap_or("");
-        if let Some(finding) = unpinned_finding(
-            file,
-            action.line,
-            &action.value,
-            sha_re,
-            version_re,
-            comment,
-        ) {
+        if let Some(finding) =
+            unpinned_finding(file, action.line, action.value, sha_re, version_re, comment)
+        {
             findings.push(finding);
         }
     }
@@ -89,20 +84,20 @@ pub(super) fn unpinned_finding(
     })
 }
 
-fn push_use(
-    doc: &Document,
+fn push_use<'doc>(
+    doc: &'doc Document,
     source_lines: &[&str],
     key_id: usize,
     val_id: usize,
     alias_line: Option<usize>,
-    out: &mut Vec<ActionUse>,
+    out: &mut Vec<ActionUse<'doc>>,
 ) {
     let Some(value) = doc.scalar(val_id).map(str::trim).filter(|v| !v.is_empty()) else {
         return;
     };
     let (line, comment_line) = resolve_lines(doc, source_lines, key_id, val_id, alias_line);
     out.push(ActionUse {
-        value: value.to_owned(),
+        value,
         line,
         comment_line,
     });

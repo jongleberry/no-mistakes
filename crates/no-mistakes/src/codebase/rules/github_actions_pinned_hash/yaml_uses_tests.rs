@@ -104,7 +104,17 @@ fn cyclic_steps_stop_at_the_active_node_and_keep_alias_occurrences() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/github-actions-pinned-hash/fixture/cases/alias-paths.yml"
     ));
-    assert_eq!(lines_for(source), vec![8, 9, 10]);
+    let doc = parse_valid(source);
+    let source_lines: Vec<_> = source.lines().collect();
+    let (uses, incomplete) = collect_uses(&doc, &source_lines);
+    assert!(incomplete.is_empty());
+    assert_eq!(
+        uses.iter().map(|usage| usage.line).collect::<Vec<_>>(),
+        [8, 9, 10]
+    );
+    assert_eq!(uses[0].value, "actions/checkout@v4");
+    assert!(std::ptr::eq(uses[0].value, uses[1].value));
+    assert!(std::ptr::eq(uses[0].value, uses[2].value));
 }
 
 #[test]

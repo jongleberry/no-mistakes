@@ -12,7 +12,10 @@ enum Place {
     Step,
 }
 
-pub(super) fn collect_uses(doc: &Document, source_lines: &[&str]) -> (Vec<ActionUse>, Vec<usize>) {
+pub(super) fn collect_uses<'doc>(
+    doc: &'doc Document,
+    source_lines: &[&str],
+) -> (Vec<ActionUse<'doc>>, Vec<usize>) {
     let mut walker = Walker {
         doc,
         source_lines,
@@ -38,16 +41,16 @@ pub(super) fn collect_uses(doc: &Document, source_lines: &[&str]) -> (Vec<Action
     (walker.actions, incomplete)
 }
 
-struct Walker<'a> {
-    doc: &'a Document,
-    source_lines: &'a [&'a str],
+struct Walker<'doc, 'lines> {
+    doc: &'doc Document,
+    source_lines: &'lines [&'lines str],
     active: FxHashSet<usize>,
-    actions: Vec<ActionUse>,
+    actions: Vec<ActionUse<'doc>>,
     remaining: usize,
     limited: bool,
 }
 
-impl Walker<'_> {
+impl Walker<'_, '_> {
     fn visit(&mut self, id: usize, place: Place, inherited_line: Option<usize>) {
         if self.remaining == 0 || self.active.len() == 256 {
             self.limited = true;

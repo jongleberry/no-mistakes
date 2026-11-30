@@ -63,6 +63,7 @@ pub(super) fn check_source(
         rule_message: ctx.rule_message,
     };
     let wf_dir = defaults_working_dir(&value, WorkingDir::Known(String::new()));
+    let wf_shell = defaults_shell(&value);
     let located = step_run_lines(trimmed, false);
     for (id, job) in jobs {
         let Some(job_map) = job.as_mapping() else {
@@ -80,6 +81,7 @@ pub(super) fn check_source(
             located: &located,
             job_id: &job_id,
             job_dir: &job_dir,
+            shell: defaults_shell(job).or(wf_shell),
         };
         for (index, step) in steps.iter().enumerate() {
             if let Some(step_map) = step.as_mapping() {
@@ -96,6 +98,7 @@ struct JobStepCtx<'a> {
     located: &'a [StepRun],
     job_id: &'a str,
     job_dir: &'a WorkingDir,
+    shell: Option<&'a str>,
 }
 
 fn check_step(
@@ -115,7 +118,9 @@ fn check_step(
                 .find(|item| item.job == ctx.job_id && item.step == step_no);
             let hits = scripts::scan_run(
                 script,
-                mapping_get(step_map, "shell").and_then(Value::as_str),
+                mapping_get(step_map, "shell")
+                    .and_then(Value::as_str)
+                    .or(ctx.shell),
                 step_dir,
                 &ctx.run.compiled.script_dirs,
             );
@@ -187,4 +192,8 @@ fn step_working_dir(step: &Mapping, inherited: WorkingDir) -> WorkingDir {
 
 fn mapping_get<'a>(map: &'a Mapping, key: &str) -> Option<&'a Value> {
     map.get(Value::String(key.to_owned()))
+}
+
+fn defaults_shell(node: &Value) -> Option<&str> {
+    node.get("defaults")?.get("run")?.get("shell")?.as_str()
 }

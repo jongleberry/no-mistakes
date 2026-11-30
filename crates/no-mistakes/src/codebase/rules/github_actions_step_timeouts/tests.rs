@@ -99,7 +99,9 @@ allow:
         &[".github/workflows/ci.yml"],
     );
     assert!(
-        findings.iter().all(|finding| !finding.message.contains("stale")),
+        findings
+            .iter()
+            .all(|finding| !finding.message.contains("stale")),
         "{findings:?}"
     );
     assert!(
@@ -182,8 +184,10 @@ allow:
         "expected cap finding for dynamic-slow, got {findings:?}"
     );
     assert!(
-        !findings.iter().any(|f| f.message.contains("dynamic-fast")),
-        "dynamic-fast should pass within its allow cap, got {findings:?}"
+        findings
+            .iter()
+            .any(|f| f.message.contains("stale") && f.message.contains("dynamic-fast")),
+        "dynamic-fast is within both default caps and its allow entry is redundant: {findings:?}"
     );
 
     let unallowed = run_files(
@@ -228,9 +232,9 @@ actionCaps:
         &[".github/workflows/ci.yml"],
     );
     assert!(
-        !without_cap
+        without_cap
             .iter()
-            .any(|f| f.message.contains("dynamic-fast")),
+            .any(|f| f.message.contains("stale") && f.message.contains("dynamic-fast")),
         "{without_cap:?}"
     );
 

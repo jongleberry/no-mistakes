@@ -1,0 +1,11 @@
+name: Composite step paths
+runs:
+  using: composite
+  steps:
+    - run: 42
+      shell: bash
+    - uses: ./.github/actions/${{ inputs.action }}
+    - run: bash composite-relative.sh
+      working-directory: scripts
+      shell: bash
+    - uses: ./.github/actions/coverage-composite

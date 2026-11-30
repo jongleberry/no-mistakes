@@ -1,0 +1,5 @@
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/deep-a
+    - uses: ./.github/actions/leaf

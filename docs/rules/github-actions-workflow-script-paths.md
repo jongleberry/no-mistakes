@@ -1,5 +1,7 @@
 # `github-actions-workflow-script-paths`
 
+<!-- cspell:ignore lastpipe pushd subshell -->
+
 ## Why and when
 
 A path-filtered workflow that executes a repository script outside its own
@@ -27,17 +29,34 @@ configured `scriptDirs`:
 
 - Direct path execution (for example `./scripts/check.sh` or `tools/ci/lint.sh`),
   resolved against workflow, job, and step `working-directory` as well as
-  literal `cd` commands in the same step.
+  literal `cd` and directory stack commands in the same step. Directory changes
+  in a pipeline stay in the pipeline unless the shell runs the last stage in
+  the parent shell, as Zsh and KornShell do. Bash does so only when `lastpipe`
+  is enabled and job control is off. Only a plain top-level Bash command can
+  establish a new option setting. Changes inside short-circuit lists,
+  conditional statements, or other compound commands are unanalyzable.
+  Unresolved Bash options and explicit job control can also make pipeline
+  directory changes unanalyzable. Commands whose directory is still known
+  continue to be checked. Quoted variadic arguments such as `"$@"` can
+  change shell options. The check follows directory changes inside a brace
+  group in its pipeline stage and keeps Bash subshell changes local to that
+  subshell.
+  It reports an uncertain directory when Bash handles a possible `pushd`
+  failure, when a dynamic `dirs` argument can clear the stack, or when it
+  cannot prove the target of a stack removal or rotation. Substitutions used
+  as directory operands run in the directory in effect before the change.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
-  scripts and `$(...)` / backtick command substitutions.
+  scripts and `$(...)` / backtick command substitutions. The step's `shell`
+  takes precedence over the job and workflow defaults.
 
 Each resolved script path is evaluated against every checked path-filtered
 event on that workflow using ordered gitignore-style glob matching (including
 `!` negations on `paths`). GitHub's `?` and `+` quantifiers are not that
-matcher: a pattern that uses either is unanalyzable. `paths-ignore` is
+matcher, and brace patterns are unsupported. These patterns are unanalyzable.
+`paths-ignore` is
 exclusion-only, so the remediation tells you to narrow the ignore or switch to
 `paths`. When any path-filtered event fails to cover the script, the
 rule reports the invocation line (or the `uses:` line for a script run inside a
@@ -53,6 +72,11 @@ past four levels, unreadable local composite actions, a non-string `run` inside
 a local composite action, or a nested `./` action that is dynamic or cannot be
 resolved—the rule abstains from reporting a pass and records an `unanalyzable`
 diagnostic governed by `options.unanalyzable` (default `advise`).
+
+A literal directory prefix still leaves a dynamic script path unanalyzable.
+For example, with `scriptDirs: [scripts]`, `node "other/${FILE}.sh"` can
+reach `scripts/` if the expansion contains `../scripts/`. The current
+fallback also reports expansions such as `${#name}` in that position.
 
 ## Options and defaults
 

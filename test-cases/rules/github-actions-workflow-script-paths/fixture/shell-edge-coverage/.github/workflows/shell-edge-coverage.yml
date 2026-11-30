@@ -1,0 +1,57 @@
+on:
+  123: {}
+  push:
+    paths: [src/**]
+defaults:
+  run:
+    shell: [bash]
+jobs:
+  script:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pushd -n other
+          popd -n +1
+          bash scripts/after-stack-only-pop.sh
+      - run: |
+          shopt -s -u lastpipe
+          shopt -Z lastpipe
+          bash -c
+          bash scripts/after-incomplete-shell-options.sh
+      - run: |
+          shopt -s lastpipe "$OTHER"
+          true | cd scripts
+          bash relative-with-extra-option.sh
+      - run: >
+          cd scripts;
+          bash folded-script-path.sh
+      - run: |
+          cd scripts/nested
+          bash "$SCRIPT"
+      - run: |
+          cd ""
+          bash scripts/after-empty-cd.sh
+      - uses: ./.github/actions/coverage-composite
+      - uses: ./.
+      - uses: ./.github/actions/coverage-not-composite
+      - run: |
+          if true; then shopt -s lastpipe; fi
+          printf '%s' hello | { shopt -u lastpipe; cd scripts; }
+          bash group-relative.sh
+      - run: |
+          shopt -s lastpipe
+          true | (cd scripts; bash subshell-relative.sh)
+          bash scripts/after-subshell.sh
+      - run: |
+          shopt -s lastpipe
+          false && set -m
+          true | { shopt -u lastpipe; pushd scripts; }
+          popd
+          bash after-uncertain-stack.sh
+      - run: |
+          (( 1 +
+             (2 * 3) )) | cat
+          bash scripts/after-arithmetic-pipeline.sh
+      - run: |
+          pnpm --cwd
+          bash scripts/after-incomplete-runner-options.sh

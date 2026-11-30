@@ -1,30 +1,10 @@
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
-
-const SHELL_VAL_FLAGS: &[&str] = &["-o", "-O", "--rcfile"];
-const SHELL_INLINE_FLAGS: &[&str] = &["-c", "--command"];
-const NODE_VAL_FLAGS: &[&str] = &[
-    "-r",
-    "--require",
-    "--import",
-    "--loader",
-    "--env-file",
-    "--env-file-if-exists",
-    "--conditions",
-    "-C",
-    "--test-reporter",
-    "--title",
-];
-const NODE_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print", "-c", "--check"];
-const TSX_VAL_FLAGS: &[&str] = &[
-    "--tsconfig",
-    "-P",
-    "--project",
-    "--env-file",
-    "-r",
-    "--require",
-];
-const TSX_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print"];
-const SUBCMD_VAL_FLAGS: &[&str] = &["--cwd", "--config", "-c", "--env-file"];
+mod options;
+use options::{
+    NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
+    SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, SUBCMD_VAL_FLAGS, TSX_INLINE_FLAGS, TSX_VAL_FLAGS,
+    TS_NODE_VAL_FLAGS,
+};
 
 pub(super) enum ScriptArg<'a> {
     Path(&'a Word),
@@ -44,18 +24,18 @@ pub(super) fn interpreter_script_arg<'a>(
         "node" => {
             first_script_arg(words, start, NODE_VAL_FLAGS, NODE_INLINE_FLAGS).map(ScriptArg::Path)
         }
-        "tsx" | "ts-node" => {
+        "ts-node" => {
+            first_script_arg(words, start, TS_NODE_VAL_FLAGS, TSX_INLINE_FLAGS).map(ScriptArg::Path)
+        }
+        "tsx" => {
             first_script_arg(words, start, TSX_VAL_FLAGS, TSX_INLINE_FLAGS).map(ScriptArg::Path)
         }
-        "python" | "python3" => first_script_arg(
-            words,
-            start,
-            &["-W", "-X", "--check-hash-based-pycs"],
-            &["-c", "-m"],
-        )
-        .map(ScriptArg::Path),
-        "ruby" | "perl" => {
-            first_script_arg(words, start, &["-I", "-r"], &["-e", "-E"]).map(ScriptArg::Path)
+        "python" | "python3" => {
+            first_script_arg(words, start, PYTHON_VAL_FLAGS, &["-c", "-m"]).map(ScriptArg::Path)
+        }
+        "ruby" => first_script_arg(words, start, RUBY_VAL_FLAGS, &["-e"]).map(ScriptArg::Path),
+        "perl" => {
+            first_script_arg(words, start, PERL_VAL_FLAGS, &["-e", "-E"]).map(ScriptArg::Path)
         }
         "pwsh" => first_script_arg(
             words,
@@ -132,21 +112,23 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
 }
 
 fn directory_flag(text: &str) -> bool {
-    matches!(text, "-C" | "--dir" | "--prefix")
+    matches!(text, "-C" | "--dir" | "--prefix" | "--cwd")
         || text.starts_with("--dir=")
         || text.starts_with("--prefix=")
+        || text.starts_with("--cwd=")
         || (text.starts_with("-C") && text.len() > 2)
 }
 
 fn noop_directory_flag(words: &[Word], idx: usize) -> Option<usize> {
     let text = words.get(idx)?.text.as_str();
-    if matches!(text, "-C" | "--dir" | "--prefix") {
+    if matches!(text, "-C" | "--dir" | "--prefix" | "--cwd") {
         let value = words.get(idx + 1)?.text.as_str();
         return (value == "." || value == "./").then_some(2);
     }
     let attached = text
         .strip_prefix("--dir=")
         .or_else(|| text.strip_prefix("--prefix="))
+        .or_else(|| text.strip_prefix("--cwd="))
         .or_else(|| text.strip_prefix("-C").filter(|value| !value.is_empty()))?;
     (attached == "." || attached == "./").then_some(1)
 }
@@ -165,27 +147,25 @@ fn first_script_arg<'a>(
         if inline_flags.contains(&text) {
             return None;
         }
-        if value_flags.contains(&text) || shell_short_value_flag(text, value_flags) {
+        if value_flags.contains(&text)
+            || (value_flags == SHELL_VAL_FLAGS && super::shell_cmd::takes_option_name(text))
+            || (value_flags == PYTHON_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "WX", Some("bBdEiIOPqRsSuvx")))
+            || (value_flags == RUBY_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "IrE", Some("acdlpsvwWy")))
+            || (value_flags == TS_NODE_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "PrCOID", Some("HTshiv")))
+            || (value_flags == PERL_VAL_FLAGS
+                && super::shell_cmd::clustered_value_option(text, "IMm", Some("acflnpstuUvwWTX")))
+        {
             index += 2;
             continue;
         }
-        if text.starts_with('-') {
+        if text.starts_with('-') || (value_flags == SHELL_VAL_FLAGS && text.starts_with('+')) {
             index += 1;
             continue;
         }
         return Some(word);
     }
     None
-}
-
-fn shell_short_value_flag(text: &str, value_flags: &[&str]) -> bool {
-    let Some(cluster) = text.strip_prefix('-').filter(|body| !body.starts_with('-')) else {
-        return false;
-    };
-    cluster.len() > 1
-        && value_flags.iter().any(|flag| {
-            flag.len() == 2
-                && flag.starts_with('-')
-                && cluster.ends_with(flag.as_bytes()[1] as char)
-        })
 }

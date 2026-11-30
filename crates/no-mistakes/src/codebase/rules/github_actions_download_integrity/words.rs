@@ -15,6 +15,8 @@ pub(in crate::codebase::rules) struct Command {
     // The preceding separator's character offset plus one, or zero at script start.
     pub(in crate::codebase::rules) anchor: usize,
     pub(in crate::codebase::rules) dynamic: bool,
+    pub(in crate::codebase::rules) pipeline: bool,
+    pub(in crate::codebase::rules) pipes_to_next: bool,
     pub(in crate::codebase::rules) words: Vec<Word>,
 }
 
@@ -104,14 +106,16 @@ fn flush_word(
     }
 }
 
-fn flush_command(current: &mut Command, commands: &mut Vec<Command>) {
-    if current.dynamic || !current.words.is_empty() {
+fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: bool) {
+    if wordless || current.dynamic || !current.words.is_empty() {
         let anchor = current.anchor;
         commands.push(std::mem::replace(
             current,
             Command {
                 anchor,
                 dynamic: false,
+                pipeline: false,
+                pipes_to_next: false,
                 words: Vec::new(),
             },
         ));

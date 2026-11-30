@@ -1,11 +1,42 @@
 use super::paths::{self, unanalyzable};
+use super::pipeline::{PipelineSettings, UncertainOption};
 use super::{ScanState, ScriptHit, WorkingDir, MAX_NESTED_DEPTH};
-use crate::codebase::rules::github_actions_workflow_script_paths::extract::{
-    self, ScriptArg,
-};
 use crate::codebase::rules::github_actions_download_integrity::words::{self, Command};
+use crate::codebase::rules::github_actions_workflow_script_paths::extract::{self, ScriptArg};
 
-pub(super) fn inspect_command(
+pub(super) fn inspect_invocation(
+    name: &str,
+    command: &Command,
+    at: usize,
+    dir: &WorkingDir,
+    state: &ScanState<'_>,
+    hits: &mut Vec<ScriptHit>,
+) {
+    let cmd_word = &command.words[at];
+    let cmd_line = cmd_word.line + state.line_offset;
+    if paths::is_dynamic_word(cmd_word, command.dynamic) {
+        hits.push(unanalyzable(
+            cmd_line,
+            cmd_word.text.clone(),
+            format!("invokes dynamic command `{}`, which cannot be statically checked against workflow path filters. Call the script or command with a literal path.", cmd_word.text),
+        ));
+        return;
+    }
+    if name == "eval" {
+        hits.push(unanalyzable(
+            cmd_line,
+            "eval".to_string(),
+            "invokes `eval`, which cannot be statically checked against workflow path filters. Replace `eval` with a direct script invocation.".to_string(),
+        ));
+        return;
+    }
+    if try_shell_c(name, command, at, dir, state, hits) {
+        return;
+    }
+    inspect_command(name, command, at, dir, state, hits);
+}
+
+fn inspect_command(
     name: &str,
     command: &Command,
     at: usize,
@@ -72,26 +103,67 @@ pub(super) fn try_shell_c(
             operand.text.clone(),
             format!("passes a dynamic script to `{name} -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path."),
         ));
-    } else {
-        descend(&operand.text, dir.clone(), op_line, state, hits);
+        return true;
     }
+    let options = command.words[at + 1..]
+        .iter()
+        .take_while(|word| !std::ptr::eq(*word, operand));
+    let monitor = name == "bash"
+        && super::syntax::enables_monitor(options.clone().map(|word| word.text.as_str()));
+    let dynamic = name == "bash"
+        && options
+            .clone()
+            .any(|word| paths::is_dynamic_word(word, command.dynamic));
+    let mut pipeline = PipelineSettings::known(super::super::shell_cmd::last_pipe_in_parent(
+        name,
+        command.words[at + 1..]
+            .iter()
+            .map(|word| word.text.as_str()),
+    ));
+    if dynamic {
+        pipeline.uncertain(UncertainOption::Both);
+    } else if monitor {
+        pipeline.uncertain(UncertainOption::Monitor);
+    }
+    if dynamic || monitor {
+        hits.push(super::syntax::uncertain_pipeline(
+            op_line,
+            "invokes Bash with unresolved options or job control",
+        ));
+    }
+    descend(
+        &operand.text,
+        dir.clone(),
+        op_line,
+        pipeline,
+        name == "bash",
+        state,
+        hits,
+    );
     true
 }
 
 pub(super) fn scan_substitutions(
     substitutions: &[(usize, usize, String)],
-    timeline: &[(usize, WorkingDir)],
+    timeline: &[(usize, WorkingDir, PipelineSettings)],
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
     for (sub_line, start, body) in substitutions {
-        let active = timeline
+        let (_, active, pipeline) = timeline
             .iter()
-            .rev()
-            .find(|(anchor, _)| *anchor < *start)
-            .map(|(_, dir)| dir.clone())
-            .unwrap_or_else(|| timeline[0].1.clone());
-        descend(body, active, state.line_offset + sub_line, state, hits);
+            .filter(|(anchor, _, _)| *anchor <= *start)
+            .max_by_key(|(anchor, _, _)| *anchor)
+            .unwrap_or(&timeline[0]);
+        descend(
+            body,
+            active.clone(),
+            state.line_offset + sub_line,
+            *pipeline,
+            state.bash,
+            state,
+            hits,
+        );
     }
 }
 
@@ -99,6 +171,8 @@ fn descend(
     body: &str,
     dir: WorkingDir,
     line: usize,
+    pipeline: PipelineSettings,
+    bash: bool,
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
@@ -114,6 +188,8 @@ fn descend(
         script_dirs: state.script_dirs,
         line_offset: line.saturating_sub(1),
         depth: state.depth + 1,
+        pipeline,
+        bash,
     };
     super::scan_nested(body, dir, &nested, hits);
 }

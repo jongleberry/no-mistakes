@@ -13,6 +13,16 @@ fn github_actions_workflow_script_paths_json_matches_snapshot() {
         "github_actions_workflow_script_paths",
         &[
             (
+                "review-hardening",
+                rules_path(RULE, "fixture", "review-hardening"),
+                policy.clone(),
+            ),
+            (
+                "shell-edge-coverage",
+                rules_path(RULE, "fixture", "shell-edge-coverage"),
+                rules_path(RULE, "configs", "shell-edge-coverage.yml"),
+            ),
+            (
                 "reported",
                 rules_path(RULE, "fixture", "reported"),
                 policy.clone(),

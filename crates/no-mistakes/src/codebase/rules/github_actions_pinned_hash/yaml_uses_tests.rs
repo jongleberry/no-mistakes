@@ -95,3 +95,12 @@ fn aliased_steps_and_jobs_use_the_defining_comment_line() {
         .iter()
         .all(|item| doc.comment(item.comment_line) == Some("# v6.0.2")));
 }
+
+#[test]
+fn cyclic_steps_stop_at_the_active_node_and_keep_alias_occurrences() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/cases/alias-paths.yml"
+    ));
+    assert_eq!(lines_for(source), vec![8, 9, 10]);
+}

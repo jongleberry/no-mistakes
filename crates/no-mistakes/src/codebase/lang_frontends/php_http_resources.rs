@@ -6,6 +6,8 @@ mod expand;
 #[path = "php_http_resource_scan.rs"]
 mod scan;
 
+use expand::quoted;
+
 pub(super) fn extract_filtered_resources(source: &str) -> Vec<(String, String)> {
     let mut routes = Vec::new();
     for caps in resource_call_re().captures_iter(source) {
@@ -32,11 +34,13 @@ fn expand_call(source: &str, kind: &str, args_at: usize) -> Option<Vec<(String, 
         return None;
     }
     let filters = expand::filters(&call.options, tail)?;
-    if expand::bare_form(
-        &call.path,
-        filters.only.as_deref(),
-        filters.except.as_deref(),
-    ) {
+    if !call.named
+        && expand::bare_form(
+            &call.path,
+            filters.only.as_deref(),
+            filters.except.as_deref(),
+        )
+    {
         return None;
     }
     let actions = expand::selected(call.api, filters.only.as_deref(), filters.except.as_deref())?;
@@ -45,6 +49,7 @@ fn expand_call(source: &str, kind: &str, args_at: usize) -> Option<Vec<(String, 
 
 struct Call {
     api: bool,
+    named: bool,
     path: String,
     handler: String,
     options: String,
@@ -53,10 +58,15 @@ struct Call {
 fn positional_or_named(args: &[&str], api: bool) -> Option<Call> {
     if args
         .iter()
-        .any(|arg| arg.contains("name:") || arg.contains("controller:"))
+        .filter_map(|arg| arg.trim().split_once(':'))
+        .any(|(key, _)| matches!(key.trim(), "name" | "controller"))
     {
+        if named_value(args, "options").is_some_and(|value| !literal_options(value)) {
+            return None;
+        }
         return Some(Call {
             api,
+            named: true,
             path: named_value(args, "name").and_then(quoted)?,
             handler: named_value(args, "controller").and_then(class_name)?,
             options: options_arg(args),
@@ -64,24 +74,45 @@ fn positional_or_named(args: &[&str], api: bool) -> Option<Call> {
     }
     Some(Call {
         api,
+        named: false,
         path: quoted(args.first()?)?,
         handler: class_name(args.get(1)?)?,
         options: args.get(2).copied().unwrap_or("").to_string(),
     })
 }
 
+fn literal_options(value: &str) -> bool {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_php::LANGUAGE_PHP_ONLY.into())
+        .expect("compatible PHP grammar");
+    let statement = format!("{value};");
+    let Some(tree) = parser.parse(statement, None) else {
+        return false;
+    };
+    let root = tree.root_node();
+    !root.has_error()
+        && root
+            .named_child(0)
+            .and_then(|statement| statement.named_child(0))
+            .is_some_and(|expression| {
+                expression.kind() == "array_creation_expression"
+                    && expression.byte_range() == (0..value.len())
+            })
+}
+
 fn options_arg(args: &[&str]) -> String {
     args.iter()
-        .find(|arg| {
-            let trimmed = arg.trim();
-            trimmed.starts_with('[')
-                || trimmed.starts_with("options:")
-                || trimmed.starts_with("only:")
-                || trimmed.starts_with("except:")
-        })
         .copied()
-        .unwrap_or("")
-        .to_string()
+        .filter(|arg| {
+            arg.trim_start().starts_with('[')
+                || arg
+                    .trim()
+                    .split_once(':')
+                    .is_some_and(|(key, _)| matches!(key.trim(), "options" | "only" | "except"))
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn expand_api_resources(args: &[&str], tail: &str) -> Option<Vec<(String, String)>> {
@@ -90,17 +121,15 @@ fn expand_api_resources(args: &[&str], tail: &str) -> Option<Vec<(String, String
         return None;
     }
     let body = args[0].trim().strip_prefix('[')?.strip_suffix(']')?;
-    if body.contains('$') {
-        return None;
-    }
     let mut routes = Vec::new();
-    for caps in map_pair_re().captures_iter(body) {
-        let path = caps.get(1)?.as_str();
-        if !expand::static_path(path) {
+    for entry in scan::split_args(body)? {
+        let (key, value) = entry.split_once("=>")?;
+        let path = quoted(key)?;
+        if !expand::static_path(&path) {
             return None;
         }
-        let handler = class_name(caps.get(2)?.as_str())?;
-        routes.extend(expand::expand_actions(path, &handler, expand::API_ACTIONS));
+        let handler = class_name(value)?;
+        routes.extend(expand::expand_actions(&path, &handler, expand::API_ACTIONS));
     }
     (!routes.is_empty()).then_some(routes)
 }
@@ -119,17 +148,6 @@ fn named_value<'a>(args: &'a [&'a str], key: &str) -> Option<&'a str> {
         let (name, value) = arg.trim().split_once(':')?;
         (name.trim() == key).then_some(value.trim())
     })
-}
-
-fn quoted(text: &str) -> Option<String> {
-    let text = text.trim().trim_end_matches(',');
-    let bytes = text.as_bytes();
-    let quote = *bytes.first()?;
-    if (quote != b'\'' && quote != b'"') || bytes.len() < 2 || *bytes.last()? != quote {
-        return None;
-    }
-    let body = &text[1..text.len() - 1];
-    (!body.contains('\\')).then(|| body.to_string())
 }
 
 fn class_name(text: &str) -> Option<String> {
@@ -152,13 +170,5 @@ fn resource_call_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(r"Route::(apiResources|apiResource|resource)\s*\(").expect("resource call")
-    })
-}
-
-fn map_pair_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"['"]([^'"]+)['"]\s*=>\s*((?:\\?[A-Za-z_][A-Za-z0-9_\\]*)::class)"#)
-            .expect("api resources pair")
     })
 }

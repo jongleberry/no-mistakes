@@ -2,9 +2,10 @@
 
 const { unwrapSequence } = require("./async-ast");
 const { isUnresolved, moduleLoad } = require("./module-load");
-const { constInit } = require("./no-vitest-sequential-ast");
+const { bindingRoot, constInit, hasLocalMemberInitializer } = require("./no-vitest-sequential-ast");
 
 function unresolvedSequentialLoad(node, context, seen = new Set()) {
+  if (hasLocalMemberInitializer(bindingRoot(node), context)) return false;
   let current = unwrapSequence(node);
   while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
     if (current.type === "MemberExpression") {

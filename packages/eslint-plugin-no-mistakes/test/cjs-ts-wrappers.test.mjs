@@ -156,6 +156,7 @@ const groups = [
       "member-alias.test.ts",
       "alias.mock.test.ts",
       "mutable-alias.mock.test.ts",
+      "stable-mutable.test.ts",
       "pattern-alias.test.ts",
       "utility.test.ts",
     ],

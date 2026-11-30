@@ -14,3 +14,10 @@ function registerDerived(source: string) {
   const runner = namespace.test.extend({});
   runner.sequential("case", () => {});
 }
+
+function registerMember(source: string) {
+  const runner = require(source).test;
+  runner.sequential("case", () => {});
+  const alias = runner;
+  alias.sequential("alias", () => {});
+}

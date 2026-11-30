@@ -1,6 +1,7 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { stableConstInitializer } = require("./async-target-bindings");
 const { requireResolution, requireSource } = require("./async-target-sources");
 const { literalString } = require("./logical-call");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
@@ -46,6 +47,17 @@ function bindingRoot(node) {
 
 function moduleScope(identifier, context) {
   return isModuleExecutionScope(resolveVariable(identifier, context)?.scope);
+}
+
+function hasLocalMemberInitializer(identifier, context) {
+  const seen = new Set();
+  let node = identifier;
+  while (node?.type === "Identifier") {
+    const scope = resolveVariable(node, context)?.scope?.variableScope;
+    if (!scope || isModuleExecutionScope(scope)) return false;
+    node = unwrapSequence(stableConstInitializer(node, context, seen));
+  }
+  return node?.type === "MemberExpression";
 }
 
 function isModuleExecutionScope(scope) {
@@ -141,6 +153,7 @@ module.exports = {
   constInit,
   hasSequentialMember,
   isUnshadowedNamespace,
+  hasLocalMemberInitializer,
   moduleScope,
   patternTests,
   staticName,

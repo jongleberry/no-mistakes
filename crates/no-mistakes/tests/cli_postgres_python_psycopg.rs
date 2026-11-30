@@ -78,3 +78,30 @@ fn postgres_python_psycopg_check_json_snapshot() {
         }));
     }
 }
+
+#[test]
+fn filesystem_rules_project_selected_psycopg_literals() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-psycopg");
+    let findings = no_mistakes::codebase::rules::run_filesystem_rules_with_files(
+        &root,
+        Some(&root.join(".no-mistakes.yml")),
+        &[root.join("src/literal_bindings.py")],
+    )
+    .unwrap();
+    let mut sites = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding.file, "src/literal_bindings.py");
+            (finding.line, finding.target.as_deref())
+        })
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            (6, Some("offset")),
+            (9, Some("offset#2")),
+            (14, Some("offset#3"))
+        ]
+    );
+}

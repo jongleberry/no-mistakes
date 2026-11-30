@@ -7,6 +7,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "src/expression_bindings.py",
+          "line": 10,
+          "message": "src/expression_bindings.py:10: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(query=\"SELECT id FROM accounts LIMIT 10 OFFSET 4\", params=())",
+          "target": "offset"
+        },
+        {
           "file": "src/queries.py",
           "line": 12,
           "message": "src/queries.py:12: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
@@ -42,6 +50,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/expression_bindings.py",
+          "line": 4,
+          "message": "src/expression_bindings.py:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "(lambda: conn.execute(\"SELECT id FROM accounts LIMIT 10 OFFSET 1\"))()",
+          "target": "offset"
+        },
+        {
+          "file": "src/expression_bindings.py",
+          "line": 5,
+          "message": "src/expression_bindings.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "[row for row in entries if conn.execute(\"SELECT id FROM accounts LIMIT 10 OFFSET 2\")]",
+          "target": "offset#2"
+        },
         {
           "file": "src/for_block.py",
           "line": 17,
@@ -88,6 +112,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/if_block.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "connect(dsn).execute(\"SELECT email FROM accounts LIMIT 10 OFFSET 41\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/literal_bindings.py",
+          "line": 14,
+          "message": "src/literal_bindings.py:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "LIMIT 10 OFFSET 3\"\"\"",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/literal_bindings.py",
+          "line": 6,
+          "message": "src/literal_bindings.py:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT id FROM accounts LIMIT 10 OFFSET 1\")",
+          "target": "offset"
+        },
+        {
+          "file": "src/literal_bindings.py",
+          "line": 9,
+          "message": "src/literal_bindings.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "\"OFFSET 2\"",
           "target": "offset#2"
         },
         {

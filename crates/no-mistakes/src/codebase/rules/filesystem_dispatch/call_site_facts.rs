@@ -167,9 +167,9 @@ fn collect_fact_files(
             selected_files
                 .iter()
                 .filter(|path| {
-                    plan.embedded_sql_options
-                        .iter()
-                        .any(|profile| crate::codebase::postgres::supports_rust_sql(path, profile))
+                    plan.embedded_sql_options.iter().any(|profile| {
+                        crate::codebase::postgres::supports_non_ts_sql(path, profile)
+                    })
                 })
                 .cloned(),
         );

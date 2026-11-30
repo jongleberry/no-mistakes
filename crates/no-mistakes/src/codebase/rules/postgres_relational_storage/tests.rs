@@ -101,6 +101,7 @@ fn type_shape_normalizes_arrays_catalog_and_numeric_typmods() {
         ("character varying".to_string(), 0)
     );
     assert_eq!(shape("numeric(10, 2)"), ("numeric".to_string(), 0));
+    assert_eq!(shape("numeric(10,-2)"), ("numeric".to_string(), 0));
     assert_eq!(shape("numeric(10,)"), ("numeric(10,)".to_string(), 0));
     assert_eq!(shape("\"char\""), ("\"char\"".to_string(), 0));
     assert_eq!(shape("char"), ("char".to_string(), 0));
@@ -117,7 +118,7 @@ fn type_shape_normalizes_arrays_catalog_and_numeric_typmods() {
 
 #[test]
 fn builtins_stay_sorted_and_interval_prefixes_stay_narrow() {
-    assert!(builtins::builtins_are_sorted());
+    assert!(builtins::BUILTINS.windows(2).all(|pair| pair[0] < pair[1]));
     let empty = BTreeSet::new();
     assert!(types::classify("\"char\"", &empty, &empty, &empty).is_none());
     assert!(types::classify("interval day to hour", &empty, &empty, &empty).is_none());
@@ -162,7 +163,10 @@ fn classify_prefers_uuid_arrays_then_unknown_identifiers_and_json() {
     ));
     assert!(types::classify("citext", &allowed, &encoded, &enums).is_none());
     assert!(types::classify("priority", &allowed, &encoded, &enums).is_none());
-    assert!(types::classify("shared.\"BadPriority\"", &allowed, &encoded, &enums).is_none());
+    let quoted = BTreeSet::from(["shared.\"BadPriority\"".to_string()]);
+    assert!(types::classify("shared.\"BadPriority\"", &allowed, &encoded, &enums).is_some());
+    assert!(types::classify("shared.\"BadPriority\"", &allowed, &encoded, &quoted).is_none());
+    assert!(types::classify("shared.badpriority", &allowed, &encoded, &quoted).is_some());
     assert!(types::classify("json[]", &allowed, &encoded, &enums).is_none());
     assert!(types::classify("user_id[]", &allowed, &encoded, &enums).is_none());
     assert!(matches!(
@@ -170,7 +174,8 @@ fn classify_prefers_uuid_arrays_then_unknown_identifiers_and_json() {
         Some(types::Policy::Json(name)) if name == "json"
     ));
     assert!(!types::matches_enum("badpriority", &enums));
-    assert!(types::matches_enum("shared.\"badpriority\"", &enums));
+    assert!(!types::matches_enum("shared.\"badpriority\"", &enums));
+    assert!(types::matches_enum("shared.badpriority", &enums));
     assert!(types::matches_enum("priority", &enums));
 }
 
@@ -412,12 +417,13 @@ fn reviewed_catalog_is_silent_and_encoded_ids_change_only_login() {
 }
 
 #[test]
-fn enums_distinguish_local_names_from_external_unqualified_names() {
+fn enums_keep_quoted_names_distinct_from_other_schemas() {
     let messages = messages("enums", "catalog");
-    assert_eq!(messages.len(), 1, "{messages:#?}");
-    assert!(messages[0].contains("column type BadPriority is not a built-in"));
-    assert!(!messages[0].contains("shared."));
-    assert!(!messages[0].contains("column type priority"));
+    assert_eq!(messages.len(), 2, "{messages:#?}");
+    let text = messages.join("\n");
+    assert!(text.contains("column:orders.bare") && text.contains("column:orders.stripped"));
+    assert!(!text.contains("column:orders.quoted") && !text.contains("column:orders.local"));
+    assert!(!text.contains("column:orders.qualified"));
 }
 
 #[test]

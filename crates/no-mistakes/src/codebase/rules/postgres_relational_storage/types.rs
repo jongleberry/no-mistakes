@@ -21,7 +21,7 @@ pub(super) fn type_shape(data_type: &str) -> TypeShape {
     let without_catalog = strip_pg_catalog(base);
     let without_typmod = strip_typmods(without_catalog);
     TypeShape {
-        element: collapse_ws(&without_typmod).to_ascii_lowercase(),
+        element: fold_unquoted(&collapse_ws(&without_typmod)),
         depth,
     }
 }
@@ -55,28 +55,21 @@ pub(super) fn classify(
 pub(super) fn enum_keys(catalog: &SchemaCatalog) -> BTreeSet<String> {
     let local = catalog
         .schema_enums()
-        .map(|enum_type| enum_type.name.to_ascii_lowercase())
+        .map(|enum_type| type_shape(&enum_type.name).element)
         .collect::<BTreeSet<_>>();
     let mut names = BTreeSet::new();
     for enum_type in catalog.enums() {
-        let lower = enum_type.name.to_ascii_lowercase();
-        let stripped = without_quotes(&lower);
-        if local.contains(&lower) {
-            names.insert(unqualified(&lower).to_string());
-            names.insert(unqualified(&stripped).to_string());
+        let folded = type_shape(&enum_type.name).element;
+        if local.contains(&folded) {
+            names.insert(unqualified(&folded).to_string());
         }
-        names.insert(stripped);
-        names.insert(lower);
+        names.insert(folded);
     }
     names
 }
 
 pub(super) fn matches_enum(element: &str, keys: &BTreeSet<String>) -> bool {
-    if keys.contains(element) {
-        return true;
-    }
-    let stripped = without_quotes(element);
-    stripped != element && keys.contains(&stripped)
+    keys.contains(element)
 }
 
 fn strip_arrays(input: &str) -> (&str, u32) {
@@ -143,6 +136,9 @@ fn typmod_len(rest: &str) -> Option<usize> {
         {
             comma += 1;
         }
+        if bytes.get(comma) == Some(&b'-') {
+            comma += 1;
+        }
         if !bytes.get(comma).is_some_and(|byte| byte.is_ascii_digit()) {
             return None;
         }
@@ -171,8 +167,24 @@ fn collapse_ws(input: &str) -> String {
     out
 }
 
-fn without_quotes(name: &str) -> String {
-    name.chars().filter(|ch| *ch != '"').collect()
+fn fold_unquoted(input: &str) -> String {
+    let mut out = String::new();
+    let mut quoted = false;
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '"' {
+            out.push('"');
+            if quoted && chars.peek() == Some(&'"') {
+                out.push('"');
+                chars.next();
+                continue;
+            }
+            quoted = !quoted;
+            continue;
+        }
+        out.push(if quoted { ch } else { ch.to_ascii_lowercase() });
+    }
+    out
 }
 
 fn unqualified(name: &str) -> &str {

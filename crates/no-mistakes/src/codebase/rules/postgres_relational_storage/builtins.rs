@@ -1,4 +1,4 @@
-const BUILTINS: &[&str] = &[
+pub(super) const BUILTINS: &[&str] = &[
     "\"char\"",
     "bigint",
     "bigserial",
@@ -100,9 +100,4 @@ fn is_interval(element: &str) -> bool {
         Some(rest) => rest.is_empty() || rest.starts_with(' '),
         None => false,
     }
-}
-
-#[cfg(test)]
-pub(super) fn builtins_are_sorted() -> bool {
-    BUILTINS.windows(2).all(|pair| pair[0] < pair[1])
 }

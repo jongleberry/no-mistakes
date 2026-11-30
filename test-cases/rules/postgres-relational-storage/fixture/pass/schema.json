@@ -65,7 +65,7 @@
     "nodes": {
       "columns": {
         "id": { "dataType": "uuid", "ordinalPosition": 1 },
-        "root_id": { "dataType": "uuid", "generatedExpression": "orders.id", "ordinalPosition": 2 },
+        "root_id": { "dataType": "uuid", "generatedExpression": "id", "ordinalPosition": 2 },
         "parent_id": { "dataType": "uuid", "ordinalPosition": 3 }
       },
       "primaryKey": { "columns": ["id"] },

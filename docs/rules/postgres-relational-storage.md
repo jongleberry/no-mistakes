@@ -60,10 +60,12 @@ rules:
   mismatched-alias text stay fixed. The default severity is `error`. Set
   `severity: advisory` to adopt without failing `check`.
 
-Type names are trimmed, lowercased, stripped of one leading `pg_catalog.`,
-stripped of repeated trailing `[]`, and stripped of numeric precision such as
-`(32)` or `(10, 2)`. `"char"` stays quoted so it does not collapse into `char`
-or `character`. A name that starts with `interval` and then ends or continues
+Type names are trimmed, stripped of one leading `pg_catalog.`, stripped of
+repeated trailing `[]`, and stripped of numeric precision such as `(32)`,
+`(10, 2)`, or `(10, -2)`. Unquoted text is lowercased. Text inside double
+quotes keeps its case, so `"char"` does not collapse into `char` or
+`character`, and a quoted mixed-case name stays distinct from its lowercase form.
+A name that starts with `interval` and then ends or continues
 with a space is built in; `intervals` is not. Object references are
 case-sensitive against catalog names. An unquoted identifier in an alias
 expression folds to lowercase before that comparison. A quoted identifier
@@ -136,9 +138,9 @@ policy finding, in this order:
    `column is a uuid[] array; model each reference as a child row with a foreign key`.
 2. The element type is not a built-in PostgreSQL type, a catalog enum, or an
    `allowedTypes` / `encodedIdTypes` entry. The message keeps the original
-   `dataType`. Enum matching uses the catalog key, the same key with quotes
-   removed, and the unqualified name only when the enum is in the catalog
-   schema. An unqualified name does not match an enum from another schema.
+   `dataType`. Enum matching uses that same spelling of the catalog key.
+   The unqualified name matches only when the enum is in the catalog schema.
+   An unqualified name does not match an enum from another schema.
 3. The column is scalar `uuid` or a scalar encoded-id type, and it is not the
    table's primary key, not part of any foreign key, and not an identity column:
    `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.

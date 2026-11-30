@@ -163,6 +163,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
+          "line": 16,
+          "message": "schema.json: column:orders.stripped: column type shared.badpriority is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "\"stripped\": { \"dataType\": \"shared.badpriority\", \"ordinalPosition\": 5 },",
+          "target": "column:orders.stripped"
+        },
+        {
+          "file": "schema.json",
           "line": 17,
           "message": "schema.json: column:orders.bare: column type BadPriority is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",

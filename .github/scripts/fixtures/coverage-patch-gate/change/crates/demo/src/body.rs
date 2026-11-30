@@ -1,3 +1,3 @@
-pub fn f() -> u8 {
-    1
+pub fn f(values: [u8; 2]) -> u8 {
+    values[0]
 }

@@ -147,7 +147,7 @@ test("the gate script picks the base per event and merges both reports", () => {
     assert.match(seen, /SF:\/repo\/web\.js/);
     assert.match(seen, /SF:\/repo\/other\.rs/);
     assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`), label);
-    for (const empty of ["lib.rs", "mod_renamed.rs", "traits.rs"]) {
+    for (const empty of ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"]) {
       assert.ok(
         seen.includes(`SF:${repo}/crates/demo/src/${empty}\nend_of_record`),
         `${label} ${empty}`,

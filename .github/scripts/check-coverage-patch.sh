@@ -25,7 +25,7 @@ done > .coverage-patch/merged.lcov
 git diff --name-only --diff-filter=AMR "$base" HEAD | { grep -E '^crates/.*/src/.*\.rs$' || true; } |
   while IFS= read -r file; do
     grep -qxF "SF:$PWD/$file" .coverage-patch/merged.lcov && continue
-    perl -0777 -ne 'exit(/\bfn\b[^{}]*\{|macro_rules!/ ? 0 : 1)' "$file" && continue
+    perl -0777 -ne 'exit(/\bfn\s+\w+\s*(?:<[^{};]*>)?\s*(\((?:[^()]|(?1))*\))[^;{}]*\{|macro_rules!/ ? 0 : 1)' "$file" && continue
     printf 'SF:%s\nend_of_record\n' "$PWD/$file"
   done >> .coverage-patch/merged.lcov
 

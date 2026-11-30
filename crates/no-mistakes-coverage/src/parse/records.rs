@@ -86,12 +86,19 @@ fn parse_da(rest: &str, cov: &mut FileCoverage) -> Result<(), &'static str> {
     Ok(())
 }
 
+/// llvm-cov emits a negative count when a counter expression wraps; it has no usable
+/// hit count, so it records zero hits. See docs/rules/coverage-patch.md#branch-records.
 fn parse_brda_taken(raw: &str) -> Result<u64, &'static str> {
-    if raw == "-" {
+    if raw == "-" || is_wrapped_count(raw) {
         Ok(0)
     } else {
         raw.parse::<u64>().map_err(|_| "invalid BRDA taken count")
     }
+}
+
+fn is_wrapped_count(raw: &str) -> bool {
+    raw.strip_prefix('-')
+        .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn parse_brda(rest: &str, cov: &mut FileCoverage) -> Result<(), &'static str> {

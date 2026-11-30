@@ -1,0 +1,13 @@
+SF:src/wrapped.rs
+DA:83,4
+DA:84,0
+BRDA:83,13,0,-51
+BRDA:83,13,1,-1
+BRDA:83,13,2,7
+BRDA:84,0,0,-99999999999999999999
+BRDA:84,0,1,-
+BRDA:85,0,0,-abc
+end_of_record
+SF:src/after_wrapped.rs
+DA:1,2
+end_of_record

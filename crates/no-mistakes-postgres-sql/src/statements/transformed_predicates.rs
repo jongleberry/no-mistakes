@@ -16,8 +16,8 @@ use super::{SqlTransformedColumnClause as Clause, SqlTransformedColumnUseFact};
 use cte_scope::QueryScopes;
 use scope::base_relations;
 use sqlparser::ast::{
-    Expr, JoinOperator, Query, Select, SetExpr, Statement, TableFactor, TableWithJoins, Visit,
-    Visitor,
+    Expr, JoinOperator, Query, Select, SelectItem, SetExpr, Statement, TableFactor, TableWithJoins,
+    Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -55,12 +55,19 @@ impl Collector<'_, '_> {
         }
     }
     fn select(&mut self, select: &Select, ctes: &[String]) {
-        self.predicates(&select.from, select.selection.as_ref(), ctes);
+        let tables = select.from.iter().collect::<Vec<_>>();
+        let relations = base_relations(&tables, ctes);
+        for item in &select.projection {
+            if let SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } = item {
+                self.correlated.register_predicate(expr, &relations);
+            }
+        }
+        self.predicates(&tables, select.selection.as_ref(), ctes);
         if let Some(having) = &select.having {
             expressions::collect(
                 having,
                 Clause::Having,
-                (&base_relations(&select.from, ctes), &[]),
+                (&relations, &[]),
                 None,
                 self.positions,
                 self.tokens,
@@ -68,13 +75,23 @@ impl Collector<'_, '_> {
             );
         }
     }
-    fn predicates(&mut self, tables: &[TableWithJoins], selection: Option<&Expr>, ctes: &[String]) {
+    fn predicates(
+        &mut self,
+        tables: &[&TableWithJoins],
+        selection: Option<&Expr>,
+        ctes: &[String],
+    ) {
         let anchors = anchors::collect(tables, selection, ctes, self.positions);
         if let Some(selection) = selection {
             let start = self.out.len();
             let relations = base_relations(tables, ctes);
             self.correlated.register_predicate(selection, &relations);
-            self.collect_predicate(selection, Clause::Where, (&relations, &anchors), None);
+            self.collect_predicate(
+                selection,
+                Clause::Where,
+                (&relations, &anchors),
+                (None, None),
+            );
             residual::mark(tables, selection, ctes, &mut self.out[start..]);
         }
         // ON sees preceding factors in its own join chain, never later joins.
@@ -89,6 +106,7 @@ impl Collector<'_, '_> {
                 self.nested_joins(&join.relation, ctes);
                 self.correlated
                     .register_lateral(&join.relation, &preceding, &visible);
+                let left_end = visible.len();
                 let mut probed = Vec::new();
                 scope::push_factor(&join.relation, ctes, &mut probed);
                 scope::push_factor(&join.relation, ctes, &mut visible);
@@ -102,7 +120,20 @@ impl Collector<'_, '_> {
                 .then_some(probed.as_slice());
                 if let Some(expr) = super::select::join_expr(&join.join_operator) {
                     self.correlated.register_predicate(expr, &visible);
-                    self.collect_predicate(expr, Clause::Join, (&visible, &anchors), probe_scope);
+                    let eligible = match join.join_operator {
+                        JoinOperator::Left(_) | JoinOperator::LeftOuter(_) => {
+                            Some(left_end..visible.len())
+                        }
+                        JoinOperator::Right(_) | JoinOperator::RightOuter(_) => Some(0..left_end),
+                        JoinOperator::FullOuter(_) => Some(0..0),
+                        _ => None,
+                    };
+                    self.collect_predicate(
+                        expr,
+                        Clause::Join,
+                        (&visible, &anchors),
+                        (probe_scope, eligible),
+                    );
                 }
             }
             preceding.extend(visible);
@@ -113,7 +144,7 @@ impl Collector<'_, '_> {
         predicate: &Expr,
         clause: Clause,
         (relations, anchors): (&[BaseRel], &[anchors::Anchor]),
-        probe_scope: Option<&[BaseRel]>,
+        (probe_scope, eligible): (Option<&[BaseRel]>, Option<std::ops::Range<usize>>),
     ) {
         expressions::collect(
             predicate,
@@ -127,7 +158,7 @@ impl Collector<'_, '_> {
         comparisons::collect(
             predicate,
             clause,
-            (relations, self.correlated.outer()),
+            (relations, self.correlated.outer(), eligible.as_ref()),
             anchors,
             self.positions,
             self.out,
@@ -139,7 +170,7 @@ impl Collector<'_, '_> {
             table_with_joins, ..
         } = factor
         {
-            self.predicates(std::slice::from_ref(table_with_joins), None, ctes);
+            self.predicates(&[table_with_joins], None, ctes);
         }
     }
 }
@@ -158,32 +189,7 @@ impl Visitor for Collector<'_, '_> {
         ControlFlow::Continue(())
     }
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
-        let ctes = self.ctes.visible().to_vec();
-        match statement {
-            Statement::Update(update) => {
-                let mut tables = vec![update.table.clone()];
-                if let Some(from) = &update.from {
-                    match from {
-                        sqlparser::ast::UpdateTableFromKind::BeforeSet(from)
-                        | sqlparser::ast::UpdateTableFromKind::AfterSet(from) => {
-                            tables.extend(from.iter().cloned())
-                        }
-                    }
-                }
-                self.predicates(&tables, update.selection.as_ref(), &ctes);
-            }
-            Statement::Delete(delete) => {
-                let mut tables = match &delete.from {
-                    sqlparser::ast::FromTable::WithFromKeyword(from)
-                    | sqlparser::ast::FromTable::WithoutKeyword(from) => from.clone(),
-                };
-                if let Some(using) = &delete.using {
-                    tables.extend(using.iter().cloned());
-                }
-                self.predicates(&tables, delete.selection.as_ref(), &ctes);
-            }
-            _ => {}
-        }
+        self.dml(statement);
         ControlFlow::Continue(())
     }
 }

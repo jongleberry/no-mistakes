@@ -3,19 +3,23 @@ use super::{Clause, PlaceholderPositions};
 use crate::statements::select::uses::{columns::bare, scope::BaseRel};
 use crate::statements::SqlTransformedColumnProbeFact as Probe;
 use crate::statements::SqlTransformedColumnUseFact;
-use sqlparser::ast::{BinaryOperator as Op, Expr, Spanned};
+use sqlparser::ast::{BinaryOperator as Op, Expr, Spanned, UnaryOperator};
 use std::{ops::ControlFlow, sync::Arc};
 
 pub(super) fn collect(
     predicate: &Expr,
     clause: Clause,
-    scopes: (&[BaseRel], &[BaseRel]),
+    scopes: (&[BaseRel], &[BaseRel], Option<&std::ops::Range<usize>>),
     anchors: &[super::anchors::Anchor],
     positions: PlaceholderPositions<'_>,
     out: &mut Vec<SqlTransformedColumnUseFact>,
 ) {
     match predicate {
-        Expr::Nested(inner) => collect(inner, clause, scopes, anchors, positions, out),
+        Expr::Nested(inner)
+        | Expr::UnaryOp {
+            op: UnaryOperator::Not,
+            expr: inner,
+        } => collect(inner, clause, scopes, anchors, positions, out),
         Expr::BinaryOp {
             left,
             op: Op::And | Op::Or,
@@ -29,17 +33,21 @@ pub(super) fn collect(
             op: Op::Eq | Op::Lt | Op::LtEq | Op::Gt | Op::GtEq,
             right,
         } => {
-            let Some((left_owner, mut left)) = operand(left, clause, scopes, anchors, positions)
+            let Some((left_owner, mut left)) =
+                operand(left, clause, (scopes.0, scopes.1), anchors, positions)
             else {
                 return;
             };
-            let Some((right_owner, mut right)) = operand(right, clause, scopes, anchors, positions)
+            let Some((right_owner, mut right)) =
+                operand(right, clause, (scopes.0, scopes.1), anchors, positions)
             else {
                 return;
             };
             if left_owner != right_owner && !(left_owner.0 && right_owner.0) {
-                left.index_operand = !left_owner.0;
-                right.index_operand = !right_owner.0;
+                left.index_operand =
+                    !left_owner.0 && scopes.2.is_none_or(|range| range.contains(&left_owner.1));
+                right.index_operand =
+                    !right_owner.0 && scopes.2.is_none_or(|range| range.contains(&right_owner.1));
                 left.comparison_peer = Some(Box::new(right));
                 out.push(left);
             }

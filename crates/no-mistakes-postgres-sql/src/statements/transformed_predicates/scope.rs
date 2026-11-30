@@ -2,7 +2,7 @@ use super::super::select::uses::scope::{self, BaseRel};
 use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
 use sqlparser::ast::{Expr, TableFactor, TableWithJoins};
 
-pub(super) fn base_relations(tables: &[TableWithJoins], ctes: &[String]) -> Vec<BaseRel> {
+pub(super) fn base_relations(tables: &[&TableWithJoins], ctes: &[String]) -> Vec<BaseRel> {
     let mut out = Vec::new();
     for table in tables {
         push_factor(&table.relation, ctes, &mut out);
@@ -18,7 +18,7 @@ pub(super) fn push_factor(factor: &TableFactor, ctes: &[String], out: &mut Vec<B
         alias: None,
     } = factor
     {
-        out.extend(base_relations(std::slice::from_ref(table_with_joins), ctes));
+        out.extend(base_relations(&[table_with_joins], ctes));
         return;
     }
     let start = out.len();

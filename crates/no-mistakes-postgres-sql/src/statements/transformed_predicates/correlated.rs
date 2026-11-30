@@ -85,3 +85,36 @@ impl Visitor for DirectQueries {
         ControlFlow::Continue(())
     }
 }
+
+impl super::Collector<'_, '_> {
+    pub(super) fn dml(&mut self, statement: &sqlparser::ast::Statement) {
+        let ctes = self.ctes.visible().to_vec();
+        match statement {
+            sqlparser::ast::Statement::Update(update) => {
+                let mut tables = vec![&update.table];
+                if let Some(from) = &update.from {
+                    match from {
+                        sqlparser::ast::UpdateTableFromKind::BeforeSet(from)
+                        | sqlparser::ast::UpdateTableFromKind::AfterSet(from) => {
+                            tables.extend(from.iter())
+                        }
+                    }
+                }
+                self.predicates(&tables, update.selection.as_ref(), &ctes);
+            }
+            sqlparser::ast::Statement::Delete(delete) => {
+                let mut tables = match &delete.from {
+                    sqlparser::ast::FromTable::WithFromKeyword(from)
+                    | sqlparser::ast::FromTable::WithoutKeyword(from) => {
+                        from.iter().collect::<Vec<_>>()
+                    }
+                };
+                if let Some(using) = &delete.using {
+                    tables.extend(using.iter());
+                }
+                self.predicates(&tables, delete.selection.as_ref(), &ctes);
+            }
+            _ => {}
+        }
+    }
+}

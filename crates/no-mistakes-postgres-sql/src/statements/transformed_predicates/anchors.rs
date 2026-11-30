@@ -14,7 +14,7 @@ pub(super) struct Anchor {
 }
 
 pub(super) fn collect(
-    tables: &[TableWithJoins],
+    tables: &[&TableWithJoins],
     selection: Option<&Expr>,
     ctes: &[String],
     positions: PlaceholderPositions<'_>,

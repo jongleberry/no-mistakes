@@ -119,7 +119,13 @@ impl BindingVisitor<'_, '_> {
             Stmt::FunctionDef(function) => {
                 self.names.remove(function.name.as_str());
             }
-            Stmt::Expr(_) | Stmt::Pass(_) => {}
+            Stmt::AugAssign(assign) => names::hide_target(self.names, &assign.target),
+            Stmt::Delete(delete) => {
+                for target in &delete.targets {
+                    names::hide_target(self.names, target);
+                }
+            }
+            Stmt::Assert(_) | Stmt::Expr(_) | Stmt::Pass(_) => {}
             _ => self.names.clear(),
         }
     }

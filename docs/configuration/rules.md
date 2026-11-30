@@ -1008,7 +1008,9 @@ Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
 checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
 imports, direct `connect` calls, simple and annotated assignments, and connection,
 cursor, or transaction context managers in the same straight-line scope. A
-transaction block retains unchanged bindings on exit. The analyzer visits calls
+transaction block retains unchanged bindings on exit. Unrelated augmented
+assignments and deletions preserve receiver proof. An assertion preserves
+unchanged bindings while its expressions are visited. The analyzer visits calls
 inside expressions, including comprehensions and Python 3.12 f-string
 interpolations. It visits statement headers, including conditions, iterables,
 context expressions, exception types, match guards, decorators, defaults, and

@@ -106,3 +106,22 @@ fn filesystem_rules_project_selected_psycopg_literals() {
         ]
     );
 }
+
+#[test]
+fn postgres_python_mutations_preserve_only_unchanged_executor_proof() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-psycopg-mutations");
+    let report = assert_saved_fixture_report(
+        "postgres_python_psycopg_mutations",
+        &[("mutations", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let mut lines: Vec<_> = report["mutations"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [6, 9, 11, 13]);
+}

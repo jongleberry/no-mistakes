@@ -1,0 +1,9 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: psycopg
+      include: ['src/**/*.py']
+      executorNames: [execute]
+      unanalyzableSql: advise

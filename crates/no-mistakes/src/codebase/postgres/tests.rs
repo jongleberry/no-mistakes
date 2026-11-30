@@ -1,7 +1,7 @@
 pub(crate) use super::collect::dml::embedded_call_facts_with_policy;
 use super::{
-    extract_create_table_metadata, extract_dml_write_targets, extract_embedded_sql_from_source,
-    extract_locking_select_metadata, extract_migration_facts, EmbeddedSqlOptions,
+    extract_create_table_metadata, extract_dml_write_targets, extract_locking_select_metadata,
+    extract_migration_facts,
 };
 use crate::codebase::check_facts::CheckFactPlan;
 
@@ -39,12 +39,6 @@ fn public_extractors_are_callable_from_the_module_root() {
     assert_eq!(tables[0].table_name, "t");
     let schema = extract_migration_facts("CREATE TABLE t (id int PRIMARY KEY);");
     assert_eq!(schema.indexes[0].leading_column.as_deref(), Some("id"));
-    let facts = extract_embedded_sql_from_source(
-        std::path::Path::new("root.ts"),
-        "import { query } from '@example/db'\nquery('SELECT 1')\n",
-        &EmbeddedSqlOptions::configured("@example/db", &[]),
-    );
-    assert_eq!(facts.calls[0].sql_text.as_deref(), Some("SELECT 1"));
     assert_eq!(
         extract_dml_write_targets("UPDATE items SET note = 1"),
         ["items"]

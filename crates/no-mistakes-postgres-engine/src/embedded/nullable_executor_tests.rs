@@ -1,52 +1,13 @@
-use super::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
-
-fn fixture_options(path: &std::path::Path) -> serde_yaml::Value {
-    let source = std::fs::read_to_string(path).unwrap();
-    let config =
-        crate::config::v2::discover::parse_v2_config_quiet(path.parent().unwrap(), &source, path)
-            .unwrap();
-    let rules = config.rule_applications("postgres-required-predicates");
-    assert_eq!(rules.len(), 1, "{}", path.display());
-    rules[0].options.clone()
-}
+use crate::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 
 fn nullable_fixture_profile() -> EmbeddedSqlOptions {
-    let root = crate::test_support::rule_fixture_root("postgres-required-predicates")
-        .join("nullable-executors");
-    let low = fixture_options(&root.join("low.yml"));
-    let max = fixture_options(&root.join("max.yml"));
-    assert_eq!(low, max);
-    // Low effort skips this rule's embedded profile. max.yml has the same options.
-    let path = root.join("max.yml");
-    let source = std::fs::read_to_string(&path).unwrap();
-    let config = crate::config::v2::discover::parse_v2_config_quiet(&root, &source, &path).unwrap();
-    let mut profiles = crate::codebase::postgres::configured_embedded_sql_options(
-        &config,
-        &["postgres-required-predicates"],
-    )
-    .unwrap();
-    assert_eq!(profiles.len(), 1, "{profiles:?}");
-    let profile = profiles.pop().unwrap();
-    assert_eq!(
-        profile.import_specifier,
-        max["importSpecifier"].as_str().unwrap()
-    );
-    let mut types = max["executorTypeNames"]
-        .as_sequence()
-        .unwrap()
-        .iter()
-        .map(|value| value.as_str().unwrap().to_string())
-        .collect::<Vec<_>>();
-    types.sort();
-    assert_eq!(profile.executor_type_names, types);
-    profile
+    nullable_profile_for(&["Execute", "Pool", "PoolClient"])
 }
 
 fn nullable_profile_for(types: &[&str]) -> EmbeddedSqlOptions {
-    let mut profile = nullable_fixture_profile();
-    profile.executor_type_names = types.iter().map(|name| (*name).to_string()).collect();
-    profile.executor_type_names.sort();
-    profile
+    let mut options = EmbeddedSqlOptions::configured("db-lib", &[]);
+    options.executor_type_names = types.iter().map(|name| (*name).to_string()).collect();
+    options
 }
 
 #[test]

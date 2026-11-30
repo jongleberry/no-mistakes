@@ -1,10 +1,6 @@
-use crate::codebase::postgres::statement_facts::SqlLocationDemand;
-use crate::codebase::postgres::{
-    extract_embedded_sql_from_source, EmbeddedSqlOptions, TrustedSqlTag,
-};
-use no_mistakes_postgres_engine::embedded_dml::{
-    embedded_call_facts_with_demand, embedded_call_facts_with_locations,
-};
+use crate::embedded_dml::{embedded_call_facts_with_demand, embedded_call_facts_with_locations};
+use crate::statements::SqlLocationDemand;
+use crate::{extract_embedded_sql_from_source, EmbeddedSqlOptions, TrustedSqlTag};
 
 #[test]
 fn variants_and_general_source_mapped_calls_keep_the_complete_projection() {

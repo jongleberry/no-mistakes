@@ -1,7 +1,5 @@
 use super::super::embedded_call_facts;
-use crate::codebase::postgres::{
-    extract_embedded_sql_from_source, EmbeddedSqlKind, EmbeddedSqlOptions,
-};
+use crate::{extract_embedded_sql_from_source, EmbeddedSqlKind, EmbeddedSqlOptions};
 
 #[test]
 fn dynamic_calls_retain_policy_facts_from_complete_prefixes() {

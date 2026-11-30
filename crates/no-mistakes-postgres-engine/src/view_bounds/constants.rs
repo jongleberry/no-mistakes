@@ -154,3 +154,6 @@ fn columns(
     }
     Some(columns)
 }
+
+#[cfg(test)]
+mod tests;

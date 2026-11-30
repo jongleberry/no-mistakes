@@ -1,4 +1,11 @@
-# coverage-patch
+# `coverage-patch`
+
+## Why and when
+
+Use this rule in pull request CI after the coverage producers have finished.
+It catches untested edits even when overall repository coverage stays high.
+
+## What it requires
 
 Check that the changed, instrumented lines in each scoped file meet a minimum
 covered percentage. The rule merges LCOV shards first, so a line covered in
@@ -28,9 +35,12 @@ if another unchanged line is uncovered.
 
 Counterexample: a new return statement has zero hits, leaving one of two changed
 instrumented lines covered. With `min: 90`, the finding points to that return
-statement. Add a test that exercises it, then regenerate the LCOV reports.
+statement. To fix it, add a test that exercises it, then regenerate the LCOV reports.
 
 ## Options
+
+The Git base, LCOV paths, and threshold have no defaults. The baseline and
+exceptions default to no allowances.
 
 - `base` is a Git revision available in the local checkout.
 - `lcovFiles` names one or more repository-relative trace files. Missing or
@@ -52,3 +62,7 @@ not change the coverage calculation for the file.
 Node callers can use async `check()` or the check report from
 `analyzeProject()` with the same YAML and LCOV files. The package exports
 `CoveragePatchRuleOptions`.
+
+## Related rules
+
+[`crap`](crap.md) combines coverage with per-function complexity.

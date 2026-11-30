@@ -1,3 +1,4 @@
+mod catalog_predicates;
 mod collector;
 mod defaults;
 mod from;
@@ -37,6 +38,7 @@ pub(super) fn collect_predicate_shapes(expr: &sqlparser::ast::Expr, out: &mut Ve
         count_existence_checks: shapes.count_existence_checks,
         star_projections: Vec::new(),
         column_uses: Vec::new(),
+        catalog_predicates: Vec::new(),
     });
 }
 

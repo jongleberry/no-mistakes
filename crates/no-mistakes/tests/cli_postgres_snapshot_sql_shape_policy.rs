@@ -447,3 +447,16 @@ fn postgres_sql_shape_policy_cte_functions_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_sql_shape_policy_catalog_predicates_check_json_snapshot() {
+    let rule = "postgres-sql-shape-policy";
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_catalog_predicates",
+        &[(
+            "catalog_predicates",
+            rules_path(rule, "fixture", "catalog-predicates"),
+            rules_path(rule, "configs", "catalog-predicates.yml"),
+        )],
+    );
+}

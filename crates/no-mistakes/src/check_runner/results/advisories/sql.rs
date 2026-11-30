@@ -27,7 +27,8 @@ pub(crate) fn merge_sql(
                 &verdict.application,
                 &verdict.file,
                 verdict.span,
-                (verdict.subcheck == "materialized-body").then_some(&verdict.residual_reasons),
+                (verdict.subcheck == "materialized-body" || catalog_predicate_advice(verdict))
+                    .then_some(&verdict.residual_reasons),
             ))
             .or_insert_with(Vec::new)
             .push(verdict);
@@ -118,7 +119,8 @@ fn finding(
                     row.subcheck.as_str(),
                     "materialized-body" | "column-bounds-evidence"
                 )
-            })))
+            }))
+        || rows.iter().all(|row| catalog_predicate_advice(row)))
         && rows
             .iter()
             .all(|row| row.status == SqlVerdictStatus::Violation);
@@ -144,6 +146,11 @@ fn finding(
         import: None,
         target: Some(checks),
     }
+}
+
+fn catalog_predicate_advice(verdict: &SqlObligationVerdict) -> bool {
+    verdict.rule == no_mistakes::codebase::rules::postgres_sql_shape_policy::RULE_ID
+        && verdict.subcheck == "vacuous-not-null-or"
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

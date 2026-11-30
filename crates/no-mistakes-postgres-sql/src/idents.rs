@@ -103,6 +103,24 @@ pub fn ident_key(ident: &sqlparser::ast::Ident) -> String {
     }
 }
 
+/// SQL spelling for catalog lookup. Keep qualification and preserve quoted case.
+pub fn catalog_object_name(name: &sqlparser::ast::ObjectName) -> Option<String> {
+    let parts = name
+        .0
+        .iter()
+        .map(|part| {
+            let ident = part.as_ident()?;
+            let key = ident_key(ident);
+            Some(if ident.quote_style.is_some() {
+                format!("\"{}\"", key.replace('"', "\"\""))
+            } else {
+                key
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    (!parts.is_empty()).then(|| parts.join("."))
+}
+
 #[doc(hidden)]
 pub fn object_name_ident(name: &sqlparser::ast::ObjectName) -> Option<&sqlparser::ast::Ident> {
     name.0.iter().rev().find_map(|part| match part {

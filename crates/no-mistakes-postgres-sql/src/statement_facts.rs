@@ -23,8 +23,8 @@ pub use keyed_lookups::SqlDuplicateKeyedLookupFact;
 pub use locations::SqlLocationDemand;
 pub use locations::{SqlFactPosition, SqlFactSite, SqlVariantLocations};
 pub use select::{
-    SqlColumnClause, SqlColumnUseFact, SqlCountExistenceFact, SqlExistsSetOpFact,
-    SqlRelationPredicateFact, SqlSelectFact, SqlStarProjectionFact,
+    SqlCatalogPredicate, SqlColumnClause, SqlColumnUseFact, SqlCountExistenceFact,
+    SqlExistsSetOpFact, SqlRelationPredicateFact, SqlSelectFact, SqlStarProjectionFact,
 };
 use std::path::PathBuf;
 pub use transformed::{

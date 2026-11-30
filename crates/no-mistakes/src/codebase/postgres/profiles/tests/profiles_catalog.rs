@@ -74,6 +74,7 @@ fn schema_catalog_paths_follow_the_supplied_rule_id() {
             "postgres-object-naming",
             "postgres-column-naming",
             "postgres-finite-text-columns",
+            "postgres-sql-shape-policy",
             "postgres-array-columns",
             "postgres-key-column-types",
             "postgres-no-transformed-uuid-predicates",

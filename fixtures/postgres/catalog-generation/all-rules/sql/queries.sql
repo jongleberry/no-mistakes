@@ -7,3 +7,5 @@ SELECT id FROM events WHERE kind = 'login';
 SELECT id FROM accounts WHERE CAST(id AS text) = $1 LIMIT 1;
 -- postgres-grouping-not-aggregation: catalog proves the DISTINCT is a no-op for live topic ids.
 SELECT DISTINCT topic_id FROM live_topics WHERE deleted_at IS NULL;
+
+SELECT total_cents FROM catalog_demo.orders WHERE total_cents IS NULL OR total_cents = $1;

@@ -181,8 +181,9 @@ pub fn check(root: &Path, config: &Path) -> (Output, Vec<(String, String, String
                 .into_iter()
                 .flatten()
                 .filter(|finding| {
-                    no_mistakes::codebase::rules::ADVISORY_RULE_IDS
-                        .contains(&finding["rule"].as_str().unwrap_or_default())
+                    let rule = finding["rule"].as_str().unwrap_or_default();
+                    rule == "postgres-sql-shape-policy"
+                        || no_mistakes::codebase::rules::ADVISORY_RULE_IDS.contains(&rule)
                 }),
         )
         .map(|finding| {

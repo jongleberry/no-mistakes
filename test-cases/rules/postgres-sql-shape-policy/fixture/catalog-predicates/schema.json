@@ -769,6 +769,42 @@
       "foreignKeys": {},
       "hasDescendants": false,
       "indexes": {
+        "audit_empty_key": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX audit_empty_key ON audit.events USING btree ((lower(auditor_id::text)))",
+          "immediate": true,
+          "keys": [],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "audit_expression_key": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX audit_expression_key ON audit.events USING btree ((lower(auditor_id::text)))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": null,
+              "descending": false,
+              "expression": "lower(auditor_id::text)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
         "events_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,

@@ -54,3 +54,16 @@ ON CONFLICT (id) DO UPDATE SET (user_id, item_id) = (EXCLUDED.user_id, EXCLUDED.
 
 INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
 ON CONFLICT (id) DO UPDATE SET auditor_id = EXCLUDED.auditor_id;
+
+INSERT INTO missing_events (id, user_id) VALUES ($1, $2)
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;
+INSERT INTO public.events (id, user_id) VALUES ($1, $2)
+ON CONFLICT (missing_key) DO UPDATE SET user_id = EXCLUDED.user_id;
+INSERT INTO public.events (id, user_id) VALUES ($1, $2)
+ON CONFLICT ((lower(user_id::text))) DO UPDATE SET user_id = EXCLUDED.user_id;
+INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
+ON CONFLICT ON CONSTRAINT missing_constraint DO UPDATE SET auditor_id = EXCLUDED.auditor_id;
+INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
+ON CONFLICT ON CONSTRAINT audit_expression_key DO UPDATE SET auditor_id = EXCLUDED.auditor_id;
+INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)
+ON CONFLICT ON CONSTRAINT audit_empty_key DO UPDATE SET auditor_id = EXCLUDED.auditor_id;

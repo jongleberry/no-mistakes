@@ -67,6 +67,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 119,
+          "message": "events_visible.events_visible_expression_idx: cannot verify postgres-redundant-index because the index has an expression key; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events_visible\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 119,
           "message": "events_visible.events_visible_gin_idx: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events_visible\": {",
@@ -130,6 +138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
+          "line": 654,
+          "message": "owners.unsupported_ordering: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"owners\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
           "line": 773,
           "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
           "rule": "postgres-redundant-index",
@@ -159,11 +175,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
+          "line": 1,
+          "message": "allowedIndexes entry order_totals.order_totals_id_idx could not be verified because catalog analysis was incomplete.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "{",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
           "line": 183,
-          "message": "order_totals.order_totals_id_idx: redundant index — its keys are a strict prefix of order_totals_id_amount_idx with the same predicate; drop it",
+          "message": "order_totals.order_totals_id_amount_idx: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"order_totals\": {",
-          "target": "order_totals.order_totals_id_idx"
+          "target": "unanalyzable"
         },
         {
           "file": "schema.json",
@@ -176,17 +200,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 8,
-          "message": "orders.tag_present_idx: vacuous-partial-predicate — tag is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "message": "orders.tag_bpchar_amount_idx: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"orders\": {",
-          "target": "orders.tag_present_idx"
+          "target": "unanalyzable"
         },
         {
           "file": "schema.json",
           "line": 8,
-          "message": "orders.unparseable_index: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "message": "orders.tag_present_idx: vacuous-partial-predicate — tag is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"orders\": {",
+          "target": "orders.tag_present_idx"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "view_without_tables_and_legacy_collation_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 112,
+          "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"missing_index_inventory\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "order_totals.expression_idx: cannot verify postgres-redundant-index because the index has an expression key; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"order_totals\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "order_totals.operator_class_idx: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"order_totals\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "order_totals.order_totals_id_amount_idx: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"order_totals\": {",
           "target": "unanalyzable"
         }
       ],

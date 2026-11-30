@@ -991,7 +991,9 @@ import can obscure all relative names in that scope. The extractor does not
 expand macros, follow re-exports across files, or read files named by the
 `query_file!` family.
 A confirmed call whose SQL argument cannot be recovered follows the rule's
-`unanalyzableSql` policy. Use an ordinary or raw Rust string literal.
+`unanalyzableSql` policy. Use an ordinary or raw Rust string literal. Inline
+SQLx macros also accept strings joined with `+`. Findings point to the
+source line of the contributing literal.
 Findings on raw multiline literals point to the Rust line with the SQL token.
 Cooked multiline literals with escapes report at the opening literal line. Rust
 files rejected by the parser appear under incomplete analysis. Scope the rules

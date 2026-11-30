@@ -1,12 +1,13 @@
 use super::super::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use std::path::Path;
 use syn::{
-    ext::IdentExt, spanned::Spanned, visit::Visit, Expr, ExprCall, ExprClosure, ExprLit, ExprPath,
-    ImplItemFn, ItemFn, ItemMod, Lit, Macro, Path as RustPath, TraitItemFn,
+    ext::IdentExt, spanned::Spanned, visit::Visit, ExprCall, ExprClosure, ImplItemFn, ItemFn,
+    ItemMod, Macro, Path as RustPath, TraitItemFn,
 };
 
 mod bindings;
 mod callee;
+mod literals;
 mod macros;
 
 pub(crate) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
@@ -47,20 +48,28 @@ impl Collector {
         self.locals.pop();
     }
 
-    fn record(&mut self, callee: String, site: &impl Spanned, literal: Option<&syn::LitStr>) {
+    fn record(
+        &mut self,
+        callee: String,
+        site: &impl Spanned,
+        literal: Option<super::literal_sql::LiteralSql>,
+    ) {
         let span = site.span();
         let range = span.byte_range();
+        let (sql_text, sql_source_positions) = literal
+            .map(|literal| (Some(literal.text), literal.positions))
+            .unwrap_or_default();
         self.calls.push(EmbeddedSqlCall {
             execution_range: (range.start as u32, range.end as u32),
             line: span.start().line as u32,
             callee,
-            kind: if literal.is_some() {
+            kind: if sql_text.is_some() {
                 EmbeddedSqlKind::Inline
             } else {
                 EmbeddedSqlKind::Dynamic
             },
-            sql_text: literal.map(syn::LitStr::value),
-            sql_source_positions: literal.map_or_else(Vec::new, positions),
+            sql_text,
+            sql_source_positions,
             ..Default::default()
         });
     }
@@ -114,7 +123,13 @@ impl<'ast> Visit<'ast> for Collector {
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
         if let Some(path) = callee::path(&call.func) {
             if let Some(executor) = self.resolve(path, false).filter(|name| function_name(name)) {
-                self.record(executor, call, call.args.first().and_then(sql_literal));
+                self.record(
+                    executor,
+                    call,
+                    call.args
+                        .first()
+                        .and_then(|expr| literals::parse(expr, false)),
+                );
             }
         }
         syn::visit::visit_expr_call(self, call);
@@ -125,7 +140,11 @@ impl<'ast> Visit<'ast> for Collector {
             return;
         };
         if let Some(sql) = macros::argument(&executor, invocation) {
-            self.record(executor, invocation, sql.as_ref().and_then(sql_literal));
+            self.record(
+                executor,
+                invocation,
+                sql.as_ref().and_then(|expr| literals::parse(expr, true)),
+            );
         }
     }
 }
@@ -141,38 +160,4 @@ fn function_name(name: &str) -> bool {
             | "query_scalar_with"
             | "raw_sql"
     )
-}
-
-fn sql_literal(expression: &Expr) -> Option<&syn::LitStr> {
-    match expression {
-        Expr::Lit(ExprLit {
-            lit: Lit::Str(literal),
-            ..
-        }) => Some(literal),
-        Expr::Paren(expression) => sql_literal(&expression.expr),
-        _ => None,
-    }
-}
-
-fn positions(
-    literal: &syn::LitStr,
-) -> Vec<no_mistakes_postgres_engine::embedded::EmbeddedSqlSourcePosition> {
-    let span = literal.span();
-    let start_line = span.start().line as u32;
-    let token = literal.token().to_string();
-    let exact_lines =
-        start_line != span.end().line as u32 && (token.starts_with('r') || !token.contains('\\'));
-    literal
-        .value()
-        .split('\n')
-        .enumerate()
-        .map(
-            |(index, _)| no_mistakes_postgres_engine::embedded::EmbeddedSqlSourcePosition {
-                sql_line: index as u32 + 1,
-                sql_column: 1,
-                source_line: start_line + if exact_lines { index as u32 } else { 0 },
-                source_path: None,
-            },
-        )
-        .collect()
 }

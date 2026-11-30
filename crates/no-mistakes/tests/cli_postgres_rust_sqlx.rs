@@ -91,6 +91,22 @@ fn rust_sqlx_parentheses_and_multiline_literals_keep_the_sql_line() {
 }
 
 #[test]
+fn postgres_rust_sqlx_parse_errors_reach_only_rust_consumers() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-parse-consumers");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_parse_consumers",
+        &[("consumers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["consumers"]["report"];
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 1, "{incomplete:?}");
+    assert_eq!(incomplete[0]["consumer"], "postgres-bounded-statements");
+    assert_eq!(incomplete[0]["file"], "src/invalid.rs");
+    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
+        finding["rule"] == "postgres-sql-statement-policy" && finding["file"] == "src/statement.ts"
+    }));
 }
 
 #[test]
@@ -118,10 +134,15 @@ fn postgres_rust_sqlx_macros_and_aliases_check_json_snapshot() {
     assert_eq!(
         sites,
         [
+            ("src/concat.rs", 4),
+            ("src/generic-shadow.rs", 8),
+            ("src/glob.rs", 5),
             ("src/queries.rs", 6),
             ("src/queries.rs", 7),
             ("src/queries.rs", 8),
             ("src/queries.rs", 12),
+            ("src/scopes.rs", 7),
+            ("src/scopes.rs", 12),
             ("src/self-import.rs", 5),
             ("src/self-import.rs", 6),
             ("src/self-import.rs", 7),
@@ -132,6 +153,11 @@ fn postgres_rust_sqlx_macros_and_aliases_check_json_snapshot() {
         ]
     );
     let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 1);
-    assert_eq!(advisories[0]["file"], "src/queries.rs");
-    assert_eq!(advisories[0]["line"], 14);
+    assert_eq!(advisories.len(), 2);
+    assert!(advisories
+        .iter()
+        .any(|entry| entry["file"] == "src/concat.rs" && entry["line"] == 6));
+    assert!(advisories
+        .iter()
+        .any(|entry| entry["file"] == "src/queries.rs" && entry["line"] == 14));
+}

@@ -10,6 +10,7 @@ use std::{
 
 mod embedded;
 mod explain_write_rollback;
+mod literal_sql;
 pub(crate) mod rust_sql;
 mod sql;
 

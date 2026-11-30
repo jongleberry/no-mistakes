@@ -56,6 +56,12 @@ impl Bindings {
     pub(super) fn function(signature: &Signature, body: &Block) -> Self {
         let mut bindings = Self::default();
         bindings.visit_signature(signature);
+        bindings.blocked.extend(
+            signature
+                .generics
+                .type_params()
+                .map(|parameter| parameter.ident.unraw().to_string()),
+        );
         bindings.visit_block(body);
         bindings
     }

@@ -139,7 +139,7 @@ trace, a constructor that only sometimes returns, and a class that extends
 itself are unknown. An object pattern on a function parameter is an unknown
 receiver, with or without a default; the default is not the receiver. An
 array parameter is checked the same way, including an object pattern nested
-in it. A `catch` binding that destructures the path is unknown. A call
+in it. A `catch` binding with a destructured path is unknown. A call
 through a parameter is unknown even when the enclosing function returns the
 SDK. A `let` binding that is written again is unknown, including a function
 or class declaration that is assigned later and a rest binding that is

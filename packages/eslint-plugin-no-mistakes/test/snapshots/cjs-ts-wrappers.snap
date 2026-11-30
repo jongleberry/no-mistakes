@@ -690,6 +690,17 @@
           "messageId": "sequential",
           "ruleId": "no-mistakes/no-vitest-sequential",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 17,
+          "endLine": 10,
+          "file": "block-runner-alias.test.ts",
+          "line": 10,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -737,6 +748,17 @@
           "endLine": 15,
           "file": "extended-require.test.ts",
           "line": 15,
+          "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 24,
+          "endLine": 19,
+          "file": "extended-require.test.ts",
+          "line": 19,
           "message": "Cannot tell whether this call runs tests sequentially. Use a static vitest import.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/no-vitest-sequential",
@@ -4396,6 +4418,16 @@
     }
   ],
   "test-no-typed-enqueue-fake:enqueue-exact": [
+    {
+      "file": "computed-framework.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "singleExportPattern": "^enqueue$"
+        }
+      ]
+    },
     {
       "file": "nested-target.test.ts",
       "findings": [],

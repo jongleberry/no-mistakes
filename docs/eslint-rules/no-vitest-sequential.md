@@ -94,8 +94,10 @@ suite.sequential("hidden", () => {});
 
 `barrel.mjs` may be `export { describe as suite } from "vitest"` or `export * from "vitest"`. A parameter default such as `function run({ describe } = vitest)` is not judged, because the caller can pass a different object.
 
-A stable module-scope `let` or `var` destructure from a Vitest namespace
-keeps the selected runner. An inline `require("vitest")` must select a runner
+A stable `let` or `var` destructure from a Vitest namespace keeps the selected
+runner in module scope, including inside a top-level block. A module-scope
+`const` destructure of a dynamic `require` still reports `unanalyzable` when
+the initializer is wrapped in a comma expression. An inline `require("vitest")` must select a runner
 export, such as `test`. Callee expansion stops at a function-local alias such
 as `const nested = test`. A direct `const` destructure of a verified runner
 still reports within its scope.

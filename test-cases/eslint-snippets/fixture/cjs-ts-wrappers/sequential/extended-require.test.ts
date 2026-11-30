@@ -14,3 +14,6 @@ commaRun.sequential("comma wrapped", () => {});
   const blockRun = ns.test.extend({});
   blockRun.sequential("top-level block", () => {});
 }
+
+const { test: destructured } = (0, ns);
+destructured.sequential("sequence initializer", () => {});

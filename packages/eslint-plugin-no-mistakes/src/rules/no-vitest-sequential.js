@@ -18,6 +18,7 @@ const {
   chainInfo,
   constInit,
   hasSequentialMember,
+  isModuleExecutionScope,
   isUnshadowedNamespace,
   moduleScope,
   staticName,
@@ -65,7 +66,8 @@ function destructuredTest(node, context, namespaces) {
   const variable = resolveVariable(node, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (def?.type !== "Variable" || def.node.id?.type !== "ObjectPattern") return false;
-  if (def.node.parent?.kind !== "const" && !moduleScope(node, context)) return false;
+  if (def.node.parent?.kind !== "const" && !isModuleExecutionScope(variable.scope?.variableScope))
+    return false;
   if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return false;
   const fromNamespace = destructuredFromNamespace(def.node.init, context, namespaces);
   if (!fromNamespace && requireSource(def.node.init, context) !== "vitest") return false;

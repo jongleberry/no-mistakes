@@ -332,6 +332,7 @@ const groups = [
       "namespace-alias.test.ts",
     ],
     valid: [
+      "computed-framework.test.ts",
       "nested-target.test.ts",
       "tuple.test.ts",
       "reassign.test.ts",

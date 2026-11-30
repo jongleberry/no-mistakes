@@ -54,7 +54,11 @@ function opaqueFrameworkReceiver(receiver, sourceCode) {
   }
   if (variable.node.id?.type === "Identifier") {
     const init = unwrapExpression(variable.node.init);
-    return init?.type === "MemberExpression" && opaqueFrameworkReceiver(init, sourceCode);
+    return (
+      init?.type === "MemberExpression" &&
+      !init.computed &&
+      opaqueFrameworkReceiver(init, sourceCode)
+    );
   }
   if (variable.node.id?.type !== "ObjectPattern") return false;
   return (

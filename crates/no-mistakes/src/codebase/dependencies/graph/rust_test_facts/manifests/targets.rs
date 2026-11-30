@@ -73,8 +73,15 @@ pub(super) fn target_sources(
         return Vec::new();
     };
     let mut candidates = conventional_targets(owner, directory, package, &name);
-    if legacy && directory == "src/bin" && !candidates.iter().any(|path| files.contains(path)) {
-        candidates.push(owner.join("src/main.rs"));
+    if legacy && !candidates.iter().any(|path| files.contains(path)) {
+        if directory == "src/bin" {
+            candidates.push(owner.join("src/main.rs"));
+        } else if directory == "benches" && name == "bench" {
+            let source = owner.join("src/bench.rs");
+            if files.contains(&source) {
+                candidates.push(source);
+            }
+        }
     }
     candidates
 }

@@ -124,6 +124,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[test]"
         },
         {
+          "file": "rust/generic-shadow/src/lib.rs",
+          "line": 1,
+          "message": "rust/generic-shadow/src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
           "file": "rust/inferred-helper/tests/smoke.rs",
           "line": 1,
           "message": "rust/inferred-helper/tests/smoke.rs: test must use its corresponding source module",

@@ -4,3 +4,6 @@ version = "0.0.0"
 
 [[bin]]
 name = "runner"
+
+[[bench]]
+name = "bench"

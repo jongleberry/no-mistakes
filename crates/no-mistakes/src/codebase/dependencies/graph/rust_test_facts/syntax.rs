@@ -1,3 +1,4 @@
+mod generics;
 mod inline_modules;
 use std::path::PathBuf;
 use syn::ext::IdentExt;
@@ -5,6 +6,7 @@ use syn::visit::{self, Visit};
 mod imports;
 mod macros;
 mod module_attributes;
+mod paths;
 use imports::collect_use;
 pub(super) use imports::Binding;
 use module_attributes::{cfg_test, module_path};
@@ -23,6 +25,7 @@ pub(super) struct Parsed {
     block: Option<usize>,
     pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
+    generic_types: Vec<String>,
 }
 
 pub(super) struct Block {
@@ -64,6 +67,8 @@ pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
 
 impl<'ast> Visit<'ast> for Parsed {
     fn visit_item(&mut self, item: &'ast syn::Item) {
+        let enclosing = std::mem::take(&mut self.generic_types);
+        self.add_generic_types(generics::item_generics(item));
         let name = match item {
             syn::Item::Struct(item) => Some(&item.ident),
             syn::Item::Enum(item) => Some(&item.ident),
@@ -85,6 +90,19 @@ impl<'ast> Visit<'ast> for Parsed {
             }
         }
         visit::visit_item(self, item);
+        self.generic_types = enclosing;
+    }
+
+    fn visit_impl_item(&mut self, item: &'ast syn::ImplItem) {
+        self.visit_associated_generics(generics::impl_generics(item), |parsed| {
+            visit::visit_impl_item(parsed, item);
+        });
+    }
+
+    fn visit_trait_item(&mut self, item: &'ast syn::TraitItem) {
+        self.visit_associated_generics(generics::trait_generics(item), |parsed| {
+            visit::visit_trait_item(parsed, item);
+        });
     }
 
     fn visit_block(&mut self, block: &'ast syn::Block) {
@@ -154,36 +172,5 @@ impl<'ast> Visit<'ast> for Parsed {
     fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
         self.record_path(&ty.path, ty.qself.as_ref());
         visit::visit_type_path(self, ty);
-    }
-}
-
-impl Parsed {
-    fn add_binding(&mut self, name: String, path: &ScopedPath) {
-        let bindings = match self.block {
-            Some(index) => &mut self.blocks[index].bindings,
-            None => &mut self.bindings,
-        };
-        bindings.push(Binding {
-            name,
-            path: path.clone(),
-        });
-    }
-
-    fn record_path(&mut self, path: &syn::Path, qualified: Option<&syn::QSelf>) {
-        let module_segments = qualified.map_or(path.segments.len(), |qualifier| qualifier.position);
-        if module_segments > 1 {
-            self.paths.push(ScopedPath {
-                block: self.block,
-                scope: self.scope.clone(),
-                absolute: path.leading_colon.is_some(),
-                import: Some(false),
-                segments: path
-                    .segments
-                    .iter()
-                    .take(module_segments)
-                    .map(|segment| segment.ident.unraw().to_string())
-                    .collect(),
-            });
-        }
     }
 }

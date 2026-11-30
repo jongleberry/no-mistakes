@@ -4,11 +4,14 @@ const { posix } = require("node:path");
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isTransparentExpression, unwrapExpression } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { memberPropertyName } = require("./logical-call");
-const { opaqueFrameworkReceiver, stableLetLoad } = require("./test-no-typed-enqueue-fake-opaque");
+const {
+  isDestructuredTarget,
+  opaqueFrameworkReceiver,
+  stableLetLoad,
+} = require("./test-no-typed-enqueue-fake-opaque");
 const {
   isFrameworkMockType,
   isFrameworkReceiver,
@@ -120,12 +123,13 @@ module.exports = rule(
       if (typeNode?.type === "TSTypeQuery") {
         if (excludedExport(typeNode.exprName)) return false;
         const { left } = typeNode.exprName;
-        if (left) {
-          const def = resolveVariable(left, lintContext)?.defs[0];
-          if (def?.type === "Variable" && def.node?.id?.type !== "Identifier") return false;
-        }
         const target = left ?? typeNode.exprName;
-        return isUnresolved(moduleLoad(target, lintContext)) || stableLetLoad(target, lintContext);
+        const destructured = isDestructuredTarget(target, lintContext);
+        if (left && destructured) return false;
+        return (
+          isUnresolved(moduleLoad(target, lintContext)) ||
+          (!destructured && stableLetLoad(target, lintContext))
+        );
       }
       if (typeNode?.type !== "TSTypeReference") return false;
       const typeName = typeNode.typeName;

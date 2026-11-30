@@ -20,6 +20,22 @@ function stableLetLoad(node, context) {
   return requireResolution(def.node?.init, context)?.source === null;
 }
 
+function isDestructuredTarget(node, context) {
+  const seen = new Set();
+  let target = node;
+  while (target?.type === "Identifier") {
+    const variable = resolveVariable(target, context);
+    if (!variable || seen.has(variable)) return false;
+    seen.add(variable);
+    const def = variable.defs.length === 1 ? variable.defs[0] : null;
+    if (def?.type !== "Variable") return false;
+    if (def.node.id.type !== "Identifier") return true;
+    if (def.parent?.kind !== "const") return false;
+    target = unwrapExpression(def.node.init);
+  }
+  return false;
+}
+
 function unresolvedRequire(node, context) {
   node = unwrapExpression(node);
   const resolved = requireResolution(node, context);
@@ -67,4 +83,4 @@ function opaqueFrameworkReceiver(receiver, sourceCode) {
   );
 }
 
-module.exports = { opaqueFrameworkReceiver, stableLetLoad };
+module.exports = { isDestructuredTarget, opaqueFrameworkReceiver, stableLetLoad };

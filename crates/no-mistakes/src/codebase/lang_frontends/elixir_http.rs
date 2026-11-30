@@ -162,3 +162,7 @@ mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "elixir_http_nested_resources_tests.rs"]
 mod nested_resources_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "elixir_http_recovery_tests.rs"]
+mod recovery_tests;

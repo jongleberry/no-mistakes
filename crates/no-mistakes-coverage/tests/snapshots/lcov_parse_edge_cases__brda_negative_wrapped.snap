@@ -1,0 +1,39 @@
+---
+source: crates/no-mistakes-coverage/tests/lcov_parse_edge_cases.rs
+expression: pretty_json(&parsed)
+---
+{
+  "report": {
+    "files": {
+      "src/after_wrapped.rs": {
+        "functions": {},
+        "branches": {},
+        "lines": {
+          "1": 2
+        }
+      },
+      "src/wrapped.rs": {
+        "functions": {},
+        "branches": {
+          "83,13,0": 0,
+          "83,13,1": 0,
+          "83,13,2": 7,
+          "84,0,0": 0,
+          "84,0,1": 0
+        },
+        "lines": {
+          "83": 4,
+          "84": 0
+        }
+      }
+    }
+  },
+  "diagnostics": [
+    {
+      "line": 9,
+      "record_path": "src/wrapped.rs",
+      "kind": "malformed_line",
+      "message": "invalid BRDA taken count: BRDA:85,0,0,-abc"
+    }
+  ]
+}

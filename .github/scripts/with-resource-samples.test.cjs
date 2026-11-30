@@ -52,3 +52,19 @@ test("logs a final sample and forwards SIGTERM to the command", async () => {
   assert.equal(status, 143);
   assert.match(stdout, /\[resources\] \S+ received-sigterm /);
 });
+
+test("repeated SIGTERM during shutdown does not wedge the wrapper", { timeout: 15000 }, async () => {
+  const child = spawn("bash", [script, "sleep", "30"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  let stdout = "";
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => {
+    stdout += chunk;
+  });
+  const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
+  while (!stdout.includes(" running ")) await new Promise((resolve) => setTimeout(resolve, 20));
+  const burst = setInterval(() => child.kill("SIGTERM"), 2);
+  const status = await exited;
+  clearInterval(burst);
+
+  assert.equal(status, 143);
+});

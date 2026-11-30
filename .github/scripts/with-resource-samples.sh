@@ -86,6 +86,7 @@ stop_sampler() {
 }
 
 on_term() {
+  trap '' TERM
   stop_sampler
   sample received-sigterm
   report_peak "$command_name"

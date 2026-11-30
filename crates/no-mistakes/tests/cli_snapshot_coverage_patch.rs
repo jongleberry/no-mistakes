@@ -7,6 +7,16 @@ fn coverage_patch_json_matches_snapshot() {
     let patch = rules_path("coverage-patch", "fixture", "patch");
     let repository = super::saved_fixture::materialize_path(&base);
     let root = repository.path();
+    let config =
+        no_mistakes::config::v2::load_v2_config(root, Some(&root.join("strict.yml"))).unwrap();
+    let paths = [root.join("src/main.ts")];
+    let error =
+        no_mistakes::codebase::rules::coverage_patch::check_with_files(root, &config, &paths)
+            .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("open repository for coverage-patch diff scope"));
+
     let git = Repository::init(root).unwrap();
     let mut index = git.index().unwrap();
     index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
@@ -15,17 +25,17 @@ fn coverage_patch_json_matches_snapshot() {
     let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
     git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
         .unwrap();
+    let clean =
+        no_mistakes::codebase::rules::coverage_patch::check_with_files(root, &config, &paths)
+            .unwrap();
+    assert!(clean.is_empty());
+
     for file in ["src/main.ts", "src/no-report.ts", "src/deletion.ts"] {
         std::fs::copy(patch.join(file), root.join(file)).unwrap();
     }
-    let config =
-        no_mistakes::config::v2::load_v2_config(root, Some(&root.join("strict.yml"))).unwrap();
-    let standalone = no_mistakes::codebase::rules::coverage_patch::check_with_files(
-        root,
-        &config,
-        &[root.join("src/main.ts")],
-    )
-    .unwrap();
+    let standalone =
+        no_mistakes::codebase::rules::coverage_patch::check_with_files(root, &config, &paths)
+            .unwrap();
     assert_eq!(standalone.len(), 1);
     assert_eq!(standalone[0].line, 3);
     let non_commit =

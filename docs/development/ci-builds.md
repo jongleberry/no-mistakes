@@ -1545,9 +1545,32 @@ slice.
 The JavaScript coverage merge keeps its required local coverage and shard
 checks separate from its best-effort upload. In run 45014849129, the required
 work took 263 seconds, the upload consumed 236 seconds before the eight-minute
-job was cancelled, and cleanup took another 67 seconds. The upload now has a
-two-minute step bound: the observed required work, that bound, and observed
+job was cancelled, and cleanup took another 67 seconds. The Codecov upload now
+has a one-minute step bound, and so does the fatal artifact upload that feeds the
+changed-line coverage gate: the observed required work, both bounds, and observed
 cleanup total 450 seconds within the unchanged 480-second job limit. Explicit
 `coverage/lcov.info` upload also disables unrelated coverage-file searches.
 The saved workflow contract retains fatal local coverage and shard checks;
 the shorter upload bound leaves 30 seconds of measured job headroom.
+
+## Changed-line coverage
+
+Test CI runs the [coverage-patch rule](../rules/coverage-patch.md) for pull
+requests and merge groups. The job uses the checkout that produced coverage.
+For pull requests the base is the first parent of the synthetic merge commit.
+For merge groups it is the queue event's base commit.
+
+The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
+LCOV. It feeds both into the rule and requires 90% coverage of changed,
+instrumented lines per scoped file. The
+[gate config](../../.github/coverage-patch.yml) selects Rust production sources
+and the JavaScript sources covered by Vitest. It lists Windows-only Rust
+modules outside Linux LCOV scope. Those modules still run through native
+Windows tests. Missing LCOV for an in-scope file fails the patch check.
+The existing
+`Tests with coverage` job requires the patch result on both event types.
+The repository-wide coverage floors are still enforced by their producers.
+
+Codecov continues reporting during rollout. Once the changed-line gate is
+established, use the removal checklist in
+[#5009](https://github.com/jongleberry/no-mistakes/issues/5009).

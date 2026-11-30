@@ -209,3 +209,27 @@ fn keyword_definition_walks_only_the_do_body() {
         [("/health".into(), "HealthController.index".into())]
     );
 }
+
+#[test]
+fn incomplete_scope_boundaries_ignore_comments() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/elixir-route-arguments/incomplete-scope.ex"
+    ));
+    assert_eq!(
+        extract_http_routes(source),
+        [("/api/ready".into(), "ReadyController.show".into())]
+    );
+}
+
+#[test]
+fn unrelated_error_does_not_hide_bare_resources() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/elixir-route-arguments/unrelated-error.ex"
+    ));
+    let routes = extract_http_routes(source);
+    assert_eq!(routes.len(), 8, "{routes:?}");
+    assert!(routes.contains(&("/users/:id".into(), "UserController.show".into())));
+    assert!(routes.contains(&("/after".into(), "HealthController.index".into())));
+}

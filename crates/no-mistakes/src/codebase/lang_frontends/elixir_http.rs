@@ -99,7 +99,10 @@ impl<'a> Walker<'a> {
     fn walk_do_block(&mut self, call_col: usize, block: Node<'_>) {
         let unclosed = ast::is_unclosed_do_block(block);
         let mut cursor = block.walk();
-        for child in block.named_children(&mut cursor) {
+        for child in block
+            .named_children(&mut cursor)
+            .filter(|node| !node.is_extra())
+        {
             if unclosed && child.start_position().column <= call_col {
                 break;
             }
@@ -109,7 +112,9 @@ impl<'a> Walker<'a> {
 
     fn visit_resources(&mut self, node: Node<'_>) {
         if node.has_error()
-            || node.next_sibling().is_some_and(|next| next.is_error())
+            || node.next_sibling().is_some_and(|next| {
+                next.is_error() && next.start_position().row == node.end_position().row
+            })
             || ast::child_of_kind(node, "do_block").is_some()
             || self.has_opaque_prefix()
         {

@@ -414,6 +414,8 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
             ("migrations/0008.sql", 1),
             ("migrations/0013.sql", 1),
             ("migrations/0016.sql", 1),
+            ("migrations/0018.sql", 2),
+            ("migrations/0020.sql", 1),
         ]
     );
 }

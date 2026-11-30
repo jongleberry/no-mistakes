@@ -1,14 +1,16 @@
+mod file_analysis;
 mod index_effects;
 mod search_path;
 
 use self::{
+    file_analysis::FileAnalysis,
     index_effects::{LiveDefinition, LiveDefinitions, TableParents},
     search_path::SearchPath,
 };
 use super::{findings::finding, order::cmp_sql_rel, sql_rel, CompiledOptions};
 use crate::codebase::postgres::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::types::{
-    SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event,
+    SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
@@ -34,41 +36,18 @@ pub(super) fn scan(
     let mut search_path = SearchPath::default();
     for (rel, file) in &files {
         let mut temporary_tables = BTreeMap::<&String, bool>::new();
-        let search_path_settings = file
-            .setting_uses
-            .iter()
-            .filter(|setting| setting.name.eq_ignore_ascii_case("search_path"))
-            .count();
-        let modeled_settings = file
-            .definition_events
-            .iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    Event::SearchPath {
-                        assignment: true,
-                        ..
-                    }
-                )
-            })
-            .count();
-        let unmodeled_setting = search_path_settings > modeled_settings;
-        let skip_definitions = unmodeled_setting || !file.unanalyzable_statements.is_empty();
-        if skip_definitions {
-            live.clear();
-            parents = TableParents::default();
-            transaction_parents = None;
-            if unmodeled_setting || modeled_settings != 0 {
-                search_path.invalidate();
-            } else {
-                search_path.barrier();
-            }
-        }
+        let analysis = FileAnalysis::prepare(
+            file,
+            &mut live,
+            &mut parents,
+            &mut transaction_parents,
+            &mut search_path,
+        );
         for event in &file.definition_events {
             match event {
                 Event::SearchPath { default, local, .. } => {
                     live.clear();
-                    if skip_definitions {
+                    if !analysis.permits(true) {
                         search_path.invalidate();
                     } else {
                         search_path.set(*default, *local);
@@ -108,7 +87,7 @@ pub(super) fn scan(
                     partition,
                     qualified,
                 } => {
-                    if !skip_definitions && (*qualified || search_path.known()) {
+                    if analysis.permits(*qualified || search_path.known()) {
                         parents.update(table, parent, *add, *partition);
                     }
                 }
@@ -125,13 +104,16 @@ pub(super) fn scan(
                     effect,
                     qualified,
                 } => {
-                    if !skip_definitions && (*qualified || search_path.known()) {
+                    if analysis.permits(*qualified || search_path.known()) {
                         index_effects::apply(&mut live, table, effect, &mut parents);
                     }
                 }
-                _ if skip_definitions || !search_path.known() => {}
+                _ if !analysis.permits(search_path.known()) => {}
                 Event::ResetFunctions => {
                     live.retain(|definition, _| definition.argument_types.is_none());
+                }
+                Event::ResetIndexes => {
+                    live.retain(|definition, _| definition.argument_types.is_some());
                 }
                 Event::Create {
                     definition,
@@ -139,18 +121,15 @@ pub(super) fn scan(
                     index_owner,
                     line,
                 } => {
-                    if unqualified_index_table
-                        .as_ref()
-                        .is_some_and(|table| temporary_tables.contains_key(table))
-                    {
-                        continue;
-                    }
-                    let original = live
-                        .entry(definition)
-                        .or_insert_with(|| LiveDefinition::new(rel, index_owner.as_ref()));
-                    if original.file != rel.as_str() {
-                        findings.push(repeated(rel, *line, definition, original.file));
-                    }
+                    findings.extend(create_definition(
+                        &mut live,
+                        rel,
+                        definition,
+                        index_owner.as_ref(),
+                        *line,
+                        unqualified_index_table.as_ref(),
+                        &temporary_tables,
+                    ));
                 }
                 Event::Drop(definition) => {
                     live.remove(definition);
@@ -166,6 +145,24 @@ pub(super) fn scan(
         search_path.finish_file();
     }
     findings
+}
+
+fn create_definition<'a>(
+    live: &mut LiveDefinitions<'a>,
+    rel: &'a str,
+    definition: &'a SqlMigrationDefinition,
+    index_owner: Option<&'a SqlMigrationIndexOwner>,
+    line: usize,
+    unqualified_index_table: Option<&String>,
+    temporary_tables: &BTreeMap<&String, bool>,
+) -> Option<RuleFinding> {
+    if unqualified_index_table.is_some_and(|table| temporary_tables.contains_key(table)) {
+        return None;
+    }
+    let original = live
+        .entry(definition)
+        .or_insert_with(|| LiveDefinition::new(rel, index_owner));
+    (original.file != rel).then(|| repeated(rel, line, definition, original.file))
 }
 
 fn repeated(

@@ -19,6 +19,8 @@ CREATE TABLE public.cleanup_entry (id integer);
 DROP TABLE public.cleanup_entry;
 CREATE FUNCTION public.marker() RETURNS integer LANGUAGE SQL AS 'SELECT 1';
 ALTER FUNCTION public.marker() RENAME TO old_marker;
+CREATE INDEX parent_entries_idx ON public.parent_entries (id);
+ALTER INDEX public.parent_entries_idx RENAME TO renamed_parent_index;
 CREATE INDEX qualified_child_idx ON public.qualified_current (id);
 CREATE INDEX opaque_child_idx ON public.opaque_child (id);
 CREATE INDEX detached_child_idx ON public.detached_child (id);

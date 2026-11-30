@@ -1,8 +1,8 @@
 use crate::idents::ident_key;
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
-    AlterTypeOperation, AlterViewOperation, ArgMode, DropBehavior, ObjectName, ObjectType,
-    OnCommit, OperateFunctionArg, ReferentialAction, Statement,
+    AlterTypeOperation, AlterViewOperation, ArgMode, DropBehavior, DropFunction, ObjectName,
+    ObjectType, OnCommit, OperateFunctionArg, ReferentialAction, Statement,
 };
 
 mod alter_table;
@@ -62,23 +62,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                 });
             }
         }
-        Statement::DropFunction(drop) => {
-            if drop.drop_behavior == Some(DropBehavior::Cascade) {
-                out.push(Event::Reset);
-                return;
-            }
-            for function in &drop.func_desc {
-                match &function.args {
-                    Some(args) => out.push(
-                        function_identity(&function.name, args).map_or(Event::Reset, Event::Drop),
-                    ),
-                    None => out.push(
-                        qualified_name(&function.name)
-                            .map_or(Event::Reset, |name| Event::DropFunction(name.into())),
-                    ),
-                }
-            }
-        }
+        Statement::DropFunction(drop) => record_drop_function(drop, out),
         Statement::Drop {
             object_type: ObjectType::Index,
             names,
@@ -100,6 +84,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             }));
         }
         Statement::AlterFunction(_) => out.push(Event::ResetFunctions),
+        Statement::AlterIndex { .. } => out.push(Event::ResetIndexes),
         Statement::DropExtension(drop)
             if drop.cascade_or_restrict == Some(ReferentialAction::Cascade) =>
         {
@@ -140,11 +125,28 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             ..
         }
         | Statement::AlterSchema(_)
-        | Statement::AlterIndex { .. }
         | Statement::Rollback { .. }
         | Statement::Execute { .. }
         | Statement::Call(_) => out.push(Event::Reset),
         _ => {}
+    }
+}
+
+fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
+    if drop.drop_behavior == Some(DropBehavior::Cascade) {
+        out.push(Event::Reset);
+        return;
+    }
+    for function in &drop.func_desc {
+        match &function.args {
+            Some(args) => {
+                out.push(function_identity(&function.name, args).map_or(Event::Reset, Event::Drop))
+            }
+            None => out.push(
+                qualified_name(&function.name)
+                    .map_or(Event::Reset, |name| Event::DropFunction(name.into())),
+            ),
+        }
     }
 }
 

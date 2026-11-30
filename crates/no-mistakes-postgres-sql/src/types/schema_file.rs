@@ -56,6 +56,7 @@ pub enum SqlMigrationDefinitionEvent {
     },
     DropFunction(Vec<String>),
     ResetFunctions,
+    ResetIndexes,
     TableInheritance {
         table: [String; 2],
         parent: [String; 2],

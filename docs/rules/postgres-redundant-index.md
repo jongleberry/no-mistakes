@@ -140,8 +140,8 @@ Table and column renames preserve index names and update their tracked owners
 or column references. A table rename also clears function signatures using
 its old row type. Operations whose effects on tracked
 identities are uncertain clear the comparison. A resolved table drop preserves
-unrelated relationships, and altering a function clears tracked function
-identities. Broader boundaries include schema moves, type renames, cascading
+unrelated relationships. Altering a function clears tracked function
+identities, and renaming an index clears tracked index identities. Broader boundaries include schema moves, type renames, cascading
 drops, executable `DO` blocks, and
 `EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
 as well. Indexes on temporary tables are excluded from cross-migration comparison.

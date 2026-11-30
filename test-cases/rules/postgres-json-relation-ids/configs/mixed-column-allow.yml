@@ -7,4 +7,4 @@ rules:
       idKeyPattern: Id$
       allow:
         - {object: 'column:"orders".Amount.count', reason: ambiguous target}
-        - {object: 'column:"orders".Unique.count', reason: unique target}
+        - {object: 'column:"orders".Unique.trailing.', reason: unique target}

@@ -3,8 +3,8 @@ use super::{Compiled, RULE_ID};
 use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-mod partitions;
 mod duplicate_columns;
+mod partitions;
 
 pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();

@@ -14,12 +14,9 @@ pub(super) fn collect(
         .filter(|shape| shape.report_duplicate_column_sets)
     {
         let mut by_columns: BTreeMap<Vec<&str>, Vec<&CatalogTable>> = BTreeMap::new();
-        for table in catalog
-            .logical_tables()
-            .filter(|table| {
-                matches_shape(shape, table) && super::partitions::selection(shape, table) == Some(true)
-            })
-        {
+        for table in catalog.logical_tables().filter(|table| {
+            matches_shape(shape, table) && super::partitions::selection(shape, table) == Some(true)
+        }) {
             let mut names: Vec<_> = table
                 .columns
                 .iter()

@@ -78,8 +78,8 @@ export function deliveryFee(express: boolean) {
 ```text
 // coverage/lcov.info
 SF:src/delivery.ts
-DA:2,1
 DA:3,1
+DA:4,1
 end_of_record
 ```
 
@@ -98,8 +98,8 @@ export function deliveryFee(express: boolean) {
 ```text
 // coverage/lcov.info
 SF:src/delivery.ts
-DA:2,0
 DA:3,0
+DA:4,0
 end_of_record
 ```
 

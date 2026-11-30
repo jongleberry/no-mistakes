@@ -315,7 +315,7 @@ fn diff_does_not_expire_a_baseline_needed_by_an_unchanged_sibling() {
         unanalyzable: Vec::new(),
     }];
 
-    let evaluate_at = |max, include_both| {
+    let evaluate_at = |files: &[FileComplexityInput], max, include_both| {
         let options = CompiledCrapOptions::compile(CrapRuleOptions {
             max: Some(max),
             scope: no_mistakes_rules_quality::crap::CrapScope::Diff {
@@ -325,7 +325,7 @@ fn diff_does_not_expire_a_baseline_needed_by_an_unchanged_sibling() {
         })
         .unwrap();
         evaluate(EvaluateRequest {
-            files: &files,
+            files,
             coverage: &coverage,
             options: &options,
             baseline: &baseline,
@@ -337,11 +337,18 @@ fn diff_does_not_expire_a_baseline_needed_by_an_unchanged_sibling() {
         })
         .findings
     };
-    let active = evaluate_at(2, false);
+    let active = evaluate_at(&files, 2, false);
     assert!(active.is_empty(), "{active:#?}");
-    let stale = evaluate_at(6, true);
+    let stale = evaluate_at(&files, 6, true);
     assert_eq!(stale.len(), 1, "{stale:#?}");
     assert_eq!(stale[0].target.as_deref(), Some("stale-baseline"));
     assert_eq!(stale[0].line, 3);
     insta::assert_snapshot!("diff_shared_baseline", stale[0].message);
+    let mut incomplete = files;
+    let mut failure = stale[0].clone();
+    failure.target = Some("unanalyzable".to_owned());
+    incomplete[0].unanalyzable = vec![failure];
+    let findings = evaluate_at(&incomplete, 6, true);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
 }

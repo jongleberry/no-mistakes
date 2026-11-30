@@ -46,13 +46,13 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
                 .get(key.0, key.1)
                 .map(|indexed| indexed.entry.max);
             if !(request.includes)(function) {
-                if saved.is_some() {
+                if saved.is_some() && input.unanalyzable.is_empty() {
                     stale.insert(key, None);
                 }
                 continue;
             }
             let score = score_function(&request, function, saved, &mut output);
-            if saved.is_some() {
+            if saved.is_some() && input.unanalyzable.is_empty() {
                 let candidate = score.map(|score| (function, score));
                 let best = stale.entry(key).or_insert(candidate);
                 *best = best.zip(candidate).map(|(left, right)| {

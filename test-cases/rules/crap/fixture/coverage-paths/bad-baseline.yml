@@ -5,3 +5,4 @@ rules:
     include: [src/**]
     options:
       baselineFile: broken.json
+      lcovFiles: [coverage.lcov]

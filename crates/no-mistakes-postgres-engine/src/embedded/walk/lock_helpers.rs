@@ -85,6 +85,8 @@ impl<'a> ScopeVisitor<'a> {
             fact.line = byte_offset_to_line(self.source, call.span.start as usize);
             fact.callee = name.name.to_string();
             fact.execution_unconditional = self.helper_execution_unconditional();
+            fact.execution_awaited = fact.execution_unconditional;
+            fact.execution_loop = self.execution_loop;
             fact.lock_helper = Some(Box::new((name.name.to_string(), query.line)));
             fact.bound_parameters = query
                 .parameters

@@ -25,14 +25,13 @@ impl<'a> ScopeVisitor<'a> {
             }
             fact.lock_scope_analysis = true;
             fact.track_share_lock_writes = self.executor_options.track_share_lock_writes;
-            if fact.track_share_lock_writes || self.caught_try.is_some() {
-                super::super::transaction::annotate_execution_location(
-                    self,
-                    call,
-                    &mut fact,
-                    super::super::transaction::execution_scope(self),
-                );
-            }
+            super::super::transaction::annotate_execution_location(
+                self,
+                call,
+                &mut fact,
+                super::super::transaction::execution_scope(self),
+            );
+            fact.execution_loop = self.execution_loop;
             fact.line = byte_offset_to_line(self.source, call.span.start as usize);
             fact.callee = name.to_owned();
             fact.kind = EmbeddedSqlKind::Dynamic;

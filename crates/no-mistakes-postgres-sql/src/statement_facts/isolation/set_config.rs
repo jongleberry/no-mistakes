@@ -2,8 +2,9 @@ use super::{settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use crate::source::{explain_execution, PostgresSqlExecution};
 use sqlparser::ast::{
-    visit_expressions, CopySource, Distinct, Expr, Function, FunctionArg, FunctionArguments,
-    GroupByExpr, ObjectNamePart, Query, SelectItem, Statement, Value, Visit,
+    visit_expressions, AlterTableOperation, ColumnOption, CopySource, Distinct, Expr, Function,
+    FunctionArg, FunctionArguments, GroupByExpr, ObjectNamePart, Query, SelectItem, Statement,
+    Value, Visit,
 };
 use std::ops::ControlFlow;
 
@@ -44,6 +45,18 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
         Statement::Update(update) if super::settings_table::may_change_default(update) => {
             Some(SqlIsolation::Unknown)
         }
+        Statement::AlterTable(table) => table.operations.iter().find_map(|operation| {
+            let AlterTableOperation::AddColumn { column_def, .. } = operation else {
+                return None;
+            };
+            column_def.options.iter().find_map(|definition| {
+                if let ColumnOption::Default(default) = &definition.option {
+                    possible_default_isolation(default)
+                } else {
+                    None
+                }
+            })
+        }),
         Statement::Execute { parameters, .. } => possible_default_isolation(parameters),
         Statement::Call(function) => possible_default_isolation(&function.args),
         Statement::Insert(_)

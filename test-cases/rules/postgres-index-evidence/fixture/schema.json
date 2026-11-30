@@ -28,6 +28,31 @@
         }
       }
     },
+    "slots": {
+      "columns": {
+        "parent_id": { "dataType": "integer", "nullable": false },
+        "rank": { "dataType": "integer", "nullable": false },
+        "label": { "dataType": "text", "nullable": false }
+      },
+      "indexes": {
+        "slots_parent_rank": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            { "column": "parent_id", "expression": "parent_id" },
+            { "column": "rank", "expression": "rank" }
+          ]
+        }
+      },
+      "checkConstraints": {
+        "slots_rank_check": {
+          "definition": "CHECK (rank >= -10 AND rank <= 10 AND -2 <= slots.rank AND 2 >= slots.rank)"
+        }
+      }
+    },
     "labels": {
       "columns": {
         "code": { "dataType": "text", "nullable": false },

@@ -127,6 +127,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "coverage": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "default_joins": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "duplicate_target": {
     "exitCode": 1,
     "report": {
@@ -142,6 +166,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "low.ts",
+          "line": 5,
+          "message": "low.ts:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.missing) = lower(b.code)\");",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "low.ts",
+          "line": 6,
+          "message": "low.ts:6: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.code) = lower(b.missing)\");",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "low.ts",
+          "line": 7,
+          "message": "low.ts:7: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(coalesce(a.code, a.missing)) = lower(b.code)\");",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "low.ts",
+          "line": 3,
+          "message": "low.ts:3: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.code) = lower(b.code)\");",
+          "target": "transformed-join"
+        }
+      ],
       "warnings": []
     }
   },

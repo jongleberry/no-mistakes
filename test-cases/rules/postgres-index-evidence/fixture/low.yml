@@ -1,0 +1,12 @@
+version: 2
+effort: low
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    include: [low.ts]
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: db
+      executorNames: [query]
+      checkTransformedJoins: true
+      unanalyzableSql: advise

@@ -448,6 +448,9 @@ fn postgres_index_evidence_check_json_snapshot() {
         "postgres_index_evidence",
         &[
             ("configured", "config.yml"),
+            ("coverage", "coverage.yml"),
+            ("default_joins", "default-joins.yml"),
+            ("low", "low.yml"),
             ("unknown_target", "unknown-target.yml"),
             ("unindexed_parent", "unindexed-parent.yml"),
             ("duplicate_target", "duplicate-target.yml"),
@@ -463,6 +466,13 @@ fn postgres_index_evidence_check_json_snapshot() {
         &[],
     );
     assert_eq!(report["configured"]["exitCode"], 1);
+    assert_eq!(report["coverage"]["exitCode"], 0);
+    assert_eq!(report["default_joins"]["exitCode"], 0);
+    assert_eq!(report["low"]["exitCode"], 1);
+    let low = &report["low"]["report"];
+    assert_eq!(low["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(low["rules"][0]["line"], 3);
+    assert_eq!(low["advisories"].as_array().unwrap().len(), 3);
     for case in ["unknown_target", "unindexed_parent", "duplicate_target"] {
         assert_eq!(report[case]["exitCode"], 1, "{case}");
         assert_eq!(

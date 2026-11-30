@@ -209,7 +209,10 @@ fn parses_negative_wrapped_brda_counts_as_zero_hits() {
     assert_eq!((cov.lines[&83], cov.lines[&84]), (4, 0));
     assert_eq!(parsed.report.files["src/after_wrapped.rs"].lines[&1], 2);
     assert_eq!(parsed.diagnostics.len(), 1);
-    assert_eq!(parsed.diagnostics[0].kind, ParseDiagnosticKind::MalformedLine);
+    assert_eq!(
+        parsed.diagnostics[0].kind,
+        ParseDiagnosticKind::MalformedLine
+    );
     insta::assert_snapshot!("brda_negative_wrapped", pretty_json(&parsed));
 }
 

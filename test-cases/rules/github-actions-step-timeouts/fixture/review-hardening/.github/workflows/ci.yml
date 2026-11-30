@@ -24,3 +24,15 @@ jobs:
       - id: below-global
         uses: ${{ inputs.action }}
         timeout-minutes: 7
+      - id: over-global
+        uses: ${{ inputs.action }}
+        timeout-minutes: 11
+      - id: non-string-action
+        uses: [unexpected]
+        timeout-minutes: 8
+      - id: blank-allow
+        uses: ${{ inputs.action }}
+        timeout-minutes: 11
+      - id: remote-subpath
+        uses: EXAMPLE/REPO/scripts/Deploy@v1
+        timeout-minutes: 9

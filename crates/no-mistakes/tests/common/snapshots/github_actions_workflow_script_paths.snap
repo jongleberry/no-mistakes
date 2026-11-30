@@ -1563,6 +1563,202 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shell-edge-coverage": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/invalid-encoding.yml",
+          "line": 2,
+          "message": ".github/workflows/invalid-encoding.yml:2: cannot read workflow as UTF-8 (invalid utf-8 sequence of 1 bytes from index 15); fix the file encoding so workflow path filters can be checked.",
+          "rule": "github-actions-workflow-script-paths",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 1,
+          "message": ".github/workflows/shell-edge-coverage.yml:1: `on` mapping uses YAML merge or non-string keys; write each trigger event explicitly so path filters can be checked.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "on:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 15,
+          "message": ".github/workflows/shell-edge-coverage.yml:15: job `script` step 1 runs repository script `scripts/after-stack-only-pop.sh`, which is not covered by on.push.paths. Add `scripts/after-stack-only-pop.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-stack-only-pop.sh",
+          "target": "scripts/after-stack-only-pop.sh"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 20,
+          "message": ".github/workflows/shell-edge-coverage.yml:20: job `script` step 2 runs repository script `scripts/after-incomplete-shell-options.sh`, which is not covered by on.push.paths. Add `scripts/after-incomplete-shell-options.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-incomplete-shell-options.sh",
+          "target": "scripts/after-incomplete-shell-options.sh"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 22,
+          "message": ".github/workflows/shell-edge-coverage.yml:22: job `script` step 3 changes an unresolved Bash shell option, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "shopt -s lastpipe \"$OTHER\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 24,
+          "message": ".github/workflows/shell-edge-coverage.yml:24: job `script` step 3 runs `relative-with-extra-option.sh` under dynamic working directory `conditional cd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash relative-with-extra-option.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 27,
+          "message": ".github/workflows/shell-edge-coverage.yml:27: job `script` step 4 runs repository script `scripts/folded-script-path.sh`, which is not covered by on.push.paths. Add `scripts/folded-script-path.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash folded-script-path.sh",
+          "target": "scripts/folded-script-path.sh"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 30,
+          "message": ".github/workflows/shell-edge-coverage.yml:30: job `script` step 5 invokes dynamic script path `$SCRIPT`, which cannot be proven against workflow path filters. Pass a literal repository script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash \"$SCRIPT\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 34,
+          "message": ".github/workflows/shell-edge-coverage.yml:34: job `script` step 7 (via `.github/actions/coverage-composite/action.yaml`) has a non-string `run` value; write a literal shell script so workflow path filters can be checked.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/coverage-composite",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 34,
+          "message": ".github/workflows/shell-edge-coverage.yml:34: job `script` step 7 (via `.github/actions/coverage-composite/action.yaml`) runs repository script `scripts/composite-relative.sh`, which is not covered by on.push.paths. Add `scripts/composite-relative.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/coverage-composite",
+          "target": "scripts/composite-relative.sh"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 34,
+          "message": ".github/workflows/shell-edge-coverage.yml:34: job `script` step 7 (via `.github/actions/coverage-composite/action.yaml`) uses dynamic local action `./.github/actions/${{ inputs.action }}`, which cannot be statically checked against workflow path filters.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.github/actions/coverage-composite",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 35,
+          "message": ".github/workflows/shell-edge-coverage.yml:35: job `script` step 8 (via `action.yml`) calls local action `action.yml`, which could not be read to check repository scripts against workflow path filters.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- uses: ./.",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 38,
+          "message": ".github/workflows/shell-edge-coverage.yml:38: job `script` step 10 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "if true; then shopt -s lastpipe; fi",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 39,
+          "message": ".github/workflows/shell-edge-coverage.yml:39: job `script` step 10 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "printf '%s' hello | { shopt -u lastpipe; cd scripts; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 40,
+          "message": ".github/workflows/shell-edge-coverage.yml:40: job `script` step 10 runs `group-relative.sh` under dynamic working directory `Bash pipeline directory`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash group-relative.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 43,
+          "message": ".github/workflows/shell-edge-coverage.yml:43: job `script` step 11 runs repository script `scripts/subshell-relative.sh`, which is not covered by on.push.paths. Add `scripts/subshell-relative.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | (cd scripts; bash subshell-relative.sh)",
+          "target": "scripts/subshell-relative.sh"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 44,
+          "message": ".github/workflows/shell-edge-coverage.yml:44: job `script` step 11 runs repository script `scripts/after-subshell.sh`, which is not covered by on.push.paths. Add `scripts/after-subshell.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-subshell.sh",
+          "target": "scripts/after-subshell.sh"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 47,
+          "message": ".github/workflows/shell-edge-coverage.yml:47: job `script` step 12 may enable Bash job control, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "false && set -m",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 48,
+          "message": ".github/workflows/shell-edge-coverage.yml:48: job `script` step 12 changes Bash lastpipe in a conditional or compound command, so later pipeline directory changes cannot be checked against workflow path filters. Use literal, unconditional Bash options or invoke scripts by their repository-relative paths.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "true | { shopt -u lastpipe; pushd scripts; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 50,
+          "message": ".github/workflows/shell-edge-coverage.yml:50: job `script` step 12 runs `after-uncertain-stack.sh` under dynamic working directory `popd`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash after-uncertain-stack.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 54,
+          "message": ".github/workflows/shell-edge-coverage.yml:54: job `script` step 13 runs repository script `scripts/after-arithmetic-pipeline.sh`, which is not covered by on.push.paths. Add `scripts/after-arithmetic-pipeline.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-arithmetic-pipeline.sh",
+          "target": "scripts/after-arithmetic-pipeline.sh"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 56,
+          "message": ".github/workflows/shell-edge-coverage.yml:56: job `script` step 14 runs `pnpm` with `--cwd`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "pnpm --cwd",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/shell-edge-coverage.yml",
+          "line": 57,
+          "message": ".github/workflows/shell-edge-coverage.yml:57: job `script` step 14 runs repository script `scripts/after-incomplete-runner-options.sh`, which is not covered by on.push.paths. Add `scripts/after-incomplete-runner-options.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "bash scripts/after-incomplete-runner-options.sh",
+          "target": "scripts/after-incomplete-runner-options.sh"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unanalyzable-advise": {
     "exitCode": 0,
     "report": {

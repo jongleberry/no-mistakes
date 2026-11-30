@@ -8,6 +8,8 @@ rules:
       actionCaps:
         - uses: ./.github/actions/release@tools
           maxMinutes: 5
+        - uses: example/repo/scripts/Deploy
+          maxMinutes: 6
       allow:
         - step: .github/workflows/ci.yml#build#invalid
           reason: fixture
@@ -19,3 +21,6 @@ rules:
         - step: .github/workflows/ci.yml#build#over-allow
           reason: fixture
           maxMinutes: 3
+        - step: .github/workflows/ci.yml#build#blank-allow
+          reason: ' '
+          maxMinutes: 7

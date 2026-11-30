@@ -2248,6 +2248,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: below-global",
           "target": ".github/workflows/ci.yml#build#below-global"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 30,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"non-string-action\" uses dynamic action `non-string`, which cannot be statically matched against configured actionCaps; use a concrete action reference or set timeout-minutes within the strictest action cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: non-string-action",
+          "target": ".github/workflows/ci.yml#build#non-string-action"
         }
       ],
       "codebase": [],
@@ -2286,6 +2294,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: over-allow",
           "target": ".github/workflows/ci.yml#build#over-allow"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 27,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"over-global\" timeout-minutes is 11, over the 10-minute cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: over-global",
+          "target": ".github/workflows/ci.yml#build#over-global"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml: allow entry `.github/workflows/ci.yml#build#blank-allow` needs a reason",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: blank-allow",
+          "target": ".github/workflows/ci.yml#build#blank-allow"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"blank-allow\" timeout-minutes is 11, over the 7-minute cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: blank-allow",
+          "target": ".github/workflows/ci.yml#build#blank-allow"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 36,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"remote-subpath\" timeout-minutes is 9, over the 6-minute cap for `example/repo/scripts/Deploy`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: remote-subpath",
+          "target": ".github/workflows/ci.yml#build#remote-subpath"
         },
         {
           "file": ".github/workflows/ci.yml",

@@ -77,8 +77,11 @@ built-in annotation and an initializer from this list.
   arithmetic on operands proven to have the same numeric kind, and `+` with a
   proven string operand.
 - A conditional or logical expression whose possible results prove the same
-  kind. Parentheses and TypeScript expression wrappers preserve the inner
-  evidence. An assertion alone supplies no evidence.
+  array, primitive, or promise kind. Parentheses and TypeScript expression
+  wrappers preserve the inner evidence. An assertion alone supplies no evidence.
+
+`Map` and `Set` require a direct constructor call. `RegExp` requires a direct
+constructor call or a regular-expression literal.
 
 A union annotation leaves the concrete built-in constructor unproven. The
 rule checks uses of the field in the constructor, instance methods, and

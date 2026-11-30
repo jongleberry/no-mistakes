@@ -20,6 +20,8 @@ mod function_outputs;
 mod function_quote;
 mod load;
 mod locations;
+#[cfg(test)]
+mod logical_scope_tests;
 mod model;
 mod names;
 mod nesting;
@@ -27,8 +29,6 @@ mod partition;
 mod paths;
 mod projection_cache;
 mod relation_identity;
-#[cfg(test)]
-mod logical_scope_tests;
 mod resolve;
 mod scalar_functions;
 mod search_path;

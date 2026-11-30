@@ -30,9 +30,9 @@ pub use call::MAX_FROZEN_OBJECT_SQL_VARIANTS;
 pub use call::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant, MAX_EMBEDDED_SQL_VARIANTS};
 mod dml_kind;
 pub mod helpers;
-mod options;
 #[cfg(test)]
 mod nullable_executor_tests;
+mod options;
 #[cfg(test)]
 mod parent_fields_tests;
 mod placeholders;

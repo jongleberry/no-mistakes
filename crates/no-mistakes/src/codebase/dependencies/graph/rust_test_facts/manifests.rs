@@ -1,7 +1,9 @@
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::PathSet;
+mod targets;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
+use targets::{conventional_targets, target_sources};
 
 #[derive(Deserialize)]
 pub(super) struct Manifest {
@@ -28,6 +30,7 @@ struct Named {
     name: Option<String>,
     edition: Option<toml::Value>,
     workspace: Option<PathBuf>,
+    autolib: Option<bool>,
     autobins: Option<bool>,
     autoexamples: Option<bool>,
     autotests: Option<bool>,
@@ -42,7 +45,7 @@ struct Target {
 
 pub(super) struct Package {
     pub(super) library_name: String,
-    pub(super) library: PathBuf,
+    pub(super) library: Option<PathBuf>,
     pub(super) legacy: bool,
     displaced_targets: PathSet,
     automatic_targets: [(&'static str, bool); 4],
@@ -75,6 +78,7 @@ impl Manifest {
         self,
         directory: &Path,
         inherited_edition: Option<&str>,
+        files: &PathSet,
         roots: &mut PathSet,
         tests: &mut PathSet,
     ) -> Option<Package> {
@@ -94,7 +98,8 @@ impl Manifest {
                 || directory.join("src/lib.rs"),
                 |path| normalize_path(&directory.join(path)),
             );
-        roots.insert(library.clone());
+        let library = (self.lib.is_some() || package.autolib != Some(false)).then_some(library);
+        roots.extend(library.iter().cloned());
         let edition = match package.edition.as_ref() {
             Some(value) if value.get("workspace").and_then(toml::Value::as_bool) == Some(true) => {
                 inherited_edition
@@ -129,7 +134,9 @@ impl Manifest {
                         ));
                     }
                 }
-                for path in target_sources(directory, target_directory, &name, target) {
+                for path in
+                    target_sources(directory, target_directory, &name, target, legacy, files)
+                {
                     if target_directory == "tests" {
                         tests.insert(path.clone());
                     }
@@ -169,26 +176,4 @@ impl Package {
                         })
             })
     }
-}
-
-fn target_sources(owner: &Path, directory: &str, package: &str, target: Target) -> Vec<PathBuf> {
-    if let Some(path) = target.path {
-        return vec![normalize_path(&owner.join(path))];
-    }
-    let Some(name) = target.name else {
-        return Vec::new();
-    };
-    conventional_targets(owner, directory, package, &name)
-}
-
-fn conventional_targets(owner: &Path, directory: &str, package: &str, name: &str) -> Vec<PathBuf> {
-    let base = owner.join(directory).join(name);
-    let mut candidates = vec![
-        owner.join(directory).join(format!("{name}.rs")),
-        base.join("main.rs"),
-    ];
-    if directory == "src/bin" && name == package {
-        candidates.push(owner.join("src/main.rs"));
-    }
-    candidates
 }

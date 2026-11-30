@@ -96,6 +96,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "rust/other/src/lib.rs"
         },
         {
+          "file": "rust/external-targets/ambiguous-left/tests/public_api.rs",
+          "line": 1,
+          "message": "rust/external-targets/ambiguous-left/tests/public_api.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]"
+        },
+        {
           "file": "rust/other/src/lib.rs",
           "line": 1,
           "message": "rust/other/src/lib.rs: source has no corresponding test",

@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 mod manifests;
 mod modules;
+mod owners;
+use owners::find_owner;
 mod resolution;
 mod syntax;
 use manifests::{Manifest, Package};
@@ -15,6 +17,7 @@ use resolution::Resolver;
 #[derive(Default)]
 pub(crate) struct RustTestFacts {
     crates: FxHashMap<PathBuf, Package>,
+    target_owners: FxHashMap<PathBuf, Option<PathBuf>>,
     explicit_tests: PathSet,
     test_helpers: PathSet,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
@@ -28,9 +31,8 @@ pub(crate) struct InlineTest {
 }
 
 impl RustTestFacts {
-    pub(crate) fn owner<'a>(&self, path: &'a Path) -> Option<&'a Path> {
-        path.ancestors()
-            .find(|ancestor| self.crates.contains_key(*ancestor))
+    pub(crate) fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
+        find_owner(path, &self.target_owners, &self.crates)
     }
 
     pub(crate) fn explicit_test(&self, path: &Path) -> bool {
@@ -79,11 +81,21 @@ pub(super) fn collect(
             ))
         })
         .collect();
+    let rust_inventory: PathSet = files
+        .iter()
+        .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
+        .cloned()
+        .collect();
     for (directory, manifest) in manifests {
+        manifest.record_explicit_targets(&directory, &mut facts.target_owners);
         let inherited = inherited_editions.get(&directory).map(String::as_str);
-        if let Some(package) =
-            manifest.package(&directory, inherited, &mut roots, &mut facts.explicit_tests)
-        {
+        if let Some(package) = manifest.package(
+            &directory,
+            inherited,
+            &rust_inventory,
+            &mut roots,
+            &mut facts.explicit_tests,
+        ) {
             facts.crates.insert(directory, package);
         }
     }
@@ -91,7 +103,7 @@ pub(super) fn collect(
         .par_iter()
         .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
         .filter_map(|file| {
-            let owner = facts.owner(file)?;
+            let owner = find_owner(file, &facts.target_owners, &facts.crates)?;
             let parsed = sources
                 .read_path(file)
                 .ok()
@@ -125,10 +137,12 @@ pub(super) fn collect(
     }
     let mut crate_names = fx_map();
     for package in facts.crates.values() {
-        crate_names
-            .entry(package.library_name.as_str())
-            .or_insert_with(Vec::new)
-            .push(package.library.as_path());
+        if let Some(library) = &package.library {
+            crate_names
+                .entry(package.library_name.as_str())
+                .or_insert_with(Vec::new)
+                .push(library.as_path());
+        }
     }
     let mut edges = Vec::new();
     let resolver = Resolver {

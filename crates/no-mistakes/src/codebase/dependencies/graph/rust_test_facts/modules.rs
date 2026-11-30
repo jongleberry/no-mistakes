@@ -2,6 +2,7 @@ use super::syntax::{Parsed, ScopedPath};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
+mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
 
@@ -41,34 +42,12 @@ impl<'a> Modules<'a> {
             children: fx_map(),
             inventory: fx_map(),
         };
-        for (file, owner, source) in parsed {
-            let Some(source) = source else { continue };
-            index.inventory.insert(file.as_path(), (owner, source));
-            for declaration in &source.modules {
-                let Some(child) = declared_file(file, declaration, files, roots) else {
-                    continue;
-                };
-                let parent = Module {
-                    file,
-                    inline: declaration.scope.clone(),
-                };
-                let nested = index.children.entry(parent.clone()).or_default();
-                let name = declaration.name.as_str();
-                nested
-                    .entry(name)
-                    .and_modify(|existing| {
-                        if *existing != Some(child) {
-                            *existing = None;
-                        }
-                    })
-                    .or_insert(Some(child));
-                index
-                    .parents
-                    .entry(child.to_path_buf())
-                    .or_default()
-                    .push(parent);
-            }
-        }
+        index
+            .inventory
+            .extend(parsed.iter().filter_map(|(file, owner, source)| {
+                Some((file.as_path(), (*owner, source.as_ref()?)))
+            }));
+        index.register_modules(parsed);
         for parents in index.parents.values_mut() {
             parents.dedup();
         }
@@ -158,10 +137,13 @@ fn declared_file<'a>(
     file: &Path,
     declaration: &super::syntax::Module,
     files: &'a PathSet,
-    roots: &PathSet,
+    directory_owned: bool,
 ) -> Option<&'a Path> {
     let parent = file.parent()?;
-    let base = if roots.contains(file) || file.file_name().is_some_and(|name| name == "mod.rs") {
+    let base = if directory_owned
+        || declaration.source_relative
+        || file.file_name().is_some_and(|name| name == "mod.rs")
+    {
         parent.to_path_buf()
     } else {
         parent.join(file.file_stem()?)

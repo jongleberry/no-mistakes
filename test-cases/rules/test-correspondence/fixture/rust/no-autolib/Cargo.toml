@@ -1,0 +1,5 @@
+[package]
+name = "no-autolib"
+version = "0.0.0"
+edition = "2024"
+autolib = false

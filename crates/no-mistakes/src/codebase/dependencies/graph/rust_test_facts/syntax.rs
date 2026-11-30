@@ -1,6 +1,6 @@
+mod inline_modules;
 use std::path::PathBuf;
 use syn::ext::IdentExt;
-use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 mod imports;
 mod macros;
@@ -18,6 +18,7 @@ pub(super) struct Parsed {
     pub(super) bindings: Vec<Binding>,
     scope: Vec<String>,
     directory: PathBuf,
+    source_relative: bool,
     block_depth: usize,
     test_module_depth: usize,
 }
@@ -34,6 +35,7 @@ pub(super) struct Module {
     pub(super) scope: Vec<String>,
     pub(super) name: String,
     pub(super) directory: PathBuf,
+    pub(super) source_relative: bool,
     pub(super) path: Option<PathBuf>,
 }
 
@@ -95,47 +97,7 @@ impl<'ast> Visit<'ast> for Parsed {
     }
 
     fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {
-        let name = module.ident.unraw().to_string();
-        let path = module_path(module);
-        if self.block_depth != 0 {
-            visit::visit_item_mod(self, module);
-            return;
-        }
-        if module.content.is_none() {
-            self.modules.push(Module {
-                scope: self.scope.clone(),
-                name,
-                directory: self.directory.clone(),
-                path,
-            });
-        } else {
-            self.inline_modules.push((self.scope.clone(), name.clone()));
-            self.scope.push(name.clone());
-            let directory = self
-                .directory
-                .join(path.unwrap_or_else(|| PathBuf::from(&name)));
-            let previous = std::mem::replace(&mut self.directory, directory);
-            let start = self.paths.len();
-            let is_test_module = module.attrs.iter().any(cfg_test);
-            self.test_module_depth += usize::from(is_test_module);
-            visit::visit_item_mod(self, module);
-            self.test_module_depth -= usize::from(is_test_module);
-            self.directory = previous;
-            if is_test_module {
-                let paths = if self.test_module_depth == 0 {
-                    self.paths.split_off(start)
-                } else {
-                    self.paths[start..].to_vec()
-                };
-                self.inline.push(Inline {
-                    parent: self.scope[..self.scope.len() - 1].to_vec(),
-                    name,
-                    line: module.span().start().line,
-                    paths,
-                });
-            }
-            self.scope.pop();
-        }
+        self.record_module(module);
     }
 
     fn visit_item_use(&mut self, usage: &'ast syn::ItemUse) {

@@ -37,41 +37,17 @@ impl<'a> Resolver<'a, '_> {
             && !matches!(head.as_str(), "self" | "super" | "crate");
         if legacy_import {
             let root = self.modules.crate_root(current.file)?;
-            if self.modules.child(&root, head).is_some()
-                || self.modules.binding(&root, head).is_some()
-                || self.modules.declares_type(&root, head)
-            {
+            if self.has_local_name(&root, head) {
                 return self.resolve_in(root, segments, aliases_left);
             }
         }
-        if !absolute && !legacy_import {
-            match head.as_str() {
-                "super" => {
-                    let mut module = self.modules.parent(current)?;
-                    let mut suffix = rest;
-                    while let Some((qualifier, remaining)) = suffix.split_first() {
-                        if qualifier != "super" {
-                            break;
-                        }
-                        module = self.modules.parent(module)?;
-                        suffix = remaining;
-                    }
-                    return self.resolve_in(module, suffix, aliases_left);
-                }
-                "self" => return self.resolve_in(current, rest, aliases_left),
-                "crate" => {
-                    let root = self.modules.crate_root(current.file)?;
-                    return self.resolve_in(root, rest, aliases_left);
-                }
-                local
-                    if self.modules.child(&current, local).is_some()
-                        || self.modules.binding(&current, local).is_some()
-                        || self.modules.declares_type(&current, local) =>
-                {
-                    return self.resolve_in(current, segments, aliases_left);
-                }
-                _ => {}
-            }
+        if !absolute
+            && !legacy_import
+            && (matches!(head.as_str(), "self" | "super" | "crate")
+                || self.has_local_name(&current, head))
+        {
+            let (module, suffix) = self.local_path(current, head, rest, segments)?;
+            return self.resolve_in(module, suffix, aliases_left);
         }
         let targets = self.crate_names.get(head.as_str())?;
         let target = match targets.as_slice() {
@@ -88,6 +64,39 @@ impl<'a> Resolver<'a, '_> {
         };
         let entry = self.modules.files.get(target)?;
         self.resolve_in(Module::root(entry), rest, aliases_left)
+    }
+
+    fn has_local_name(&self, module: &Module<'a>, name: &str) -> bool {
+        self.modules.child(module, name).is_some()
+            || self.modules.binding(module, name).is_some()
+            || self.modules.declares_type(module, name)
+    }
+
+    fn local_path<'s>(
+        &self,
+        current: Module<'a>,
+        head: &str,
+        rest: &'s [String],
+        segments: &'s [String],
+    ) -> Option<(Module<'a>, &'s [String])> {
+        let (module, suffix) = match head {
+            "super" => {
+                let mut module = self.modules.parent(current)?;
+                let mut suffix = rest;
+                while let Some((qualifier, remaining)) = suffix.split_first() {
+                    if qualifier != "super" {
+                        break;
+                    }
+                    module = self.modules.parent(module)?;
+                    suffix = remaining;
+                }
+                (module, suffix)
+            }
+            "self" => (current, rest),
+            "crate" => (self.modules.crate_root(current.file)?, rest),
+            _ => (current, segments),
+        };
+        Some((module, suffix))
     }
 
     fn resolve_in(

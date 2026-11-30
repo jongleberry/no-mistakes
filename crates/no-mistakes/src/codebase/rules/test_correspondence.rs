@@ -77,7 +77,7 @@ struct Application<'a> {
 }
 
 impl<'a> Application<'a> {
-    fn package<'p>(&self, file: &'p Path) -> Option<&'p Path> {
+    fn package<'p>(&'p self, file: &'p Path) -> Option<&'p Path> {
         match self.layout.options.language {
             Language::Rust => self.graph.rust_test_facts.owner(file),
             Language::TypeScript => file.ancestors().find(|ancestor| self.package_roots.contains(*ancestor))

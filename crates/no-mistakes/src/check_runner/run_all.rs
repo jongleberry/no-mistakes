@@ -7,17 +7,19 @@ mod entry;
 mod playwright;
 mod setup;
 
+pub(super) use entry::run_all_with_session_options;
 pub use entry::{
     run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, AnalysisOptions,
 };
-pub(super) fn run_all_with_session_options(
+
+fn run(
     session: &Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     root: PathBuf,
-    config_path: Option<PathBuf>,
-    tsconfig_path: Option<PathBuf>,
+    (config_path, tsconfig_path): (Option<PathBuf>, Option<PathBuf>),
     include_suppressed: bool,
     include_runner_config_deadlines: bool,
     options: AnalysisOptions,
+    check_discovery_deadline: fn() -> Result<()>,
 ) -> Result<CheckResults> {
     let include_sql_verdicts = options.include_sql_verdicts;
     let session = session.scoped_checks();
@@ -53,7 +55,7 @@ pub(super) fn run_all_with_session_options(
         .then(|| plan.integration_runner_configs.clone())
         .flatten();
     no_mistakes::invocation::set_timeout_phase("check.discovery");
-    no_mistakes::invocation::check_timeout()?;
+    check_discovery_deadline()?;
     let (views, discover_duration) = no_mistakes::diagnostics::measure_if_enabled(
         "discovery",
         no_mistakes::diagnostics::TimingKind::Serial,

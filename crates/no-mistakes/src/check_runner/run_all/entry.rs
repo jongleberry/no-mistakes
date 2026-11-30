@@ -1,4 +1,3 @@
-use super::run_all_with_session_options;
 use no_mistakes::config::v2::Effort;
 
 #[derive(Default)]
@@ -60,7 +59,7 @@ pub fn run_all_with_options(
         no_mistakes::diagnostics::current(),
     );
     no_mistakes::ast::with_request_parse_cache(|| {
-        run_all_with_session_options(
+        super::run_all_with_session_options(
             &session,
             root,
             config_path,
@@ -71,3 +70,27 @@ pub fn run_all_with_options(
         )
     })
 }
+
+pub(in crate::check_runner) fn run_all_with_session_options(
+    session: &std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
+    root: PathBuf,
+    config_path: Option<PathBuf>,
+    tsconfig_path: Option<PathBuf>,
+    include_suppressed: bool,
+    include_runner_config_deadlines: bool,
+    options: AnalysisOptions,
+) -> Result<CheckResults> {
+    super::run(
+        session,
+        root,
+        (config_path, tsconfig_path),
+        include_suppressed,
+        include_runner_config_deadlines,
+        options,
+        no_mistakes::invocation::check_timeout,
+    )
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "discovery_deadline_tests.rs"]
+mod discovery_deadline_tests;

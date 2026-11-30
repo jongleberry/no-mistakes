@@ -67,8 +67,22 @@ pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
             return cleanup_wait_error(child, &process_tree, stdout_reader, stderr_reader, err)
         }
     };
-    let stdout = receive_or_terminate(&stdout_reader, &mut child, &process_tree)?;
-    let stderr = receive_or_terminate(&stderr_reader, &mut child, &process_tree)?;
+    collect_output(
+        status,
+        [&stdout_reader, &stderr_reader],
+        &mut child,
+        &process_tree,
+    )
+}
+
+fn collect_output(
+    status: std::process::ExitStatus,
+    [stdout_reader, stderr_reader]: [&PipeReader; 2],
+    child: &mut std::process::Child,
+    process_tree: &ProcessTree,
+) -> std::io::Result<Output> {
+    let stdout = receive_or_terminate(stdout_reader, child, process_tree)?;
+    let stderr = receive_or_terminate(stderr_reader, child, process_tree)?;
     Ok(Output {
         status,
         stdout,
@@ -168,3 +182,8 @@ pub(super) fn read_pipe<R: Read>(mut pipe: R) -> std::io::Result<Vec<u8>> {
     pipe.read_to_end(&mut bytes)?;
     Ok(bytes)
 }
+
+#[cfg(unix)]
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "child/output_tests.rs"]
+mod output_tests;

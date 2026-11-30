@@ -88,10 +88,10 @@ fn php_reads_readonly_classes_and_leading_route_separators() {
     let files = all_files(&root);
     let store = store_for(&files);
     let facts = collect_php_facts(&root, &files, &[".".into()], Some("laravel"), &store);
-    assert!(facts
-        .declarations
-        .keys()
-        .any(|name| name == "App.Dto.UserDto" || name == "UserDto"));
+    let dto = root.join("app/Dto/UserDto.php");
+    for name in ["App.Dto.UserDto", "UserDto"] {
+        assert_eq!(facts.declarations.get(name), Some(&[dto.clone()].into()));
+    }
     let routes = facts
         .files
         .values()

@@ -1,83 +1,92 @@
 use super::kafka::KafkaFile;
 use super::kafka_go_record::go_outer_topic_spans;
-use super::kafka_topic_text::{bare_subscribe_literal, closed_literal, DollarScope};
-use regex::Regex;
+use super::kafka_match::CodePattern;
+use super::kafka_topic_text::{bare_subscribe_literal, closed_literal, go_raw_topic, DollarScope};
 use std::sync::OnceLock;
 
 // Static shapes from docs/feature-parity.md. Runtime topics and regex subscriptions stay unmatched.
-pub(super) fn extra_produces(source: &str, file: KafkaFile) -> Vec<String> {
-    let mut values = Vec::new();
-    if file.allows_go() {
-        push_go_records(&mut values, source);
+pub(super) fn extend_topics(
+    source: &str,
+    code: &str,
+    file: KafkaFile,
+    produces: &mut Vec<String>,
+    consumes: &mut Vec<String>,
+) {
+    match file {
+        KafkaFile::Go => {
+            push_go_records(produces, source);
+            push_quoted_block(consumes, source, code, go_subscribe_re(), file);
+        }
+        KafkaFile::Php => {
+            push_group(produces, source, code, php_topic_re(), file.dollar_scope());
+        }
+        KafkaFile::Java | KafkaFile::Kotlin => {
+            push_group(
+                produces,
+                source,
+                code,
+                java_record_re(),
+                file.dollar_scope(),
+            );
+            push_quoted_block(consumes, source, code, java_subscribe_re(), file);
+        }
+        KafkaFile::Elixir => {
+            push_group(
+                produces,
+                source,
+                code,
+                elixir_produce_re(),
+                file.dollar_scope(),
+            );
+            push_group(
+                consumes,
+                source,
+                code,
+                elixir_subscribe_re(),
+                file.dollar_scope(),
+            );
+        }
+        KafkaFile::Ruby => {
+            push_group(
+                consumes,
+                source,
+                code,
+                ruby_subscribe_re(),
+                file.dollar_scope(),
+            );
+        }
+        KafkaFile::Shared | KafkaFile::Rust | KafkaFile::Dart => {}
     }
-    if file.allows_rust_records() {
-        push_group(&mut values, source, rust_record_re(), DollarScope::None);
-    }
-    if file.allows_named_produce() {
-        push_group(&mut values, source, named_produce_re(), file.dollar_scope());
-    }
-    if file.allows_php() {
-        push_group(
-            &mut values,
-            source,
-            php_topic_re(),
-            DollarScope::DoubleQuote,
-        );
-    }
-    if file.allows_java() {
-        push_group(&mut values, source, java_record_re(), file.dollar_scope());
-    }
-    if file.allows_elixir() {
-        push_group(&mut values, source, elixir_produce_re(), DollarScope::None);
-    }
-    values
-}
-
-pub(super) fn extra_consumes(source: &str, file: KafkaFile) -> Vec<String> {
-    let mut values = Vec::new();
-    if file.allows_go() {
-        push_quoted_block(&mut values, source, go_subscribe_re(), DollarScope::None);
-    }
-    if file.allows_ruby() {
-        push_group(&mut values, source, ruby_subscribe_re(), DollarScope::None);
-    }
-    if file.allows_java() {
-        push_quoted_block(
-            &mut values,
-            source,
-            java_subscribe_re(),
-            file.dollar_scope(),
-        );
-    }
-    if file.allows_elixir() {
-        push_group(
-            &mut values,
-            source,
-            elixir_subscribe_re(),
-            DollarScope::None,
-        );
-    }
-    values
 }
 
 fn push_go_records(values: &mut Vec<String>, source: &str) {
     for (start, end) in go_outer_topic_spans(source) {
         let text = &source[start..end];
-        if let Some(literal) = closed_literal(source, start, end, text, DollarScope::None) {
+        if let Some(literal) = if source[..start].ends_with('`') {
+            super::kafka_topic_text::complete_topic(source, start, end, text)
+        } else {
+            closed_literal(source, start, end, text, DollarScope::None)
+        } {
             values.push(literal);
         }
     }
 }
 
-fn push_group(values: &mut Vec<String>, source: &str, re: &Regex, dollar_scope: DollarScope) {
-    for cap in re.captures_iter(source) {
+fn push_group(
+    values: &mut Vec<String>,
+    source: &str,
+    code: &str,
+    re: &CodePattern,
+    dollar_scope: DollarScope,
+) {
+    for (offset, cap) in re.captures(source, code) {
         let Some(topic) = cap.get(1) else {
             continue;
         };
         if let Some(literal) = closed_literal(
             source,
-            topic.start(),
-            topic.end(),
+            offset + topic.start(),
+            offset + topic.end(),
             topic.as_str(),
             dollar_scope,
         ) {
@@ -89,84 +98,88 @@ fn push_group(values: &mut Vec<String>, source: &str, re: &Regex, dollar_scope: 
 fn push_quoted_block(
     values: &mut Vec<String>,
     source: &str,
-    re: &Regex,
-    dollar_scope: DollarScope,
+    code: &str,
+    re: &CodePattern,
+    file: KafkaFile,
 ) {
-    for cap in re.captures_iter(source) {
+    for (_, cap) in re.captures(source, code) {
         let block = cap.get(1).map(|m| m.as_str()).unwrap_or("");
         for element in block.split(',') {
-            if let Some(literal) = bare_subscribe_literal(element.trim(), dollar_scope) {
+            let element = element.trim();
+            let topic = if matches!(file, KafkaFile::Go) && element.starts_with('`') {
+                go_raw_topic(element)
+                    .filter(|topic| !topic.starts_with('^') && !topic.contains('*'))
+            } else {
+                bare_subscribe_literal(element, file.dollar_scope())
+            };
+            if let Some(literal) = topic {
                 values.push(literal);
             }
         }
     }
 }
 
-fn rust_record_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"\b(?:FutureRecord|BaseRecord)::to\(\s*["']([^"'\r\n]+)["']"#)
-            .expect("rust record")
-    })
+fn php_topic_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| CodePattern::new(r"\bnewTopic\s*\(", r#"\s*["']([^"'\r\n]+)["']"#))
 }
 
-fn named_produce_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
+fn java_record_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#"(?:\.|#)produce\(\s*[^)\n]*?\btopic\s*:\s*["']([^"'\r\n]+)["']"#)
-            .expect("named produce")
-    })
-}
-
-fn php_topic_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"\bnewTopic\(\s*["']([^"'\r\n]+)["']"#).expect("php topic"))
-}
-
-fn java_record_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"\bProducerRecord\s*(?:<[^>\n]*>)?\(\s*["']([^"'\r\n]+)["']"#)
-            .expect("java record")
-    })
-}
-
-fn elixir_produce_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#":brod\.produce_sync\(\s*[^,\n]+,\s*["']([^"'\r\n]+)["']"#)
-            .expect("elixir produce")
-    })
-}
-
-fn go_subscribe_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"SubscribeTopics\(\s*\[\]string\s*\{([^}]*)\}"#).expect("go subscribe")
-    })
-}
-
-fn ruby_subscribe_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"\bsubscribe\(\s*["']([^"'\r\n]+)["']"#).expect("ruby subscribe")
-    })
-}
-
-fn java_subscribe_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"subscribe\(\s*(?:List\.of|Arrays\.asList|Collections\.singletonList|listOf)\(([^)]*)\)"#,
+        CodePattern::new(
+            r"\bProducerRecord",
+            r#"\s*(?:<[^>\n]*>)?\s*\(\s*["']([^"'\r\n]+)["']"#,
         )
-        .expect("java subscribe")
     })
 }
 
-fn elixir_subscribe_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
+fn elixir_produce_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#":brod\.subscribe\(\s*[^,\n]+,\s*[^,\n]+,\s*["']([^"'\r\n]+)["']"#)
-            .expect("elixir subscribe")
+        CodePattern::new(
+            r":brod\.produce_sync\(",
+            r#"\s*[^,\n]+,\s*["']([^"'\r\n]+)["']"#,
+        )
+    })
+}
+
+fn go_subscribe_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| CodePattern::new(r"SubscribeTopics\(", r#"\s*\[\]string\s*\{([^}]*)\}"#))
+}
+
+fn ruby_subscribe_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| CodePattern::new(r"\bsubscribe\(", r#"\s*["']([^"'\r\n]+)["']"#))
+}
+
+fn java_subscribe_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| {
+        CodePattern::new(
+            r"subscribe\s*\(",
+            r"\s*(?:List\s*\.\s*of|Arrays\s*\.\s*asList|Collections\s*\.\s*singletonList|listOf)\s*\(([^)]*)\)",
+        )
+    })
+}
+
+fn elixir_subscribe_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| {
+        CodePattern::new(
+            r":brod\.subscribe\(",
+            r#"\s*[^,\n]+,\s*[^,\n]+,\s*["']([^"'\r\n]+)["']"#,
+        )
+    })
+}
+
+pub(super) fn kafka_produce_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| {
+        CodePattern::new(
+            r"(?:\.|#)\s*send\s*\(",
+            r#"\s*(?:\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']|["']([^"'\r\n]+)["'])"#,
+        )
     })
 }

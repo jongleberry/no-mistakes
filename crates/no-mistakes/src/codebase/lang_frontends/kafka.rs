@@ -1,16 +1,11 @@
+use super::kafka_match::CodePattern;
 use super::kafka_topic_text::DollarScope;
 use crate::codebase::ts_source::SourceStore;
-use regex::Regex;
 use std::path::Path;
 use std::sync::OnceLock;
 
 #[derive(Clone, Copy)]
 pub(crate) enum KafkaFile {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "path-free unit tests construct this variant")
-    )]
-    Historical,
     Go,
     Rust,
     Ruby,
@@ -45,41 +40,9 @@ impl KafkaFile {
         }
     }
 
-    pub(super) fn allows_go(self) -> bool {
-        matches!(self, Self::Historical | Self::Go)
-    }
-
-    pub(super) fn allows_rust_records(self) -> bool {
-        matches!(self, Self::Historical | Self::Rust)
-    }
-
-    pub(super) fn allows_named_produce(self) -> bool {
-        matches!(self, Self::Historical | Self::Ruby | Self::Dart)
-    }
-
-    pub(super) fn allows_php(self) -> bool {
-        matches!(self, Self::Historical | Self::Php)
-    }
-
-    pub(super) fn allows_java(self) -> bool {
-        matches!(self, Self::Historical | Self::Java | Self::Kotlin)
-    }
-
-    pub(super) fn allows_elixir(self) -> bool {
-        matches!(self, Self::Historical | Self::Elixir)
-    }
-
-    pub(super) fn allows_ruby(self) -> bool {
-        matches!(self, Self::Historical | Self::Ruby)
-    }
-
     fn strip(self, source: &str) -> String {
         match self {
-            Self::Historical | Self::Rust => super::strip::strip_comments_keep_strings_rust(source),
             Self::Go => super::strip::strip_comments_keep_strings_go(source),
-            Self::Ruby => {
-                super::strip::strip_comments_keep_strings(&blank_ruby_block_comments(source))
-            }
             _ => super::strip::strip_comments_keep_strings(source),
         }
     }
@@ -111,14 +74,56 @@ pub(crate) fn extract_kafka_topics_for(
     source: &str,
     file: KafkaFile,
 ) -> (Vec<String>, Vec<String>) {
-    let source = file.strip(source);
-    let mut produces = extract_named(&source, kafka_produce_re(), file.dollar_scope());
-    produces.extend(super::kafka_literals::extra_produces(&source, file));
-    let mut consumes = extract_kafka_consumes(&source, file.dollar_scope());
-    consumes.extend(super::kafka_literals::extra_consumes(&source, file));
+    // The Ruby grammar also ends block comments at longer names starting with "=end".
+    let ruby_source = matches!(file, KafkaFile::Ruby).then(|| blank_ruby_block_comments(source));
+    let source = ruby_source.as_deref().unwrap_or(source);
+    let super::kafka_named_produce::Scan {
+        source,
+        code,
+        mut produces,
+        consumes: parsed_consumes,
+    } = prepare_source(source, file);
+    produces.extend(extract_named(
+        &source,
+        &code,
+        super::kafka_literals::kafka_produce_re(),
+        file.dollar_scope(),
+    ));
+    let mut consumes = extract_kafka_consumes(&source, &code, file.dollar_scope());
+    super::kafka_literals::extend_topics(&source, &code, file, &mut produces, &mut consumes);
+    if matches!(file, KafkaFile::Ruby | KafkaFile::Dart | KafkaFile::Rust) {
+        consumes.retain(|topic| !topic.contains('\\'));
+    }
+    consumes.extend(parsed_consumes);
     dedup(&mut produces);
     dedup(&mut consumes);
     (produces, consumes)
+}
+
+fn prepare_source(source: &str, file: KafkaFile) -> super::kafka_named_produce::Scan {
+    let scan = if matches!(file, KafkaFile::Rust) {
+        Some(super::kafka_rust_records::scan(source))
+    } else {
+        super::kafka_named_produce::scan_source(source, file)
+    };
+    if let Some(scan) = scan {
+        return scan;
+    }
+    let stripped = file.strip(source);
+    let code = if matches!(
+        file,
+        KafkaFile::Shared | KafkaFile::Kotlin | KafkaFile::Elixir
+    ) {
+        stripped.clone()
+    } else {
+        super::strip::mask_strings_with_backticks(&stripped, !matches!(file, KafkaFile::Go))
+    };
+    super::kafka_named_produce::Scan {
+        source: stripped,
+        code,
+        produces: Vec::new(),
+        consumes: Vec::new(),
+    }
 }
 
 pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
@@ -131,8 +136,7 @@ pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
 pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
     let file = KafkaFile::from_path(path);
     let source = sources.read_path(path).ok()?;
-    let text = file.strip(&source);
-    Some(extract_kafka_topics_for(&text, file))
+    Some(extract_kafka_topics_for(&source, file))
 }
 
 fn dedup(values: &mut Vec<String>) {
@@ -140,12 +144,12 @@ fn dedup(values: &mut Vec<String>) {
     values.dedup();
 }
 
-fn extract_named(source: &str, re: &Regex, scope: DollarScope) -> Vec<String> {
+fn extract_named(source: &str, code: &str, re: &CodePattern, scope: DollarScope) -> Vec<String> {
     let mut values: Vec<String> = re
-        .captures_iter(source)
-        .filter_map(|cap| {
+        .captures(source, code)
+        .filter_map(|(offset, cap)| {
             let matched = cap.iter().skip(1).flatten().next()?;
-            let (start, end) = (matched.start(), matched.end());
+            let (start, end) = (offset + matched.start(), offset + matched.end());
             super::kafka_topic_text::closed_literal(source, start, end, matched.as_str(), scope)
         })
         .collect();
@@ -154,9 +158,9 @@ fn extract_named(source: &str, re: &Regex, scope: DollarScope) -> Vec<String> {
     values
 }
 
-fn extract_kafka_consumes(source: &str, dollar_scope: DollarScope) -> Vec<String> {
-    let mut values = extract_named(source, kafka_consume_re(), dollar_scope);
-    for cap in kafka_consume_array_re().captures_iter(source) {
+fn extract_kafka_consumes(source: &str, code: &str, dollar_scope: DollarScope) -> Vec<String> {
+    let mut values = extract_named(source, code, kafka_consume_re(), dollar_scope);
+    for (_, cap) in kafka_consume_array_re().captures(source, code) {
         let borrowed = cap.get(1).is_some();
         let block = cap.get(2).map(|m| m.as_str()).unwrap_or("");
         for element in block.split(',') {
@@ -176,24 +180,17 @@ fn extract_kafka_consumes(source: &str, dollar_scope: DollarScope) -> Vec<String
     values
 }
 
-fn kafka_produce_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
+fn kafka_consume_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(
-            r#"(?:\.|#)send\(\s*(?:\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']|["']([^"'\r\n]+)["'])"#,
+        CodePattern::new(
+            r"subscribe\s*\(",
+            r#"\s*\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']"#,
         )
-        .expect("produce")
     })
 }
 
-fn kafka_consume_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"subscribe\(\s*\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']"#).expect("consume")
-    })
-}
-
-fn kafka_consume_array_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"subscribe\(\s*(&)?\s*\[([^\]]*)\]"#).expect("consume array"))
+fn kafka_consume_array_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| CodePattern::new(r"subscribe\s*\(", r#"\s*(&)?\s*\[([^\]]*)\]"#))
 }

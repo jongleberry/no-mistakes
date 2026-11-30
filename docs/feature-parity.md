@@ -762,6 +762,12 @@ by the configured producer and consumer globs. It emits the existing
 `queue-enqueue` and `queue-worker` edges. For example, a Java producer calling
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
+Rust record constructors and Ruby and Dart named producers decode supported
+string escapes. Static subscription literals in those languages use the same
+decoding when matching topics. Raw Rust and Dart literals preserve their
+backslashes. The scanner abstains when it cannot decode a literal.
+Ruby producers use the last proven topic in keyword order. A later unresolved
+keyword splat makes the topic uncertain.
 The virtual job identity is `<cluster>:<topic>` when a configured logical
 cluster or broker namespace is present and non-empty, and the bare topic
 otherwise. The queue name falls back to `default` when no cluster is set; that
@@ -782,17 +788,20 @@ consumer.subscribe(["mail.welcome"])
 ```go
 _ = &Writer{Topic: "mail.welcome"}
 _ = ProducerMessage{Topic: "mail.welcome"}
-consumer.SubscribeTopics([]string{"mail.welcome"}, nil)
+consumer.SubscribeTopics([]string{`mail.welcome`}, nil)
 ```
 
 ```rust
 FutureRecord::to("mail.welcome")
-BaseRecord::to("mail.welcome")
+BaseRecord::to(r#"mail.welcome"#)
 consumer.subscribe(&["mail.welcome"])
 ```
 
 ```ruby
-producer.produce(payload, topic: "mail.welcome")
+producer.produce(
+  JSON.generate(payload),
+  topic: "mail.welcome"
+)
 consumer.subscribe("mail.welcome")
 ```
 

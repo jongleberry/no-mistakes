@@ -39,10 +39,11 @@ pub fn language_frontend_fixture() -> LanguageFrontendFixture {
     let repo = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
     );
+    let regressions = root.join("kafka-languages/regressions");
     let mut files = discover_visible_paths(&repo)
         .into_iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(&repo.join(path)))
-        .filter(|path| path.starts_with(&root))
+        .filter(|path| path.starts_with(&root) && !path.starts_with(&regressions))
         .collect::<Vec<_>>();
     files.sort();
     LanguageFrontendFixture {

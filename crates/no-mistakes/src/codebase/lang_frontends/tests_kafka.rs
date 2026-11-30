@@ -1,12 +1,7 @@
 use crate::codebase::lang_frontends::kafka::{extract_kafka_topics_for, KafkaFile};
 use std::path::{Path, PathBuf};
 
-pub(super) fn extract_kafka_topics(source: &str) -> (Vec<String>, Vec<String>) {
-    // Callers without a path keep the historical Ruby-subscribe scan.
-    extract_kafka_topics_for(source, KafkaFile::Historical)
-}
-
-fn source(root: &str, rel: &str) -> String {
+pub(super) fn source(root: &str, rel: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/lang-frontends")
         .join(root)
@@ -87,4 +82,112 @@ fn elixir_kafka_literals_skip_runtime_topics_and_regex_subscriptions() {
 #[test]
 fn dart_kafka_literals_skip_runtime_topics_and_regex_subscriptions() {
     assert_static_pair("dart/produce.dart", "dart/consume.dart");
+}
+
+#[test]
+fn kafka_extended_static_topics_from_saved_sources() {
+    for (file, produced, consumed) in [
+        (
+            "go/raw.go",
+            &["raw.go.publish"][..],
+            &["raw.go.consume"][..],
+        ),
+        (
+            "rust/raw.rs",
+            &[
+                "raw.rust",
+                "raw.rust.generic",
+                "raw.rust.hash",
+                "raw.rust.macro",
+                "raw.rust.repetition",
+                "raw.rust.select",
+            ],
+            &["rust.after_raw_url"],
+        ),
+        ("rust/included_record.rs", &["rust.included_record"], &[]),
+        (
+            "ruby/balanced.rb",
+            &[
+                "ruby.computed_payload",
+                "ruby.forwarded",
+                "ruby.hash",
+                "ruby.interpolation",
+                "ruby.keyword_splat",
+                "ruby.multiline",
+                "ruby.nested_interpolation",
+                "ruby.symbol_hash",
+                "ruby.symbol_interpolation",
+            ],
+            &["mail.#{tenant}", "ruby.after_example"],
+        ),
+        (
+            "dart/balanced.dart",
+            &[
+                "dart.cascade",
+                "dart.chained_cascade",
+                "dart.map",
+                "dart.multiline",
+                "dart.quoted_key",
+                "dart.raw.$tenant",
+                "dart.raw_map",
+            ],
+            &[],
+        ),
+        ("dart/interpolation.dart", &["mail.$1"], &[]),
+        (
+            "dart/template_calls.dart",
+            &["dart.comment", "dart.template"],
+            &[],
+        ),
+        ("dart/raw-mask.dart", &["dart.after_raw_string"], &[]),
+        (
+            "php/string.php",
+            &["php.after_comment", "php.interpolation", "php.real"],
+            &[],
+        ),
+        ("php/tagless.php", &["php.tagless"], &[]),
+        ("php/template.php", &["php.template"], &[]),
+        (
+            "java/text-block.java",
+            &["java.after_text_block"],
+            &["java.comment_factory", "java.comment_qualifier"],
+        ),
+        ("elixir/interpolation.ex", &["elixir.interpolation"], &[]),
+        ("kotlin/interpolation.kt", &["kotlin.interpolation"], &[]),
+        ("python/interpolation.py", &["python.interpolation"], &[]),
+    ] {
+        let (producer_topics, consumer_topics) = topics("kafka-languages/regressions", file);
+        assert_eq!(producer_topics, produced, "{file}");
+        assert_eq!(consumer_topics, consumed, "{file}");
+    }
+}
+
+#[test]
+fn kafka_rust_comment_removal_preserves_raw_identifiers() {
+    let source = source("kafka-languages/regressions", "rust/raw.rs");
+    let code = super::strip::strip_comments_keep_strings_rust(&source);
+    assert!(!code.contains("ghost.comment"));
+    assert!(code.contains("let r#type ="));
+    assert!(code.contains(r"FutureRecord::to('\'')"));
+}
+
+#[test]
+fn kafka_shared_operations_work_in_each_concrete_file_kind() {
+    let source = source("kafka-languages/regressions", "shared-operation.txt");
+    for file in [
+        KafkaFile::Go,
+        KafkaFile::Rust,
+        KafkaFile::Ruby,
+        KafkaFile::Php,
+        KafkaFile::Java,
+        KafkaFile::Kotlin,
+        KafkaFile::Elixir,
+        KafkaFile::Dart,
+        KafkaFile::Shared,
+    ] {
+        assert_eq!(
+            extract_kafka_topics_for(&source, file),
+            (welcome(), welcome())
+        );
+    }
 }

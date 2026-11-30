@@ -1,0 +1,6 @@
+producer.produce(topic: "ruby.control")
+producer.produce(topic: "bad.\u{0061 q}")
+producer.produce(topic: "bad.\u{D800}")
+producer.produce(topic: "bad.\xq0")
+producer.produce(topic: "bad.\uQQQQ")
+producer.produce(topic:)

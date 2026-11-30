@@ -1,3 +1,5 @@
+import { withTx } from './tx'
+
 const Map = customConstructor
 
 class Matching {
@@ -32,9 +34,11 @@ class Matching {
 
   run() {
     tag`template`
-    this.repeated.trim()
-    this.conflicting.trim()
-    this.stringResult.replace('a', () => 'b')
+    withTx(() => {
+      this.repeated.trim()
+      this.conflicting.trim()
+      this.stringResult.replace('a', () => 'b')
+    })
     this.badCallback.map(value => value)
     this.builtinCallback.replace('a', () => 'b')
     this.arrayWithoutResultProof.some(value => value)

@@ -141,9 +141,10 @@ fn class_field_initializers_require_matching_runtime_values() {
 
 #[test]
 fn only_consistent_fields_and_supported_receiver_uses_are_proven() {
-    let source = include_str!(
-        "../../../test-cases/typescript/builtin-receivers/fixture/class-field-edge-cases.ts"
-    );
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/queue-no-enqueue-in-transaction/fixture/review-gaps/src/class-field-edge-cases.ts"
+    ));
     let receiver_calls: Vec<_> = proven(source)
         .into_iter()
         .filter(|call| call.starts_with("this."))

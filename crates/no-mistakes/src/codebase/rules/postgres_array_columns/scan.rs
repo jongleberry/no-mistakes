@@ -22,9 +22,13 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
                 table: table.name.clone(),
                 column: column.name.clone(),
             };
-            let object_ref = object.to_string();
             if Compiled::listed(&compiled.never, element) {
-                never_types.insert(object_ref, (object.clone(), element.to_string()));
+                let matching = compiled.allow.matching_objects([&object]);
+                for ((_, selector), matched) in compiled.allow.entry_objects().zip(matching) {
+                    if matched {
+                        never_types.insert(selector, (object.clone(), element.to_string()));
+                    }
+                }
                 never.push(catalog_finding(
                     RULE_ID,
                     path,
@@ -53,7 +57,7 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
             RULE_ID,
             path,
             object,
-            &excuse_text(&object.to_string(), element),
+            &excuse_text(target, element),
         ));
         false
     });

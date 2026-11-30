@@ -1,8 +1,8 @@
 use super::qualified_column;
 use crate::idents::{ident_key, object_name_ident, unwrap_expr};
 use sqlparser::ast::{
-    Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, TableFactor, TableWithJoins,
-    Update, Visit, Visitor,
+    Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
+    TableWithJoins, Update, Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -13,7 +13,7 @@ pub(super) fn prior_reads(update: &Update, alias: &str, prior: &[String]) -> Opt
             alias,
             columns: prior,
             assignments: true,
-            query_depth: 0,
+            query_tails: Vec::new(),
             shadowed: Vec::new(),
             unqualified: Vec::new(),
         })
@@ -25,7 +25,7 @@ pub(super) fn prior_reads(update: &Update, alias: &str, prior: &[String]) -> Opt
         alias,
         columns: prior,
         assignments: false,
-        query_depth: 0,
+        query_tails: Vec::new(),
         shadowed: Vec::new(),
         unqualified: Vec::new(),
     };
@@ -50,20 +50,32 @@ struct Referenced<'a> {
     columns: &'a [String],
     assignments: bool,
     unqualified: Vec<String>,
-    query_depth: usize,
+    query_tails: Vec<QueryTail>,
     shadowed: Vec<bool>,
+}
+
+struct QueryTail {
+    select: Option<*const Select>,
+    shadowed: bool,
 }
 
 impl Visitor for Referenced<'_> {
     type Break = ();
 
-    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth += 1;
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        let select = match query.body.as_ref() {
+            SetExpr::Select(select) => Some(std::ptr::from_ref(select.as_ref())),
+            _ => None,
+        };
+        self.query_tails.push(QueryTail {
+            select,
+            shadowed: false,
+        });
         ControlFlow::Continue(())
     }
 
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth -= 1;
+        self.query_tails.pop();
         ControlFlow::Continue(())
     }
 
@@ -78,13 +90,21 @@ impl Visitor for Referenced<'_> {
         ControlFlow::Continue(())
     }
 
-    fn post_visit_select(&mut self, _: &Select) -> ControlFlow<()> {
-        self.shadowed.pop();
+    fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        let shadowed = self.shadowed.pop().unwrap_or_default();
+        if let Some(tail) = self.query_tails.last_mut() {
+            if tail.select == Some(std::ptr::from_ref(select)) {
+                tail.shadowed = shadowed;
+            }
+        }
         ControlFlow::Continue(())
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if !self.assignments && self.shadowed.last() == Some(&true) {
+        if !self.assignments
+            && (self.shadowed.last() == Some(&true)
+                || self.query_tails.iter().any(|tail| tail.shadowed))
+        {
             return ControlFlow::Continue(());
         }
         let column = match unwrap_expr(expr) {
@@ -94,7 +114,7 @@ impl Visitor for Referenced<'_> {
                     return ControlFlow::Break(());
                 }
                 if !self.assignments {
-                    if self.query_depth != 0 {
+                    if !self.query_tails.is_empty() {
                         return ControlFlow::Continue(());
                     }
                     if name == self.alias

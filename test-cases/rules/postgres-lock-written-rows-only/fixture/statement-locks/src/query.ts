@@ -177,3 +177,14 @@ await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id =
 await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT previous FROM (archived_scores a CROSS JOIN guards g) LIMIT 1)");
 await query("WITH picked AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links WHERE id IN (SELECT id FROM picked) AND EXISTS (TABLE picked)");
 await query("WITH p AS (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE), other AS (SELECT id FROM guards) DELETE FROM links USING p, other WHERE links.id = p.id");
+await query("WITH locked AS MATERIALIZED (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links WHERE id IN (SELECT DISTINCT ON (id % 2) id FROM locked ORDER BY id % 2, id)");
+await query("WITH locked AS MATERIALIZED (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links WHERE id IN (SELECT DISTINCT id FROM locked)");
+await query("WITH links AS MATERIALIZED (SELECT id FROM guards FOR SHARE) DELETE FROM links WHERE id IN (SELECT id FROM links WHERE id IS NOT NULL FOR SHARE)");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT p.previous FROM (SELECT score AS previous FROM archived_scores) p ORDER BY p.previous LIMIT 1)");
+await query("WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT id FROM guards ORDER BY p.previous LIMIT 1)");
+const lockAnonymous = async function () {
+  return query("SELECT 1");
+};
+const lockArrow = async () => query("SELECT 1");
+await lockAnonymous();
+await lockArrow();

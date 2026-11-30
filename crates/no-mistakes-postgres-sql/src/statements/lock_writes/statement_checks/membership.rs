@@ -2,7 +2,7 @@ use crate::idents::{
     ident_key, object_name_ident, object_name_identity, relation_part_key, unwrap_expr,
 };
 use sqlparser::ast::{
-    BinaryOperator, Expr, FunctionArguments, ObjectName, Query, SetExpr, TableFactor,
+    BinaryOperator, Distinct, Expr, FunctionArguments, ObjectName, Query, SetExpr, TableFactor,
     UnaryOperator, Visit, Visitor,
 };
 use std::{
@@ -49,7 +49,7 @@ pub(super) fn unrestricted_projection(
     query: &Query,
     positions: super::PlaceholderPositions<'_>,
 ) -> bool {
-    matches!(query.body.as_ref(), SetExpr::Select(select) if select.selection.is_none() && select.having.is_none())
+    matches!(query.body.as_ref(), SetExpr::Select(select) if select.selection.is_none() && select.having.is_none() && !matches!(select.distinct, Some(Distinct::On(_))))
         && query.limit_clause.is_none()
         && query.fetch.is_none()
         && super::simple_select_table(query).is_some_and(|table| {

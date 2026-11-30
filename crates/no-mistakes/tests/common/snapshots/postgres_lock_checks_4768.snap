@@ -578,6 +578,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 180,
+          "message": "src/query.ts:180: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH locked AS MATERIALIZED (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links WHERE id IN (SELECT DISTINCT ON (id % 2) id FROM locked ORDER BY id % 2, id)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 181,
+          "message": "src/query.ts:181: redundant-subquery-lock: the key subquery locks rows that the same write already locks; remove the explicit row lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH locked AS MATERIALIZED (SELECT id FROM links WHERE id IS NOT NULL FOR UPDATE) DELETE FROM links WHERE id IN (SELECT DISTINCT id FROM locked)\");",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 182,
+          "message": "src/query.ts:182: guard-exists-lock: a write guard locks rows while evaluating its predicate; remove the explicit row lock or document why the guard must hold the row",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH links AS MATERIALIZED (SELECT id FROM guards FOR SHARE) DELETE FROM links WHERE id IN (SELECT id FROM links WHERE id IS NOT NULL FOR SHARE)\");",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 184,
+          "message": "src/query.ts:184: prelock-to-read-prior-value: the pre-lock only supplies prior values to RETURNING; on PostgreSQL 18 or newer use RETURNING old.column when the write takes the required lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"WITH p AS (SELECT id, score AS previous FROM ONLY scores WHERE id = $1 FOR UPDATE) UPDATE ONLY scores AS s SET score = 0 FROM p WHERE s.id = p.id RETURNING (SELECT id FROM guards ORDER BY p.previous LIMIT 1)\");",
+          "target": "prelock-to-read-prior-value"
+        },
+        {
+          "file": "src/query.ts",
           "line": 20,
           "message": "src/query.ts:20: annotation-claims-lock: the query name claims a lock but the statement does not take one; rename the query or its annotation",
           "rule": "postgres-lock-written-rows-only",

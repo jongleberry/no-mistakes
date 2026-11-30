@@ -142,10 +142,11 @@ fn check_write(
         let same_relation = simple_select_table(locked).is_some_and(|table| {
             let locked_access = helpers::access(&table.relation, None, positions);
             key_proof::uncorrelated(locked, &table.relation, qualifier.as_deref())
-                && target_access.relation.is_some()
                 && !target_access.key_identity_unproven
                 && !locked_access.key_identity_unproven
-                && locked_access.relation == target_access.relation
+                && locked_access.relation.as_ref().is_some_and(|name| {
+                    target_access.relation.as_ref() == Some(name) && !ctes.contains_key(name)
+                })
                 && locked_access.only == target_access.only
         });
         let same_keys = !has_extra_sources

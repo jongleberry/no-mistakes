@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use syn::{
-    ext::IdentExt, visit::Visit, Block, ExprClosure, ImplItemFn, Item, ItemFn, ItemMod, ItemUse,
-    PatIdent, Path, Signature, TraitItemFn,
+    ext::IdentExt, visit::Visit, Block, ExprClosure, Generics, ImplItemFn, Item, ItemFn, ItemMod,
+    ItemUse, PatIdent, Path, Signature, TraitItemFn,
 };
 
 mod imports;
@@ -53,15 +53,19 @@ impl Bindings {
         bindings
     }
 
-    pub(super) fn function(signature: &Signature, body: &Block) -> Self {
-        let mut bindings = Self::default();
-        bindings.visit_signature(signature);
-        bindings.blocked.extend(
-            signature
-                .generics
+    pub(super) fn generics(generics: &Generics) -> Self {
+        Self {
+            blocked: generics
                 .type_params()
-                .map(|parameter| parameter.ident.unraw().to_string()),
-        );
+                .map(|parameter| parameter.ident.unraw().to_string())
+                .collect(),
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn function(signature: &Signature, body: &Block) -> Self {
+        let mut bindings = Self::generics(&signature.generics);
+        bindings.visit_signature(signature);
         bindings.visit_block(body);
         bindings
     }

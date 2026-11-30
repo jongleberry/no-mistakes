@@ -2,7 +2,7 @@ use super::super::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use std::path::Path;
 use syn::{
     ext::IdentExt, spanned::Spanned, visit::Visit, ExprCall, ExprClosure, ImplItemFn, ItemFn,
-    ItemMod, Macro, Path as RustPath, TraitItemFn,
+    ItemImpl, ItemMod, ItemTrait, Macro, Path as RustPath, TraitItemFn,
 };
 
 mod bindings;
@@ -95,6 +95,18 @@ impl<'ast> Visit<'ast> for Collector {
                 syn::visit::visit_item_fn(visitor, item);
             },
         );
+    }
+
+    fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
+        self.in_scope(bindings::Bindings::generics(&item.generics), |visitor| {
+            syn::visit::visit_item_impl(visitor, item);
+        });
+    }
+
+    fn visit_item_trait(&mut self, item: &'ast ItemTrait) {
+        self.in_scope(bindings::Bindings::generics(&item.generics), |visitor| {
+            syn::visit::visit_item_trait(visitor, item);
+        });
     }
 
     fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {

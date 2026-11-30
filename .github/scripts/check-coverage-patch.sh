@@ -18,6 +18,16 @@ for report in "${reports[@]}"; do
   printf '\n'
 done > .coverage-patch/merged.lcov
 
+# cargo-llvm-cov writes no record for a Rust file without functions, such as a
+# module list. Give each changed one an empty record so the rule has nothing to
+# test there; files with functions and no record still fail as unanalyzable.
+git diff --name-only --diff-filter=AM "$base" HEAD | { grep -E '^crates/.*/src/.*\.rs$' || true; } |
+  while IFS= read -r file; do
+    grep -qxF "SF:$PWD/$file" .coverage-patch/merged.lcov && continue
+    grep -qE '\bfn\b|macro_rules!' "$file" && continue
+    printf 'SF:%s\nend_of_record\n' "$PWD/$file"
+  done >> .coverage-patch/merged.lcov
+
 cli=.coverage-patch/runtime/no-mistakes
 chmod +x "$cli"
 "$cli" check --root "$PWD" --config .github/coverage-patch.yml --format json

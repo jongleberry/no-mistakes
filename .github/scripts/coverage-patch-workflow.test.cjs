@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
 const { readWorkflow } = require("./workflow-contract.cjs");
@@ -67,4 +69,99 @@ test("Linux patch coverage skips Windows-only modules and still requires Linux L
     assert.equal(scoped(directory + ".rs"), true, directory);
   }
   assert.equal(rule.options.unanalyzable ?? "report", "report");
+});
+
+test("production test-planning sources stay in patch scope while test modules do not", () => {
+  const {
+    rules: [rule],
+  } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
+  const scoped = (file) =>
+    rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
+    !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+  assert.equal(scoped("crates/no-mistakes/src/tests/plan.rs"), true);
+  assert.equal(scoped("crates/no-mistakes/src/tests/why_tests.rs"), false);
+  assert.equal(scoped("crates/no-mistakes-napi/src/filesystem/tasks.rs"), false);
+});
+
+const gateFixture = path.join(__dirname, "fixtures/coverage-patch-gate");
+const gateScript = path.join(__dirname, "check-coverage-patch.sh");
+
+function git(cwd, ...args) {
+  const child = spawnSync("git", args, { cwd, encoding: "utf8" });
+  assert.equal(child.status, 0, child.stderr);
+  return child.stdout.trim();
+}
+
+function gateRepository() {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "coverage-patch-gate-"));
+  git(repo, "init", "-q", "-b", "main");
+  git(repo, "config", "user.email", "ci@example.test");
+  git(repo, "config", "user.name", "CI");
+  fs.cpSync(path.join(gateFixture, "base"), repo, { recursive: true });
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "base");
+  const base = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "pr");
+  fs.cpSync(path.join(gateFixture, "change"), repo, { recursive: true });
+  git(repo, "commit", "-q", "-am", "change");
+  git(repo, "checkout", "-q", "-b", "merge", base);
+  git(repo, "merge", "-q", "--no-ff", "-m", "merge", "pr");
+  fs.mkdirSync(path.join(repo, ".coverage-patch/javascript"), { recursive: true });
+  fs.mkdirSync(path.join(repo, ".coverage-patch/rust"));
+  fs.cpSync(path.join(gateFixture, "runtime"), path.join(repo, ".coverage-patch/runtime"), {
+    recursive: true,
+  });
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/javascript.lcov"),
+    path.join(repo, ".coverage-patch/javascript/lcov.info"),
+  );
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/rust.lcov"),
+    path.join(repo, ".coverage-patch/rust/lcov.info"),
+  );
+  return { repo, base };
+}
+
+function runGate(repo, env) {
+  return spawnSync("bash", [gateScript], {
+    cwd: repo,
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, RUST_REQUIRED: "true", ...env },
+  });
+}
+
+test("the gate script picks the base per event and merges both reports", () => {
+  for (const [env, label] of [
+    [{ GITHUB_EVENT_NAME: "pull_request" }, "pull_request"],
+    [{ GITHUB_EVENT_NAME: "merge_group", MERGE_GROUP_BASE: "BASE" }, "merge_group"],
+  ]) {
+    const { repo, base } = gateRepository();
+    const child = runGate(repo, { ...env, MERGE_GROUP_BASE: env.MERGE_GROUP_BASE && base });
+    assert.equal(child.status, 0, `${label}: ${child.stderr}`);
+    assert.equal(git(repo, "rev-parse", "refs/no-mistakes/coverage-base"), base, label);
+    const seen = fs.readFileSync(path.join(repo, ".coverage-patch/seen.lcov"), "utf8");
+    assert.match(seen, /SF:\/repo\/web\.js/);
+    assert.match(seen, /SF:\/repo\/other\.rs/);
+    assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`), label);
+    const args = fs.readFileSync(path.join(repo, ".coverage-patch/cli-args.txt"), "utf8");
+    assert.match(
+      args,
+      /check\n--root\n.*\n--config\n\.github\/coverage-patch\.yml\n--format\njson/,
+    );
+  }
+});
+
+test("the gate script fails closed on missing input", () => {
+  const { repo } = gateRepository();
+  const unsupported = runGate(repo, { GITHUB_EVENT_NAME: "push" });
+  assert.equal(unsupported.status, 2, unsupported.stderr);
+  const noBase = runGate(repo, { GITHUB_EVENT_NAME: "merge_group" });
+  assert.notEqual(noBase.status, 0);
+  assert.match(noBase.stderr, /missing merge queue coverage base/);
+  fs.writeFileSync(path.join(repo, ".coverage-patch/rust/lcov.info"), "");
+  const empty = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+  assert.equal(empty.status, 1, empty.stderr);
+  assert.match(empty.stderr, /Missing or empty LCOV report: \.coverage-patch\/rust\/lcov\.info/);
+  const optional = runGate(repo, { GITHUB_EVENT_NAME: "pull_request", RUST_REQUIRED: "false" });
+  assert.equal(optional.status, 0, optional.stderr);
 });

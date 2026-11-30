@@ -880,7 +880,7 @@ jobs:
         run: test "$SHARDS" = success
       - name: Upload JavaScript LCOV for the patch gate
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
-        timeout-minutes: 2
+        timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: javascript-patch-lcov
@@ -889,7 +889,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Upload JavaScript coverage to Codecov
-        timeout-minutes: 2
+        timeout-minutes: 1
         continue-on-error: true
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:

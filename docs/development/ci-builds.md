@@ -27,8 +27,8 @@ slowest required chain intact (baseline 30-run non-cancelled PR medians:
 - `cargo fmt --all -- --check`: previously a separate `ubuntu-latest` matrix
   entry in `quality-rust` (13s check, 26s total, 9m04s median wait); folded as
   a post-Clippy `if: ${{ !cancelled() }}` step in `all-feature Clippy` (2m26s
-  + 13s = ~2m39s, well below the 5m57s sibling `PostgreSQL source identities`
-  matrix entry).
+  - 13s = ~2m39s, well below the 5m57s sibling `PostgreSQL source identities`
+    matrix entry).
 - `retain-caches` performs a single repository-wide sweep after the main-push
   producers finish. The seven equivalent calls in run `46045845814` each
   took 17–25 seconds, with 82–88% spent before the retention script started.
@@ -673,16 +673,16 @@ workspace's library targets. Shards 2 and 3 select only `no-mistakes`.
 
 ### PR Rust profiles and caches
 
-| Job | Cargo profile | Reuse |
-| --- | --- | --- |
-| Linux runtime CLI and addon | `dev` | Separate workspace snapshots with verified input timestamps |
-| macOS and Windows native API | `dev` for the CLI and addon, `test` for CLI invocation cases | Platform runtime snapshots and the real built or downloaded CLI |
-| macOS and Windows native Rust | `test` for `no-mistakes-invocation` | Dependency caches and exact-commit test archives |
-| Standalone library shards | `test`, default features | Standalone workspace snapshot with verified input timestamps |
-| Instrumented Rust tests | `test`, all features | Coverage-specific workspace snapshot with verified input timestamps |
-| Documentation tests | `test` | Dependency artifacts in a separate doc-test cache |
-| Package checks | `dev` with debug info for Cargo publish verification | Dependency-only cache, with separate package-verification outputs |
-| Rust quality | `dev` checks, `test` for source-identity tests, release configuration for warnings | Dependency artifacts and a separate release metadata cache |
+| Job                           | Cargo profile                                                                      | Reuse                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Linux runtime CLI and addon   | `dev`                                                                              | Separate workspace snapshots with verified input timestamps         |
+| macOS and Windows native API  | `dev` for the CLI and addon, `test` for CLI invocation cases                       | Platform runtime snapshots and the real built or downloaded CLI     |
+| macOS and Windows native Rust | `test` for `no-mistakes-invocation`                                                | Dependency caches and exact-commit test archives                    |
+| Standalone library shards     | `test`, default features                                                           | Standalone workspace snapshot with verified input timestamps        |
+| Instrumented Rust tests       | `test`, all features                                                               | Coverage-specific workspace snapshot with verified input timestamps |
+| Documentation tests           | `test`                                                                             | Dependency artifacts in a separate doc-test cache                   |
+| Package checks                | `dev` with debug info for Cargo publish verification                               | Dependency-only cache, with separate package-verification outputs   |
+| Rust quality                  | `dev` checks, `test` for source-identity tests, release configuration for warnings | Dependency artifacts and a separate release metadata cache          |
 
 The release warnings lane uses `cargo check --release` to check release-only
 configuration. It emits metadata for the target crates. The shipped CLI and
@@ -764,13 +764,13 @@ attempts populated dependency artifacts, so elapsed times are not cold-cache
 comparisons. Each row has one observation; censored attempts have no eligible
 completed RSS maximum and do not establish a tail bound.
 
-| Validation observation | Outcome | Elapsed | Maximum process RSS | Cgroup peak |
-| --- | --- | --- | --- | --- |
-| Four Cargo jobs, 16 generation units | OOM-killed | Censored at 81 s | Unavailable | 12 GiB limit |
-| One Cargo job, 16 generation units | OOM-killed | Censored at 258 s | Unavailable | 12 GiB limit |
-| One Cargo job, 256 generation units | Completed, exit 0 | 387.22 s | 11,848,820 KiB (11.30 GiB) | 12 GiB, no OOM events |
-| Full test scope, four harness threads, one Rayon worker | Completed, exit 0 | 381.98 s | 1,604,336 KiB (1.53 GiB) | 2.84 GiB |
-| Documentation test scope | Completed, exit 0 | 3.78 s | 1,349,992 KiB (1.29 GiB) | 1.32 GiB |
+| Validation observation                                  | Outcome           | Elapsed           | Maximum process RSS        | Cgroup peak           |
+| ------------------------------------------------------- | ----------------- | ----------------- | -------------------------- | --------------------- |
+| Four Cargo jobs, 16 generation units                    | OOM-killed        | Censored at 81 s  | Unavailable                | 12 GiB limit          |
+| One Cargo job, 16 generation units                      | OOM-killed        | Censored at 258 s | Unavailable                | 12 GiB limit          |
+| One Cargo job, 256 generation units                     | Completed, exit 0 | 387.22 s          | 11,848,820 KiB (11.30 GiB) | 12 GiB, no OOM events |
+| Full test scope, four harness threads, one Rayon worker | Completed, exit 0 | 381.98 s          | 1,604,336 KiB (1.53 GiB)   | 2.84 GiB              |
+| Documentation test scope                                | Completed, exit 0 | 3.78 s            | 1,349,992 KiB (1.29 GiB)   | 1.32 GiB              |
 
 The successful build's cgroup reached its limit and reclaimed memory; its peak
 is a bounded observation, not an unconstrained hosted peak. The largest sampled
@@ -1403,7 +1403,6 @@ individually, retaining each async CJS, ESM, batch, and CLI assertion. The
 warnings, and missing or malformed reports still fail everywhere. The larger
 API step budget does not change any test deadline or the timing gate.
 
-
 ## Linux real-addon aggregate budget measurement
 
 Main run `44093497081` (job 134076443238) on source `44ce3c4aec` recorded 895
@@ -1444,32 +1443,32 @@ not disjoint phases and must not be added together.
 <details>
 <summary>Per-file observed timings</summary>
 
-| File | Tests | CI body (s) | Local serial body (s) | Local worker native load (ms) |
-| --- | ---: | ---: | ---: | ---: |
-| `real-napi-api.test.js` | 552 | 167.621 | 72.948 | 2.594 |
-| `vitest-project-setups-api.test.js` | 69 | 16.772 | 9.267 | 2.979 |
-| `postgres-expression-arbiter-api.test.js` | 34 | 12.669 | 4.860 | 2.430 |
-| `guarded-array-receiver-api.test.js` | 28 | 8.578 | 3.148 | 2.371 |
-| `foreign-receiver-declaration-order-api.test.js` | 23 | 8.457 | 2.881 | 2.523 |
-| `preserved-provenance-api.test.js` | 34 | 6.769 | 3.425 | 2.418 |
-| `sql-verdicts-api.test.js` | 42 | 4.939 | 3.173 | 2.263 |
-| `forward-receiver-alias-api.test.js` | 12 | 4.676 | 2.319 | 2.605 |
-| `unused-disable-directives-api.test.js` | 12 | 1.640 | 0.982 | 2.453 |
-| `postgres-procedural-loop-coverage-api.test.js` | 8 | 0.847 | 0.436 | 2.379 |
-| `local-action-checkout-api.test.js` | 6 | 0.709 | 0.446 | 2.314 |
-| `postgres-source-api.test.js` | 36 | 0.644 | 0.344 | 2.389 |
-| `namespace-types-api.test.js` | 2 | 0.569 | 0.349 | 2.593 |
-| `compiled-api-runtime.test.js` | 7 | 0.497 | 0.329 | 2.254 |
-| `type-import-order-api.test.js` | 1 | 0.419 | 0.251 | 2.383 |
-| `annex-b-for-in-api.test.js` | 1 | 0.353 | 0.211 | 2.298 |
-| `forbidden-dependencies-globs-api.test.js` | 1 | 0.324 | 0.193 | 2.445 |
-| `exported-value-receiver-api.test.js` | 3 | 0.304 | 0.183 | 2.421 |
-| `lexical-member-replacement-api.test.js` | 2 | 0.246 | 0.161 | 2.303 |
-| `doc-consistency-api.test.js` | 2 | 0.194 | 0.120 | 2.448 |
-| `planning-impact-cli.test.js` | 17 | 0.097 | 0.057 | 2.281 |
-| `postgres-quantified-api.test.js` | 1 | 0.059 | 0.030 | 2.292 |
-| `postgres-procedural-utility-completeness-api.test.js` | 1 | 0.039 | 0.022 | 2.434 |
-| `postgres-procedural-occurrence-api.test.js` | 1 | 0.032 | 0.021 | 2.382 |
+| File                                                   | Tests | CI body (s) | Local serial body (s) | Local worker native load (ms) |
+| ------------------------------------------------------ | ----: | ----------: | --------------------: | ----------------------------: |
+| `real-napi-api.test.js`                                |   552 |     167.621 |                72.948 |                         2.594 |
+| `vitest-project-setups-api.test.js`                    |    69 |      16.772 |                 9.267 |                         2.979 |
+| `postgres-expression-arbiter-api.test.js`              |    34 |      12.669 |                 4.860 |                         2.430 |
+| `guarded-array-receiver-api.test.js`                   |    28 |       8.578 |                 3.148 |                         2.371 |
+| `foreign-receiver-declaration-order-api.test.js`       |    23 |       8.457 |                 2.881 |                         2.523 |
+| `preserved-provenance-api.test.js`                     |    34 |       6.769 |                 3.425 |                         2.418 |
+| `sql-verdicts-api.test.js`                             |    42 |       4.939 |                 3.173 |                         2.263 |
+| `forward-receiver-alias-api.test.js`                   |    12 |       4.676 |                 2.319 |                         2.605 |
+| `unused-disable-directives-api.test.js`                |    12 |       1.640 |                 0.982 |                         2.453 |
+| `postgres-procedural-loop-coverage-api.test.js`        |     8 |       0.847 |                 0.436 |                         2.379 |
+| `local-action-checkout-api.test.js`                    |     6 |       0.709 |                 0.446 |                         2.314 |
+| `postgres-source-api.test.js`                          |    36 |       0.644 |                 0.344 |                         2.389 |
+| `namespace-types-api.test.js`                          |     2 |       0.569 |                 0.349 |                         2.593 |
+| `compiled-api-runtime.test.js`                         |     7 |       0.497 |                 0.329 |                         2.254 |
+| `type-import-order-api.test.js`                        |     1 |       0.419 |                 0.251 |                         2.383 |
+| `annex-b-for-in-api.test.js`                           |     1 |       0.353 |                 0.211 |                         2.298 |
+| `forbidden-dependencies-globs-api.test.js`             |     1 |       0.324 |                 0.193 |                         2.445 |
+| `exported-value-receiver-api.test.js`                  |     3 |       0.304 |                 0.183 |                         2.421 |
+| `lexical-member-replacement-api.test.js`               |     2 |       0.246 |                 0.161 |                         2.303 |
+| `doc-consistency-api.test.js`                          |     2 |       0.194 |                 0.120 |                         2.448 |
+| `planning-impact-cli.test.js`                          |    17 |       0.097 |                 0.057 |                         2.281 |
+| `postgres-quantified-api.test.js`                      |     1 |       0.059 |                 0.030 |                         2.292 |
+| `postgres-procedural-utility-completeness-api.test.js` |     1 |       0.039 |                 0.022 |                         2.434 |
+| `postgres-procedural-occurrence-api.test.js`           |     1 |       0.032 |                 0.021 |                         2.382 |
 
 </details>
 
@@ -1480,7 +1479,6 @@ CLI SHA-256
 The local sample used the complete original Linux file inventory. Test setup,
 artifact downloads, dependency installation, and producer compilation are
 outside the measured commands. Coverage remains measured in CI.
-
 
 ### Verified Linux runtime transfer
 
@@ -1537,8 +1535,9 @@ slice.
 The JavaScript coverage merge keeps its required local coverage and shard
 checks separate from its best-effort upload. In run 45014849129, the required
 work took 263 seconds, the upload consumed 236 seconds before the eight-minute
-job was cancelled, and cleanup took another 67 seconds. The upload now has a
-two-minute step bound: the observed required work, that bound, and observed
+job was cancelled, and cleanup took another 67 seconds. The Codecov upload now
+has a one-minute step bound, and so does the fatal artifact upload that feeds the
+changed-line coverage gate: the observed required work, both bounds, and observed
 cleanup total 450 seconds within the unchanged 480-second job limit. Explicit
 `coverage/lcov.info` upload also disables unrelated coverage-file searches.
 The saved workflow contract retains fatal local coverage and shard checks;

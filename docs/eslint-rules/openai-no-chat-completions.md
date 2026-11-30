@@ -107,7 +107,10 @@ client.chat.completions.create();
 
 A static string key, a one-level `const` string key, optional chaining, and
 `new SDK()` through a `const` alias are the same access. Object destructuring
-that reads the path is the same access. `import OpenAI = require("openai")`,
+that reads the path is the same access. A `for...of` object pattern is that
+access when the iterable's elements are the SDK. An iterable this file cannot
+trace reports `unanalyzable`. A local array of other objects, or an iterable
+traced to another library, stays quiet. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed.
 
@@ -124,12 +127,16 @@ A value traced to a different bare package stays quiet, including a direct
 `require("other-library")` call. A dynamic or shadowed `require` stays
 unknown. A local object, a local function that returns one, or a class that
 does not extend the SDK stays quiet. A constructor that returns an object is
-that object, so `return new OpenAI()` is the SDK. A return the rule cannot
+that object, so `return new OpenAI()` is the SDK. A stable alias of that
+function or class (`const Alias = Factory`) is the same value, including a
+chain of aliases. An alias cycle is unknown. A return the rule cannot
 trace, a constructor that only sometimes returns, and a class that extends
 itself are unknown. An object pattern on a function parameter is an unknown
-receiver, with or without a default; the default is not the receiver. A
-`let` binding that is written again is unknown, including a function or class
-declaration that is assigned later and a rest binding that is assigned later.
+receiver, with or without a default; the default is not the receiver. A call
+through a parameter is unknown even when the enclosing function returns the
+SDK. A `let` binding that is written again is unknown, including a function
+or class declaration that is assigned later and a rest binding that is
+assigned later.
 An ordinary assignment (`client = new OpenAI()`) is the right-hand side. A
 logical assignment (`client ||= {}`) can be either side, so it is unknown when
 those differ. Calling the result of the chain

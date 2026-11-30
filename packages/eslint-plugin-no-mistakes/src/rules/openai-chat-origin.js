@@ -27,11 +27,11 @@ function hasLaterWrite(node, context) {
   return variable.references.some((reference) => reference.isWrite() && !reference.init);
 }
 
-function localCallable(node, context) {
+function localCallable(node, context, seen = new Set()) {
   node = unwrapSequence(unwrapExpression(node));
   if (isFunction(node)) return { kind: "function", node };
   if (node.type === "ClassExpression") return { kind: "class", node };
-  if (node.type !== "Identifier") return null;
+  if (node.type !== "Identifier" || seen.has(node)) return null;
   const variable = resolveVariable(node, context);
   if (!variable || variable.defs.length !== 1) return null;
   const def = variable.defs[0];
@@ -41,8 +41,7 @@ function localCallable(node, context) {
   ) {
     return null;
   }
-  if (def.type === "FunctionName")
-    return { kind: "function", node: def.node };
+  if (def.type === "FunctionName") return { kind: "function", node: def.node };
   if (def.type === "ClassName") return { kind: "class", node: def.node };
   if (
     def.type !== "Variable" ||
@@ -54,7 +53,10 @@ function localCallable(node, context) {
   const init = unwrapSequence(unwrapExpression(def.node.init));
   if (isFunction(init)) return { kind: "function", node: init };
   if (init?.type === "ClassExpression") return { kind: "class", node: init };
-  return null;
+  if (init?.type !== "Identifier") return null;
+  const next = new Set(seen);
+  next.add(node);
+  return localCallable(init, context, next);
 }
 
 function classOrigin(classNode, context, modules, seen) {

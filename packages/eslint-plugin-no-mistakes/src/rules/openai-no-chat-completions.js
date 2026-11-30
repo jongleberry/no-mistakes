@@ -3,6 +3,7 @@
 const { isTransparentExpression, unwrapExpression } = require("./async-ast");
 const { literalString } = require("./ast-property-name");
 const { ruleSuppression } = require("../rule-suppression");
+const { forOfBinding } = require("./openai-chat-iterable");
 const { OTHER, SDK, UNKNOWN, classify, constString, pathOf } = require("./openai-chat-origin");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 
@@ -190,6 +191,10 @@ module.exports = {
       VariableDeclarator(node) {
         const pattern = objectPattern(node.id);
         if (pattern && node.init) checkPattern(pattern, node.init);
+      },
+      ForOfStatement(node) {
+        const binding = forOfBinding(node, context, modules, classify);
+        if (binding) walk(binding.pattern, [], binding.status);
       },
       AssignmentExpression(node) {
         if (node.operator !== "=") return;

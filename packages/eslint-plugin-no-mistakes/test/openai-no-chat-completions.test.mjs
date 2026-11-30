@@ -33,6 +33,10 @@ const cases = [
   ],
   ["conditional.mjs", [`6:${unknown}`, `8:${violation}`, `10:${unknown}`, `12:${violation}`]],
   [
+    "constructor-alias.mjs",
+    [`8:${violation}`, `12:${violation}`, `28:${violation}`, `35:${unknown}`],
+  ],
+  [
     "constructor-return.mjs",
     [`8:${violation}`, `22:${violation}`, `30:${violation}`, `38:${unknown}`, `45:${unknown}`],
   ],
@@ -73,6 +77,7 @@ const cases = [
   ["factory-object.mjs", []],
   ["factory.mjs", [`8:${violation}`, `9:${violation}`, `11:${violation}`]],
   ["file-specifier.mjs", [`4:${unknown}`, `5:${unknown}`]],
+  ["for-of.mjs", [`5:${unknown}`, `16:${violation}`, `26:${unknown}`]],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
   ["local-module.mjs", [`3:${unknown}`]],
   ["local-object.mjs", []],
@@ -82,6 +87,7 @@ const cases = [
   ["named.mjs", [`3:${violation}`]],
   ["namespace.mjs", [`4:${violation}`, `5:${violation}`]],
   ["other-library.mjs", []],
+  ["param-call.mjs", [`8:${unknown}`, `12:${unknown}`, `19:${violation}`, `22:${violation}`]],
   ["parameter.mjs", [`2:${unknown}`]],
   [
     "param-pattern.mjs",

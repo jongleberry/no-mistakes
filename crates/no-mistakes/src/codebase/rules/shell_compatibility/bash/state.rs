@@ -2,6 +2,7 @@ use super::condition::Condition;
 use crate::fx::{FxHashMap, FxHashSet};
 
 mod guards;
+mod locals;
 mod merge;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

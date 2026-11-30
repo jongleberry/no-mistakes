@@ -45,3 +45,33 @@ class ComputedAccessor {
     this.items.push('accessor')
   }
 }
+
+class DecoratedStaticMethod {
+  items: string[] = []
+  run() {
+    class Nested {
+      @mutateInstance(this.items) static marker() {}
+    }
+    this.items.push('static method')
+  }
+}
+
+class DecoratedStaticProperty {
+  items: string[] = []
+  run() {
+    class Nested {
+      @mutateInstance(this.items) static marker = 0
+    }
+    this.items.push('static property')
+  }
+}
+
+class DecoratedStaticAccessor {
+  items: string[] = []
+  run() {
+    class Nested {
+      @mutateInstance(this.items) static accessor marker = 0
+    }
+    this.items.push('static accessor')
+  }
+}

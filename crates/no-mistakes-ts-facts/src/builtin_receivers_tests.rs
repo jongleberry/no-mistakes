@@ -107,6 +107,39 @@ fn computed_and_decorated_fields_stay_unproven() {
 }
 
 #[test]
+fn class_field_initializers_require_matching_runtime_values() {
+    let source = include_str!(
+        "../../../test-cases/typescript/builtin-receivers/fixture/class-field-initializers.ts"
+    );
+    let receiver_calls: Vec<_> = proven(source)
+        .into_iter()
+        .filter(|call| call.starts_with("this."))
+        .collect();
+    assert_eq!(
+        receiver_calls,
+        [
+            "this.pattern.test",
+            "this.constructedPattern.exec",
+            "this.set.has",
+            "this.map.get",
+            "this.mapWrites.set",
+            "this.setWrites.add",
+            "this.signed.toFixed",
+            "this.big.valueOf",
+            "this.flag.valueOf",
+            "this.typeName.trim",
+            "this.combined.toUpperCase",
+            "this.labeled.toLowerCase",
+            "this.logical.trim",
+            "this.replaced.trim",
+            "this.split.join",
+            "this.array.push",
+            "this.counted.toExponential",
+        ]
+    );
+}
+
+#[test]
 fn deeply_chained_initializers_stop_at_the_depth_bound() {
     let mut source = String::from("const v0 = [];\n");
     for n in 1..12 {

@@ -91,24 +91,33 @@ impl<'a> Visit<'a> for Unproven<'_> {
     fn visit_method_definition(&mut self, method: &MethodDefinition<'a>) {
         if !method.r#static {
             walk::walk_method_definition(self, method);
-        } else if method.computed {
-            self.visit_property_key(&method.key);
+        } else {
+            self.visit_decorators(&method.decorators);
+            if method.computed {
+                self.visit_property_key(&method.key);
+            }
         }
     }
 
     fn visit_property_definition(&mut self, property: &PropertyDefinition<'a>) {
         if !property.r#static {
             walk::walk_property_definition(self, property);
-        } else if property.computed {
-            self.visit_property_key(&property.key);
+        } else {
+            self.visit_decorators(&property.decorators);
+            if property.computed {
+                self.visit_property_key(&property.key);
+            }
         }
     }
 
     fn visit_accessor_property(&mut self, accessor: &AccessorProperty<'a>) {
         if !accessor.r#static {
             walk::walk_accessor_property(self, accessor);
-        } else if accessor.computed {
-            self.visit_property_key(&accessor.key);
+        } else {
+            self.visit_decorators(&accessor.decorators);
+            if accessor.computed {
+                self.visit_property_key(&accessor.key);
+            }
         }
     }
 

@@ -58,9 +58,9 @@ report_peak() {
   ' "$samples" 2>/dev/null)"
   rm -f "$samples"
   [[ -n "$line" ]] || return 0
-  printf '[resources] peak %s\n' "$line"
+  printf '[resources] peak-lower-bound %s\n' "$line"
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-    printf 'Peak memory while running `%s`: %s\n' "$1" "$line" >>"$GITHUB_STEP_SUMMARY"
+    printf 'Peak memory while running `%s` (lower bound, sampled every %ss): %s\n' "$1" "$interval" "$line" >>"$GITHUB_STEP_SUMMARY"
   fi
 }
 

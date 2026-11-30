@@ -192,9 +192,12 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
   and clear it with `gh variable delete COVERAGE_CARGO_BUILD_JOBS -R jongleberry/no-mistakes`.
 - Runners have 4 vCPU and 16 GB RAM, and the instrumented `no_mistakes` rustc
   peaks near 9.4 GB. Raise the variable only after the peak-memory numbers are in:
-  `with-resource-samples.sh` prints `[resources] peak peak_used_mib=... peak_top_rss_mib=...`
-  at the end of the build step and writes it to the job summary. Merge-queue
+  `with-resource-samples.sh` prints
+  `[resources] peak-lower-bound peak_used_mib=... peak_top_rss_mib=...` at the end of
+  the build step and writes it to the job summary. The figure is a lower bound: it
+  is the maximum of 15-second samples, so a shorter spike can exceed it. Merge-queue
   builds took 14m19s with 1 job and 7m44s-9m00s with 2.
+
 The coverage build keeps the default codegen units and debug info: unlike the
 standalone library job, changing them could change instrumented region counts.
 

@@ -50,8 +50,9 @@ pub(super) fn offenders(input: Offenders<'_, '_>) {
         let mut text = match bound.body.as_deref() {
             Some(body) => super::super::bodies::message(body, &offender.table),
             None if offender.complete_set_input => format!(
-                "{:?} can read unbounded rows from {}; bound the input with a row cap or a primary or unique key",
-                bound.kind, offender.table
+                "{} can read unbounded rows from {}; bound the input with a row cap or a primary or unique key",
+                if bound.kind == SqlBoundKind::Delete { "DELETE" } else { "UPDATE" },
+                offender.table
             ),
             None => {
                 let kind = if bound.target.is_none() {

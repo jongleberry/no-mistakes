@@ -30,11 +30,16 @@ fn postgres_index_evidence_check_json_snapshot() {
     assert_eq!(report["configured"]["exitCode"], 1);
     assert_eq!(report["coverage"]["exitCode"], 1);
     let coverage_rules = report["coverage"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(coverage_rules.len(), 2);
-    for line in [3, 4] {
-        assert!(coverage_rules.iter().any(|finding| {
-            finding["file"] == "coverage-writes.sql" && finding["line"] == line
-        }));
+    assert_eq!(coverage_rules.len(), 7);
+    for (file, lines) in [
+        ("coverage-writes.sql", &[3, 4, 5][..]),
+        ("coverage-joins.sql", &[4, 5, 6, 7][..]),
+    ] {
+        for line in lines {
+            assert!(coverage_rules
+                .iter()
+                .any(|finding| finding["file"] == file && finding["line"] == *line));
+        }
     }
     assert_eq!(report["default_joins"]["exitCode"], 0);
     assert_eq!(report["low"]["exitCode"], 1);

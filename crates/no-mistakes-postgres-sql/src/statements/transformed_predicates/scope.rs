@@ -90,3 +90,21 @@ pub(super) fn matches_qualifier(relation: &BaseRel, qualifier: &str) -> bool {
         |alias| alias == qualifier,
     )
 }
+
+pub(super) fn outer_column(
+    expr: &Expr,
+    local: &[BaseRel],
+    outer: &[BaseRel],
+    positions: super::super::value::PlaceholderPositions<'_>,
+) -> bool {
+    use super::super::select::uses::columns::bare;
+    if outer.is_empty() || bare(expr, positions).is_none() {
+        return false;
+    }
+    qualifier(expr).is_some_and(|qualifier| {
+        !local
+            .iter()
+            .any(|rel| (rel.unknown && rel.alias.is_none()) || matches_qualifier(rel, &qualifier))
+            && !owner(outer, Some(&qualifier)).0.is_empty()
+    })
+}

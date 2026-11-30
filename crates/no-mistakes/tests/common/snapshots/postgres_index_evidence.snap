@@ -118,7 +118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "writes.sql",
           "line": 7,
-          "message": "writes.sql:7: Update can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "message": "writes.sql:7: UPDATE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE entries SET label = labels.label FROM labels WHERE entries.code = labels.code AND entries.parent_id = $1;",
           "target": "table:labels"
@@ -137,9 +137,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "coverage-joins.sql",
+          "line": 4,
+          "message": "coverage-joins.sql:4: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.code FROM entries p WHERE EXISTS (SELECT 1 FROM labels c WHERE c.code = p.code AND lower(c.code) = lower(p.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "coverage-joins.sql",
+          "line": 5,
+          "message": "coverage-joins.sql:5: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.code FROM entries p WHERE EXISTS (SELECT 1 FROM entries c WHERE c.parent_id = c.id AND lower(c.code) = lower(p.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "coverage-joins.sql",
+          "line": 6,
+          "message": "coverage-joins.sql:6: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.code FROM entries p WHERE EXISTS (SELECT 1 FROM entries c WHERE c.parent_id > p.id AND lower(c.code) = lower(p.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "coverage-joins.sql",
+          "line": 7,
+          "message": "coverage-joins.sql:7: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT q.code FROM entries q CROSS JOIN entries p WHERE EXISTS (SELECT 1 FROM entries c CROSS JOIN (SELECT 1 AS id) p WHERE c.parent_id = p.id AND lower(c.code) = lower(q.code));",
+          "target": "transformed-join"
+        },
+        {
           "file": "coverage-writes.sql",
           "line": 3,
-          "message": "coverage-writes.sql:3: Update can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "message": "coverage-writes.sql:3: UPDATE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE wide_slots SET label = labels.label FROM labels WHERE wide_slots.parent_id = $1 AND wide_slots.label = labels.label;",
           "target": "table:labels"
@@ -147,9 +179,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "coverage-writes.sql",
           "line": 4,
-          "message": "coverage-writes.sql:4: Update can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "message": "coverage-writes.sql:4: UPDATE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE wide_slots SET label = labels.label FROM labels WHERE wide_slots.parent_id = $1 AND wide_slots.label = labels.label AND wide_slots.rank BETWEEN 0 AND 9223372036854775807;",
+          "target": "table:labels"
+        },
+        {
+          "file": "coverage-writes.sql",
+          "line": 5,
+          "message": "coverage-writes.sql:5: DELETE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries USING labels WHERE entries.parent_id = $1 AND entries.code = labels.code;",
           "target": "table:labels"
         }
       ],

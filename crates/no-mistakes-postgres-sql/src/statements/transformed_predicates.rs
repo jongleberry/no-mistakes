@@ -82,7 +82,13 @@ impl Collector<'_, '_> {
         selection: Option<&Expr>,
         ctes: &[String],
     ) {
-        let anchors = anchors::collect(tables, selection, ctes, self.positions);
+        let anchors = anchors::collect(
+            tables,
+            selection,
+            ctes,
+            self.correlated.outer(),
+            self.positions,
+        );
         if let Some(selection) = selection {
             let start = self.out.len();
             let relations = base_relations(tables, ctes);

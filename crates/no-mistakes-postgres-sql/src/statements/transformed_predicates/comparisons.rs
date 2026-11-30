@@ -107,7 +107,7 @@ fn operand(
             }
             relation = Some(identity);
             bare_anchors
-                .get_or_insert_with(|| super::anchors::for_column(anchors, relations, expr));
+                .get_or_insert_with(|| super::anchors::for_column(anchors, relations, expr, true));
             references.push(Probe {
                 table: table.to_string(),
                 column,

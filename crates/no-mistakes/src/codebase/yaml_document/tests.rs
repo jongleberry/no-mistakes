@@ -192,4 +192,10 @@ fn shared_merge_paths_cache_misses_and_keep_precedence() {
         .field_pair_merged(classified, "name")
         .expect("plain merge field");
     assert_eq!(doc.scalar(value), Some("inherited"));
+
+    let mixed = doc.field(root, "mixed").expect("mixed merge");
+    let (_, value) = doc
+        .field_pair_merged(mixed, "name")
+        .expect("mapping after scalar");
+    assert_eq!(doc.scalar(value), Some("inherited"));
 }

@@ -434,3 +434,28 @@ fn aliased_composite_runs_use_the_fallback_location() {
         1
     );
 }
+
+#[test]
+fn falls_back_when_step_input_locations_are_missing() {
+    let empty = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/empty-workflow.yml"
+    ));
+    let malformed = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-pinned-hash/fixture/malformed/.github/workflows/malformed.yml"
+    ));
+    let workflow = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/workflow-location-fallbacks.yml"
+    ));
+    for (source, job, step, line) in [
+        (empty, "build", 0, 1),
+        (malformed, "build", 0, 1),
+        (workflow, "missing", 0, 1),
+        (workflow, "build", 4, 1),
+        (workflow, "build", 0, 8),
+    ] {
+        assert_eq!(super::lines::input_line(source, job, step, "path"), line);
+    }
+}

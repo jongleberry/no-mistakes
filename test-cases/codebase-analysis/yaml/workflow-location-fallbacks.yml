@@ -1,0 +1,9 @@
+defs:
+  action: &step {uses: actions/cache@v4, with: {path: .cache/widgets}}
+jobs:
+  no_steps:
+    runs-on: linux
+  build:
+    steps:
+      - *step
+      - false

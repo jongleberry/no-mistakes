@@ -162,3 +162,7 @@ fn is_standalone_anchor(line: &str) -> bool {
 fn fallback(line: usize, count: usize) -> Vec<StepLocation> {
     vec![StepLocation { line, node: None }; count]
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "location_tests.rs"]
+mod tests;

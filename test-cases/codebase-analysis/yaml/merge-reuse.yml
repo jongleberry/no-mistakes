@@ -9,3 +9,5 @@ literal: &literal {"<<": *decoy}
 tagged: &tagged {!!str <<: *decoy}
 real: &real {name: inherited}
 classified: {<<: [*literal, *tagged, *real]}
+not-mapping: &not-mapping false
+mixed: {<<: [*not-mapping, *real]}

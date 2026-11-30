@@ -1,0 +1,11 @@
+SET "search_path" TO tenant, public;
+SET LOCAL search_path TO 'default';
+SET search_path TO DEFAULT;
+RESET work_mem;
+RESET search_path;
+RESET ALL;
+BEGIN;
+COMMIT AND CHAIN;
+ROLLBACK TO SAVEPOINT setup;
+ROLLBACK AND CHAIN;
+ROLLBACK;

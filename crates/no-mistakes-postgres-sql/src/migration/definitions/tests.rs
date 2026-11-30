@@ -151,3 +151,87 @@ fn catalog_argument_spellings_resolve_to_the_same_signature() {
     assert_eq!(spelled, catalog);
     assert_eq!(spelled.argument_types.as_ref().map(Vec::len), Some(17));
 }
+
+#[test]
+fn search_path_resets_and_chained_transaction_boundaries_are_distinct() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/search-path-statements.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty());
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [
+                Event::SearchPath {
+                    default: false,
+                    assignment: true,
+                    local: false
+                },
+                Event::SearchPath {
+                    default: false,
+                    assignment: true,
+                    local: true
+                },
+                Event::SearchPath {
+                    default: true,
+                    assignment: true,
+                    local: false
+                },
+                Event::SearchPath {
+                    default: true,
+                    assignment: false,
+                    local: false
+                },
+                Event::SearchPath {
+                    default: true,
+                    assignment: false,
+                    local: false
+                },
+                Event::TransactionStart,
+                Event::TransactionEnd {
+                    chain: true,
+                    rolled_back: false
+                },
+                Event::Reset,
+                Event::TransactionEnd {
+                    chain: true,
+                    rolled_back: true
+                },
+                Event::TransactionEnd {
+                    chain: false,
+                    rolled_back: true
+                },
+            ]
+        ),
+        "{:?}",
+        facts.definition_events
+    );
+}
+
+#[test]
+fn index_schemas_and_function_drop_signatures_keep_object_identity() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/definition-identity-controls.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty());
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [
+                Event::Create { definition: index, unqualified_index_table: None, line: 2 },
+                Event::DropIndex(dropped_index),
+                Event::Create { definition: function, line: 4, .. },
+                Event::Drop(dropped_function),
+                Event::DropFunction(dropped_name),
+                Event::Reset,
+            ] if index.name == ["pg_temp_tenant", "named_idx"] && dropped_index == &index.name
+                && function.name == ["app", "lookup"]
+                && function.argument_types.as_deref().is_some_and(|types| types == ["pg_catalog.int2"])
+                && dropped_function == function && dropped_name == &function.name
+        ),
+        "{:?}",
+        facts.definition_events
+    );
+}

@@ -76,8 +76,8 @@ impl StaticConfig {
         }
     }
 
-    pub(super) fn sees_directive(&self, directive: &str) -> bool {
-        directive.starts_with("eslint-") || (!self.flat && directive.starts_with("oxlint-"))
+    pub(super) fn uses_eslint_directives(&self) -> bool {
+        self.flat
     }
 
     pub(super) fn enforces(&self, file: &str, rule: &str) -> bool {

@@ -33,7 +33,11 @@ fn lint_rule_enforcement_check_json_snapshot() {
             "src/line.js",
             "src/next.js",
             "src/off.js",
+            "src/oxlint-description.js",
             "src/oxlint-only.js",
+            "src/oxlint-qualified.js",
+            "src/oxlint-rule-list.js",
+            "src/oxlint-whitespace.js",
             "src/warn.js"
         ]
     );

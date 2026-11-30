@@ -12,6 +12,7 @@ use std::{
 };
 
 mod config;
+mod directives;
 
 pub const RULE_ID: &str = "lint-rule-enforcement";
 
@@ -167,14 +168,7 @@ fn unproven(
     };
     comments
         .iter()
-        .find(|comment| {
-            config.sees_directive(&comment.directive)
-                && (comment.rules.is_empty()
-                    || comment.rules.iter().any(|rule| {
-                        !config::valid_rule_id(rule)
-                            || config.rule_identity(rule) == config.rule_identity(id)
-                    }))
-        })
+        .find(|comment| directives::may_disable(config, comment, id))
         .map(|comment| {
             (
                 comment.line,

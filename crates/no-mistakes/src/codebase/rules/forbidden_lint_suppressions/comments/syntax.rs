@@ -2,9 +2,23 @@ pub(super) fn lint_whitespace(c: char) -> bool {
     c == '\u{feff}' || (c.is_whitespace() && c != '\u{0085}')
 }
 
+pub(super) fn directive_whitespace(c: char) -> bool {
+    c.is_whitespace() || c == '\u{feff}'
+}
+
+pub(super) fn oxlint_rules(text: &str) -> Vec<String> {
+    let rules = text.split_once("--").map_or(text, |(rules, _)| rules);
+    rules
+        .split(|c: char| c == ',' || directive_whitespace(c))
+        .filter(|rule| !rule.is_empty())
+        .take_while(|rule| *rule != "-")
+        .map(str::to_owned)
+        .collect()
+}
+
 pub(super) fn header(text: &str, directive: &str) -> bool {
     text.strip_prefix(directive)
-        .is_some_and(|tail| tail.is_empty() || tail.starts_with(lint_whitespace))
+        .is_some_and(|tail| tail.is_empty() || tail.starts_with(directive_whitespace))
 }
 
 pub(super) fn typescript_text(raw: &str, block: bool) -> &str {

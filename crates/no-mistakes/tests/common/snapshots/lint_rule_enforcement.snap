@@ -194,12 +194,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "no-var"
         },
         {
+          "file": "src/oxlint-description.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line --temporary",
+          "target": "no-var"
+        },
+        {
           "file": "src/oxlint-only.js",
           "import": ".oxlintrc.json",
           "line": 1,
           "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
           "rule": "lint-rule-enforcement",
           "sourceLine": "// oxlint-disable-next-line no-var",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-qualified.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// oxlint-disable-next-line typescript/no-var",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-rule-list.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// eslint-disable-next-line no-eval typescript/no-var - temporary",
+          "target": "no-var"
+        },
+        {
+          "file": "src/oxlint-whitespace.js",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in .oxlintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "/* oxlint-disable no-var */",
           "target": "no-var"
         },
         {

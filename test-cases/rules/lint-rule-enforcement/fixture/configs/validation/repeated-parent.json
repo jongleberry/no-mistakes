@@ -1,0 +1,16 @@
+{
+  "extends": [
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc",
+    "../base.jsonc"
+  ]
+}

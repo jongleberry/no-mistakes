@@ -7,6 +7,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+const MAX_CONFIG_VISITS: usize = 128;
+
 pub(in crate::codebase::rules::lint_rule_enforcement) fn load(
     root: &Path,
     options: &Options,
@@ -17,7 +19,15 @@ pub(in crate::codebase::rules::lint_rule_enforcement) fn load(
     match options.linter.context("missing linter")? {
         Linter::Oxlint => {
             let mut config = StaticConfig::default();
-            load_oxlint(&root, &path, sources, &mut BTreeSet::new(), &mut config)?;
+            let mut remaining = MAX_CONFIG_VISITS;
+            load_oxlint(
+                &root,
+                &path,
+                sources,
+                &mut BTreeSet::new(),
+                &mut remaining,
+                &mut config,
+            )?;
             Ok(config)
         }
         Linter::Eslint => {
@@ -46,8 +56,14 @@ fn load_oxlint(
     path: &Path,
     sources: &SourceStore,
     active: &mut BTreeSet<PathBuf>,
+    remaining: &mut usize,
     config: &mut StaticConfig,
 ) -> Result<()> {
+    ensure!(
+        *remaining > 0,
+        "lint config inheritance expands too many files"
+    );
+    *remaining -= 1;
     let path = within(root, path)?;
     ensure!(
         matches!(
@@ -72,7 +88,7 @@ fn load_oxlint(
         let name = entry.as_str().context("expected relative extends path")?;
         let extended = resolve_extend(root, &parent, name)?;
         let mut inherited = StaticConfig::default();
-        load_oxlint(root, &extended, sources, active, &mut inherited)?;
+        load_oxlint(root, &extended, sources, active, remaining, &mut inherited)?;
         // Inherited path overrides require the linter's merge and rebasing semantics.
         ensure!(
             inherited.levels.iter().all(|layer| layer.files.is_none()),

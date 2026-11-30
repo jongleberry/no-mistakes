@@ -34,7 +34,8 @@ The supported static subset is:
 - Oxlint JSON/JSONC with literal rule maps, ordered relative extends without
   inherited overrides, and ordered local `files` overrides relative to the
   selected config directory. An overridden rule remains unproven for files
-  outside that directory.
+  outside that directory. Inheritance is unproven after 128 config visits,
+  including repeated paths.
 - ESLint flat config with a literal default-exported array of objects containing
   `rules`, optional `files` and optional `name`. The parser rejects imports,
   spreads, calls, `ignores`, and `extends`. Additional file extensions need

@@ -103,6 +103,7 @@ fn unsupported_oxlint_configs_leave_enforcement_unknown() {
         ("extends-empty.json", "unsupported extends path"),
         ("extends-escape.json", "within the repository"),
         ("cycle.json", "cyclic"),
+        ("expanded.json", "inheritance expands too many files"),
         ("overrides-type.json", "expected an array"),
         ("directory.json", ""),
         ("override-extends.json", "inherited overrides"),

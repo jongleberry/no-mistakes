@@ -1,0 +1,16 @@
+{
+  "extends": [
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json",
+    "./repeated-parent.json"
+  ]
+}

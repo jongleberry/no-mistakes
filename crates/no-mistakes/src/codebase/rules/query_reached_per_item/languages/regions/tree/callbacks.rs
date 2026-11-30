@@ -15,7 +15,9 @@ impl Walker<'_> {
             )
         });
         let callback = trailing.or_else(|| {
-            let args: Vec<_> = children(arguments?)
+            let args: Vec<_> = arguments
+                .into_iter()
+                .flat_map(children)
                 .filter(|argument| !argument.is_extra())
                 .collect();
             args.iter()

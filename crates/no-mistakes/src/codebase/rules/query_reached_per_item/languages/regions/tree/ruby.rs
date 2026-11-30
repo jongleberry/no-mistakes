@@ -5,53 +5,54 @@ use tree_sitter::{Query, QueryCursor, StreamingIterator};
 
 pub(super) type Locals<'a> = HashMap<(usize, &'a str), usize>;
 
-static DEFINITIONS: LazyLock<Option<Query>> = LazyLock::new(|| {
+static DEFINITIONS: LazyLock<Option<(Query, u32)>> = LazyLock::new(|| {
     let query = format!(
         "{}\n(for pattern: (identifier) @local.definition)",
         tree_sitter_ruby::LOCALS_QUERY
     );
-    Query::new(&tree_sitter_ruby::LANGUAGE.into(), &query).ok()
+    Query::new(&tree_sitter_ruby::LANGUAGE.into(), &query)
+        .ok()
+        .and_then(|query| {
+            query
+                .capture_index_for_name("local.definition")
+                .map(|index| (query, index))
+        })
 });
 
 pub(super) fn locals<'a>(extension: &str, root: Node<'_>, source: &'a str) -> Locals<'a> {
     let mut locals = Locals::new();
-    if extension != "rb" {
-        return locals;
-    }
-    let Some(query) = DEFINITIONS.as_ref() else {
-        return locals;
-    };
-    let Some(definition) = query.capture_index_for_name("local.definition") else {
-        return locals;
-    };
-    let mut cursor = QueryCursor::new();
-    let mut captures = cursor.captures(query, root, source.as_bytes());
-    while let Some((matched, index)) = captures.next() {
-        let capture = matched.captures()[*index];
-        if capture.index != definition {
-            continue;
-        }
-        let node = capture.node;
-        let scope = owner(node);
-        let start = node.start_byte();
-        locals
-            .entry((scope.id(), text(node, source)))
-            .and_modify(|previous| *previous = (*previous).min(start))
-            .or_insert(start);
-    }
+    DEFINITIONS
+        .iter()
+        .filter(|_| extension == "rb")
+        .for_each(|(query, definition)| {
+            let mut cursor = QueryCursor::new();
+            let mut captures = cursor.captures(query, root, source.as_bytes());
+            while let Some((matched, index)) = captures.next() {
+                let capture = matched.captures()[*index];
+                if capture.index != *definition {
+                    continue;
+                }
+                let node = capture.node;
+                let scope = owner(node);
+                let start = node.start_byte();
+                locals
+                    .entry((scope.id(), text(node, source)))
+                    .and_modify(|previous| *previous = (*previous).min(start))
+                    .or_insert(start);
+            }
+        });
     locals
 }
 
 pub(super) fn possible_bare_call(node: Node<'_>, source: &str, locals: &Locals<'_>) -> bool {
-    let Some(parent) = node.parent() else {
-        return false;
-    };
-    if node.kind() != "identifier"
-        || super::calls::is_callee_name(node)
-        || parent.child_by_field_name("receiver") == Some(node)
-        || super::syntax::function_name(parent) == Some(node)
-        || matches!(parent.kind(), "alias" | "undef")
-    {
+    let candidate = node.parent().is_some_and(|parent| {
+        node.kind() == "identifier"
+            && !super::calls::is_callee_name(node)
+            && parent.child_by_field_name("receiver") != Some(node)
+            && super::syntax::function_name(parent) != Some(node)
+            && !matches!(parent.kind(), "alias" | "undef")
+    });
+    if !candidate {
         return false;
     }
     let name = text(node, source);

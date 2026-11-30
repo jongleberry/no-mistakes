@@ -102,7 +102,7 @@ impl Walker<'_> {
         }
 
         if self.extension == "rb"
-            && context.repeated.is_some()
+            && (context.repeated.is_some() || context.function.is_some())
             && ruby::possible_bare_call(node, self.source, &self.ruby_locals)
         {
             self.record(node, "<expr>", context);

@@ -7,23 +7,21 @@ impl Walker<'_> {
     pub(super) fn walk_elixir(&mut self, node: Node<'_>, context: Context) -> bool {
         if let Some(operand) = capture_operand(node) {
             let scope = self.closure_context(node, context);
-            if operand.kind() == "binary_operator"
+            let named_function = operand.kind() == "binary_operator"
                 && operand
                     .child_by_field_name("operator")
                     .is_some_and(|op| op.kind() == "/")
                 && operand
                     .child_by_field_name("right")
-                    .is_some_and(|arity| arity.kind() == "integer")
-            {
-                if let Some(callee) = operand
-                    .child_by_field_name("left")
-                    .and_then(|target| chain(target, self.source))
-                {
-                    self.record(operand, &callee, scope);
-                    return true;
-                }
+                    .is_some_and(|arity| arity.kind() == "integer");
+            let callee = named_function
+                .then(|| operand.child_by_field_name("left"))
+                .flatten()
+                .and_then(|target| chain(target, self.source));
+            match callee {
+                Some(callee) => self.record(operand, &callee, scope),
+                None => self.walk(operand, scope),
             }
-            self.walk(operand, scope);
             return true;
         }
         if node.kind() == "anonymous_function" {
@@ -33,10 +31,10 @@ impl Walker<'_> {
             }
             return true;
         }
-        if node.kind() != "call" {
-            return false;
-        }
-        let Some(target) = node.child_by_field_name("target") else {
+        let Some(target) = node
+            .child_by_field_name("target")
+            .filter(|_| node.kind() == "call")
+        else {
             return false;
         };
         let name = text(target, self.source);
@@ -45,12 +43,12 @@ impl Walker<'_> {
 
         match name {
             "def" | "defp" | "defmacro" | "defmacrop" => {
-                if let Some(signature) = arguments.and_then(|args| args.named_child(0)) {
+                for signature in arguments.and_then(|args| args.named_child(0)).into_iter() {
                     self.walk_elixir_definition(signature, body, arguments, context);
                 }
             }
             "defmodule" => {
-                if let Some(body) = body {
+                for body in body.into_iter() {
                     self.walk(body, Context::default());
                 }
             }
@@ -115,7 +113,8 @@ impl Walker<'_> {
         let callback = callee.as_deref().and_then(|callee| {
             let arity = explicit_arguments().count() + piped;
             let slot = super::super::iterators::elixir_callback(callee, arity)?;
-            explicit_arguments().nth(slot.checked_sub(piped)?)
+            slot.checked_sub(piped)
+                .and_then(|slot| explicit_arguments().nth(slot))
         });
         for argument in explicit_arguments() {
             let selected = callback == Some(argument);
@@ -153,9 +152,8 @@ fn is_pipe_target(node: Node<'_>) -> bool {
 }
 
 fn capture_operand(node: Node<'_>) -> Option<Node<'_>> {
-    if node.kind() != "unary_operator" || node.child_by_field_name("operator")?.kind() != "&" {
-        return None;
-    }
-    node.child_by_field_name("operand")
+    node.child_by_field_name("operator")
+        .filter(|operator| node.kind() == "unary_operator" && operator.kind() == "&")
+        .and_then(|_| node.child_by_field_name("operand"))
         .filter(|operand| operand.kind() != "integer")
 }

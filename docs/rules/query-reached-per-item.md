@@ -431,8 +431,10 @@ scope. A name that could have another binding follows the unanalyzable
 policy. In Elixir, Kotlin, Ruby, and Swift, helper proof treats calls in defaults
 as potential calls at every invocation, including when the caller supplies an
 argument. Python defaults are analyzed at definition time. A bare Ruby
-identifier used as an expression in a loop follows the unanalyzable policy
-when the parser cannot establish a local binding.
+identifier used as an expression in a loop or in a local helper body follows the
+unanalyzable policy when the parser cannot establish a local binding, so a
+helper that calls an unknown bare method is unproven rather than clean. Swift
+`do { } catch { }` is not a loop; `repeat { } while` is.
 All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
 `typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
 stay on the TypeScript path.

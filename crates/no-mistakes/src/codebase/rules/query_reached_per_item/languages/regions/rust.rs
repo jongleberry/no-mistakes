@@ -79,15 +79,13 @@ impl RustVisitor {
             return;
         };
         let names: Vec<String> = inputs.iter().flat_map(pat_names).collect();
-        if let Some((_, row)) = self
-            .scan
+        self.scan
             .shadows
             .iter_mut()
             .rev()
             .find(|(name, _)| name == function)
-        {
-            row.extend(names);
-        }
+            .into_iter()
+            .for_each(|(_, row)| row.extend(names.iter().cloned()));
     }
 }
 
@@ -119,7 +117,7 @@ impl<'ast> Visit<'ast> for RustVisitor {
     }
 
     fn visit_macro(&mut self, node: &'ast syn::Macro) {
-        if let Some(name) = node.path.segments.last() {
+        for name in node.path.segments.last().into_iter() {
             self.record_call(
                 &format!("<macro>.{}", name.ident),
                 node.path.span().start().line as u32,

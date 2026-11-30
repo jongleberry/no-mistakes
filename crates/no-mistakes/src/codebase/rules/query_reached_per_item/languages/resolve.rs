@@ -137,11 +137,8 @@ enum Kind<'a> {
 }
 
 fn kind_of<'a>(callee: &'a str, sinks: &'a [Sink]) -> Kind<'a> {
-    let Some((_, tail)) = split_separator(callee) else {
+    if split_separator(callee).is_none() {
         return Kind::Bare;
-    };
-    if tail.is_empty() {
-        return Kind::Receiver;
     }
     let normalized = normalize(callee);
     let mut same_module = false;

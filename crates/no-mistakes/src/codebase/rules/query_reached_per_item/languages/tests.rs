@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 
 mod bindings;
 mod callback_regions;
+mod frontend_shapes;
+mod helper_regressions;
 mod parser_regressions;
 mod regressions;
 mod review_regressions;

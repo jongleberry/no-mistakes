@@ -104,6 +104,7 @@ pub(super) fn is_repeated_child(extension: &str, node: Node<'_>, child: Node<'_>
             let closing = node.children(&mut cursor).find(|token| token.kind() == ")");
             closing.is_some_and(|closing| child.start_byte() >= closing.end_byte())
         }
+        "do_statement" if extension == "swift" => false,
         "for_statement" if extension == "swift" => {
             matches!(child.kind(), "statements" | "where_clause")
         }

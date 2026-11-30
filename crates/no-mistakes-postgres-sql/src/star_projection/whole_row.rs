@@ -50,6 +50,7 @@ impl WholeRowUses {
         let _ = select.selection.visit(&mut uses);
         let _ = select.having.visit(&mut uses);
         let _ = select.group_by.visit(&mut uses);
+        let _ = select.named_window.visit(&mut uses);
         for expression in order {
             let _ = expression.visit(&mut uses);
         }

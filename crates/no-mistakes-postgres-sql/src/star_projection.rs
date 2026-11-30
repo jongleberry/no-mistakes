@@ -1,7 +1,8 @@
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{
-    OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, TableFactor, Visit, Visitor,
+    OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, TableFactor, TableWithJoins,
+    Visit, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -30,13 +31,10 @@ impl Visitor for CteUses {
     type Break = ();
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        let direct = select.from.iter().flat_map(|table| {
-            std::iter::once(&table.relation).chain(table.joins.iter().map(|join| &join.relation))
-        });
         let mut whole_rows = None;
-        for factor in direct {
+        visit_unaliased_factors(&select.from, &mut |factor| {
             let Some((name, alias)) = cte_reference(factor) else {
-                continue;
+                return;
             };
             if let Some(uses) = self.counts.get_mut(&name) {
                 let whole_rows = whole_rows.get_or_insert_with(|| {
@@ -48,7 +46,7 @@ impl Visitor for CteUses {
                     uses.narrowed += 1;
                 }
             }
-        }
+        });
         ControlFlow::Continue(())
     }
 
@@ -93,6 +91,22 @@ impl CteUses {
                 self.count_table_arms(right);
             }
             _ => {}
+        }
+    }
+}
+
+fn visit_unaliased_factors(from: &[TableWithJoins], visit: &mut impl FnMut(&TableFactor)) {
+    for factor in from.iter().flat_map(|table| {
+        std::iter::once(&table.relation).chain(table.joins.iter().map(|join| &join.relation))
+    }) {
+        if let TableFactor::NestedJoin {
+            table_with_joins,
+            alias: None,
+        } = factor
+        {
+            visit_unaliased_factors(std::slice::from_ref(table_with_joins), visit);
+        } else {
+            visit(factor);
         }
     }
 }

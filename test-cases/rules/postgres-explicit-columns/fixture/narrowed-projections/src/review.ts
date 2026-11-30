@@ -28,4 +28,16 @@ export function projectionScopes() {
 
   query(`WITH r AS (SELECT * FROM users)
     SELECT DISTINCT ON (r.id) r.id FROM r`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.id FROM (r CROSS JOIN users u)`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.* FROM (r CROSS JOIN users u)`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.id, row_number() OVER w FROM r WINDOW w AS (ORDER BY r)`);
+
+  query(`WITH r AS (SELECT * FROM users)
+    SELECT r.id, row_number() OVER w FROM r WINDOW w AS (ORDER BY r.id)`);
 }

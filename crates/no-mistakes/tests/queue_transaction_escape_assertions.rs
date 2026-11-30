@@ -50,4 +50,6 @@ fn queue_transaction_dynamic_member_callbacks_are_unanalyzable() {
         "src/index.ts",
         &[8, 9, 11, 12, 13, 14, 25, 36, 60, 70, 71, 72],
     );
+    assert_escape_rows(findings, "src/helper-paths.ts", &[12, 21, 22]);
+    assert_escape_rows(findings, "src/unresolved-helpers.ts", &[10, 33, 35, 36]);
 }

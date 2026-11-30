@@ -48,6 +48,6 @@ fn queue_transaction_dynamic_member_callbacks_are_unanalyzable() {
     assert_escape_rows(
         findings,
         "src/index.ts",
-        &[8, 9, 11, 12, 13, 14, 25, 36, 60],
+        &[8, 9, 11, 12, 13, 14, 25, 36, 60, 70, 71, 72],
     );
 }

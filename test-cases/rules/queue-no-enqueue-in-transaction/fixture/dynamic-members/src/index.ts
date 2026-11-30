@@ -62,3 +62,13 @@ export async function arrangeWithHandle() {
   recursiveFormatter("job", 1);
   await tx.commit();
 }
+
+declare function register(callback: typeof enqueue): void;
+
+export async function passPublisherFromInlineCallbacks() {
+  const tx = await beginTransaction();
+  Array.from(["job"], () => register(enqueue));
+  new Promise<void>(() => register(enqueue));
+  Array.from(["job"], () => JSON.stringify(enqueue, undefined));
+  await tx.commit();
+}

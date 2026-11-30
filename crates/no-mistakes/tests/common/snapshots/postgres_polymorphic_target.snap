@@ -326,10 +326,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: stale postgres-polymorphic-target allow entry: column:orders.ref_id",
+          "message": "schema.json: stale postgres-polymorphic-target allow entry: column:Orders.ref_id",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "{",
-          "target": "column:orders.ref_id"
+          "target": "column:Orders.ref_id"
         },
         {
           "file": "schema.json",

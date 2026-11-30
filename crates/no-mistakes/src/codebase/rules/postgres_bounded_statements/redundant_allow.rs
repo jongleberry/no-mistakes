@@ -34,8 +34,8 @@ pub(super) fn plan(
     }
     let mut consumed = Vec::new();
     let mut extra = PostgresFindings::default();
-    for (index, object) in opts.allow.entry_keys() {
-        if !accepted.contains(object) || residual.contains(object) {
+    for ((index, key), (_, object)) in opts.allow.entry_keys().zip(opts.allow.entry_objects()) {
+        if !accepted.contains(key) || residual.contains(key) {
             continue;
         }
         let line = anchor.option_item_line("allow", index);
@@ -46,7 +46,7 @@ pub(super) fn plan(
             None,
             Some(object.to_string()),
         ));
-        consumed.push(object.to_string());
+        consumed.push(key.to_string());
     }
     Plan {
         consumed,

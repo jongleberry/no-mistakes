@@ -16,8 +16,9 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog, path: &str) -> V
         .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &allow_objects, &used))
         .collect();
     let normalized_path = path.replace('\\', "/");
+    let configured: Vec<&str> = compiled.allow.entry_objects().map(|(_, raw)| raw).collect();
     for index in used.unused() {
-        let object = allow_objects[index];
+        let object = configured[index];
         findings.push(RuleFinding {
             causes: Vec::new(),
             rule: RULE_ID.to_string(),

@@ -1,16 +1,19 @@
 mod possible;
 
-use self::possible::possible_default_isolation;
-use super::{settings::named_level, SqlIsolation};
+pub(super) use self::possible::possible_default_isolation;
+use self::possible::{isolation_setting, IsolationSetting};
+use super::{prepared::PreparedStatements, settings::named_level, SqlIsolation};
 use crate::idents::{function_arg_expr, unwrap_expr};
 use crate::source::{explain_execution, PostgresSqlExecution};
 use sqlparser::ast::{
     AlterColumnOperation, AlterTableOperation, ColumnOption, CopySource, Distinct, Expr, Function,
-    FunctionArg, FunctionArguments, GroupByExpr, ObjectName, ObjectNamePart, Query, SelectItem,
-    Statement, Value,
+    FunctionArg, GroupByExpr, Query, SelectItem, Statement, Value,
 };
 
-pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIsolation> {
+pub(super) fn statement_default_isolation(
+    statement: &Statement,
+    prepared: &PreparedStatements,
+) -> Option<SqlIsolation> {
     match statement {
         Statement::Explain {
             analyze,
@@ -20,16 +23,21 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
             options,
             statement,
             ..
-        } if matches!(statement.as_ref(), Statement::Execute { .. })
-            || explain_execution(
+        } => {
+            if explain_execution(
                 *analyze,
                 *query_plan,
                 *estimate,
                 *format,
                 options.as_deref(),
-            ) == PostgresSqlExecution::ExecutesForAnalysis =>
-        {
-            statement_default_isolation(statement)
+            ) == PostgresSqlExecution::ExecutesForAnalysis
+            {
+                statement_default_isolation(statement, prepared)
+            } else if let Statement::Execute { parameters, .. } = statement.as_ref() {
+                possible_default_isolation(parameters)
+            } else {
+                None
+            }
         }
         Statement::Query(query)
         | Statement::Copy {
@@ -48,7 +56,12 @@ pub(super) fn statement_default_isolation(statement: &Statement) -> Option<SqlIs
             Some(SqlIsolation::Unknown)
         }
         Statement::AlterTable(table) => table.operations.iter().find_map(alter_default_isolation),
-        Statement::Execute { parameters, .. } => possible_default_isolation(parameters),
+        Statement::Execute {
+            name,
+            parameters,
+            immediate,
+            ..
+        } => prepared.execute_isolation(name.as_ref(), *immediate, parameters),
         Statement::Call(function) => possible_default_isolation(&function.args),
         Statement::Insert(_)
         | Statement::Update(_)
@@ -136,53 +149,4 @@ fn literal_level(arguments: &[FunctionArg]) -> Option<SqlIsolation> {
         (Value::SingleQuotedString(level), Value::Boolean(false)) => Some(named_level(level)),
         _ => None,
     }
-}
-
-enum IsolationSetting<'a> {
-    Default(&'a [FunctionArg]),
-    Unknown,
-}
-
-fn isolation_setting(function: &Function) -> Option<IsolationSetting<'_>> {
-    let FunctionArguments::List(list) = &function.args else {
-        return None;
-    };
-    classify_call(&function.name, &list.args)
-}
-
-fn classify_call<'a>(name: &ObjectName, args: &'a [FunctionArg]) -> Option<IsolationSetting<'a>> {
-    let qualified = match name.0.as_slice() {
-        [schema, name] if identifies(schema, "pg_catalog") && identifies(name, "set_config") => {
-            true
-        }
-        [_, schema, name] if identifies(schema, "pg_catalog") && identifies(name, "set_config") => {
-            false
-        }
-        [name] if identifies(name, "set_config") => false,
-        _ => return None,
-    };
-    let (name, arguments) = args.split_first()?;
-    if let Some(Expr::Value(name)) = function_arg_expr(name).map(unwrap_expr) {
-        if let Value::SingleQuotedString(name) = &name.value {
-            if !name.eq_ignore_ascii_case("default_transaction_isolation") {
-                return None;
-            }
-            return Some(if qualified {
-                IsolationSetting::Default(arguments)
-            } else {
-                IsolationSetting::Unknown
-            });
-        }
-    }
-    Some(IsolationSetting::Unknown)
-}
-
-fn identifies(part: &ObjectNamePart, expected: &str) -> bool {
-    part.as_ident().is_some_and(|name| {
-        if name.quote_style.is_some() {
-            name.value == expected
-        } else {
-            name.value.eq_ignore_ascii_case(expected)
-        }
-    })
 }

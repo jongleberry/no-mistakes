@@ -332,6 +332,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "sql/prepared-execute.sql",
+          "line": 19,
+          "message": "sql/prepared-execute.sql:19: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(62);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/prepared-execute.sql",
+          "line": 26,
+          "message": "sql/prepared-execute.sql:26: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(63);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/prepared-execute.sql",
+          "line": 41,
+          "message": "sql/prepared-execute.sql:41: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(65);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/prepared-execute.sql",
+          "line": 50,
+          "message": "sql/prepared-execute.sql:50: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(66);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/prepared-execute.sql",
+          "line": 57,
+          "message": "sql/prepared-execute.sql:57: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(67);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/prepared-execute.sql",
+          "line": 66,
+          "message": "sql/prepared-execute.sql:66: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT pg_advisory_xact_lock(68);",
+          "target": "unanalyzable"
+        },
+        {
           "file": "sql/settings-mutations.sql",
           "line": 18,
           "message": "sql/settings-mutations.sql:18: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",

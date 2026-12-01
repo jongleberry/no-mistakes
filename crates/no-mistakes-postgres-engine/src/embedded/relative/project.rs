@@ -27,7 +27,11 @@ pub fn project_relative_scoped_facts(
     }
     let Some(root) = package_root else {
         clear_unproven_transactions(transaction_calls(facts), &pending.spans, &[]);
-        add_unproven(facts, source, diagnostic::unproven_queries(&mut pending, &[]));
+        add_unproven(
+            facts,
+            source,
+            diagnostic::unproven_queries(&mut pending, &[]),
+        );
         return;
     };
     let mut diagnostic_owners: crate::fx::FxHashSet<u32> = facts
@@ -81,7 +85,11 @@ pub fn project_relative_scoped_facts(
         sort_dedup(&mut facts.matched_factory_names);
         sort_dedup(&mut facts.matched_type_names);
     }
-    add_unproven(facts, source, diagnostic::unproven_queries(&mut pending, &kept));
+    add_unproven(
+        facts,
+        source,
+        diagnostic::unproven_queries(&mut pending, &kept),
+    );
     clear_unproven_transactions(
         transaction_calls(facts).chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
         &pending.spans,

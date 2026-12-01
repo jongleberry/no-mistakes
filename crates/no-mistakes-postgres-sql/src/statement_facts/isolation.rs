@@ -1,4 +1,5 @@
 mod effect;
+mod prepared;
 mod set_config;
 mod settings;
 mod settings_table;
@@ -34,7 +35,7 @@ impl SqlIsolationChanges {
         let Some(locations) = locations.filter(|locations| locations.len() == statements.len())
         else {
             return Self {
-                unlocated: statements.iter().any(changes_isolation),
+                unlocated: statements.iter().any(prepared::changes_isolation),
                 ..Self::default()
             };
         };
@@ -44,7 +45,11 @@ impl SqlIsolationChanges {
         };
         let mut state = State::default();
         let mut savepoints = Vec::new();
+        let mut prepared = prepared::PreparedStatements::default();
         for (statement, &location) in statements.iter().zip(locations) {
+            if prepared.record(statement) {
+                continue;
+            }
             match statement {
                 Statement::StartTransaction { modes, .. } => {
                     let level = mode(modes);
@@ -96,6 +101,7 @@ impl SqlIsolationChanges {
                 Statement::Discard {
                     object_type: DiscardObject::ALL,
                 } if state.active.is_none() => {
+                    prepared.clear();
                     state.session = SqlIsolation::Unknown;
                     state.committed_session = SqlIsolation::Unknown;
                 }
@@ -144,7 +150,8 @@ impl SqlIsolationChanges {
                     }
                 }
                 _ => {
-                    let Some(level) = set_config::statement_default_isolation(statement) else {
+                    let Some(level) = set_config::statement_default_isolation(statement, &prepared)
+                    else {
                         continue;
                     };
                     state.change_session(level, batch);
@@ -171,20 +178,6 @@ impl SqlIsolationChanges {
             0 => inherited.unwrap_or_default(),
             _ => self.changes[index - 1].1.isolation(inherited, self.batch),
         }
-    }
-}
-
-fn changes_isolation(statement: &Statement) -> bool {
-    match statement {
-        Statement::StartTransaction { .. }
-        | Statement::Commit { .. }
-        | Statement::Rollback { .. }
-        | Statement::Discard {
-            object_type: DiscardObject::ALL,
-        } => true,
-        Statement::Set(set) => setting(set).is_some(),
-        Statement::Reset(reset) => resets_default(&reset.reset),
-        _ => set_config::statement_default_isolation(statement).is_some(),
     }
 }
 

@@ -40,7 +40,7 @@ pub(super) fn from_argument(argument: Option<&Argument<'_>>) -> SqlIsolation {
             continue;
         };
         let Some(key) = property.key.static_name().filter(|_| {
-            !property.computed || matches!(property.key, PropertyKey::StringLiteral(_))
+            !property.key.is_computed() || matches!(property.key, PropertyKey::StringLiteral(_))
         }) else {
             level = SqlIsolation::Unknown;
             continue;

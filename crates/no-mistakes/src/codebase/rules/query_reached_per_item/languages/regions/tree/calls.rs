@@ -27,6 +27,15 @@ pub(super) fn callee(node: Node<'_>, source: &str) -> Option<String> {
     ) {
         return None;
     }
+    if field("arguments").is_some_and(|arguments| {
+        let mut cursor = arguments.walk();
+        let found = arguments
+            .named_children(&mut cursor)
+            .any(|child| child.kind() == "variadic_placeholder");
+        found
+    }) {
+        return None;
+    }
     Some(call_name(node, source).unwrap_or_else(|| "<expr>".to_owned()))
 }
 

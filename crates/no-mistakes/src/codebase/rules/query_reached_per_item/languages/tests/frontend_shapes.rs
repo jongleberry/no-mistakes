@@ -101,6 +101,19 @@ fn collection_callbacks_select_the_callback_argument() {
 }
 
 #[test]
+fn php_first_class_callable_creation_is_not_a_call() {
+    let created = project_ext(
+        "<?php\nfunction load($items) {\n    foreach ($items as $item) {\n        $callback = \\example\\store::read_row(...);\n    }\n}\n",
+        "php",
+    );
+    assert!(created.is_empty(), "{created:#?}");
+    reaches_read_row(
+        "<?php\nfunction load($items) {\n    foreach ($items as $item) {\n        \\example\\store::read_row($item);\n    }\n}\n",
+        "php",
+    );
+}
+
+#[test]
 fn elixir_keyword_comprehensions_and_dynamic_targets() {
     let findings = project_ext(
         "defmodule Worker do\n  def run(items) do\n    for item <- items, do: example.store.read_row(item)\n    for item <- items, do: handler.(item)\n  end\nend\n",

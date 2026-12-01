@@ -46,7 +46,7 @@ impl JoinedPieces {
             text.push('\n');
         }
         let mut narrowing = super::opaque::narrowing(fragments, &text, unseen_head);
-        if unseen_head && narrowing.stars.is_empty() {
+        if unseen_head && !narrowing.parsed {
             narrowing.stars = super::piece_narrowing::narrowed_alone(fragments, &starts);
             narrowing.assumed = true;
         }

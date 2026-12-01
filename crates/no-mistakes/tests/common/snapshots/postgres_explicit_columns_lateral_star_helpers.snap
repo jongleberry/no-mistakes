@@ -43,6 +43,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`SELECT *`;",
           "target": "items"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 11,
+          "message": "src/whole-row-forms.ts:11: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets d WHERE d.id = counts.widget_id) d ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 18,
+          "message": "src/whole-row-forms.ts:18: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets e WHERE e.id = counts.widget_id) e ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 24,
+          "message": "src/whole-row-forms.ts:24: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets f WHERE f.id = counts.widget_id) f ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 5,
+          "message": "src/whole-row-forms.ts:5: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets c WHERE c.id = counts.widget_id) c ON TRUE`);",
+          "target": "widgets"
         }
       ],
       "warnings": []

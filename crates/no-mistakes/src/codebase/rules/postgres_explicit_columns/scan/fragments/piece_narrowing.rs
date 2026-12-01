@@ -2,6 +2,7 @@ use super::super::fragment_parse::{self, has_raw_hole, StarKey};
 use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use crate::fx::FxHashMap;
 use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
 /// Stars each piece of a helper narrows when read alone, for a helper whose
@@ -44,23 +45,46 @@ fn standalone(sql: &str) -> String {
 }
 
 fn reads_whole_row_elsewhere(fragments: &[CallSqlFragment], index: usize) -> bool {
+    let aliases = fragment_parse::parse_context(&standalone(&fragments[index].sql)).derived_aliases;
     fragments
         .iter()
         .enumerate()
-        .any(|(at, fragment)| at != index && has_qualified_wildcard(&fragment.sql))
+        .any(|(at, fragment)| at != index && reads_row_whole(&fragment.sql, &aliases))
 }
 
-fn has_qualified_wildcard(sql: &str) -> bool {
+/// `x.*`, a `NATURAL` join, or a bare derived alias outside a relation slot
+/// (`c IS NOT NULL`, `ORDER BY c`, `to_jsonb(c)`).
+fn reads_row_whole(sql: &str, aliases: &[String]) -> bool {
     let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize() else {
         return true;
     };
-    let mut code = tokens
+    let code: Vec<&Token> = tokens
         .iter()
-        .filter(|token| !matches!(token, Token::Whitespace(_)));
-    let mut previous = code.next();
-    code.any(|token| {
-        let hit = matches!(previous, Some(Token::Period)) && matches!(token, Token::Mul);
-        previous = Some(token);
-        hit
+        .filter(|token| !matches!(token, Token::Whitespace(_)))
+        .collect();
+    code.iter().enumerate().any(|(at, token)| {
+        let previous = at.checked_sub(1).map(|before| code[before]);
+        let next = code.get(at + 1);
+        match token {
+            Token::Mul => matches!(previous, Some(Token::Period)),
+            Token::Word(word) if word.keyword == Keyword::NATURAL => true,
+            Token::Word(word) => {
+                aliases.iter().any(|alias| alias.eq_ignore_ascii_case(&word.value))
+                    && !matches!(next, Some(Token::Period))
+                    && !matches!(previous, Some(Token::Period))
+                    && !in_relation_slot(previous)
+            }
+            _ => false,
+        }
     })
+}
+
+fn in_relation_slot(previous: Option<&Token>) -> bool {
+    match previous {
+        Some(Token::Word(word)) => matches!(
+            word.keyword,
+            Keyword::NoKeyword | Keyword::FROM | Keyword::JOIN | Keyword::AS
+        ),
+        _ => false,
+    }
 }

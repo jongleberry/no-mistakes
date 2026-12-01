@@ -13,6 +13,8 @@ use sqlparser::tokenizer::{Token, Tokenizer};
 pub(super) struct Narrowing {
     pub(super) stars: FxHashMap<StarKey, usize>,
     pub(super) assumed: bool,
+    /// The joined text parsed, so an empty `stars` means every star was kept.
+    pub(super) parsed: bool,
 }
 
 /// `text` is the pieces joined in order, behind a synthetic `SELECT 1` when
@@ -39,12 +41,12 @@ pub(super) fn narrowing(
     if opaque && !opaque_only_in_select_lists(fragments, unseen_head) {
         return Narrowing::default();
     }
+    let stars = fragment_parse::narrowed_stars(text).or_else(|| {
+        opaque.then(|| fragment_parse::narrowed_stars(&with_values(fragments, text)))?
+    });
     Narrowing {
-        stars: fragment_parse::narrowed_stars(text)
-            .or_else(|| {
-                opaque.then(|| fragment_parse::narrowed_stars(&with_values(fragments, text)))?
-            })
-            .unwrap_or_default(),
+        parsed: stars.is_some(),
+        stars: stars.unwrap_or_default(),
         assumed: opaque || unseen_head,
     }
 }

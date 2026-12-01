@@ -157,9 +157,10 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     `return`) does not join into one statement, so each append is also read
     alone behind that assumed projection. A star in a `LATERAL` or derived table
     that an append's own clause consumes explicitly is an advisory, not an
-    error. This holds only when no later append is unrecoverable and no other
-    append of the helper reads a row whole (`c.*`); otherwise the star stays an
-    error.
+    error. This applies only when the joined text did not parse, no later append
+    is unrecoverable, and no other append of the helper reads a row whole
+    (`c.*`, a bare alias such as `c IS NOT NULL`, `ORDER BY c` or
+    `to_jsonb(c)`, or a `NATURAL` join); otherwise the star stays an error.
   - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
     `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
     unknown text and can change the projection, so any such hole anywhere in

@@ -38,9 +38,6 @@ impl PartialEq for UnusedAllowPolicies {
 
 impl UnusedAllowPolicies {
     pub(crate) fn record(&self, finding: &RuleFinding, policy: DisableDirectivePolicy) {
-        if policy == DisableDirectivePolicy::Ignore {
-            return;
-        }
         let map = self.0.get_or_init(DashMap::new);
         let key = UnusedAllowKey::from_finding(finding);
         map.entry(key)

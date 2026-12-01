@@ -128,4 +128,83 @@ fn programmatic_multi_application_unused_allow_policies_route_independently() {
     assert_eq!(advisories[0].rule, "unused-allow-entry");
     assert_eq!(advisories[0].line, 1);
     assert_eq!(advisories[0].target.as_deref(), Some("src/b.js"));
+    assert_eq!(config, config.clone());
+}
+
+#[test]
+fn unused_allow_policy_fallback_and_promotion_cover_all_policies() {
+    use no_mistakes::codebase::rules::{file_extension_policy, RuleFinding};
+    use no_mistakes::config::v2::DisableDirectivePolicy;
+
+    let synthetic = |import: Option<&str>| RuleFinding {
+        rule: "unused-allow-entry".into(),
+        file: ".no-mistakes.yml".into(),
+        line: 1,
+        message: "stale".into(),
+        import: import.map(str::to_string),
+        target: Some("src/a.js".into()),
+        causes: Vec::new(),
+    };
+    let app = |policy| {
+        RuleDef {
+        rule: file_extension_policy::RULE_ID.into(),
+        scope: Some(RuleScope::Repository),
+        report_unused_allow_entries: Some(policy),
+        options: serde_yaml::from_str(
+            "scopes: [{path: src, bannedExtensions: [.jsx]}]\nallowlist: [src/a.js, src/advisory-violation.jsx]",
+        )
+        .unwrap(),
+        ..Default::default()
+    }
+    };
+
+    let mut config = NoMistakesConfig {
+        report_unused_allow_entries: DisableDirectivePolicy::Report,
+        ..Default::default()
+    };
+    assert_eq!(
+        config.unused_allow_policy_for(&synthetic(None)),
+        DisableDirectivePolicy::Report
+    );
+    assert_eq!(
+        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
+        DisableDirectivePolicy::Report
+    );
+
+    config.rules.push(app(DisableDirectivePolicy::Ignore));
+    assert_eq!(
+        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
+        DisableDirectivePolicy::Ignore
+    );
+
+    config.rules.push(app(DisableDirectivePolicy::Advise));
+    assert_eq!(
+        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
+        DisableDirectivePolicy::Advise
+    );
+
+    config.rules.push(app(DisableDirectivePolicy::Report));
+    assert_eq!(
+        config.unused_allow_policy_for(&synthetic(Some(file_extension_policy::RULE_ID))),
+        DisableDirectivePolicy::Report
+    );
+
+    // Duplicate finding key across advise + report applications promotes to report.
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/check/unused-allow-rule-override/fixture"),
+    );
+    let mut rules = file_extension_policy::check(&root, &config).unwrap();
+    let mut queues = Vec::new();
+    let mut codebase = Vec::new();
+    let mut advisories = Vec::new();
+    super::demote(
+        &config,
+        &mut queues,
+        &mut rules,
+        &mut codebase,
+        &mut advisories,
+    );
+    assert_eq!(rules.len(), 1, "rules={rules:?} advisories={advisories:?}");
+    assert!(advisories.is_empty(), "advisories={advisories:?}");
 }

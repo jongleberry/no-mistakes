@@ -152,23 +152,22 @@ impl NoMistakesConfig {
         if let Some(policy) = self.unused_allow_policies.policy_for(finding) {
             return policy;
         }
-        if let Some(rule_id) = finding.import.as_deref() {
-            let applications = self.rule_applications(rule_id);
-            if !applications.is_empty() {
-                if applications.iter().any(|rule| {
-                    self.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Report
-                }) {
-                    return DisableDirectivePolicy::Report;
-                }
-                if applications.iter().any(|rule| {
-                    self.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Advise
-                }) {
-                    return DisableDirectivePolicy::Advise;
-                }
-                return DisableDirectivePolicy::Ignore;
-            }
+        let Some(rule_id) = finding.import.as_deref() else {
+            return self.report_unused_allow_entries;
+        };
+        let mut fallback = None;
+        for rule in self.rule_applications(rule_id) {
+            let policy = self.effective_unused_allow_policy(rule);
+            fallback =
+                Some(match (fallback, policy) {
+                    (_, DisableDirectivePolicy::Report)
+                    | (Some(DisableDirectivePolicy::Report), _) => DisableDirectivePolicy::Report,
+                    (_, DisableDirectivePolicy::Advise)
+                    | (Some(DisableDirectivePolicy::Advise), _) => DisableDirectivePolicy::Advise,
+                    _ => DisableDirectivePolicy::Ignore,
+                });
         }
-        self.report_unused_allow_entries
+        fallback.unwrap_or(self.report_unused_allow_entries)
     }
 
     pub(crate) fn rule_has_effective_target(&self, rule: &RuleDef) -> bool {

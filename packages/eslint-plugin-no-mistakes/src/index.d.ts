@@ -1,4 +1,5 @@
 import type { ESLint } from "eslint";
+import type * as PostgresOptions from "./postgres-options";
 
 declare const plugin: ESLint.Plugin;
 declare namespace plugin {
@@ -166,46 +167,23 @@ declare namespace plugin {
     unknownValues?: "ignore" | "finding";
   }
 
-  export type PostgresNoExecutorAdapterMode = "all" | "forwarding-only";
+  export type PostgresNoExecutorAdapterMode = PostgresOptions.PostgresNoExecutorAdapterMode;
 
-  export type PostgresUnanalyzable = "advise" | "report" | "ignore";
+  export type PostgresUnanalyzable = PostgresOptions.PostgresUnanalyzable;
 
-  export interface PostgresExecutorOptions {
-    importSpecifier?: string;
-    executorNames?: string[];
-    executorFactoryNames?: string[];
-    executorTypeNames?: string[];
-    trustedSqlTags?: { module: string; name: string }[];
-    unanalyzable?: PostgresUnanalyzable;
-  }
+  export type PostgresExecutorOptions = PostgresOptions.PostgresExecutorOptions;
 
-  export type NoUnboundedDrainLoopOptions = PostgresExecutorOptions;
+  export type NoUnboundedDrainLoopOptions = PostgresOptions.NoUnboundedDrainLoopOptions;
 
-  export interface PostgresNonWritingCallee {
-    module: string;
-    export: string;
-  }
+  export type PostgresNonWritingCallee = PostgresOptions.PostgresNonWritingCallee;
 
-  export interface PostgresNoExecutorAdapterOptions {
-    importSpecifier?: string;
-    executorNames?: string[];
-    executorFactoryNames?: string[];
-    executorTypeNames?: string[];
-    trustedSqlTags?: { module: string; name: string }[];
-    mode?: PostgresNoExecutorAdapterMode;
-    nonWritingCallees?: PostgresNonWritingCallee[];
-    unanalyzable?: PostgresUnanalyzable;
-  }
+  export type PostgresNoExecutorAdapterOptions = PostgresOptions.PostgresNoExecutorAdapterOptions;
 
-  export interface PostgresNoUnboundedQueryFanoutOptions extends PostgresExecutorOptions {
-    chunkFunctionNames?: string[];
-    transactionCallbackNames?: string[];
-  }
+  export type PostgresNoUnboundedQueryFanoutOptions =
+    PostgresOptions.PostgresNoUnboundedQueryFanoutOptions;
 
-  export interface PostgresPoolRequiresErrorListenerOptions {
-    extraModules?: string[];
-    unanalyzable?: PostgresUnanalyzable;
-  }
+  export type PostgresPoolRequiresErrorListenerOptions =
+    PostgresOptions.PostgresPoolRequiresErrorListenerOptions;
 
   export interface TsNoConstAliasesOptions {
     unanalyzable?: RuleUnanalyzable;

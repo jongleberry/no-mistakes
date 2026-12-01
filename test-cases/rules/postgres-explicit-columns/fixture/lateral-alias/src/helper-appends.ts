@@ -5,7 +5,7 @@ export function helperAppendsLateral() {
   const q = sql`WITH candidate AS MATERIALIZED (SELECT c.id, c.name`;
   q.append(sql`, counts.post_count`);
   appendFrom(q);
-  q.append(sql` WHERE c.id IS NOT NULL)`);
+  q.append(sql` WHERE c.id IS NOT NULL) SELECT id, name, post_count FROM candidate`);
   return query(q);
 }
 
@@ -59,4 +59,17 @@ function appendColumnsThenFrom(q: SQLStatement, columns: SQLStatement): void {
   q.append(columns);
   q.append(sql` FROM post_counts counts
     JOIN LATERAL (SELECT * FROM users c WHERE c.id = counts.user_id) c ON TRUE`);
+}
+
+export function helperAppendsToTwoBuilders() {
+  const a = sql`SELECT o.id`;
+  const b = sql`SELECT o.id`;
+  appendToBoth(a, b);
+  return [query(a), query(b)];
+}
+
+function appendToBoth(a: SQLStatement, b: SQLStatement): void {
+  a.append(sql`, c.*`);
+  b.append(sql` FROM orders o
+    JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`);
 }

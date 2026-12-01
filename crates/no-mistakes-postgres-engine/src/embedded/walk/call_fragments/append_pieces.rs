@@ -84,12 +84,21 @@ impl ScopeVisitor<'_> {
 }
 
 /// Records what a helper appends to its builder parameter, tagged with the
-/// helper so the rule reads its pieces together. An unrecoverable append is
+/// helper and builder parameter so the rule reads one builder's pieces together. An unrecoverable append is
 /// kept too: it stops narrowing unless it sits in a select list.
-pub(super) fn note_param_pieces(visitor: &mut ScopeVisitor<'_>, mut pieces: Vec<CallSqlFragment>) {
-    let owner = visitor.member_query_proof.function_ids.last().copied();
+pub(super) fn note_param_pieces(
+    visitor: &mut ScopeVisitor<'_>,
+    receiver: &str,
+    mut pieces: Vec<CallSqlFragment>,
+) {
+    let function = visitor.member_query_proof.function_ids.last().copied();
+    let owners = &mut visitor.call_fragment_state.param_owners;
+    let next = owners.len() as u32 + 1;
+    let owner = *owners
+        .entry((function, receiver.to_string()))
+        .or_insert(next);
     for piece in &mut pieces {
-        piece.append_owner = owner;
+        piece.append_owner = Some(owner);
     }
     visitor.call_fragment_state.param_appends.extend(pieces);
 }

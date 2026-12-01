@@ -40,7 +40,11 @@ pub(super) fn narrowing(
         return Narrowing::default();
     }
     Narrowing {
-        stars: fragment_parse::narrowed_stars(text).unwrap_or_default(),
+        stars: fragment_parse::narrowed_stars(text)
+            .or_else(|| {
+                opaque.then(|| fragment_parse::narrowed_stars(&with_values(fragments, text)))?
+            })
+            .unwrap_or_default(),
         assumed: opaque || unseen_head,
     }
 }
@@ -68,7 +72,7 @@ fn ends_in_select_list(head: &str) -> bool {
     for token in tokens {
         match &token {
             Token::Whitespace(_) => continue,
-            Token::LParen => open.push(false),
+            Token::LParen => open.push(open.last().copied().unwrap_or(false)),
             Token::RParen if open.len() > 1 => {
                 open.pop();
             }
@@ -93,4 +97,20 @@ fn ends_in_select_list(head: &str) -> bool {
         after_distinct = false;
     }
     open.last().copied().unwrap_or(false)
+}
+
+/// `text` with each unrecoverable append read as a `NULL` value, for a hole an
+/// expression such as `COALESCE(<hole>, 0)` needs before it parses.
+fn with_values(fragments: &[CallSqlFragment], text: &str) -> String {
+    let mut out = String::from(&text[..text.len() - joined_len(fragments)]);
+    for fragment in fragments {
+        let opaque = fragment.assembly == CallSqlFragmentAssembly::Opaque;
+        out.push_str(if opaque { "NULL" } else { &fragment.sql });
+        out.push('\n');
+    }
+    out
+}
+
+fn joined_len(fragments: &[CallSqlFragment]) -> usize {
+    fragments.iter().map(|f| f.sql.len() + 1).sum()
 }

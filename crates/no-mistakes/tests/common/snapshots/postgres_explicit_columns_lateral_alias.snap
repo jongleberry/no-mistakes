@@ -47,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "select-star"
         },
         {
+          "file": "src/expression-appends.ts",
+          "line": 50,
+          "message": "src/expression-appends.ts:50: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `posts` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT selected.* FROM posts selected WHERE selected.user_id = orders.user_id LIMIT 1",
+          "target": "select-star"
+        },
+        {
           "file": "src/helper-appends.ts",
           "line": 14,
           "message": "src/helper-appends.ts:14: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `users` may be narrowed by SQL the analyzer cannot see in this builder",
@@ -60,6 +68,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/helper-appends.ts:61: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `users` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = counts.user_id) c ON TRUE`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/helper-appends.ts",
+          "line": 74,
+          "message": "src/helper-appends.ts:74: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `users` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`);",
           "target": "select-star"
         },
         {

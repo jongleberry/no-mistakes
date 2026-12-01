@@ -40,3 +40,14 @@ export function opaqueAfterProjection(filter: SQLStatement) {
   q.append(filter);
   return query(q);
 }
+
+export function expressionAppendInsideFunctionCall(expression: SQLStatement) {
+  const q = sql`SELECT posts.id, COALESCE(`;
+  q.append(expression);
+  q.append(sql`, 0) AS ranking
+    FROM orders
+    CROSS JOIN LATERAL (
+      SELECT selected.* FROM posts selected WHERE selected.user_id = orders.user_id LIMIT 1
+    ) posts`);
+  return query(q);
+}

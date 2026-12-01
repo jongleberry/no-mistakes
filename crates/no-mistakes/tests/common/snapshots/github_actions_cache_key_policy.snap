@@ -40,6 +40,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/literal-cache-paths.yml",
+          "line": 15,
+          "message": "Cache step for `build #1` has no key. Set key to include the configured platform fragments and a digest of the configured lockfile.",
+          "rule": "github-actions-cache-key-policy",
+          "sourceLine": "- uses: actions/cache@v4"
+        },
+        {
+          "file": ".github/workflows/literal-cache-paths.yml",
           "line": 7,
           "message": "Cache step for `build #1` has no key. Set key to include the configured platform fragments and a digest of the configured lockfile.",
           "rule": "github-actions-cache-key-policy",

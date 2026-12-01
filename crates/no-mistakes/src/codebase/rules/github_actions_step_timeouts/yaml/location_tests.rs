@@ -27,6 +27,12 @@ fn uses_fallbacks_for_absent_workflow_locations() {
             .all(|step| step.line == 1 && step.node.is_none()));
     }
 
+    let locations = StepLocations::new(workflow);
+    let invalid_steps = locations.job_steps("invalid_steps", 1);
+    assert_eq!(invalid_steps.len(), 1);
+    assert_eq!(invalid_steps[0].line, 11);
+    assert!(invalid_steps[0].node.is_none());
+
     let parent = StepLocation {
         line: 8,
         node: None,

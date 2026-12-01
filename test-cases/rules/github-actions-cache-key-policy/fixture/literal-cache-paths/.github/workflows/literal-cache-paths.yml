@@ -6,9 +6,12 @@ jobs:
     steps:
       - uses: actions/cache@v4
         with:
-          path: 'build #1'
+          path: &build_path 'build #1'
       - uses: actions/cache@v4
         with:
           path: '"a"'
       - uses: ./wrapper
         with: { uses: actions/cache@v4, path: 'build #1' }
+      - uses: actions/cache@v4
+        with:
+          path: [*build_path]

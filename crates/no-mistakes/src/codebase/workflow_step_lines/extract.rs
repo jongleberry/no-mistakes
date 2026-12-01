@@ -188,7 +188,6 @@ fn extract_value(
     };
     let parts: Vec<&str> = items
         .iter()
-        .filter(|&&id| !doc.is_alias(id))
         .filter_map(|&id| doc.scalar(id))
         .filter(|text| !text.is_empty())
         .collect();

@@ -7,3 +7,5 @@ jobs:
     steps:
       - *step
       - false
+  invalid_steps:
+    steps: false

@@ -125,6 +125,11 @@ jobs:
     assert_eq!(job_key_line(source, "unknown", &["uses"]), 1);
     assert_eq!(job_key_line("jobs: [", "call", &["uses"]), 1);
     assert_eq!(job_key_line("name: only\n", "call", &["uses"]), 1);
+    let empty = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/yaml/empty-workflow.yml"
+    ));
+    assert_eq!(job_key_line(empty, "call", &["uses"]), 1);
     let aliased_job = "defs:\n  j: &j\n    uses: a/b@v1\njobs:\n  call: *j\n";
     assert_eq!(job_key_line(aliased_job, "call", &["uses"]), 5);
 }
@@ -180,4 +185,11 @@ fn scalar_alias_uses_the_flow_step_location() {
         .inputs
         .iter()
         .all(|field| field.line == 5 && field.value_line == 5));
+
+    let sequence = &jobs[0].steps[2];
+    assert_eq!(value(sequence, "path"), Some(".cache/widgets"));
+    assert_eq!(value(sequence, "key"), Some("widgets-"));
+    assert_eq!(value(sequence, "restore-keys"), Some("widgets-\nfallback-"));
+    assert_eq!(value(&jobs[0].steps[3], "path"), Some(".cache/other"));
+    assert_eq!(value(&jobs[0].steps[4], "path"), None);
 }

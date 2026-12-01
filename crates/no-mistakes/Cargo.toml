@@ -43,7 +43,7 @@ ctor = { version = "1.0.6", default-features = false }
 dashmap = "6.2.1"
 directories = "6"
 globset = "0.4"
-granit-parser = "=2.1.0"
+granit-parser = "=2.2.0"
 git2 = "0.21"
 hcl-rs = "0.20"
 ignore = "0.4"

@@ -1,7 +1,8 @@
 use super::config_diagnostic::ConfigAnchor;
 use super::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use crate::config::v2::schema::unused_allow_policies::UnusedAllowPolicies;
+use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfig};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -50,6 +51,8 @@ pub(crate) struct AllowAudit {
     option: String,
     missing: Option<MissingFiles>,
     mapping: bool,
+    policy: DisableDirectivePolicy,
+    policies: UnusedAllowPolicies,
 }
 
 impl AllowAudit {
@@ -61,6 +64,7 @@ impl AllowAudit {
         option: &str,
         count: usize,
     ) -> Self {
+        let policy = config.effective_unused_allow_policy(rule);
         Self {
             usage: AllowUsage::new(count),
             missing: None,
@@ -68,13 +72,15 @@ impl AllowAudit {
                 .options
                 .get(option)
                 .is_some_and(serde_yaml::Value::is_mapping),
-            anchor: if count == 0 {
+            anchor: if count == 0 || policy == DisableDirectivePolicy::Ignore {
                 ConfigAnchor::fallback()
             } else {
                 ConfigAnchor::resolve(root, config, sources, rule)
             },
             rule: rule.rule.clone(),
             option: option.to_string(),
+            policy,
+            policies: config.unused_allow_policies.clone(),
         }
     }
 
@@ -99,7 +105,7 @@ impl AllowAudit {
         inferred: Option<&crate::codebase::config::InferredRoots>,
     ) -> Self {
         let mut audit = Self::new(root, config, rule, sources, option, count);
-        if count > 0 {
+        if count > 0 && audit.policy != DisableDirectivePolicy::Ignore {
             audit.missing = match inferred {
                 Some(inferred) => {
                     MissingFiles::new_with_inferred(root, config, rule, sources, inferred)
@@ -143,6 +149,9 @@ impl AllowAudit {
         eligible: impl Fn(usize) -> bool,
         selector: impl Fn(usize) -> String,
     ) -> Vec<RuleFinding> {
+        if self.policy == DisableDirectivePolicy::Ignore {
+            return Vec::new();
+        }
         self.usage
             .unused()
             .filter(|index| eligible(*index))
@@ -153,7 +162,9 @@ impl AllowAudit {
                 } else {
                     self.anchor.option_item_line(&self.option, index)
                 };
-                stale_finding(&self.anchor, &self.rule, &self.option, selector, line)
+                let finding = stale_finding(&self.anchor, &self.rule, &self.option, selector, line);
+                self.policies.record(&finding, self.policy);
+                finding
             })
             .collect()
     }

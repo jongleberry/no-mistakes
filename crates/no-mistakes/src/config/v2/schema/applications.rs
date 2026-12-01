@@ -1,5 +1,5 @@
 use super::strict_rule_options::{option_location_from_error, WithKnownFields};
-use super::{rule_targets, NoMistakesConfig, RuleDef, RuleScope};
+use super::{rule_targets, DisableDirectivePolicy, NoMistakesConfig, RuleDef, RuleScope};
 use anyhow::Result;
 use serde::de::IntoDeserializer;
 
@@ -124,6 +124,50 @@ impl NoMistakesConfig {
             .into_iter()
             .map(RuleDef::try_rule_options)
             .collect()
+    }
+
+    /// Suppression hygiene is bounded to explicitly declared rule applications.
+    pub fn audits_disable_directives(&self) -> bool {
+        self.report_unused_disable_directives != DisableDirectivePolicy::Ignore
+            && !self.rules.is_empty()
+    }
+
+    pub fn effective_unused_allow_policy(&self, rule: &RuleDef) -> DisableDirectivePolicy {
+        rule.report_unused_allow_entries
+            .unwrap_or(self.report_unused_allow_entries)
+    }
+
+    pub fn audits_unused_allow_entries_for(&self, rule_ids: &[&str]) -> bool {
+        rule_ids.iter().any(|id| {
+            self.rule_applications(id).into_iter().any(|rule| {
+                self.effective_unused_allow_policy(rule) != DisableDirectivePolicy::Ignore
+            })
+        })
+    }
+
+    pub fn unused_allow_policy_for(
+        &self,
+        finding: &no_mistakes_rule_kernel::finding::RuleFinding,
+    ) -> DisableDirectivePolicy {
+        if let Some(policy) = self.unused_allow_policies.policy_for(finding) {
+            return policy;
+        }
+        let Some(rule_id) = finding.import.as_deref() else {
+            return self.report_unused_allow_entries;
+        };
+        let mut fallback = None;
+        for rule in self.rule_applications(rule_id) {
+            let policy = self.effective_unused_allow_policy(rule);
+            fallback =
+                Some(match (fallback, policy) {
+                    (_, DisableDirectivePolicy::Report)
+                    | (Some(DisableDirectivePolicy::Report), _) => DisableDirectivePolicy::Report,
+                    (_, DisableDirectivePolicy::Advise)
+                    | (Some(DisableDirectivePolicy::Advise), _) => DisableDirectivePolicy::Advise,
+                    _ => DisableDirectivePolicy::Ignore,
+                });
+        }
+        fallback.unwrap_or(self.report_unused_allow_entries)
     }
 
     pub(crate) fn rule_has_effective_target(&self, rule: &RuleDef) -> bool {

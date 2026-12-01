@@ -1,0 +1,7 @@
+rules:
+  - rule: file-extension-policy
+    scope: repository
+    reportUnusedAllowEntries: unsupported
+    options:
+      scopes: [{path: src, bannedExtensions: [.jsx]}]
+      allowlist: [src/a.js]

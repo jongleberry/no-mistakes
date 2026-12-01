@@ -301,14 +301,17 @@ stale next-line directives inside statically recovered PostgreSQL executor SQL.
 It follows `reportUnusedDisableDirectives` and uses the same physical comment
 locations as CLI `check`; existing report types and async entrypoints apply.
 
-Both APIs also honor repository `reportUnusedAllowEntries` for proven stale
-configured exceptions: `advise` (default) returns `unused-allow-entry` in
-`CheckReport.advisories`, `report` returns the same diagnostic in
-`CheckReport.rules`, and `ignore` omits it. The setting never expands analysis
-scope; incomplete selector coverage stays silent. Literal file paths within the
-configured scope also prove staleness when absent from both inventory and disk.
-Existing excluded or ignored files and empty glob matches stay silent. The exported
-`UnusedAllowEntryPolicy` union names this policy in `DeclaredConfig`.
+Both APIs also honor repository and per-rule `reportUnusedAllowEntries` for
+proven stale configured exceptions: `advise` (default) returns
+`unused-allow-entry` in `CheckReport.advisories`, `report` returns the same
+diagnostic in `CheckReport.rules`, and `ignore` omits it. An omitted per-rule
+setting inherits the repository policy, and multiple applications of the same
+rule route independently. The setting never expands analysis scope; incomplete
+selector coverage stays silent. Literal file paths within the configured scope
+also prove staleness when absent from both inventory and disk. Existing excluded
+or ignored files and empty glob matches stay silent. The exported
+`UnusedAllowEntryPolicy` union names this policy in `DeclaredConfig` and
+`DeclaredRule`.
 
 `check(options)` and check reports in `analyzeProject()` accept the same
 `effort: "low" | "max"` option as CLI `--effort`. See
@@ -1120,12 +1123,15 @@ text should use the declared view before splitting configuration; CI path filter
 that name the root config must also cover `.no-mistakes/**`.
 
 Allow-entry hygiene uses the existing asynchronous `check()` → `checkJson`
-binding and `analyzeProject()` check-report path. New `unused-allow-entry`
-results are `RuleFinding` objects in `CheckReport.advisories`: `file`/`line`
-locate the config entry, `import` names the checked rule, and `target` carries
-the selector. No runtime export or report field is added. Partial or uncertain
-selector coverage stays silent; established rule-specific stale outputs retain
-their existing shape and severity. See [allow-entry hygiene](configuration/suppressions.md#allow-entry-hygiene).
+binding and `analyzeProject()` check-report path. `unused-allow-entry` results
+are `RuleFinding` objects returned in `CheckReport.advisories` when the
+effective repository or per-rule `reportUnusedAllowEntries` policy is `advise`
+(default), in `CheckReport.rules` when it is `report`, and omitted when it is
+`ignore`: `file`/`line` locate the config entry, `import` names the checked
+rule, and `target` carries the selector. No runtime export or report field is
+added. Partial or uncertain selector coverage stays silent; established
+rule-specific stale outputs retain their existing shape and severity. See
+[allow-entry hygiene](configuration/suppressions.md#allow-entry-hygiene).
 
 [`github-actions-local-action-checkout`](rules/github-actions-local-action-checkout.md)
 uses the existing asynchronous `check()` and `analyzeProject()` check report

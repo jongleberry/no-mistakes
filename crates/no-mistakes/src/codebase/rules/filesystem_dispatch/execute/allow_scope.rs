@@ -1,6 +1,6 @@
 use crate::codebase::check_facts::PathMembership;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
-use crate::config::v2::{DisableDirectivePolicy, NoMistakesConfig};
+use crate::config::v2::NoMistakesConfig;
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,7 @@ pub(super) fn config<'a>(
     snapshot: &VisiblePathSnapshot,
     sources: &SourceStore,
 ) -> anyhow::Result<Cow<'a, NoMistakesConfig>> {
-    if config.report_unused_allow_entries == DisableDirectivePolicy::Ignore
+    if !config.audits_unused_allow_entries_for(super::super::FILESYSTEM_RULE_IDS)
         || config.missing_allow_audit_scope_incomplete
         || !sources.inventory_is_complete()
     {

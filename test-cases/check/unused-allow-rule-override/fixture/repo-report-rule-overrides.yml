@@ -1,0 +1,28 @@
+reportUnusedAllowEntries: report
+rules:
+  - name: override-advise
+    rule: file-extension-policy
+    scope: repository
+    reportUnusedAllowEntries: advise
+    options:
+      scopes: [{path: src, bannedExtensions: [.jsx]}]
+      allowlist:
+        - src/a.js
+        - src/advisory-violation.jsx
+  - name: override-ignore
+    rule: file-extension-policy
+    scope: repository
+    reportUnusedAllowEntries: ignore
+    options:
+      scopes: [{path: src, bannedExtensions: [.jsx]}]
+      allowlist:
+        - src/b.js
+        - src/advisory-violation.jsx
+  - name: inherit-report
+    rule: file-extension-policy
+    scope: repository
+    options:
+      scopes: [{path: src, bannedExtensions: [.jsx]}]
+      allowlist:
+        - src/c.js
+        - src/advisory-violation.jsx

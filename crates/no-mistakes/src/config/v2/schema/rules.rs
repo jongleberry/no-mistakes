@@ -25,6 +25,9 @@ pub struct RuleDef {
     /// `error` (default for most rules) fails `check`; `advisory` reports the
     /// findings as non-failing advisories.
     pub severity: RuleSeverity,
+    /// Per-application override for `reportUnusedAllowEntries`; inherits the
+    /// repository setting when omitted.
+    pub report_unused_allow_entries: Option<DisableDirectivePolicy>,
 }
 
 #[derive(Deserialize)]
@@ -43,6 +46,7 @@ struct RawRuleDef {
     #[serde(default = "empty_options")]
     options: serde_yaml::Value,
     severity: Option<RuleSeverity>,
+    report_unused_allow_entries: Option<DisableDirectivePolicy>,
 }
 
 impl Default for RawRuleDef {
@@ -59,6 +63,7 @@ impl Default for RawRuleDef {
             exclude: Vec::new(),
             options: empty_options(),
             severity: None,
+            report_unused_allow_entries: None,
         }
     }
 }
@@ -82,6 +87,7 @@ impl From<RawRuleDef> for RuleDef {
             exclude: raw.exclude,
             options: raw.options,
             severity,
+            report_unused_allow_entries: raw.report_unused_allow_entries,
         }
     }
 }
@@ -89,8 +95,18 @@ impl From<RawRuleDef> for RuleDef {
 impl RuleDef {
     /// Every key a rule entry accepts. Config loading rejects anything else.
     pub const SUPPORTED_KEYS: &'static [&'static str] = &[
-        "name", "rule", "message", "enabled", "projects", "tests", "scope", "include", "exclude",
-        "options", "severity",
+        "name",
+        "rule",
+        "message",
+        "enabled",
+        "projects",
+        "tests",
+        "scope",
+        "include",
+        "exclude",
+        "options",
+        "severity",
+        "reportUnusedAllowEntries",
     ];
 }
 
@@ -131,6 +147,7 @@ impl Default for RuleDef {
             exclude: Vec::new(),
             options: empty_options(),
             severity: RuleSeverity::Error,
+            report_unused_allow_entries: None,
         }
     }
 }

@@ -207,3 +207,43 @@ fn unused_allow_query_scope_check_json_snapshot() {
     .collect();
     assert_saved_fixture("unused_allow_query_scope", &cases);
 }
+
+#[test]
+fn unused_allow_rule_override_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check/unused-allow-rule-override/fixture");
+    let cases: Vec<_> = [
+        ("mixed-default", ".no-mistakes.yml"),
+        ("advisory-severity", "advisory-severity-report-allow.yml"),
+        ("repo-ignore-override", "repo-ignore-rule-report.yml"),
+        ("repo-report-override", "repo-report-rule-overrides.yml"),
+        ("forbidden-dependencies", "forbidden-dependencies.yml"),
+    ]
+    .into_iter()
+    .map(|(label, config)| (label, root.clone(), root.join(config)))
+    .collect();
+    assert_saved_fixture("unused_allow_rule_override", &cases);
+}
+
+#[test]
+fn unused_allow_rule_override_rejects_invalid_policy() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check/unused-allow-rule-override/fixture");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("invalid-rule-policy.yml"))
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("unsupported")
+            && stderr.contains("advise")
+            && stderr.contains("report")
+            && stderr.contains("ignore"),
+        "{stderr}"
+    );
+}

@@ -1,0 +1,23 @@
+rules:
+  - name: graph-report
+    rule: forbidden-dependencies
+    scope: repository
+    reportUnusedAllowEntries: report
+    options:
+      roots: [src/app.ts]
+      relationships: [import]
+      forbiddenFiles: [src/lib.ts]
+      exceptions:
+        - roots: [src/app.ts]
+          allowedFiles: [src/lib.ts, src/missing-graph.ts]
+  - name: graph-ignore
+    rule: forbidden-dependencies
+    scope: repository
+    reportUnusedAllowEntries: ignore
+    options:
+      roots: [src/app.ts]
+      relationships: [import]
+      forbiddenFiles: [src/lib.ts]
+      exceptions:
+        - roots: [src/app.ts]
+          allowedFiles: [src/lib.ts]

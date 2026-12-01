@@ -185,7 +185,7 @@ fn check_rule_application(
     }
     let missing = MissingFiles::new_with_inferred(root, config, rule, scope.sources, &inferred);
     findings.extend(selectors.audit(
-        &anchor,
+        (&anchor, config, rule),
         opts,
         graph,
         scope.sources,

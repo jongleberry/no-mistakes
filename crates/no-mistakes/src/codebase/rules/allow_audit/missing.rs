@@ -20,7 +20,7 @@ impl MissingFiles {
         sources: Option<&SourceStore>,
     ) -> Option<Self> {
         if config.missing_allow_audit_scope_incomplete
-            || config.report_unused_allow_entries == DisableDirectivePolicy::Ignore
+            || config.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Ignore
         {
             return None;
         }
@@ -42,7 +42,7 @@ impl MissingFiles {
         inferred: &crate::codebase::config::InferredRoots,
     ) -> Option<Self> {
         if config.missing_allow_audit_scope_incomplete
-            || config.report_unused_allow_entries == DisableDirectivePolicy::Ignore
+            || config.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Ignore
         {
             return None;
         }
@@ -115,7 +115,7 @@ pub(crate) fn findings_with_inferred(
     entries: impl Iterator<Item = (String, String)>,
     inferred: Option<&crate::codebase::config::InferredRoots>,
 ) -> Vec<super::RuleFinding> {
-    if config.report_unused_allow_entries == DisableDirectivePolicy::Ignore
+    if config.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Ignore
         || config.missing_allow_audit_scope_incomplete
         || !sources.inventory_is_complete()
     {

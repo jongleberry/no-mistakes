@@ -26,12 +26,7 @@ impl PieceDepth {
 
     pub(super) fn of(sql: &str) -> Self {
         let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize() else {
-            return Self {
-                min: i64::MIN / 2,
-                end: 0,
-                terminates: true,
-                ends_terminated: true,
-            };
+            return Self::unknown();
         };
         let (mut depth, mut min) = (0i64, 0i64);
         let (mut terminates, mut ends_terminated) = (false, false);
@@ -63,9 +58,7 @@ impl PieceDepth {
 /// table or subquery holding its `WITH` arrives. `head` is the part of piece
 /// `to` up to the star's line, since the `)` can sit in the star's own piece.
 pub(super) fn cte_reaches(depths: &[PieceDepth], from: usize, to: usize, head: PieceDepth) -> bool {
-    let Some(declaring) = depths.get(from) else {
-        return false;
-    };
+    let declaring = &depths[from];
     if declaring.min < 0 || declaring.ends_terminated {
         return false;
     }

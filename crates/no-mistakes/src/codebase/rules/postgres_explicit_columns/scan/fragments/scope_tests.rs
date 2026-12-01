@@ -43,3 +43,9 @@ fn scope_survives_pieces_without_a_terminator() {
     let declaring = "WITH users AS (SELECT id FROM users) SELECT id FROM (";
     assert!(reaches(&[declaring, "SELECT 1", "SELECT * FROM users"], 0, 2));
 }
+
+#[test]
+fn text_the_tokenizer_rejects_may_close_the_scope() {
+    let declaring = "WITH users AS (SELECT id FROM users) SELECT id FROM (";
+    assert!(!reaches(&[declaring, "SELECT 'unterminated", "SELECT * FROM users"], 0, 2));
+}

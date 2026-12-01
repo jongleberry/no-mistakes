@@ -63,22 +63,48 @@ fn identity_changes_in_saved_migrations_are_explicit_barriers() {
             "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0016-type-rename.sql"
         )), 1),
     ];
-    for (sql, expected_resets) in fixtures {
+    for (sql, expected_definition_resets) in fixtures {
         let facts = crate::migration::extract_migration_facts(sql);
         assert!(facts.unanalyzable_statements.is_empty(), "{sql}");
-        let resets = facts
+        assert!(
+            !facts
+                .definition_events
+                .iter()
+                .any(|event| matches!(event, Event::Reset)),
+            "{sql}"
+        );
+        let definition_resets = facts
             .definition_events
             .iter()
-            .filter(|event| matches!(event, Event::Reset))
+            .filter(|event| matches!(event, Event::ResetDefinitions))
             .count();
-        assert_eq!(resets, expected_resets, "{sql}");
-        if expected_resets == 0 {
+        assert_eq!(definition_resets, expected_definition_resets, "{sql}");
+        if expected_definition_resets == 0 {
             assert!(matches!(
                 facts.definition_events.first(),
                 Some(Event::DropTable { table, qualified: false }) if table == &["public", "review_parent"]
             ));
         }
     }
+    let non_cascading = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-transactional-inheritance/migrations/0001.sql"
+    )));
+    assert!(non_cascading.unanalyzable_statements.is_empty());
+    assert!(
+        !non_cascading
+            .definition_events
+            .iter()
+            .any(|event| matches!(event, Event::Reset))
+    );
+    assert_eq!(
+        non_cascading
+            .definition_events
+            .iter()
+            .filter(|event| matches!(event, Event::ResetDefinitions))
+            .count(),
+        4
+    );
 }
 
 #[test]

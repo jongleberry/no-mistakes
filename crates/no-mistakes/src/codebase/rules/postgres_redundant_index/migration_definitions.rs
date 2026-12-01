@@ -74,6 +74,9 @@ pub(super) fn scan(
                     parents = TableParents::default();
                     search_path.barrier();
                 }
+                Event::ResetDefinitions => {
+                    live.clear();
+                }
                 Event::TemporaryTable {
                     name,
                     on_commit_drop,

@@ -105,7 +105,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             out.push(Event::Reset);
         }
         Statement::AlterType(alter) if matches!(alter.operation, AlterTypeOperation::Rename(_)) => {
-            out.push(Event::Reset);
+            out.push(Event::ResetDefinitions);
         }
         Statement::AlterView(alter)
             if matches!(
@@ -113,8 +113,13 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                 AlterViewOperation::RenameTo { .. } | AlterViewOperation::SetSchema { .. }
             ) =>
         {
-            out.push(Event::Reset);
+            out.push(Event::ResetDefinitions);
         }
+        Statement::Drop {
+            object_type: ObjectType::View | ObjectType::MaterializedView | ObjectType::Type,
+            cascade: false,
+            ..
+        } => out.push(Event::ResetDefinitions),
         Statement::Drop {
             object_type:
                 ObjectType::Schema

@@ -52,6 +52,11 @@ mod tests_p3;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_php_uses;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod correspondence_symbols_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod unreadable_sources_tests;
+
 use std::path::{Path, PathBuf};
 
 pub(crate) use cli::{

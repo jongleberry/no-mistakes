@@ -1,0 +1,58 @@
+use super::collect;
+
+const SOURCE: &str = r#"
+package com.example.app
+
+import com.example.lib.Helper
+import com.example.lib.Other as Alias
+import com.example.star.*
+
+private fun hidden() {}
+fun String.extension() {}
+fun exported(param: Int): Int {
+    fun local() {}
+    val value = compute(param)
+    local()
+    val lambda = { x: Int -> x + 1 }
+    helper(value)
+    val ref = ::topLevel
+    val own: com.example.app.Own = Own()
+    val foreign: com.example.lib.Foreign = Foreign()
+    val callback: (Int) -> Int = { it }
+    try {} catch (e: Exception) {}
+    for (i in 1..3) {}
+    return 0
+}
+class Box(val size: Int) { fun measure() = size }
+"#;
+
+#[test]
+fn collects_namespace_imports_functions_and_unbound_calls() {
+    let symbols = collect(SOURCE).expect("symbols");
+    assert_eq!(symbols.namespace, "com.example.app");
+    assert_eq!(
+        symbols.imports.get("Alias"),
+        Some(&("com.example.lib".to_owned(), "Other".to_owned()))
+    );
+    assert_eq!(
+        symbols.imports.get("Helper"),
+        Some(&("com.example.lib".to_owned(), "Helper".to_owned()))
+    );
+    assert!(symbols.star_imports.contains("com.example.star"));
+    assert!(symbols.functions.contains("exported"));
+    assert!(!symbols.functions.contains("hidden"));
+    assert!(!symbols.functions.contains("extension"));
+    for name in ["compute", "helper", "topLevel"] {
+        assert!(symbols.calls.contains(name), "{name}: {symbols:?}");
+    }
+    assert!(!symbols.calls.contains("local"), "{symbols:?}");
+    assert!(symbols.type_references.contains("Own"), "{symbols:?}");
+    assert!(!symbols.type_references.contains("Foreign"), "{symbols:?}");
+}
+
+#[test]
+fn source_without_declarations_has_empty_symbols() {
+    let symbols = collect("").expect("symbols");
+    assert!(symbols.namespace.is_empty());
+    assert!(symbols.imports.is_empty());
+}

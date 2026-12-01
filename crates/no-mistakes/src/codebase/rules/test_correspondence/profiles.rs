@@ -177,3 +177,7 @@ pub(super) fn test_target_stem(name: &str) -> Option<&str> {
         name.strip_suffix(suffix).filter(|stem| !stem.is_empty())
     })
 }
+
+#[cfg(test)]
+#[path = "profiles_tests.rs"]
+mod tests;

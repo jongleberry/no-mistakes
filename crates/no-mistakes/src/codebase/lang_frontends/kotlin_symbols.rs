@@ -183,3 +183,7 @@ fn has_token(node: Node<'_>, kind: &str) -> bool {
     let found = node.children(&mut cursor).any(|child| child.kind() == kind);
     found
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "kotlin_symbols_tests.rs"]
+mod tests;

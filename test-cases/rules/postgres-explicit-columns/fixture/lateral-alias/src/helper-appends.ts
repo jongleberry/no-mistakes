@@ -1,0 +1,38 @@
+import { query } from "@example/db";
+import sql, { SQLStatement } from "sql-template-strings";
+
+export function helperAppendsLateral() {
+  const q = sql`WITH candidate AS MATERIALIZED (SELECT c.id, c.name`;
+  q.append(sql`, counts.post_count`);
+  appendFrom(q);
+  q.append(sql` WHERE c.id IS NOT NULL)`);
+  return query(q);
+}
+
+function appendFrom(q: SQLStatement): void {
+  q.append(sql` FROM post_counts counts
+    JOIN LATERAL (SELECT * FROM users c WHERE c.id = counts.user_id) c ON TRUE`);
+}
+
+export function helperAppendsWholeRow() {
+  const q = sql`SELECT o.id`;
+  appendWholeRowFrom(q);
+  return query(q);
+}
+
+function appendWholeRowFrom(q: SQLStatement): void {
+  q.append(sql`, c.*`);
+  q.append(sql` FROM orders o
+    JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`);
+}
+
+export function helperAppendsWholeRowInOnePiece() {
+  const q = sql`SELECT o.id`;
+  appendWholeRowSinglePiece(q);
+  return query(q);
+}
+
+function appendWholeRowSinglePiece(q: SQLStatement): void {
+  q.append(sql`, c.* FROM orders o
+    JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`);
+}

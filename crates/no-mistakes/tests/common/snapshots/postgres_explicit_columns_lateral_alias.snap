@@ -157,6 +157,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users"
         },
         {
+          "file": "src/expression-appends.ts",
+          "line": 10,
+          "message": "src/expression-appends.ts:10: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT selected.* FROM posts selected WHERE selected.user_id = orders.user_id LIMIT 1",
+          "target": "posts"
+        },
+        {
+          "file": "src/expression-appends.ts",
+          "line": 38,
+          "message": "src/expression-appends.ts:38: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT selected.* FROM posts selected WHERE selected.user_id = orders.user_id LIMIT 1",
+          "target": "posts"
+        },
+        {
+          "file": "src/helper-appends.ts",
+          "line": 14,
+          "message": "src/helper-appends.ts:14: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = counts.user_id) c ON TRUE`);",
+          "target": "users"
+        },
+        {
+          "file": "src/helper-appends.ts",
+          "line": 26,
+          "message": "src/helper-appends.ts:26: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`);",
+          "target": "users"
+        },
+        {
+          "file": "src/helper-appends.ts",
+          "line": 37,
+          "message": "src/helper-appends.ts:37: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`);",
+          "target": "users"
+        },
+        {
           "file": "src/inert-append.ts",
           "line": 6,
           "message": "src/inert-append.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",

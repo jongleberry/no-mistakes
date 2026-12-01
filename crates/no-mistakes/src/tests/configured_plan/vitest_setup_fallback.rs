@@ -89,9 +89,7 @@ pub(crate) fn selection(
             } else {
                 &discovered.tests
             };
-            if unsafe_setup && !fallback_tests.is_empty() {
-                diagnostics.push(diagnostics::fallback_warning(root, setup));
-            }
+            let mut added_candidate = false;
             selected_owner |= owner_known;
             selected_framework |= !owner_known;
             for trigger in triggers {
@@ -104,11 +102,15 @@ pub(crate) fn selection(
                     if used.contains(&candidate.test_file) {
                         continue;
                     }
+                    added_candidate = true;
                     candidates
                         .entry(candidate.test_file.clone())
                         .and_modify(|existing| merge_selected(existing, &candidate))
                         .or_insert(candidate);
                 }
+            }
+            if unsafe_setup && added_candidate {
+                diagnostics.push(diagnostics::fallback_warning(root, setup));
             }
         }
     }

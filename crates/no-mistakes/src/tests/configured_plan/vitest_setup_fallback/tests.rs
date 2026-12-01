@@ -364,3 +364,21 @@ fn unresolved_config_extends_emits_extends_fallback_diagnostic() {
         .message
         .contains("Use a relative path to a readable config file or inline the config object."));
 }
+
+#[test]
+fn unresolved_setup_omits_fallback_diagnostic_when_all_owning_tests_are_used() {
+    let root = Path::new("/repo");
+    let used = HashSet::from(["unit/a.test.ts".to_string()]);
+    let result = selection(
+        root,
+        &[root.join("config/setup.ts")],
+        &[],
+        Some(&[project(Some("unit"), setup(None))]),
+        &discovered(),
+        &used,
+        10,
+    )
+    .expect("triggered fallback still records fallback state");
+    assert!(result.picked.is_empty());
+    assert!(result.diagnostics.is_empty(), "{result:#?}");
+}

@@ -330,7 +330,7 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
   for (const name of ["quality", "tests-gate"]) {
     const body = workflowJob(name);
     assert.equal(jobBudgetSeconds(body), 180);
-    assert.ok(body.includes("\n    if: ${{ github.event_name != 'push' && !cancelled() }}\n"));
+    assert.ok(body.includes("\n    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}\n"));
     assert.match(body, /RESULTS: \$\{\{ toJSON\(needs\) \}\}/);
     const needs = body
       .match(/needs:\s*\[([^\]]+)\]/)[1]

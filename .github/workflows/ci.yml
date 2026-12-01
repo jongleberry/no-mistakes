@@ -37,9 +37,10 @@ permissions:
 # dispatch. Merge queue groups run on their own temporary ref, so each gets its
 # own group. Pushes, main included, group by ref without cancelling: the merge
 # queue already tested the commit, and a main run exists to save the caches pull
-# requests restore. A push run therefore builds and saves caches only: jobs and
-# steps that test, lint, or gate are skipped on `push`
-# (ci-push-cache-only.test.cjs lists the jobs that still run). A started main run
+# requests restore. A push to main therefore builds and saves caches only: jobs
+# and steps that test, lint, or gate are skipped there (ci-push-cache-only.test.cjs
+# lists the jobs that still run). Pushes to ci/cold-build and ci/warm-build-*
+# measure the full suite and run everything. A started main run
 # finishes and saves them, and GitHub keeps only the newest waiting run, so
 # superseded main runs are skipped. macOS jobs
 # add a per-run job-level group; the group uses the literal job id because
@@ -211,7 +212,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check committed binary files
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         shell: bash
         run: |
@@ -292,31 +293,31 @@ jobs:
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check Rust validation parity
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/coverage-build-resources.test.cjs .github/scripts/release-rust-resources.test.cjs .github/scripts/release-rust-split.test.cjs .github/scripts/release-rust-split-workflow.test.cjs .github/scripts/rust-validation.test.cjs .github/scripts/rust-coverage-floors.test.cjs .github/scripts/preserve-rust-profiles.test.cjs .github/scripts/publish-npm.test.cjs .github/scripts/build-native.test.cjs
       - name: Test release push diagnostics
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/release-push.test.cjs
       - name: Test release parity invocation without tooling dependencies
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/release-parity-invocation.test.cjs
       - name: Test PostgreSQL setup policy
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: python3 -m unittest discover -s .github/actions/start-test-postgres -p 'test_*.py'
       - name: Test Codex rules eval runner
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: python3 -m unittest discover -s evals
       - name: Test Rust disk diagnostics
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/rust-disk-usage.test.cjs .github/scripts/drop-rust-test-executables.test.cjs
       - name: Test resource sampling wrapper
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/with-resource-samples.test.cjs
       - name: Read Python version for frontend memory accounting
@@ -344,7 +345,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != push ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
             node --test \
               .github/scripts/frontend-memory-accounting/install-wheels.test.cjs \
               .github/scripts/frontend-memory-accounting-workflow.test.cjs
@@ -353,7 +354,7 @@ jobs:
             .github/scripts/frontend-memory-accounting/requirements.txt \
             "$RUNNER_TEMP/frontend-memory-accounting-wheels" \
             "$RUNNER_TEMP/frontend-memory-accounting-venv"
-          if [[ "$GITHUB_EVENT_NAME" != push ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
             PYTHONDONTWRITEBYTECODE=1 \
               "$RUNNER_TEMP/frontend-memory-accounting-venv/bin/python" \
               .github/scripts/frontend-memory-accounting/test_accounting.py
@@ -367,27 +368,27 @@ jobs:
           key: ${{ steps.accounting-python.outputs.cache-primary-key }}
           path: ${{ runner.temp }}/frontend-memory-accounting-wheels
       - name: Test benchmark workflow contracts
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/benchmark-handoff.test.cjs .github/scripts/benchmark-rustflags.test.cjs
       - name: Test parallel CI contracts
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/vitest-shard.config.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs
       - name: Check repository documentation and consumer identifiers
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/repository-doc-policy.test.cjs
       - name: Test documentation link scope and gateway handling
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/lychee-gateway.test.cjs .github/scripts/lychee-github-gateway.test.cjs .github/scripts/lychee-inputs.test.cjs
       - name: Test bounded native runtime download
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: python3 -m unittest discover -s .github/scripts -p test_download_native_runtime.py
       - name: Test native timing isolation and regression detection
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/native-api-timing.integration.test.cjs .github/scripts/native-api-shards.test.cjs .github/scripts/linux-api-shards-workflow.test.cjs
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
@@ -439,22 +440,22 @@ jobs:
           shared-key: ${{ matrix.name == 'release warnings' && 'rust-quality-release-check-v1' || 'linux-runtime-v1' }}
           cache-workspace-crates: false
           env-vars: NM_CI_RUST_CACHE_PROFILE
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (github.event_name != 'push' || matrix.name != 'PostgreSQL source identities') }}
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (!(github.event_name == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}
         env:
           NM_CI_RUST_CACHE_PROFILE: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy-check' || '' }}
       - name: Install nextest
-        if: ${{ github.event_name != 'push' && (matrix.name == 'PostgreSQL source identities') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (matrix.name == 'PostgreSQL source identities') }}
         timeout-minutes: 3
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
       - name: Run isolated Rust quality check
-        if: ${{ github.event_name != 'push' || matrix.name != 'PostgreSQL source identities' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') || (matrix.name != 'PostgreSQL source identities' && matrix.name != 'default-feature Clippy') }}
         timeout-minutes: ${{ matrix.name == 'PostgreSQL source identities' && 30 || 18 }}
         run: ${{ matrix.command }}
       - name: Check Rust formatting
-        if: ${{ github.event_name != 'push' && (!cancelled() && matrix.name == 'all-feature Clippy') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (!cancelled() && matrix.name == 'all-feature Clippy') }}
         timeout-minutes: 2
         run: cargo fmt --all -- --check
       - name: Diagnose Rust disk usage after failure
@@ -463,7 +464,7 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "quality job failure"
   quality-js:
     name: JavaScript policy
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -518,7 +519,7 @@ jobs:
         run: pnpm run lint:spell
   quality-links:
     name: Documentation links
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-slim
     timeout-minutes: 8
     env:
@@ -597,7 +598,7 @@ jobs:
   quality:
     name: Lint and source checks
     needs: [changes, quality-source, quality-rust, quality-js, quality-links]
-    if: ${{ github.event_name != 'push' && !cancelled() }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
     runs-on: ubuntu-slim
     timeout-minutes: 3
     steps:
@@ -611,7 +612,7 @@ jobs:
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
   packages:
     name: Package checks
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -785,7 +786,7 @@ jobs:
           retention-days: 1
   javascript-shards:
     name: JavaScript shard (${{ matrix.shard }}/2)
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
@@ -844,7 +845,7 @@ jobs:
   javascript-coverage:
     name: Merge JavaScript coverage
     needs: javascript-shards
-    if: ${{ github.event_name != 'push' && !cancelled() }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
     runs-on: ubuntu-slim
     timeout-minutes: 8
     permissions:
@@ -912,7 +913,7 @@ jobs:
           retention-days: 1
   linux-api-tests:
     name: Linux N-API tests (${{ matrix.shard }}/2)
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     needs: linux-runtime
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -1003,7 +1004,7 @@ jobs:
 
   timeout-policy-browser-tests:
     name: ${{ matrix.name }}
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -1230,7 +1231,7 @@ jobs:
   native-rust-tests:
     name: Native Rust tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
     needs: [changes, native-test-build]
-    if: ${{ github.event_name != 'push' && needs.changes.outputs.windows == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.windows == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     permissions:
@@ -1394,7 +1395,7 @@ jobs:
 
       - name: Run platform-specific Rust tests
         id: native-rust-tests
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
         shell: bash
         run: node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
@@ -1415,7 +1416,7 @@ jobs:
 
       - name: Set up pnpm and Node.js (attempt 1 of 2)
         id: pnpm-setup
-        if: ${{ !cancelled() && github.event_name != 'push' }}
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         continue-on-error: true
         timeout-minutes: 3
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -1447,7 +1448,7 @@ jobs:
           install: false
 
       - name: Test native build diagnostics
-        if: ${{ !cancelled() && github.event_name != 'push' && (steps.pnpm-setup.outcome == 'success' || steps.pnpm-retry.outcome == 'success') }}
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (steps.pnpm-setup.outcome == 'success' || steps.pnpm-retry.outcome == 'success') }}
         timeout-minutes: 2
         run: node --test .github/scripts/build-native.test.cjs .github/scripts/cargo-cache-inputs.test.cjs
 
@@ -1646,7 +1647,7 @@ jobs:
 
       - name: Run native CLI smoke test
         id: native-cli
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         shell: bash
         run: |
@@ -1656,7 +1657,7 @@ jobs:
       - name: Run real N-API API test
         timeout-minutes: 10
         id: real-napi
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1885,7 +1886,7 @@ jobs:
 
       - name: Run native CLI smoke test
         id: native-cli
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         shell: bash
         run: |
@@ -1895,7 +1896,7 @@ jobs:
       - name: Run real N-API API test
         timeout-minutes: 10
         id: real-napi
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -2064,7 +2065,7 @@ jobs:
   lockfile-tests:
     name: Lockfile crate tests
     needs: changes
-    if: ${{ github.event_name != 'push' && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -2084,7 +2085,7 @@ jobs:
   complexity-tests:
     name: Complexity crate tests
     needs: changes
-    if: ${{ github.event_name != 'push' && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -2151,7 +2152,7 @@ jobs:
 
   standalone-shards:
     name: Standalone library shard (${{ matrix.shard }}/3)
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/standalone-lib/target
       CARGO_INCREMENTAL: "0"
@@ -2279,7 +2280,7 @@ jobs:
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Test Rust coverage sharding
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-profile-pooling.test.cjs
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
@@ -2438,7 +2439,7 @@ jobs:
 
   rust-coverage-shards:
     name: Rust coverage shard${{ github.event_name == 'pull_request' && ' lib' || '' }} (${{ matrix.shard }}/6)
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     needs: rust-coverage-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2510,7 +2511,7 @@ jobs:
 
   rust-coverage-shards-integration:
     name: Rust coverage shard integration (${{ matrix.shard }}/6)
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     needs: rust-coverage-build-integration
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2584,7 +2585,7 @@ jobs:
   tests:
     name: Rust tests and coverage
     needs: [changes, rust-coverage-build, rust-coverage-build-integration, rust-coverage-shards, rust-coverage-shards-integration]
-    if: ${{ github.event_name != 'push' && !cancelled() && needs.changes.outputs.rust == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -2805,7 +2806,7 @@ jobs:
   docs-tests:
     name: Docs tests
     needs: changes
-    if: ${{ github.event_name != 'push' && needs.changes.outputs.rust == 'true' }}
+    if: ${{ needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -2831,9 +2832,15 @@ jobs:
           cache-workspace-crates: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Start isolated PostgreSQL for catalog fixtures
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
+      - name: Build Rust doctest dependencies without running doctests
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        timeout-minutes: 20
+        run: bash .github/scripts/rust-validation.sh doc-build
       - name: Run Rust doctests
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 20
         run: bash .github/scripts/rust-validation.sh doc
       - name: Diagnose Rust disk usage after failure
@@ -2912,7 +2919,7 @@ jobs:
         lockfile-tests,
         complexity-tests,
       ]
-    if: ${{ github.event_name != 'push' && !cancelled() }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
     runs-on: ubuntu-slim
     timeout-minutes: 3
     steps:
@@ -2945,18 +2952,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download Linux runtime
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 6
         env:
           NATIVE_RUNTIME_RUN_ID: ${{ needs.linux-runtime.outputs.artifact-run-id }}
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/download-native-runtime.py linux-runtime-cli
       - name: Restore CLI executable mode
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 3
         run: chmod +x target/debug/no-mistakes
       - name: Run no-mistakes check
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: target/debug/no-mistakes check
 
@@ -3004,12 +3011,12 @@ jobs:
           path: ${{ runner.temp }}/ast-grep-zip
 
       - name: Run ast-grep rule tests
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: ast-grep test --skip-snapshot-tests
 
       - name: Run ast-grep scan
-        if: ${{ github.event_name != 'push' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}

@@ -52,7 +52,7 @@ test("native suites use only the path scope to decide which jobs run", () => {
       assert.equal(
         body.match(/^    if: (.+)$/m)?.[1],
         name === "native-rust-tests"
-          ? `\${{ github.event_name != 'push' && needs.changes.outputs.windows == 'true' }}`
+          ? `\${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.windows == 'true' }}`
           : `\${{ needs.changes.outputs.${platform} == 'true' }}`,
         name,
       );

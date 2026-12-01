@@ -147,7 +147,10 @@ test("JavaScript API finalization has its own artifact consumer and bounded gate
   const gate = job("tests-gate");
   assert.ok(gate.includes("javascript-coverage"));
   assert.ok(gate.includes("linux-api-tests"));
-  assert.match(gate, /^    if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}$/m);
+  assert.match(
+    gate,
+    /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) \}\}$/m,
+  );
   assert.equal(jobBudget(gate), 180);
   assert.ok(
     historicalSerialRequired > jobBudget(gate),

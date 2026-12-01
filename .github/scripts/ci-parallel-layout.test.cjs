@@ -16,7 +16,7 @@ test("CI reports and gates stop on workflow cancellation and still run after fai
   for (const name of ["quality", "javascript-coverage", "tests-gate"]) {
     assert.match(
       job(name),
-      /^    if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}$/m,
+      /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) \}\}$/m,
       name,
     );
   }
@@ -111,7 +111,11 @@ for (const name of ["quality", "tests-gate"]) {
   test(`${name} cannot pass when a dependency fails, cancels, or skips`, () => {
     const body = job(name);
     assert.ok(body);
-    assert.ok(body.includes("\n    if: ${{ github.event_name != 'push' && !cancelled() }}\n"));
+    assert.ok(
+      body.includes(
+        "\n    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}\n",
+      ),
+    );
     const needs = body
       .match(/needs:\s*\[([^\]]+)\]/)[1]
       .split(",")

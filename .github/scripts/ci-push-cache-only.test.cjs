@@ -5,10 +5,14 @@ const { test } = require("node:test");
 const YAML = require("yaml");
 const ci = YAML.parse(readFileSync(path.resolve(__dirname, "../workflows/ci.yml"), "utf8"));
 
-// docs/development/ci-builds.md: a push run builds and saves caches, nothing else.
+// docs/development/ci-builds.md: a push to main builds and saves caches, nothing else.
+// Pushes to ci/cold-build and ci/warm-build-* measure the full suite and keep running it.
+const MAIN_PUSH = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+
 const PUSH_JOBS = [
   "ast-analysis",
   "changes",
+  "docs-tests",
   "linux-runtime",
   "native-api-tests",
   "native-api-tests-macos",
@@ -21,21 +25,148 @@ const PUSH_JOBS = [
   "standalone-build",
 ];
 
+const NATIVE_API_STEPS = [
+  "Exclude workspace from Microsoft Defender",
+  "Checkout",
+  "Validate build artifact source",
+  "Set up pnpm and Node.js (attempt 1 of 2)",
+  "Back off before Node.js setup attempt 2 of 2",
+  "Retry pnpm and Node.js setup",
+  "Install Rust",
+  "Cache Cargo registry sources",
+  "Cache native workspace artifacts by source",
+  "Build native CLI and N-API addon",
+  "Save verified workspace artifacts",
+  "Upload native-runtime",
+  "Upload native build diagnostics",
+  "Download native-runtime",
+  "Install pnpm dependencies",
+  "Upload real N-API test durations",
+];
+
+// Every step that may run on a push to main, per job. Anything else must be skipped.
+const ALLOWED_STEPS = {
+  changes: [
+    "Checkout",
+    "Resolve diff base",
+    "Check timeout-policy browser paths",
+    "Check docs-only paths",
+    "Check Rust paths",
+  ],
+  "quality-source": [
+    "Checkout",
+    "Set up pnpm and Node.js (attempt 1 of 2)",
+    "Back off before Node.js setup attempt 2 of 2",
+    "Retry pnpm and Node.js setup",
+    "Install pnpm dependencies",
+    "Read Python version for frontend memory accounting",
+    "Restore frontend memory accounting wheels",
+    "Test frontend memory accounting",
+    "Save frontend memory accounting wheels",
+  ],
+  "quality-rust": [
+    "Checkout",
+    "Install Rust",
+    "Cache Rust quality artifacts",
+    "Run isolated Rust quality check",
+    "Diagnose Rust disk usage after failure",
+  ],
+  "linux-runtime": [
+    "Checkout",
+    "Validate build artifact source",
+    "Install Rust",
+    "Cache Linux runtime artifacts",
+    "Cache Linux workspace artifacts by source",
+    "Restore verified Linux compiler input timestamps",
+    "Build Linux CLI",
+    "Build Linux N-API addon",
+    "Record verified Linux compiler inputs",
+    "Save verified workspace artifacts",
+    "Upload Linux runtime",
+  ],
+  "native-test-build": [
+    "Exclude workspace from Microsoft Defender",
+    "Checkout",
+    "Validate build artifact source",
+    "Install Rust",
+    "Cache Cargo dependencies",
+    "Precompile native Rust test targets",
+    "Upload native-rust-archive",
+    "Upload native-test-build-diagnostics",
+  ],
+  "native-rust-tests-macos": [
+    "Checkout",
+    "Validate build artifact source",
+    "Install Rust",
+    "Cache Cargo dependencies",
+    "Precompile native Rust test targets",
+    "Upload native-rust-archive",
+    "Upload native-test-build-diagnostics",
+    "Download native-rust-archive",
+  ],
+  "native-api-tests": NATIVE_API_STEPS,
+  "native-api-tests-macos": NATIVE_API_STEPS.filter((name) => !name.startsWith("Exclude")),
+  "rust-coverage-build": [
+    "Checkout",
+    "Validate build artifact source",
+    "Install Rust",
+    "Cache Cargo registry sources",
+    "Cache coverage workspace artifacts by source",
+    "Discard incomplete coverage cache restore",
+    "Install Rust coverage tools",
+    "Build and archive instrumented Rust tests",
+    "Trim coverage cache after archiving tests",
+    "Save verified workspace artifacts",
+    "Upload instrumented Rust tests",
+    "Diagnose Rust disk usage after failure",
+  ],
+  "docs-tests": [
+    "Checkout",
+    "Install Rust",
+    "Cache Rust doctest artifacts",
+    "Build Rust doctest dependencies without running doctests",
+    "Diagnose Rust disk usage after failure",
+  ],
+  "ast-analysis": [
+    "Checkout",
+    "Restore ast-grep release zip",
+    "Install ast-grep",
+    "Save ast-grep release zip",
+  ],
+  "standalone-build": [
+    "Checkout",
+    "Validate build artifact source",
+    "Install Rust",
+    "Cache Cargo registry sources",
+    "Cache standalone-lib workspace artifacts by source",
+    "Install nextest",
+    "Build standalone library without a CLI",
+    "Record standalone compiler inputs for cache publication",
+    "Save verified workspace artifacts",
+    "Upload standalone library archive",
+  ],
+  "retain-caches": [],
+};
+
 const expr = (value) =>
   String(value ?? "")
     .replace(/^\s*\$\{\{\s*|\s*\}\}\s*$/g, "")
+    .replace(/\s+/g, " ")
     .trim();
 const statusFunction = (value) => /\b(always|cancelled|failure|success)\(\)/.test(expr(value));
-// Only forms that exclude `push` outright; anything else is treated as able to run.
-const excludesPush = (value) => {
-  const text = expr(value).replace(/\s+/g, " ");
+// Only forms that exclude a push to main outright; anything else is treated as able to run.
+const excludesMainPush = (value) => {
+  const text = expr(value);
   return [
-    /(^|&& )github\.event_name != 'push'( &&|$)/,
+    new RegExp(`(^|&& )!\\(${escape(MAIN_PUSH)}\\)( &&|$)`),
     /(^|&& )github\.event_name == 'pull_request' &&/,
     /^github\.event_name == 'workflow_dispatch' &&/,
     /\(github\.event_name == 'pull_request' \|\| github\.event_name == 'merge_group'\)/,
   ].some((pattern) => pattern.test(text));
 };
+function escape(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const memo = new Map();
 function jobRuns(id) {
@@ -43,107 +174,139 @@ function jobRuns(id) {
   const job = ci.jobs[id];
   const needs = [job.needs ?? []].flat();
   const runs =
-    !excludesPush(job.if) && (statusFunction(job.if) || needs.every((need) => jobRuns(need)));
+    !excludesMainPush(job.if) && (statusFunction(job.if) || needs.every((need) => jobRuns(need)));
   memo.set(id, runs);
   return runs;
 }
 
 function stepRuns(job, step) {
-  if (excludesPush(step.if)) return false;
-  for (const [, id] of expr(step.if).matchAll(/steps\.([\w-]+)\.outcome == 'success'/g)) {
+  if (excludesMainPush(step.if)) return false;
+  const text = expr(step.if);
+  for (const [, id] of text.matchAll(
+    /steps\.([\w-]+)\.outcome (?:== 'success'|== 'failure'|!= 'skipped')/g,
+  )) {
     const upstream = job.steps.find((candidate) => candidate.id === id);
     if (upstream && !stepRuns(job, upstream)) return false;
   }
   return true;
 }
 
-const TEST_STEP = /^(Test|Check (?!out)|Enforce|Run (?!isolated Rust quality check))/;
-const TEST_COMMAND =
-  /\b(node --test|cargo (test|nextest|fmt)|nextest run|ast-grep (test|scan)|vitest|unittest|no-mistakes check|native-test-archive\.cjs run|native-api-shards\.cjs|smoke\.cjs|check-coverage-patch|tests-gate)\b/;
 const runningJobs = () => Object.keys(ci.jobs).filter(jobRuns);
+const runningSteps = (id) =>
+  (ci.jobs[id].steps ?? []).filter((step) => stepRuns(ci.jobs[id], step));
 
-test("only the cache-building jobs can run on push", () => {
+test("only the cache-building jobs can run on a push to main", () => {
   assert.deepEqual(runningJobs().sort(), PUSH_JOBS);
 });
 
-test("every actions/cache/save step and cache-saving job stays reachable on push to main", () => {
+test("measurement-branch pushes keep running everything", () => {
+  assert.deepEqual(ci.on.push.branches, ["main", "ci/cold-build", "ci/warm-build-*"]);
+  for (const [id, job] of Object.entries(ci.jobs)) {
+    const text = expr(job.if);
+    assert.ok(!/event_name != 'push'/.test(text), `${id} must test the main ref, not every push`);
+    if (id !== "retain-caches" && text.includes(MAIN_PUSH))
+      assert.ok(text.includes(`!(${MAIN_PUSH})`), id);
+  }
+});
+
+test("the steps that run on a push to main are exactly the allowlist", () => {
+  for (const id of PUSH_JOBS) {
+    const allowed = ALLOWED_STEPS[id];
+    assert.deepEqual(
+      runningSteps(id)
+        .map((step) => step.name)
+        .sort(),
+      [...allowed].sort(),
+      id,
+    );
+  }
+});
+
+test("standalone-build builds and saves without running a standalone shard", () => {
+  const runs = runningSteps("standalone-build")
+    .map((step) => step.run ?? "")
+    .join("\n");
+  assert.match(runs, /standalone-shards\.cjs build/);
+  assert.doesNotMatch(runs, /standalone-shards\.cjs (local|run|test)|cargo (test|nextest run)/);
+});
+
+test("quality-rust skips the test and lint-only entries on a push to main", () => {
+  const run = ci.jobs["quality-rust"].steps.find(
+    ({ name }) => name === "Run isolated Rust quality check",
+  );
+  for (const name of ["PostgreSQL source identities", "default-feature Clippy"])
+    assert.ok(run.if.includes(`matrix.name != '${name}'`), name);
+  const names = ci.jobs["quality-rust"].strategy.matrix.include.map(({ name }) => name);
+  for (const name of ["PostgreSQL source identities", "default-feature Clippy"])
+    assert.ok(names.includes(name));
+  const cache = ci.jobs["quality-rust"].steps.find(
+    ({ name }) => name === "Cache Rust quality artifacts",
+  );
+  assert.match(cache.with["save-if"], /matrix\.name != 'default-feature Clippy'/);
+  assert.ok(cache.with["save-if"].includes("matrix.name != 'PostgreSQL source identities'"));
+});
+
+test("the frontend wheel install runs on a push to main but its tests do not", () => {
+  const step = ci.jobs["quality-source"].steps.find(
+    ({ name }) => name === "Test frontend memory accounting",
+  );
+  const guard = 'if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then';
+  assert.equal(step.run.split(guard).length - 1, 2);
+  const unguarded = step.run.replace(new RegExp(`${escape(guard)}[\\s\\S]*?\\n\\s*fi\\n`, "g"), "");
+  assert.match(unguarded, /install-wheels\.sh/);
+  assert.doesNotMatch(unguarded, /node --test|test_accounting|python/);
+});
+
+test("every cache save stays reachable on a push to main", () => {
   const saves = [];
+  const keys = new Set();
   for (const [id, job] of Object.entries(ci.jobs)) {
     for (const step of job.steps ?? []) {
-      if (!step.uses?.startsWith("actions/cache/save@")) continue;
-      saves.push(`${id}/${step.name}`);
-      assert.ok(jobRuns(id), `${id} holds ${step.name} but cannot run on push`);
-      assert.ok(stepRuns(job, step), `${id}/${step.name} cannot run on push`);
+      if (step.uses?.startsWith("actions/cache/save@")) {
+        saves.push(`${id}/${step.name}`);
+        assert.ok(jobRuns(id), `${id} holds ${step.name} but cannot run on push`);
+        assert.ok(stepRuns(job, step), `${id}/${step.name} cannot run on push`);
+      }
+      if (step.uses?.startsWith("Swatinem/rust-cache@") && jobRuns(id) && stepRuns(job, step))
+        keys.add(step.with["shared-key"]);
     }
   }
-  assert.ok(saves.length >= 7, `expected the seven workspace cache saves, found ${saves.length}`);
-  for (const id of ["native-api-tests", "native-api-tests-macos", "native-rust-tests-macos"])
-    assert.ok(jobRuns(id));
+  assert.ok(saves.length >= 7, `expected the workspace cache saves, found ${saves.length}`);
+  // A rust-cache that saves on main must run on a push, or share its key with one that does.
+  for (const [id, job] of Object.entries(ci.jobs)) {
+    for (const step of job.steps ?? []) {
+      if (!step.uses?.startsWith("Swatinem/rust-cache@")) continue;
+      if (!/github\.ref == 'refs\/heads\/main'/.test(step.with["save-if"] ?? "")) continue;
+      const runs = jobRuns(id) && stepRuns(job, step);
+      assert.ok(
+        runs || keys.has(step.with["shared-key"]),
+        `${id}/${step.name} saves ${step.with["shared-key"]} on main but nothing refreshes it on push`,
+      );
+    }
+  }
   assert.ok(jobRuns("retain-caches"));
   assert.match(ci.jobs["retain-caches"].if, /github\.event_name == 'push'/);
 });
 
-test("no test, coverage, or lint step can run on push", () => {
-  for (const id of PUSH_JOBS) {
-    const job = ci.jobs[id];
-    for (const step of job.steps ?? []) {
-      if (!stepRuns(job, step)) continue;
-      const where = `${id}/${step.name}`;
-      if (step.name === "Test frontend memory accounting") {
-        // The wheel install must run to fill the cache; its tests must not.
-        assert.equal((step.run.match(/GITHUB_EVENT_NAME" != push/g) ?? []).length, 2, where);
-        const unguarded = step.run
-          .replace(/if \[\[ "\$GITHUB_EVENT_NAME" != push \]\]; then[\s\S]*?\n\s*fi\n/g, "")
-          .trim();
-        assert.doesNotMatch(unguarded, TEST_COMMAND, where);
-        continue;
-      }
-      if (id === "quality-rust" && step.name === "Run isolated Rust quality check") {
-        // Clippy and cargo check build the cache; nextest runs tests.
-        assert.match(step.if, /matrix\.name != 'PostgreSQL source identities'/);
-        continue;
-      }
-      // `changes` only computes path scopes; its "Check ..." steps are not checks.
-      if (id !== "changes") assert.doesNotMatch(step.name ?? "", TEST_STEP, where);
-      assert.doesNotMatch(step.run ?? "", TEST_COMMAND, where);
-    }
-  }
-});
-
-test("the PostgreSQL source identities nextest entry saves no cache on push", () => {
-  const cache = ci.jobs["quality-rust"].steps.find(
-    ({ name }) => name === "Cache Rust quality artifacts",
-  );
-  assert.match(
-    cache.with["save-if"],
-    /github\.event_name != 'push' \|\| matrix\.name != 'PostgreSQL source identities'/,
-  );
-});
-
-test("aggregate gates skip on push and keep their required-check names", () => {
+test("aggregate gates skip on a push to main and keep their required-check names", () => {
   assert.equal(ci.jobs.quality.name, "Lint and source checks");
   assert.equal(ci.jobs["tests-gate"].name, "Tests with coverage");
-  for (const id of ["quality", "tests-gate"]) assert.ok(excludesPush(ci.jobs[id].if), id);
-  for (const event of ["pull_request", "merge_group"])
-    for (const id of ["quality", "tests-gate"])
-      assert.ok(!/event_name == 'push'/.test(ci.jobs[id].if), `${id} ${event}`);
+  for (const id of ["quality", "tests-gate"]) assert.ok(excludesMainPush(ci.jobs[id].if), id);
+  assert.ok(!jobRuns("quality") && !jobRuns("tests-gate"));
 });
 
-test("push-skipped jobs are not skipped on pull requests or merge groups by the push guard", () => {
+test("merge groups and pull requests are not matched by the push guard", () => {
+  const guard = `!(${MAIN_PUSH})`;
+  // The guard is false only for a push to main, so other events evaluate the rest of the condition.
   for (const [id, job] of Object.entries(ci.jobs)) {
     const text = expr(job.if);
-    if (!text.includes("github.event_name != 'push'")) continue;
+    if (!text.includes(guard)) continue;
     assert.ok(!jobRuns(id), id);
-    assert.ok(!text.includes("github.event_name == 'push'"), id);
+    assert.ok(!text.replace(guard, "").includes("event_name == 'push'"), id);
   }
 });
 
-test("push triggers and the cache keys the push jobs restore are unchanged", () => {
-  assert.deepEqual(ci.on.push.branches, ["main", "ci/cold-build", "ci/warm-build-*"]);
+test("push and merge group triggers are unchanged", () => {
   assert.deepEqual(ci.on.merge_group, { types: ["checks_requested"] });
-});
-
-test("the concurrency comment says a push run only saves caches", () => {
-  const source = readFileSync(path.resolve(__dirname, "../workflows/ci.yml"), "utf8");
-  assert.match(source, /A push run therefore builds and saves caches only/);
+  assert.deepEqual(ci.on.push.branches, ["main", "ci/cold-build", "ci/warm-build-*"]);
 });

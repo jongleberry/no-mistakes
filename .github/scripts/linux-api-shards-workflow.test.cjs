@@ -38,7 +38,7 @@ test("Tests with coverage gate fails when the Linux N-API matrix fails or skips"
   const aggregate = workflow.jobs["tests-gate"];
   assert.ok(aggregate.needs.includes("linux-api-tests"));
   assert.ok(aggregate.needs.includes("javascript-coverage"));
-  assert.equal(aggregate.if, "${{ github.event_name != 'push' && !cancelled() }}");
+  assert.equal(aggregate.if, "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}");
   const script = path.join(__dirname, "tests-gate.cjs");
   for (const result of ["success", "failure", "cancelled", "skipped"]) {
     const child = spawnSync(process.execPath, [script], {

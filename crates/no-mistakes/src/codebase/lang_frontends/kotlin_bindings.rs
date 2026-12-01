@@ -60,25 +60,31 @@ pub(super) fn own_namespace_type<'a>(
     let components: Vec<_> = named_children(node)
         .into_iter()
         .filter(|child| !matches!(child.kind(), "type_arguments" | "type_modifiers"))
-        .map(|child| {
-            (child.kind() == "identifier")
-                .then(|| text(child, source))
-                .flatten()
-        })
-        .collect::<Option<_>>()?;
-    let (name, prefix) = components.split_last()?;
-    (!namespace.is_empty() && prefix.join(".") == namespace).then_some(*name)
+        .collect();
+    let names: Vec<_> = components
+        .iter()
+        .map(|child| text(*child, source))
+        .collect();
+    names
+        .split_last()
+        .filter(|_| components.iter().all(|child| child.kind() == "identifier"))
+        .filter(|(_, prefix)| !namespace.is_empty() && prefix.join(".") == namespace)
+        .map(|(name, _)| *name)
 }
 
 pub(super) fn unqualified_type_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
-    let name = named_children(node)
+    named_children(node)
         .into_iter()
-        .find(|child| child.kind() != "type_modifiers")?;
-    text(name, source).filter(|_| name.kind() == "identifier")
+        .find(|child| child.kind() != "type_modifiers")
+        .filter(|name| name.kind() == "identifier")
+        .map(|name| text(name, source))
 }
 
 pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, name: &'a str) {
-    if let Some((scope, from)) = when_subject_scope(node).or_else(|| regular_binding_scope(node)) {
+    for (scope, from) in when_subject_scope(node)
+        .or_else(|| regular_binding_scope(node))
+        .into_iter()
+    {
         record_at(bindings, scope, name, from);
     }
 }
@@ -88,7 +94,10 @@ pub(super) fn record_primary_parameter<'a>(
     node: Node<'_>,
     name: &'a str,
 ) {
-    if let Some(owner) = ancestors(node).find(|ancestor| ancestor.kind() == "class_declaration") {
+    for owner in ancestors(node)
+        .find(|ancestor| ancestor.kind() == "class_declaration")
+        .into_iter()
+    {
         record_at(bindings, owner, name, node.end_byte());
     }
 }
@@ -103,48 +112,50 @@ fn record_at<'a>(bindings: &mut Bindings<'a>, scope: Node<'_>, name: &'a str, fr
 }
 
 fn when_subject_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
-    let subject = node
-        .parent()
-        .filter(|parent| parent.kind() == "when_subject")?;
-    Some((subject.parent()?, subject.end_byte()))
+    node.parent()
+        .filter(|parent| parent.kind() == "when_subject")
+        .and_then(|subject| subject.parent().map(|scope| (scope, subject.end_byte())))
 }
 
 fn regular_binding_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
-    let scope = ancestors(node).find(|ancestor| {
-        matches!(
-            ancestor.kind(),
-            "source_file"
-                | "function_declaration"
-                | "block"
-                | "class_body"
-                | "enum_class_body"
-                | "class_declaration"
-                | "lambda_literal"
-                | "anonymous_function"
-                | "secondary_constructor"
-                | "setter"
-                | "for_statement"
-                | "catch_block"
-        )
-    })?;
-    let scope = if scope.kind() == "block" {
-        scope
-            .parent()
-            .filter(|parent| parent.kind() == "do_while_statement")
-            .unwrap_or(scope)
-    } else {
-        scope
-    };
-    let from = match scope.kind() {
-        "source_file" | "class_body" | "enum_class_body" => 0,
-        "catch_block" => node.end_byte(),
-        "for_statement" => named_children(scope)
-            .last()
-            .map_or(node.start_byte(), |body| body.start_byte()),
-        _ => ancestors(node)
-            .take_while(|ancestor| ancestor.id() != scope.id())
-            .find(|ancestor| ancestor.kind() == "property_declaration")
-            .map_or(node.start_byte(), |property| property.end_byte()),
-    };
-    Some((scope, from))
+    ancestors(node)
+        .find(|ancestor| {
+            matches!(
+                ancestor.kind(),
+                "source_file"
+                    | "function_declaration"
+                    | "block"
+                    | "class_body"
+                    | "enum_class_body"
+                    | "class_declaration"
+                    | "lambda_literal"
+                    | "anonymous_function"
+                    | "secondary_constructor"
+                    | "setter"
+                    | "for_statement"
+                    | "catch_block"
+            )
+        })
+        .map(|scope| {
+            let scope = if scope.kind() == "block" {
+                scope
+                    .parent()
+                    .filter(|parent| parent.kind() == "do_while_statement")
+                    .unwrap_or(scope)
+            } else {
+                scope
+            };
+            let from = match scope.kind() {
+                "source_file" | "class_body" | "enum_class_body" => 0,
+                "catch_block" => node.end_byte(),
+                "for_statement" => named_children(scope)
+                    .last()
+                    .map_or(node.start_byte(), |body| body.start_byte()),
+                _ => ancestors(node)
+                    .take_while(|ancestor| ancestor.id() != scope.id())
+                    .find(|ancestor| ancestor.kind() == "property_declaration")
+                    .map_or(node.start_byte(), |property| property.end_byte()),
+            };
+            (scope, from)
+        })
 }

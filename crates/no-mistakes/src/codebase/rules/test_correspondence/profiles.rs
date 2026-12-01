@@ -125,10 +125,10 @@ impl Language {
             Self::Swift => (&tests.swift.packages, false),
             Self::Csharp => (&tests.dotnet.solutions, true),
         };
-        let mut roots: Vec<_> = entries.iter().filter_map(|entry| {
+        let mut roots: Vec<_> = entries.iter().map(|entry| {
             let path = root.join(entry);
-            let directory = if is_manifest { path.parent()? } else { &path };
-            Some(normalize_path(directory))
+            let directory = if is_manifest { path.parent().unwrap_or(&path) } else { &path };
+            normalize_path(directory)
         }).collect();
         if self == Self::Csharp {
             roots.extend(graph.dotnet_configured_projects.iter()
@@ -163,13 +163,13 @@ pub(super) fn dotnet_project_subjects(graph: &DepGraph) -> FxHashMap<PathBuf, Pa
             }
             target
         };
-        Some((test.parent()?.to_path_buf(), target.parent()?.to_path_buf()))
+        test.parent().zip(target.parent()).map(|(test, target)| (test.to_path_buf(), target.to_path_buf()))
     }).collect()
 }
 
 
 fn dotnet_source_stem(project: &Path) -> Option<&str> {
-    test_target_stem(project.file_stem()?.to_str()?)
+    project.file_stem().and_then(|stem| stem.to_str()).and_then(test_target_stem)
 }
 
 pub(super) fn test_target_stem(name: &str) -> Option<&str> {

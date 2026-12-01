@@ -34,7 +34,7 @@ fn extract_kotlin_imports(source: &str) -> Vec<String> {
     let mut values: Vec<String> = kotlin_import_re()
         .captures_iter(source)
         .filter_map(|cap| {
-            let path = cap.get(1)?.as_str();
+            let path = &cap[1];
             if path.ends_with(".*") || path.ends_with('.') || path.contains('*') {
                 None
             } else {

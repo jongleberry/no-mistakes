@@ -67,7 +67,9 @@ pub(crate) use cli::{
 pub(crate) use correspondence_facts::CorrespondenceFacts;
 pub(crate) use dart::{collect_dart_facts, extract_http_paths};
 pub(crate) use elixir::collect_elixir_facts;
-pub(crate) use facts::{configured_roots, module_from_path, LangFactMap, LangFileFacts};
+pub(crate) use facts::{
+    configured_roots, module_from_path, LangFactMap, LangFileFacts, SubjectSymbols,
+};
 pub(crate) use go::collect_go_facts;
 pub(crate) use http_clients::{extract_dotnet, normalize_route_pattern};
 pub(crate) use java::collect_java_facts;

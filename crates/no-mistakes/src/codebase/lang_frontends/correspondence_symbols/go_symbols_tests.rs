@@ -193,3 +193,13 @@ fn go_type_switch_alias_binds_only_case_bodies() {
     ));
     assert!(!go(body).expect("symbols").references.contains("target"));
 }
+
+#[test]
+fn go_function_local_types_are_scoped_to_their_function() {
+    let source =
+        "package demo\nfunc run() {\n\ttype local struct{}\n\tvar value local\n\t_ = value\n}\n";
+    let symbols = go(source).expect("symbols");
+    assert!(symbols.declarations.contains("run"), "{symbols:?}");
+    assert!(!symbols.declarations.contains("local"), "{symbols:?}");
+    assert!(!symbols.references.contains("local"), "{symbols:?}");
+}

@@ -6,10 +6,7 @@ fn emit_parsed_subject_edges(
     interner: &PathInterner,
 ) {
     let mut declarations = std::collections::BTreeMap::new();
-    for file in facts.files.values() {
-        let Some(subject) = symbols.subject(&file.path) else {
-            continue;
-        };
+    for (file, subject) in files_with_subjects(facts, symbols) {
         let directory = (kind == EdgeKind::GoReference)
             .then(|| file.path.parent())
             .flatten();
@@ -20,10 +17,7 @@ fn emit_parsed_subject_edges(
                 .push(&file.path);
         }
     }
-    for file in facts.files.values() {
-        let Some(subject) = symbols.subject(&file.path) else {
-            continue;
-        };
+    for (file, subject) in files_with_subjects(facts, symbols) {
         let directory = (kind == EdgeKind::GoReference)
             .then(|| file.path.parent())
             .flatten();
@@ -56,6 +50,19 @@ fn emit_parsed_subject_edges(
     }
 }
 
+fn files_with_subjects<'a>(
+    facts: &'a LangFactMap,
+    symbols: &'a crate::codebase::lang_frontends::CorrespondenceFacts,
+) -> impl Iterator<Item = (
+    &'a crate::codebase::lang_frontends::LangFileFacts,
+    &'a crate::codebase::lang_frontends::SubjectSymbols,
+)> {
+    facts
+        .files
+        .values()
+        .filter_map(|file| symbols.subject(&file.path).map(|subject| (file, subject)))
+}
+
 fn emit_python_source_edges(
     root: &Path,
     facts: &LangFactMap,
@@ -78,10 +85,11 @@ fn emit_python_application(
 ) {
     use crate::codebase::lang_frontends::module_from_path;
     let mut aliases = std::collections::BTreeMap::new();
-    for file in facts.files.values() {
-        let Some(package) = &file.package else {
-            continue;
-        };
+    for (file, package) in facts
+        .files
+        .values()
+        .filter_map(|file| file.package.as_ref().map(|package| (file, package)))
+    {
         for directory in directories {
             let source =
                 crate::codebase::ts_resolver::normalize_path(&root.join(package).join(directory));
@@ -140,10 +148,7 @@ fn emit_java_qualified_subject_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
-    for file in facts.files.values() {
-        let Some(subject) = symbols.subject(&file.path) else {
-            continue;
-        };
+    for (file, subject) in files_with_subjects(facts, symbols) {
         for name in subject.references.iter().filter(|name| name.contains('.')) {
             let Some(targets) = facts.files_by_module.get(name) else {
                 continue;

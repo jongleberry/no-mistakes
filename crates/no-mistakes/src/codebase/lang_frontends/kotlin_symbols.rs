@@ -16,11 +16,13 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_kotlin_ng::LANGUAGE.into())
-        .ok()?;
-    let tree = parser.parse(source, None)?;
+        .expect("bundled grammar matches the tree-sitter ABI");
+    let tree = parser
+        .parse(source, None)
+        .expect("parsing without a timeout or cancellation flag always yields a tree");
     let root = tree.root_node();
     let mut symbols = KotlinSymbols::default();
-    declarations(root, source, &mut symbols)?;
+    declarations(root, source, &mut symbols);
     let mut local_bindings: Bindings = BTreeMap::new();
     let mut classifier_bindings: Bindings = BTreeMap::new();
     let mut primary_parameters: Bindings = BTreeMap::new();
@@ -30,27 +32,18 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     let mut nodes = vec![root];
     while let Some(node) = nodes.pop() {
         match node.kind() {
-            "call_expression" => {
-                if let Some(name) = identifier_child(node, source) {
-                    calls.push((node, name));
-                }
-            }
-            "callable_reference"
-                if text(node, source).is_some_and(|value| value.starts_with("::")) =>
+            "call_expression" | "callable_reference"
+                if node.kind() == "call_expression" || text(node, source).starts_with("::") =>
             {
-                if let Some(name) = identifier_child(node, source) {
-                    calls.push((node, name));
-                }
+                calls.extend(identifier_child(node, source).map(|name| (node, name)));
             }
             "user_type" if !has_token(node, ".") => {
-                if let Some(name) = unqualified_type_name(node, source) {
-                    types.push((node, name));
-                }
+                types.extend(unqualified_type_name(node, source).map(|name| (node, name)));
             }
             "user_type" => {
-                if let Some(name) = own_namespace_type(node, source, &symbols.namespace) {
-                    types.push((node, name));
-                }
+                types.extend(
+                    own_namespace_type(node, source, &symbols.namespace).map(|name| (node, name)),
+                );
             }
             "navigation_expression" => {
                 if let Some(name) = identifier_child(node, source)
@@ -60,24 +53,23 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 }
             }
             "type_parameter" => {
-                if let (Some(name), Some(owner)) = (
-                    identifier_child(node, source),
-                    ancestors(node).find(|ancestor| {
-                        matches!(
-                            ancestor.kind(),
-                            "function_declaration" | "class_declaration"
-                        )
-                    }),
-                ) {
+                let owner = ancestors(node).find(|ancestor| {
+                    matches!(
+                        ancestor.kind(),
+                        "function_declaration" | "class_declaration"
+                    )
+                });
+                for (name, owner) in identifier_child(node, source).zip(owner).into_iter() {
                     type_parameters.entry(owner.id()).or_default().insert(name);
                 }
             }
             "function_declaration" | "class_declaration"
                 if binds_in_lexical_scope(node, source) =>
             {
-                if let Some(name) = node
+                for name in node
                     .child_by_field_name("name")
-                    .and_then(|node| text(node, source))
+                    .map(|node| text(node, source))
+                    .into_iter()
                 {
                     record_binding(&mut local_bindings, node, name);
                     if node.kind() == "class_declaration" {
@@ -86,10 +78,11 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 }
             }
             "catch_block" | "setter" => {
-                if let Some((parameter, name)) = named_children(node)
+                for (parameter, name) in named_children(node)
                     .into_iter()
                     .find(|child| child.kind() == "identifier")
-                    .and_then(|child| text(child, source).map(|name| (child, name)))
+                    .map(|child| (child, text(child, source)))
+                    .into_iter()
                 {
                     record_binding(&mut local_bindings, parameter, name);
                 }
@@ -99,10 +92,11 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     .parent()
                     .is_none_or(|parent| parent.kind() != "function_type_parameters") =>
             {
-                if let Some(name) = named_children(node)
+                for name in named_children(node)
                     .into_iter()
                     .find(|child| child.kind() == "identifier")
-                    .and_then(|child| text(child, source))
+                    .map(|child| text(child, source))
+                    .into_iter()
                 {
                     if node.kind() == "class_parameter"
                         && !has_token(node, "val")
@@ -154,29 +148,30 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
 }
 
 fn identifier_child<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
-    let child = named_children(node).into_iter().next()?;
-    (child.kind() == "identifier")
-        .then(|| text(child, source))
-        .flatten()
+    named_children(node)
+        .into_iter()
+        .next()
+        .filter(|child| child.kind() == "identifier")
+        .map(|child| text(child, source))
 }
 
 fn ancestors(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
     std::iter::successors(node.parent(), |ancestor| ancestor.parent())
 }
 
-fn qualified_name(node: Node<'_>, source: &str) -> Option<String> {
+fn qualified_name(node: Node<'_>, source: &str) -> String {
     if node.kind() == "identifier" {
-        return text(node, source).map(str::to_owned);
+        return text(node, source).to_owned();
     }
-    let components: Option<Vec<_>> = named_children(node)
+    named_children(node)
         .into_iter()
         .map(|child| text(child, source))
-        .collect();
-    Some(components?.join("."))
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
-fn text<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
-    source.get(node.byte_range())
+fn text<'a>(node: Node<'_>, source: &'a str) -> &'a str {
+    &source[node.byte_range()]
 }
 
 fn named_children(node: Node<'_>) -> Vec<Node<'_>> {

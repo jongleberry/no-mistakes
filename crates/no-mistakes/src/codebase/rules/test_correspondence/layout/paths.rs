@@ -29,14 +29,19 @@ pub(super) fn remove_directory(package: &Path, directory: &Path, marker: &Path) 
             for _ in marker.components() {
                 base.pop();
             }
-            return Some(package.join(base).join(relative.strip_prefix(ancestor).ok()?));
+            return Some(package.join(base).join(relative.strip_prefix(ancestor).unwrap_or(relative)));
         }
     }
     None
 }
 
 pub(super) fn source_target(relative: &Path) -> Option<PathBuf> {
-    let target = relative.iter().next()?.to_str()?;
-    let stem = super::super::profiles::test_target_stem(target)?;
-    Some(Path::new(stem).join(relative.strip_prefix(target).ok()?))
+    relative
+        .iter()
+        .next()
+        .and_then(|target| target.to_str())
+        .and_then(|target| {
+            super::super::profiles::test_target_stem(target)
+                .map(|stem| Path::new(stem).join(relative.strip_prefix(target).unwrap_or(relative)))
+        })
 }

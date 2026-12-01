@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use tree_sitter::Node;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
-    let tree = parse(tree_sitter_php::LANGUAGE_PHP.into(), source)?;
+    let tree = parse(tree_sitter_php::LANGUAGE_PHP.into(), source);
     let mut symbols = SubjectSymbols::default();
     let mut namespace = String::new();
     let mut statements = Vec::new();
@@ -16,8 +16,7 @@ pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
         statements.clear();
         let name = node
             .child_by_field_name("name")
-            .and_then(|name| text(name, source))
-            .unwrap_or("")
+            .map_or("", |name| text(name, source))
             .replace('\\', ".");
         if let Some(body) = node.child_by_field_name("body") {
             collect_namespace(
@@ -56,10 +55,9 @@ fn collect_namespace(
             let name = node
                 .child_by_field_name("alias")
                 .or_else(|| children(node).next());
-            if let Some(name) = name
-                .and_then(|name| text(name, source))
-                .and_then(|name| name.rsplit('\\').next())
-            {
+            for name in name.into_iter() {
+                let name = text(name, source);
+                let name = name.rsplit_once('\\').map_or(name, |(_, last)| last);
                 imported.insert(name.to_ascii_lowercase());
             }
         });
@@ -72,11 +70,10 @@ fn collect_namespace(
                 | "trait_declaration"
                 | "enum_declaration"
         ) {
-            if let Some(name) = node
-                .child_by_field_name("name")
-                .and_then(|name| text(name, source))
-            {
-                symbols.declarations.insert(qualified(namespace, name));
+            for name in node.child_by_field_name("name").into_iter() {
+                symbols
+                    .declarations
+                    .insert(qualified(namespace, text(name, source)));
             }
         }
         walk(node, |node| {
@@ -89,9 +86,7 @@ fn collect_namespace(
                 _ => return,
             };
             for name in names {
-                let Some(value) = text(name, source) else {
-                    continue;
-                };
+                let value = text(name, source);
                 let reference = match name.kind() {
                     "name" if !imported.contains(&value.to_ascii_lowercase()) => {
                         Some(qualified(namespace, value))

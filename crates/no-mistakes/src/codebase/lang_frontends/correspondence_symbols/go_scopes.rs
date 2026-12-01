@@ -22,7 +22,7 @@ pub(super) fn bind_identifiers<'s>(
 ) {
     for name in children(left)
         .filter(|node| node.kind() == "identifier")
-        .filter_map(|node| text(node, source))
+        .map(|node| text(node, source))
     {
         bind(bindings, scope, name, from);
     }
@@ -65,18 +65,25 @@ pub(super) fn receiver_type_parameters(method: Node<'_>) -> impl Iterator<Item =
         .flat_map(children)
         .filter_map(|argument| {
             let mut parts = children(argument);
-            let name = parts.next()?;
-            (name.kind() == "type_identifier" && parts.next().is_none()).then_some(name)
+            parts
+                .next()
+                .filter(|name| name.kind() == "type_identifier" && parts.next().is_none())
         })
 }
 
 fn receiver_type_arguments(method: Node<'_>) -> Option<Node<'_>> {
-    let receiver = method.child_by_field_name("receiver")?;
-    let mut receiver_type = children(receiver).next()?.child_by_field_name("type")?;
-    if receiver_type.kind() == "pointer_type" {
-        receiver_type = children(receiver_type).next()?;
-    }
-    receiver_type.child_by_field_name("type_arguments")
+    method
+        .child_by_field_name("receiver")
+        .and_then(|receiver| children(receiver).next())
+        .and_then(|parameter| parameter.child_by_field_name("type"))
+        .and_then(|receiver_type| {
+            if receiver_type.kind() == "pointer_type" {
+                children(receiver_type).next()
+            } else {
+                Some(receiver_type)
+            }
+        })
+        .and_then(|receiver_type| receiver_type.child_by_field_name("type_arguments"))
 }
 
 pub(super) fn local_go_scope(node: Node<'_>) -> Option<Node<'_>> {

@@ -9,12 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
-    let tree = parse(tree_sitter_go::LANGUAGE.into(), source)?;
+    let tree = parse(tree_sitter_go::LANGUAGE.into(), source);
     let root = tree.root_node();
     let namespace = children(root)
         .find(|node| node.kind() == "package_clause")
         .and_then(|node| children(node).next())
-        .and_then(|node| text(node, source))?;
+        .map(|node| text(node, source))?;
     let mut symbols = SubjectSymbols {
         namespace: namespace.to_owned(),
         ..Default::default()
@@ -36,7 +36,7 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                 let mut cursor = node.walk();
                 for name in node
                     .children_by_field_name("name", &mut cursor)
-                    .filter_map(|name| text(name, source))
+                    .map(|name| text(name, source))
                     .filter(|name| *name != "_")
                 {
                     if is_signature_only_parameter(node) {
@@ -44,81 +44,56 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                     }
                     if let Some(scope) = local_go_scope(node) {
                         bind(&mut bindings, scope, name, binding_start(node, scope));
-                    } else if !matches!(
-                        node.kind(),
-                        "parameter_declaration" | "type_parameter_declaration"
-                    ) {
+                    } else {
                         symbols.declarations.insert(name.to_owned());
                     }
                 }
             }
             "method_declaration" => {
-                if let Some(method_name) = node.child_by_field_name("name") {
-                    for parameter in receiver_type_parameters(node) {
-                        receiver_declarations.insert(parameter.id());
-                        if let Some(name) = text(parameter, source).filter(|name| *name != "_") {
-                            bind(&mut bindings, node, name, method_name.end_byte());
-                        }
-                    }
-                }
-            }
-            "short_var_declaration" => {
-                if let (Some(scope), Some(left)) =
-                    (local_go_scope(node), node.child_by_field_name("left"))
-                {
-                    bind_identifiers(&mut bindings, scope, left, source, node.end_byte());
+                let from = node
+                    .child_by_field_name("name")
+                    .map_or(node.start_byte(), |name| name.end_byte());
+                for parameter in receiver_type_parameters(node) {
+                    receiver_declarations.insert(parameter.id());
+                    bind(&mut bindings, node, text(parameter, source), from);
                 }
             }
             "type_switch_statement" => {
-                if let Some(alias) = node.child_by_field_name("alias") {
-                    for case in children(node)
+                for alias in node.child_by_field_name("alias").into_iter() {
+                    for body in children(node)
                         .filter(|child| matches!(child.kind(), "type_case" | "default_case"))
-                    {
-                        if let Some(body) =
+                        .filter_map(|case| {
                             children(case).find(|child| child.kind() == "statement_list")
-                        {
-                            bind_identifiers(&mut bindings, body, alias, source, body.start_byte());
-                        }
+                        })
+                    {
+                        bind_identifiers(&mut bindings, body, alias, source, body.start_byte());
                     }
                 }
             }
-            "receive_statement" if declares_range_variables(node) => {
-                if let (Some(scope), Some(left)) =
-                    (local_go_scope(node), node.child_by_field_name("left"))
+            "short_var_declaration" | "receive_statement" | "range_clause"
+                if node.kind() == "short_var_declaration" || declares_range_variables(node) =>
+            {
+                for (scope, left) in local_go_scope(node)
+                    .zip(node.child_by_field_name("left"))
+                    .into_iter()
                 {
                     bind_identifiers(&mut bindings, scope, left, source, node.end_byte());
                 }
             }
-            "range_clause" if declares_range_variables(node) => {
-                if let (Some(scope), Some(left)) =
-                    (local_go_scope(node), node.child_by_field_name("left"))
-                {
-                    bind_identifiers(&mut bindings, scope, left, source, node.end_byte());
-                }
-            }
-            "call_expression" => {
-                if let Some(function) = node
-                    .child_by_field_name("function")
+            "call_expression" => references.extend(
+                node.child_by_field_name("function")
                     .filter(|node| node.kind() == "identifier")
-                {
-                    if let Some(name) = text(function, source) {
-                        references.push((node, name));
-                    }
-                }
-            }
+                    .map(|function| (node, text(function, source))),
+            ),
             "identifier" if is_go_value_use(node, parent) => {
-                if let Some(name) = text(node, source) {
-                    references.push((node, name));
-                }
+                references.push((node, text(node, source)));
             }
             "type_identifier"
                 if parent.kind() != "qualified_type"
                     && parent.child_by_field_name("name") != Some(node)
                     && !receiver_declarations.contains(&node.id()) =>
             {
-                if let Some(name) = text(node, source) {
-                    references.push((node, name));
-                }
+                references.push((node, text(node, source)));
             }
             _ => {}
         }

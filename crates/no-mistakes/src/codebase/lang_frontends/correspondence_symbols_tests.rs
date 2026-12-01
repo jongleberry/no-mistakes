@@ -110,3 +110,10 @@ fn php_implemented_interfaces_are_references() {
     let symbols = php(source).expect("symbols");
     assert!(symbols.references.contains("acme.widget"), "{symbols:?}");
 }
+
+#[test]
+fn php_function_imports_do_not_shadow_class_names() {
+    let source = "<?php\nnamespace Other;\nuse function Acme\\Widget;\nnew Widget();\n";
+    let symbols = php(source).expect("symbols");
+    assert!(symbols.references.contains("other.widget"), "{symbols:?}");
+}

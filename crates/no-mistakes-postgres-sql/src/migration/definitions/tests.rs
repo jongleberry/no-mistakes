@@ -1,4 +1,14 @@
-use super::Event;
+use super::{temporary_schema, Event};
+
+#[test]
+fn temporary_schema_matches_only_postgres_temp_schemas() {
+    assert!(temporary_schema("pg_temp"));
+    assert!(temporary_schema("pg_temp_1"));
+    assert!(temporary_schema("pg_temp_42"));
+    assert!(!temporary_schema("pg_temp_"));
+    assert!(!temporary_schema("pg_temp_tenant"));
+    assert!(!temporary_schema("public"));
+}
 
 #[test]
 fn only_cascading_domain_and_operator_drops_reset_tracking() {
@@ -91,12 +101,10 @@ fn identity_changes_in_saved_migrations_are_explicit_barriers() {
         "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-transactional-inheritance/migrations/0001.sql"
     )));
     assert!(non_cascading.unanalyzable_statements.is_empty());
-    assert!(
-        !non_cascading
-            .definition_events
-            .iter()
-            .any(|event| matches!(event, Event::Reset))
-    );
+    assert!(!non_cascading
+        .definition_events
+        .iter()
+        .any(|event| matches!(event, Event::Reset)));
     assert_eq!(
         non_cascading
             .definition_events

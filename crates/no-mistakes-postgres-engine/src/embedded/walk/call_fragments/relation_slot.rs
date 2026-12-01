@@ -41,6 +41,7 @@ pub(super) fn push(
             assembly: Default::default(),
             source_origins: Default::default(),
             preceding_tokens: None,
+            append_owner: None,
         });
     }
     (state.prefix, state.alt_prefixes) = relation_prefixes(ctx, &rels);

@@ -74,6 +74,7 @@ impl ScopeVisitor<'_> {
                 assembly: Default::default(),
                 source_origins: Default::default(),
                 preceding_tokens: None,
+                append_owner: None,
             }]
         } else {
             from_expr
@@ -183,7 +184,9 @@ impl ScopeVisitor<'_> {
                     .fragments
                     .extend(added.iter().cloned());
             }
-            self.call_fragment_state.param_appends.extend(added);
+            self.call_fragment_state
+                .param_appends
+                .extend(append_pieces::owned_by_function(self, added));
             return;
         }
         let trace = self.call_fragment_state.builders.entry(key).or_default();

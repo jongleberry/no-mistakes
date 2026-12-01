@@ -29,6 +29,7 @@ fn scan_fragments_respects_returning_option_cte_vs_target_and_per_occurrence_ded
         assembly: Default::default(),
         source_origins: Default::default(),
         preceding_tokens: None,
+        append_owner: None,
     };
     file.call_spans = vec![(0, 10), (11, 20), (21, 30), (31, 40), (41, 50), (51, 60)];
     for (span, frag) in [

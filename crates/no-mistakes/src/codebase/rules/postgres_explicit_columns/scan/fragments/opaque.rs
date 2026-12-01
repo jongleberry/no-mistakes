@@ -1,14 +1,91 @@
-use super::super::fragment_parse::has_raw_hole;
+use super::super::fragment_parse::{self, has_raw_hole, StarKey};
 use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use crate::fx::FxHashMap;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::keywords::Keyword;
+use sqlparser::tokenizer::{Token, Tokenizer};
 
-/// Whether the joined pieces hold SQL the extractor could not recover: an
-/// unrecoverable `append` (an `Opaque` marker) or a raw-text interpolation
-/// (`sql_placeholder_N`). Either can add columns, tables, aliases or a predicate
-/// on a LATERAL alias (`c IS NOT NULL` needs the whole row), so narrowing stops
-/// and each piece is judged alone, as on `main`. A bound value (`$N`) is not
-/// raw text. See the rule doc, "Split statements".
-pub(super) fn blocks_narrowing(fragments: &[CallSqlFragment]) -> bool {
-    fragments
+/// The stars the joined pieces narrow. `assumed` means the answer rests on SQL
+/// the analyzer cannot see (an argument appended inside the select list, or the
+/// projection a helper's caller wrote), so a narrowed star is an advisory, not
+/// a silent skip, and a star left over is still a definite error.
+#[derive(Default)]
+pub(super) struct Narrowing {
+    pub(super) stars: FxHashMap<StarKey, usize>,
+    pub(super) assumed: bool,
+}
+
+/// `text` is the pieces joined in order, behind a synthetic `SELECT 1` when
+/// `unseen_head` says they continue a statement the caller began.
+///
+/// An unrecoverable `append` (an `Opaque` marker) or a raw-text interpolation
+/// (`sql_placeholder_N`) can add columns, tables, aliases or a predicate on a
+/// LATERAL alias (`c IS NOT NULL` needs the whole row), so narrowing stops and
+/// each piece is judged alone. The one exception is a marker inside a select
+/// list: it is an expression the caller appends, not a clause, so narrowing
+/// runs on the visible SQL and its result is reported as an advisory. A bound
+/// value (`$N`) is not raw text. See the rule doc, "Split statements".
+pub(super) fn narrowing(
+    fragments: &[CallSqlFragment],
+    text: &str,
+    unseen_head: bool,
+) -> Narrowing {
+    if fragments.iter().any(|f| has_raw_hole(&f.sql)) {
+        return Narrowing::default();
+    }
+    let opaque = fragments
         .iter()
-        .any(|f| f.assembly == CallSqlFragmentAssembly::Opaque || has_raw_hole(&f.sql))
+        .any(|f| f.assembly == CallSqlFragmentAssembly::Opaque);
+    if opaque && (unseen_head || !opaque_only_in_select_lists(fragments)) {
+        return Narrowing::default();
+    }
+    Narrowing {
+        stars: fragment_parse::narrowed_stars(text).unwrap_or_default(),
+        assumed: opaque || unseen_head,
+    }
+}
+
+fn opaque_only_in_select_lists(fragments: &[CallSqlFragment]) -> bool {
+    let mut head = String::new();
+    for fragment in fragments {
+        if fragment.assembly == CallSqlFragmentAssembly::Opaque && !ends_in_select_list(&head) {
+            return false;
+        }
+        head.push_str(&fragment.sql);
+        head.push('\n');
+    }
+    true
+}
+
+/// Whether `head` ends inside the projection of a `SELECT`: after the keyword
+/// and before the `FROM` that closes it, at any parenthesis depth.
+fn ends_in_select_list(head: &str) -> bool {
+    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, head).tokenize() else {
+        return false;
+    };
+    let mut open = vec![false];
+    let mut after_distinct = false;
+    for token in tokens {
+        match &token {
+            Token::Whitespace(_) => continue,
+            Token::LParen => open.push(false),
+            Token::RParen if open.len() > 1 => {
+                open.pop();
+            }
+            Token::SemiColon => open.iter_mut().for_each(|flag| *flag = false),
+            Token::Word(word) => {
+                let top = open.last_mut().expect("depth stack is never empty");
+                match word.keyword {
+                    Keyword::SELECT => *top = true,
+                    Keyword::FROM if !after_distinct => *top = false,
+                    _ => {}
+                }
+                after_distinct = word.keyword == Keyword::DISTINCT;
+                continue;
+            }
+            _ => {}
+        }
+        after_distinct = false;
+    }
+    open.last().copied().unwrap_or(false)
 }

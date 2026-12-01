@@ -82,3 +82,16 @@ impl ScopeVisitor<'_> {
         )
     }
 }
+
+/// Tags the pieces a helper appends to its builder parameter with the helper,
+/// so the rule can read them together instead of one `append` at a time.
+pub(super) fn owned_by_function(
+    visitor: &ScopeVisitor<'_>,
+    mut pieces: Vec<CallSqlFragment>,
+) -> Vec<CallSqlFragment> {
+    let owner = visitor.member_query_proof.function_ids.last().copied();
+    for piece in &mut pieces {
+        piece.append_owner = owner;
+    }
+    pieces
+}

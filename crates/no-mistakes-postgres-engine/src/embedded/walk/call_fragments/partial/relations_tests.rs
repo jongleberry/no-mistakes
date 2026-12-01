@@ -23,6 +23,7 @@ fn relation_appends_preserve_their_site_and_only_advance_reachable_prefixes() {
             assembly: CallSqlFragmentAssembly::Whole,
             source_origins: Default::default(),
             preceding_tokens: None,
+            append_owner: None,
         }],
         ..Default::default()
     };

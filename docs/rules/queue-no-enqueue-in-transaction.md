@@ -89,7 +89,7 @@ initializers. A field keeps its proof only for these direct method calls on `thi
 
 - An expression statement can discard the result of array `push`, `pop`,
   `shift`, `unshift`, `reverse`, `sort`, or `splice`, collection `set`,
-  `add`, `delete`, or `clear`.
+  `add`, `delete`, or `clear`. A concise arrow returns its expression result.
 - The result can be used for `toString`, primitive `valueOf`, number
   `toFixed`, `toExponential`, and `toPrecision`, string `split`, `replace`,
   `replaceAll`, `toUpperCase`, `toLowerCase`, and `trim`, array `flat`,

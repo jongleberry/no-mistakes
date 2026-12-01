@@ -478,6 +478,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/concise-arrow-escape.ts",
+          "import": "this.items.push",
+          "line": 15,
+          "message": "unresolved call target inside transaction callback cannot be proved not to publish; use a statically resolvable call or move publishes after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "this.items.push('escaped')",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/coverage-paths.ts",
           "import": "<unknown>",
           "line": 33,

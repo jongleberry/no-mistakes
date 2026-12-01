@@ -1,32 +1,6 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
-fn postgres_sql_shape_policy_noop_upsert_check_json_snapshot() {
-    let rule = "postgres-sql-shape-policy";
-    let fixture = rules_path(rule, "fixture", "noop-upsert");
-    assert_saved_fixture(
-        "postgres_sql_shape_policy_noop_upsert",
-        &[
-            (
-                "enabled",
-                fixture.clone(),
-                rules_path(rule, "configs", "noop-upsert.yml"),
-            ),
-            (
-                "different_representation",
-                rules_path(rule, "fixture", "upsert-key-representation"),
-                rules_path(rule, "configs", "noop-upsert.yml"),
-            ),
-            (
-                "default",
-                fixture,
-                rules_path(rule, "configs", "schema-001.yml"),
-            ),
-        ],
-    );
-}
-
-#[test]
 fn postgres_sql_shape_policy_query_expressions_check_json_snapshot() {
     let rule = "postgres-sql-shape-policy";
     assert_saved_fixture(
@@ -499,25 +473,4 @@ fn postgres_sql_shape_policy_tuple_facts_keep_legacy_assignments() {
     assert_eq!(conflict.assignments[0].column, "user_id");
     assert_eq!(conflict.assignments[0].form, SqlValueForm::Other);
     assert_eq!(tuple.overwritten_columns, ["user_id", "item_id"]);
-}
-
-#[test]
-fn postgres_sql_shape_policy_union_per_item_check_json_snapshot() {
-    let rule = "postgres-sql-shape-policy";
-    assert_saved_fixture(
-        "postgres_sql_shape_policy_union_per_item",
-        &[
-            ("union_per_item", "union_per_item.yml"),
-            ("invalid_fail", "union_per_item_invalid_fail.yml"),
-            ("invalid_advise", "union_per_item_invalid_advise.yml"),
-            ("invalid_ignore", "union_per_item_invalid_ignore.yml"),
-        ]
-        .map(|(label, config)| {
-            (
-                label,
-                rules_path(rule, "fixture", "union-per-item"),
-                rules_path(rule, "configs", config),
-            )
-        }),
-    );
 }

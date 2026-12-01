@@ -2,6 +2,8 @@
 mod cli_postgres_snapshot_required_predicates;
 #[path = "cli_postgres_snapshot_sql_shape_policy.rs"]
 mod cli_postgres_snapshot_sql_shape_policy;
+#[path = "cli_postgres_snapshot_sql_shape_policy_opt_in.rs"]
+mod cli_postgres_snapshot_sql_shape_policy_opt_in;
 #[path = "cli_postgres_snapshot_sql_shape_policy_bounded.rs"]
 mod cli_postgres_snapshot_sql_shape_policy_bounded;
 #[path = "cli_postgres_snapshot_sql_shape_policy_returns.rs"]

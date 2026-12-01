@@ -35,6 +35,12 @@ impl StableMembers {
             self.poisoned.extend(identities);
         }
     }
+    fn poison_field(&mut self, scopes: &[HashMap<String, BindingState>], name: &str, key: &str) {
+        let identity = self.fields(scopes, name).and_then(|fields| fields.get(key));
+        if let Some(identity) = identity.copied() {
+            self.poisoned.insert(identity);
+        }
+    }
     pub(super) fn poisoned(&self, identity: u32) -> bool {
         self.poisoned.contains(&identity)
     }
@@ -77,6 +83,25 @@ impl ScopeVisitor<'_> {
         let members = &mut self.literal_objects.stable_members;
         if let Some(frame) = members.frames.get_mut(scope) {
             frame.insert(name.to_string(), fields);
+        }
+    }
+
+    pub(in crate::embedded::walk) fn poison_stable_member_write(
+        &mut self,
+        member: &MemberExpression<'_>,
+    ) {
+        let key = match member {
+            MemberExpression::StaticMemberExpression(member) => Some(member.property.name.as_str()),
+            _ => None,
+        };
+        let object = member.object();
+        let Expression::Identifier(root) = unwrap_ts_wrappers(object) else {
+            return;
+        };
+        let (members, scopes) = (&mut self.literal_objects.stable_members, &self.scopes);
+        match key {
+            Some(key) => members.poison_field(scopes, root.name.as_str(), key),
+            None => members.poison(scopes, root.name.as_str()),
         }
     }
 

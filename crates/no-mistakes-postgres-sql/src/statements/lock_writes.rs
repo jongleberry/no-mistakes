@@ -4,6 +4,7 @@ mod advisory;
 mod cte_delete;
 mod ddl;
 mod helpers;
+pub(crate) mod lookup;
 mod prelock;
 mod row_locks;
 mod scope;

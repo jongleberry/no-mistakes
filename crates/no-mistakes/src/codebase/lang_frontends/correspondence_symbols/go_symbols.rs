@@ -3,9 +3,9 @@ use super::{ancestors, children, parse, text, walk, SubjectSymbols};
 mod scopes;
 use scopes::{
     bind, bind_identifiers, binding_start, declares_range_variables, is_signature_only_parameter,
-    local_go_scope, Bindings,
+    local_go_scope, receiver_type_parameters, Bindings,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
@@ -20,6 +20,7 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
         ..Default::default()
     };
     let mut bindings: Bindings = BTreeMap::new();
+    let mut receiver_declarations = BTreeSet::new();
     let mut references = Vec::new();
     walk(root, |node| {
         let Some(parent) = node.parent() else { return };
@@ -36,6 +37,7 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                 for name in node
                     .children_by_field_name("name", &mut cursor)
                     .filter_map(|name| text(name, source))
+                    .filter(|name| *name != "_")
                 {
                     if is_signature_only_parameter(node) {
                         continue;
@@ -47,6 +49,16 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                         "parameter_declaration" | "type_parameter_declaration"
                     ) {
                         symbols.declarations.insert(name.to_owned());
+                    }
+                }
+            }
+            "method_declaration" => {
+                if let Some(method_name) = node.child_by_field_name("name") {
+                    for parameter in receiver_type_parameters(node) {
+                        receiver_declarations.insert(parameter.id());
+                        if let Some(name) = text(parameter, source).filter(|name| *name != "_") {
+                            bind(&mut bindings, node, name, method_name.end_byte());
+                        }
                     }
                 }
             }
@@ -101,7 +113,8 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
             }
             "type_identifier"
                 if parent.kind() != "qualified_type"
-                    && parent.child_by_field_name("name") != Some(node) =>
+                    && parent.child_by_field_name("name") != Some(node)
+                    && !receiver_declarations.contains(&node.id()) =>
             {
                 if let Some(name) = text(node, source) {
                     references.push((node, name));
@@ -111,12 +124,14 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
         }
     });
     for (node, name) in references {
-        if !ancestors(node).any(|scope| {
-            bindings
-                .get(&scope.id())
-                .and_then(|names| names.get(name))
-                .is_some_and(|from| *from <= node.start_byte())
-        }) {
+        if name != "_"
+            && !ancestors(node).any(|scope| {
+                bindings
+                    .get(&scope.id())
+                    .and_then(|names| names.get(name))
+                    .is_some_and(|from| *from <= node.start_byte())
+            })
+        {
             symbols.references.insert(name.to_owned());
         }
     }

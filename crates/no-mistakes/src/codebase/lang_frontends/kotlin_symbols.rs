@@ -6,8 +6,11 @@ use tree_sitter::{Node, Parser};
 mod bindings;
 #[path = "kotlin_declarations.rs"]
 mod declaration_facts;
-use bindings::{is_bound, own_namespace_type, record_binding, Bindings};
-use declaration_facts::declarations;
+use bindings::{
+    is_bound, is_bound_during_initialization, own_namespace_type, record_binding,
+    record_primary_parameter, Bindings,
+};
+use declaration_facts::{binds_in_lexical_scope, declarations};
 
 pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     let mut parser = Parser::new();
@@ -19,6 +22,8 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     let mut symbols = KotlinSymbols::default();
     declarations(root, source, &mut symbols)?;
     let mut local_bindings: Bindings = BTreeMap::new();
+    let mut classifier_bindings: Bindings = BTreeMap::new();
+    let mut primary_parameters: Bindings = BTreeMap::new();
     let mut calls = Vec::new();
     let mut types = Vec::new();
     let mut type_parameters: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
@@ -68,15 +73,16 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 }
             }
             "function_declaration" | "class_declaration"
-                if node
-                    .parent()
-                    .is_some_and(|parent| parent.kind() != "source_file") =>
+                if binds_in_lexical_scope(node, source) =>
             {
                 if let Some(name) = node
                     .child_by_field_name("name")
                     .and_then(|node| text(node, source))
                 {
                     record_binding(&mut local_bindings, node, name);
+                    if node.kind() == "class_declaration" {
+                        record_binding(&mut classifier_bindings, node, name);
+                    }
                 }
             }
             "catch_block" => {
@@ -98,7 +104,14 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     .find(|child| child.kind() == "identifier")
                     .and_then(|child| text(child, source))
                 {
-                    record_binding(&mut local_bindings, node, name);
+                    if node.kind() == "class_parameter"
+                        && !has_token(node, "val")
+                        && !has_token(node, "var")
+                    {
+                        record_primary_parameter(&mut primary_parameters, node, name);
+                    } else {
+                        record_binding(&mut local_bindings, node, name);
+                    }
                 }
             }
             _ => {}
@@ -109,25 +122,32 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 .filter(|child| !child.is_extra()),
         );
     }
+    let value_is_bound = |node, name: &str| {
+        is_bound(&local_bindings, node, name)
+            || is_bound_during_initialization(&primary_parameters, node, name)
+    };
     symbols.type_references.extend(
         types
             .into_iter()
             .filter(|(node, name)| {
-                let receiver_is_bound = node.kind() == "navigation_expression"
-                    && is_bound(&local_bindings, *node, name);
-                !receiver_is_bound
-                    && !ancestors(*node).any(|ancestor| {
-                        type_parameters
-                            .get(&ancestor.id())
-                            .is_some_and(|names| names.contains(name))
-                    })
+                let receiver_is_bound =
+                    node.kind() == "navigation_expression" && value_is_bound(*node, name);
+                let qualified = node.kind() == "user_type" && has_token(*node, ".");
+                let classifier_is_bound = !qualified
+                    && (is_bound(&classifier_bindings, *node, name)
+                        || ancestors(*node).any(|ancestor| {
+                            type_parameters
+                                .get(&ancestor.id())
+                                .is_some_and(|names| names.contains(name))
+                        }));
+                !receiver_is_bound && !classifier_is_bound
             })
             .map(|(_, name)| name.to_owned()),
     );
     symbols.calls.extend(
         calls
             .into_iter()
-            .filter(|(node, name)| !is_bound(&local_bindings, *node, name))
+            .filter(|(node, name)| !value_is_bound(*node, name))
             .map(|(_, name)| name.to_owned()),
     );
     Some(symbols)

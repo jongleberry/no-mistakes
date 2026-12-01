@@ -5,12 +5,51 @@ use tree_sitter::Node;
 pub(super) type Bindings<'s> = BTreeMap<usize, BTreeMap<&'s str, usize>>;
 
 pub(super) fn is_bound(bindings: &Bindings<'_>, node: Node<'_>, name: &str) -> bool {
-    ancestors(node).any(|ancestor| {
-        bindings
-            .get(&ancestor.id())
-            .and_then(|names| names.get(name))
-            .is_some_and(|from| *from <= node.start_byte())
-    })
+    ancestors(node).any(|scope| is_bound_at(bindings, scope, node, name))
+}
+
+fn is_bound_at(bindings: &Bindings<'_>, scope: Node<'_>, node: Node<'_>, name: &str) -> bool {
+    bindings
+        .get(&scope.id())
+        .and_then(|names| names.get(name))
+        .is_some_and(|from| *from <= node.start_byte())
+}
+
+pub(super) fn is_bound_during_initialization(
+    bindings: &Bindings<'_>,
+    node: Node<'_>,
+    name: &str,
+) -> bool {
+    !bindings.is_empty()
+        && ancestors(node)
+            .scan(node, |child, parent| {
+                Some((std::mem::replace(child, parent), parent))
+            })
+            .filter_map(|(child, parent)| initialization_owner(child, parent))
+            .any(|scope| is_bound_at(bindings, scope, node, name))
+}
+
+fn initialization_owner<'tree>(child: Node<'tree>, parent: Node<'tree>) -> Option<Node<'tree>> {
+    match parent.kind() {
+        "primary_constructor" | "delegation_specifiers" => parent.parent(),
+        "anonymous_initializer" => class_body_owner(parent),
+        "property_declaration"
+            if child.kind() == "property_delegate"
+                || std::iter::successors(child.prev_sibling(), |node| node.prev_sibling())
+                    .find(|node| !node.is_extra())
+                    .is_some_and(|node| node.kind() == "=") =>
+        {
+            class_body_owner(parent)
+        }
+        _ => None,
+    }
+}
+
+fn class_body_owner(member: Node<'_>) -> Option<Node<'_>> {
+    member
+        .parent()
+        .filter(|body| matches!(body.kind(), "class_body" | "enum_class_body"))?
+        .parent()
 }
 
 pub(super) fn own_namespace_type<'a>(
@@ -33,13 +72,27 @@ pub(super) fn own_namespace_type<'a>(
 
 pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, name: &'a str) {
     if let Some((scope, from)) = when_subject_scope(node).or_else(|| regular_binding_scope(node)) {
-        let entry = bindings
-            .entry(scope.id())
-            .or_default()
-            .entry(name)
-            .or_insert(from);
-        *entry = (*entry).min(from);
+        record_at(bindings, scope, name, from);
     }
+}
+
+pub(super) fn record_primary_parameter<'a>(
+    bindings: &mut Bindings<'a>,
+    node: Node<'_>,
+    name: &'a str,
+) {
+    if let Some(owner) = ancestors(node).find(|ancestor| ancestor.kind() == "class_declaration") {
+        record_at(bindings, owner, name, node.end_byte());
+    }
+}
+
+fn record_at<'a>(bindings: &mut Bindings<'a>, scope: Node<'_>, name: &'a str, from: usize) {
+    let entry = bindings
+        .entry(scope.id())
+        .or_default()
+        .entry(name)
+        .or_insert(from);
+    *entry = (*entry).min(from);
 }
 
 fn when_subject_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
@@ -60,6 +113,8 @@ fn regular_binding_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
                 | "enum_class_body"
                 | "class_declaration"
                 | "lambda_literal"
+                | "anonymous_function"
+                | "secondary_constructor"
                 | "for_statement"
                 | "catch_block"
         )

@@ -37,7 +37,7 @@ pub(super) fn declarations(
                 }
             }
             "function_declaration" => {
-                if let Some(name) = function_name(child, source) {
+                if let Some((name, false)) = plain_function(child, source) {
                     symbols.functions.insert(name.to_owned());
                 }
             }
@@ -47,17 +47,27 @@ pub(super) fn declarations(
     Some(())
 }
 
-fn function_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+pub(super) fn binds_in_lexical_scope(node: Node<'_>, source: &str) -> bool {
+    node.parent()
+        .is_some_and(|parent| parent.kind() != "source_file")
+        || (node.kind() == "function_declaration"
+            && matches!(plain_function(node, source), Some((_, true))))
+}
+
+fn plain_function<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, bool)> {
     let name = node.child_by_field_name("name")?;
     let mut cursor = node.walk();
-    let exported = node
+    let mut private = false;
+    for child in node
         .children(&mut cursor)
         .take_while(|child| child.start_byte() < name.start_byte())
-        .all(|child| {
-            child.kind() != "."
-                && !(child.kind() == "modifiers" && has_private_modifier(child, source))
-        });
-    exported.then(|| text(name, source)).flatten()
+    {
+        if child.kind() == "." {
+            return None;
+        }
+        private |= child.kind() == "modifiers" && has_private_modifier(child, source);
+    }
+    Some((text(name, source)?, private))
 }
 
 fn has_private_modifier(modifiers: Node<'_>, source: &str) -> bool {

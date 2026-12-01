@@ -242,6 +242,7 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "kotlin/src/test/kotlin/example/CatchShadowTest.kt",
             "kotlin/src/test/kotlin/example/EnumShadowTest.kt",
             "kotlin/src/test/kotlin/example/DoWhileShadowTest.kt",
+            "kotlin/src/test/kotlin/example/PrivateFunctionTest.kt",
             "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
             "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt",
             "kotlin/src/test/kotlin/example/WhenShadowTest.kt",

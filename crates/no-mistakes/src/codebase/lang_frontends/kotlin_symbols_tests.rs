@@ -102,6 +102,60 @@ fn annotations_do_not_hide_public_functions() {
 }
 
 #[test]
+fn private_top_level_functions_shadow_star_imports() {
+    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/PrivateFunctionTest.kt"));
+    let symbols = collect(source).expect("symbols");
+    assert!(!symbols.functions.contains("privateScore"));
+    assert!(!symbols.calls.contains("privateScore"));
+}
+
+#[test]
+fn qualified_types_are_visible_behind_same_named_type_parameters() {
+    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/QualifiedParameterTest.kt"));
+    assert!(collect(source)
+        .expect("symbols")
+        .type_references
+        .contains("QualifiedParameter"));
+}
+
+const CALL_SCOPES: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/kotlin-scope-regressions/constructor_and_function_scopes.kt"));
+
+#[test]
+fn anonymous_function_parameters_do_not_escape_to_the_enclosing_function() {
+    let symbols = collect(CALL_SCOPES).expect("symbols");
+    assert!(!symbols.calls.contains("anonymousOnly"));
+    assert!(symbols.calls.contains("anonymousReach"));
+}
+
+#[test]
+fn secondary_constructor_parameters_do_not_hide_calls_in_other_members() {
+    let symbols = collect(CALL_SCOPES).expect("symbols");
+    assert!(!symbols.calls.contains("secondaryOnly"));
+    assert!(symbols.calls.contains("secondaryReach"));
+}
+
+#[test]
+fn ordinary_primary_constructor_parameters_are_bound_only_during_initialization() {
+    let symbols = collect(CALL_SCOPES).expect("symbols");
+    assert!(!symbols.calls.contains("initializeOnly"));
+    assert!(!symbols.calls.contains("delegateOnly"));
+    assert!(!symbols.calls.contains("propertyOnly"));
+    assert!(symbols.calls.contains("memberReach"));
+}
+
+#[test]
+fn class_bindings_shadow_type_references_and_values_do_not() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/kotlin-scope-regressions/classifier_scope.kt"
+    ));
+    let symbols = collect(source).expect("symbols");
+    assert!(!symbols.type_references.contains("LocalType"));
+    assert!(!symbols.type_references.contains("BlockType"));
+    assert!(symbols.type_references.contains("ValueType"));
+}
+
+#[test]
 fn destructuring_and_loop_bindings_start_after_their_initializers() {
     let source = "package example\nfun check() {\n    val (compute, ignored) = Pair(compute(), 0)\n    for (other in listOf(other())) { other() }\n}\n";
     let symbols = collect(source).expect("symbols");

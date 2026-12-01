@@ -6,6 +6,30 @@ fn go_requires_a_package_clause() {
     assert!(go("func orphan() {}").is_none());
 }
 
+const RECEIVER_AND_BLANK: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../test-cases/rules/test-correspondence/go-scope-regressions/receiver_and_blank.go"
+));
+
+#[test]
+fn go_generic_receiver_type_parameters_are_local_to_the_method() {
+    let symbols = go(RECEIVER_AND_BLANK).expect("symbols");
+    assert!(
+        !symbols.references.contains("ReceiverElement"),
+        "{symbols:?}"
+    );
+    assert!(!symbols.references.contains("OtherReceiver"));
+    assert!(symbols.references.contains("receiverBox"), "{symbols:?}");
+}
+
+#[test]
+fn go_blank_identifiers_are_neither_declarations_nor_references() {
+    let symbols = go(RECEIVER_AND_BLANK).expect("symbols");
+    assert!(!symbols.declarations.contains("_"));
+    assert!(!symbols.references.contains("_"));
+    assert!(symbols.declarations.contains("use"));
+}
+
 #[test]
 fn go_separates_declarations_locals_and_references() {
     let source = r#"

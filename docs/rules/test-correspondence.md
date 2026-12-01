@@ -107,8 +107,13 @@ effect after its initializer and stays inside the expression.
 Enum members are in scope throughout their enum body. A catch parameter
 shadows a receiver within its catch clause.
 Declarations in a `do` body are visible in the trailing `while` condition.
-An aliased import binds its alias,
-leaving the original name available for same-package lookup.
+Private top-level functions bind within their file. Parameters of anonymous
+functions and secondary constructors bind inside their own declarations.
+Ordinary primary constructor parameters bind during class initialization.
+Property parameters also bind in members. Local and nested classes can shadow
+unqualified types. Package-qualified types bypass local classifier bindings.
+An aliased import binds its alias, leaving the original name available for
+same-package lookup.
 
 Java matches references in the declared namespace and resolves qualified
 type and static-call references by their full names. When several configured
@@ -121,6 +126,8 @@ expected source to share the test's package directory. A Go local binding
 hides a name only after its declaration, including when the name is exported.
 Type parameters are in scope after the owning function or type name, including
 within earlier constraints. A type-switch alias binds within its case bodies.
+Generic receiver type parameters bind in their method. Blank identifiers supply
+no declarations or references.
 A select receive or range assignment using `=` can reference an existing package
 variable. A parameter name in an interface method signature has scope only
 within that signature. Python

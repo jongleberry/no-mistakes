@@ -185,6 +185,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "kotlin/src/main/kotlin/example/EnumShadow.kt"
         },
         {
+          "file": "kotlin/src/test/kotlin/example/PrivateFunctionTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/PrivateFunctionTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package tests",
+          "target": "kotlin/src/main/kotlin/example/PrivateFunction.kt"
+        },
+        {
           "file": "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
           "line": 1,
           "message": "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt: test must use its corresponding source module",

@@ -141,7 +141,11 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     the joined text stops narrowing. A bound value in a `sql` tag
     (`` sql`... = ${id}` ``, sent as `$N`) is not raw text and does not.
   - A blank literal append (``q.append(sql``)``, `q.append("  ")`) adds no SQL
-    and does not stop narrowing.
+    and does not stop narrowing. Neither do `null`, a boolean, or the global
+    `undefined`, inside or outside a loop; a local binding named `undefined` is
+    an ordinary value and stops narrowing.
+  - A `TABLESAMPLE` argument cannot see the other items of its own FROM clause
+    (PostgreSQL does not make it LATERAL), so a name in it is the outer row.
   - When the consumer lives only in a fragment that cannot be parsed, the star is
     judged on its own.
 

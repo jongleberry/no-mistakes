@@ -1,6 +1,6 @@
 use super::ScopeVisitor;
 use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::{CallExpression, Expression, LogicalOperator};
 use oxc_span::GetSpan;
 
 impl ScopeVisitor<'_> {
@@ -65,8 +65,25 @@ fn blank_argument(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool
     blank_expr(visitor, arg)
 }
 
+/// The one test for an append that adds no SQL: a blank literal, `null`, the
+/// unshadowed global `undefined`, a boolean, or a conditional or logical
+/// expression whose parts are all such values.
 pub(super) fn blank_expr(visitor: &ScopeVisitor<'_>, arg: &Expression<'_>) -> bool {
     match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(arg) {
+        Expression::ConditionalExpression(cond) => {
+            blank_expr(visitor, &cond.consequent) && blank_expr(visitor, &cond.alternate)
+        }
+        Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
+            blank_expr(visitor, &logic.right)
+        }
+        Expression::LogicalExpression(logic) => {
+            blank_expr(visitor, &logic.left) && blank_expr(visitor, &logic.right)
+        }
+        Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => true,
+        Expression::Identifier(id) => {
+            id.name == "undefined"
+                && !super::super::resolve::compose::tag_shadowed("undefined", visitor)
+        }
         Expression::StringLiteral(text) => text
             .value
             .as_str()

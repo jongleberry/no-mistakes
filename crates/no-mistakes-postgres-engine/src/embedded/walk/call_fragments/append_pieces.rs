@@ -32,7 +32,9 @@ pub(super) fn append_pieces(
         .any(|f| f.assembly == CallSqlFragmentAssembly::Opaque);
     if recovered.is_empty() {
         return match arg {
-            Some(arg) if inert(visitor, arg) => AppendPieces::Recovered(recovered),
+            Some(arg) if runtime_loop::blank_expr(visitor, arg) => {
+                AppendPieces::Recovered(recovered)
+            }
             _ => AppendPieces::Opaque(marker()),
         };
     }
@@ -54,26 +56,9 @@ fn has_gap(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
             has_gap(visitor, &logic.left) || has_gap(visitor, &logic.right)
         }
         leaf => {
-            !inert(visitor, leaf) && partial::expr_fragments(visitor, leaf, None, None).is_empty()
+            !runtime_loop::blank_expr(visitor, leaf)
+                && partial::expr_fragments(visitor, leaf, None, None).is_empty()
         }
-    }
-}
-
-/// The value adds no SQL: a blank literal, `null`, `undefined` or a boolean.
-fn inert(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
-    match unwrap_ts_wrappers(expr) {
-        Expression::ConditionalExpression(cond) => {
-            inert(visitor, &cond.consequent) && inert(visitor, &cond.alternate)
-        }
-        Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
-            inert(visitor, &logic.right)
-        }
-        Expression::LogicalExpression(logic) => {
-            inert(visitor, &logic.left) && inert(visitor, &logic.right)
-        }
-        Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => true,
-        Expression::Identifier(id) => id.name == "undefined",
-        leaf => runtime_loop::blank_expr(visitor, leaf),
     }
 }
 

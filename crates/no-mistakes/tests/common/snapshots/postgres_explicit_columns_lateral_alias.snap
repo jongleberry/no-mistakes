@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users"
         },
         {
+          "file": "src/inert-append.ts",
+          "line": 6,
+          "message": "src/inert-append.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
           "file": "src/inline-spread.ts",
           "line": 10,
           "message": "src/inline-spread.ts:10: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
@@ -290,6 +298,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/split-pieces.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/tablesample-scope.ts",
+          "line": 5,
+          "message": "src/tablesample-scope.ts:5: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users WHERE id = o.user_id) u ON TRUE",
           "target": "users"
         },
         {

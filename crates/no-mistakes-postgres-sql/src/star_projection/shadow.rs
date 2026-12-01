@@ -6,7 +6,7 @@ use sqlparser::ast::{TableFactor, TableWithJoins};
 /// hides a name (projection). From then on only the aliases already visited
 /// do, so a FROM item's body and a JOIN's ON condition never see later items,
 /// an aliased JOIN group hides its component aliases once it ends, and a
-/// non-LATERAL derived body sees none of its own FROM's aliases.
+/// non-LATERAL derived body or TABLESAMPLE argument sees none of its own FROM's aliases.
 #[derive(Default)]
 pub(super) struct Shadows(Vec<Frame>);
 
@@ -34,7 +34,14 @@ impl Shadows {
     pub(super) fn enter_factor(&mut self, factor: &TableFactor) {
         if let Some(frame) = self.0.last_mut() {
             frame.started = true;
-            let isolated = matches!(factor, TableFactor::Derived { lateral: false, .. });
+            let isolated = matches!(
+                factor,
+                TableFactor::Derived { lateral: false, .. }
+                    | TableFactor::Table {
+                        sample: Some(_),
+                        ..
+                    }
+            );
             frame.suspended += usize::from(isolated);
             frame.before_factor.push((frame.visible.clone(), isolated));
         }

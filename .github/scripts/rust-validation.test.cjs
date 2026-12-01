@@ -36,6 +36,13 @@ for (const [mode, targets] of Object.entries({
     ]);
   });
 }
+test("doc-build warms the library build without combining --doc and --no-run", () => {
+  const result = run(["doc-build"]);
+  assert.equal(result.status, 0, result.stderr);
+  const args = result.stdout.trim().split("\n");
+  assert.deepEqual(args, ["build", "--locked", "--workspace", "--all-features", "--lib", "--tests"]);
+  assert.ok(!(args.includes("--doc") && args.includes("--no-run")));
+});
 test("invalid modes and additional arguments fail before invoking cargo", () => {
   for (const args of [[], ["other"], ["test", "--release"]]) {
     const result = run(args);

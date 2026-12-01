@@ -5,6 +5,7 @@ use sqlparser::ast::{
     OnCommit, OperateFunctionArg, ReferentialAction, Statement,
 };
 
+mod alter_table;
 mod barriers;
 mod session;
 mod signature;
@@ -27,14 +28,16 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             if let Some([name]) = index.name.as_ref().and_then(identifier_parts) {
                 out.push(Event::Create {
                     definition: SqlMigrationDefinition {
-                        name: vec![schema, name],
+                        name: vec![schema.clone(), name],
                         argument_types: None,
                     },
-                    unqualified_index_table: (index.table_name.0.len() == 1).then_some(table),
+                    unqualified_index_table: (index.table_name.0.len() == 1).then(|| table.clone()),
+                    index_owner: Some(alter_table::index_owner(index, [schema, table])),
                     line,
                 });
             }
         }
+        Statement::AlterTable(alter) => alter_table::record(alter, out),
         Statement::CreateTable(table) => {
             if let Some([schema, name]) = qualified_name(&table.name) {
                 if table.temporary || temporary_schema(&schema) {
@@ -42,6 +45,8 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                         name,
                         on_commit_drop: table.on_commit == Some(OnCommit::Drop),
                     });
+                } else {
+                    alter_table::record_parents(table, [schema, name], out);
                 }
             }
         }
@@ -52,6 +57,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                 out.push(Event::Create {
                     definition,
                     unqualified_index_table: None,
+                    index_owner: None,
                     line,
                 });
             }
@@ -119,7 +125,6 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                 | ObjectType::View,
             ..
         }
-        | Statement::AlterTable(_)
         | Statement::AlterSchema(_)
         | Statement::AlterFunction(_)
         | Statement::AlterIndex { .. }

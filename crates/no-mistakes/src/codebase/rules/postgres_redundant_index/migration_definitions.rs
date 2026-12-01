@@ -1,6 +1,10 @@
+mod index_effects;
 mod search_path;
 
-use self::search_path::SearchPath;
+use self::{
+    index_effects::{LiveDefinition, LiveDefinitions, TableParents},
+    search_path::SearchPath,
+};
 use super::{findings::finding, order::cmp_sql_rel, sql_rel, CompiledOptions};
 use crate::codebase::postgres::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::types::{
@@ -23,7 +27,8 @@ pub(super) fn scan(
         .map(|file| (sql_rel(root, &file.path), *file))
         .collect();
     files.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
-    let mut live = BTreeMap::<&SqlMigrationDefinition, &str>::new();
+    let mut live = LiveDefinitions::new();
+    let mut parents = TableParents::default();
     let mut findings = Vec::new();
     let mut search_path = SearchPath::default();
     for (rel, file) in &files {
@@ -50,6 +55,7 @@ pub(super) fn scan(
         let skip_definitions = unmodeled_setting || !file.unanalyzable_statements.is_empty();
         if skip_definitions {
             live.clear();
+            parents = TableParents::default();
             if unmodeled_setting || modeled_settings != 0 {
                 search_path.invalidate();
             } else {
@@ -60,6 +66,7 @@ pub(super) fn scan(
             match event {
                 Event::SearchPath { default, local, .. } => {
                     live.clear();
+                    parents = TableParents::default();
                     if skip_definitions {
                         search_path.invalidate();
                     } else {
@@ -72,10 +79,12 @@ pub(super) fn scan(
                     temporary_tables.retain(|_, on_commit_drop| !*on_commit_drop);
                     if *rolled_back {
                         live.clear();
+                        parents = TableParents::default();
                     }
                 }
                 Event::Reset => {
                     live.clear();
+                    parents = TableParents::default();
                     search_path.barrier();
                 }
                 Event::TemporaryTable {
@@ -85,9 +94,16 @@ pub(super) fn scan(
                     temporary_tables.insert(name, *on_commit_drop);
                 }
                 _ if skip_definitions || !search_path.known() => {}
+                Event::TableInheritance { table, parent, add } => {
+                    parents.update(table, parent, *add)
+                }
+                Event::AlterIndexOwner { table, effect } => {
+                    index_effects::apply(&mut live, table, effect, &mut parents)
+                }
                 Event::Create {
                     definition,
                     unqualified_index_table,
+                    index_owner,
                     line,
                 } => {
                     if unqualified_index_table
@@ -96,9 +112,11 @@ pub(super) fn scan(
                     {
                         continue;
                     }
-                    let original = live.entry(definition).or_insert(rel);
-                    if *original != rel.as_str() {
-                        findings.push(repeated(rel, *line, definition, original));
+                    let original = live
+                        .entry(definition)
+                        .or_insert_with(|| LiveDefinition::new(rel, index_owner.as_ref()));
+                    if original.file != rel.as_str() {
+                        findings.push(repeated(rel, *line, definition, original.file));
                     }
                 }
                 Event::Drop(definition) => {

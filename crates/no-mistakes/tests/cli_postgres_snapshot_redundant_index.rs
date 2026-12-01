@@ -307,3 +307,38 @@ fn postgres_redundant_index_unreadable_creator_check_json_snapshot() {
                 .as_str()
                 .is_some_and(|message| message.contains("cannot read source"))));
 }
+
+#[test]
+fn postgres_redundant_index_repeated_after_alter_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-redundant-index",
+        "fixture",
+        "repeated-after-alter",
+    );
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_redundant_index_repeated_after_alter",
+        &[("alter", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["alter"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 4);
+    let messages: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["message"].as_str().unwrap())
+        .collect();
+    for identity in [
+        "items_keep_idx",
+        "items_id_idx",
+        "item_count",
+        "unrelated_removed_idx",
+    ] {
+        assert!(
+            messages.iter().any(|message| message.contains(identity)),
+            "{messages:?}"
+        );
+    }
+    assert!(messages.iter().all(
+        |message| !message.contains("items_old_idx") && !message.contains("child_removed_idx")
+    ));
+}

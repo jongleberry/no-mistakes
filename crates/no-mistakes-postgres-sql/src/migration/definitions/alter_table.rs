@@ -1,0 +1,136 @@
+use super::{identifier_parts, qualified_name, Event};
+use crate::{
+    idents::ident_key,
+    types::{SqlMigrationIndexEffect as Effect, SqlMigrationIndexOwner},
+};
+use sqlparser::ast::{
+    AlterTable, AlterTableOperation as Operation, CreateIndex, CreateTable, DropBehavior, Expr,
+    ObjectName, RenameTableNameKind, TableConstraint, Visit, Visitor,
+};
+use std::{collections::BTreeSet, ops::ControlFlow};
+
+pub(super) fn index_owner(index: &CreateIndex, table: [String; 2]) -> SqlMigrationIndexOwner {
+    let mut visitor = IndexColumns(index.include.iter().map(ident_key).collect());
+    for column in &index.columns {
+        let _ = column.column.expr.visit(&mut visitor);
+    }
+    if let Some(predicate) = &index.predicate {
+        let _ = predicate.visit(&mut visitor);
+    }
+    SqlMigrationIndexOwner {
+        table,
+        columns: visitor.0,
+    }
+}
+
+struct IndexColumns(BTreeSet<String>);
+
+impl Visitor for IndexColumns {
+    type Break = ();
+
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        let name = match expr {
+            Expr::Identifier(name) => Some(name),
+            Expr::CompoundIdentifier(names) => names.last(),
+            _ => None,
+        };
+        self.0.extend(name.map(ident_key));
+        ControlFlow::Continue(())
+    }
+}
+
+pub(super) fn record_parents(table: &CreateTable, name: [String; 2], out: &mut Vec<Event>) {
+    for parent in table.inherits.iter().flatten().chain(&table.partition_of) {
+        out.push(inheritance(&name, parent, true));
+    }
+}
+
+fn inheritance(table: &[String; 2], parent: &ObjectName, add: bool) -> Event {
+    qualified_name(parent).map_or(Event::Reset, |parent| Event::TableInheritance {
+        table: table.clone(),
+        parent,
+        add,
+    })
+}
+
+pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
+    let Some(table) = qualified_name(&alter.name) else {
+        out.push(Event::Reset);
+        return;
+    };
+    for operation in &alter.operations {
+        let effect = match operation {
+            Operation::Inherit { parent } | Operation::NoInherit { parent } => {
+                out.push(inheritance(
+                    &table,
+                    parent,
+                    matches!(operation, Operation::Inherit { .. }),
+                ));
+                continue;
+            }
+            Operation::AttachPartitionOf { partition, .. }
+            | Operation::DetachPartitionOf { partition, .. } => {
+                out.push(qualified_name(partition).map_or(Event::Reset, |partition| {
+                    Event::TableInheritance {
+                        table: partition,
+                        parent: table.clone(),
+                        add: matches!(operation, Operation::AttachPartitionOf { .. }),
+                    }
+                }));
+                continue;
+            }
+            Operation::DropColumn {
+                drop_behavior: Some(DropBehavior::Cascade),
+                ..
+            }
+            | Operation::DropConstraint {
+                drop_behavior: Some(DropBehavior::Cascade),
+                ..
+            } => {
+                out.push(Event::Reset);
+                continue;
+            }
+            Operation::DropColumn { column_names, .. } => Effect::DropColumns {
+                names: column_names.iter().map(ident_key).collect(),
+                only: alter.only,
+            },
+            Operation::RenameColumn {
+                old_column_name,
+                new_column_name,
+            } => Effect::RenameColumn {
+                from: ident_key(old_column_name),
+                to: ident_key(new_column_name),
+            },
+            Operation::RenameTable {
+                table_name: RenameTableNameKind::To(name),
+            } => {
+                let Some([name]) = identifier_parts(name) else {
+                    out.push(Event::Reset);
+                    continue;
+                };
+                Effect::RenameTable([table[0].clone(), name])
+            }
+            Operation::DropConstraint { name, .. }
+            | Operation::RenameConstraint { old_name: name, .. } => {
+                Effect::InvalidateName(ident_key(name))
+            }
+            Operation::AddConstraint {
+                constraint:
+                    TableConstraint::PrimaryKeyUsingIndex(index)
+                    | TableConstraint::UniqueUsingIndex(index),
+                ..
+            } if index
+                .name
+                .as_ref()
+                .is_some_and(|name| ident_key(name) != ident_key(&index.index_name)) =>
+            {
+                Effect::InvalidateName(ident_key(&index.index_name))
+            }
+            _ => continue,
+        };
+        out.push(Event::AlterIndexOwner {
+            table: table.clone(),
+            effect,
+        });
+    }
+}

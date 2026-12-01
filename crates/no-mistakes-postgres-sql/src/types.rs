@@ -6,7 +6,10 @@ pub use schema_file::{
     SqlUnanalyzableStatement,
 };
 #[doc(hidden)]
-pub use schema_file::{SqlMigrationDefinition, SqlMigrationDefinitionEvent};
+pub use schema_file::{
+    SqlMigrationDefinition, SqlMigrationDefinitionEvent, SqlMigrationIndexEffect,
+    SqlMigrationIndexOwner,
+};
 
 use std::fmt;
 use std::path::{Path, PathBuf};

@@ -45,11 +45,21 @@ pub enum SqlMigrationDefinitionEvent {
     Create {
         definition: SqlMigrationDefinition,
         unqualified_index_table: Option<String>,
+        index_owner: Option<SqlMigrationIndexOwner>,
         line: usize,
     },
     Drop(SqlMigrationDefinition),
     DropIndex(Vec<String>),
     DropFunction(Vec<String>),
+    TableInheritance {
+        table: [String; 2],
+        parent: [String; 2],
+        add: bool,
+    },
+    AlterIndexOwner {
+        table: [String; 2],
+        effect: SqlMigrationIndexEffect,
+    },
     SearchPath {
         default: bool,
         assignment: bool,
@@ -137,4 +147,20 @@ impl SqlSchemaFileFacts {
         }
         self.path = path;
     }
+}
+
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlMigrationIndexOwner {
+    pub table: [String; 2],
+    pub columns: std::collections::BTreeSet<String>,
+}
+
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SqlMigrationIndexEffect {
+    DropColumns { names: Vec<String>, only: bool },
+    RenameColumn { from: String, to: String },
+    RenameTable([String; 2]),
+    InvalidateName(String),
 }

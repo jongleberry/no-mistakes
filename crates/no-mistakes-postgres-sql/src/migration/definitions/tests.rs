@@ -220,13 +220,14 @@ fn index_schemas_and_function_drop_signatures_keep_object_identity() {
         matches!(
             facts.definition_events.as_slice(),
             [
-                Event::Create { definition: index, unqualified_index_table: None, line: 2 },
+                Event::Create { definition: index, unqualified_index_table: None, index_owner: Some(owner), line: 2 },
                 Event::DropIndex(dropped_index),
                 Event::Create { definition: function, line: 4, .. },
                 Event::Drop(dropped_function),
                 Event::DropFunction(dropped_name),
                 Event::Reset,
             ] if index.name == ["pg_temp_tenant", "named_idx"] && dropped_index == &index.name
+                && owner.table == ["pg_temp_tenant", "items"] && owner.columns.contains("id")
                 && function.name == ["app", "lookup"]
                 && function.argument_types.as_deref().is_some_and(|types| types == ["pg_catalog.int2"])
                 && dropped_function == function && dropped_name == &function.name

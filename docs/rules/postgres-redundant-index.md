@@ -130,7 +130,12 @@ modifiers do not affect a signature, and equivalent built-in spellings such
 as `int[]`, `integer[]`, and `pg_catalog._int4` share a key. A definition
 with an unresolved key is skipped.
 
-An explicit drop allows a later definition. Operations whose effects on tracked
+An explicit drop allows a later definition. Adding a column preserves earlier
+definitions. Dropping a column removes tracked indexes that depend on that
+column on the altered table and any descendants identified in the migrations.
+Table and column renames preserve index names and update their tracked owners
+or column references. A table rename also clears function signatures using
+its old row type. Operations whose effects on tracked
 identities are uncertain clear the comparison. These include table drops,
 schema moves, type renames, cascading drops, executable `DO` blocks, and
 `EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking

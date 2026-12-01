@@ -317,6 +317,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE"
         },
         {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 6,
+          "message": "migrations/013_atomic_generated_column.sql:6: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN d integer GENERATED ALWAYS AS (3);",
+          "target": "ALTER TABLE"
+        },
+        {
           "file": "migrations/014_while_atomic.sql",
           "line": 6,
           "message": "migrations/014_while_atomic.sql:6: SQL files matching this rule must not use DROP TABLE",

@@ -302,6 +302,11 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
                 5,
                 "ALTER TABLE"
             ),
+            (
+                "migrations/013_atomic_generated_column.sql",
+                6,
+                "ALTER TABLE"
+            ),
             ("migrations/014_while_atomic.sql", 6, "DROP TABLE"),
             ("migrations/015_foreach_atomic.sql", 7, "DROP TABLE"),
             (

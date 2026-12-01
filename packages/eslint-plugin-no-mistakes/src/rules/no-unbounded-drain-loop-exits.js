@@ -16,14 +16,6 @@ const functionTypes = new Set([
   "FunctionExpression",
   "ArrowFunctionExpression",
 ]);
-const loopTypes = new Set([
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "WhileStatement",
-  "DoWhileStatement",
-]);
-
 function labelsLoop(label, loop) {
   for (let scope = loop.parent; scope?.type === "LabeledStatement"; scope = scope.parent) {
     if (scope.label.name === label.name) return true;
@@ -50,19 +42,8 @@ function continueExitsLoop(node, loop) {
   return !labelsLoop(node.label, loop);
 }
 
-function continuesPast(node, boundary) {
-  if (functionTypes.has(node.type)) return false;
-  if (node.type === "ContinueStatement") {
-    for (let scope = node.parent; scope !== boundary; scope = scope.parent) {
-      if (node.label) {
-        if (scope.type === "LabeledStatement" && scope.label.name === node.label.name) return false;
-      } else if (loopTypes.has(scope.type)) {
-        return false;
-      }
-    }
-    return true;
-  }
-  return childNodes(node).some((child) => continuesPast(child, boundary));
+function finalizerContinues(finalizer) {
+  return finalizer.body.some((statement) => statement.type === "ContinueStatement");
 }
 
 function finalizerCancels(node, loop) {
@@ -72,7 +53,7 @@ function finalizerCancels(node, loop) {
       scope.type === "TryStatement" &&
       scope.finalizer &&
       scope.finalizer !== child &&
-      continuesPast(scope.finalizer, scope.finalizer)
+      finalizerContinues(scope.finalizer)
     ) {
       return true;
     }

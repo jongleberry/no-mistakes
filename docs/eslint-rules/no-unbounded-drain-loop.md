@@ -10,13 +10,14 @@ an inline empty-result break following a directly awaited configured executor.
 It recognizes `rowCount` and `rows.length` on the query result and on
 destructured `const` bindings. The supported empty-result tests are `!x`,
 `x === 0`, and `0 === x`; loose equality such as `rowCount == 0` is not
-recognized, so that loop is not checked. An `else` branch on the guard does not
-change the result.
+recognized, so that loop is not checked. The guard must be an `if` whose only
+statement is `break`, so `if (!rowCount) { cleanup(); break; }` is not checked.
+An `else` branch on the guard does not change the result.
 
 Any exit other than an empty-result break leaves the loop outside this check:
 a `break`, `return`, or uncaught `throw`, or a labeled `continue` that targets
-an enclosing loop. An exit that an enclosing `finally` cancels with `continue`
-does not count. Several empty-result breaks together still need a bound.
+an enclosing loop. An exit that an enclosing `finally` always cancels with a
+top-level `continue` does not count; a conditional `continue` does not cancel it. Several empty-result breaks together still need a bound.
 
 ## Disallowed
 

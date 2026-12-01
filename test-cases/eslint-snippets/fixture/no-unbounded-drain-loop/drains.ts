@@ -167,4 +167,27 @@ async function reviewFollowUps(deadline: number) {
     const { rowCount } = await execute(jobBatch);
     if (rowCount == 0) break;
   }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    const expired = Date.now() >= deadline;
+    try {
+      if (expired) break;
+    } finally {
+      if (!expired) continue;
+    }
+  }
+  while (true) {
+    const first = await dynamic.write(jobBatch);
+    const second = await execute(jobBatch);
+    if (!first.rowCount) break;
+    if (!second.rowCount) break;
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) {
+      cleanup();
+      break;
+    }
+  }
 }

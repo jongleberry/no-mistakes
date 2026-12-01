@@ -28,7 +28,7 @@ const expectedLine = {
   "no-locale-less-date-format": 1,
   "no-placeholder-never-type-exports": 1,
   "no-top-level-await": 1,
-  "no-unbounded-drain-loop": 9,
+  "no-unbounded-drain-loop": 5,
   "no-vitest-sequential": 4,
   "playwright-assertion-timeout-cap": 23,
   "playwright-consistent-attribute": 1,

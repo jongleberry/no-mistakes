@@ -90,7 +90,9 @@ function drainStatus(loop, context, bindings) {
     if (status) drains.push({ exit, status });
   }
   const ignored = new Set(drains.map((drain) => drain.exit));
-  return drains.length > 0 && !hasOtherExit(loop.body, ignored, loop) ? drains[0].status : null;
+  return drains.length === 0 || hasOtherExit(loop.body, ignored, loop)
+    ? null
+    : (drains.find((drain) => drain.status === "call") ?? drains[0]).status;
 }
 
 module.exports = rule(

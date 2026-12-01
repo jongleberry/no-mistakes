@@ -239,6 +239,9 @@ fn postgres_redundant_index_unreadable_creator_check_json_snapshot() {
     std::fs::rename(root.join("unreadable.fixture"), &unreadable).unwrap();
     std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o000)).unwrap();
     if std::fs::read(&unreadable).is_ok() {
+        eprintln!(
+            "skipping postgres_redundant_index_unreadable_creator: mode 0o000 is still readable (running as root or a filesystem that ignores mode bits), so the unreadable-creator path cannot be exercised here"
+        );
         return;
     }
     let report = super::check_json_snapshot::assert_saved_fixture_report(

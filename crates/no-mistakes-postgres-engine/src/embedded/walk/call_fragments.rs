@@ -9,6 +9,7 @@ mod collect;
 mod inline;
 mod inline_append;
 mod partial;
+mod runtime_loop;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 mod trace;
@@ -113,6 +114,7 @@ impl ScopeVisitor<'_> {
             return;
         };
         let key = (scope_index, receiver.to_string());
+        let param_builder = !binding.initialized && binding.sql_builder;
         let known_builder = binding.sql_builder
             || binding.builder_identity.is_some()
             || binding.sql.is_some()
@@ -166,19 +168,10 @@ impl ScopeVisitor<'_> {
                 fragment.deferred_append = true;
             }
         }
-        if added.is_empty() {
+        let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
+        if !runtime_loop::keep_unknown(self, call, &mut added, runtime_append) {
             return;
         }
-        let runtime_append = self
-            .call_fragment_state
-            .runtime_for_of_scopes
-            .last()
-            .is_some_and(|(loop_scope, outer_depth)| {
-                scope_index < *loop_scope && decl_depth.1 <= *outer_depth
-            })
-            && !self.append_crosses_function(receiver)
-            && (self.call_fragment_state.builders.contains_key(&key)
-                || (!binding.initialized && binding.sql_builder));
         if runtime_append {
             self.call_fragment_state
                 .runtime_loop_appends

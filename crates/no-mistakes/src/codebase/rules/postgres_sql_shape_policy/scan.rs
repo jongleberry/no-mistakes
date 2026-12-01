@@ -38,7 +38,7 @@ pub(super) fn scan(
         let source = read_language_source(sources, path);
         super::audit::observe_source(opts, source.as_deref());
         if opts.shapes.union_arm_per_item {
-            super::union_per_item::record(&rel, file, opts, facts, &mut findings);
+            super::union_per_item::record(&rel, file, opts, facts, source.as_deref(), &mut findings);
         }
         let fragments = prepared.postgres_fragments(path, &opts.embedded)?;
         fallback_findings.extend(

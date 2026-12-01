@@ -384,5 +384,19 @@ Use `unnest($1) CROSS JOIN LATERAL` to preserve duplicate occurrences
 or run a subquery for each item.
 A single query with an array bind needs no append loop.
 
-A loop append that reaches an executor but cannot be parsed follows
-`unanalyzableSql`.
+A `UNION ALL` anywhere along the top-level set-operation chain counts, so
+`UNION ALL SELECT 1 EXCEPT SELECT 2` is flagged. A `UNION ALL` inside a
+subquery does not.
+
+A loop append that reaches an executor but whose SQL cannot be recovered
+or parsed follows `unanalyzableSql`. This covers an argument that is a plain
+variable or an unresolved call, such as `statement.append(arm)`.
+
+A `no-mistakes-disable-next-line` directive on the executor call
+suppresses the finding when every executor that consumes the append is
+suppressed. A directive on the append line also suppresses it.
+
+The check follows the builder the loop appends to, so it does not cover
+an alias of the builder or of the iterable declared inside the loop, or a
+builder returned by an imported factory. Append to the original builder
+variable instead.

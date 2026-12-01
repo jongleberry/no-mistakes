@@ -69,3 +69,32 @@ export function unusedParameter(ids: string[], statement: SQLStatement) {
   }
   return query(sql`SELECT 1`)
 }
+
+export function setOperationTail(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(sql` UNION ALL SELECT ${id} EXCEPT SELECT 'excluded'`)
+  }
+  return query(statement)
+}
+
+export function executorSuppression(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  // no-mistakes-disable-next-line postgres-sql-shape-policy
+  return query(statement)
+}
+
+export function partlySuppressedExecutors(ids: string[], flag: boolean) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(sql` UNION ALL (SELECT owner_id FROM tasks WHERE owner_id = ${id})`)
+  }
+  if (flag) {
+    // no-mistakes-disable-next-line postgres-sql-shape-policy
+    return query(statement)
+  }
+  return query(statement)
+}

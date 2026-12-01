@@ -51,6 +51,7 @@ fn test_correspondence_check_json_snapshot() {
         "rust/app/src/directory_widget/tests/mod.rs",
         "rust/app/src/implementation_tests.rs",
         "rust/external-targets/app/tests/public_api.rs",
+        "rust/external-targets/app/tests/api.rs",
         "rust/external-targets/internal-path/tests/public_api.rs",
         "rust/external-targets/shared/library.rs",
         "rust/external-targets/shared/api.rs",

@@ -23,6 +23,17 @@ impl<'a> Resolver<'a, '_> {
             && !matches!(head, "self" | "super" | "crate")
     }
 
+    fn binds_itself(&self, module: &Module<'a>, head: &str, path: &ScopedPath) -> bool {
+        path.import.is_some()
+            && self.modules.child(module, head).is_none()
+            && !self.modules.declares_type(module, head)
+            && self
+                .modules
+                .binding(module, head)
+                .flatten()
+                .is_some_and(|binding| std::ptr::eq(path, binding))
+    }
+
     pub(super) fn resolve_lexical(
         &self,
         current: Module<'a>,
@@ -47,6 +58,9 @@ impl<'a> Resolver<'a, '_> {
                     aliases_left,
                 ));
             }
+        }
+        if self.binds_itself(&current, head, path) {
+            return ControlFlow::Continue(());
         }
         if matches!(head, "self" | "super" | "crate") || self.has_local_name(&current, head) {
             let local = self.local_path(current, head, rest, segments);

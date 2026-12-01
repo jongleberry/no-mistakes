@@ -64,7 +64,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     type_parameters.entry(owner.id()).or_default().insert(name);
                 }
             }
-            "function_declaration"
+            "function_declaration" | "class_declaration"
                 if node
                     .parent()
                     .is_some_and(|parent| parent.kind() != "source_file") =>

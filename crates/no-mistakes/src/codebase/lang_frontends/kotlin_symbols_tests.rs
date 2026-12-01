@@ -58,6 +58,15 @@ fn source_without_declarations_has_empty_symbols() {
 }
 
 #[test]
+fn local_classes_shadow_constructor_calls() {
+    let source = "package example\nfun check() {\n    class Local\n    Local()\n}\nfun other() { Local() }\n";
+    let symbols = collect(source).expect("symbols");
+    assert!(symbols.calls.contains("Local"), "{symbols:?}");
+    let shadowed = "package example\nfun check() {\n    class Local\n    Local()\n}\n";
+    assert!(!collect(shadowed).expect("symbols").calls.contains("Local"));
+}
+
+#[test]
 fn kotlin_types_receivers_and_scopes_follow_the_grammar() {
     let source = r#"
 package example

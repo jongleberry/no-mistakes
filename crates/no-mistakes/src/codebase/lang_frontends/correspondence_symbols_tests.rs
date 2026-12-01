@@ -118,6 +118,22 @@ func run(n int, ch chan int) {
 }
 
 #[test]
+fn go_type_parameters_bind_and_compound_assignments_reference() {
+    let source = r#"
+package demo
+
+func identity[bound any](value bound) bound { return value }
+
+func run() {
+    counter += 1
+}
+"#;
+    let symbols = go(source).expect("symbols");
+    assert!(symbols.references.contains("counter"), "{symbols:?}");
+    assert!(!symbols.references.contains("bound"), "{symbols:?}");
+}
+
+#[test]
 fn php_tracks_namespaces_imports_and_inheritance() {
     let source = r#"<?php
 namespace Plain;

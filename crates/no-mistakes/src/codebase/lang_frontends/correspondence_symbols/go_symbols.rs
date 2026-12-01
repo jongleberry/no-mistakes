@@ -24,6 +24,7 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
             | "var_spec"
             | "const_spec"
             | "parameter_declaration"
+            | "type_parameter_declaration"
             | "variadic_parameter_declaration" => {
                 let mut cursor = node.walk();
                 for name in node
@@ -35,7 +36,10 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                     }
                     if let Some(scope) = local_go_scope(node) {
                         bind(&mut bindings, scope, name, binding_start(node));
-                    } else if node.kind() != "parameter_declaration" {
+                    } else if !matches!(
+                        node.kind(),
+                        "parameter_declaration" | "type_parameter_declaration"
+                    ) {
                         symbols.declarations.insert(name.to_owned());
                     }
                 }
@@ -150,7 +154,6 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
             !matches!(
                 container.kind(),
                 "short_var_declaration"
-                    | "assignment_statement"
                     | "range_clause"
                     | "receive_statement"
                     | "type_switch_statement"

@@ -18,6 +18,7 @@ struct BoundedDomains {
     imported_record: bool,
     imported_object: bool,
     imported_math: bool,
+    math_written: bool,
 }
 
 impl ImportCollector {

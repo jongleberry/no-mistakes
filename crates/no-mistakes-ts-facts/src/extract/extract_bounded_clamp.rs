@@ -7,7 +7,9 @@ struct ChunkStep<'a> {
 
 impl ImportCollector {
     fn builtin_bounded_math(&self) -> bool {
-        !self.bounded_domains.imported_math && self.callee_binding_scope("Math").is_none()
+        !self.bounded_domains.imported_math
+            && !self.bounded_domains.math_written
+            && self.callee_binding_scope("Math").is_none()
     }
 
     fn clamp_cap(&self, expression: &Expression<'_>) -> Option<f64> {
@@ -36,9 +38,7 @@ impl ImportCollector {
                 cap = Some(cap.map_or(number, |current| current.min(number)));
                 operands.push(number.to_string());
             } else {
-                operands.push(
-                    simple_callee_name(expression).filter(|name| !name.contains("<unknown>"))?,
-                );
+                operands.push(stable_operand_name(expression)?);
             }
         }
         cap.filter(|cap| *cap > 1.0).map(|cap| (cap, operands))
@@ -81,4 +81,14 @@ impl ImportCollector {
             _ => false,
         }
     }
+}
+
+fn stable_operand_name(expression: &Expression<'_>) -> Option<String> {
+    matches!(
+        crate::syntax_helpers::unwrap_ts_wrappers(expression),
+        Expression::Identifier(_) | Expression::StaticMemberExpression(_)
+    )
+    .then(|| simple_callee_name(expression))
+    .flatten()
+    .filter(|name| !name.contains("<unknown>"))
 }

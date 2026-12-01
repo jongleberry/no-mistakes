@@ -236,7 +236,8 @@ loop update and the slice end; an inline clamp must repeat the same operands.
 The rule treats the cap as the chunk bound. It does not prove the runtime value is
 above one, so keep the cap and the configured size meaningful. An unclamped runtime
 size (`i += size`), a `let` binding, `Math.max`, a cap of one or less, a shadowed
-`Math`, and an operand the loop reassigns keep the call reported.
+`Math`, a write to `Math` earlier in the file or in the loop, a sequence or call operand,
+and an operand the loop reassigns keep the call reported.
 
 A `while (cursor)` keyset loop exempts only a direct awaited page call followed
 immediately by `cursor = rows.at(-1)?.id`. The cursor must be an outer `let` /

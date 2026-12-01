@@ -4,6 +4,9 @@ impl ImportCollector {
             return;
         }
         let name = name.split_once('.').map_or(name, |(root, _)| root);
+        if !container_only && name == "Math" && self.callee_binding_scope(name).is_none() {
+            self.bounded_domains.math_written = true;
+        }
         for (depth, scope) in self.lexical_scope_ids.iter().enumerate().rev() {
             if let Some(value) = self
                 .bounded_domains

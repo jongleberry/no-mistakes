@@ -76,12 +76,14 @@ Changed files may also be passed as positional arguments.
   and human/markdown output includes `note: full-suite fallback triggered`.
 - `impacted-checks` (and Node `impactedChecks()`) inherit
   [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
-  from configuration with no per-call override. Under the default `warn`, the
-  report succeeds with `test-config-fallback` in `warnings` and
-  `fallback_triggered: true`. Under `error`, the command exits non-zero (and
-  `impactedChecks()` rejects) with the unresolved-config diagnostic instead of
-  writing a report; pass `--generic-only` (`genericOnly: true`) to bypass
-  test-framework planning and run only `checks.commands`.
+  from configuration with no per-call override. When an unresolved runner-config
+  fallback occurs under the default `warn`, the report succeeds with
+  `test-config-fallback` in `warnings` and `fallback_triggered: true`. Only
+  when `testPlan.unresolvedConfig` is `error` and an unresolved runner-config
+  fallback is triggered does the command exit non-zero (and `impactedChecks()`
+  reject) with the unresolved-config diagnostic instead of writing a report.
+  Pass `--generic-only` (`genericOnly: true`) to bypass test-framework planning
+  and report only matching `checks.commands` entries.
 
 When a successful report contains no checks, JSON/YAML include an `empty_result`
 object with a stable `code` (`no-changed-files` or `no-impacted-checks`) and

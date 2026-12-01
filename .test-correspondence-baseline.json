@@ -8,6 +8,7 @@
   [".github/scripts/ci-no-serialization.test.cjs", ".github/scripts/ci-no-serialization.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/ci-parallel-layout.test.cjs", ".github/scripts/ci-parallel-layout.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/ci-parallel-validation.test.cjs", ".github/scripts/ci-parallel-validation.test.cjs: test has no corresponding source in its expected location", null],
+  [".github/scripts/ci-push-cache-only.test.cjs", ".github/scripts/ci-push-cache-only.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/coverage-build-resources.test.cjs", ".github/scripts/coverage-build-resources.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/coverage-patch-workflow.test.cjs", ".github/scripts/coverage-patch-workflow.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/drop-rust-test-executables.test.cjs", ".github/scripts/drop-rust-test-executables.test.cjs: test has no corresponding source in its expected location", null],

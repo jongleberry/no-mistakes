@@ -1,4 +1,5 @@
 //! Diagnostics for migration chunks dropped by lenient PostgreSQL parsing.
+use super::path_filter::{retain_scoped, RulePathFilter};
 use super::selected_rule_files;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::postgres_sql_paths;
@@ -85,7 +86,11 @@ fn diagnostics_for_ids(
             let options: ScopeOptions = rule.try_rule_options()?;
             let catalog_mode = *rule_id == super::postgres_redundant_index::RULE_ID
                 && options.use_schema_catalog;
-            if catalog_mode && !options.advise_narrower_partial_twins {
+            let catalog = &options.schema_catalog_path;
+            if catalog_mode
+                && !(options.advise_narrower_partial_twins
+                    && RulePathFilter::matches_path(root, config, rule, catalog)?)
+            {
                 continue;
             }
             let mut selected = selected_rule_files(root, config, rule, files)?;
@@ -93,19 +98,13 @@ fn diagnostics_for_ids(
                 *rule_id,
                 "postgres-idempotent-insert" | "postgres-sql-statement-policy"
             ) {
-                let include = super::path_filter::GlobMatcher::new(
+                retain_scoped(
+                    root,
+                    rule_id,
                     &options.include,
-                    &format!("{rule_id} include"),
-                )?;
-                let exclude = super::path_filter::GlobMatcher::new(
                     &options.exclude,
-                    &format!("{rule_id} exclude"),
+                    &mut selected,
                 )?;
-                selected.retain(|path| {
-                    let rel = relative_slash_path(root, path);
-                    (include.is_empty() || include.is_match(&rel))
-                        && (exclude.is_empty() || !exclude.is_match(&rel))
-                });
             }
             let schema = super::schema_options(&options.sql_include, options.sql_include_locked);
             let paths = postgres_sql_paths(root, &selected, &schema)?;

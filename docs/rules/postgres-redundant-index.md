@@ -217,7 +217,7 @@ uncertain or partial selector coverage cannot prove staleness. See
 
 Schema SQL is decoded lossily through the source store, so a stray byte does not drop the file's indexes. Allow-directive text uses that same decode.
 
-An unreadable selected migration fails the rule and reports no findings. The error is `postgres-redundant-index failed to collect PostgreSQL facts`. Exclude the path until it can be opened:
+In SQL-file mode, an unreadable selected migration fails the rule and reports no findings. The error is `postgres-redundant-index failed to collect PostgreSQL facts`. Exclude the path until it can be opened:
 
 ```yaml
 rules:
@@ -267,3 +267,5 @@ applies to the first. Use the configured `allowDirective`
 name when it differs. For generated indexes whose creator cannot be identified
 in the selected SQL files, provide the reason in `narrowerPartialTwinReasons`,
 keyed by the catalog table and index name, for example `events.trial_owner`.
+
+With `schemaCatalogPath`, an unreadable creator file does not fail the rule. The rule reports an `unanalyzable` finding at line 1 for that file and still reports the other findings. A rule whose `include` or `exclude` filters out the catalog path skips this creator scan entirely.

@@ -211,8 +211,17 @@ fn postgres_redundant_index_narrower_partial_twins_check_json_snapshot() {
             ),
             (
                 "default_sql_scope",
-                root,
+                root.clone(),
                 rules_path(rule, "configs", "narrower-partial-twins-default-scope.yml"),
+            ),
+            (
+                "excluded_catalog_skips_creator_scan",
+                root,
+                rules_path(
+                    rule,
+                    "configs",
+                    "narrower-partial-twins-excluded-catalog.yml",
+                ),
             ),
         ],
     );

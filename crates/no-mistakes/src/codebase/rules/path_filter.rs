@@ -11,6 +11,23 @@ pub(crate) use findings::filter_findings;
 pub(crate) use kernel::GlobMatcher;
 pub(crate) use markdown::filter_markdown_rule_files;
 
+pub(crate) fn retain_scoped(
+    root: &Path,
+    label: &str,
+    include: &[String],
+    exclude: &[String],
+    paths: &mut Vec<PathBuf>,
+) -> Result<()> {
+    let include = GlobMatcher::new(include, &format!("{label} include"))?;
+    let exclude = GlobMatcher::new(exclude, &format!("{label} exclude"))?;
+    paths.retain(|path| {
+        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+        (include.is_empty() || include.is_match(&rel))
+            && (exclude.is_empty() || !exclude.is_match(&rel))
+    });
+    Ok(())
+}
+
 pub(crate) fn filter_rule_files(
     root: &Path,
     config: &NoMistakesConfig,
@@ -31,6 +48,15 @@ impl RulePathFilter {
     pub(crate) fn new(root: &Path, config: &NoMistakesConfig, rule: &RuleDef) -> Result<Self> {
         let mut inferred_roots = crate::codebase::config::InferredRoots::default();
         Self::new_with_inferred(root, config, rule, &mut inferred_roots)
+    }
+
+    pub(crate) fn matches_path(
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        path: &str,
+    ) -> Result<bool> {
+        Ok(Self::new(root, config, rule)?.is_match(Path::new(path)))
     }
 
     fn new_with_external_projects(

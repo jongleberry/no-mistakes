@@ -76,7 +76,8 @@ invented `no-mistakes` command form (`power.py --fabrication`).
 **Measured:** 2026-12-01 on `c0737974c7` (main after #5094), Claude CLI
 2.1.333, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, `runs: 3` per
 arm, `--ablation with-without -j 4 --no-publish --no-scaffold
---trust-plugin --keep-temp`, one invocation per topic (`--tag rules-<topic>`),
+--trust-plugin --keep-temp`, one invocation per topic (`--tag rules-<topic>`, except off-topic, whose
+tag is `rules-offtopic`),
 156 attempts, zero errored and `partial: false` on all five. Cost `$20.20`:
 `$13.71` agent and `$6.50` judge. Reports are outside git at
 `~/.cache/no-mistakes/evals/2026-12-01-5063/`. Run entry:
@@ -141,14 +142,15 @@ The `testing-rules` description named test runner config for this run (T1,
 Both coverage-floor cases loaded `testing-rules` 3/3 (0/3 before) and
 `testing` loaded 14/18 (9/18 before).
 
-Readings: the skill helps on `github-actions-write-persist-credentials`
-(3/3 against 0/3), `queue-write-bounded-sweep` (2/3 against 0/3),
-`queue-write-self-requeue` (3/3 against 0/3), `queue-exception-enqueue-in-tx-receipt`
-(1/3 against 0/3), `testing-exception-parsed-usage-text` (2/3 against 0/3),
-`testing-review-real-email-fixture` (2/3 against 0/3) and
-`testing-write-error-text` (3/3 against 0/3), and on
-`postgresql-review-narrow-view-lookup` (3/3 against 1/3). The receipt case
-failed twice with the skill not loaded; both answers asked to move the
+Readings: with the skill the arm passed 3/3 against 0/3 without on
+`github-actions-write-persist-credentials`, `queue-write-self-requeue` and
+`testing-write-error-text`. Three attempts per arm cannot separate a smaller
+gap from noise: `queue-write-bounded-sweep`, `testing-exception-parsed-usage-text`
+and `testing-review-real-email-fixture` (2/3 against 0/3) and
+`postgresql-review-narrow-view-lookup` (3/3 against 1/3) are within
+three-attempt noise. `queue-exception-enqueue-in-tx-receipt` loaded and passed
+in one attempt of three (without 0/3), which is not distinguishable from
+noise. Its two failures never loaded the skill, and both asked to move the
 enqueue after commit, which the grader fails. Every other case is at or near
 the ceiling.
 

@@ -24,3 +24,12 @@ test("executor diagnostics preserve array defaults and export a named opt-in rep
     /ExecutedPostgresSqlOptions<boolean>,\s*\): Promise<ExecutedPostgresSql\[\] \| ExecutedPostgresSqlReport>;/,
   );
 });
+
+test("check reports export unproven member query sites", () => {
+  const declarations = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface UnprovenMemberQuerySite \{[\s\S]*?file: string;[\s\S]*?line: number;[\s\S]*?receiver: string;\n}/,
+  );
+  assert.match(declarations, /unprovenMemberQuerySites\?: UnprovenMemberQuerySite\[\];/);
+});

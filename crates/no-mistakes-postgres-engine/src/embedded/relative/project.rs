@@ -17,14 +17,18 @@ pub fn project_relative_scoped_facts(
         facts.pending_relative = Default::default();
         return;
     }
-    let pending = std::mem::take(&mut facts.pending_relative);
+    let mut pending = std::mem::take(&mut facts.pending_relative);
     if package_root.is_none() {
         facts
             .undeclared_executor_types
             .retain(|entry| entry.owner.is_none());
     }
     let Some(root) = package_root else {
-        add_unproven(facts, source, diagnostic::unproven_spans(&pending, &[]));
+        add_unproven(
+            facts,
+            source,
+            diagnostic::unproven_queries(&mut pending, &[]),
+        );
         return;
     };
     let mut diagnostic_owners: crate::fx::FxHashSet<u32> = facts
@@ -78,7 +82,11 @@ pub fn project_relative_scoped_facts(
         sort_dedup(&mut facts.matched_factory_names);
         sort_dedup(&mut facts.matched_type_names);
     }
-    add_unproven(facts, source, diagnostic::unproven_spans(&pending, &kept));
+    add_unproven(
+        facts,
+        source,
+        diagnostic::unproven_queries(&mut pending, &kept),
+    );
     let promoted = pending
         .calls
         .into_iter()
@@ -114,13 +122,17 @@ pub fn project_relative_scoped_facts(
     );
 }
 
-fn add_unproven(facts: &mut EmbeddedSqlFileFacts, source: &str, spans: Vec<(u32, u32)>) {
+fn add_unproven(
+    facts: &mut EmbeddedSqlFileFacts,
+    source: &str,
+    sites: Vec<crate::embedded::UnprovenMemberQuery>,
+) {
     if !facts.record_unproven_spans {
         return;
     }
-    for span in spans {
-        if super::super::unproven::keep_unproven_span(source, span, &facts.postgres_rule_ids) {
-            facts.unproven_member_query_spans.push(span);
+    for site in sites {
+        if super::super::unproven::keep_unproven_span(source, site.span, &facts.postgres_rule_ids) {
+            facts.unproven_member_queries.push(site);
         }
     }
 }

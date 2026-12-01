@@ -13,6 +13,7 @@ mod package_roots;
 use package_roots::cached_package_root;
 use setup::{tsconfig_for, workspace_for};
 mod unproven;
+pub(crate) use unproven::unproven_sites;
 pub(crate) fn count_unproven_in_view(files: &FileIdMap<std::sync::Arc<CheckFileFacts>>) -> u32 {
     unproven::count_unproven_member_queries(files.values().map(std::sync::Arc::as_ref))
 }

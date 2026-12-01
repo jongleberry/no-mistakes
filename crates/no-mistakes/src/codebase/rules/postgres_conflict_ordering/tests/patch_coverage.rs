@@ -81,7 +81,7 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
             matched_type_names: Vec::new(),
             pending_relative: Default::default(),
             undeclared_executor_types: Vec::new(),
-            unproven_member_query_spans: Vec::new(),
+            unproven_member_queries: Vec::new(),
             postgres_rule_ids: Vec::new(),
             record_unproven_spans: true,
         },

@@ -92,6 +92,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-outside-transaction"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/mixed-direct.ts",
+          "line": 3,
+          "receiver": "client",
+          "sourceLine": "await client.query('SELECT id FROM users WHERE id = 1 FOR UPDATE');"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -200,6 +208,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM users WHERE id = 2 FOR UPDATE`, options);",
           "target": "row-lock-outside-transaction"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/mixed-direct.ts",
+          "line": 3,
+          "receiver": "client",
+          "sourceLine": "await client.query('SELECT id FROM users WHERE id = 1 FOR UPDATE');"
         }
       ],
       "unprovenMemberQuerySql": 1,

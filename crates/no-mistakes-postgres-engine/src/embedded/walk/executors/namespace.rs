@@ -17,7 +17,6 @@ pub(in crate::embedded::walk) struct MemberCall {
     pub(super) origins: Vec<Origin>,
     pub(super) owner: u32,
     pub(super) event: u32,
-    pub(in crate::embedded::walk) sql_looking: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -89,28 +88,12 @@ impl ScopeVisitor<'_> {
             .unwrap_or(0);
         let event = self.member_query_proof.next_event;
         self.member_query_proof.next_event += 1;
-        let sql_looking = self
-            .pending_calls
-            .iter()
-            .rev()
-            .find(|pending| pending.seq == sequence)
-            .is_some_and(|pending| {
-                pending
-                    .call
-                    .sql_text
-                    .as_deref()
-                    .is_some_and(super::super::scope::has_diagnostic_leading_statement)
-                    || pending.call.variants.iter().any(|variant| {
-                        super::super::scope::has_diagnostic_leading_statement(&variant.sql_text)
-                    })
-            });
         self.member_query_proof.calls.push(MemberCall {
             sequence,
             span: (call.span.start, call.span.end),
             origins,
             owner,
             event,
-            sql_looking,
         });
     }
 

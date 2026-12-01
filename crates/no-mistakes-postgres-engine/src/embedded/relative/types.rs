@@ -33,8 +33,9 @@ pub struct PendingRelativeScope {
     pub candidates: Vec<RelativeScopedCandidate>,
     pub spans: Vec<PendingRelativeSpan>,
     pub calls: Vec<PendingRelativeCall>,
-    /// Originally SQL-looking member queries, retained only for verbose diagnostics.
-    pub diagnostic_member_sequences: Vec<u32>,
+    /// SQL-looking member queries keyed by provisional call sequence.
+    pub diagnostic_member_queries:
+        std::collections::BTreeMap<u32, crate::embedded::UnprovenMemberQuery>,
     /// Sequence numbers parallel to confirmed `calls`, set only when provisional spans exist.
     pub confirmed_order: Vec<u32>,
     pub call_spans: std::collections::BTreeMap<u32, (u32, u32)>,

@@ -43,6 +43,14 @@ type Project = fn(
     &mut FileIdMap<CheckFileFacts>,
 ) -> u32;
 type Prepare = fn(&Path, &SourceStore, &CheckFactPlan, &CheckFactMap) -> MapPayload;
+#[derive(Debug, serde::Serialize)]
+pub struct UnprovenMemberQuerySite {
+    pub file: String,
+    pub line: u32,
+    pub receiver: String,
+}
+
+type UnprovenSites = fn(&Path, &FileIdMap<Arc<CheckFileFacts>>) -> Vec<UnprovenMemberQuerySite>;
 type CountUnproven = fn(&FileIdMap<Arc<CheckFileFacts>>) -> u32;
 
 type ConfigurePlan = fn(&Path, &NoMistakesConfig, &mut CheckFactPlan) -> Result<()>;
@@ -57,6 +65,7 @@ pub struct Hooks {
     pub project: Project,
     pub prepare: Prepare,
     pub count_unproven: CountUnproven,
+    pub unproven_sites: UnprovenSites,
     pub needs_import_support: fn(&CheckFileFacts) -> bool,
     pub configure_profiles: ConfigurePlan,
     pub configure_plan: ConfigurePlan,

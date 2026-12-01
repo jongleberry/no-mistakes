@@ -151,7 +151,7 @@ were not proven to be executors. The line is not a `warnings` entry, so the
 exit code stays 0 when it is the only notice:
 
 ```text
-warning: N member .query calls with SQL-looking text weren't proven to be executors; see docs/migrations/explicit-postgres-executors.md
+warning: N SQL-looking member .query calls lack executor proof (use --format json to list sites)
 ```
 
 The line is the whole invocation, not a per-site list, and it is omitted when
@@ -159,12 +159,15 @@ N is 0. A call is not counted when every PostgreSQL rule that shares its
 executor profile suppresses that line with `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, or `no-mistakes-disable-next-line`. Spans are
 deduplicated per file across option sets, so two `postgres-required-predicates`
-applications that differ only by `executorNames` count one call once. JSON
-includes the same total as optional `unprovenMemberQuerySql` when it is
-greater than zero and omits the field when it is zero. `check()` and
-`checkJson` return that count and do not print the stderr line. With
-`--verbose-timings`, the work counter `postgres.unproven_member_query_sql`
-matches the deduped count. Review it when migrating provider or callback APIs.
+applications that differ only by `executorNames` count one call once.
+
+Run `no-mistakes check --format json` and inspect `unprovenMemberQuerySites`
+for each call's `file`, `line`, and `receiver` expression. Use those locations
+to identify receivers that need a configured factory or type, a rewrite, or
+a suppression. The report also includes the total as `unprovenMemberQuerySql`.
+Both fields are omitted at zero, and both are available from `check()` and
+`checkJson`. With `--verbose-timings`, the work counter
+`postgres.unproven_member_query_sql` matches the deduplicated count.
 
 Neither option counts as executor selection: a rule configured with only these
 options still needs `importSpecifier` or `executorNames` (for example

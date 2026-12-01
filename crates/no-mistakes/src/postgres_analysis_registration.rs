@@ -20,6 +20,7 @@ static HOOKS: Hooks = Hooks {
     project: relative_scope::project_relative_executor_scopes,
     prepare: check_analysis::prepare,
     count_unproven: relative_scope::count_unproven_in_view,
+    unproven_sites: relative_scope::unproven_sites,
     needs_import_support: file::needs_import_support,
     configure_profiles: check_analysis::configure_profiles,
     configure_plan: postgres::configure_prepared_postgres_plan,

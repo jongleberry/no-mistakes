@@ -1,12 +1,15 @@
 use super::super::PendingRelativeScope;
 use super::kept_owner;
+use crate::embedded::UnprovenMemberQuery;
 
-pub(super) fn unproven_spans(pending: &PendingRelativeScope, kept: &[bool]) -> Vec<(u32, u32)> {
+pub(super) fn unproven_queries(
+    pending: &mut PendingRelativeScope,
+    kept: &[bool],
+) -> Vec<UnprovenMemberQuery> {
     pending
         .calls
         .iter()
-        .filter(|call| pending.diagnostic_member_sequences.contains(&call.seq))
         .filter(|call| !kept_owner(kept, &call.owners))
-        .filter_map(|call| pending.call_spans.get(&call.seq).copied())
+        .filter_map(|call| pending.diagnostic_member_queries.remove(&call.seq))
         .collect()
 }

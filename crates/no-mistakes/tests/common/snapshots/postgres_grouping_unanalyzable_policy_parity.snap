@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -58,6 +66,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -80,6 +96,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -110,6 +134,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -132,6 +164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -162,6 +202,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -184,6 +232,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -214,6 +270,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -244,6 +308,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -274,6 +346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -304,6 +384,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "receiver": "other",
+          "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }

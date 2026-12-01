@@ -145,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "queries.ts",
+          "line": 8,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 2 FOR SHARE\");"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }

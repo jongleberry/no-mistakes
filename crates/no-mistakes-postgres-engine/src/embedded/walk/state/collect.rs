@@ -89,6 +89,7 @@ pub(crate) fn collect_calls<'a>(
         iife: None,
         imported_sites: Default::default(),
         pending_spans: BTreeMap::new(),
+        diagnostic_member_queries: BTreeMap::new(),
         pending_calls: Vec::new(),
         confirmed_order: Vec::new(),
         next_seq: 0,
@@ -106,7 +107,7 @@ pub(crate) fn collect_calls<'a>(
         var_scopes: Vec::new(),
         functions,
         sql_statement_types: sql_statement_type_bindings(program),
-        unproven_member_query_spans: Vec::new(),
+        unproven_member_queries: Vec::new(),
         transaction_options: Default::default(),
         literal_objects: super::super::const_literals::LiteralObjects::default(),
         vitest_it_imports,
@@ -150,13 +151,6 @@ pub(crate) fn collect_calls<'a>(
         &sites,
         &site_groups,
     );
-    let diagnostic_member_sequences = visitor
-        .member_query_proof
-        .calls
-        .iter()
-        .filter(|call| call.sql_looking && visitor.pending_spans.contains_key(&call.sequence))
-        .map(|call| call.sequence)
-        .collect();
     let lock_helper_summaries = if options.track_transaction_helpers {
         visitor.lock_helper_summaries()
     } else {
@@ -182,9 +176,9 @@ pub(crate) fn collect_calls<'a>(
         runtime_loop_appends: visitor.call_fragment_state.runtime_loop_appends,
         param_append_fragments: visitor.call_fragment_state.param_appends,
         pending_calls: visitor.pending_calls,
-        diagnostic_member_sequences,
+        diagnostic_member_queries: visitor.diagnostic_member_queries,
         confirmed_order: visitor.confirmed_order,
-        unproven_member_query_spans: visitor.unproven_member_query_spans,
+        unproven_member_queries: visitor.unproven_member_queries,
     }
 }
 #[cfg(all(test, feature = "test-instrumentation"))]

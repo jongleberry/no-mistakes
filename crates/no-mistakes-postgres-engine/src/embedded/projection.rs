@@ -84,11 +84,11 @@ pub fn extract_with_scopes(
             candidates: std::mem::take(&mut scoped.candidates),
             spans: std::mem::take(&mut scoped.spans),
             calls: std::mem::take(&mut collected.pending_calls),
-            diagnostic_member_sequences: collected.diagnostic_member_sequences,
+            diagnostic_member_queries: collected.diagnostic_member_queries,
             confirmed_order: std::mem::take(&mut collected.confirmed_order),
             call_spans: collected.pending_spans,
         },
-        unproven_member_query_spans: collected.unproven_member_query_spans,
+        unproven_member_queries: collected.unproven_member_queries,
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
     }

@@ -17,11 +17,8 @@ fn head_only_demand_preserves_executor_ownership_without_composing_sql() {
     });
     assert_eq!(heads.calls.len(), 4);
     assert_eq!(heads.call_spans, full.call_spans);
-    assert_eq!(
-        heads.unproven_member_query_spans,
-        full.unproven_member_query_spans
-    );
-    assert_eq!(heads.unproven_member_query_spans.len(), 1);
+    assert_eq!(heads.unproven_member_queries, full.unproven_member_queries);
+    assert_eq!(heads.unproven_member_queries.len(), 1);
     assert!(heads.calls.iter().all(|call| call.variants.is_empty()));
     assert!(heads
         .calls

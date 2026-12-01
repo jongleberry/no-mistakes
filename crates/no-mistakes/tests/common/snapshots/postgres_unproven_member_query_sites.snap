@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "unproven": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/a-direct.ts",
+          "line": 2,
+          "receiver": "context.db",
+          "sourceLine": "context.db[\"query\"](\"SELECT id FROM users\");"
+        },
+        {
+          "file": "src/b-relative.ts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT id FROM users\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
+      "warnings": []
+    }
+  }
+}

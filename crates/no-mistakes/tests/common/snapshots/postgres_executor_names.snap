@@ -40,6 +40,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/excluded-all.ts",
+          "line": 7,
+          "receiver": "db",
+          "sourceLine": "await db.query('SELECT 5');"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -378,6 +386,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/excluded-all.ts",
+          "line": 11,
+          "receiver": "transaction",
+          "sourceLine": "await transaction.query('SELECT 7');"
+        },
+        {
+          "file": "src/excluded-all.ts",
+          "line": 9,
+          "receiver": "transaction",
+          "sourceLine": "await transaction.query('SELECT 6');"
+        }
+      ],
       "unprovenMemberQuerySql": 2,
       "warnings": []
     }
@@ -391,6 +413,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/excluded-all.ts",
+          "line": 11,
+          "receiver": "transaction",
+          "sourceLine": "await transaction.query('SELECT 7');"
+        },
+        {
+          "file": "src/excluded-all.ts",
+          "line": 9,
+          "receiver": "transaction",
+          "sourceLine": "await transaction.query('SELECT 6');"
+        }
+      ],
       "unprovenMemberQuerySql": 2,
       "warnings": []
     }
@@ -404,6 +440,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/excluded-all.ts",
+          "line": 11,
+          "receiver": "transaction",
+          "sourceLine": "await transaction.query('SELECT 7');"
+        },
+        {
+          "file": "src/excluded-all.ts",
+          "line": 7,
+          "receiver": "db",
+          "sourceLine": "await db.query('SELECT 5');"
+        },
+        {
+          "file": "src/excluded-all.ts",
+          "line": 9,
+          "receiver": "transaction",
+          "sourceLine": "await transaction.query('SELECT 6');"
+        }
+      ],
       "unprovenMemberQuerySql": 3,
       "warnings": [
         "postgres-require-query-annotation (projects: db): executorNames replaces the defaults [query, read, write] and omits `read`, imported from `@example/db` and called at src/annotated.ts:2; this call is not selected by this executor list. Use extraExecutorNames instead to extend the defaults, add `read` to executorNames, or list `read` in excludeExecutorNames to acknowledge an intentional exclusion."

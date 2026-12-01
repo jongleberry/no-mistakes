@@ -103,6 +103,16 @@ impl CheckFactMap {
         self.unproven_member_query_sql
     }
 
+    pub fn unproven_member_query_sites(
+        &self,
+        root: &std::path::Path,
+    ) -> Vec<crate::codebase::postgres_analysis::UnprovenMemberQuerySite> {
+        if self.unproven_member_query_sql == 0 {
+            return Vec::new();
+        }
+        (crate::codebase::postgres_analysis::hooks().unproven_sites)(root, &self.ts)
+    }
+
     pub fn queue_source_files(&self) -> Option<Vec<PathBuf>> {
         let scope = self.queue_paths.as_ref()?;
         Some(

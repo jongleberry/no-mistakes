@@ -116,6 +116,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 3,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT 1`);"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }

@@ -309,7 +309,7 @@ fn unproven_member_spans_follow_rule_path_filters() {
             ..Default::default()
         },
     );
-    assert_eq!(direct[0].1.unproven_member_query_spans.len(), 1);
+    assert_eq!(direct[0].1.unproven_member_queries.len(), 1);
     assert!(direct[0].1.record_unproven_spans);
     assert!(direct[0].1.postgres_rule_ids.is_empty());
     let excluded = crate::codebase::postgres::EmbeddedSqlRuleScan::new(
@@ -329,7 +329,7 @@ fn unproven_member_spans_follow_rule_path_filters() {
             ..Default::default()
         },
     );
-    assert!(dropped[0].1.unproven_member_query_spans.is_empty());
+    assert!(dropped[0].1.unproven_member_queries.is_empty());
     assert!(!dropped[0].1.record_unproven_spans);
     let included = crate::codebase::postgres::EmbeddedSqlRuleScan::new(
         "postgres-required-predicates",
@@ -354,7 +354,7 @@ fn unproven_member_spans_follow_rule_path_filters() {
             ..Default::default()
         },
     );
-    assert_eq!(counted[0].1.unproven_member_query_spans.len(), 1);
+    assert_eq!(counted[0].1.unproven_member_queries.len(), 1);
     assert!(counted[0].1.record_unproven_spans);
     assert_eq!(
         counted[0].1.postgres_rule_ids,

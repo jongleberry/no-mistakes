@@ -48,7 +48,7 @@ mod unproven;
 pub use undeclared::{
     summarize_undeclared_executor_types, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
 };
-pub use unproven::retain_unproven_spans;
+pub use unproven::{retain_unproven_spans, UnprovenMemberQuery};
 pub mod scoped_bindings;
 pub mod site_identity;
 mod source_positions;

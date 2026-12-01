@@ -186,6 +186,1106 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "undeclared-executor-type"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "append-head-demand.ts",
+          "line": 10,
+          "receiver": "pool",
+          "sourceLine": "pool.query(q);"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 11,
+          "receiver": "client",
+          "sourceLine": "function typed(client: DbClient) { client.query(sql`SELECT 3`.append(\" LIMIT 1\")); }"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 13,
+          "receiver": "unknown",
+          "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 11,
+          "receiver": "tx",
+          "sourceLine": "if (false) await tx.query(`/* takenFalse */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenFalseElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 23,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownElseThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 29,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownJoin */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownJoinElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 34,
+          "receiver": "tx",
+          "sourceLine": "return tx.query(`SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "if (true) await tx.query(`/* takenTrue */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenTrueElse */ SELECT 2`);"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT default_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT wrapped_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT nested_key_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shorthand_write');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* relative_named */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "await client.query('SELECT 2');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 14,
+          "receiver": "client",
+          "sourceLine": "try { throw other; } catch (client) { client.query('SELECT catch_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "for (let client of [other]) { client.query('SELECT for_of_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "for (let client in {}) { client.query('SELECT for_in_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 17,
+          "receiver": "client",
+          "sourceLine": "{ let client = other; client = other; client.query('SELECT block_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* retained_outer */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unconfigured_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shadowed_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 35,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT no_annotation');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 40,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unsupported_assignment');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 3');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 6,
+          "receiver": "client",
+          "sourceLine": "client['query']('SELECT 4');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "(client.query as (sql: string) => unknown)('SELECT 5');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "client.query!('SELECT 6');"
+        },
+        {
+          "file": "factory-member-query-assignment.ts",
+          "line": 3,
+          "receiver": "transaction",
+          "sourceLine": "function saved() { return transaction.query('SELECT stale'); }"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "return client.query('SELECT 3')"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 27,
+          "receiver": "client",
+          "sourceLine": "return client['query']('SELECT 4')"
+        },
+        {
+          "file": "relative-member-escape.ts",
+          "line": 3,
+          "receiver": "tx",
+          "sourceLine": "function saved() { return tx.query('SELECT stale relative'); }"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 10,
+          "receiver": "third",
+          "sourceLine": "third.query('SELECT id FROM branch_third')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 17,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM opaque_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM self_assignment')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 29,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM loop_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 30,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM loop_other')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 8,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM branch_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 9,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM branch_other')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 10,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_before_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 13,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_after_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 8,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 10,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_unaffected')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 12,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_computed_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 7,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 9,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_write')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM closure_before')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "const later = () => tx.query('SELECT id FROM closure_deferred')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 4,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_before')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 6,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_after')"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assign.ts",
+          "line": 5,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assigned-fn.ts",
+          "line": 10,
+          "receiver": "p3",
+          "sourceLine": "return p3.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-callback.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-define.ts",
+          "line": 5,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 6\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-destructured-assign.ts",
+          "line": 7,
+          "receiver": "p4",
+          "sourceLine": "return p4.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-fn-alias.ts",
+          "line": 10,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-getter.ts",
+          "line": 9,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-helper.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 5\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-holder.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-member-chain.ts",
+          "line": 8,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new.ts",
+          "line": 11,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-overload.ts",
+          "line": 11,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-proxy.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-shadow.ts",
+          "line": 10,
+          "receiver": "p7",
+          "sourceLine": "return p7.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged.ts",
+          "line": 9,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 17,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 28,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 15,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 7,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_factory')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_typed')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT id FROM typed_alias_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM typed_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 18,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 20,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 21,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM factory_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 6,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 9,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_after')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_untouched')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_escaped')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 3,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('SELECT id FROM unproven_sql')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 4,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('WITH rows AS (SELECT 1) SELECT * FROM rows')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 5,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('BEGIN')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 6,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('CREATE TABLE diagnostic_only (id int)')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT id FROM member_query')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx['query']('SELECT id FROM computed_query')"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "await alias.query(`SELECT id FROM relative_member_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 17,
+          "receiver": "run",
+          "sourceLine": "run.query(`SELECT id FROM relative_member_type`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "return alias.query(`SELECT id FROM relative_member_type_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM relative_member_factory`);"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 2,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\400' FROM orders \\"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 4,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\377 \\777' FROM orders \\"
+        },
+        {
+          "file": "transaction-lock-profile.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('global', 0))`);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 13,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [globalKey]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 19,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 21,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "await alias.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 28,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('COMMIT');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 31,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 34,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 38,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 39,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $2', [...keys, key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-variants.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(sql, [id]);"
+        },
+        {
+          "file": "undeclared-constructor-alias.ts",
+          "line": 4,
+          "receiver": "connection",
+          "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 11,
+          "receiver": "unrelated",
+          "sourceLine": "unrelated.query('SELECT 6');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 13,
+          "receiver": "omitted",
+          "sourceLine": "function nested(omitted: unknown) { omitted.query('SELECT 7'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 14,
+          "receiver": "omitted",
+          "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 15,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 9');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 10');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 20,
+          "receiver": "annotated",
+          "sourceLine": "annotated.query('SELECT 11');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 21,
+          "receiver": "receiver",
+          "sourceLine": "const arrow = (receiver: Client) => receiver.query('SELECT 12');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 23,
+          "receiver": "receiver",
+          "sourceLine": "receiver.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 24,
+          "receiver": "untyped",
+          "sourceLine": "untyped.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 25,
+          "receiver": "primitive",
+          "sourceLine": "primitive.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 34,
+          "receiver": "acquire()",
+          "sourceLine": "acquire().query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 36,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 13');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 40,
+          "receiver": "mutable",
+          "sourceLine": "mutable.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 43,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 45,
+          "receiver": "Client",
+          "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 48,
+          "receiver": "explicitlyDeclared",
+          "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 6,
+          "receiver": "declared",
+          "sourceLine": "declared.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 8,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 12,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT ignored_inferred');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "function nested(client: unknown) { client.query('SELECT ignored_shadow'); }"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 16,
+          "receiver": "declared",
+          "sourceLine": "declared.query('SELECT unresolved_declared'); // Local annotation alone is not executor proof."
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 17,
+          "receiver": "known",
+          "sourceLine": "known.query('SELECT declared_executor');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "if (client) client.query('SELECT nullable_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT destructured_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT explicit_parameter');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 6,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT typed_alias');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 9,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT explicit_local');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 2,
+          "receiver": "connection",
+          "sourceLine": "connection.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 4,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 20,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic: unshadowed imported union member"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 2'); // diagnostic: generic scope does not leak"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 26,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 3'); // diagnostic: var binding owns function frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 28,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 4'); // diagnostic: inferred var in owning frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 30,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 5'); // diagnostic: annotation survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 31,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 6'); // diagnostic: inferred identity survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 38,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 7'); // diagnostic: inner shadow does not erase outer"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 52,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 8'); // diagnostic: class expression self-name stays local"
+        },
+        {
+          "file": "undeclared-member-boundaries.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 16,
+          "receiver": "this.db",
+          "sourceLine": "this.db.query('SELECT 3'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 17,
+          "receiver": "this.context.db",
+          "sourceLine": "this.context.db.query('SELECT 4'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 22,
+          "receiver": "ctx.db",
+          "sourceLine": "ctx.db.query('SELECT 5'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 23,
+          "receiver": "ctx['db']",
+          "sourceLine": "ctx['db'].query('SELECT 6'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 24,
+          "receiver": "m[0]",
+          "sourceLine": "m[0].query('SELECT 7'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 25,
+          "receiver": "array[1]",
+          "sourceLine": "array[1].query('SELECT 8'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 27,
+          "receiver": "alias.db",
+          "sourceLine": "alias.db.query('SELECT 9'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 29,
+          "receiver": "known",
+          "sourceLine": "known.query('/* known */ SELECT 10');"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 5,
+          "receiver": "this.db",
+          "sourceLine": "run() { this.db.query('SELECT 1'); } // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 6,
+          "receiver": "this.db",
+          "sourceLine": "arrow = () => this.db.query('SELECT 2'); // diagnostic"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 3,
+          "receiver": "declared",
+          "sourceLine": "declared.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 4,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 5,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 6,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`query`]('SELECT 4');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`\\u0071uery`]('SELECT 5');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 5,
+          "receiver": "inside",
+          "sourceLine": "inside.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 6,
+          "receiver": "outside",
+          "sourceLine": "outside.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 7,
+          "receiver": "direct",
+          "sourceLine": "direct.query('SELECT 3');"
+        },
+        {
+          "file": "variants-executor-builder-arguments.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "client.query(statement);"
+        }
+      ],
       "unprovenMemberQuerySql": 183,
       "warnings": []
     }
@@ -364,6 +1464,110 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT default_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT wrapped_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT nested_key_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shorthand_write');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* relative_named */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "await client.query('SELECT 2');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 14,
+          "receiver": "client",
+          "sourceLine": "try { throw other; } catch (client) { client.query('SELECT catch_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "for (let client of [other]) { client.query('SELECT for_of_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "for (let client in {}) { client.query('SELECT for_in_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 17,
+          "receiver": "client",
+          "sourceLine": "{ let client = other; client = other; client.query('SELECT block_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* retained_outer */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unconfigured_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shadowed_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 35,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT no_annotation');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 40,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unsupported_assignment');"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 2,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\400' FROM orders \\"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 4,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\377 \\777' FROM orders \\"
+        }
+      ],
       "unprovenMemberQuerySql": 17,
       "warnings": []
     }
@@ -459,6 +1663,1082 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "append-head-demand.ts",
+          "line": 10,
+          "receiver": "pool",
+          "sourceLine": "pool.query(q);"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 11,
+          "receiver": "client",
+          "sourceLine": "function typed(client: DbClient) { client.query(sql`SELECT 3`.append(\" LIMIT 1\")); }"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 13,
+          "receiver": "unknown",
+          "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 11,
+          "receiver": "tx",
+          "sourceLine": "if (false) await tx.query(`/* takenFalse */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenFalseElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 23,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownElseThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 29,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownJoin */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownJoinElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 34,
+          "receiver": "tx",
+          "sourceLine": "return tx.query(`SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "if (true) await tx.query(`/* takenTrue */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenTrueElse */ SELECT 2`);"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT default_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT wrapped_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT nested_key_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shorthand_write');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* relative_named */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "await client.query('SELECT 2');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 14,
+          "receiver": "client",
+          "sourceLine": "try { throw other; } catch (client) { client.query('SELECT catch_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "for (let client of [other]) { client.query('SELECT for_of_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "for (let client in {}) { client.query('SELECT for_in_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 17,
+          "receiver": "client",
+          "sourceLine": "{ let client = other; client = other; client.query('SELECT block_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* retained_outer */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unconfigured_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shadowed_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 35,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT no_annotation');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 40,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unsupported_assignment');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 3');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 6,
+          "receiver": "client",
+          "sourceLine": "client['query']('SELECT 4');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "(client.query as (sql: string) => unknown)('SELECT 5');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "client.query!('SELECT 6');"
+        },
+        {
+          "file": "factory-member-query-assignment.ts",
+          "line": 3,
+          "receiver": "transaction",
+          "sourceLine": "function saved() { return transaction.query('SELECT stale'); }"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "return client.query('SELECT 3')"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 27,
+          "receiver": "client",
+          "sourceLine": "return client['query']('SELECT 4')"
+        },
+        {
+          "file": "relative-member-escape.ts",
+          "line": 3,
+          "receiver": "tx",
+          "sourceLine": "function saved() { return tx.query('SELECT stale relative'); }"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 10,
+          "receiver": "third",
+          "sourceLine": "third.query('SELECT id FROM branch_third')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 17,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM opaque_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM self_assignment')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 29,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM loop_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 30,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM loop_other')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 8,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM branch_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 9,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM branch_other')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 10,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_before_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 13,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_after_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 8,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 10,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_unaffected')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 12,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_computed_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 7,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 9,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_write')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM closure_before')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "const later = () => tx.query('SELECT id FROM closure_deferred')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 4,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_before')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 6,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_after')"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assign.ts",
+          "line": 5,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assigned-fn.ts",
+          "line": 10,
+          "receiver": "p3",
+          "sourceLine": "return p3.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-callback.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-define.ts",
+          "line": 5,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 6\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-destructured-assign.ts",
+          "line": 7,
+          "receiver": "p4",
+          "sourceLine": "return p4.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-fn-alias.ts",
+          "line": 10,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-getter.ts",
+          "line": 9,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-helper.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 5\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-holder.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-member-chain.ts",
+          "line": 8,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new.ts",
+          "line": 11,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-overload.ts",
+          "line": 11,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-proxy.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-shadow.ts",
+          "line": 10,
+          "receiver": "p7",
+          "sourceLine": "return p7.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged.ts",
+          "line": 9,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 17,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 28,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 15,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 7,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_factory')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_typed')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT id FROM typed_alias_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM typed_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 18,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 20,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 21,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM factory_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 6,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 9,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_after')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_untouched')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_escaped')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 3,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('SELECT id FROM unproven_sql')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 4,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('WITH rows AS (SELECT 1) SELECT * FROM rows')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 5,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('BEGIN')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 6,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('CREATE TABLE diagnostic_only (id int)')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT id FROM member_query')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx['query']('SELECT id FROM computed_query')"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "await alias.query(`SELECT id FROM relative_member_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 17,
+          "receiver": "run",
+          "sourceLine": "run.query(`SELECT id FROM relative_member_type`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "return alias.query(`SELECT id FROM relative_member_type_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM relative_member_factory`);"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 2,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\400' FROM orders \\"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 4,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\377 \\777' FROM orders \\"
+        },
+        {
+          "file": "transaction-lock-profile.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('global', 0))`);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 13,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [globalKey]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 19,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 21,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "await alias.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 28,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('COMMIT');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 31,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 34,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 38,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 39,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $2', [...keys, key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-variants.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(sql, [id]);"
+        },
+        {
+          "file": "undeclared-constructor-alias.ts",
+          "line": 4,
+          "receiver": "connection",
+          "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 11,
+          "receiver": "unrelated",
+          "sourceLine": "unrelated.query('SELECT 6');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 13,
+          "receiver": "omitted",
+          "sourceLine": "function nested(omitted: unknown) { omitted.query('SELECT 7'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 14,
+          "receiver": "omitted",
+          "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 15,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 9');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 10');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 20,
+          "receiver": "annotated",
+          "sourceLine": "annotated.query('SELECT 11');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 21,
+          "receiver": "receiver",
+          "sourceLine": "const arrow = (receiver: Client) => receiver.query('SELECT 12');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 23,
+          "receiver": "receiver",
+          "sourceLine": "receiver.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 24,
+          "receiver": "untyped",
+          "sourceLine": "untyped.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 25,
+          "receiver": "primitive",
+          "sourceLine": "primitive.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 34,
+          "receiver": "acquire()",
+          "sourceLine": "acquire().query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 36,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 13');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 40,
+          "receiver": "mutable",
+          "sourceLine": "mutable.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 43,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 45,
+          "receiver": "Client",
+          "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 48,
+          "receiver": "explicitlyDeclared",
+          "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 8,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 12,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT ignored_inferred');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "function nested(client: unknown) { client.query('SELECT ignored_shadow'); }"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 16,
+          "receiver": "declared",
+          "sourceLine": "declared.query('SELECT unresolved_declared'); // Local annotation alone is not executor proof."
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "if (client) client.query('SELECT nullable_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT destructured_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT explicit_parameter');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 6,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT typed_alias');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 9,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT explicit_local');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 2,
+          "receiver": "connection",
+          "sourceLine": "connection.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 4,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 20,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic: unshadowed imported union member"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 2'); // diagnostic: generic scope does not leak"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 26,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 3'); // diagnostic: var binding owns function frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 28,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 4'); // diagnostic: inferred var in owning frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 30,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 5'); // diagnostic: annotation survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 31,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 6'); // diagnostic: inferred identity survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 38,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 7'); // diagnostic: inner shadow does not erase outer"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 52,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 8'); // diagnostic: class expression self-name stays local"
+        },
+        {
+          "file": "undeclared-member-boundaries.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 16,
+          "receiver": "this.db",
+          "sourceLine": "this.db.query('SELECT 3'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 17,
+          "receiver": "this.context.db",
+          "sourceLine": "this.context.db.query('SELECT 4'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 22,
+          "receiver": "ctx.db",
+          "sourceLine": "ctx.db.query('SELECT 5'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 23,
+          "receiver": "ctx['db']",
+          "sourceLine": "ctx['db'].query('SELECT 6'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 24,
+          "receiver": "m[0]",
+          "sourceLine": "m[0].query('SELECT 7'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 25,
+          "receiver": "array[1]",
+          "sourceLine": "array[1].query('SELECT 8'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 27,
+          "receiver": "alias.db",
+          "sourceLine": "alias.db.query('SELECT 9'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 5,
+          "receiver": "this.db",
+          "sourceLine": "run() { this.db.query('SELECT 1'); } // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 6,
+          "receiver": "this.db",
+          "sourceLine": "arrow = () => this.db.query('SELECT 2'); // diagnostic"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 4,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 5,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 6,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`query`]('SELECT 4');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`\\u0071uery`]('SELECT 5');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 5,
+          "receiver": "inside",
+          "sourceLine": "inside.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 6,
+          "receiver": "outside",
+          "sourceLine": "outside.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 7,
+          "receiver": "direct",
+          "sourceLine": "direct.query('SELECT 3');"
+        },
+        {
+          "file": "variants-executor-builder-arguments.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "client.query(statement);"
+        }
+      ],
       "unprovenMemberQuerySql": 179,
       "warnings": []
     }
@@ -479,6 +2759,1082 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "declared.query('SELECT 1');",
           "target": "annotation"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "append-head-demand.ts",
+          "line": 10,
+          "receiver": "pool",
+          "sourceLine": "pool.query(q);"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 11,
+          "receiver": "client",
+          "sourceLine": "function typed(client: DbClient) { client.query(sql`SELECT 3`.append(\" LIMIT 1\")); }"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 13,
+          "receiver": "unknown",
+          "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 11,
+          "receiver": "tx",
+          "sourceLine": "if (false) await tx.query(`/* takenFalse */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenFalseElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 23,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownElseThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 29,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownJoin */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownJoinElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 34,
+          "receiver": "tx",
+          "sourceLine": "return tx.query(`SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "if (true) await tx.query(`/* takenTrue */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenTrueElse */ SELECT 2`);"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT default_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT wrapped_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT nested_key_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shorthand_write');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* relative_named */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "await client.query('SELECT 2');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 14,
+          "receiver": "client",
+          "sourceLine": "try { throw other; } catch (client) { client.query('SELECT catch_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "for (let client of [other]) { client.query('SELECT for_of_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "for (let client in {}) { client.query('SELECT for_in_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 17,
+          "receiver": "client",
+          "sourceLine": "{ let client = other; client = other; client.query('SELECT block_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* retained_outer */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unconfigured_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shadowed_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 35,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT no_annotation');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 40,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unsupported_assignment');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 3');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 6,
+          "receiver": "client",
+          "sourceLine": "client['query']('SELECT 4');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "(client.query as (sql: string) => unknown)('SELECT 5');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "client.query!('SELECT 6');"
+        },
+        {
+          "file": "factory-member-query-assignment.ts",
+          "line": 3,
+          "receiver": "transaction",
+          "sourceLine": "function saved() { return transaction.query('SELECT stale'); }"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "return client.query('SELECT 3')"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 27,
+          "receiver": "client",
+          "sourceLine": "return client['query']('SELECT 4')"
+        },
+        {
+          "file": "relative-member-escape.ts",
+          "line": 3,
+          "receiver": "tx",
+          "sourceLine": "function saved() { return tx.query('SELECT stale relative'); }"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 10,
+          "receiver": "third",
+          "sourceLine": "third.query('SELECT id FROM branch_third')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 17,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM opaque_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM self_assignment')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 29,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM loop_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 30,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM loop_other')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 8,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM branch_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 9,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM branch_other')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 10,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_before_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 13,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_after_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 8,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 10,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_unaffected')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 12,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_computed_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 7,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 9,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_write')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM closure_before')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "const later = () => tx.query('SELECT id FROM closure_deferred')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 4,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_before')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 6,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_after')"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assign.ts",
+          "line": 5,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assigned-fn.ts",
+          "line": 10,
+          "receiver": "p3",
+          "sourceLine": "return p3.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-callback.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-define.ts",
+          "line": 5,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 6\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-destructured-assign.ts",
+          "line": 7,
+          "receiver": "p4",
+          "sourceLine": "return p4.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-fn-alias.ts",
+          "line": 10,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-getter.ts",
+          "line": 9,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-helper.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 5\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-holder.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-member-chain.ts",
+          "line": 8,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new.ts",
+          "line": 11,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-overload.ts",
+          "line": 11,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-proxy.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-shadow.ts",
+          "line": 10,
+          "receiver": "p7",
+          "sourceLine": "return p7.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged.ts",
+          "line": 9,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 17,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 28,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 15,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 7,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_factory')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_typed')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT id FROM typed_alias_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM typed_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 18,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 20,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 21,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM factory_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 6,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 9,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_after')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_untouched')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_escaped')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 3,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('SELECT id FROM unproven_sql')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 4,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('WITH rows AS (SELECT 1) SELECT * FROM rows')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 5,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('BEGIN')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 6,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('CREATE TABLE diagnostic_only (id int)')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT id FROM member_query')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx['query']('SELECT id FROM computed_query')"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "await alias.query(`SELECT id FROM relative_member_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 17,
+          "receiver": "run",
+          "sourceLine": "run.query(`SELECT id FROM relative_member_type`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "return alias.query(`SELECT id FROM relative_member_type_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM relative_member_factory`);"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 2,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\400' FROM orders \\"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 4,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\377 \\777' FROM orders \\"
+        },
+        {
+          "file": "transaction-lock-profile.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('global', 0))`);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 13,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [globalKey]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 19,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 21,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "await alias.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 28,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('COMMIT');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 31,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 34,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 38,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 39,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $2', [...keys, key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-variants.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(sql, [id]);"
+        },
+        {
+          "file": "undeclared-constructor-alias.ts",
+          "line": 4,
+          "receiver": "connection",
+          "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 11,
+          "receiver": "unrelated",
+          "sourceLine": "unrelated.query('SELECT 6');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 13,
+          "receiver": "omitted",
+          "sourceLine": "function nested(omitted: unknown) { omitted.query('SELECT 7'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 14,
+          "receiver": "omitted",
+          "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 15,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 9');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 10');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 20,
+          "receiver": "annotated",
+          "sourceLine": "annotated.query('SELECT 11');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 21,
+          "receiver": "receiver",
+          "sourceLine": "const arrow = (receiver: Client) => receiver.query('SELECT 12');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 23,
+          "receiver": "receiver",
+          "sourceLine": "receiver.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 24,
+          "receiver": "untyped",
+          "sourceLine": "untyped.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 25,
+          "receiver": "primitive",
+          "sourceLine": "primitive.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 34,
+          "receiver": "acquire()",
+          "sourceLine": "acquire().query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 36,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 13');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 40,
+          "receiver": "mutable",
+          "sourceLine": "mutable.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 43,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 45,
+          "receiver": "Client",
+          "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 48,
+          "receiver": "explicitlyDeclared",
+          "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 8,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 12,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT ignored_inferred');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "function nested(client: unknown) { client.query('SELECT ignored_shadow'); }"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 16,
+          "receiver": "declared",
+          "sourceLine": "declared.query('SELECT unresolved_declared'); // Local annotation alone is not executor proof."
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "if (client) client.query('SELECT nullable_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT destructured_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT explicit_parameter');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 6,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT typed_alias');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 9,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT explicit_local');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 2,
+          "receiver": "connection",
+          "sourceLine": "connection.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 4,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 20,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic: unshadowed imported union member"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 2'); // diagnostic: generic scope does not leak"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 26,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 3'); // diagnostic: var binding owns function frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 28,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 4'); // diagnostic: inferred var in owning frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 30,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 5'); // diagnostic: annotation survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 31,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 6'); // diagnostic: inferred identity survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 38,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 7'); // diagnostic: inner shadow does not erase outer"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 52,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 8'); // diagnostic: class expression self-name stays local"
+        },
+        {
+          "file": "undeclared-member-boundaries.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 16,
+          "receiver": "this.db",
+          "sourceLine": "this.db.query('SELECT 3'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 17,
+          "receiver": "this.context.db",
+          "sourceLine": "this.context.db.query('SELECT 4'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 22,
+          "receiver": "ctx.db",
+          "sourceLine": "ctx.db.query('SELECT 5'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 23,
+          "receiver": "ctx['db']",
+          "sourceLine": "ctx['db'].query('SELECT 6'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 24,
+          "receiver": "m[0]",
+          "sourceLine": "m[0].query('SELECT 7'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 25,
+          "receiver": "array[1]",
+          "sourceLine": "array[1].query('SELECT 8'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 27,
+          "receiver": "alias.db",
+          "sourceLine": "alias.db.query('SELECT 9'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 5,
+          "receiver": "this.db",
+          "sourceLine": "run() { this.db.query('SELECT 1'); } // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 6,
+          "receiver": "this.db",
+          "sourceLine": "arrow = () => this.db.query('SELECT 2'); // diagnostic"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 4,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 5,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 6,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`query`]('SELECT 4');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`\\u0071uery`]('SELECT 5');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 5,
+          "receiver": "inside",
+          "sourceLine": "inside.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 6,
+          "receiver": "outside",
+          "sourceLine": "outside.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 7,
+          "receiver": "direct",
+          "sourceLine": "direct.query('SELECT 3');"
+        },
+        {
+          "file": "variants-executor-builder-arguments.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "client.query(statement);"
         }
       ],
       "unprovenMemberQuerySql": 179,
@@ -582,6 +3938,1082 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "declared.query('SELECT 1');",
           "target": "annotation"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "append-head-demand.ts",
+          "line": 10,
+          "receiver": "pool",
+          "sourceLine": "pool.query(q);"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 11,
+          "receiver": "client",
+          "sourceLine": "function typed(client: DbClient) { client.query(sql`SELECT 3`.append(\" LIMIT 1\")); }"
+        },
+        {
+          "file": "append-head-demand.ts",
+          "line": 13,
+          "receiver": "unknown",
+          "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 11,
+          "receiver": "tx",
+          "sourceLine": "if (false) await tx.query(`/* takenFalse */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenFalseElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 23,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownElseThrow */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 29,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query(`/* unknownJoin */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* unknownJoinElse */ SELECT 2`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 34,
+          "receiver": "tx",
+          "sourceLine": "return tx.query(`SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "if (true) await tx.query(`/* takenTrue */ SELECT 1`);"
+        },
+        {
+          "file": "coverage-gap-transactions.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "else await tx.query(`/* takenTrueElse */ SELECT 2`);"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT default_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT wrapped_binding_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT nested_key_write');"
+        },
+        {
+          "file": "delayed-target-writes.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shorthand_write');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* relative_named */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-relative.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "await client.query('SELECT 2');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 14,
+          "receiver": "client",
+          "sourceLine": "try { throw other; } catch (client) { client.query('SELECT catch_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "for (let client of [other]) { client.query('SELECT for_of_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "for (let client in {}) { client.query('SELECT for_in_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 17,
+          "receiver": "client",
+          "sourceLine": "{ let client = other; client = other; client.query('SELECT block_shadow'); }"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "await client.query('/* retained_outer */ SELECT 1');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unconfigured_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 30,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT shadowed_type');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 35,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT no_annotation');"
+        },
+        {
+          "file": "delayed-try-scopes.mts",
+          "line": 40,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT unsupported_assignment');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 3');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 6,
+          "receiver": "client",
+          "sourceLine": "client['query']('SELECT 4');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "(client.query as (sql: string) => unknown)('SELECT 5');"
+        },
+        {
+          "file": "executor-opt-in.ts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "client.query!('SELECT 6');"
+        },
+        {
+          "file": "factory-member-query-assignment.ts",
+          "line": 3,
+          "receiver": "transaction",
+          "sourceLine": "function saved() { return transaction.query('SELECT stale'); }"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "return client.query('SELECT 3')"
+        },
+        {
+          "file": "identifier-binding.ts",
+          "line": 27,
+          "receiver": "client",
+          "sourceLine": "return client['query']('SELECT 4')"
+        },
+        {
+          "file": "relative-member-escape.ts",
+          "line": 3,
+          "receiver": "tx",
+          "sourceLine": "function saved() { return tx.query('SELECT stale relative'); }"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 10,
+          "receiver": "third",
+          "sourceLine": "third.query('SELECT id FROM branch_third')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 17,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM opaque_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM self_assignment')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 29,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM loop_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 30,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM loop_other')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 8,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM branch_first')"
+        },
+        {
+          "file": "review-alias-branches.ts",
+          "line": 9,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM branch_other')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 10,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_before_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 13,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_after_namespace_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-transfer.ts",
+          "line": 8,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_transfer')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 10,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM other_export_unaffected')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 12,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_computed_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 7,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM before_export_write')"
+        },
+        {
+          "file": "review-cross-form-export-write.ts",
+          "line": 9,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM after_export_write')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM closure_before')"
+        },
+        {
+          "file": "review-deferred-closure.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "const later = () => tx.query('SELECT id FROM closure_deferred')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 4,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_before')"
+        },
+        {
+          "file": "review-imported-export-alias.ts",
+          "line": 6,
+          "receiver": "left",
+          "sourceLine": "left.query('SELECT id FROM export_after')"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assign.ts",
+          "line": 5,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-assigned-fn.ts",
+          "line": 10,
+          "receiver": "p3",
+          "sourceLine": "return p3.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-callback.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-define.ts",
+          "line": 5,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 6\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-destructured-assign.ts",
+          "line": 7,
+          "receiver": "p4",
+          "sourceLine": "return p4.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-fn-alias.ts",
+          "line": 10,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-getter.ts",
+          "line": 9,
+          "receiver": "p2",
+          "sourceLine": "return p2.query(\"SELECT id FROM users WHERE x = 2\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-helper.ts",
+          "line": 9,
+          "receiver": "p5",
+          "sourceLine": "return p5.query(\"SELECT id FROM users WHERE x = 5\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-holder.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-member-chain.ts",
+          "line": 8,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-new.ts",
+          "line": 11,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-overload.ts",
+          "line": 11,
+          "receiver": "p6",
+          "sourceLine": "return p6.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-proxy.ts",
+          "line": 5,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-shadow.ts",
+          "line": 10,
+          "receiver": "p7",
+          "sourceLine": "return p7.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged-import.ts",
+          "line": 6,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-indirect-write-tagged.ts",
+          "line": 9,
+          "receiver": "pool",
+          "sourceLine": "return pool.query(\"SELECT id FROM users WHERE x = 1\");"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 17,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-imported-pool-pass-import.ts",
+          "line": 28,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 15,
+          "receiver": "replacement",
+          "sourceLine": "return replacement.query('SELECT id FROM lost')"
+        },
+        {
+          "file": "review-imported-pool-pass.ts",
+          "line": 7,
+          "receiver": "pool",
+          "sourceLine": "return pool.query('SELECT id FROM kept')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_factory')"
+        },
+        {
+          "file": "review-positive-controls.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT id FROM control_typed')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT id FROM typed_alias_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 11,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM typed_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 18,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 20,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM factory_after')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 21,
+          "receiver": "other",
+          "sourceLine": "other.query('SELECT id FROM factory_other')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 6,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_before')"
+        },
+        {
+          "file": "review-scoped-receivers.ts",
+          "line": 9,
+          "receiver": "first",
+          "sourceLine": "first.query('SELECT id FROM typed_after')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 10,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_untouched')"
+        },
+        {
+          "file": "review-sibling-scopes.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx.query('SELECT id FROM sibling_escaped')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 3,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('SELECT id FROM unproven_sql')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 4,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('WITH rows AS (SELECT 1) SELECT * FROM rows')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 5,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('BEGIN')"
+        },
+        {
+          "file": "review-unproven-sql.ts",
+          "line": 6,
+          "receiver": "(unknownDb as { query(value: string): void })",
+          "sourceLine": ";(unknownDb as { query(value: string): void }).query('CREATE TABLE diagnostic_only (id int)')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT id FROM member_query')"
+        },
+        {
+          "file": "scoped-factory-member-query.ts",
+          "line": 6,
+          "receiver": "tx",
+          "sourceLine": "return tx['query']('SELECT id FROM computed_query')"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 10,
+          "receiver": "alias",
+          "sourceLine": "await alias.query(`SELECT id FROM relative_member_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 17,
+          "receiver": "run",
+          "sourceLine": "run.query(`SELECT id FROM relative_member_type`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "return alias.query(`SELECT id FROM relative_member_type_alias`);"
+        },
+        {
+          "file": "scoped-relative-pending.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT id FROM relative_member_factory`);"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 2,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\400' FROM orders \\"
+        },
+        {
+          "file": "source-position-octal.cjs",
+          "line": 4,
+          "receiver": "db",
+          "sourceLine": "db.query(\"SELECT '\\377 \\777' FROM orders \\"
+        },
+        {
+          "file": "transaction-lock-profile.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('global', 0))`);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 13,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 18,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [globalKey]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 19,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 21,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 23,
+          "receiver": "alias",
+          "sourceLine": "await alias.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 28,
+          "receiver": "tx",
+          "sourceLine": "tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 30,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('COMMIT');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 31,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 34,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 38,
+          "receiver": "tx",
+          "sourceLine": "if (flag) await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 39,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $2', [...keys, key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-membership.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate-legacy.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 6,
+          "receiver": "other",
+          "sourceLine": "await other.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-gate.ts",
+          "line": 8,
+          "receiver": "stable",
+          "sourceLine": "await stable.query('SELECT $1', [id]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 12,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 22,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT 1');"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 4,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-resource-options.ts",
+          "line": 9,
+          "receiver": "tx",
+          "sourceLine": "await tx.query('SELECT $1', [key]);"
+        },
+        {
+          "file": "transaction-variants.ts",
+          "line": 5,
+          "receiver": "tx",
+          "sourceLine": "await tx.query(sql, [id]);"
+        },
+        {
+          "file": "undeclared-constructor-alias.ts",
+          "line": 4,
+          "receiver": "connection",
+          "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 11,
+          "receiver": "unrelated",
+          "sourceLine": "unrelated.query('SELECT 6');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 13,
+          "receiver": "omitted",
+          "sourceLine": "function nested(omitted: unknown) { omitted.query('SELECT 7'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 14,
+          "receiver": "omitted",
+          "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 15,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 9');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 18,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 10');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 20,
+          "receiver": "annotated",
+          "sourceLine": "annotated.query('SELECT 11');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 21,
+          "receiver": "receiver",
+          "sourceLine": "const arrow = (receiver: Client) => receiver.query('SELECT 12');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 23,
+          "receiver": "receiver",
+          "sourceLine": "receiver.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 24,
+          "receiver": "untyped",
+          "sourceLine": "untyped.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 25,
+          "receiver": "primitive",
+          "sourceLine": "primitive.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 34,
+          "receiver": "acquire()",
+          "sourceLine": "acquire().query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 36,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 13');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 40,
+          "receiver": "mutable",
+          "sourceLine": "mutable.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 43,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT ignored');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 45,
+          "receiver": "Client",
+          "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 48,
+          "receiver": "explicitlyDeclared",
+          "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-executor-types.ts",
+          "line": 8,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 12,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT ignored_inferred');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "function nested(client: unknown) { client.query('SELECT ignored_shadow'); }"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 16,
+          "receiver": "declared",
+          "sourceLine": "declared.query('SELECT unresolved_declared'); // Local annotation alone is not executor proof."
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "if (client) client.query('SELECT nullable_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 25,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT destructured_receiver');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT explicit_parameter');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 6,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT typed_alias');"
+        },
+        {
+          "file": "undeclared-explicit-reassignment.ts",
+          "line": 9,
+          "receiver": "local",
+          "sourceLine": "local.query('SELECT explicit_local');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 2,
+          "receiver": "connection",
+          "sourceLine": "connection.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-known-import.ts",
+          "line": 4,
+          "receiver": "alias",
+          "sourceLine": "alias.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 20,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic: unshadowed imported union member"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 2'); // diagnostic: generic scope does not leak"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 26,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 3'); // diagnostic: var binding owns function frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 28,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 4'); // diagnostic: inferred var in owning frame"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 30,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 5'); // diagnostic: annotation survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 31,
+          "receiver": "inferred",
+          "sourceLine": "inferred.query('SELECT 6'); // diagnostic: inferred identity survives block"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 38,
+          "receiver": "hoisted",
+          "sourceLine": "hoisted.query('SELECT 7'); // diagnostic: inner shadow does not erase outer"
+        },
+        {
+          "file": "undeclared-lexical-scopes.ts",
+          "line": 52,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 8'); // diagnostic: class expression self-name stays local"
+        },
+        {
+          "file": "undeclared-member-boundaries.ts",
+          "line": 23,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT 1'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 16,
+          "receiver": "this.db",
+          "sourceLine": "this.db.query('SELECT 3'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 17,
+          "receiver": "this.context.db",
+          "sourceLine": "this.context.db.query('SELECT 4'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 22,
+          "receiver": "ctx.db",
+          "sourceLine": "ctx.db.query('SELECT 5'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 23,
+          "receiver": "ctx['db']",
+          "sourceLine": "ctx['db'].query('SELECT 6'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 24,
+          "receiver": "m[0]",
+          "sourceLine": "m[0].query('SELECT 7'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 25,
+          "receiver": "array[1]",
+          "sourceLine": "array[1].query('SELECT 8'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 27,
+          "receiver": "alias.db",
+          "sourceLine": "alias.db.query('SELECT 9'); // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 5,
+          "receiver": "this.db",
+          "sourceLine": "run() { this.db.query('SELECT 1'); } // diagnostic"
+        },
+        {
+          "file": "undeclared-member-receivers.ts",
+          "line": 6,
+          "receiver": "this.db",
+          "sourceLine": "arrow = () => this.db.query('SELECT 2'); // diagnostic"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 4,
+          "receiver": "omitted",
+          "sourceLine": "omitted.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 5,
+          "receiver": "omitted",
+          "sourceLine": "omitted['query']('SELECT 3');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 6,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`query`]('SELECT 4');"
+        },
+        {
+          "file": "undeclared-methods.ts",
+          "line": 7,
+          "receiver": "omitted",
+          "sourceLine": "omitted[`\\u0071uery`]('SELECT 5');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 5,
+          "receiver": "inside",
+          "sourceLine": "inside.query('SELECT 1');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 6,
+          "receiver": "outside",
+          "sourceLine": "outside.query('SELECT 2');"
+        },
+        {
+          "file": "undeclared-relative-package/query.ts",
+          "line": 7,
+          "receiver": "direct",
+          "sourceLine": "direct.query('SELECT 3');"
+        },
+        {
+          "file": "variants-executor-builder-arguments.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "client.query(statement);"
         }
       ],
       "unprovenMemberQuerySql": 179,

@@ -139,7 +139,7 @@ pub struct EmbeddedSqlFileFacts {
     /// Relative imports of configured names, projected after the request resolver exists.
     pub pending_relative: PendingRelativeScope,
     /// SQL-looking member `.query` calls with no executor proof, by source span.
-    pub unproven_member_query_spans: Vec<(u32, u32)>,
+    pub unproven_member_queries: Vec<crate::embedded::UnprovenMemberQuery>,
     /// PostgreSQL rules that share this options profile. Empty means the
     /// extract has no check rule, so suppression does not apply.
     pub postgres_rule_ids: Vec<String>,

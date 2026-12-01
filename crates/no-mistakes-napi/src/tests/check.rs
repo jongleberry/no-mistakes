@@ -399,9 +399,9 @@ fn check_json_reads_job_step_sum_option_from_config() {
 }
 
 #[test]
-fn check_json_reports_unproven_member_query_sql_without_warnings() {
+fn check_json_reports_unproven_member_query_sites_without_warnings() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-required-predicates/fixture/unproven-two-rules");
+        .join("../../test-cases/rules/postgres-required-predicates/fixture/unproven-query-sites");
     let report: serde_json::Value = serde_json::from_str(
         &check_json_impl(crate::options::test_json_arg(
             json!({ "root": root, "config": root.join(".no-mistakes.yml") }).to_string(),
@@ -409,7 +409,24 @@ fn check_json_reports_unproven_member_query_sql_without_warnings() {
         .unwrap(),
     )
     .unwrap();
-    assert_eq!(report["unprovenMemberQuerySql"], 1, "{report}");
+    assert_eq!(report["unprovenMemberQuerySql"], 2, "{report}");
+    assert_eq!(
+        report["unprovenMemberQuerySites"],
+        json!([
+            {"file": "src/a-direct.ts", "line": 2, "receiver": "context.db"},
+            {"file": "src/b-relative.ts", "line": 4, "receiver": "client"}
+        ]),
+        "{report}"
+    );
+    let batched: serde_json::Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+            json!({"root": root, "reports": [{"type": "check", "config": root.join(".no-mistakes.yml")}]})
+                .to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batched["reports"][0]["result"], report);
     assert_eq!(report["warnings"], json!([]), "{report}");
     assert!(
         report["rules"].as_array().is_some_and(Vec::is_empty),

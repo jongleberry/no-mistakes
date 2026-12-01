@@ -415,6 +415,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "tests/calls.test.ts",
+          "line": 18,
+          "receiver": "pool",
+          "sourceLine": "(pool.query)('DROP TABLE paren_control');"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }

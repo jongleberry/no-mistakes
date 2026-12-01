@@ -60,6 +60,8 @@ pub struct CheckResults {
     pub include_suppressed: bool,
     pub timings: Vec<(&'static str, Duration)>,
     pub unproven_member_query_sql: u32,
+    pub unproven_member_query_sites:
+        Vec<no_mistakes::codebase::postgres_analysis::UnprovenMemberQuerySite>,
     pub accepted_bounds: Vec<no_mistakes::codebase::check_facts::AcceptedStatementBound>,
 }
 
@@ -181,6 +183,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         suppressed,
         include_suppressed,
         unproven_member_query_sql,
+        unproven_member_query_sites: facts.unproven_member_query_sites(root),
         accepted_bounds: facts.accepted_statement_bounds(),
     })
 }

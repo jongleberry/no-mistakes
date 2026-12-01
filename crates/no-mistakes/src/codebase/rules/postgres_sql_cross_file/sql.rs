@@ -28,9 +28,9 @@ pub(crate) fn sql_calls<'a>(
         };
         for (call, span) in sql.calls.iter().zip(sql.call_spans.iter()) {
             if sql
-                .unproven_member_query_spans
+                .unproven_member_queries
                 .iter()
-                .any(|other| overlapping(*span, *other))
+                .any(|other| overlapping(*span, other.span))
             {
                 continue;
             }

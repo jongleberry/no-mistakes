@@ -10013,6 +10013,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "packages/db/src/query.mts",
+          "line": 19,
+          "receiver": "other",
+          "sourceLine": "other.query(q);"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -10041,6 +10049,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "read(q); // unanalyzable",
           "target": "annotation"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "packages/db/src/query.mts",
+          "line": 19,
+          "receiver": "other",
+          "sourceLine": "other.query(q);"
         }
       ],
       "unprovenMemberQuerySql": 1,

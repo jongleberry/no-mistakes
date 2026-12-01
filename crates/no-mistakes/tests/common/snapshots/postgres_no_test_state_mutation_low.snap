@@ -467,6 +467,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "tests/mutation.test.ts",
+          "line": 7,
+          "receiver": "p",
+          "sourceLine": "p.query('DROP TABLE app.imported_member'); // imported member receiver advisory"
+        },
+        {
+          "file": "tests/mutation.test.ts",
+          "line": 8,
+          "receiver": "obj",
+          "sourceLine": "obj.query('DROP TABLE app.object_member'); // unrelated local member stays outside scope"
+        }
+      ],
       "unprovenMemberQuerySql": 2,
       "warnings": []
     }
@@ -757,6 +771,74 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "const t = 'DROP TABLE app.const_sql';",
           "target": "DROP TABLE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "tests/member.test.ts",
+          "line": 13,
+          "receiver": "p",
+          "sourceLine": "p.query(t); // ADVISE: local const SQL"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 15,
+          "receiver": "p",
+          "sourceLine": "p.query('DROP TABLE app.concat_' + 'sql'); // ADVISE: concatenation"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 16,
+          "receiver": "p",
+          "sourceLine": "p.query(String.raw`DROP TABLE app.raw_sql`); // ADVISE: String.raw"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 23,
+          "receiver": "p2",
+          "sourceLine": "p2.query(t); // ADVISE: local receiver alias"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 27,
+          "receiver": "letAlias",
+          "sourceLine": "letAlias.query(t); // ADVISE: let receiver alias"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 29,
+          "receiver": "varAlias",
+          "sourceLine": "varAlias.query(t); // ADVISE: var receiver alias"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 31,
+          "receiver": "db2",
+          "sourceLine": "db2.query(t); // ADVISE: default receiver alias"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 37,
+          "receiver": "localAlias",
+          "sourceLine": "localAlias.query(t); // OUTSIDE: unrelated local receiver"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 39,
+          "receiver": "otherAlias",
+          "sourceLine": "otherAlias.query(t); // OUTSIDE: unrelated imported receiver"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 40,
+          "receiver": "erasedPool",
+          "sourceLine": "erasedPool.query(t); // OUTSIDE: erased import is not a runtime receiver"
+        },
+        {
+          "file": "tests/member.test.ts",
+          "line": 44,
+          "receiver": "p",
+          "sourceLine": "p.query(t); // OUTSIDE: same-spelling shadow is not the imported receiver"
         }
       ],
       "unprovenMemberQuerySql": 11,

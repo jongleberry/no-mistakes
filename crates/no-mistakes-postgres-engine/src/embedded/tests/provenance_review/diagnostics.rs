@@ -69,7 +69,7 @@ fn unproven_sql_looking_member_is_counted_without_making_a_verdict() {
         )
     });
     assert!(facts.calls.is_empty());
-    assert_eq!(facts.unproven_member_query_spans.len(), 4);
+    assert_eq!(facts.unproven_member_queries.len(), 4);
     assert_eq!(
         observer
             .snapshot()
@@ -88,7 +88,7 @@ fn unproven_sql_looking_member_is_counted_without_a_verbose_observer() {
         &read_fixture("review-unproven-sql.ts"),
         &scoped_options(),
     );
-    assert_eq!(facts.unproven_member_query_spans.len(), 4);
+    assert_eq!(facts.unproven_member_queries.len(), 4);
 }
 
 #[test]
@@ -107,14 +107,14 @@ fn relative_member_counter_waits_for_resolution_even_after_escape() {
             &options,
         );
         assert!(
-            facts.unproven_member_query_spans.is_empty(),
+            facts.unproven_member_queries.is_empty(),
             "a pending relative member is not unproven until projection"
         );
         project_relative_scoped_facts(&mut facts, &source, Some(Path::new("/virtual/db")), |_| {
             Some(PathBuf::from(resolved))
         });
         assert_eq!(
-            facts.unproven_member_query_spans.len(),
+            facts.unproven_member_queries.len(),
             expected,
             "resolution at {resolved} must decide whether the pending member is unproven"
         );

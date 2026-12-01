@@ -25,9 +25,10 @@ pub(crate) struct CollectedCalls {
     pub(crate) runtime_loop_appends: Vec<crate::embedded::CallSqlFragment>,
     pub(crate) param_append_fragments: Vec<crate::embedded::CallSqlFragment>,
     pub(crate) pending_calls: Vec<PendingRelativeCall>,
-    pub(crate) diagnostic_member_sequences: Vec<u32>,
+    pub(crate) diagnostic_member_queries:
+        std::collections::BTreeMap<u32, crate::embedded::UnprovenMemberQuery>,
     pub(crate) confirmed_order: Vec<u32>,
-    pub(crate) unproven_member_query_spans: Vec<(u32, u32)>,
+    pub(crate) unproven_member_queries: Vec<crate::embedded::UnprovenMemberQuery>,
 }
 
 pub(super) fn collect_functions<'a>(

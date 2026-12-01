@@ -159,6 +159,9 @@ this rendering.
 
 ### Stable output
 
+The catalog transaction uses UTC to render `timestamptz` literals in expressions,
+including index definitions and keys, independently of the session's default time zone.
+
 Generating twice from the same database produces byte-identical output: object
 keys are sorted, and every list has an explicit order. The catalog records the
 connected database name in `currentDatabase`, so without `--current-database`

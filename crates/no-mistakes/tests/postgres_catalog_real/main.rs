@@ -11,3 +11,4 @@ mod parity;
 mod rules;
 mod shadowing;
 mod support;
+mod time_zone;

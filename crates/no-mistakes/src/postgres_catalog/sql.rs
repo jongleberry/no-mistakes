@@ -52,6 +52,7 @@ pub(super) fn catalog_query_with_search_path(
          SET LOCAL standard_conforming_strings = on;\n\
          SET LOCAL statement_timeout = '30s';\n\
          SET LOCAL client_encoding = 'UTF8';\n\
+         SET LOCAL TimeZone = 'UTC';\n\
          SET LOCAL search_path = pg_catalog, {};\n\
          {query}COMMIT;\n",
         quote_identifier(schema)

@@ -140,6 +140,10 @@ impl Bindings {
                 self.bind(&alias.name, &BTreeSet::new());
                 BTreeSet::new()
             }
+            TableFactor::UNNEST { alias: None, .. } => {
+                self.bind(&Ident::new("unnest"), &BTreeSet::new());
+                BTreeSet::new()
+            }
             _ => BTreeSet::new(),
         }
     }

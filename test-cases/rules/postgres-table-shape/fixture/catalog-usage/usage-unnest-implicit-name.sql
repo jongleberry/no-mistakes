@@ -1,0 +1,4 @@
+SELECT 1 FROM targets AS unnest
+WHERE EXISTS (
+  SELECT unnest.* FROM UNNEST(ARRAY[1])
+);

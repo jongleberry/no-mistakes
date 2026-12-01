@@ -293,3 +293,14 @@ fn an_explicit_xml_table_alias_shadows_an_outer_alias() {
     let usage = SqlCatalogUsage::collect(&statements);
     assert!(usage.wildcard_relations.is_empty());
 }
+
+#[test]
+fn an_unaliased_unnest_binds_its_implicit_name() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-unnest-implicit-name.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect(&statements);
+    assert!(usage.wildcard_relations.is_empty());
+}

@@ -24,7 +24,8 @@ impl SqlCatalogUsage {
         for expr in exprs {
             let inner = unwrap_expr(expr);
             if matches!(inner, Expr::Identifier(name) if aliases.contains(&ident_key(name))) {
-                self.non_column_refs.insert(std::ptr::from_ref(inner).addr());
+                self.non_column_refs
+                    .insert(std::ptr::from_ref(inner).addr());
             }
         }
     }

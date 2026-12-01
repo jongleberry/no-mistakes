@@ -130,6 +130,13 @@ case: it cannot show the skill helps. Where it also loaded, it shows the
 skill does no harm; `postgresql-write-advisory-lock` and both coverage-floor
 cases did not load at all in this run, so they show neither.
 
+**Not re-measured since #5094:** the `github-actions` and `queue` rows. #5094
+changed the `github-actions-rules` and `queue-rules` skill bodies after this
+run and did not rerun their cases
+([no-run entry](HISTORY.md#2026-12-01--5094-rules-skill-edits-not-re-measured)).
+The `infra-rules`, `observability-rules` and `typescript-rules` edits in that
+change have no cases in this suite.
+
 The `testing-rules` description changed after this run to name test runner
 config. Its single-arm screen
 ([T1](HISTORY.md#2026-11-26--testing-rules-config-candidate-t1-kept))

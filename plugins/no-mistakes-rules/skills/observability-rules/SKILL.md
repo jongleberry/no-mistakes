@@ -17,7 +17,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 
 ## Evidence
 
-- MUST NOT treat a failed read, or an empty result from an unproven query, as absence, in a claim or in control flow; first show the source has data for the same window, such as an aggregate that returns a zero-valued row or a positive-control query that returns rows (an ingestion gap empties a proven query too), and fail or retry on a failed read. Otherwise a self-healing path never fires and the failure is misreported.
+- MUST NOT treat a failed read, or an empty result from an unproven query, as absence, in a claim or in control flow; first show the source received data for the same window, with a positive-control query over that source and window that returns rows (an ingestion gap empties a proven query too, and a zero-valued aggregate alone does not show data arrived), and fail or retry on a failed read. Otherwise a self-healing path never fires and the failure is misreported.
 - MUST NOT state a rate without its denominator.
 - MUST NOT treat a capped page of results as the whole population.
 - MUST NOT repeat a number from a subagent's or tool's prose summary; read the raw output.

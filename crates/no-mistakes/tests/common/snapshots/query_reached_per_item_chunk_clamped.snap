@@ -35,7 +35,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "entry.mts",
           "import": "read",
-          "line": 110,
+          "line": 111,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampInfinityNamedOperand → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(inf, MAX_CHUNK)));",
+          "target": "postgres: controlClampInfinityNamedOperand → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 116,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampSequenceOperand → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(ids.slice(i, i + Math.min(size, MAX_CHUNK)));",

@@ -105,6 +105,12 @@ export async function controlClampConstantShadowed(ids: string[]) {
     await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));
   }
 }
+export async function controlClampInfinityNamedOperand(ids: string[], inf: number) {
+  for (let i = 0; i < ids.length; i += Math.min(inf, MAX_CHUNK)) {
+    inf = 1;
+    await read(ids.slice(i, i + Math.min(inf, MAX_CHUNK)));
+  }
+}
 export async function controlClampSequenceOperand(ids: string[], size: number) {
   for (let i = 0; i < ids.length; i += Math.min((size = 1, size), MAX_CHUNK)) {
     await read(ids.slice(i, i + Math.min(size, MAX_CHUNK)));

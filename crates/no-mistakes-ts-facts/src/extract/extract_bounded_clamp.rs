@@ -65,7 +65,7 @@ impl ImportCollector {
     fn chunk_step_roots(&self, step: ChunkStep<'_>) -> Vec<String> {
         self.chunk_step_names(step)
             .into_iter()
-            .filter(|name| name.parse::<f64>().is_err())
+            .filter(|name| name.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$'))
             .map(|name| name.split('.').next().unwrap_or_default().to_string())
             .collect()
     }

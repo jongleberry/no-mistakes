@@ -327,3 +327,15 @@ fn routine_signature_types_count_as_enum_usage() {
     assert!(usage.enums.contains("public.job_status"));
     assert!(usage.enums.contains("public.job_priority"));
 }
+
+#[test]
+fn a_parenthesized_order_by_output_alias_is_not_a_column_read() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-parenthesized-order-alias.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect(&statements);
+    assert!(usage.columns.contains("id"));
+    assert!(!usage.columns.contains("payload"));
+}

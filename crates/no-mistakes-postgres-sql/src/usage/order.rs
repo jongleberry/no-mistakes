@@ -1,5 +1,5 @@
 use super::SqlCatalogUsage;
-use crate::idents::ident_key;
+use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{Distinct, Expr, OrderByKind, Query, Select, SelectItem, SetExpr};
 
 impl SqlCatalogUsage {
@@ -22,8 +22,9 @@ impl SqlCatalogUsage {
 
     fn skip_names<'a>(&mut self, exprs: impl Iterator<Item = &'a Expr>, aliases: &[String]) {
         for expr in exprs {
-            if matches!(expr, Expr::Identifier(name) if aliases.contains(&ident_key(name))) {
-                self.non_column_refs.insert(std::ptr::from_ref(expr).addr());
+            let inner = unwrap_expr(expr);
+            if matches!(inner, Expr::Identifier(name) if aliases.contains(&ident_key(name))) {
+                self.non_column_refs.insert(std::ptr::from_ref(inner).addr());
             }
         }
     }

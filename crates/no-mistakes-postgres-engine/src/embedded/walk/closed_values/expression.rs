@@ -78,7 +78,7 @@ pub(super) fn expression(
         }
         Expression::ComputedMemberExpression(member) if !member.optional => select(
             expression(visitor, &member.object, depth - 1)?,
-            expression(visitor, &member.expression, depth - 1)?,
+            lookup_key(visitor, &member.expression, depth - 1)?,
         ),
         Expression::NewExpression(created)
             if visitor.set_intrinsic_safe
@@ -92,21 +92,62 @@ pub(super) fn expression(
         _ => None,
     }
 }
+
+pub(super) fn lookup_key(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+    depth: u8,
+) -> Option<Vec<Arm>> {
+    if depth == 0 {
+        return None;
+    }
+    if let Some(index) = super::lookup_keys::literal_index(expr) {
+        return Some(vec![index]);
+    }
+    if let Some(values) = expression(visitor, expr, depth)
+        .or_else(|| super::relation::annotated_values(visitor, expr))
+    {
+        return Some(values);
+    }
+    let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
+        return None;
+    };
+    let name = id.name.as_str();
+    if !visitor.literal_objects.is_text_const(&visitor.scopes, name) {
+        return None;
+    }
+    let text = super::super::imported::constants::identifier_piece(visitor, id)?;
+    Some(vec![Arm {
+        node: Node::Text(text),
+        choices: vec![],
+        root: None,
+        provenance: None,
+        type_annotation: false,
+    }])
+}
+
 pub(super) fn select(objects: Vec<Arm>, keys: Vec<Arm>) -> Option<Vec<Arm>> {
     let mut result = Vec::new();
     for object in objects {
         for key in &keys {
-            let Node::Object(fields) = &object.node else {
-                return None;
-            };
-            let Node::Text(key_name) = &key.node else {
-                return None;
-            };
             if !compatible(&object.choices, &key.choices) {
                 continue;
             }
+            let selected = match (&object.node, &key.node) {
+                (Node::Object(fields), Node::Text(name)) => fields.get(name),
+                (Node::Object(fields), Node::Index(index)) => fields.get(&index.to_string()),
+                (Node::Array(items), Node::Index(index)) => items.get(*index),
+                (Node::Array(items), Node::Text(name)) => {
+                    let index = name.parse::<usize>().ok()?;
+                    if name != &index.to_string() {
+                        return None;
+                    }
+                    items.get(index)
+                }
+                _ => None,
+            }?;
             let mut arm = object.clone();
-            arm.node = fields.get(key_name)?.clone();
+            arm.node = selected.clone();
             // A record field is a runtime value. The key's type is not.
             arm.type_annotation = false;
             arm.choices.extend(&key.choices);

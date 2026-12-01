@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      testGlobs: ["tests/**/*.test.ts"]
+      unanalyzable: report
+      trustedSqlTags: [{ module: "@example/db", name: sql }]
+      sqlIdentifierAssertions:
+        - module: "@example/identifiers"
+          name: allowedIdentifier
+          allowlistArgument: 1

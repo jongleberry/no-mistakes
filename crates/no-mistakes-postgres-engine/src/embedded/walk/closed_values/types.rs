@@ -54,6 +54,11 @@ pub(super) fn strings(
         {
             super::relation::indexed_array_strings(visitor, &indexed.object_type)
         }
+        TSType::TSTypeOperatorType(op)
+            if relation_mode && op.operator == TSTypeOperatorOperator::Keyof =>
+        {
+            super::lookup_keys::keyof_record(visitor, &op.type_annotation)
+        }
         _ => None,
     }
 }
@@ -165,24 +170,20 @@ impl ScopeVisitor<'_> {
         let Some(annotation) = param.type_annotation.as_ref() else {
             return;
         };
-        let (values, inline) = if let Some(values) = inline_strings(&annotation.type_annotation) {
-            (values, true)
-        } else if let Some(values) = strings(self, &annotation.type_annotation, 8, true) {
-            (values, false)
-        } else {
-            return;
+        let ty = &annotation.type_annotation;
+        let (values, inline) = match inline_strings(ty) {
+            Some(values) => (values.into_iter().map(Node::Text).collect(), true),
+            None => match strings(self, ty, 8, true) {
+                Some(values) => (values.into_iter().map(Node::Text).collect(), false),
+                None => {
+                    let Some(indices) = super::lookup_keys::parameter_indices(ty, 8) else {
+                        return;
+                    };
+                    (indices, false)
+                }
+            },
         };
-        let arms = values
-            .into_iter()
-            .enumerate()
-            .map(|(i, value)| Arm {
-                node: Node::Text(value),
-                choices: vec![(id.span.start as u64 | (1 << 62), i as u32)],
-                root: None,
-                provenance: None,
-                type_annotation: true,
-            })
-            .collect();
+        let arms = super::parameter_members::arms(values, id.span.start);
         let target = if inline {
             self.literal_objects.closed.frames.last_mut()
         } else {

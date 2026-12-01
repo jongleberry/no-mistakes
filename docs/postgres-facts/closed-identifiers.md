@@ -11,7 +11,8 @@ non-key column can still be unbounded.
 ## Supported values
 
 - Direct string-literal union annotations on stable function parameters, such
-  as `table: 'users' | 'posts'`.
+  as `table: 'users' | 'posts'`. Fluent appends into relation slots also accept local aliases
+  for these unions and `keyof typeof` on a local const object literal.
 - Synchronous helper switches whose reachable returns are all string literals.
   A switch without a default needs complete literal arguments that cover every
   reachable case; an unmatched or unknown path remains opaque. Each returned
@@ -24,6 +25,9 @@ non-key column can still be unbounded.
   retain the same alternative. Structured values may flow through tracked
   immutable aliases and scalar field reads. An untracked object-valued read
   invalidates the owning record, even when no write is visible.
+- Const arrays and tuples of string literals indexed by a known index or a
+  stable parameter with an inline numeric-literal union. Every index must
+  select an existing element. Writes and escapes revoke the lookup proof.
 - A module-private `Object.freeze` of a closed literal record, returned by a
   helper whose body is one or more guards and then `return record[key]`. Each
   guard is `if (!Object.hasOwn(record, key))`, `if (typeof key !== 'string')`

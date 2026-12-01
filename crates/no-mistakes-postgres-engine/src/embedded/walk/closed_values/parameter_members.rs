@@ -4,12 +4,12 @@ fn member_key(identity: u32) -> String {
     format!("\0parameter-member:{identity}")
 }
 
-fn arms(values: Vec<String>, identity: u32) -> Vec<Arm> {
+pub(super) fn arms(values: impl IntoIterator<Item = Node>, identity: u32) -> Vec<Arm> {
     values
         .into_iter()
         .enumerate()
-        .map(|(index, text)| Arm {
-            node: Node::Text(text),
+        .map(|(index, node)| Arm {
+            node,
             choices: vec![(u64::from(identity) | (1 << 62), index as u32)],
             root: None,
             provenance: None,
@@ -106,7 +106,10 @@ impl ScopeVisitor<'_> {
             }) else {
                 continue;
             };
-            fields.push((member_key(*identity), arms(values, *identity)));
+            fields.push((
+                member_key(*identity),
+                arms(values.into_iter().map(Node::Text), *identity),
+            ));
         }
         self.literal_objects
             .closed

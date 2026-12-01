@@ -94,7 +94,7 @@ pub(super) fn recover(
                     &tagged.quasi,
                     depth - 1,
                     constraints,
-                    true,
+                    template::ClauseMode::RawTag,
                 )?;
                 for value in &mut values {
                     value.fragment = true;
@@ -110,8 +110,15 @@ pub(super) fn recover(
                 template::recover(visitor, &tagged.quasi, depth - 1, constraints)
             }
         }
-        Expression::TemplateLiteral(template) => literal(visitor, expr, line)
-            .or_else(|| template::clauses::recover(visitor, template, depth, constraints, false)),
+        Expression::TemplateLiteral(template) => literal(visitor, expr, line).or_else(|| {
+            template::clauses::recover(
+                visitor,
+                template,
+                depth,
+                constraints,
+                template::ClauseMode::Plain,
+            )
+        }),
         Expression::CallExpression(call) => {
             if let Some(recovered) = super::helper::recover(visitor, call, depth - 1, constraints) {
                 recovered

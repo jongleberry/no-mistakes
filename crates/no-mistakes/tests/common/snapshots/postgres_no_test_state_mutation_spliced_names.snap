@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "spliced_names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/spliced.test.ts",
+          "line": 42,
+          "message": "tests/spliced.test.ts:42: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return read(sql`SELECT * FROM `.append(table).append(sql` WHERE id = ${id}`));",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "tests/spliced.test.ts",
+          "line": 48,
+          "message": "tests/spliced.test.ts:48: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return read(sql`SELECT * FROM `.append(unknownIdentifier(table)));",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "tests/spliced.test.ts",
+          "line": 52,
+          "message": "tests/spliced.test.ts:52: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return read(sql`SELECT * FROM `.append(TABLES[index]));",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "tests/spliced.test.ts",
+          "line": 58,
+          "message": "tests/spliced.test.ts:58: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return read(sql`SELECT * FROM `.append(tables[index]));",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "tests/spliced.test.ts",
+          "line": 62,
+          "message": "tests/spliced.test.ts:62: executed test SQL uses DROP TABLE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "return write(sql`DROP TABLE `.append(table));",
+          "target": "DROP TABLE"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -38,12 +38,15 @@ mod relation_append_tests;
 mod relation_edge_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod relation_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod spliced_names_tests;
 mod state;
 use expression::expression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod hasown_edge_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod hasown_tests;
+mod lookup_keys;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 mod type_names;
@@ -52,6 +55,7 @@ mod types;
 #[derive(Clone)]
 enum Node {
     Text(String),
+    Index(usize),
     Object(BTreeMap<String, Node>),
     Array(Vec<Node>),
 }
@@ -69,6 +73,7 @@ pub(super) struct ClosedValues {
     frames: Vec<FxHashMap<String, Vec<Arm>>>,
     relation_frames: Vec<FxHashMap<String, Vec<Arm>>>,
     const_literal_arrays: Vec<FxHashMap<String, Vec<String>>>,
+    const_record_keys: Vec<FxHashMap<String, Vec<String>>>,
     type_frames: Vec<FxHashMap<String, Vec<String>>>,
     relation_type_frames: Vec<FxHashMap<String, Vec<String>>>,
     namespace_shadows: FxHashMap<u32, std::sync::Arc<crate::fx::FxHashSet<String>>>,
@@ -79,6 +84,7 @@ impl ClosedValues {
         self.frames.push(FxHashMap::default());
         self.relation_frames.push(FxHashMap::default());
         self.const_literal_arrays.push(FxHashMap::default());
+        self.const_record_keys.push(FxHashMap::default());
         self.type_frames.push(FxHashMap::default());
         self.relation_type_frames.push(FxHashMap::default());
     }
@@ -86,6 +92,7 @@ impl ClosedValues {
         self.frames.pop();
         self.relation_frames.pop();
         self.const_literal_arrays.pop();
+        self.const_record_keys.pop();
         self.type_frames.pop();
         self.relation_type_frames.pop();
     }

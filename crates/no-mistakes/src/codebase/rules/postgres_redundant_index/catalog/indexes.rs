@@ -1,20 +1,12 @@
+use super::super::redundancy::covers as shared_covers;
 use super::Diagnostic;
-use crate::codebase::postgres::CatalogIndexInfo;
+use crate::codebase::postgres::{CatalogIndexInfo, SqlCreateIndexMetadata, SqlIndexParam};
 use no_mistakes_postgres_sql::{order_by_ascending, parse_postgres_sql};
 use sqlparser::ast::{Expr, Statement};
-use std::collections::BTreeSet;
 
 struct Index<'a> {
     catalog: &'a CatalogIndexInfo,
-    keys: Vec<Key>,
-    includes: BTreeSet<String>,
-}
-
-#[derive(PartialEq, Eq)]
-struct Key {
-    name: String,
-    ascending: bool,
-    nulls_first: bool,
+    metadata: SqlCreateIndexMetadata,
 }
 
 pub(super) fn scan(
@@ -53,7 +45,7 @@ pub(super) fn scan(
                 continue;
             }
             let target = format!("{name}.{}", index.catalog.name);
-            let relation = if index.keys.len() < covering.keys.len() {
+            let relation = if index.metadata.columns.len() < covering.metadata.columns.len() {
                 "its keys are a strict prefix of"
             } else {
                 "its key is covered by"
@@ -90,7 +82,7 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
     if catalog.keys.is_empty() {
         return Ok(None);
     }
-    let keys = index
+    let columns = index
         .columns
         .iter()
         .zip(&catalog.keys)
@@ -107,40 +99,38 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
                 return Err("the index has unsupported key ordering, operator class, or collation");
             }
             let ascending = order_by_ascending(&parsed.column.options).unwrap_or(true);
-            Ok(Key {
-                name,
-                ascending,
-                nulls_first: parsed.column.options.nulls_first.unwrap_or(!ascending),
+            let nulls_first = parsed.column.options.nulls_first.unwrap_or(!ascending);
+            Ok(SqlIndexParam {
+                name: Some(name),
+                expression: key.expression.clone(),
+                opclass: None,
+                ordering: Some(if ascending { "asc" } else { "desc" }.to_string()),
+                nulls_ordering: Some(if nulls_first { "first" } else { "last" }.to_string()),
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Some(Index {
         catalog,
-        keys,
-        includes: index
-            .include
-            .iter()
-            .map(|column| column.value.clone())
-            .collect(),
+        metadata: SqlCreateIndexMetadata {
+            name: Some(catalog.name.clone()),
+            columns,
+            include_columns: index
+                .include
+                .iter()
+                .map(|column| column.value.clone())
+                .collect(),
+            unique: catalog.unique,
+            predicate_key: catalog.predicate.clone(),
+            ..SqlCreateIndexMetadata::default()
+        },
     }))
 }
 
 fn covers(index: &Index<'_>, covering: &Index<'_>) -> bool {
     index.catalog.name != covering.catalog.name
-        && index.catalog.predicate == covering.catalog.predicate
-        && (index.keys.len() < covering.keys.len()
-            || (index.keys.len() == 1
-                && covering.keys.len() == 1
-                && (covering.catalog.primary || covering.catalog.constraint_backed)))
-        && index.keys.iter().zip(&covering.keys).all(|(left, right)| {
-            left == right
-                || (index.keys.len() == 1
-                    && left.name == right.name
-                    && left.ascending != right.ascending
-                    && left.nulls_first != right.nulls_first)
-        })
-        && index.includes.iter().all(|column| {
-            covering.includes.contains(column)
-                || covering.keys.iter().any(|key| &key.name == column)
-        })
+        && shared_covers(
+            &index.metadata,
+            &covering.metadata,
+            covering.catalog.primary || covering.catalog.constraint_backed,
+        )
 }

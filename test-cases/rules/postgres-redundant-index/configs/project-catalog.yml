@@ -7,3 +7,5 @@ projects:
 rules:
   - rule: postgres-redundant-index
     projects: [database]
+    options:
+      unanalyzable: report

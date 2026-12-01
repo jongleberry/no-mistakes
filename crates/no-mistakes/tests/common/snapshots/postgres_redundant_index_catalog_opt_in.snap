@@ -71,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX idx_items__owner_id ON items (owner_id);",
           "target": "items.idx_items__owner_id"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 1,
+          "message": "migrations/003.sql:1: SQL statement `CREATE INDEX` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX ;",
+          "target": "CREATE INDEX"
         }
       ],
       "warnings": []

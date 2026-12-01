@@ -29,7 +29,7 @@ pub const RULE_IDS: &[&str] = &[
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct ScopeOptions {
-    schema_catalog_path: String,
+    use_schema_catalog: bool,
     sql_include: Vec<String>,
     sql_include_locked: bool,
     include: Vec<String>,
@@ -84,7 +84,7 @@ fn diagnostics_for_ids(
             }
             let options: ScopeOptions = rule.try_rule_options()?;
             if *rule_id == super::postgres_redundant_index::RULE_ID
-                && !options.schema_catalog_path.is_empty()
+                && options.use_schema_catalog
             {
                 continue;
             }

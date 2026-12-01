@@ -1,4 +1,22 @@
 use super::EmbeddedSqlFileFacts;
+use oxc_span::Span;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnprovenMemberQuery {
+    pub span: (u32, u32),
+    pub line: u32,
+    pub receiver: String,
+}
+
+impl UnprovenMemberQuery {
+    pub(super) fn new(call: Span, line: u32, receiver: Span, source: &str) -> Self {
+        Self {
+            span: (call.start, call.end),
+            line,
+            receiver: source[receiver.start as usize..receiver.end as usize].to_owned(),
+        }
+    }
+}
 
 /// Keep a span unless every rule that shares this profile suppresses its line.
 ///
@@ -16,6 +34,6 @@ pub fn keep_unproven_span(source: &str, span: (u32, u32), rule_ids: &[String]) -
 pub fn retain_unproven_spans(facts: &mut EmbeddedSqlFileFacts, source: &str) {
     let rule_ids = facts.postgres_rule_ids.clone();
     facts
-        .unproven_member_query_spans
-        .retain(|span| keep_unproven_span(source, *span, &rule_ids));
+        .unproven_member_queries
+        .retain(|site| keep_unproven_span(source, site.span, &rule_ids));
 }

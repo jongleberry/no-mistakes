@@ -72,6 +72,8 @@ could not finish after a prerequisite failure. These failures cannot be suppress
 advisories; exit status 1 can accompany findings from consumers that completed.
 An absent field means no prerequisite failures were captured, not that arbitrary
 dynamic JavaScript configuration was evaluated.
+When check reports SQL-looking member queries that lack executor proof, read
+`unprovenMemberQuerySites` for the source file, line, and receiver expression.
 For package additions, compare direct importers with each nearest
 `package.json` and verify that each importer declares the dependency directly.
 

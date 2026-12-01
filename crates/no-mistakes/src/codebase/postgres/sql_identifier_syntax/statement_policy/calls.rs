@@ -28,7 +28,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         matched_factory_names: Vec::new(),
         matched_type_names: Vec::new(),
         pending_relative: Default::default(),
-        unproven_member_query_spans: Vec::new(),
+        unproven_member_queries: Vec::new(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: false,
     }

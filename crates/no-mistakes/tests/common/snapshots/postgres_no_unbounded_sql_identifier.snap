@@ -2535,6 +2535,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 4,
+          "receiver": "req",
+          "sourceLine": "return req.query(`SELECT id FROM ${process.env.SCHEMA}.users`);"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }

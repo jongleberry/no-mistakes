@@ -60,7 +60,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         matched_type_names: Vec::new(),
         pending_relative: pending,
         undeclared_executor_types: Vec::new(),
-        unproven_member_query_spans: Vec::new(),
+        unproven_member_queries: Vec::new(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
     }
@@ -142,17 +142,24 @@ fn excluded_profile_drops_relative_member_spans() {
             owners: vec![0],
             call: call("SELECT id FROM users"),
         }],
-        diagnostic_member_sequences: vec![1],
+        diagnostic_member_queries: std::collections::BTreeMap::from([(
+            1,
+            crate::embedded::UnprovenMemberQuery {
+                span: (4, 12),
+                line: 1,
+                receiver: "db".into(),
+            },
+        )]),
         call_spans: std::collections::BTreeMap::from([(1, (4, 12))]),
         ..PendingRelativeScope::default()
     };
     let mut kept = facts(Vec::new(), pending.clone());
     project(&mut kept, None, None);
-    assert_eq!(kept.unproven_member_query_spans, vec![(4, 12)]);
+    assert_eq!(kept.unproven_member_queries[0].span, (4, 12));
     let mut dropped = facts(Vec::new(), pending);
     dropped.record_unproven_spans = false;
     project(&mut dropped, None, None);
-    assert!(dropped.unproven_member_query_spans.is_empty());
+    assert!(dropped.unproven_member_queries.is_empty());
 }
 
 mod part1;

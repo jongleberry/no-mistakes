@@ -167,6 +167,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "index.ts",
+          "line": 16,
+          "receiver": "pool",
+          "sourceLine": "pool.query('SELECT id FROM posts OFFSET 91');"
+        }
+      ],
       "unprovenMemberQuerySql": 1,
       "warnings": []
     }
@@ -188,6 +196,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "outer.query('SELECT id FROM posts OFFSET 9');",
           "target": "undeclared-executor-type"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "index.ts",
+          "line": 7,
+          "receiver": "outer",
+          "sourceLine": "outer.query('SELECT id FROM posts OFFSET 9');"
         }
       ],
       "unprovenMemberQuerySql": 1,

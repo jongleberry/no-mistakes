@@ -349,3 +349,26 @@ fn nullable_executor_queries_are_checked_at_each_call_in_both_efforts() {
         }
     }
 }
+
+#[test]
+fn postgres_unproven_member_query_sites_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "unproven-query-sites");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_unproven_member_query_sites",
+        &[("unproven", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["unproven"]["report"];
+    assert_eq!(report["unprovenMemberQuerySql"], 2, "{report}");
+    assert_eq!(
+        report["unprovenMemberQuerySites"],
+        serde_json::json!([
+            {"file": "src/a-direct.ts", "line": 2, "receiver": "context.db",
+             "sourceLine": "context.db[\"query\"](\"SELECT id FROM users\");"},
+            {"file": "src/b-relative.ts", "line": 4, "receiver": "client",
+             "sourceLine": "client.query(\"SELECT id FROM users\");"}
+        ]),
+        "{report}"
+    );
+}

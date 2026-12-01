@@ -3726,6 +3726,116 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "subcheck": "unresolved-configured-executor-receiver"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "controls.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "controls.ts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "controls.ts",
+          "line": 28,
+          "receiver": "pool",
+          "sourceLine": "await pool.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "controls.ts",
+          "line": 34,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "controls.ts",
+          "line": 39,
+          "receiver": "pool",
+          "sourceLine": "await pool.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "controls.ts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 11,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 21,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 26,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 31,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 36,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 41,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 46,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 51,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 56,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 6,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        },
+        {
+          "file": "literal-assignments.ts",
+          "line": 61,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
+        }
+      ],
       "unprovenMemberQuerySql": 18,
       "warnings": []
     }

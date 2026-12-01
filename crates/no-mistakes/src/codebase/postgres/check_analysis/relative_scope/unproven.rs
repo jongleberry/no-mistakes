@@ -1,18 +1,50 @@
 use crate::codebase::check_facts::CheckFileFacts;
-use std::collections::BTreeSet;
+use crate::codebase::postgres_analysis::UnprovenMemberQuerySite;
+use crate::codebase::ts_source::{relative_slash_path, FileIdMap};
+use no_mistakes_postgres_engine::embedded::UnprovenMemberQuery;
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+
+fn queries_in_file(facts: &CheckFileFacts) -> BTreeMap<(u32, u32), &UnprovenMemberQuery> {
+    facts
+        .postgres()
+        .embedded_sql
+        .iter()
+        .flat_map(|(_, embedded)| &embedded.unproven_member_queries)
+        .map(|site| (site.span, site))
+        .collect()
+}
 
 pub(crate) fn count_unproven_member_queries<'a>(
     files: impl IntoIterator<Item = &'a CheckFileFacts>,
 ) -> u32 {
-    let mut total = 0u32;
-    for facts in files {
-        let mut spans = BTreeSet::new();
-        for (_, embedded) in &facts.postgres().embedded_sql {
-            spans.extend(embedded.unproven_member_query_spans.iter().copied());
+    files.into_iter().fold(0u32, |total, facts| {
+        total.saturating_add(queries_in_file(facts).len() as u32)
+    })
+}
+
+pub(crate) fn unproven_sites(
+    root: &Path,
+    files: &FileIdMap<Arc<CheckFileFacts>>,
+) -> Vec<UnprovenMemberQuerySite> {
+    let mut sites = Vec::new();
+    for (path, facts) in files {
+        let queries = queries_in_file(facts);
+        if queries.is_empty() {
+            continue;
         }
-        total = total.saturating_add(spans.len() as u32);
+        let file = relative_slash_path(root, path);
+        sites.extend(queries.into_values().map(|query| UnprovenMemberQuerySite {
+            file: file.clone(),
+            line: query.line,
+            receiver: query.receiver.clone(),
+        }));
     }
-    total
+    sites.sort_unstable_by(|a, b| {
+        (&a.file, a.line, &a.receiver).cmp(&(&b.file, b.line, &b.receiver))
+    });
+    sites
 }
 
 pub(super) fn note_unproven_member_queries(count: u32) {

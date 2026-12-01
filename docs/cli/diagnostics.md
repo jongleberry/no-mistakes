@@ -179,18 +179,20 @@ with `--verbose-timings`. The same count is printed by default as one stderr
 warning, including when timings are off:
 
 ```text
-warning: N member .query calls with SQL-looking text weren't proven to be executors; see docs/migrations/explicit-postgres-executors.md
+warning: N SQL-looking member .query calls lack executor proof (use --format json to list sites)
 ```
 
-JSON stdout omits the warning text. It includes optional
-`unprovenMemberQuerySql` when the deduped count is greater than zero and omits
-that field at zero. `check()` and `checkJson` return the same field and do not
-print the stderr line. A line suppressed for every PostgreSQL rule on that
-executor profile is not counted, and spans are deduplicated per file across option
-sets. Zero stays silent on stderr. The `--verbose-timings` work counter matches
-the deduped count. Its advisory leading-statement heuristic includes common
-queries, transactions, and DDL; it does not prove executor ownership. A
-non-SQL HTTP `.query({ resource: ... })` does not add to it.
+Use `check --format json` to inspect `unprovenMemberQuerySites`. Each entry
+has a root-relative `file`, the one-based `line` where the call starts, and the
+source text of its `receiver` expression. Entries are sorted by file, line, and
+receiver. The report includes the deduplicated count as `unprovenMemberQuerySql`
+and omits both fields at zero. `check()` and `checkJson` return the same fields.
+A line suppressed for every PostgreSQL rule on that executor profile is skipped,
+and spans are deduplicated per file across option sets. Zero stays silent on
+stderr. The `--verbose-timings` work counter matches the deduplicated count.
+The heuristic recognizes leading SQL statements in queries, transactions, and
+DDL. For executor configuration and rewrites, see the
+[explicit executor migration guide](../migrations/explicit-postgres-executors.md).
 
 Parallel phase durations can overlap their enclosing phase and siblings. Never
 add lines marked `parallel; non-additive` to estimate total time; use `total`

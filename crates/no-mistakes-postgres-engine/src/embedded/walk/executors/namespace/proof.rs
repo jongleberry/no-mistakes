@@ -73,7 +73,6 @@ fn captured_call(capture: &QueryCapture) -> MemberCall {
         origins: capture.origins.clone(),
         owner: capture.owner,
         event: capture.event,
-        sql_looking: false,
     }
 }
 

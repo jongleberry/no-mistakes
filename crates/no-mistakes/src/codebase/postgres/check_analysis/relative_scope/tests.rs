@@ -145,7 +145,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                         matched_type_names: Vec::new(),
                         pending_relative: Default::default(),
                         undeclared_executor_types: Vec::new(),
-                        unproven_member_query_spans: Vec::new(),
+                        unproven_member_queries: Vec::new(),
                         postgres_rule_ids: Vec::new(),
                         record_unproven_spans: true,
                     },
@@ -213,7 +213,7 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
     assert_eq!(
         unproven_member_query_warning(count).as_deref(),
         Some(
-            "warning: 2 member .query calls with SQL-looking text weren't proven to be executors; see docs/migrations/explicit-postgres-executors.md"
+            "warning: 2 SQL-looking member .query calls lack executor proof (use --format json to list sites)"
         )
     );
     assert!(unproven_member_query_warning(0).is_none());
@@ -261,7 +261,14 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
                 ..EmbeddedSqlCall::default()
             },
         }],
-        diagnostic_member_sequences: vec![0],
+        diagnostic_member_queries: std::collections::BTreeMap::from([(
+            0,
+            no_mistakes_postgres_engine::embedded::UnprovenMemberQuery {
+                span: (4, 12),
+                line: 1,
+                receiver: "db".into(),
+            },
+        )]),
         call_spans: std::collections::BTreeMap::from([(0, (4, 12))]),
         ..PendingRelativeScope::default()
     };
@@ -310,7 +317,16 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
         matched_type_names: Vec::new(),
         pending_relative: Default::default(),
         undeclared_executor_types: Vec::new(),
-        unproven_member_query_spans: spans,
+        unproven_member_queries: spans
+            .into_iter()
+            .map(
+                |span| no_mistakes_postgres_engine::embedded::UnprovenMemberQuery {
+                    span,
+                    line: 1,
+                    receiver: "db".into(),
+                },
+            )
+            .collect(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
     }

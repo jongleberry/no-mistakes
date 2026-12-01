@@ -148,6 +148,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "tests/direct-member.test.ts",
+          "line": 2,
+          "receiver": "pool",
+          "sourceLine": "pool.query('DROP TABLE direct_member_control');"
+        },
+        {
+          "file": "tests/direct-member.test.ts",
+          "line": 4,
+          "receiver": "receiver",
+          "sourceLine": "receiver.query('DROP TABLE receiver_member_control');"
+        }
+      ],
       "unprovenMemberQuerySql": 2,
       "warnings": []
     }
@@ -1233,6 +1247,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "tests/direct-member.test.ts",
+          "line": 2,
+          "receiver": "pool",
+          "sourceLine": "pool.query('DROP TABLE direct_member_control');"
+        },
+        {
+          "file": "tests/direct-member.test.ts",
+          "line": 4,
+          "receiver": "receiver",
+          "sourceLine": "receiver.query('DROP TABLE receiver_member_control');"
+        }
+      ],
       "unprovenMemberQuerySql": 2,
       "warnings": []
     }
@@ -1703,6 +1731,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "wrongThis('DROP TABLE uncertain_receiver');",
           "target": "unanalyzable-sql"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "tests/direct-member.test.ts",
+          "line": 2,
+          "receiver": "pool",
+          "sourceLine": "pool.query('DROP TABLE direct_member_control');"
+        },
+        {
+          "file": "tests/direct-member.test.ts",
+          "line": 4,
+          "receiver": "receiver",
+          "sourceLine": "receiver.query('DROP TABLE receiver_member_control');"
         }
       ],
       "unprovenMemberQuerySql": 2,

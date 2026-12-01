@@ -76,7 +76,7 @@ fn assign_unproven_rules(
         }
     }
     if ids.is_empty() {
-        facts.unproven_member_query_spans.clear();
+        facts.unproven_member_queries.clear();
         facts.record_unproven_spans = false;
         return;
     }

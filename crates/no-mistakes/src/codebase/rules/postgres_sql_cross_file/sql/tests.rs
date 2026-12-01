@@ -55,7 +55,9 @@ fn embedded(
         matched_type_names: Vec::new(),
         pending_relative: Default::default(),
         undeclared_executor_types: Vec::new(),
-        unproven_member_query_spans: unproven,
+        unproven_member_queries: unproven.into_iter().map(|span| no_mistakes_postgres_engine::embedded::UnprovenMemberQuery {
+            span, line: 1, receiver: "db".into(),
+        }).collect(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
     }

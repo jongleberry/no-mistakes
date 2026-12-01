@@ -43,6 +43,16 @@ export interface AcceptedStatementBound {
   justification: string;
 }
 
+/** A SQL-looking member `.query` call whose receiver lacks executor proof. */
+export interface UnprovenMemberQuerySite {
+  /** Slash-separated path relative to the check root. */
+  file: string;
+  /** One-based line where the call starts. */
+  line: number;
+  /** Source text of the receiver expression. */
+  receiver: string;
+}
+
 export interface CheckReport {
   /** Present only when timings are requested. */
   timings?: CheckTiming[];
@@ -63,6 +73,8 @@ export interface CheckReport {
    * Omitted when zero. Not a failure and not part of `warnings`.
    */
   unprovenMemberQuerySql?: number;
+  /** Sites behind the count, sorted by file, line, and receiver. Omitted when empty. */
+  unprovenMemberQuerySites?: UnprovenMemberQuerySite[];
   /**
    * Non-failing advice, including unused-allow-entry and default unused/invalid disable-directive diagnostics and
    * the `rules`/`codebase` findings of rule applications configured with `severity: advisory`.

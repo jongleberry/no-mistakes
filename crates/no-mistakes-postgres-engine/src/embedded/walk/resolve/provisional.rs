@@ -4,6 +4,7 @@ use super::super::ScopeVisitor;
 use super::executor_call;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
+use oxc_span::GetSpan;
 
 pub(in crate::embedded::walk) fn record_executor_call(
     visitor: &mut ScopeVisitor<'_>,
@@ -49,13 +50,18 @@ pub(in crate::embedded::walk) fn record_executor_call(
             if owners.is_empty() {
                 let recovered = executor_call(visitor, call, "query".to_string());
                 if looks_like_statement(&recovered) {
-                    visitor
-                        .unproven_member_query_spans
-                        .push((call.span.start, call.span.end));
+                    visitor.unproven_member_queries.push(
+                        crate::embedded::UnprovenMemberQuery::new(
+                            call.span,
+                            recovered.line,
+                            receiver.span(),
+                            visitor.source,
+                        ),
+                    );
                 }
             }
             let sequence = visitor.next_seq;
-            push_pending(visitor, call, "query", owners);
+            push_pending(visitor, call, "query", owners, Some(receiver));
             if visitor.next_seq != sequence {
                 visitor.note_member_call(sequence, call, receiver);
             }
@@ -79,7 +85,7 @@ pub(in crate::embedded::walk) fn record_executor_call(
         return;
     };
     let owners = visitor.relative_executor_owners(&call.callee);
-    push_pending(visitor, call, ident.name.as_str(), owners);
+    push_pending(visitor, call, ident.name.as_str(), owners, None);
 }
 
 fn looks_like_statement(call: &crate::embedded::EmbeddedSqlCall) -> bool {
@@ -97,6 +103,7 @@ fn push_pending(
     call: &CallExpression<'_>,
     callee: &str,
     owners: Vec<u32>,
+    receiver: Option<&Expression<'_>>,
 ) {
     if owners.is_empty() {
         return;
@@ -114,6 +121,17 @@ fn push_pending(
             .call_fragment_state
             .call_fragments
             .insert((call.span.start, call.span.end), fragments);
+    }
+    if let Some(receiver) = receiver.filter(|_| looks_like_statement(&recovered)) {
+        visitor.diagnostic_member_queries.insert(
+            seq,
+            crate::embedded::UnprovenMemberQuery::new(
+                call.span,
+                recovered.line,
+                receiver.span(),
+                visitor.source,
+            ),
+        );
     }
     visitor.pending_calls.push(PendingRelativeCall {
         seq,

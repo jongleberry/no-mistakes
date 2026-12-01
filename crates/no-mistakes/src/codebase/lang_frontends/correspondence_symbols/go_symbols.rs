@@ -1,4 +1,10 @@
 use super::{ancestors, children, parse, text, walk, SubjectSymbols};
+#[path = "go_scopes.rs"]
+mod scopes;
+use scopes::{
+    bind, bind_identifiers, binding_start, declares_range_variables, is_function_type_parameter,
+    local_go_scope, Bindings,
+};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
@@ -109,45 +115,6 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
     Some(symbols)
 }
 
-type Bindings<'s> = BTreeMap<usize, BTreeMap<&'s str, usize>>;
-
-fn bind<'s>(bindings: &mut Bindings<'s>, scope: Node<'_>, name: &'s str, from: usize) {
-    let entry = bindings
-        .entry(scope.id())
-        .or_default()
-        .entry(name)
-        .or_insert(from);
-    *entry = (*entry).min(from);
-}
-
-fn bind_identifiers<'s>(
-    bindings: &mut Bindings<'s>,
-    scope: Node<'_>,
-    left: Node<'_>,
-    source: &'s str,
-    from: usize,
-) {
-    for name in children(left)
-        .filter(|node| node.kind() == "identifier")
-        .filter_map(|node| text(node, source))
-    {
-        bind(bindings, scope, name, from);
-    }
-}
-
-fn declares_range_variables(node: Node<'_>) -> bool {
-    let mut cursor = node.walk();
-    let declares = node.children(&mut cursor).any(|child| child.kind() == ":=");
-    declares
-}
-
-fn binding_start(node: Node<'_>) -> usize {
-    match node.kind() {
-        "var_spec" | "const_spec" => node.end_byte(),
-        _ => node.start_byte(),
-    }
-}
-
 fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
     match parent.kind() {
         "expression_list" => parent.parent().is_some_and(|container| {
@@ -171,30 +138,4 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
         "if_statement" | "for_statement" => parent.child_by_field_name("condition") == Some(node),
         _ => false,
     }
-}
-
-fn is_function_type_parameter(node: Node<'_>) -> bool {
-    node.parent()
-        .and_then(|list| list.parent())
-        .is_some_and(|owner| owner.kind() == "function_type")
-}
-
-fn local_go_scope(node: Node<'_>) -> Option<Node<'_>> {
-    ancestors(node).find(|ancestor| {
-        matches!(
-            ancestor.kind(),
-            "block"
-                | "function_declaration"
-                | "method_declaration"
-                | "func_literal"
-                | "if_statement"
-                | "for_statement"
-                | "expression_switch_statement"
-                | "type_switch_statement"
-                | "expression_case"
-                | "default_case"
-                | "type_case"
-                | "communication_case"
-        )
-    })
 }

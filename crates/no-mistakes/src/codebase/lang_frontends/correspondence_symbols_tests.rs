@@ -209,3 +209,19 @@ fn php_global_code_without_namespace_uses_bare_names() {
     assert!(symbols.declarations.contains("plain"));
     assert!(symbols.references.contains("other"));
 }
+
+#[test]
+fn go_parameter_bindings_start_at_the_function_body() {
+    let source = "package demo\n\nfunc use(widget widget) { _ = widget }\n";
+    let symbols = go(source).expect("symbols");
+    assert!(symbols.references.contains("widget"), "{symbols:?}");
+    let shadowed = "package demo\n\nfunc use(widget int) { _ = widget }\n";
+    assert!(!go(shadowed).expect("symbols").references.contains("widget"));
+}
+
+#[test]
+fn php_implemented_interfaces_are_references() {
+    let source = "<?php\nnamespace Acme;\nclass WidgetTest implements Widget {}\n";
+    let symbols = php(source).expect("symbols");
+    assert!(symbols.references.contains("acme.widget"), "{symbols:?}");
+}

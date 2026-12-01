@@ -55,10 +55,13 @@ fn function_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
         .take_while(|child| child.start_byte() < name.start_byte())
         .all(|child| {
             child.kind() != "."
-                && !(child.kind() == "modifiers"
-                    && text(child, source).is_some_and(|value| {
-                        value.split_whitespace().any(|word| word == "private")
-                    }))
+                && !(child.kind() == "modifiers" && has_private_modifier(child, source))
         });
     exported.then(|| text(name, source)).flatten()
+}
+
+fn has_private_modifier(modifiers: Node<'_>, source: &str) -> bool {
+    named_children(modifiers).into_iter().any(|modifier| {
+        modifier.kind() == "visibility_modifier" && text(modifier, source) == Some("private")
+    })
 }

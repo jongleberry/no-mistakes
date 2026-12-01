@@ -92,3 +92,25 @@ fun other() { compute() }
     );
     assert!(symbols.calls.contains("compute"), "{symbols:?}");
 }
+
+#[test]
+fn annotations_do_not_hide_public_functions() {
+    let source = "package example\n\n@Deprecated(\"Use private helper instead\")\nfun compute() = 4\n\nprivate fun hidden() = 1\n";
+    let symbols = collect(source).expect("symbols");
+    assert!(symbols.functions.contains("compute"), "{symbols:?}");
+    assert!(!symbols.functions.contains("hidden"), "{symbols:?}");
+}
+
+#[test]
+fn destructuring_and_loop_bindings_start_after_their_initializers() {
+    let source = "package example\nfun check() {\n    val (compute, ignored) = Pair(compute(), 0)\n    for (other in listOf(other())) { other() }\n}\n";
+    let symbols = collect(source).expect("symbols");
+    for name in ["compute", "other"] {
+        assert!(symbols.calls.contains(name), "{name}: {symbols:?}");
+    }
+    let shadowed = "package example\nfun check() {\n    val (compute, ignored) = Pair(1, 0)\n    compute()\n}\n";
+    assert!(!collect(shadowed)
+        .expect("symbols")
+        .calls
+        .contains("compute"));
+}

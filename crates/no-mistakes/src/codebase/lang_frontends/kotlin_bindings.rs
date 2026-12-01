@@ -38,10 +38,13 @@ pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, na
     }) {
         let from = match scope.kind() {
             "source_file" | "class_body" => 0,
-            _ => match node.parent() {
-                Some(parent) if parent.kind() == "property_declaration" => parent.end_byte(),
-                _ => node.start_byte(),
-            },
+            "for_statement" => named_children(scope)
+                .last()
+                .map_or(node.start_byte(), |body| body.start_byte()),
+            _ => ancestors(node)
+                .take_while(|ancestor| ancestor.id() != scope.id())
+                .find(|ancestor| ancestor.kind() == "property_declaration")
+                .map_or(node.start_byte(), |property| property.end_byte()),
         };
         let entry = bindings
             .entry(scope.id())

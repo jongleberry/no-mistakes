@@ -85,7 +85,7 @@ fn collect_namespace(
                 | "class_constant_access_expression"
                 | "scoped_call_expression"
                 | "scoped_property_access_expression" => children(node).take(1).collect(),
-                "base_clause" => children(node).collect(),
+                "base_clause" | "class_interface_clause" => children(node).collect(),
                 _ => return,
             };
             for name in names {

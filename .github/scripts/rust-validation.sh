@@ -9,11 +9,16 @@ case "${1:-}" in
   test-unit) extra=(--lib --bins) ;;
   test-integration) extra=(--test "*") ;;
   doc) extra=(--doc) ;;
-  *) echo 'Usage: rust-validation.sh {build|test|test-unit|test-integration|doc}' >&2; exit 2 ;;
+  doc-build) extra=(--lib --tests) ;;
+  *) echo 'Usage: rust-validation.sh {build|test|test-unit|test-integration|doc|doc-build}' >&2; exit 2 ;;
 esac
 if [[ $# != 1 ]]; then
   echo 'Expected exactly one validation mode' >&2
   exit 2
+fi
+if [[ "$1" == doc-build ]]; then
+  # Warms the artifacts `doc` reuses (libs plus dev-dependencies); cargo rejects --doc with --no-run.
+  exec cargo build --locked --workspace --all-features "${extra[@]}"
 fi
 if [[ "$1" == build || "$1" == doc ]]; then
   exec cargo test --locked --workspace --all-features "${extra[@]}"

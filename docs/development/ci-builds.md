@@ -1237,7 +1237,22 @@ When the `main` ruleset requires the merge queue, pull requests reach main only
 through it. The queue runs Test CI on the `merge_group` event with the full suite, on the exact commit main
 receives, and both required checks must pass there. Test CI still runs on each
 push to main, because pull request runs restore only caches saved on main:
-caches saved on a merge queue ref are not visible to pull requests. Main pushes
+caches saved on a merge queue ref are not visible to pull requests. A push to main
+builds and saves caches only. It skips the tests, coverage gates, lints, and the
+aggregate `Lint and source checks` and `Tests with coverage` jobs, so main has
+no separate green signal from Test CI: the merge queue is the gate. Pushes to
+`ci/cold-build` and `ci/warm-build-*` measure the full suite and still run
+everything. The jobs that still run on a push to main are `changes`,
+`quality-source` (pnpm and wheel caches), `quality-rust` (Clippy and check
+caches, except the `default-feature Clippy` and PostgreSQL source identities
+entries, which save no cache), `linux-runtime`, `ast-analysis` (ast-grep release
+zip), `docs-tests` (builds the workspace libraries that documentation tests reuse with `rust-validation.sh
+doc-build` and runs no documentation tests, so that cache stays fresh),
+`native-test-build`, `native-rust-tests-macos`, `native-api-tests`,
+`native-api-tests-macos`, `standalone-build`, `rust-coverage-build`, and
+`retain-caches`; each runs only its build and cache steps.
+[`ci-push-cache-only.test.cjs`](../../.github/scripts/ci-push-cache-only.test.cjs)
+locks this set. Main pushes
 group by ref without cancelling. A started run finishes and saves its caches,
 and GitHub keeps only the newest waiting run, so a main push superseded while
 waiting gets no run. Cancelling the run in progress would stop caches from
@@ -1252,7 +1267,8 @@ Merge queue runs use full scope. On push branches,
 because middle push commits can be skipped, path-scoping steps resolve
 their diff base through
 [`push-diff-base.cjs`](../../.github/scripts/push-diff-base.cjs) from the most
-recent successful Test CI push run on the branch, falling back to full scope
+recent successful Test CI push run on the branch (a cache-only run, so success
+no longer implies passing tests), falling back to full scope
 when no prior ancestor run is available.
 
 Benchmarks run in the dedicated

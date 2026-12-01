@@ -14,7 +14,11 @@ const results = JSON.parse(
 
 test("CI reports and gates stop on workflow cancellation and still run after failures", () => {
   for (const name of ["quality", "javascript-coverage", "tests-gate"]) {
-    assert.match(job(name), /^    if: \$\{\{ !cancelled\(\) \}\}$/m, name);
+    assert.match(
+      job(name),
+      /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) \}\}$/m,
+      name,
+    );
   }
   assert.match(
     workflowJob(benchmarkWorkflow, "benchmark-gate"),
@@ -34,7 +38,7 @@ test("JavaScript coverage rejects any unsuccessful shard result", () => {
     const child = spawnSync("bash", ["-eu", "-c", script], {
       env: { ...process.env, SHARDS: fixture.result },
     });
-  assert.equal(child.status, fixture.exit, fixture.result);
+    assert.equal(child.status, fixture.exit, fixture.result);
   }
 });
 
@@ -43,9 +47,7 @@ test("Rust tests and coverage rejects any unsuccessful producer or shard on push
     "      - name: Require successful Rust producer and all test shards\n",
   )[1];
   assert.ok(step);
-  const script = step
-    .split("        run: |\n")[1]
-    .replace(/^          /gm, "");
+  const script = step.split("        run: |\n")[1].replace(/^          /gm, "");
   const passed = {
     BUILD_RESULT: "success",
     SHARD_RESULT: "success",
@@ -109,7 +111,11 @@ for (const name of ["quality", "tests-gate"]) {
   test(`${name} cannot pass when a dependency fails, cancels, or skips`, () => {
     const body = job(name);
     assert.ok(body);
-    assert.ok(body.includes("\n    if: ${{ !cancelled() }}\n"));
+    assert.ok(
+      body.includes(
+        "\n    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}\n",
+      ),
+    );
     const needs = body
       .match(/needs:\s*\[([^\]]+)\]/)[1]
       .split(",")

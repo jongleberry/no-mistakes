@@ -132,11 +132,14 @@ test("Rust validation uses the same path scope on every event and merges skip wi
     assert.match(job(name), /if: \$\{\{ needs.changes.outputs.rust == 'true' \}\}/);
   assert.match(
     job("tests"),
-    /^    if: \$\{\{ !cancelled\(\) && needs.changes.outputs.rust == 'true' \}\}$/m,
+    /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) && needs.changes.outputs.rust == 'true' \}\}$/m,
   );
   assert.match(workflow, /node --test[^\n]*rust-pr-scope.test.cjs/);
   assert.match(job("tests-gate"), /name: Tests with coverage\n/);
-  assert.match(job("tests-gate"), /if: \$\{\{ !cancelled\(\) \}\}/);
+  assert.match(
+    job("tests-gate"),
+    /if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) \}\}/,
+  );
   assert.match(job("ast-analysis"), /name: AST analysis\n/);
   assert.doesNotMatch(job("ast-analysis"), /^    if:/m);
 });

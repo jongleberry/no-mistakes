@@ -2,6 +2,8 @@ use super::facts::LangFactMap;
 use super::jvm::{self, Syntax};
 #[path = "kotlin_http.rs"]
 mod http;
+#[path = "kotlin_symbols.rs"]
+mod symbols;
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::path::{Path, PathBuf};
@@ -32,7 +34,7 @@ fn extract_kotlin_imports(source: &str) -> Vec<String> {
     let mut values: Vec<String> = kotlin_import_re()
         .captures_iter(source)
         .filter_map(|cap| {
-            let path = cap.get(1)?.as_str();
+            let path = &cap[1];
             if path.ends_with(".*") || path.ends_with('.') || path.contains('*') {
                 None
             } else {
@@ -71,3 +73,7 @@ fn kotlin_decl_re() -> &'static Regex {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "kotlin_tests.rs"]
 mod tests;
+
+pub(super) fn collect_correspondence_symbols(source: &str) -> Option<super::facts::KotlinSymbols> {
+    symbols::collect(source)
+}

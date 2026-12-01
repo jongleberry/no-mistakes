@@ -1,0 +1,11 @@
+version: 2
+tests:
+  go: { modules: [app] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["app/**"]
+    options:
+      language: go
+      testDirectories: [tests]
+      checks: [location]

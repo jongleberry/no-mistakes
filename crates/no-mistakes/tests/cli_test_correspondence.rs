@@ -113,12 +113,37 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
             case("analysis", root, ".no-mistakes.yml"),
             case("invalid-pattern", root, "invalid-pattern.yml"),
             case("invalid-directory", root, "invalid-directory.yml"),
+            case("missing-roots", root, "missing-roots.yml"),
         ],
         &[],
         &[],
     );
     assert_eq!(report["invalid-pattern"]["exitCode"], 2, "{report}");
     assert_eq!(report["invalid-directory"]["exitCode"], 2, "{report}");
+    assert_eq!(report["missing-roots"]["exitCode"], 1, "{report}");
+    let incomplete = report["missing-roots"]["report"]["incomplete"].to_string();
+    for key in [
+        "tests.python.packages",
+        "tests.go.modules",
+        "tests.rails.apps",
+        "tests.php.apps",
+        "tests.java.packages",
+        "tests.kotlin.packages",
+        "tests.elixir.apps",
+        "tests.dart.packages",
+        "tests.swift.packages",
+        "tests.dotnet.solutions or tests.dotnet.projects",
+    ] {
+        assert!(incomplete.contains(key), "{key}: {report}");
+    }
+    for language in [
+        "python", "go", "ruby", "php", "java", "kotlin", "elixir", "dart", "swift", "csharp",
+    ] {
+        assert!(
+            incomplete.contains(&format!("language `{language}`")),
+            "{language}: {report}"
+        );
+    }
     let analysis = &report["analysis"];
     assert_eq!(analysis["exitCode"], 1, "{analysis}");
     let findings = analysis["report"]["rules"].as_array().unwrap();
@@ -143,4 +168,129 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
         ]),
         "{analysis}",
     );
+}
+
+#[test]
+fn test_correspondence_frontend_profiles_match_snapshot() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_frontends",
+        &[
+            case(
+                "frontends",
+                "test-cases/rules/test-correspondence/frontends",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "dotnet-projects",
+                "test-cases/rules/test-correspondence/frontends",
+                "dotnet-projects.yml",
+            ),
+            case(
+                "dotnet-mixed",
+                "test-cases/rules/test-correspondence/frontends",
+                "dotnet-mixed.yml",
+            ),
+            case(
+                "dotnet-solution-projects",
+                "test-cases/rules/test-correspondence/frontends",
+                "dotnet-solution-projects.yml",
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let import_only = "csharp/tests/Library.Tests/ImportOnlyTests.cs";
+    for key in ["dotnet-projects", "dotnet-solution-projects"] {
+        let projects = &report[key];
+        assert_eq!(projects["exitCode"], 1, "{projects}");
+        let findings = projects["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{projects}");
+        assert_eq!(findings[0]["file"], import_only, "{projects}");
+    }
+    let mixed = &report["dotnet-mixed"];
+    assert_eq!(mixed["exitCode"], 1, "{mixed}");
+    let mixed_findings = mixed["report"]["rules"].as_array().unwrap();
+    assert_eq!(mixed_findings.len(), 2, "{mixed}");
+    assert_eq!(
+        mixed_findings[0]["file"], "csharp/src/Library/Uncovered.cs",
+        "{mixed}"
+    );
+    let results = &report["frontends"];
+    assert_eq!(results["exitCode"], 1, "{results}");
+    let findings = results["report"]["rules"].as_array().unwrap();
+    let paths: std::collections::BTreeSet<_> = findings
+        .iter()
+        .filter_map(|finding| finding["file"].as_str())
+        .collect();
+    assert_eq!(
+        paths,
+        std::collections::BTreeSet::from([
+            import_only,
+            "python/tests/test_foreign.py",
+            "python/tests/test_other.py",
+            "python/tests/test_orphan.py",
+            "python_custom/tests/integration/scenario.py",
+            "go/constraint_test.go",
+            "go/generic_test.go",
+            "go/other_test.go",
+            "go/orphan_test.go",
+            "go/rng_test.go",
+            "go/shadowed_test.go",
+            "java/src/test/java/example/QualifiedOnlyTest.java",
+            "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt",
+            "kotlin/src/test/kotlin/example/CatchShadowTest.kt",
+            "kotlin/src/test/kotlin/example/EnumShadowTest.kt",
+            "kotlin/src/test/kotlin/example/DoWhileShadowTest.kt",
+            "kotlin/src/test/kotlin/example/PrivateFunctionTest.kt",
+            "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/WhenShadowTest.kt",
+            "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt",
+        ]),
+        "{results}"
+    );
+}
+
+#[test]
+fn test_correspondence_go_expected_sources_stay_in_the_package_directory() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_go_boundary",
+        &[case(
+            "go-boundary",
+            "test-cases/rules/test-correspondence/go-boundary",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["go-boundary"];
+    assert_eq!(result["exitCode"], 1, "{result}");
+    let files: std::collections::BTreeSet<_> = result["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|finding| finding["file"].as_str())
+        .collect();
+    assert_eq!(
+        files,
+        std::collections::BTreeSet::from(["app/tests/widget_test.go", "app/widget.go"]),
+        "{result}"
+    );
+}
+
+#[test]
+fn test_correspondence_python_source_root_wins_over_an_indexed_root_module() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_python_source_root",
+        &[case(
+            "python-source-root",
+            "test-cases/rules/test-correspondence/python-source-root",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["python-source-root"];
+    assert_eq!(result["exitCode"], 0, "{result}");
 }

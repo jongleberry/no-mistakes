@@ -1,5 +1,8 @@
-use super::options::{configured, Language, Options};
+use super::options::{Language, Options};
 use std::path::{Path, PathBuf};
+
+mod paths;
+use paths::{configured, remove_directory, source_target};
 
 const JS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
 const JS_TEST_NAMES: &[&str] = &[
@@ -12,6 +15,8 @@ pub(super) struct Layout<'a> {
     pub(super) options: &'a Options,
     patterns: Vec<&'a str>,
     directories: Vec<&'a str>,
+    source_directories: Vec<&'a str>,
+    extensions: &'static [&'static str],
     integration_directories: Vec<&'a str>,
 }
 
@@ -24,15 +29,22 @@ pub(super) struct TestLocation {
 
 impl<'a> Layout<'a> {
     pub(super) fn new(options: &'a Options) -> Self {
-        let (patterns, directories, integration_directories): (&[_], &[_], &[_]) =
+        let profile = options.language.frontend();
+        let (extensions, patterns, directories, source_directories, integration_directories): (&[_], &[_], &[_], &[_], &[_]) =
             match options.language {
-                Language::TypeScript => (JS_TEST_NAMES, &["__tests__"], &[]),
-                Language::Rust => (&["*_tests.rs"], &["tests"], &["tests"]),
+                Language::TypeScript => (JS_EXTENSIONS, JS_TEST_NAMES, &["__tests__"], &["src"], &[]),
+                Language::Rust => (&["rs"], &["*_tests.rs"], &["tests"], &["src"], &["tests"]),
+                _ => {
+                    let profile = profile.expect("each language defines a correspondence profile");
+                    (profile.extensions, profile.patterns, profile.directories, profile.sources, &[])
+                }
             };
         Self {
             options,
             patterns: configured(&options.test_name_patterns, patterns),
             directories: configured(&options.test_directories, directories),
+            source_directories: configured(&options.source_directories, source_directories),
+            extensions,
             integration_directories: configured(&options.integration_directories, integration_directories),
         }
     }
@@ -45,21 +57,21 @@ impl<'a> Layout<'a> {
     }
 
     pub(super) fn handles(&self, path: &Path) -> bool {
+        let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
         let extension = path.extension().and_then(|extension| extension.to_str());
-        match self.options.language {
-            Language::TypeScript => extension.is_some_and(|ext| JS_EXTENSIONS.contains(&ext))
-                && !path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
-                    [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| name.ends_with(suffix))
-                }),
-            Language::Rust => extension == Some("rs"),
-        }
+        let bootstrap = self.options.language.bootstrap_files().contains(&name);
+        let declaration = self.options.language == Language::TypeScript && [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| name.ends_with(suffix));
+        extension.is_some_and(|extension| self.extensions.contains(&extension)) && !bootstrap && !declaration
     }
 
-    pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool) -> Option<TestLocation> {
+    pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool, project_source: Option<&Path>) -> Option<TestLocation> {
         let name = file.file_name()?.to_str()?;
         let directory = file.parent()?;
+        let project_directory = project_source.and_then(|source| {
+            Some(source.join(directory.strip_prefix(package).ok()?))
+        });
         let integration = explicit_test || self.integration_relative(file, package).is_some();
-        let mirrored = self.mirrored_source_dirs(package, directory, integration);
+        let mirrored = self.mirrored_source_dirs(package, directory);
         let mut named = self.test_stems(name).peekable();
         let has_named = named.peek().is_some();
         let rust_parent = if self.options.language == Language::Rust {
@@ -82,7 +94,8 @@ impl<'a> Layout<'a> {
             None
         };
         if !integration && !has_named && rust_parent.is_none()
-            && (self.options.language == Language::TypeScript || mirrored.is_empty()) {
+            && (mirrored.is_empty() || self.options.language != Language::Rust)
+        {
             return None;
         }
         let mut expected = Vec::new();
@@ -102,6 +115,9 @@ impl<'a> Layout<'a> {
                 for source_directory in &source_dirs {
                     self.add_sources(source_directory, stem, &mut expected);
                 }
+                if let Some(source) = &project_directory {
+                    self.add_sources(source, stem, &mut expected);
+                }
             }
         }
         let mut attached_sources = Vec::new();
@@ -117,14 +133,20 @@ impl<'a> Layout<'a> {
         Some(TestLocation { integration, expected, attached_sources, rust_child: rust_parent.is_some() })
     }
 
-    pub(super) fn is_ts_test_support(&self, file: &Path, package: &Path) -> bool {
-        self.options.language == Language::TypeScript && self.integration_relative(file, package).is_none()
-            && file.file_name().and_then(|name| name.to_str()).is_some_and(|name| self.test_stems(name).next().is_none())
-            && file.parent().is_some_and(|directory| {
-                self.directories.iter().any(|marker| {
-                    remove_directory(package, directory, Path::new(marker)).is_some()
-                })
-            })
+    pub(super) fn is_test_support(&self, file: &Path, package: &Path, project_source: Option<&Path>) -> bool {
+        let Some(name) = file.file_name().and_then(|name| name.to_str()) else { return false };
+        let Some(directory) = file.parent() else { return false };
+        let matching_test_directory = || self.directories.iter().any(|marker| {
+            remove_directory(package, directory, Path::new(marker)).is_some()
+        });
+        if self.options.language == Language::Python && name == "__init__.py" && matching_test_directory() {
+            return true;
+        }
+        self.options.language != Language::Rust
+            && self.integration_relative(file, package).is_none()
+            && self.test_stems(name).next().is_none()
+            && (project_source.is_some_and(|_| directory.starts_with(package))
+                || matching_test_directory())
     }
 
     fn test_stems<'n>(&'n self, name: &'n str) -> impl Iterator<Item = &'n str> + 'n {
@@ -138,20 +160,27 @@ impl<'a> Layout<'a> {
         &self,
         package: &Path,
         directory: &Path,
-        integration: bool,
     ) -> Vec<PathBuf> {
         let mut dirs: Vec<_> = self
             .directories
             .iter()
             .filter_map(|dir| remove_directory(package, directory, Path::new(dir)))
             .collect();
-        if self.options.language == Language::TypeScript || integration {
-            let src_dirs: Vec<_> = dirs
-                .iter()
-                .filter_map(|dir| dir.strip_prefix(package).ok())
-                .map(|dir| package.join("src").join(dir))
-                .collect();
-            dirs.extend(src_dirs);
+        let relatives: Vec<_> = dirs
+            .iter()
+            .filter_map(|dir| dir.strip_prefix(package).ok())
+            .map(Path::to_path_buf)
+            .collect();
+        for relative in &relatives {
+            for source in &self.source_directories {
+                let source_root = package.join(source);
+                dirs.push(source_root.join(relative));
+                if matches!(self.options.language, Language::Swift | Language::Csharp) {
+                    if let Some(adjusted) = source_target(relative) {
+                        dirs.push(source_root.join(adjusted));
+                    }
+                }
+            }
         }
         dirs
     }
@@ -167,33 +196,4 @@ impl<'a> Layout<'a> {
     fn integration_relative<'p>(&self, file: &'p Path, package: &Path) -> Option<&'p Path> {
         self.integration_directories.iter().find_map(|dir| file.strip_prefix(package.join(dir)).ok())
     }
-
-    fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {
-        match self.options.language {
-            Language::TypeScript => {
-                for ext in JS_EXTENSIONS {
-                    expected.push(directory.join(format!("{stem}.{ext}")));
-                    expected.push(directory.join(stem).join(format!("index.{ext}")));
-                }
-            }
-            Language::Rust => {
-                expected.push(directory.join(format!("{stem}.rs")));
-                expected.push(directory.join(stem).join("mod.rs"));
-            }
-        }
-    }
-}
-
-fn remove_directory(package: &Path, directory: &Path, marker: &Path) -> Option<PathBuf> {
-    let relative = directory.strip_prefix(package).ok()?;
-    for ancestor in relative.ancestors() {
-        if ancestor.ends_with(marker) {
-            let mut base = ancestor.to_path_buf();
-            for _ in marker.components() {
-                base.pop();
-            }
-            return Some(package.join(base).join(relative.strip_prefix(ancestor).ok()?));
-        }
-    }
-    None
 }

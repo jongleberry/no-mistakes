@@ -1,0 +1,42 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: python
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: go
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: ruby
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: php
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: java
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: kotlin
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: elixir
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: dart
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: swift
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: csharp

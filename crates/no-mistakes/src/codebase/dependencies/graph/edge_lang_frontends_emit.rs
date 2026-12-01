@@ -4,21 +4,42 @@ fn emit_lang_edges(
     ref_kind: EdgeKind,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
+    correspondence: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) {
+    if let Some(symbols) = correspondence {
+        match ref_kind {
+            EdgeKind::KotlinReference => {
+                emit_kotlin_function_edges(facts, symbols, edges, interner)
+            }
+            EdgeKind::GoReference | EdgeKind::PhpUse => {
+                emit_parsed_subject_edges(facts, symbols, ref_kind, edges, interner)
+            }
+            EdgeKind::JavaReference => {
+                emit_java_qualified_subject_edges(facts, symbols, edges, interner)
+            }
+            _ => {}
+        }
+    }
     for file in facts.files.values() {
         for import in &file.imports {
             if let Some(targets) = facts.files_by_module.get(import) {
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
-                        matches!(
-                            import_kind,
-                            EdgeKind::GoImport
-                                | EdgeKind::JavaImport
-                                | EdgeKind::KotlinImport
-                                | EdgeKind::ElixirImport
-                                | EdgeKind::DartImport
-                        )
+                        (correspondence.is_some()
+                            && targets.len() == 1
+                            && matches!(
+                                import_kind,
+                                EdgeKind::PythonImport | EdgeKind::PhpUse | EdgeKind::RubyRequire
+                            ))
+                            || matches!(
+                                import_kind,
+                                EdgeKind::GoImport
+                                    | EdgeKind::JavaImport
+                                    | EdgeKind::KotlinImport
+                                    | EdgeKind::ElixirImport
+                                    | EdgeKind::DartImport
+                            )
                             || facts
                                 .files
                                 .get(*target)
@@ -34,10 +55,15 @@ fn emit_lang_edges(
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
-                        facts
-                            .files
-                            .get(*target)
-                            .is_some_and(|other| reference_target_allowed(file, other, reference))
+                        facts.files.get(*target).is_some_and(|other| {
+                            let parsed_go_reference = correspondence.is_some()
+                                && ref_kind == EdgeKind::GoReference
+                                && file.path.parent() == other.path.parent();
+                            (!parsed_go_reference && reference_target_allowed(file, other, reference))
+                                || correspondence.is_some_and(|symbols| {
+                                    same_jvm_namespace(file, other, reference, ref_kind, symbols)
+                                })
+                        })
                     })
                     .cloned()
                     .collect();

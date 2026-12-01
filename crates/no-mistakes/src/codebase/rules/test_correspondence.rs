@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 mod layout;
 mod options;
+mod profiles;
 mod subject;
 use layout::{Layout, TestLocation};
 use options::{Check, Direction, Language, Options};
@@ -30,7 +31,13 @@ pub(super) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             Language::TypeScript if options.checks(Check::Subject) => {
                 plan.include(GraphBuildPlan::imports_and_workspace());
             }
-            Language::TypeScript => {}
+            Language::Csharp => plan.dotnet = true,
+            _ if !options.checks(Check::Subject) => {}
+            Language::Swift => plan.swift = true,
+            _ => {
+                plan.language_frontends = true;
+                plan.correspondence_frontends = true;
+            }
         }
     }
     (!applications.is_empty()).then_some(plan)
@@ -48,21 +55,32 @@ pub(super) fn check(
         .collect();
     let visible = all_files.iter().map(PathBuf::as_path).collect();
     let mut diagnostics = AnalysisDiagnostics::default();
+    let dotnet_subjects = profiles::dotnet_project_subjects(graph);
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.strict_rule_options()?;
         let layout = Layout::new(&options);
+        let language_roots: PathSet = options.language.package_roots(root, config, graph).into_iter().collect();
+        if options.language.frontend().is_some() && language_roots.is_empty() {
+            anyhow::bail!(
+                "test-correspondence language `{}` has no package roots, so it would report nothing; configure `{}` in the tests section of the config (docs/rules/test-correspondence.md)",
+                options.language.name(),
+                options.language.roots_key(),
+            );
+        }
         let files = super::selected_rule_files(root, config, rule, all_files)?;
         let inventory = files.iter().map(PathBuf::as_path).filter(|file| {
-            layout.handles(file) && !(options.language == Language::TypeScript
-                && ts_package(root, &package_roots, file).is_some_and(|package| layout.is_ts_test_support(file, package)))
-                && !(options.language == Language::Rust && (
+            layout.handles(file) && !(options.language == Language::Rust && (
                 graph.rust_test_facts.explicit_test_helper(file)
                 || graph.rust_test_facts.owner(file).is_some_and(|package| {
                     layout.auxiliary_integration(file, package, graph.rust_test_facts.explicit_test(file))
                 })
             ))
         }).collect();
-        let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots };
+        let mut analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots, language_roots: &language_roots, dotnet_subjects: &dotnet_subjects };
+        let support: Vec<_> = analysis.inventory.iter().copied().filter(|file| analysis.is_test_support(file)).collect();
+        for file in support {
+            analysis.inventory.remove(file);
+        }
         let findings = analysis.run();
         diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
     }
@@ -76,18 +94,20 @@ struct Application<'a> {
     inventory: std::collections::BTreeSet<&'a Path>,
     visible: &'a std::collections::BTreeSet<&'a Path>,
     package_roots: &'a PathSet,
-}
-
-fn ts_package<'a>(root: &'a Path, package_roots: &PathSet, file: &'a Path) -> Option<&'a Path> {
-    file.ancestors().find(|ancestor| package_roots.contains(*ancestor))
-        .or_else(|| file.ancestors().find(|ancestor| *ancestor == root))
+    language_roots: &'a PathSet,
+    dotnet_subjects: &'a FxHashMap<PathBuf, PathBuf>,
 }
 
 impl<'a> Application<'a> {
     fn package<'p>(&'p self, file: &'p Path) -> Option<&'p Path> {
         match self.layout.options.language {
             Language::Rust => self.graph.rust_test_facts.owner(file),
-            Language::TypeScript => ts_package(self.root, self.package_roots, file),
+            Language::TypeScript => file.ancestors().find(|ancestor| self.package_roots.contains(*ancestor))
+                .or_else(|| file.ancestors().find(|ancestor| *ancestor == self.root)),
+            Language::Go => file.ancestors()
+                .find(|ancestor| self.language_roots.contains(*ancestor) || self.visible.contains(ancestor.join("go.mod").as_path()))
+                .filter(|ancestor| self.language_roots.contains(*ancestor)),
+            _ => file.ancestors().find(|ancestor| self.language_roots.contains(*ancestor)),
         }
     }
 
@@ -160,12 +180,6 @@ impl<'a> Application<'a> {
         (coverage, findings)
     }
 
-    fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
-        let mut finding = self.finding(file, 1, message, None);
-        finding.target = Some("unanalyzable".to_owned());
-        finding
-    }
-
     fn finding(&self, file: &Path, line: usize, message: &str, target: Option<&Path>) -> RuleFinding {
         let file = relative_slash_path(self.root, file);
         RuleFinding {
@@ -178,3 +192,6 @@ impl<'a> Application<'a> {
         }
     }
 }
+
+mod python_sources;
+pub(crate) use python_sources::python_source_directories;

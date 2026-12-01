@@ -1,4 +1,6 @@
 mod cli;
+mod correspondence_facts;
+mod correspondence_symbols;
 mod dart;
 pub(crate) mod declaration_lines;
 mod elixir;
@@ -51,15 +53,23 @@ mod tests_p3;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_php_uses;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod correspondence_symbols_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod facts_tests;
+
 use std::path::{Path, PathBuf};
 
 pub(crate) use cli::{
     each_lang_map, lang_config_from_v2, lang_config_is_empty, matching_cluster,
     queue_globs_from_v2, QueueGlobMatchers,
 };
+pub(crate) use correspondence_facts::CorrespondenceFacts;
 pub(crate) use dart::{collect_dart_facts, extract_http_paths};
 pub(crate) use elixir::collect_elixir_facts;
-pub(crate) use facts::{configured_roots, LangFactMap, LangFileFacts};
+pub(crate) use facts::{
+    configured_roots, module_from_path, LangFactMap, LangFileFacts, SubjectSymbols,
+};
 pub(crate) use go::collect_go_facts;
 pub(crate) use http_clients::{extract_dotnet, normalize_route_pattern};
 pub(crate) use java::collect_java_facts;
@@ -95,6 +105,7 @@ pub(crate) struct CollectedLangFacts {
     pub kotlin: LangFactMap,
     pub elixir: LangFactMap,
     pub dart: LangFactMap,
+    correspondence: std::sync::OnceLock<CorrespondenceFacts>,
 }
 
 pub(crate) fn collect_all_lang_facts(
@@ -123,5 +134,16 @@ pub(crate) fn collect_all_lang_facts(
         kotlin: collect_kotlin_facts(root, &parts.kt, &config.kotlin_packages, sources),
         elixir: collect_elixir_facts(root, &parts.elixir, &config.elixir_apps, sources),
         dart: collect_dart_facts(root, &parts.dart, &config.dart_packages, sources),
+        correspondence: std::sync::OnceLock::new(),
+    }
+}
+
+impl CollectedLangFacts {
+    pub(crate) fn correspondence(
+        &self,
+        sources: &crate::codebase::ts_source::SourceStore,
+    ) -> &CorrespondenceFacts {
+        self.correspondence
+            .get_or_init(|| CorrespondenceFacts::collect(self, sources))
     }
 }

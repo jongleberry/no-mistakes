@@ -1,7 +1,7 @@
 use super::*;
 use std::path::PathBuf;
 
-fn fixture(name: &str) -> PathBuf {
+pub(super) fn fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/lang-frontends")
@@ -9,13 +9,13 @@ fn fixture(name: &str) -> PathBuf {
     )
 }
 
-fn store_for(files: &[PathBuf]) -> crate::codebase::ts_source::SourceStore {
+pub(super) fn store_for(files: &[PathBuf]) -> crate::codebase::ts_source::SourceStore {
     crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
         crate::codebase::ts_source::FileInventory::from_paths(files),
     ))
 }
 
-fn all_files(root: &std::path::Path) -> Vec<PathBuf> {
+pub(super) fn all_files(root: &std::path::Path) -> Vec<PathBuf> {
     let repo = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
     );

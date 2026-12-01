@@ -56,6 +56,7 @@ fn lang_facts_once_options(config: &crate::config::v2::NoMistakesConfig) -> Grap
     let tests = &config.tests;
     GraphConfigOptions {
         python_packages: tests.python.packages.clone(),
+        python_correspondence_source_directories: Vec::new(),
         go_modules: tests.go.modules.clone(),
         rust_packages: tests.rust.packages.clone(),
         rails_apps: tests.rails.apps.clone(),
@@ -131,6 +132,7 @@ fn lang_facts_once_queue_routes_and_graph_extract_each_file_once() {
         &sources,
         &crate::codebase::analysis_session::PathInterner::new(),
         &session,
+        false,
     );
     assert_eq!(lang_facts_once_extractions(&observer), once);
 

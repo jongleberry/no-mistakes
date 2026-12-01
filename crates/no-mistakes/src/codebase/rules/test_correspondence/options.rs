@@ -1,12 +1,6 @@
 use anyhow::{ensure, Result};
 use serde::Deserialize;
 
-pub(super) fn configured<'a>(value: &'a Option<Vec<String>>, defaults: &[&'a str]) -> Vec<&'a str> {
-    value.as_ref().map_or_else(|| defaults.to_vec(), |values| {
-        values.iter().map(String::as_str).collect()
-    })
-}
-
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub(super) enum Language {
@@ -14,6 +8,16 @@ pub(super) enum Language {
     #[serde(rename = "typescript", alias = "javascript")]
     TypeScript,
     Rust,
+    Python,
+    Go,
+    Ruby,
+    Php,
+    Java,
+    Kotlin,
+    Elixir,
+    Dart,
+    Swift,
+    Csharp,
 }
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
@@ -38,6 +42,7 @@ pub(crate) struct Options {
     pub(super) language: Language,
     pub(super) test_name_patterns: Option<Vec<String>>,
     pub(super) test_directories: Option<Vec<String>>,
+    pub(super) source_directories: Option<Vec<String>>,
     pub(super) stem_suffixes_to_strip: Option<Vec<String>>,
     pub(super) integration_directories: Option<Vec<String>>,
     pub(super) inline_test_modules: Option<Vec<String>>,
@@ -62,7 +67,7 @@ impl Options {
                 );
             }
         }
-        for directories in [&self.test_directories, &self.integration_directories]
+        for directories in [&self.test_directories, &self.integration_directories, &self.source_directories]
             .into_iter()
             .flatten()
         {

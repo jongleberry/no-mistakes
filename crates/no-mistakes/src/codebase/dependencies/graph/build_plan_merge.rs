@@ -33,6 +33,7 @@ impl GraphBuildPlan {
         self.terraform |= other.terraform;
         self.language_frontends |= other.language_frontends;
         self.rust_test_facts |= other.rust_test_facts;
+        self.correspondence_frontends |= other.correspondence_frontends;
         self.trpc |= other.trpc;
     }
 }

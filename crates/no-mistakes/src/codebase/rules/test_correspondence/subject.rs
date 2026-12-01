@@ -1,16 +1,36 @@
 use super::*;
 
 impl Application<'_> {
+    pub(super) fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
+        let mut finding = self.finding(file, 1, message, None);
+        finding.target = Some("unanalyzable".to_owned());
+        finding
+    }
+
+    fn test_project_source(&self, package: &Path) -> Option<&Path> {
+        if self.layout.options.language == Language::Csharp {
+            self.dotnet_subjects.get(package).map(PathBuf::as_path)
+        } else {
+            None
+        }
+    }
+
     pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
-        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file))
+        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file), self.test_project_source(package))
+    }
+
+    pub(super) fn is_test_support(&self, file: &Path) -> bool {
+        self.package(file).is_some_and(|package| {
+            self.layout.is_test_support(file, package, self.test_project_source(package))
+        })
     }
 
     pub(super) fn subject_candidate(&self, file: &Path) -> bool {
         self.layout.handles(file) && self.package(file).is_some_and(|package| {
             !self.graph.rust_test_facts.explicit_test_helper(file)
-                && !self.layout.is_ts_test_support(file, package)
                 && !self.layout.auxiliary_integration(file, package, self.graph.rust_test_facts.explicit_test(file))
                 && self.test_location(file, package).is_none()
+                && !self.layout.is_test_support(file, package, self.test_project_source(package))
         })
     }
 
@@ -28,7 +48,7 @@ impl Application<'_> {
         let rust_sidecar = self.layout.options.language == Language::Rust && !test.integration;
         let eligible = |source: &Path| {
             self.visible.contains(source)
-                && self.package(file) == self.package(source)
+                && self.same_subject_package(file, source)
                 && if self.inventory.contains(source) {
                     !tests.contains_key(source)
                 } else {
@@ -78,16 +98,32 @@ impl Application<'_> {
             .filter(|(_, kind)| subject_edge(self.layout.options.language, *kind))
             .filter_map(|(node, _)| node.as_file())
             .filter(|target| self.subject_candidate(target));
-        let (local, foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.package(path) == self.package(file));
+        let (local, foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
         if local.is_empty() && !foreign.is_empty() {
             let target = foreign[0];
             let package = self.package(target).unwrap();
-            let destination = relative_slash_path(self.root, package);
+            let destination = relative_slash_path(self.root, self.subject_package(package, target));
             findings.push(self.finding(file, 1, &format!("test subject lives in another package; move the test to {destination}"), Some(target)));
         } else if (test.integration && local.is_empty())
             || (!expected.is_empty() && expected.iter().all(|source| !local.contains(source)))
         {
             findings.push(self.finding(file, 1, "test must use its corresponding source module", expected.first().copied()));
+        }
+    }
+
+    pub(super) fn same_subject_package(&self, file: &Path, target: &Path) -> bool {
+        self.package(file).zip(self.package(target)).is_some_and(|(left, right)| {
+            self.subject_package(left, file) == self.subject_package(right, target)
+                || (self.layout.options.language == Language::Csharp
+                    && self.dotnet_subjects.get(left).is_some_and(|source| source == right))
+        })
+    }
+
+    fn subject_package<'a>(&self, root: &'a Path, file: &'a Path) -> &'a Path {
+        if self.layout.options.language == Language::Go {
+            file.parent().unwrap_or(root)
+        } else {
+            root
         }
     }
 }
@@ -98,5 +134,6 @@ fn subject_edge(language: Language, kind: EdgeKind) -> bool {
         Language::TypeScript => matches!(kind, EdgeKind::Import | EdgeKind::Require
             | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
             | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
+        _ => language.frontend().is_some_and(|profile| profile.edges.contains(&kind)),
     }
 }

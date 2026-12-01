@@ -998,6 +998,21 @@ test("test correspondence exports its configuration types", () => {
   assert.match(declarations, /language\?: TestCorrespondenceLanguage;/);
   assert.match(declarations, /direction\?: TestCorrespondenceDirection;/);
   assert.match(declarations, /checks\?: TestCorrespondenceCheck\[\];/);
+  assert.match(declarations, /sourceDirectories\?: string\[\];/);
+  for (const language of [
+    "python",
+    "go",
+    "ruby",
+    "php",
+    "java",
+    "kotlin",
+    "elixir",
+    "dart",
+    "swift",
+    "csharp",
+  ]) {
+    assert.match(declarations, new RegExp(`"${language}"`));
+  }
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/test-correspondence-types";/,

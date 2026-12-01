@@ -1,0 +1,10 @@
+version: 2
+tests:
+  python: { packages: [., app] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["app/**"]
+    options:
+      language: python
+      direction: test-to-source

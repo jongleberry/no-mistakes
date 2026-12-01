@@ -4,10 +4,9 @@ fn collect_language_frontend_edges_for_test(
     config_options: Option<&GraphConfigOptions>,
 ) -> Vec<Edge> {
     let files = std::sync::Arc::new(all_files.to_vec());
+    let inventory = crate::codebase::ts_source::FileInventory::from_paths(all_files);
     let sources = std::sync::Arc::new(crate::codebase::ts_source::SourceStore::new(
-        std::sync::Arc::new(crate::codebase::ts_source::FileInventory::from_paths(
-            all_files,
-        )),
+        std::sync::Arc::new(inventory),
     ));
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     super::collect_language_frontend_edges(
@@ -17,6 +16,7 @@ fn collect_language_frontend_edges_for_test(
         &sources,
         &crate::codebase::analysis_session::PathInterner::new(),
         &session,
+        false,
     )
 }
 fn lang_fixture(name: &str) -> PathBuf {

@@ -102,5 +102,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "invalid-pattern": {
     "exitCode": 2,
     "stderr": "error: invalid-pattern.yml:5: invalid options for rule `test-correspondence`: testNamePatterns entries must be file-name patterns with one '*' stem: **.test.ts\n"
+  },
+  "missing-roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `csharp` has no package roots, so it would report nothing; configure `tests.dotnet.solutions or tests.dotnet.projects` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `dart` has no package roots, so it would report nothing; configure `tests.dart.packages` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `elixir` has no package roots, so it would report nothing; configure `tests.elixir.apps` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `go` has no package roots, so it would report nothing; configure `tests.go.modules` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `java` has no package roots, so it would report nothing; configure `tests.java.packages` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `kotlin` has no package roots, so it would report nothing; configure `tests.kotlin.packages` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `php` has no package roots, so it would report nothing; configure `tests.php.apps` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `python` has no package roots, so it would report nothing; configure `tests.python.packages` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `ruby` has no package roots, so it would report nothing; configure `tests.rails.apps` in the tests section of the config (docs/rules/test-correspondence.md)"
+        },
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `swift` has no package roots, so it would report nothing; configure `tests.swift.packages` in the tests section of the config (docs/rules/test-correspondence.md)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

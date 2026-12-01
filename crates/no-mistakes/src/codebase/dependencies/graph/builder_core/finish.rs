@@ -76,9 +76,16 @@
         } else {
             Default::default()
         };
+        let dotnet_configured_projects = config_options
+            .filter(|_| plan.dotnet)
+            .into_iter()
+            .flat_map(|options| &options.dotnet_projects)
+            .map(|project| (crate::codebase::ts_resolver::normalize_path(&root.join(&project.project)), project.test))
+            .collect();
         let mut graph = Self {
             root: root.to_path_buf(),
             rust_test_facts,
+            dotnet_configured_projects,
             edges: edge_index_from_maps(forward, reverse),
             callable_nodes_by_file,
             callable_export_resolutions,

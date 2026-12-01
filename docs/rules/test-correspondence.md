@@ -35,6 +35,16 @@ different module or only reference sources in another crate or package.
 | --- | --- |
 | TypeScript and JavaScript | `foo.test.ts` and `foo.spec.ts` next to `foo.ts`, or under a mirrored `__tests__/` directory. The same suffixes apply to TS and JS module extensions. |
 | Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` or `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
+| Python | `test_foo.py` or `foo_test.py` beside the source or under `tests/`. |
+| Go | `foo_test.go` beside `foo.go` in the same Go package. |
+| Ruby | `foo_spec.rb` under `spec/`, or `foo_test.rb` or `test_foo.rb` beside the source or under `test/`. |
+| PHP | `FooTest.php` beside the source or under `tests/`. |
+| Java | `FooTest.java` or `FooTests.java` in `src/test/java/`, mirroring `src/main/java/`. |
+| Kotlin | `FooTest.kt` or `FooTests.kt` in JVM or common test source sets for multiple platforms. |
+| Elixir | `foo_test.exs` under `test/`, mirroring `lib/`. |
+| Dart | `foo_test.dart` under `test/`, mirroring `lib/`. |
+| Swift | `FooTests.swift` or `FooTest.swift` in `Tests/<target>Tests/`, matching `Sources/<target>/`. |
+| C# | `FooTests.cs` or `FooTest.cs` beside the source or under `tests/` or `Tests/`, including a matching `<project>.Tests` directory. |
 
 A Rust scenario test counts toward its parent module. An inline module also
 qualifies when its compound `cfg` predicate requires `test`. Cargo package manifests
@@ -60,6 +70,77 @@ boundaries. For TS/JS files outside a package, the analysis root acts as the
 package boundary.
 In mirrored test directories, only names that match a test pattern count as
 tests. Unmatched helpers are excluded from both directions and subject matching.
+
+The other profiles use the configured package and project roots from
+[language frontend settings](../configuration/tests.md). For example, configure
+`tests.python.packages` and `tests.go.modules` before applying the Python and Go
+profiles. Configure SwiftPM packages through `tests.swift.packages` and .NET
+solutions or projects through `tests.dotnet`. Go checks the package directory
+inside the module. For .NET, a configured solution can contain production
+and test projects. Test-project names such as `Library.Test` and
+`Library.Tests` map to the `Library` production directory.
+
+Explicitly configured .NET projects are included alongside configured solutions.
+A test project maps to its configured production project through a
+resolved `ProjectReference`. When multiple production projects are referenced,
+the test project's name must identify a unique production project.
+
+Enabling a language profile without its package or project roots is a
+configuration error: the rule would otherwise report nothing for every file.
+Files in a test directory whose names match no test pattern, such as
+`conftest.py`, `Usings.cs`, or shared helpers, are neither tests nor sources.
+An import of a support file supplies no subject evidence.
+Python `__init__.py` files are excluded inside the package's test directories.
+Other excluded bootstrap files include Ruby `spec_helper.rb`, Elixir
+`test_helper.exs` and `mix.exs`, and Swift `Package.swift`.
+C# subject matching uses type-name references from the .NET graph. A namespace
+import alone supplies no subject evidence.
+
+Kotlin subject matching recognizes calls, `::name` callable references, and
+annotated or plain types, including types qualified with the file's own package.
+A call resolves through an explicit import, the same package, or a star import,
+in that order. When overloads in several files share a name, a call relates to
+each of those files.
+A local declaration hides a call only after the declaration. A navigation
+receiver bound to a local value does not count as a classifier reference.
+Function-type parameter labels declare nothing. A `when` subject binding takes
+effect after its initializer and stays inside the expression.
+Enum members are in scope throughout their enum body. A catch parameter
+shadows a receiver within its catch clause.
+Declarations in a `do` body are visible in the trailing `while` condition.
+Private top-level functions bind within their file. Parameters of anonymous
+functions, secondary constructors, and setters bind inside their declarations.
+Ordinary primary constructor parameters bind during class initialization.
+Property parameters also bind in members. Local and nested classes can shadow
+unqualified types. Package-qualified types bypass local classifier bindings.
+An aliased import binds its alias, leaving the original name available for
+same-package lookup.
+
+Java matches references in the declared namespace and resolves qualified
+type and static-call references by their full names. When several configured
+projects declare the same qualified name, the test's own project wins. PHP
+matches same-namespace and fully qualified class construction, `extends`
+clauses, and static references, and prefers the test's own application when two
+applications declare one class. Go resolves unexported names within their
+declared package, observes nested module boundaries, and requires the
+expected source to share the test's package directory. A Go local binding
+hides a name only after its declaration, including when the name is exported.
+Type parameters are in scope after the owning function or type name, including
+within earlier constraints. A type-switch alias binds within its case bodies.
+Generic receiver type parameters bind in their method. Blank identifiers supply
+no declarations or references.
+A select receive or range assignment using `=` can reference an existing package
+variable. A parameter name in an interface method signature has scope only
+within that signature. Python
+import lookup uses the application’s
+`sourceDirectories` alongside existing package-qualified modules, and a module
+indexed in another package does not hide the application's own source root.
+
+Frontend subject checks add correspondence-only references to the shared
+dependency graph, using the existing per-language edge kinds. Other graph rules
+that read those kinds, such as `forbidden-dependencies`, can see them. Enable a
+frontend profile with the subject check only where that is acceptable, or
+restrict it with `checks: [location]`.
 
 ## Valid example
 
@@ -117,9 +198,10 @@ requires the test and source to be selected by the same application.
 
 | Option | Meaning |
 | --- | --- |
-| `language` | `typescript` (default), `javascript` (same profile), or `rust`. |
+| `language` | `typescript` (default), `javascript` (same profile), or `rust`. Other profiles are `python`, `go`, `ruby`, `php`, `java`, `kotlin`, `elixir`, `dart`, `swift`, and `csharp`. |
 | `testNamePatterns` | Replaces the profile's filename patterns. Each pattern has one `*` that captures a candidate source stem. Every matching pattern contributes candidates. |
-| `testDirectories` | Replaces the profile's test-directory markers. Each matching marker contributes mirrored source candidates, including TypeScript candidates under `src/`. |
+| `testDirectories` | Replaces the profile's test-directory markers. Each matching marker contributes mirrored source candidates under the package and each `sourceDirectories` root. |
+| `sourceDirectories` | Replaces the profile's package-relative source roots for mirrored tests. |
 | `stemSuffixesToStrip` | Tries source stems with each listed trailing qualifier removed. |
 | `integrationDirectories` | Replaces the package-relative directories that get subject checking with a location exemption. |
 | `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |

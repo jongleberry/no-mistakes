@@ -18,6 +18,23 @@ pub(crate) struct LangFileFacts {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct SubjectSymbols {
+    pub namespace: String,
+    pub declarations: BTreeSet<String>,
+    pub references: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct KotlinSymbols {
+    pub namespace: String,
+    pub imports: BTreeMap<String, (String, String)>,
+    pub star_imports: BTreeSet<String>,
+    pub functions: BTreeSet<String>,
+    pub calls: BTreeSet<String>,
+    pub type_references: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFactMap {
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,

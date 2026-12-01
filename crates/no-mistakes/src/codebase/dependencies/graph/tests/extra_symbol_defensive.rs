@@ -332,6 +332,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         dotnet_projects: vec![],
         swift_packages: vec![],
         python_packages: vec![],
+        python_correspondence_source_directories: Vec::new(),
         go_modules: vec![],
         rust_packages: vec![],
         rails_apps: vec![],

@@ -14,6 +14,7 @@ fn empty_options() -> GraphConfigOptions {
         dotnet_projects: Vec::new(),
         swift_packages: Vec::new(),
         python_packages: Vec::new(),
+        python_correspondence_source_directories: Vec::new(),
         go_modules: Vec::new(),
         rust_packages: Vec::new(),
         rails_apps: Vec::new(),

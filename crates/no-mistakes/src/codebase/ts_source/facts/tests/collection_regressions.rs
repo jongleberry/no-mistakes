@@ -133,3 +133,29 @@ fn import_graph_facts_only_collect_value_flow_with_consumer_demand() {
     }
     .is_empty());
 }
+
+#[test]
+fn fact_context_include_adopts_and_preserves_http_client_helpers() {
+    let root = fixture("");
+    let helper = |module: &str| {
+        std::sync::Arc::new(vec![crate::fetch::helpers::HttpClientHelper {
+            module: module.to_string(),
+            export: "serverApi".to_string(),
+            method: "get".to_string(),
+            url_argument: 0,
+        }])
+    };
+    let mut first = TsFactContext::new(&root);
+    first.http_client_helpers = helper("@app/first");
+    let mut second = TsFactContext::new(&root);
+    second.http_client_helpers = helper("@app/second");
+
+    let mut context = TsFactContext::new(&root);
+    context.include(first);
+    assert_eq!(context.http_client_helpers.len(), 1);
+    assert_eq!(context.http_client_helpers[0].module, "@app/first");
+
+    context.include(second);
+    assert_eq!(context.http_client_helpers.len(), 1);
+    assert_eq!(context.http_client_helpers[0].module, "@app/first");
+}

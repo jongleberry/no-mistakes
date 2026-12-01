@@ -8,3 +8,9 @@ linkWorkspacePackages: true
 
 overrides:
   minimatch: 11.0.4
+
+# cross-spawn 7.1.x fixes GHSA-ghv9-86vm-4v8m, but every patched release is
+# newer than the 7-day minimumReleaseAge, so installs refuse the lockfile.
+# Remove this after 2026-12-06 (tracked in the follow-up issue).
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2

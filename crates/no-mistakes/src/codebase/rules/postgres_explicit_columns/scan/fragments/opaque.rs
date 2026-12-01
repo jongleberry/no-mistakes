@@ -1,4 +1,7 @@
 use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::keywords::Keyword;
+use sqlparser::tokenizer::{Token, Tokenizer};
 
 /// Whether an unrecoverable `append` (an `Opaque` marker the extractor left in
 /// the piece list) may change what the joined text means. A marker before the
@@ -13,34 +16,29 @@ pub(super) fn blocks_narrowing(fragments: &[CallSqlFragment], text: &str) -> boo
     fragments[first..].iter().any(|f| !is_marker(f)) || open_tail(text)
 }
 
+/// The clause is still open when the text ends inside parentheses, after a
+/// comma, or at `ORDER BY` / `GROUP BY`. Text the tokenizer rejects (an
+/// unterminated string or comment) is treated as open, so it blocks narrowing.
 fn open_tail(text: &str) -> bool {
-    let depth = text.chars().fold(0i64, |depth, ch| match ch {
-        '(' => depth + 1,
-        ')' => depth - 1,
+    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, text).tokenize() else {
+        return true;
+    };
+    let significant: Vec<&Token> = tokens
+        .iter()
+        .filter(|token| !matches!(token, Token::Whitespace(_)))
+        .collect();
+    let depth = significant.iter().fold(0i64, |depth, token| match token {
+        Token::LParen => depth + 1,
+        Token::RParen => depth - 1,
         _ => depth,
     });
-    let code = without_comments(text);
-    let tail = code.trim_end();
-    let last_word = tail.split_whitespace().last().unwrap_or_default();
-    depth > 0 || last_word.eq_ignore_ascii_case("by") || tail.ends_with(',')
-}
-
-/// Drops `--` and `/* */` comments so the last significant token is what
-/// decides whether a clause is still open (`ORDER\nBY -- note`).
-fn without_comments(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while !rest.is_empty() {
-        if let Some(after) = rest.strip_prefix("--") {
-            rest = after.find('\n').map_or("", |at| &after[at..]);
-        } else if let Some(after) = rest.strip_prefix("/*") {
-            rest = after.find("*/").map_or("", |at| &after[at + 2..]);
-            out.push(' ');
-        } else {
-            let ch = rest.chars().next().unwrap_or_default();
-            out.push(ch);
-            rest = &rest[ch.len_utf8()..];
-        }
-    }
-    out
+    let keyword = |token: Option<&&Token>| match token {
+        Some(Token::Word(word)) => word.keyword,
+        _ => Keyword::NoKeyword,
+    };
+    let mut tail = significant.iter().rev();
+    let last = keyword(tail.next());
+    let before = keyword(tail.next());
+    let by_clause = last == Keyword::BY && matches!(before, Keyword::ORDER | Keyword::GROUP);
+    depth > 0 || by_clause || matches!(significant.last(), Some(Token::Comma))
 }

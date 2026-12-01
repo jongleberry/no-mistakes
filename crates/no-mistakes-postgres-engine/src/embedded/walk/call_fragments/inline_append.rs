@@ -55,7 +55,12 @@ pub(super) fn inline_append_fragments(
         if covered_sites.contains(&link.span.start) {
             continue;
         }
-        let Some(arg) = first_call_argument(link) else {
+        let arg = (link.arguments.len() == 1)
+            .then(|| first_call_argument(link))
+            .flatten();
+        let Some(arg) = arg else {
+            let line = byte_offset_to_line(visitor.source, link.span.start as usize);
+            out.push(CallSqlFragment::opaque_marker(line, link.span.start));
             continue;
         };
         if let Some(ctx) = state

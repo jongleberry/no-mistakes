@@ -45,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users"
         },
         {
+          "file": "src/inline-spread.ts",
+          "line": 10,
+          "message": "src/inline-spread.ts:10: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": ".append(sql`SELECT * FROM users WHERE id = o.user_id`)",
+          "target": "users"
+        },
+        {
           "file": "src/later-cte.ts",
           "line": 5,
           "message": "src/later-cte.ts:5: SELECT * reads every column of users, including columns added later; list the columns the caller uses",

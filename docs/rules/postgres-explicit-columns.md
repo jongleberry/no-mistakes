@@ -115,34 +115,26 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   the schema catalog and visible CTEs), the rule emits a non-failing advisory
   in `advisories` rather than skipping it silently. Catalog views not listed in
   `relations` and CTEs remain allowed.
-- **Split statements** — the pieces of one builder are also read joined in
-  order. A star the whole statement narrows (for example a `LATERAL` derived
-  table re-aliased to the base table's own name whose outer query projects
-  explicit columns) is not reported, and a `WITH` CTE or derived alias declared
-  in a sibling piece resolves. A local alias hides an outer name only where that alias is
-  in scope: in the select's own projection and predicates, or inside a LATERAL FROM
-  item's body for the aliases of preceding items. An item's own alias, a later
-  item's alias, the aliases of the select that owns a non-LATERAL derived
-  body, and the components of an aliased JOIN group do not hide the outer
-  name there, so an inner `x.*` still counts as the outer `x` returning
-  the row. Stars are matched between pieces and the joined statement by line and
-  resolved relation, with counts: a narrowed star is dropped only as many times
-  as the joined statement removes it, so `(SELECT * FROM users) u, (SELECT *
-  FROM users) v` still reports the kept `v` star. Which of two stars with the
-  same line and relation is the narrowed one is not tracked, so the report
-  names the line, not the alias. Where the consumer lives only in a fragment that cannot be
-  parsed, the star is judged as before. An `append` whose argument cannot be
-  recovered (`q.append(columns)`, a spread `q.append(...columns)`, including one inside `columns.forEach(...)` or a
-  nested function) is recorded by the extractor as an opaque
-  piece at its position, and it may add columns, tables or aliases. When one sits
-  before the last recovered piece, or after it while the text is still inside
-  parentheses, at `ORDER BY` / `GROUP BY` (however the words are separated by
-  whitespace or followed by comments), or after a trailing comma, nothing is
-  narrowed and each piece's stars are reported as on a
-  lone fragment. An opaque `append` after the last recovered piece, outside
-  parentheses (a trailing filter such as `q.append(extra)`), keeps the narrowing.
-  A `WITH` CTE hides a name only for pieces after the one that declares it, so a
-  later piece that declares `users` does not hide an earlier `FROM users`.
+- **Split statements** — the pieces of one builder are also read joined, in order:
+  - A star the whole statement narrows is not reported, for example a `LATERAL`
+    derived table re-aliased to the base table's name whose outer query
+    projects explicit columns.
+  - A `WITH` CTE or derived alias declared in an earlier piece resolves. A CTE
+    hides a name only for the pieces after the one that declares it.
+  - An alias hides an outer name only where it is in scope. An inner `x.*` inside
+    a derived table's own body still counts as the outer `x` returning the row.
+  - Stars are matched between a piece and the joined statement by line and
+    relation, with counts. `(SELECT * FROM users) u, (SELECT * FROM users) v`
+    still reports one `users` star, on that line.
+  - An `append` the analysis cannot recover (`q.append(columns)`,
+    `q.append(...columns)`, or one inside a callback or nested function) may add
+    columns, tables or aliases. Nothing is narrowed when it sits before the last
+    recovered piece, inside open parentheses, at `ORDER BY` / `GROUP BY`, or
+    after a trailing comma. Each piece's stars are then reported on their own.
+  - A trailing filter such as `q.append(extra)` after the last recovered piece
+    keeps the narrowing.
+  - When the consumer lives only in a fragment that cannot be parsed, the star is
+    judged on its own.
 
 ## Options and defaults
 

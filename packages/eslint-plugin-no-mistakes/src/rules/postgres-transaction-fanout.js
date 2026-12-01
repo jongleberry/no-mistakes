@@ -5,29 +5,9 @@ const { resolveRuntimeVariable } = require("./async-target-bindings");
 const { memberPropertyName } = require("./postgres-executor");
 const { constInitializer, stableFunction } = require("./postgres-no-executor-adapter-binding");
 const { staticKeyName } = require("./postgres-no-async-sql-builder-types");
-const { resolveModuleBinding } = require("./postgres-module-binding");
-const { isRelativeSpecifier } = require("./postgres-scoped-executors");
 const { resolveVariable } = require("./postgres-query-text");
 const { isPromiseAllCallee } = require("./postgres-runtime-helpers");
-
-function transactionCallback(fn, context, options) {
-  const callback = unwrapTransparentParent(fn);
-  const call = callback.parent;
-  if (call?.type !== "CallExpression" || call.arguments.at(-1) !== callback) return false;
-  const callee = unwrapExpression(call.callee);
-  const member = callee.type === "MemberExpression";
-  const binding = resolveModuleBinding(member ? callee.object : callee, context);
-  if (!binding || (member && binding.kind !== "namespace")) return false;
-  const name = member ? memberPropertyName(callee) : binding.name;
-  if (!options.transactionCallbackNames.includes(name)) return false;
-  if (binding.source === options.importSpecifier) {
-    return binding.status === "resolved" ? true : "unresolved";
-  }
-  if (isRelativeSpecifier(binding.source) || (binding.status === "unresolved" && !binding.source)) {
-    return "unresolved";
-  }
-  return false;
-}
+const { transactionCallback } = require("./postgres-transaction-wrapper");
 
 function immutableParameter(id, context) {
   if (id?.type !== "Identifier") return null;
@@ -60,6 +40,50 @@ function parameterPattern(parameter) {
   return parameter.type === "AssignmentPattern" ? parameter.left : parameter;
 }
 
+function isUnsafeMemberUsage(usage) {
+  const parent = usage.parent;
+  if (
+    (parent.type === "CallExpression" || parent.type === "NewExpression") &&
+    parent.callee === usage
+  ) {
+    return true;
+  }
+  if (parent.type === "TaggedTemplateExpression" && parent.tag === usage) return true;
+  if (
+    (parent.type === "AssignmentExpression" ||
+      parent.type === "AssignmentPattern" ||
+      parent.type === "ForInStatement" ||
+      parent.type === "ForOfStatement") &&
+    parent.left === usage
+  ) {
+    return true;
+  }
+  return (
+    parent.type === "UpdateExpression" ||
+    parent.type === "ArrayPattern" ||
+    parent.type === "RestElement" ||
+    (parent.type === "UnaryExpression" && parent.operator === "delete") ||
+    (parent.type === "Property" && parent.parent.type === "ObjectPattern" && parent.value === usage)
+  );
+}
+
+function isSafeSessionReference(identifier) {
+  const receiverReference = unwrapTransparentParent(identifier);
+  const member = receiverReference.parent;
+  if (member?.type !== "MemberExpression" || member.object !== receiverReference) return false;
+  const usage = unwrapTransparentParent(member);
+  const consumer = usage.parent;
+  if (memberPropertyName(member) === "query") {
+    return (
+      (consumer?.type === "CallExpression" && unwrapExpression(consumer.callee) === member) ||
+      (consumer?.type === "Property" &&
+        consumer.parent.type === "ObjectExpression" &&
+        unwrapExpression(queryProperty(consumer.parent)) === member)
+    );
+  }
+  return !member.computed && !isUnsafeMemberUsage(usage);
+}
+
 function parameterSource(expression, context) {
   const value = unwrapExpression(expression);
   if (value?.type === "Identifier") {
@@ -77,23 +101,10 @@ function parameterSource(expression, context) {
   if (!param) return null;
   const { definition, variable } = param;
   if (
-    !variable.references.every(({ identifier, init }) => {
-      if (init) return true;
-      const receiverReference = unwrapTransparentParent(identifier);
-      const member = receiverReference.parent;
-      if (member?.object !== receiverReference || memberPropertyName(member) !== "query")
-        return false;
-      const usage = unwrapTransparentParent(member);
-      const consumer = usage.parent;
-      return (
-        (consumer?.type === "CallExpression" && unwrapExpression(consumer.callee) === member) ||
-        (consumer?.type === "Property" &&
-          consumer.parent.type === "ObjectExpression" &&
-          unwrapExpression(queryProperty(consumer.parent)) === member)
-      );
-    })
-  )
+    !variable.references.every(({ identifier, init }) => init || isSafeSessionReference(identifier))
+  ) {
     return null;
+  }
   const index = definition.node.params.findIndex(
     (pattern) => parameterPattern(pattern) === definition.name,
   );

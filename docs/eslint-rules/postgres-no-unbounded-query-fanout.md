@@ -77,7 +77,9 @@ for (const id of userIds) {
   same message. A direct call of a helper that maps a callback parameter also
   reports when the helper can be reassigned or an argument spread obscures the
   parameter positions. An unresolved transaction wrapper reports when two batch
-  items share its executor, including wrappers imported via a relative module.
+  items share its executor, including wrappers imported via a relative module,
+  default or named object imports from `importSpecifier`, and factory or
+  constructor results traced to `importSpecifier` or a dynamic `require`.
   `ignore` omits these findings. A traced local stays quiet.
 
 ## Limits
@@ -100,7 +102,10 @@ stay unknown. Reassigned bindings and cyclic aliases are not followed.
 Cross-file re-exports and `export *` are not followed. For example,
 `export { read as execute } from "@example/db"` in `db.ts`, then
 `import { execute } from "./db"; execute(sql)` in another file does not prove
-that `execute` is the configured import. A default import is not a namespace.
+that `execute` is the configured import. A default import is not a namespace;
+for transaction wrappers, default or named non-namespace imports and factory
+results traced to `importSpecifier` report `unanalyzableTransactionWrapper`
+rather than `concurrentTransactionQueries`.
 A type-only namespace import does not establish a value executor.
 A computed identifier key (`const { [key]: q } = db`) or a property default
 (`const { query: q = fallback } = db`) is not a static executor alias.
@@ -208,13 +213,35 @@ configure `executorTypeNames: ["Pool", "Client"]` alongside
 ## Queries sharing a transaction
 
 Set `transactionCallbackNames` to the transaction-wrapper exports of
-`importSpecifier`. Wrapper matching requires `importSpecifier` for both named
-imports and namespace member calls. The list defaults to empty. The rule reports
+`importSpecifier`. Direct wrapper matching (`concurrentTransactionQueries`)
+requires `importSpecifier` for named imports, namespace member calls, and
+static CommonJS `require`. The list defaults to empty. The rule reports
 `Promise.all([…])` when two calls use the same inline transaction callback's
 first parameter, either directly through `session.query` or through a literal
 `{ query }` argument forwarded by a single-call local helper. TypeScript
 assertions preserve read-only references to `session.query`. A helper with
 default parameters is checked when the caller supplies the executor explicitly.
+
+Non-computed property reads of other fields on `session` (such as `session.id`,
+`session?.id`, or `session.id.trim()`) do not disable checking of concurrent
+`session.query` calls. Writes to `session` properties (assignments, updates,
+`delete`, `for...in`/`for...of`, or destructuring targets), direct method,
+constructor, or tagged-template calls on `session` (`session.reset()`,
+`session?.reset()`, `new session.Helper()`, ``session.tag`...` ``), computed
+accesses (`session[key]`), unsupported `session.query` references, and escapes
+of `session` (`helper(session)`, `const s = session`, `{ ...session }`) still
+opt the session out because they may swap or mutate `session.query`.
+
+When a configured wrapper name is called on a default or named non-namespace
+import, a constructor or factory call result (including `await`, chained calls
+such as `const pool = new Pool(); const client = await pool.connect()`, and
+immutable `const` aliases or destructured bindings without defaults) whose provenance
+traces to `importSpecifier` or a dynamic `require`, the rule reports
+`unanalyzableTransactionWrapper` if the callback's batch shares its executor.
+Unrelated same-named methods stay clean: receivers from other packages,
+relative-module factories (`import { connect } from "./db"`), local factories,
+local object literals, untyped parameters, and `let`/`var` or reassigned
+factory bindings are not traced to `importSpecifier`.
 
 ```ts
 import { withTransaction } from "@example/db";

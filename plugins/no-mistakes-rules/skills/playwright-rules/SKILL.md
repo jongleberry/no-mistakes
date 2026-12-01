@@ -19,5 +19,6 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT drive infinite scroll with one raw scroll call; scroll until the awaited request fires.
 - MUST NOT duplicate HTML ids within the same document tree.
 - SHOULD NOT reuse test ids without scoping locators that need to target a single element.
+- SHOULD NOT open a later page by URL (`page.goto`, a navigation helper, or a query string such as `?status=dismissed`) when a link, button, or control in the interface leads there; the test passes even when no control reaches that page. Open the starting page by URL once, click through, then assert the landed URL with `expect(page).toHaveURL(...)`, so the goto becomes a URL assertion. State the reason in a comment beside a goto that stays: the URL itself is under test (an emailed or shared link), or the test checks how one page behaves rather than how a user reaches it (a route sweep, or a page loaded right after seeding its state).
 - SHOULD NOT log in or build state through the UI; use fixtures or APIs.
 - SHOULD NOT mock the network except for third parties, fault injection, or states you cannot seed; seed data instead.

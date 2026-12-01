@@ -45,13 +45,18 @@ pub(super) fn run(
         )?);
     }
     if coverage_patch {
-        output.append(rules::coverage_patch::diagnostics_prepared(
-            root,
-            config,
-            files,
-            &prepared.sources,
-            prepared.session,
-            defer_suppression,
+        output.append(no_mistakes::perf_trace::rule(
+            "analysis.filesystem_rules.coverage_patch",
+            || {
+                rules::coverage_patch::diagnostics_prepared(
+                    root,
+                    config,
+                    files,
+                    &prepared.sources,
+                    prepared.session,
+                    defer_suppression,
+                )
+            },
         )?);
     }
     if crap {

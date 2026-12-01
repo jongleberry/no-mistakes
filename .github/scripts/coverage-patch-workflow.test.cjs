@@ -194,7 +194,7 @@ test("the gate script picks the base per event and merges both reports", () => {
     const args = fs.readFileSync(path.join(repo, ".coverage-patch/cli-args.txt"), "utf8");
     assert.match(
       args,
-      /check\n--root\n.*\n--config\n\.github\/coverage-patch\.yml\n--format\njson\n--profile\nci/,
+      /check\n--root\n.*\n--config\n\.github\/coverage-patch\.yml\n--format\njson\n--profile\nci\n--timings\n--progress/,
     );
   }
 });

@@ -1,12 +1,35 @@
+use crate::codebase::analysis_session::{AnalysisSession, ChangedLinesKey};
 use anyhow::{Context, Result};
 use git2::{Delta, DiffFindOptions, DiffOptions, Repository};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-#[derive(Default)]
-pub(super) struct ChangedLines {
+mod candidates;
+
+#[derive(Clone, Default)]
+pub(crate) struct ChangedLines {
     pub(super) added: BTreeSet<u32>,
     pub(super) deletion_anchors: BTreeSet<u32>,
+}
+
+pub(super) fn changed_lines_cached(
+    session: Option<&AnalysisSession>,
+    root: &Path,
+    base: &str,
+    paths: &[PathBuf],
+    label: &str,
+) -> Result<Arc<BTreeMap<String, ChangedLines>>> {
+    if let Some(session) = session {
+        let key = ChangedLinesKey::new(root, base, paths);
+        if let Some(cached) = session.cached_changed_lines(&key) {
+            return Ok(cached);
+        }
+        let computed = Arc::new(changed_lines(root, base, paths, label)?);
+        session.store_changed_lines(key, Arc::clone(&computed));
+        return Ok(computed);
+    }
+    Ok(Arc::new(changed_lines(root, base, paths, label)?))
 }
 
 pub(super) fn changed_lines(
@@ -17,6 +40,9 @@ pub(super) fn changed_lines(
 ) -> Result<BTreeMap<String, ChangedLines>> {
     if paths.is_empty() {
         return Ok(BTreeMap::new());
+    }
+    if let Some(observer) = crate::diagnostics::current() {
+        observer.increment("changed_lines.computations", 1);
     }
     let repo = Repository::discover(root)
         .with_context(|| format!("open repository for {label} diff scope"))?;
@@ -37,26 +63,38 @@ pub(super) fn changed_lines(
         .find_commit(repo.merge_base(base.id(), head.id())?)?
         .tree()?;
     let mut selected = BTreeSet::new();
-    let mut options = diff_options();
     for path in paths {
         let relative = path
             .strip_prefix(root)
             .with_context(|| format!("{label} diff target is outside its root"))?;
-        let path = prefix.join(relative);
-        options.pathspec(&path);
-        selected.insert(path);
+        selected.insert(prefix.join(relative));
+    }
+
+    let candidates =
+        candidates::collect_candidate_paths(&repo, &canonical_workdir, &merge_base, &selected)?;
+    if candidates.diff_paths.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    if let Some(observer) = crate::diagnostics::current() {
+        observer.increment(
+            "changed_lines.diff_paths",
+            candidates.diff_paths.len() as u64,
+        );
+    }
+
+    let mut options = diff_options();
+    for path in &candidates.diff_paths {
+        options.pathspec(path);
     }
     let mut diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut options))?;
-    if diff
-        .deltas()
-        .any(|delta| matches!(delta.status(), Delta::Added | Delta::Untracked))
+    if candidates.has_added_in_selected
+        && diff.deltas().any(|delta| delta.status() == Delta::Deleted)
     {
-        // A rename can originate outside the selected paths.
-        diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut diff_options()))?;
         diff.find_similar(Some(
             DiffFindOptions::new().renames(true).for_untracked(true),
         ))?;
     }
+
     let mut changed: BTreeMap<String, ChangedLines> = BTreeMap::new();
     diff.foreach(
         &mut |_, _| true,

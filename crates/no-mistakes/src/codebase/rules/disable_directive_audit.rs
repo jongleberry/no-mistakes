@@ -46,8 +46,19 @@ impl PreparedDisableDirectives {
         files: &[PathBuf],
         sources: &SourceStore,
     ) -> Result<Self> {
+        Self::prepare_with_session(root, config, files, sources, None)
+    }
+
+    #[doc(hidden)]
+    pub fn prepare_with_session(
+        root: &Path,
+        config: &NoMistakesConfig,
+        files: &[PathBuf],
+        sources: &SourceStore,
+        session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    ) -> Result<Self> {
         let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
-        let scopes = scopes::comment_scopes(root, config, files, audit_hygiene)?;
+        let scopes = scopes::comment_scopes(root, config, files, audit_hygiene, session)?;
         let (comments, read_failures) = scan_scopes(root, &scopes, sources, audit_hygiene);
         Ok(Self {
             root: root.to_path_buf(),

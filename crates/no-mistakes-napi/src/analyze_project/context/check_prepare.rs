@@ -122,7 +122,9 @@ impl SharedCheckContext {
             &mut plan,
         )?;
         demand_per_item_calls(config, &mut plan);
-        no_mistakes::codebase::rules::forbidden_calls::configure_argument_facts(&root, config, &mut plan);
+        no_mistakes::codebase::rules::forbidden_calls::configure_argument_facts(
+            &root, config, &mut plan,
+        );
         let mut fact_demand = no_mistakes::check_runner::finite_set_plan::prepare(
             &root,
             config,
@@ -161,7 +163,8 @@ impl SharedCheckContext {
         };
         let supplemental_call_site_files =
             fact_demand.supplemental_call_site_files(&fact_files, &graph_files);
-        let disable_directives = prepare_disable_directives(&root, config, &discovered, &prepared)?;
+        let disable_directives =
+            prepare_disable_directives(&session, &root, config, &discovered, &prepared)?;
         let fs_files = if filesystem_rules_enabled || config.audits_disable_directives() {
             discovered
         } else {

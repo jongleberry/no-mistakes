@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+mod changed_lines;
 mod check_outcomes;
 pub mod class_ancestry;
 mod fact_discovery;
@@ -19,6 +20,7 @@ mod parsing;
 mod registry_extension;
 mod resolver;
 mod visible;
+pub(crate) use changed_lines::ChangedLinesKey;
 pub use intern::PathInterner;
 pub use io::SourceReadError;
 use registry_extension::{RegistryExtensionCell, RegistryExtensionKey};
@@ -50,6 +52,7 @@ pub struct AnalysisResources {
     >,
     class_declaration_facts:
         DashMap<PathBuf, Arc<OnceLock<Arc<crate::codebase::ts_source::facts::TsFileFacts>>>>,
+    changed_lines: changed_lines::ChangedLinesCache,
 }
 
 type AnalysisDataset = crate::codebase::analysis_dataset::AnalysisDataset;
@@ -85,6 +88,7 @@ impl AnalysisSession {
                 class_ancestry_projections: DashMap::new(),
                 class_declaration_facts: DashMap::new(),
                 declaration_resolutions: DashMap::new(),
+                changed_lines: DashMap::new(),
             }),
         })
     }

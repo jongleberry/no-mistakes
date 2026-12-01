@@ -1,6 +1,6 @@
 pub mod analysis_policy;
 pub mod ast_grep_ignore_freshness;
-mod changed_lines;
+pub(crate) mod changed_lines;
 pub mod complexity;
 pub mod coverage_patch;
 pub mod crap;

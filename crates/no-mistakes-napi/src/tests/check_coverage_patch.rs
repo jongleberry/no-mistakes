@@ -22,3 +22,51 @@ fn check_applies_patch_coverage_to_the_same_saved_diff() {
     assert_eq!(rules[0]["file"], "src/main.ts");
     assert_eq!(rules[0]["line"], 3);
 }
+
+#[test]
+fn check_and_analyze_project_keep_unchanged_files_out_of_coverage_patch_scope() {
+    use no_mistakes::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/coverage-patch/fixture/unchanged-scope");
+    let repository = materialize_saved_fixture(&fixtures.join("base"));
+    let root = repository.path();
+    git_init(root);
+    git_commit_all(root, "base");
+    std::fs::copy(
+        fixtures.join("patch/src/changed.ts"),
+        root.join("src/changed.ts"),
+    )
+    .unwrap();
+
+    let check_options = json!({ "root": root, "config": root.join("config.yml") });
+    let check_report: serde_json::Value = serde_json::from_str(
+        &check_json_impl(crate::options::test_json_arg(check_options.to_string())).unwrap(),
+    )
+    .unwrap();
+    let project_options = json!({
+        "root": root,
+        "config": root.join("config.yml"),
+        "reports": [{ "type": "check" }]
+    });
+    let project_report: serde_json::Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+            project_options.to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+
+    assert_eq!(project_report["reports"][0]["result"], check_report);
+    for report in [&check_report, &project_report["reports"][0]["result"]] {
+        let rules = report["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 1, "{report}");
+        assert_eq!(rules[0]["rule"], "coverage-patch");
+        assert_eq!(rules[0]["file"], "src/changed.ts");
+        assert_eq!(rules[0]["line"], 3);
+        assert!(
+            report["advisories"].as_array().unwrap().is_empty(),
+            "unchanged files must not produce advisories: {report}"
+        );
+    }
+}

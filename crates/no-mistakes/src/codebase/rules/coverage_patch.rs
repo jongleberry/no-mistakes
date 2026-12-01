@@ -1,4 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::rules::changed_lines::ChangedLines;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -7,7 +8,10 @@ use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
+use rayon::prelude::*;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
@@ -44,8 +48,18 @@ pub fn diagnostics_prepared(
         sources,
         session,
         defer_suppression,
-        |rule| run_application(&root, config, files, sources, rule),
+        |rule| run_application(&root, config, files, sources, session, rule),
     )
+}
+
+pub(super) fn changed_lines_for_paths(
+    root: &Path,
+    base: &str,
+    paths: &[PathBuf],
+    session: Option<&AnalysisSession>,
+) -> Result<Arc<BTreeMap<String, ChangedLines>>> {
+    let root = normalize_path(root);
+    super::changed_lines::changed_lines_cached(session, &root, base, paths, RULE_ID)
 }
 
 fn run_application(
@@ -53,13 +67,15 @@ fn run_application(
     config: &NoMistakesConfig,
     files: &[PathBuf],
     sources: &SourceStore,
+    session: Option<&AnalysisSession>,
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
     let options = rule
         .strict_rule_options::<CoveragePatchRuleOptions>()?
         .validate()?;
     let paths = super::path_filter::filter_rule_files(root, config, rule, files)?;
-    let changed = super::changed_lines::changed_lines(root, &options.base, &paths, RULE_ID)?;
+    let changed =
+        super::changed_lines::changed_lines_cached(session, root, &options.base, &paths, RULE_ID)?;
     let mut output = AnalysisDiagnostics::default();
     if !changed.values().any(|lines| !lines.added.is_empty()) {
         return Ok(output);
@@ -73,18 +89,26 @@ fn run_application(
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut coverage = PatchCoverage::new(&root.to_string_lossy());
     let canonical_root = root.canonicalize()?;
-    for file in &options.lcov_files {
-        let path = root
-            .join(file)
-            .canonicalize()
-            .ok()
-            .filter(|path| path.starts_with(&canonical_root) && path.is_file())
-            .with_context(|| {
-                format!("{RULE_ID}: LCOV report {file} is missing or outside the repository")
-            })?;
-        let input = sources
-            .read_path(&path)
-            .with_context(|| format!("{RULE_ID}: read {file}"))?;
+    let loaded_lcovs: Vec<Result<(&str, Arc<str>)>> = options
+        .lcov_files
+        .par_iter()
+        .map(|file| {
+            let path = root
+                .join(file)
+                .canonicalize()
+                .ok()
+                .filter(|path| path.starts_with(&canonical_root) && path.is_file())
+                .with_context(|| {
+                    format!("{RULE_ID}: LCOV report {file} is missing or outside the repository")
+                })?;
+            let input = sources
+                .read_path(&path)
+                .with_context(|| format!("{RULE_ID}: read {file}"))?;
+            Ok((file.as_str(), input))
+        })
+        .collect();
+    for loaded in loaded_lcovs {
+        let (file, input) = loaded?;
         for diagnostic in coverage.add_lcov(input.as_bytes()) {
             output.unanalyzable(
                 policy,
@@ -96,12 +120,12 @@ fn run_application(
             );
         }
     }
-    for (file, lines) in changed {
+    for (file, lines) in changed.iter() {
         let Some(&first) = lines.added.first() else {
             continue;
         };
         match coverage.evaluate(
-            &file,
+            file,
             &lines.added,
             options.min,
             &baseline,
@@ -111,7 +135,7 @@ fn run_application(
             None => output.unanalyzable(
                 policy,
                 unavailable(
-                    &file,
+                    file,
                     first as usize,
                     "no LCOV record for this changed file; include it in the coverage run",
                 ),

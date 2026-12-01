@@ -119,3 +119,76 @@ fn counts_only_new_lines_after_a_rename_into_scope() {
         [5]
     );
 }
+
+#[test]
+fn narrows_diff_paths_to_changed_files_and_reuses_session_cache() {
+    use crate::codebase::analysis_session::AnalysisSession;
+    use crate::diagnostics::{InvocationGuard, InvocationObserver};
+    use std::sync::Arc;
+
+    let base = fixture_source("unchanged-scope/base");
+    let patch = fixture_source("unchanged-scope/patch");
+    let fixture = materialize_saved_fixture(&base);
+    let root = fixture.path();
+    git_init(root);
+    git_commit_all(root, "base");
+
+    let mut paths: Vec<PathBuf> = (1..=20)
+        .map(|i| root.join(format!("src/unchanged-{i:02}.ts")))
+        .collect();
+    paths.push(root.join("src/unchanged-directive.ts"));
+    paths.push(root.join("src/changed.ts"));
+
+    let observer = InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(Arc::clone(&observer)));
+    {
+        let _guard = InvocationGuard::install(Arc::clone(&observer));
+        let first =
+            super::changed_lines_cached(Some(&session), root, "HEAD", &paths, "coverage-patch")
+                .unwrap();
+        let second =
+            super::changed_lines_cached(Some(&session), root, "HEAD", &paths, "coverage-patch")
+                .unwrap();
+        assert!(first.is_empty());
+        assert!(Arc::ptr_eq(&first, &second));
+    }
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("changed_lines.computations").copied(), Some(1));
+    assert_eq!(work.get("changed_lines.cache_hits").copied(), Some(1));
+    assert_eq!(work.get("changed_lines.diff_paths").copied(), None);
+
+    std::fs::copy(patch.join("src/changed.ts"), root.join("src/changed.ts")).unwrap();
+    let observer = InvocationObserver::new(true);
+    let changed = {
+        let _guard = InvocationGuard::install(Arc::clone(&observer));
+        changed_lines(root, "HEAD", &paths, "coverage-patch").unwrap()
+    };
+    assert_eq!(changed.keys().collect::<Vec<_>>(), vec!["src/changed.ts"]);
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("changed_lines.diff_paths")
+            .copied(),
+        Some(1)
+    );
+
+    // Added file without deletions only diffs the changed + added paths.
+    let added = root.join("src/added.ts");
+    std::fs::copy(patch.join("src/added.ts"), &added).unwrap();
+    paths.push(added);
+    let observer = InvocationObserver::new(true);
+    let changed = {
+        let _guard = InvocationGuard::install(Arc::clone(&observer));
+        changed_lines(root, "HEAD", &paths, "coverage-patch").unwrap()
+    };
+    assert!(changed.contains_key("src/added.ts"));
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("changed_lines.diff_paths")
+            .copied(),
+        Some(2)
+    );
+}

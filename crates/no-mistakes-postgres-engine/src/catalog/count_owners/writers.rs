@@ -1,16 +1,13 @@
-use super::shape::{self, Increment};
+use super::shape::Increment;
 use crate::catalog::{
-    trigger_body_kinds::visit_body, trigger_functions::TriggerFunctions, trigger_writes::Writes,
-    CatalogFunction, CatalogObjectRef, CatalogTriggerWrite, SchemaCatalog, TriggerEvent,
+    trigger_functions::TriggerFunctions, CatalogObjectRef, SchemaCatalog, TriggerEvent,
 };
-use no_mistakes_postgres_sql::parse::parse_postgres_sql;
-use sqlparser::ast::{Expr, Statement, Visitor};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
+
+mod effects;
 mod targets;
 
-use std::{
-    collections::{btree_map::Entry, BTreeMap, BTreeSet},
-    ops::ControlFlow,
-};
+use effects::{effects, Effects, WriteEffect};
 
 type TriggerKey<'a> = (&'a String, &'a String);
 type Increments<'a> = BTreeMap<TriggerKey<'a>, &'a Increment>;
@@ -30,21 +27,16 @@ impl WriterCounts {
                 == Some(&1)
     }
 
-    fn record(&mut self, relation: &str, write: &CatalogTriggerWrite) {
-        if write.event != TriggerEvent::Update || write.columns.is_empty() {
+    pub(super) fn record(&mut self, relation: &str, event: TriggerEvent, columns: &[String]) {
+        if event != TriggerEvent::Update || columns.is_empty() {
             self.entire_table.insert(relation.into());
         } else {
-            let columns = self.exact.entry(relation.into()).or_default();
-            for column in &write.columns {
-                *columns.entry(column.clone()).or_default() += 1;
+            let entry = self.exact.entry(relation.into()).or_default();
+            for column in columns {
+                *entry.entry(column.clone()).or_default() += 1;
             }
         }
     }
-}
-
-struct Effects {
-    increment: Option<Increment>,
-    writes: Vec<CatalogTriggerWrite>,
 }
 
 pub(super) fn collect<'a>(
@@ -91,13 +83,10 @@ pub(super) fn collect<'a>(
             };
             resolved.push(((&table.name, &trigger.name), &function.key));
             for write in &parsed_effects.writes {
-                if !targets::record(catalog, &mut counts, write) {
+                if let Err(reason) = targets::record(catalog, &mut counts, write) {
                     diagnostics.push((
                         object(),
-                        format!(
-                            "trigger function {} writes through view {}",
-                            function.key, write.relation
-                        ),
+                        format!("trigger function {} {reason}", function.key),
                     ));
                 }
             }
@@ -129,57 +118,6 @@ impl Collected<'_> {
                 ))
             })
             .collect()
-    }
-}
-
-fn effects(function: &CatalogFunction) -> Result<Effects, &'static str> {
-    let body = function
-        .body
-        .as_deref()
-        .ok_or("trigger function body is missing")?;
-    let (statements, increment) = match function.language.as_deref() {
-        Some("plpgsql") => {
-            let statements =
-                shape::plain_block(body).ok_or("trigger body is not a supported PL/pgSQL block")?;
-            let increment = shape::increment(&statements);
-            (statements, increment)
-        }
-        Some("sql") => (
-            parse_postgres_sql(body).map_err(|_| "trigger function SQL could not be parsed")?,
-            None,
-        ),
-        _ => return Err("trigger function language has no write analysis"),
-    };
-    let writes = visit_body(&statements, StaticWrites::default())?.writes.0;
-    Ok(Effects { increment, writes })
-}
-
-#[derive(Default)]
-struct StaticWrites {
-    writes: Writes,
-}
-
-impl Visitor for StaticWrites {
-    type Break = &'static str;
-
-    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<Self::Break> {
-        match statement {
-            Statement::Insert(_)
-            | Statement::Update(_)
-            | Statement::Delete(_)
-            | Statement::Merge(_)
-            | Statement::Query(_)
-            | Statement::Return(_) => self.writes.pre_visit_statement(statement),
-            _ => ControlFlow::Break("trigger statement effects are unknown"),
-        }
-    }
-
-    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<Self::Break> {
-        if matches!(expr, Expr::Function(_)) {
-            ControlFlow::Break("trigger function calls may have indirect effects")
-        } else {
-            ControlFlow::Continue(())
-        }
     }
 }
 

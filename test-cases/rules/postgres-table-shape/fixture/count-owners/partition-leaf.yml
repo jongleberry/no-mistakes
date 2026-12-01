@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: partition-leaf.json
+      reportDuplicateCountOwners: true

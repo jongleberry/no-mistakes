@@ -429,8 +429,9 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 An unreadable, empty, or invalid JSONC catalog is a hard error. Ordinary shape
 checks use the catalog's structured entries. With `reportDuplicateCountOwners`,
 the rule also parses catalog trigger functions and view definitions. An
-unresolvable trigger, unsupported trigger body or language, or write through a
-view produces an
+unresolvable trigger, unsupported trigger body or language, scalar or
+table-valued function call, write to an unresolved relation, or write through a
+view whose affected base table and columns cannot be proven produces an
 advisory on the trigger and suppresses count ownership recommendations for
 that catalog. An unparseable regular view produces an advisory on the view
 and is skipped. These advisories use the count ownership option's advisory
@@ -481,13 +482,13 @@ trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
 Set `reportDuplicateCountOwners: true` on an application with `severity: advisory`
 to find overlap between an insert-maintained counter and a regular view. The check follows an
 `AFTER INSERT FOR EACH ROW` trigger that increments a column
-on a schema-qualified regular parent table by one through a validated,
-non-deferrable foreign key. Inherited and partitioned counter tables are skipped. It
+on a schema-qualified parent table by one through a validated,
+non-deferrable foreign key. Counter tables whose partition or inheritance ancestors are missing from the catalog are skipped. Indirect writes through simple updatable views (including aliased columns, wildcards, and nested updatable views; view `INSTEAD OF` triggers are not yet exported in the catalog), retained partition leaves and partitioned parents, and inheritance ancestors or children (respecting `ONLY` and `INSERT` when propagating downward) are attributed to the affected base table and columns. It
 looks for an unconditional `count(*)` grouped by that same foreign key, with
 projections limited to the key and count. A filtered view or a different
 grouping key is a separate count. Materialized views hold counts as of their
 last refresh. The check requires a single writer to the stored count and skips
-advice when a trigger's writes cannot be determined. The counter column must be an integer or numeric type, and the parent table must have no row-level `BEFORE UPDATE` trigger, because such a trigger can cancel the counter update.
+advice when a trigger's writes cannot be determined. The counter column must be an integer or numeric type, and the parent table (and its partition relatives, when partitioned) must have no row-level `BEFORE UPDATE` trigger, because such a trigger can cancel the counter update.
 
 Review the counter's meaning and writer coverage before changing either object.
 The views count current rows. The matched trigger counts inserts, so deletes

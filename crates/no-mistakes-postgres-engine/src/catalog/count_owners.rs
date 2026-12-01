@@ -1,6 +1,7 @@
 use super::{CatalogTable, RelationKind, SchemaCatalog, TriggerEvent, TriggerTiming};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod hierarchy;
 mod shape;
 mod writers;
 
@@ -110,18 +111,12 @@ fn direct_counter(
     parent: &CatalogTable,
     increment: &shape::Increment,
 ) -> bool {
-    parent.relation_kind == RelationKind::Table
-        && parent.partition_of.is_none()
-        && parent.inherited_from.is_empty()
+    hierarchy::known_ancestors(catalog, parent)
         && parent
             .columns
             .iter()
             .any(|column| column.name == increment.counter && count_compatible(&column.data_type))
-        && !parent.triggers.iter().any(|trigger| {
-            trigger.for_each_row
-                && trigger.timing == TriggerTiming::Before
-                && trigger.events.contains(&TriggerEvent::Update)
-        })
+        && !has_before_update_trigger(catalog, parent)
         && source.foreign_keys.iter().any(|fk| {
             fk.validated
                 && !fk.deferrable
@@ -131,6 +126,27 @@ fn direct_counter(
                     .relation(&fk.referenced_table)
                     .is_some_and(|table| table.name == parent.name)
         })
+}
+
+fn has_before_update_trigger(catalog: &SchemaCatalog, table: &CatalogTable) -> bool {
+    let has_trigger = |candidate: &CatalogTable| {
+        candidate.triggers.iter().any(|trigger| {
+            trigger.for_each_row
+                && trigger.timing == TriggerTiming::Before
+                && trigger.events.contains(&TriggerEvent::Update)
+        })
+    };
+    if has_trigger(table) {
+        return true;
+    }
+    if table.partition_of.is_none() && table.relation_kind != RelationKind::PartitionedTable {
+        return false;
+    }
+    hierarchy::partition_ancestors(catalog, table)
+        .map_or(true, |ancestors| ancestors.into_iter().any(has_trigger))
+        || hierarchy::partition_descendants(catalog, &table.name)
+            .into_iter()
+            .any(has_trigger)
 }
 
 fn count_compatible(data_type: &str) -> bool {

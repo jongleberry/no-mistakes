@@ -1,0 +1,160 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "projects": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "note": { "dataType": "text" },
+        "qualified_view_count": { "dataType": "integer" },
+        "unqualified_view_count": { "dataType": "integer" },
+        "star_view_count": { "dataType": "integer" },
+        "nested_view_count": { "dataType": "integer" },
+        "preserved_count": { "dataType": "integer" }
+      }
+    },
+    "deleted_projects": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "delete_view_count": { "dataType": "integer" }
+      }
+    },
+    "tasks": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "project_id": { "dataType": "uuid" }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": ["project_id"],
+          "referencedColumns": ["id"],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "inc_qualified": {
+          "definition": "CREATE TRIGGER inc_qualified AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_qualified()"
+        },
+        "inc_unqualified": {
+          "definition": "CREATE TRIGGER inc_unqualified AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_unqualified()"
+        },
+        "inc_star": {
+          "definition": "CREATE TRIGGER inc_star AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_star()"
+        },
+        "inc_nested": {
+          "definition": "CREATE TRIGGER inc_nested AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_nested()"
+        },
+        "inc_preserved": {
+          "definition": "CREATE TRIGGER inc_preserved AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.inc_preserved()"
+        },
+        "write_qualified_view": {
+          "definition": "CREATE TRIGGER write_qualified_view AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_qualified_view()"
+        },
+        "write_unqualified_view": {
+          "definition": "CREATE TRIGGER write_unqualified_view AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_unqualified_view()"
+        },
+        "write_star_view": {
+          "definition": "CREATE TRIGGER write_star_view AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_star_view()"
+        },
+        "write_nested_view": {
+          "definition": "CREATE TRIGGER write_nested_view AFTER DELETE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_nested_view()"
+        },
+        "write_note_view": {
+          "definition": "CREATE TRIGGER write_note_view AFTER UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.write_note_view()"
+        }
+      }
+    },
+    "deleted_tasks": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "project_id": { "dataType": "uuid" }
+      },
+      "foreignKeys": {
+        "deleted_tasks_project_id_fkey": {
+          "columns": ["project_id"],
+          "referencedColumns": ["id"],
+          "referencedTable": "public.deleted_projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "inc_deleted": {
+          "definition": "CREATE TRIGGER inc_deleted AFTER INSERT ON public.deleted_tasks FOR EACH ROW EXECUTE FUNCTION public.inc_deleted()"
+        },
+        "del_via_view": {
+          "definition": "CREATE TRIGGER del_via_view AFTER DELETE ON public.deleted_tasks FOR EACH ROW EXECUTE FUNCTION public.del_via_view()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "inc_qualified()": {
+      "definition": "CREATE FUNCTION public.inc_qualified() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET qualified_view_count = p.qualified_view_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_unqualified()": {
+      "definition": "CREATE FUNCTION public.inc_unqualified() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET unqualified_view_count = p.unqualified_view_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_star()": {
+      "definition": "CREATE FUNCTION public.inc_star() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET star_view_count = p.star_view_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_nested()": {
+      "definition": "CREATE FUNCTION public.inc_nested() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET nested_view_count = p.nested_view_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_preserved()": {
+      "definition": "CREATE FUNCTION public.inc_preserved() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET preserved_count = p.preserved_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "write_qualified_view()": {
+      "definition": "CREATE FUNCTION public.write_qualified_view() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.counter_view SET qualified_view_count = qualified_view_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "write_unqualified_view()": {
+      "definition": "CREATE FUNCTION public.write_unqualified_view() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE aliased_counter_view SET total = total - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "write_star_view()": {
+      "definition": "CREATE FUNCTION public.write_star_view() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.star_view SET star_view_count = star_view_count - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "write_nested_view()": {
+      "definition": "CREATE FUNCTION public.write_nested_view() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.outer_counter_view SET outer_total = outer_total - 1 WHERE id = OLD.project_id; RETURN OLD; END$$"
+    },
+    "write_note_view()": {
+      "definition": "CREATE FUNCTION public.write_note_view() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.counter_view SET note = 'changed' WHERE id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "inc_deleted()": {
+      "definition": "CREATE FUNCTION public.inc_deleted() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.deleted_projects p SET delete_view_count = p.delete_view_count + 1 WHERE p.id = NEW.project_id; RETURN NEW; END$$"
+    },
+    "del_via_view()": {
+      "definition": "CREATE FUNCTION public.del_via_view() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN DELETE FROM public.deleted_projects_view WHERE id = OLD.project_id; RETURN OLD; END$$"
+    }
+  },
+  "views": {
+    "task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id;"
+    },
+    "deleted_task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM deleted_tasks t GROUP BY t.project_id;"
+    },
+    "counter_view": {
+      "definition": "SELECT id, note, qualified_view_count FROM public.projects WHERE id IS NOT NULL;"
+    },
+    "aliased_counter_view": {
+      "definition": "SELECT p.id, p.unqualified_view_count AS total FROM projects p;"
+    },
+    "star_view": {
+      "definition": "SELECT * FROM public.projects;"
+    },
+    "inner_counter_view": {
+      "definition": "SELECT id, nested_view_count AS inner_total FROM public.projects;"
+    },
+    "outer_counter_view": {
+      "definition": "SELECT id, inner_total AS outer_total FROM public.inner_counter_view;"
+    },
+    "deleted_projects_view": {
+      "definition": "SELECT id, delete_view_count FROM public.deleted_projects;"
+    }
+  }
+}

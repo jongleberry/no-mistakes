@@ -97,6 +97,14 @@ fn qualified_types_are_visible_behind_same_named_type_parameters() {
         .contains("QualifiedParameter"));
 }
 
+#[test]
+fn annotated_kotlin_types_keep_unqualified_and_qualified_references() {
+    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/AnnotatedTypeTest.kt"));
+    let symbols = collect(source).expect("symbols");
+    assert!(symbols.type_references.contains("AnnotatedType"));
+    assert!(symbols.type_references.contains("AnnotatedQualified"));
+}
+
 const CALL_SCOPES: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/kotlin-scope-regressions/constructor_and_function_scopes.kt"));
 
 #[test]

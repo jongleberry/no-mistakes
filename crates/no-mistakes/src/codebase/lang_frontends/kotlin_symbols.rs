@@ -8,7 +8,7 @@ mod bindings;
 mod declaration_facts;
 use bindings::{
     is_bound, is_bound_during_initialization, own_namespace_type, record_binding,
-    record_primary_parameter, Bindings,
+    record_primary_parameter, unqualified_type_name, Bindings,
 };
 use declaration_facts::{binds_in_lexical_scope, declarations};
 
@@ -43,7 +43,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 }
             }
             "user_type" if !has_token(node, ".") => {
-                if let Some(name) = identifier_child(node, source) {
+                if let Some(name) = unqualified_type_name(node, source) {
                     types.push((node, name));
                 }
             }

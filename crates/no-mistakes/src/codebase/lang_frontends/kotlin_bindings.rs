@@ -59,7 +59,7 @@ pub(super) fn own_namespace_type<'a>(
 ) -> Option<&'a str> {
     let components: Vec<_> = named_children(node)
         .into_iter()
-        .filter(|child| child.kind() != "type_arguments")
+        .filter(|child| !matches!(child.kind(), "type_arguments" | "type_modifiers"))
         .map(|child| {
             (child.kind() == "identifier")
                 .then(|| text(child, source))
@@ -68,6 +68,13 @@ pub(super) fn own_namespace_type<'a>(
         .collect::<Option<_>>()?;
     let (name, prefix) = components.split_last()?;
     (!namespace.is_empty() && prefix.join(".") == namespace).then_some(*name)
+}
+
+pub(super) fn unqualified_type_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    let name = named_children(node)
+        .into_iter()
+        .find(|child| child.kind() != "type_modifiers")?;
+    text(name, source).filter(|_| name.kind() == "identifier")
 }
 
 pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, name: &'a str) {

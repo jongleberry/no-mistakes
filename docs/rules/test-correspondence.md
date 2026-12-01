@@ -97,9 +97,10 @@ C# subject matching uses type-name references from the .NET graph. A namespace
 import alone supplies no subject evidence.
 
 Kotlin subject matching recognizes calls, `::name` callable references, and
-types qualified with the file's own package. A call resolves through an
-explicit import, the same package, or a star import, in that order. When
-overloads in several files share a name, a call relates to each of those files.
+annotated or plain types, including types qualified with the file's own package.
+A call resolves through an explicit import, the same package, or a star import,
+in that order. When overloads in several files share a name, a call relates to
+each of those files.
 A local declaration hides a call only after the declaration. A navigation
 receiver bound to a local value does not count as a classifier reference.
 Function-type parameter labels declare nothing. A `when` subject binding takes

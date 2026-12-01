@@ -4,12 +4,39 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 fn postgres_lock_reason_check_json_snapshot() {
     let cases = [
         (
+            "isolation",
+            rules_path("postgres-lock-reason", "fixture", "isolation"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "isolation/.no-mistakes.yml",
+            ),
+        ),
+        (
             "ts-parser",
             rules_path("postgres-lock-reason", "fixture", "ts-parser"),
             rules_path(
                 "postgres-lock-reason",
                 "fixture",
                 "ts-parser/.no-mistakes.yml",
+            ),
+        ),
+        (
+            "imported-effects",
+            rules_path("postgres-lock-reason", "fixture", "review-imported-effects"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "review-imported-effects/.no-mistakes.yml",
+            ),
+        ),
+        (
+            "option-routing",
+            rules_path("postgres-lock-reason", "fixture", "option-routing"),
+            rules_path(
+                "postgres-lock-reason",
+                "fixture",
+                "option-routing/.no-mistakes.yml",
             ),
         ),
         (
@@ -91,6 +118,26 @@ fn postgres_lock_reason_check_json_snapshot() {
             .unwrap()
             .len(),
         2
+    );
+    assert_eq!(reports["isolation"]["exitCode"], 1);
+    assert_eq!(
+        reports["isolation"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        46
+    );
+    assert_eq!(
+        reports["isolation"]["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .len(),
+        40
+    );
+    assert_eq!(reports["option-routing"]["report"]["rules"][0]["line"], 6);
+    assert_eq!(
+        reports["option-routing"]["report"]["advisories"][0]["line"],
+        8
     );
     assert_eq!(reports["pass"]["exitCode"], 0);
     assert_eq!(reports["pass"]["report"]["rules"], serde_json::json!([]));

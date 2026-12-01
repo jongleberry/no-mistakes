@@ -144,12 +144,14 @@ impl ScopeVisitor<'_> {
             replacement.bound_parameters = original.bound_parameters;
             replacement.caller_transaction_id = original.caller_transaction_id;
             replacement.execution_awaited = original.execution_awaited;
+            replacement.execution_loop = original.execution_loop;
             replacement.track_share_lock_writes = original.track_share_lock_writes;
             replacement.track_redundant_prelocks = original.track_redundant_prelocks;
             replacement.next_discarded_query = original.next_discarded_query;
             replacement.stable_prelock_parameters = original.stable_prelock_parameters;
             replacement.execution_scope = original.execution_scope;
             replacement.execution_range = original.execution_range;
+            replacement.execution_try = original.execution_try;
             replacement
         } else {
             original

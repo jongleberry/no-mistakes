@@ -4,12 +4,15 @@ use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappe
 use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression};
 mod boundary;
 pub(super) mod options;
+mod pending_factory;
 pub(super) use boundary::end_boundary;
+pub(super) use pending_factory::annotate_pending_receiver;
 
 pub(super) fn annotate(
     visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     fact: &mut EmbeddedSqlCall,
+    pending_relative_receiver: bool,
 ) {
     fact.execution_awaited = visitor.awaited_lock_helper_calls.contains(&call.span.start);
     fact.lock_scope_analysis = visitor.executor_options.track_transaction_helpers;
@@ -25,11 +28,10 @@ pub(super) fn annotate(
     if visitor.executor_options.track_transaction_helpers
         || visitor.executor_options.track_lookup_key_bindings
     {
-        annotate_execution_location(call, fact, owner);
+        annotate_execution_location(visitor, call, fact, owner);
     }
-    fact.execution_unconditional = visitor.control_depth == 0
-        && visitor.loop_depth == 0
-        && !visitor.exited_functions.contains(&owner);
+    fact.execution_loop = visitor.execution_loop;
+    fact.execution_unconditional = execution_unconditional(visitor, owner);
     let routed = options::annotate(visitor, call, fact);
     if routed.is_none() {
         let receiver = member_query_receiver(call).unwrap_or(&call.callee);
@@ -83,6 +85,17 @@ pub(super) fn annotate(
             })
             .collect();
     }
+    if routed.is_none() && pending_relative_receiver {
+        let receiver = member_query_receiver(call).unwrap_or(&call.callee);
+        annotate_pending_receiver(visitor, receiver, fact);
+    }
+}
+
+pub(super) fn execution_unconditional(visitor: &ScopeVisitor<'_>, owner: u32) -> bool {
+    visitor.control_depth == 0
+        && visitor.loop_depth == 0
+        && visitor.caught_effect_depth == 0
+        && !visitor.exited_functions.contains(&owner)
 }
 
 pub(super) fn execution_scope(visitor: &ScopeVisitor<'_>) -> u32 {
@@ -95,12 +108,21 @@ pub(super) fn execution_scope(visitor: &ScopeVisitor<'_>) -> u32 {
 }
 
 pub(super) fn annotate_execution_location(
+    visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     fact: &mut EmbeddedSqlCall,
     owner: u32,
 ) {
     fact.execution_scope = owner;
     fact.execution_range = (call.span.start, call.span.end);
+    fact.execution_try = visitor.caught_try.map(|(start, depth)| {
+        (
+            start,
+            depth == visitor.control_depth
+                && visitor.loop_depth == 0
+                && !visitor.exited_functions.contains(&owner),
+        )
+    });
 }
 
 pub(super) fn stable_parameter_identity(visitor: &ScopeVisitor<'_>, identity: &str) -> bool {

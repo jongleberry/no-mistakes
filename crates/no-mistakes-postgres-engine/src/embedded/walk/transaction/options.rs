@@ -44,6 +44,7 @@ pub(super) fn annotate(
                     }
                     let mut selected = EmbeddedSqlCall::default();
                     super::annotate_receiver(visitor, receiver, call.span.start, &mut selected);
+                    super::annotate_pending_receiver(visitor, receiver, &mut selected);
                     found = Some(selected);
                 }
                 Some(None) => return Some(false),

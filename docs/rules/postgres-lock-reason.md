@@ -43,7 +43,7 @@ scope (never inferred from hardcoded test globs).
 - `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`): policy
   for dynamic executor SQL, unparseable SQL or TypeScript, stored routine
   bodies (`CREATE FUNCTION` / `CREATE PROCEDURE`), truncated SQL alternatives,
-  and unresolved executor receivers. Unresolved SQL and helpers are never
+  unresolved executor receivers, and unknown transaction isolation for UX locks. Unresolved SQL and helpers are never
   treated as reasoned, even when a `lock-reason:` comment appears nearby.
   Legacy `unanalyzableSql` is also accepted (`fail` maps to `report`).
 - `reportUnmatchedExecutorNames`: report configured `executorFactoryNames` or
@@ -95,6 +95,43 @@ A `lock-reason:` comment missing `prevents:`, missing `writer:`, or missing
 both is reported with a diagnostic naming the missing part.
 `no-mistakes: deadlock-safe -- ...` comments explain lock ordering, not why the
 lock exists, and do not satisfy this rule.
+
+Add `category: ux` to a reason that exists to avoid user-facing contention,
+such as repeated HTTP 409 responses. The rule reports these locks under
+`SERIALIZABLE` because waiting for a lock can still end in serialization failure
+(`40001`). Use `READ COMMITTED` with a `lock_timeout` for these locks.
+
+The isolation check recognizes `BEGIN ISOLATION LEVEL` and `SET TRANSACTION
+ISOLATION LEVEL` within one SQL file or recovered executor call. It also tracks
+session defaults, including literal calls to `pg_catalog.set_config` inside
+executing `EXPLAIN ANALYZE` and `CREATE TABLE AS` queries. `WITH NO DATA` leaves
+the default in place, and `IF NOT EXISTS` can make the outcome uncertain.
+A volatile default on `ALTER TABLE ... ADD COLUMN` is evaluated for existing
+rows and can also make the session default uncertain.
+An unqualified `set_config` call, a database-qualified `pg_catalog.set_config`
+call without a known database identity, an unresolved setting name, or an
+update to `pg_settings` can make the default uncertain. The check restores the
+isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT` resolves within
+the same SQL text. For configured TypeScript executor factories it recognizes
+a literal `isolationLevel` property in the first options argument or after a
+transaction callback. Imported lock helpers carry the factory's transaction
+context when a relative re-export resolves to the configured factory. A literal
+`isolationLevel` after a spread determines the setting. A subsequent spread
+can make it uncertain.
+A proven, awaited `SET TRANSACTION` call on the same transaction handle can
+establish isolation for later calls in that function. If the same handle can
+change isolation in multiple functions, calls with uncertain ordering follow
+`unanalyzable`. A newly started transaction uses the session default unless
+it sets its own isolation level. A session-default change inside a batch takes
+effect for future transactions. A bare `BEGIN` inside that batch can promote
+its implicit transaction and retain the current isolation.
+In an active transaction, the current isolation level carries forward. On a
+straight-line `try` path, an awaited isolation change applies to later calls in
+that body. The handler and following code can see an uncertain level when the
+change might have failed. A loop that can change the handle's isolation makes
+inherited isolation uncertain even
+for locks before the change, since those locks can run again. When the lock's
+isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
 
 ## Valid example
 

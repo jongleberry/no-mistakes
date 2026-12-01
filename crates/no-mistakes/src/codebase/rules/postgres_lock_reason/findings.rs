@@ -8,6 +8,7 @@ use crate::codebase::postgres::{
 };
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use std::path::Path;
 
 pub(super) const PARSE_GAP: &str = "SQL could not be parsed completely";
@@ -69,11 +70,25 @@ pub(super) fn push_reason_finding(
     line: usize,
     category: &str,
     status: ReasonStatus,
-    out: &mut Vec<RuleFinding>,
+    isolation: SqlIsolation,
+    out: &mut FileOutcome,
 ) {
-    if status != ReasonStatus::Valid {
+    if status == ReasonStatus::Ux {
+        match isolation {
+            SqlIsolation::Serializable => out.findings.push(finding(
+                rel.to_owned(),
+                line,
+                format!("{rel}:{line}: PostgreSQL {category} lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting."),
+                category.to_owned(),
+            )),
+            SqlIsolation::Unknown => out.unanalyzable.push(unanalyzable_finding(
+                rel, line, "transaction isolation for the UX lock is unknown",
+            )),
+            SqlIsolation::Other => {}
+        }
+    } else if status != ReasonStatus::Valid {
         let line = line.max(1);
-        out.push(finding(
+        out.findings.push(finding(
             rel.to_owned(),
             line,
             reason_message(rel, line, category, status),

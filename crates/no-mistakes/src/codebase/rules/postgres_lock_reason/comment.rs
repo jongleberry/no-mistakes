@@ -1,5 +1,6 @@
 const TAG: &str = "lock-reason:";
 const PREVENTS: &str = "prevents:";
+const CATEGORY: &str = "category:";
 const WRITER: &str = "writer:";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,11 +10,13 @@ pub(super) enum ReasonStatus {
     MissingPrevents,
     MissingWriter,
     Valid,
+    Ux,
 }
 
 impl ReasonStatus {
     pub(super) fn merge(self, other: Self) -> Self {
         match (self, other) {
+            (Self::Ux, _) | (_, Self::Ux) => Self::Ux,
             (Self::Valid, _) | (_, Self::Valid) => Self::Valid,
             (Self::MissingPrevents, _) | (_, Self::MissingPrevents) => Self::MissingPrevents,
             (Self::MissingWriter, _) | (_, Self::MissingWriter) => Self::MissingWriter,
@@ -32,7 +35,7 @@ pub(super) fn parse_reason_text(body: &str) -> ReasonStatus {
         let start = offset + rel + TAG.len();
         let end = find_label(&lower[start..], TAG).map_or(cleaned.len(), |next| start + next);
         best = best.merge(parse_after_tag(&cleaned[start..end], &lower[start..end]));
-        if best == ReasonStatus::Valid {
+        if best == ReasonStatus::Ux {
             return best;
         }
         offset = end;
@@ -54,6 +57,7 @@ fn parse_after_tag(text: &str, lower: &str) -> ReasonStatus {
         has_content(&text[val_start..val_end])
     });
     match (has_prevents, has_writer) {
+        (true, true) if is_ux(text, lower) => ReasonStatus::Ux,
         (true, true) => ReasonStatus::Valid,
         (false, true) => ReasonStatus::MissingPrevents,
         (true, false) => ReasonStatus::MissingWriter,
@@ -62,12 +66,22 @@ fn parse_after_tag(text: &str, lower: &str) -> ReasonStatus {
 }
 
 fn next_label_boundary(lower: &str, after: usize) -> usize {
-    let rest = &lower[after..];
-    match (find_label(rest, PREVENTS), find_label(rest, WRITER)) {
-        (Some(a), Some(b)) => after + a.min(b),
-        (Some(a), None) | (None, Some(a)) => after + a,
-        (None, None) => lower.len(),
-    }
+    [PREVENTS, WRITER, CATEGORY]
+        .into_iter()
+        .filter_map(|label| find_label(&lower[after..], label))
+        .min()
+        .map_or(lower.len(), |offset| after + offset)
+}
+
+fn is_ux(text: &str, lower: &str) -> bool {
+    find_label(lower, CATEGORY).is_some_and(|offset| {
+        let start = offset + CATEGORY.len();
+        text[start..next_label_boundary(lower, start)]
+            .trim_start()
+            .split([';', ',', '\n'])
+            .next()
+            .is_some_and(|category| category.trim_end().eq_ignore_ascii_case("ux"))
+    })
 }
 
 fn has_content(slice: &str) -> bool {
@@ -126,7 +140,7 @@ pub(super) fn reason_message(
         ReasonStatus::MissingBoth => format!(
             "{file}:{line}: PostgreSQL {category} lock has a `lock-reason:` comment missing both `prevents:` and `writer:`. Name the outcome the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`"
         ),
-        ReasonStatus::Absent | ReasonStatus::Valid => format!(
+        ReasonStatus::Absent | ReasonStatus::Valid | ReasonStatus::Ux => format!(
             "{file}:{line}: PostgreSQL {category} lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`"
         ),
     }

@@ -2,6 +2,7 @@ mod bounds;
 mod debug;
 mod grouping;
 mod insert;
+mod isolation;
 mod iteration;
 mod json_writes;
 mod keyed_lookups;
@@ -9,6 +10,7 @@ mod locations;
 mod parse_failures;
 mod select;
 mod transformed;
+mod triggers;
 mod writes;
 pub use bounds::{
     SqlBareRead, SqlBoundFact, SqlBoundInputMode, SqlBoundItem, SqlBoundItemKind, SqlBoundKind,
@@ -18,6 +20,8 @@ pub use bounds::{
 #[doc(hidden)]
 pub use grouping::SqlGroupingQuery;
 pub use insert::SqlInsertFact;
+#[doc(hidden)]
+pub use isolation::{SqlIsolation, SqlIsolationChanges, SqlIsolationEffect};
 pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlSweepFact};
 pub use json_writes::SqlJsonWriteFact;
 pub use keyed_lookups::{SqlBareViewRowRead, SqlDuplicateKeyedLookupFact, SqlViewUseFact};
@@ -33,6 +37,7 @@ use std::path::PathBuf;
 pub use transformed::{
     SqlTransformedColumnClause, SqlTransformedColumnProbeFact, SqlTransformedColumnUseFact,
 };
+pub use triggers::{SqlTriggerEvent, SqlTriggerFact, SqlTriggerPeriod};
 pub use writes::{SqlWriteColumns, SqlWriteFact};
 mod query_shapes;
 #[doc(hidden)]
@@ -50,6 +55,8 @@ pub struct SqlStatementFileFacts {
     pub lock_inventory: Vec<super::lock_inventory::InventoryLockFact>,
     #[doc(hidden)]
     pub lock_inventory_unanalyzed: Vec<usize>,
+    #[doc(hidden)]
+    pub lock_isolation: SqlIsolationChanges,
     #[doc(hidden)]
     pub lock_writes: super::statements::lock_writes::LockWriteFacts,
     #[doc(hidden)]
@@ -164,34 +171,4 @@ pub struct SqlConflictWhereProof {
     pub distinct_from_excluded: Vec<String>,
     pub null_and_excluded_not_null: Vec<String>,
     pub disjunctive: bool,
-}
-/// One `CREATE TRIGGER`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlTriggerFact {
-    pub table: String,
-    pub function: String,
-    pub period: SqlTriggerPeriod,
-    pub for_each_row: bool,
-    pub events: Vec<SqlTriggerEvent>,
-    pub line: usize,
-    pub column: usize,
-    pub name: String,
-    pub removed: bool,
-    pub source_path: PathBuf,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SqlTriggerPeriod {
-    Before,
-    After,
-    InsteadOf,
-    Other,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SqlTriggerEvent {
-    Insert,
-    Update { columns: Vec<String> },
-    Delete,
-    Truncate,
 }

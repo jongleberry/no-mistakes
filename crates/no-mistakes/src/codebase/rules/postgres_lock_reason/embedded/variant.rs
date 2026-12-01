@@ -7,16 +7,19 @@ use crate::codebase::rules::postgres_lock_reason::comment::ReasonStatus;
 use crate::codebase::rules::postgres_lock_reason::comments_index::CommentIndex;
 use crate::codebase::rules::postgres_lock_reason::findings::{
     is_lock_category, push_reason_finding, statement_has_lock_work, unanalyzable_finding,
-    PARSE_GAP, ROUTINE_GAP,
+    FileOutcome, PARSE_GAP, ROUTINE_GAP,
 };
 use crate::codebase::rules::RuleFinding;
+use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 
 struct VariantContext<'a> {
     rel: &'a str,
     call_line: usize,
+    helper_application: bool,
     sql_comments: &'a CommentIndex,
     ts_index: Option<&'a CommentIndex>,
     call_status: ReasonStatus,
+    isolation: Option<SqlIsolation>,
 }
 
 pub(super) fn check_variant(
@@ -24,6 +27,7 @@ pub(super) fn check_variant(
     call: &EmbeddedSqlCall,
     variant_index: usize,
     statement: &SqlStatementFileFacts,
+    inherited: Option<SqlIsolation>,
 ) {
     if is_truncated_variant(call, variant_index) {
         ctx.out.unanalyzable.push(unanalyzable_finding(
@@ -48,24 +52,24 @@ pub(super) fn check_variant(
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index));
     let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
-        comments.status_for_ts_offset(call.line as usize, call.execution_range.0)
+        let mut status = comments.status_for_ts_offset(call.line as usize, call.execution_range.0);
+        if let (Some(helper), Some(offset)) = (&call.lock_helper, call.local_lock_helper_offset) {
+            status = status.merge(comments.status_for_ts_offset(helper.1 as usize, offset));
+        }
+        status
     });
     let positions = positions.get_or_insert_with(|| Positions::new(call, variant_index));
     let check = VariantContext {
         rel: ctx.rel,
         call_line: call.line as usize,
+        helper_application: call.lock_helper.is_some(),
         sql_comments: &sql_comments,
         ts_index,
         call_status,
+        isolation: inherited,
     };
-    check_embedded_locks(&check, statement, positions, &mut ctx.out.findings);
-    helper::check_embedded_helpers(
-        ctx.options,
-        &check,
-        statement,
-        positions,
-        &mut ctx.out.findings,
-    );
+    check_embedded_locks(&check, statement, positions, ctx.out);
+    helper::check_embedded_helpers(ctx.options, &check, statement, positions, ctx.out);
 }
 
 fn is_truncated_variant(call: &EmbeddedSqlCall, variant_index: usize) -> bool {
@@ -102,14 +106,18 @@ fn check_embedded_locks(
     check: &VariantContext<'_>,
     statement: &SqlStatementFileFacts,
     positions: &mut Positions<'_>,
-    findings: &mut Vec<RuleFinding>,
+    out: &mut FileOutcome,
 ) {
     for lock in statement
         .lock_inventory
         .iter()
         .filter(|lock| is_lock_category(&lock.category))
     {
-        let (_, report_line, _) = positions.source(lock.line, lock.column);
+        let report_line = if check.helper_application {
+            check.call_line
+        } else {
+            positions.source(lock.line, lock.column).1
+        };
         let (stmt_source_file, stmt_source_line, _) =
             positions.source(lock.statement_start_line, lock.statement_start_column);
         let stmt_offset =
@@ -124,12 +132,22 @@ fn check_embedded_locks(
             .merge(check.call_status);
         let status = merge_local_ts_reason(
             base,
-            stmt_source_file.is_none(),
+            !check.helper_application && stmt_source_file.is_none(),
             stmt_source_line,
             stmt_offset,
             check,
         );
-        push_reason_finding(check.rel, report_line, &lock.category, status, findings);
+        let isolation = statement
+            .lock_isolation
+            .at(lock.line, lock.column, check.isolation);
+        push_reason_finding(
+            check.rel,
+            report_line,
+            &lock.category,
+            status,
+            isolation,
+            out,
+        );
     }
 }
 

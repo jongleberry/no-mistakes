@@ -20,18 +20,27 @@ pub struct EmbeddedSqlCall {
     pub stable_prelock_parameters: Vec<bool>,
     pub helper_definition: bool,
     pub lock_helper: Option<Box<(String, u32)>>,
+    #[doc(hidden)]
+    pub local_lock_helper_offset: Option<u32>,
     pub transaction_id: Option<u32>,
     #[doc(hidden)]
     pub caller_transaction_id: Option<u32>,
     pub transaction_line: Option<u32>,
+    #[doc(hidden)]
+    pub transaction_isolation: no_mistakes_postgres_sql::statement_facts::SqlIsolation,
     pub executor_transaction_known: bool,
     pub execution_unconditional: bool,
     #[doc(hidden)]
     pub execution_awaited: bool,
     #[doc(hidden)]
+    pub execution_loop: Option<u32>,
+    #[doc(hidden)]
     pub execution_scope: u32,
     #[doc(hidden)]
     pub execution_range: (u32, u32),
+    /// Caught try-block offset and whether the call runs on its straight-line path.
+    #[doc(hidden)]
+    pub execution_try: Option<(u32, bool)>,
     #[doc(hidden)]
     pub bound_value_origins: Vec<(u32, u32, u32)>,
     #[doc(hidden)]

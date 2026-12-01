@@ -3,6 +3,7 @@ mod scope_visits;
 mod callback_transactions;
 mod class_receivers;
 mod delayed;
+mod isolation;
 mod object_params;
 mod receiver_types;
 mod type_shadows;
@@ -20,11 +21,13 @@ pub(super) struct ScopeCollector {
     delayed: delayed::Bindings,
     pub(super) track_resource_transactions: bool,
     factories: HashSet<String>,
+    factory_shadow_names: HashSet<String>,
     types: HashSet<String>,
     transaction_types: HashSet<String>,
     transaction_parameters: Vec<(String, String, Span)>,
     factory_shadows: HashMap<String, Vec<Span>>,
     callback_candidates: Vec<callback_transactions::Candidate>,
+    resource_isolation: Vec<(u32, isolation::Initializer)>,
     undeclared: HashMap<String, super::super::UndeclaredExecutorType>,
     provisional_factories: HashMap<String, Vec<u32>>,
     provisional_types: HashMap<String, Vec<u32>>,
@@ -52,13 +55,40 @@ impl ScopeCollector {
         self.scopes.pop();
     }
 
+    fn record_factory(
+        &mut self,
+        name: &str,
+        span: Span,
+        init: &oxc_ast::ast::Expression<'_>,
+        confirmed: bool,
+    ) {
+        if confirmed || self.track_resource_transactions {
+            self.found
+                .transactions
+                .entry(name.into())
+                .or_default()
+                .push(span);
+        }
+        if self.track_resource_transactions {
+            if let Some(initializer) = isolation::from_initializer(init) {
+                self.resource_isolation.push((span.start, initializer));
+            }
+        }
+    }
+
     pub(super) fn finish_callback_transactions(&mut self) {
-        callback_transactions::finalize(
-            std::mem::take(&mut self.callback_candidates),
-            &self.factories,
-            &self.factory_shadows,
-            &mut self.found.transactions,
-        );
+        for (binding, initializer) in self.resource_isolation.drain(..) {
+            if !callback_transactions::is_shadowed(
+                &initializer.factory,
+                initializer.call_start,
+                &self.factory_shadows,
+            ) {
+                self.found
+                    .transaction_isolation
+                    .insert(binding, initializer.isolation);
+            }
+        }
+        self.finalize_callbacks();
     }
 
     pub(super) fn record_callback_function_shadow(
@@ -68,7 +98,7 @@ impl ScopeCollector {
         callback_transactions::record_function_shadow(
             function,
             *self.scopes.last().expect("scope"),
-            &self.factories,
+            &self.factory_shadow_names,
             &mut self.factory_shadows,
         );
     }

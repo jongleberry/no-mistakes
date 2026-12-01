@@ -2,13 +2,26 @@ use super::super::ScopeVisitor;
 use super::{bounded, expression, Recovered};
 
 impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn with_loop(
+        &mut self,
+        start: Option<u32>,
+        walk: impl FnOnce(&mut Self),
+    ) {
+        let enclosing_loop = self.execution_loop;
+        self.execution_loop = enclosing_loop.or(start);
+        self.loop_depth += 1;
+        walk(self);
+        self.loop_depth -= 1;
+        self.execution_loop = enclosing_loop;
+    }
+
     pub(in crate::embedded::walk) fn with_append_loop(
         &mut self,
         start: u32,
         walk: impl FnOnce(&mut Self),
     ) {
         if self.head_calls_only {
-            self.with_loop(walk);
+            self.with_loop(Some(start), walk);
             return;
         }
         let before: Vec<_> = self
@@ -33,7 +46,7 @@ impl ScopeVisitor<'_> {
                     })
             })
             .collect();
-        self.with_loop(walk);
+        self.with_loop(Some(start), walk);
         // Only outer builders are approximated; unrelated scalar bindings keep
         // their historical loop behavior, without copying their snapshots.
         for (index, name, before) in before {

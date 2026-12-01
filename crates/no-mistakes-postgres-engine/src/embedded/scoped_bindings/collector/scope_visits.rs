@@ -26,7 +26,7 @@ macro_rules! scope_visits {
                     super::callback_transactions::record_pattern_shadows(
                         &param.pattern,
                         clause.span,
-                        &self.factories,
+                        &self.factory_shadow_names,
                         &mut self.factory_shadows,
                     );
                 }

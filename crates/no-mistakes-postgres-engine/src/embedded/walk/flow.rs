@@ -30,7 +30,15 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
         visitor.transaction_options.suspended += 1;
     }
     let mut before = visitor.scopes.clone();
-    visitor.visit_block_statement(&statement.block);
+    if statement.handler.is_some() {
+        let outer_try = visitor
+            .caught_try
+            .replace((statement.block.span.start, visitor.control_depth));
+        visitor.with_caught_effects(|visitor| visitor.visit_block_statement(&statement.block));
+        visitor.caught_try = outer_try;
+    } else {
+        visitor.visit_block_statement(&statement.block);
+    }
     invalidate_exception_state(visitor, &before);
     if let Some(handler) = &statement.handler {
         before = visitor.scopes.clone();

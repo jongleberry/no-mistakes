@@ -56,6 +56,35 @@ impl ScopeVisitor<'_> {
         }
     }
 
+    pub(super) fn finish_transaction_isolation(&mut self) {
+        for call in self
+            .calls
+            .iter_mut()
+            .chain(
+                self.pending_calls
+                    .iter_mut()
+                    .map(|pending| &mut pending.call),
+            )
+            .chain(
+                self.imported_lock_helpers
+                    .iter_mut()
+                    .map(|invocation| &mut invocation.call),
+            )
+        {
+            if let Some(id) = call
+                .transaction_id
+                .filter(|_| call.executor_transaction_known)
+            {
+                call.transaction_isolation = self
+                    .scoped
+                    .transaction_isolation
+                    .get(&id)
+                    .copied()
+                    .unwrap_or_default();
+            }
+        }
+    }
+
     pub(super) fn finish_transaction_helper_facts(&mut self) {
         self.mark_lock_helper_definitions();
         if self.scoped.transaction_parameters.is_empty()

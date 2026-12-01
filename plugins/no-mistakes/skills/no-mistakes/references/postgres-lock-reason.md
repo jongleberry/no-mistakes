@@ -22,6 +22,11 @@ SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
 - `writer:` names the competing writer the lock serializes against.
 - `no-mistakes: deadlock-safe -- ...` does not satisfy `postgres-lock-reason`.
 
+Use `category: ux` for locks that avoid user-facing contention. A waiting
+`SERIALIZABLE` transaction can still abort with `40001`. Use
+`READ COMMITTED` with `lock_timeout` for these locks. When isolation is
+unknown, the configured `unanalyzable` policy applies.
+
 Configure executor selection (`importSpecifier`, `executorNames`,
 `executorFactoryNames`, `executorTypeNames`, `executorOptionProperties`,
 `executorOptions`, `trustedSqlTags`), `sqlInclude`, `helpers`, and

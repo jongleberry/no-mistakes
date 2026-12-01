@@ -1,0 +1,5 @@
+{
+  "name": "lock-option-routing-fixture",
+  "private": true,
+  "workspaces": ["src/db"]
+}

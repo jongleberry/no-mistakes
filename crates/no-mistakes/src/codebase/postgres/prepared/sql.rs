@@ -150,6 +150,7 @@ pub(super) fn collect(
                                 schema: schema.as_ref().and_then(|entry| entry.as_ref().ok()).map(std::sync::Arc::as_ref),
                                 functions,
                                 collect_lock_inventory: plan.postgres_lock_inventory,
+                                sql_batch: false,
                                 collect_json_writes: plan.postgres_json_writes,
                                 collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
                                 collect_lookup_steps: false,

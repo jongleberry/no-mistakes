@@ -102,7 +102,10 @@ pub(crate) fn collect_calls<'a>(
         append_decision_offs: Default::default(),
         variant_guard_owner: None,
         control_depth: 0,
+        caught_effect_depth: 0,
+        caught_try: None,
         loop_depth: 0,
+        execution_loop: None,
         function_scopes: Vec::new(),
         var_scopes: Vec::new(),
         functions,
@@ -139,6 +142,9 @@ pub(crate) fn collect_calls<'a>(
     super::super::observability::record(&visitor.calls);
     let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
     let site_groups = visitor.site_groups.borrow().clone();
+    if options.track_transaction_helpers {
+        visitor.finish_transaction_isolation();
+    }
     let pending_imported = helpers::finalize::finalize(
         helpers::finalize::Walked {
             calls: &mut visitor.calls,

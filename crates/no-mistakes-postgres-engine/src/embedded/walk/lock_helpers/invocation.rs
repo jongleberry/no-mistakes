@@ -19,18 +19,19 @@ impl<'a> ScopeVisitor<'a> {
                 call.span.start,
                 &mut fact,
             );
+            super::super::transaction::annotate_pending_receiver(self, receiver, &mut fact);
             if !fact.executor_transaction_known || fact.transaction_id.is_none() {
                 continue;
             }
             fact.lock_scope_analysis = true;
             fact.track_share_lock_writes = self.executor_options.track_share_lock_writes;
-            if fact.track_share_lock_writes {
-                super::super::transaction::annotate_execution_location(
-                    call,
-                    &mut fact,
-                    super::super::transaction::execution_scope(self),
-                );
-            }
+            super::super::transaction::annotate_execution_location(
+                self,
+                call,
+                &mut fact,
+                super::super::transaction::execution_scope(self),
+            );
+            fact.execution_loop = self.execution_loop;
             fact.line = byte_offset_to_line(self.source, call.span.start as usize);
             fact.callee = name.to_owned();
             fact.kind = EmbeddedSqlKind::Dynamic;
@@ -70,12 +71,7 @@ impl<'a> ScopeVisitor<'a> {
 
 impl ScopeVisitor<'_> {
     pub(super) fn helper_execution_unconditional(&self) -> bool {
-        let owner = self
-            .member_query_proof
-            .function_ids
-            .last()
-            .copied()
-            .unwrap_or(0);
-        self.control_depth == 0 && self.loop_depth == 0 && !self.exited_functions.contains(&owner)
+        use super::super::transaction::{execution_scope, execution_unconditional};
+        execution_unconditional(self, execution_scope(self))
     }
 }

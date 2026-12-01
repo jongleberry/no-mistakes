@@ -70,6 +70,7 @@ fn captured(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<C
     }
     let mut fact = EmbeddedSqlCall::default();
     super::super::annotate_receiver(visitor, expression, id.span.start, &mut fact);
+    super::super::annotate_pending_receiver(visitor, expression, &mut fact);
     (fact.executor_transaction_known && fact.transaction_id.is_some()).then(|| Captured {
         name: id.name.to_string(),
         callable: false,

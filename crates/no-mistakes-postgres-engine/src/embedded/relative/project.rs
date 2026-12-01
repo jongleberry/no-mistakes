@@ -3,6 +3,8 @@ use super::package::path_inside;
 use super::types::PendingRelativeCall;
 use std::path::{Path, PathBuf};
 mod diagnostic;
+mod transactions;
+use transactions::{clear_unproven_transactions, transaction_calls};
 
 /// Keep relative candidates whose resolved file is inside `package_root`.
 ///
@@ -24,6 +26,7 @@ pub fn project_relative_scoped_facts(
             .retain(|entry| entry.owner.is_none());
     }
     let Some(root) = package_root else {
+        clear_unproven_transactions(transaction_calls(facts), &pending.spans, &[]);
         add_unproven(
             facts,
             source,
@@ -86,6 +89,11 @@ pub fn project_relative_scoped_facts(
         facts,
         source,
         diagnostic::unproven_queries(&mut pending, &kept),
+    );
+    clear_unproven_transactions(
+        transaction_calls(facts).chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
+        &pending.spans,
+        &kept,
     );
     let promoted = pending
         .calls

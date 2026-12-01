@@ -16,39 +16,12 @@ mod table_events;
 pub use recovery::recovery_failures;
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
-    extract_located_migration_facts(sql, parsed, false)
+    recovery::extract_located_migration_facts(sql, parsed, false)
 }
 
 pub(super) fn extract_migration_body_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_body_with_function_sources(sql);
-    extract_located_migration_facts(sql, parsed, true)
-}
-fn extract_located_migration_facts(
-    sql: &str,
-    parsed: Vec<super::parse::LocatedStatement>,
-    procedural_body: bool,
-) -> SqlSchemaFileFacts {
-    let unanalyzable_statements = recovery_failures(&parsed);
-    let (located, functions) = super::parse::partition_function_sources(parsed);
-    let sources: Vec<_> = located
-        .iter()
-        .map(|item| item.source.clone().or_else(|| item.chunk_tokens.clone()))
-        .collect();
-    let tokens: Vec<_> = sources
-        .iter()
-        .map(|source| source.as_deref().unwrap_or_default())
-        .collect();
-    let statements: Vec<_> = located.into_iter().map(|item| item.statement).collect();
-    let mut facts = extract_parsed_migration_facts(
-        sql,
-        &statements,
-        &unanalyzable_statements,
-        &tokens,
-        None,
-        procedural_body,
-    );
-    facts.function_calls.extend_from_slice(&functions);
-    facts
+    recovery::extract_located_migration_facts(sql, parsed, true)
 }
 
 #[doc(hidden)]

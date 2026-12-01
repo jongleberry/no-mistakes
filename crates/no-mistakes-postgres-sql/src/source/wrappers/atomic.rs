@@ -1,6 +1,7 @@
 use super::*;
 mod boundary;
 use boundary::end;
+pub(crate) use boundary::end as atomic_body_end;
 
 pub(super) fn collect(
     function: &mut PostgresSqlFunction,

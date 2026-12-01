@@ -136,7 +136,6 @@ fn guarded_prefix(prefix: &[Token], allow_case_when: bool) -> bool {
         .collect();
     super::procedural::BodyState::default().control_chunk(&located)
 }
-
 pub(super) fn recover(
     tokens: &[Token],
     original: Option<&[sqlparser::tokenizer::TokenWithSpan]>,
@@ -181,6 +180,7 @@ pub(super) fn recover(
     super::super::super::ddl_compat::normalize(&mut located);
     crate::source::conceal_body_keyword(&mut located);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(located);
+    let policy_start = parser.peek_token().span.start;
     let statement = parser.parse_statement().ok()?;
     if super::partition_sound::has_pg_partition(&statement)
         && (parser.peek_token().token != Token::EOF
@@ -195,5 +195,6 @@ pub(super) fn recover(
     let mut located = super::super::LocatedStatement::plain(statement);
     // Only a validated wrapper plus a complete utility suffix establishes completeness.
     located.complete = utility;
+    located.policy_start = Some(policy_start);
     Some(located)
 }

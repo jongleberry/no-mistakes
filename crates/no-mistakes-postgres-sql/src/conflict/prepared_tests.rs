@@ -138,6 +138,7 @@ fn statements_without_chunk_tokens_are_not_orphan_chunks() {
         complete: true,
         partition_complete: false,
         chunk_tokens: None,
+        policy_start: None,
         recovery_failure: None,
     };
     assert!(crate::parse::orphan_chunk_tokens(std::slice::from_ref(&located)).is_empty());

@@ -69,3 +69,29 @@ fn bare_end_labels_preserve_atomic_ownership_and_case_closers() {
         );
     }
 }
+
+#[test]
+fn nested_case_expressions_preserve_atomic_body_and_following_child() {
+    for name in [
+        "wrapper-nested-case.sql",
+        "wrapper-case-like.sql",
+        "wrapper-case-similar-to.sql",
+    ] {
+        assert_atomic_case_body(name);
+    }
+}
+
+fn assert_atomic_case_body(name: &str) {
+    let sql = fixture(name);
+    let result = facts(name);
+    let [statement] = result.statements.as_slice() else {
+        panic!("expected one routine: {:?}", result.statements);
+    };
+    let PostgresSqlStatementKind::CreateFunction { function } = &statement.facts else {
+        panic!("expected a routine: {:?}", statement.facts);
+    };
+    let span = function.wrapper.span.as_ref().unwrap();
+    assert_eq!(&sql[span.start.offset..span.end.offset], sql.trim_end());
+    assert_eq!(function.wrapper.statements.len(), 2);
+    assert_eq!(function.wrapper.statements[1].sql, "SELECT 42;");
+}

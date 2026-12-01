@@ -168,11 +168,22 @@ fn policy_facts_inner(
             .iter()
             .map(|source| source.as_deref().unwrap_or_default())
             .collect();
+        let locations: Vec<_> = located
+            .iter()
+            .map(crate::parse::LocatedStatement::policy_start)
+            .collect();
         let parsed: Vec<_> = located
             .into_iter()
             .map(|located| located.statement)
             .collect();
-        let mut nested = policy_facts_inner(&dynamic.sql, &parsed, &tokens, None, is_body, false);
+        let mut nested = policy_facts_inner(
+            &dynamic.sql,
+            &parsed,
+            &tokens,
+            Some(&locations),
+            is_body,
+            false,
+        );
         nested.function_calls.extend(functions);
         super::dynamic::remap_fact_lines(&mut nested, &dynamic);
         facts.statement_kinds.extend(nested.statement_kinds);

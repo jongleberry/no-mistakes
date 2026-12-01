@@ -1,17 +1,21 @@
 //! Recover the declaration boundary without mistaking query aliases for bodies.
 use super::*;
+mod case;
 mod end_alias;
 
-pub(super) fn end(parser: &Parser<'_>, start: usize) -> usize {
+pub(crate) fn end(parser: &Parser<'_>, start: usize) -> usize {
     let mut depth: usize = 0;
     let mut cases = Vec::new();
     let mut parentheses: usize = 0;
     let mut declaration = false;
     let mut index = start;
+    let mut child_start = start;
+    let mut unclosed_end = None;
+    let mut aliases = Vec::new();
     loop {
         let token = parser.token_at(index);
         if token.token == Token::EOF {
-            return index;
+            return unclosed_end.unwrap_or(index);
         }
         match token.token {
             Token::LParen => parentheses += 1,
@@ -22,6 +26,8 @@ pub(super) fn end(parser: &Parser<'_>, start: usize) -> usize {
             declaration = declaration_start(parser, index);
         } else if token.token == Token::SemiColon {
             declaration = false;
+            child_start = next(parser, index);
+            aliases.clear();
         }
         // BEGIN and ATOMIC are unreserved PostgreSQL identifiers. Only the
         // initial body, child boundary, and nested declaration introduce blocks.
@@ -33,12 +39,25 @@ pub(super) fn end(parser: &Parser<'_>, start: usize) -> usize {
         if block {
             declaration = false;
             depth += 1;
-        } else if keyword(&token.token, Keyword::CASE) && case_expression(parser, index) {
+            child_start = next(parser, next(parser, index));
+            aliases.clear();
+        } else if keyword(&token.token, Keyword::CASE) && case::is_expression(parser, index) {
             cases.push(parentheses);
         } else if keyword(&token.token, Keyword::END) && !label(parser, index) {
             if cases.last() == Some(&parentheses) && !child_boundary(parser, index) {
                 cases.pop();
-            } else if !end_alias::continues_query(parser, index) {
+            } else if end_alias::continues_query(
+                parser,
+                child_start,
+                index,
+                &aliases,
+                parentheses == 0,
+            ) {
+                aliases.push(index);
+                if depth == 1 && parser.token_at(next(parser, index)).token == Token::SemiColon {
+                    unclosed_end.get_or_insert(index);
+                }
+            } else {
                 depth = depth.saturating_sub(1);
                 if depth == 0 {
                     return index;
@@ -85,106 +104,6 @@ fn label(parser: &Parser<'_>, index: usize) -> bool {
     let token = parser.token_at(previous(parser, index));
     // ColLabel accepts reserved keywords after AS and qualified field access.
     token.token == Token::Period || keyword(&token.token, Keyword::AS)
-}
-
-fn case_expression(parser: &Parser<'_>, index: usize) -> bool {
-    if label(parser, index) {
-        return false;
-    }
-    if case_function(parser, index) {
-        return true;
-    }
-    // A bare CASE label can end a projection. A CASE expression always has a
-    // condition or WHEN next, never one of these projection/statement boundaries.
-    match &parser.token_at(next(parser, index)).token {
-        Token::SemiColon | Token::Comma | Token::RParen | Token::EOF => false,
-        Token::Word(word) => ![
-            Keyword::FROM,
-            Keyword::INTO,
-            Keyword::WHERE,
-            Keyword::GROUP,
-            Keyword::HAVING,
-            Keyword::WINDOW,
-            Keyword::ORDER,
-            Keyword::LIMIT,
-            Keyword::OFFSET,
-            Keyword::FETCH,
-            Keyword::UNION,
-            Keyword::INTERSECT,
-            Keyword::EXCEPT,
-            Keyword::FOR,
-            Keyword::JOIN,
-            Keyword::INNER,
-            Keyword::LEFT,
-            Keyword::RIGHT,
-            Keyword::FULL,
-            Keyword::CROSS,
-            Keyword::ON,
-            Keyword::USING,
-        ]
-        .contains(&word.keyword),
-        _ => true,
-    }
-}
-
-fn case_function(parser: &Parser<'_>, index: usize) -> bool {
-    let function = next(parser, index);
-    if ![
-        Keyword::LEFT,
-        Keyword::RIGHT,
-        Keyword::INNER,
-        Keyword::FULL,
-        Keyword::CROSS,
-        Keyword::JOIN,
-    ]
-    .iter()
-    .any(|value| keyword(&parser.token_at(function).token, *value))
-        || parser.token_at(next(parser, function)).token != Token::LParen
-    {
-        return false;
-    }
-    let previous = parser.token_at(previous(parser, index));
-    // A word/closed table factor before CASE makes it a bare alias, as in
-    // FROM target CASE JOIN (SELECT ...), rather than a new CASE expression.
-    match &previous.token {
-        Token::Word(word) => {
-            word.quote_style.is_none()
-                && [
-                    Keyword::SELECT,
-                    Keyword::THEN,
-                    Keyword::ELSE,
-                    Keyword::WHEN,
-                    Keyword::WHERE,
-                    Keyword::HAVING,
-                    Keyword::RETURNING,
-                    Keyword::ON,
-                    Keyword::BY,
-                    Keyword::AND,
-                    Keyword::OR,
-                    Keyword::NOT,
-                    Keyword::DISTINCT,
-                    Keyword::ALL,
-                    Keyword::BETWEEN,
-                    Keyword::FROM,
-                    Keyword::ZONE,
-                    Keyword::LIMIT,
-                    Keyword::OFFSET,
-                    Keyword::DEFAULT,
-                    Keyword::RETURN,
-                    Keyword::IN,
-                    Keyword::BOTH,
-                    Keyword::LEADING,
-                    Keyword::TRAILING,
-                    Keyword::PLACING,
-                    Keyword::SIMILAR,
-                    Keyword::ESCAPE,
-                    Keyword::FIRST,
-                    Keyword::NEXT,
-                ]
-                .contains(&word.keyword)
-        }
-        _ => previous.token != Token::RParen,
-    }
 }
 
 fn previous(parser: &Parser<'_>, index: usize) -> usize {

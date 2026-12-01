@@ -1,0 +1,403 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "routines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 10,
+          "message": "migrations/006_atomic_policy_heads.sql:10: SQL statement `FOR rec IN SELECT 1 LOOP CREATE PROCEDURE` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FOR rec IN SELECT 1 LOOP",
+          "target": "FOR rec IN SELECT 1 LOOP CREATE PROCEDURE"
+        },
+        {
+          "file": "migrations/014_while_atomic.sql",
+          "line": 3,
+          "message": "migrations/014_while_atomic.sql:3: SQL statement `WHILE EXISTS (SELECT 1) LOOP CREATE` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "WHILE EXISTS (SELECT 1) LOOP",
+          "target": "WHILE EXISTS (SELECT 1) LOOP CREATE"
+        },
+        {
+          "file": "migrations/015_foreach_atomic.sql",
+          "line": 4,
+          "message": "migrations/015_foreach_atomic.sql:4: SQL statement `FOREACH value IN ARRAY ARRAY(SELECT 1` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FOREACH value IN ARRAY ARRAY(SELECT 1) LOOP",
+          "target": "FOREACH value IN ARRAY ARRAY(SELECT 1"
+        },
+        {
+          "file": "migrations/016_atomic_similar_and_loop_alias.sql",
+          "line": 11,
+          "message": "migrations/016_atomic_similar_and_loop_alias.sql:11: SQL statement `FOR rec IN SELECT (SELECT 1 AS` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FOR rec IN SELECT (SELECT 1 AS loop) LOOP",
+          "target": "FOR rec IN SELECT (SELECT 1 AS"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 13,
+          "message": "migrations/001.sql:13: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 14,
+          "message": "migrations/001.sql:14: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 15,
+          "message": "migrations/001.sql:15: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 16,
+          "message": "migrations/001.sql:16: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "migrations/001.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN active boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 8,
+          "message": "migrations/001.sql:8: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN archived boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/002_atomic_only.sql",
+          "line": 3,
+          "message": "migrations/002_atomic_only.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN refreshed boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 10,
+          "message": "migrations/003_policy_children.sql:10: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 3,
+          "message": "migrations/003_policy_children.sql:3: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE widgets;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 5,
+          "message": "migrations/003_policy_children.sql:5: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE archive;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 6,
+          "message": "migrations/003_policy_children.sql:6: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE staging;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 7,
+          "message": "migrations/003_policy_children.sql:7: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 8,
+          "message": "migrations/003_policy_children.sql:8: SQL files matching this rule must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "migrations/003_policy_children.sql",
+          "line": 9,
+          "message": "migrations/003_policy_children.sql:9: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/004_procedural_atomic.sql",
+          "line": 5,
+          "message": "migrations/004_procedural_atomic.sql:5: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN leased boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/004_procedural_atomic.sql",
+          "line": 6,
+          "message": "migrations/004_procedural_atomic.sql:6: SQL files matching this rule must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ABORT;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "migrations/005_copy_atomic.sql",
+          "line": 9,
+          "message": "migrations/005_copy_atomic.sql:9: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN started_at timestamp;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 13,
+          "message": "migrations/006_atomic_policy_heads.sql:13: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN processed boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 3,
+          "message": "migrations/006_atomic_policy_heads.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN note text;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/006_atomic_policy_heads.sql",
+          "line": 4,
+          "message": "migrations/006_atomic_policy_heads.sql:4: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets * ADD COLUMN archived boolean;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/007_atomic_terminal_labels.sql",
+          "line": 1,
+          "message": "migrations/007_atomic_terminal_labels.sql:1: SQL statement `CREATE PROCEDURE clear_work_tables() LANGUAGE SQL BEGIN` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE PROCEDURE clear_work_tables()",
+          "target": "CREATE PROCEDURE clear_work_tables() LANGUAGE SQL BEGIN"
+        },
+        {
+          "file": "migrations/007_atomic_terminal_labels.sql",
+          "line": 6,
+          "message": "migrations/007_atomic_terminal_labels.sql:6: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_items;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/007_atomic_terminal_labels.sql",
+          "line": 7,
+          "message": "migrations/007_atomic_terminal_labels.sql:7: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_history;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/008_deep_atomic_terminal_label.sql",
+          "line": 1,
+          "message": "migrations/008_deep_atomic_terminal_label.sql:1: SQL statement `CREATE PROCEDURE deeply_wrapped_work() LANGUAGE SQL BEGIN` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "CREATE PROCEDURE deeply_wrapped_work()",
+          "target": "CREATE PROCEDURE deeply_wrapped_work() LANGUAGE SQL BEGIN"
+        },
+        {
+          "file": "migrations/008_deep_atomic_terminal_label.sql",
+          "line": 5,
+          "message": "migrations/008_deep_atomic_terminal_label.sql:5: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_items;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/008_deep_atomic_terminal_label.sql",
+          "line": 6,
+          "message": "migrations/008_deep_atomic_terminal_label.sql:6: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE work_history;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "migrations/009_procedural_case_atomic.sql",
+          "line": 6,
+          "message": "migrations/009_procedural_case_atomic.sql:6: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/010_case_when_list.sql",
+          "line": 4,
+          "message": "migrations/010_case_when_list.sql:4: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/011_if_nested_case.sql",
+          "line": 11,
+          "message": "migrations/011_if_nested_case.sql:11: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/011_if_nested_case.sql",
+          "line": 6,
+          "message": "migrations/011_if_nested_case.sql:6: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/012_deep_searched_case.sql",
+          "line": 4,
+          "message": "migrations/012_deep_searched_case.sql:4: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 3,
+          "message": "migrations/013_atomic_generated_column.sql:3: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN n integer;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 4,
+          "message": "migrations/013_atomic_generated_column.sql:4: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN g integer GENERATED ALWAYS AS (1) VIRTUAL;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 5,
+          "message": "migrations/013_atomic_generated_column.sql:5: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets * ADD COLUMN v integer GENERATED ALWAYS AS (2) VIRTUAL;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 6,
+          "message": "migrations/013_atomic_generated_column.sql:6: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets ADD COLUMN d integer GENERATED ALWAYS AS (3);",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "migrations/014_while_atomic.sql",
+          "line": 6,
+          "message": "migrations/014_while_atomic.sql:6: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/015_foreach_atomic.sql",
+          "line": 7,
+          "message": "migrations/015_foreach_atomic.sql:7: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/016_atomic_similar_and_loop_alias.sql",
+          "line": 14,
+          "message": "migrations/016_atomic_similar_and_loop_alias.sql:14: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/016_atomic_similar_and_loop_alias.sql",
+          "line": 5,
+          "message": "migrations/016_atomic_similar_and_loop_alias.sql:5: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE target;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 10,
+          "message": "src/runner.ts:10: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 4,
+          "message": "src/runner.ts:4: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(sql`",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 7,
+          "message": "src/runner.ts:7: executed SQL must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 8,
+          "message": "src/runner.ts:8: executed SQL must not use COMMIT; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "COMMIT;",
+          "target": "COMMIT"
+        },
+        {
+          "file": "src/runner.ts",
+          "line": 9,
+          "message": "src/runner.ts:9: executed SQL must not use ROLLBACK; the migration runner already owns the transaction",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ROLLBACK;",
+          "target": "ROLLBACK"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

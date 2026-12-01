@@ -1,0 +1,18 @@
+CREATE FUNCTION lock_widgets() RETURNS void LANGUAGE SQL
+BEGIN ATOMIC
+  ALTER TABLE widgets ADD COLUMN active boolean;
+END;
+
+CREATE PROCEDURE lock_widgets_again() LANGUAGE SQL
+BEGIN ATOMIC
+  ALTER TABLE widgets ADD COLUMN archived boolean;
+END;
+
+DO $$
+BEGIN
+  COMMIT;
+  COMMIT;
+  ROLLBACK;
+  ROLLBACK;
+END
+$$;

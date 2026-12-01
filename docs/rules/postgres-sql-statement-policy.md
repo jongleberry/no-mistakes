@@ -136,7 +136,10 @@ through `pg_catalog`, and its first argument must be a static string literal.
 `SET TIME ZONE` (including `LOCAL` or `SESSION`) matches the parameter `timezone`.
 Settings findings use target `setting:<name>`. Dynamic setting names are not
 matched. Statement kinds and settings found in recoverable routine bodies or
-static `EXECUTE` strings are checked like top-level SQL. If parsing fails,
+static `EXECUTE` strings are checked like top-level SQL. Statement bans also
+check SQL-standard `BEGIN ATOMIC` routine bodies. Nested statements report on
+their own lines, including repeated `COMMIT` or `ROLLBACK` in a dollar-quoted
+`DO` block. If parsing fails,
 recognized kinds and settings are still checked; `unanalyzableSql` controls any
 remaining unanalyzable SQL.
 

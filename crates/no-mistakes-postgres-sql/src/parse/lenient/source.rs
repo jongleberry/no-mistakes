@@ -1,5 +1,5 @@
 use sqlparser::ast::{DiscardObject, Statement};
-use sqlparser::tokenizer::TokenWithSpan;
+use sqlparser::tokenizer::{Location, TokenWithSpan};
 use std::sync::Arc;
 
 /// Recovered SQL borrows the tokenized fragment that produced its AST spans.
@@ -16,6 +16,7 @@ pub struct LocatedStatement {
     pub(crate) policy_arbiter: Option<crate::source::PolicyArbiter>,
     /// The statement is the entire semicolon-delimited chunk, not a recovery from a failed chunk.
     pub complete: bool,
+    pub(crate) policy_start: Option<Location>,
     pub(crate) partition_complete: bool,
     /// Tokens of the semicolon chunk this statement was recovered from.
     /// Shared by every statement that came from that chunk, including a marker
@@ -26,6 +27,11 @@ pub struct LocatedStatement {
 }
 
 impl LocatedStatement {
+    #[doc(hidden)]
+    pub fn policy_start(&self) -> Location {
+        self.policy_start.unwrap_or_else(Location::empty)
+    }
+
     pub(super) fn plain(statement: Statement) -> Self {
         Self {
             statement,
@@ -35,6 +41,7 @@ impl LocatedStatement {
             recovered_functions: Vec::new(),
             policy_arbiter: None,
             complete: false,
+            policy_start: None,
             partition_complete: false,
             chunk_tokens: None,
             recovery_failure: None,

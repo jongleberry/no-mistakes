@@ -67,6 +67,7 @@ pub(super) fn collect(
                         let failures = crate::codebase::postgres::migration::recovery_failures(&recovered);
                         let (mut located, functions) = crate::codebase::postgres::parse::partition_function_sources(recovered);
                         prepared.adopt_recovered_arbiters(&mut located);
+                        statement_locations.extend(located.iter().map(|statement| statement.policy_start()));
                         let statement_complete = (plan.postgres_grouping || plan.postgres_duplicate_keyed_lookups).then(|| located.iter().map(|statement| statement.complete).collect::<Vec<_>>());
                         {
                             let sources: Vec<_> = located.iter().map(|located| located.source.clone().or_else(|| located.chunk_tokens.clone())).collect();

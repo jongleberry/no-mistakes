@@ -1,5 +1,5 @@
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 
 // Rewrites delete tokens or insert/replace generated-column STORED.
 pub(super) fn align(tokens: &[Token], original: &[TokenWithSpan]) -> Vec<TokenWithSpan> {
@@ -63,12 +63,12 @@ fn dollar_quote(tokens: &[TokenWithSpan]) -> Option<(usize, usize, &str)> {
 }
 
 fn chunk_line(original: Option<&[TokenWithSpan]>) -> usize {
-    original
-        .and_then(|tokens| {
-            tokens
-                .iter()
-                .find(|token| !matches!(token.token, Token::Whitespace(_)))
-        })
-        .map(|token| token.span.start.line as usize)
-        .unwrap_or(1)
+    chunk_start(original).map_or(1, |start| start.line as usize)
+}
+
+pub(super) fn chunk_start(original: Option<&[TokenWithSpan]>) -> Option<Location> {
+    original?
+        .iter()
+        .find(|token| !matches!(token.token, Token::Whitespace(_)))
+        .map(|token| token.span.start)
 }

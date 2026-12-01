@@ -80,6 +80,9 @@ pub(super) fn parse_chunks_with_function_calls(
                 }
                 _ => {}
             }
+            statement.policy_start = statement
+                .policy_start
+                .or_else(|| locations::chunk_start(original));
             statement.chunk_tokens = tokens.clone();
             statements.push(statement);
         }

@@ -11,6 +11,7 @@ mod analyze;
 mod comment;
 mod metadata;
 mod table_star;
+pub(crate) use table_star::rewrite as normalize_inherited_alter_table;
 mod trigger;
 
 pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {

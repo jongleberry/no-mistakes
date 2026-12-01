@@ -1,0 +1,15 @@
+DO $body$
+BEGIN
+  IF (CASE WHEN true THEN EXISTS (SELECT 1) ELSE false END) THEN
+    CREATE PROCEDURE clear_in_if() LANGUAGE SQL
+    BEGIN ATOMIC
+      DROP TABLE protected;
+    END;
+  ELSIF (CASE WHEN true THEN EXISTS (SELECT 1) ELSE false END) THEN
+    CREATE PROCEDURE clear_in_elsif() LANGUAGE SQL
+    BEGIN ATOMIC
+      DROP TABLE protected;
+    END;
+  END IF;
+END
+$body$;

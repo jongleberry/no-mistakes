@@ -1,12 +1,15 @@
+mod generated;
 use sqlparser::ast::Statement;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Word};
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::sync::Arc;
 
 mod chr;
 mod chunks;
+pub(crate) use chunks::next_policy_chunk;
 use chunks::split_statement_tokens;
 pub(super) use chunks::{next_non_ws, skip_ws};
+pub(crate) use generated::rewrite_located as rewrite_virtual_generated_columns_located;
 mod create_compat;
 mod fallback;
 mod pg_ast;
@@ -89,7 +92,7 @@ fn parse_with_normalized_sources(
         return fallback::statements(sql, allow_concurrent_detach, procedural_body);
     }
     let mut tokens = located.iter().map(|token| token.token.clone()).collect();
-    rewrite_virtual_generated_columns(&mut tokens);
+    generated::rewrite(&mut tokens);
     rewrite_referential_set_column_lists(&mut tokens);
     rewrite_drop_index_concurrently(&mut tokens);
     let mut statements = recover::parse_chunks_with_function_calls(
@@ -116,45 +119,6 @@ fn parse_with_normalized_sources(
     statements
 }
 
-fn rewrite_virtual_generated_columns(tokens: &mut Vec<Token>) {
-    let mut index = 0;
-    while index < tokens.len() {
-        if keyword_of(&tokens[index]) == Some(Keyword::GENERATED) {
-            if let Some(after_expr) = skip_generated_always_as_expr(tokens, index) {
-                apply_stored_generated_mode(tokens, after_expr);
-            }
-        }
-        index += 1;
-    }
-}
-
-fn apply_stored_generated_mode(tokens: &mut Vec<Token>, after_expr: usize) {
-    match next_non_ws(tokens, after_expr) {
-        Some(idx) => match keyword_of(&tokens[idx]) {
-            Some(Keyword::VIRTUAL) => set_stored(&mut tokens[idx]),
-            Some(Keyword::STORED) => {}
-            _ => tokens.insert(idx, stored_token()),
-        },
-        None => tokens.push(stored_token()),
-    }
-}
-
-fn skip_generated_always_as_expr(tokens: &[Token], generated_at: usize) -> Option<usize> {
-    let always_at = skip_ws(tokens, generated_at + 1);
-    if keyword_of(tokens.get(always_at)?) != Some(Keyword::ALWAYS) {
-        return None;
-    }
-    let as_at = skip_ws(tokens, always_at + 1);
-    if keyword_of(tokens.get(as_at)?) != Some(Keyword::AS) {
-        return None;
-    }
-    let open_at = skip_ws(tokens, as_at + 1);
-    if !matches!(tokens.get(open_at)?, Token::LParen) {
-        return None;
-    }
-    skip_balanced_parens(tokens, open_at)
-}
-
 fn skip_balanced_parens(tokens: &[Token], open_at: usize) -> Option<usize> {
     let mut depth = 0usize;
     let mut index = open_at;
@@ -179,21 +143,6 @@ pub(super) fn keyword_of(token: &Token) -> Option<Keyword> {
         Token::Word(word) => Some(word.keyword),
         _ => None,
     }
-}
-
-fn set_stored(token: &mut Token) {
-    if let Token::Word(word) = token {
-        word.value = "STORED".to_string();
-        word.keyword = Keyword::STORED;
-    }
-}
-
-fn stored_token() -> Token {
-    Token::Word(Word {
-        value: "STORED".to_string(),
-        quote_style: None,
-        keyword: Keyword::STORED,
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

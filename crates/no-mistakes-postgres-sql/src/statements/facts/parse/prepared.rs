@@ -69,6 +69,10 @@ pub(super) fn extract(
                 orphans: &orphans,
             };
             let policy_sources = super::super::sources::policy_tokens(&located);
+            let recovered_locations: Vec<_> = located
+                .iter()
+                .map(crate::parse::LocatedStatement::policy_start)
+                .collect();
             let (statements, sources): (Vec<_>, Vec<_>) = located
                 .into_iter()
                 .map(|located| (located.statement, located.source))
@@ -85,6 +89,7 @@ pub(super) fn extract(
                     recovery: Some(&recovery),
                     policy: super::super::StatementPolicySources {
                         tokens: Some(&policy_sources),
+                        statement_locations: Some(&recovered_locations),
                         schema: None,
                         functions: &functions,
                         ..policy

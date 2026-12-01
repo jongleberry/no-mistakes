@@ -8,6 +8,7 @@ use sqlparser::{
     tokenizer::{Span, Token, TokenWithSpan},
 };
 mod atomic;
+pub(crate) use atomic::atomic_body_end;
 mod atomic_child;
 pub(super) mod child;
 pub(super) use child::keyword;

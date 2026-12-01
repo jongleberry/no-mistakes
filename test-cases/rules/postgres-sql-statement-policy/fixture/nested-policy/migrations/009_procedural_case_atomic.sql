@@ -1,0 +1,10 @@
+DO $body$
+BEGIN
+  CASE WHEN EXISTS (SELECT 1) THEN
+    CREATE PROCEDURE clear_protected() LANGUAGE SQL
+    BEGIN ATOMIC
+      DROP TABLE protected;
+    END;
+  END CASE;
+END
+$body$;

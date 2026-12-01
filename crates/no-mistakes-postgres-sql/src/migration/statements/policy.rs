@@ -5,6 +5,7 @@ use crate::types::{SqlPolicyClause, SqlPolicyClauseUse, SqlSchemaFileFacts, SqlS
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::borrow::Cow;
 
+mod atomic;
 mod kinds;
 mod settings;
 use kinds::{new_kind, word};
@@ -86,7 +87,8 @@ fn direct(
 ) -> Vec<sqlparser::tokenizer::Location> {
     let mut do_positions = Vec::new();
     let normalized = normalize_copy_data_for_tokens(sql);
-    for code in significant_chunks(&tokenize_raw_unicode(sql)) {
+    let tokens = tokenize_raw_unicode(sql);
+    for code in significant_chunks(&tokens) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
         if !procedural && statement.first().is_some_and(|token| word(token, "DO")) {
@@ -112,6 +114,9 @@ fn direct(
                 let start = statement_start(&code, procedural)?;
                 extension_version(&code[start..])
             }));
+        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
+    } else {
+        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     }
     do_positions
 }
@@ -162,8 +167,24 @@ fn statement_start(code: &[&TokenWithSpan], procedural: bool) -> Option<usize> {
             // Once a SQL header starts, THEN/ELSE belong to its expressions.
             return Some(at);
         }
+        if procedural && (word(code[at], "CASE") || word(code[at], "WHEN")) {
+            if let Some(action) = atomic::case_action(&code[at..]) {
+                at += action;
+                continue;
+            }
+        }
         if word(code[at], "IF") || word(code[at], "ELSIF") {
+            if let Some(action) = atomic::conditional_action(&code[at..], "THEN") {
+                at += action;
+                continue;
+            }
             at += code[at..].iter().position(|token| word(token, "THEN"))?;
+        }
+        if procedural && word(code[at], "WHILE") {
+            if let Some(action) = atomic::conditional_action(&code[at..], "LOOP") {
+                at += action;
+                continue;
+            }
         }
         at += 1;
     }

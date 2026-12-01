@@ -20,6 +20,16 @@ reference, including when that flow mapping continues on the next line. Every
 reference; the following line of a block `uses` is. A `uses` field under
 `strategy.matrix`, including a flow `include` entry, is not an action reference.
 
+The rule also checks `uses:` inside `parallel` steps. This tagged action
+produces a finding on the nested `uses:` line.
+
+```yaml
+steps:
+  - parallel:
+      - uses: actions/checkout@v6
+      - run: echo complete
+```
+
 ## Options
 
 Each `excludePaths` entry must be a valid glob.

@@ -134,6 +134,3 @@ fn resolve_lines(
         .unwrap_or(node.line);
     (alias_line.unwrap_or(content_line), header_line)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

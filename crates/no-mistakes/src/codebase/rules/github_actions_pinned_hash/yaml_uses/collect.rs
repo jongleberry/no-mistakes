@@ -118,3 +118,6 @@ impl Walker<'_, '_> {
         self.active.remove(&node);
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

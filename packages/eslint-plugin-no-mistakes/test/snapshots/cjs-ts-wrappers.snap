@@ -1431,6 +1431,17 @@
           "messageId": "sequential",
           "ruleId": "no-mistakes/no-vitest-sequential",
           "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 42,
+          "endLine": 7,
+          "file": "member-require.test.ts",
+          "line": 7,
+          "message": "Use parallel tests instead of .sequential.",
+          "messageId": "sequential",
+          "ruleId": "no-mistakes/no-vitest-sequential",
+          "severity": 2
         }
       ],
       "kind": "invalid",

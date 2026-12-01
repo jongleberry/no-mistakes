@@ -127,8 +127,10 @@ function chainInfo(node, context, seen = new Set()) {
   let vitestExport;
   while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
     if (current.type === "CallExpression") {
-      if (context && requireResolution(current, context)?.source === "vitest")
-        vitestExport = names.at(-1) ?? null;
+      if (context && requireResolution(current, context)?.source === "vitest") {
+        const exported = names.at(-1);
+        vitestExport = (exported === "default" ? names.at(-2) : exported) ?? null;
+      }
       current = unwrapSequence(current.callee);
       continue;
     }

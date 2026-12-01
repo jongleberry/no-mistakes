@@ -4,3 +4,4 @@ let { test: kept } = require("vitest");
 kept.sequential("stable let", () => {});
 var { it: also } = require("vitest");
 also.sequential("stable var", () => {});
+require("vitest").default.test.sequential("inline default runner", () => {});

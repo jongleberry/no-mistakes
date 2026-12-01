@@ -95,9 +95,12 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   `q.append(sql\` RETURNING *\`)`) and plain-string appends (such as
   `q.append(' SELECT records.* FROM records')`), plus the builder's own leading
   SQL prefix when a later append is opaque. When the builder prefix declares a
-  target table or `WITH` CTE, appended fragments resolve against it. The
-  analyzer drops a prefix once it exceeds 4,096 bytes. An opaque interpolation
-  that changes a relation name loses the original relation identity.
+  target table or `WITH` CTE, appended fragments resolve against it. A
+  non-recursive `WITH` CTE enters scope only after its body closes, so a
+  physical-table star inside a split CTE body is still reported while reads of
+  the CTE after the closing `)` remain hidden. The analyzer drops a prefix once
+  it exceeds 4,096 bytes. An opaque interpolation that changes a relation name
+  loses the original relation identity.
 - **Interpolated table names** — untagged templates (including concatenated
   templates and plain-string builder appends) whose `FROM` relation comes from a
   closed union of string literals (inline unions, local type aliases, or

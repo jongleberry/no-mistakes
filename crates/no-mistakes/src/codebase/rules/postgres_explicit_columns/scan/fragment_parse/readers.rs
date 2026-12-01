@@ -1,4 +1,4 @@
-use super::{clauses, is_kw, next_code, word_value, FragmentContext};
+use super::{clauses, is_kw, next_code, word_value};
 use no_mistakes_postgres_sql::idents::relation_part_key;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
@@ -13,23 +13,6 @@ pub(super) fn read_cte_name(tokens: &[TokenWithSpan], index: usize) -> Option<(u
         (cursor, next)
     };
     is_kw(as_tok, Keyword::AS).then_some((as_idx + 1, name))
-}
-
-pub(super) fn consume_with_head(
-    tokens: &[TokenWithSpan],
-    mut index: usize,
-    ctx: &mut FragmentContext,
-) -> usize {
-    if let Some((next_i, next_tok)) = next_code(tokens, index) {
-        if is_kw(next_tok, Keyword::RECURSIVE) {
-            index = next_i + 1;
-        }
-    }
-    if let Some((next_i, name)) = read_cte_name(tokens, index) {
-        ctx.ctes.push(name);
-        return next_i;
-    }
-    index
 }
 
 pub(super) fn skip_paren_group(tokens: &[TokenWithSpan], start: usize) -> usize {

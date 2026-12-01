@@ -21,18 +21,18 @@ pub(super) fn walk_expr_stars(
     scope: Scope<'_>,
     returning: bool,
     enclosing_fn: Option<&str>,
-    line: usize,
+    pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
     use sqlparser::ast::Spanned;
-    let line = (expr.span().start.line as usize).max(line);
+    let pos = super::types::span_pos(expr.span().start, pos);
     match expr {
         Expr::QualifiedWildcard(q, ..) => {
             let func = enclosing_fn.map(str::to_string);
-            super::items::emit_qualified(rels, scope.outer_rels, q, returning, func, line, out);
+            super::items::emit_qualified(rels, scope.outer_rels, q, returning, func, pos, out);
         }
         Expr::Nested(inner) | Expr::Cast { expr: inner, .. } => {
-            walk_expr_stars(inner, rels, scope, returning, enclosing_fn, line, out);
+            walk_expr_stars(inner, rels, scope, returning, enclosing_fn, pos, out);
         }
         Expr::Case {
             operand,
@@ -41,25 +41,25 @@ pub(super) fn walk_expr_stars(
             ..
         } => {
             if let Some(op) = operand {
-                walk_expr_stars(op, rels, scope, returning, None, line, out);
+                walk_expr_stars(op, rels, scope, returning, None, pos, out);
             }
             for when in conditions {
-                walk_expr_stars(&when.condition, rels, scope, returning, None, line, out);
+                walk_expr_stars(&when.condition, rels, scope, returning, None, pos, out);
                 walk_expr_stars(
                     &when.result,
                     rels,
                     scope,
                     returning,
                     enclosing_fn,
-                    line,
+                    pos,
                     out,
                 );
             }
             if let Some(other) = else_result {
-                walk_expr_stars(other, rels, scope, returning, enclosing_fn, line, out);
+                walk_expr_stars(other, rels, scope, returning, enclosing_fn, pos, out);
             }
         }
-        Expr::Function(func) => walk_function_stars(func, rels, scope, returning, line, out),
+        Expr::Function(func) => walk_function_stars(func, rels, scope, returning, pos, out),
         Expr::Exists { subquery, .. } | Expr::Subquery(subquery) => {
             let outer = extend_outer(rels, scope.outer_rels);
             let child = Scope {
@@ -70,18 +70,18 @@ pub(super) fn walk_expr_stars(
             super::collect_query(subquery, child, is_exists, out);
         }
         Expr::In { expr, target, .. } => {
-            walk_expr_stars(expr, rels, scope, returning, None, line, out);
+            walk_expr_stars(expr, rels, scope, returning, None, pos, out);
             let outer = extend_outer(rels, scope.outer_rels);
             let child = Scope {
                 outer_rels: &outer,
                 ..scope
             };
             walk_in_target(target, child, out, &mut |e, _, o| {
-                walk_expr_stars(e, rels, scope, returning, None, line, o);
+                walk_expr_stars(e, rels, scope, returning, None, pos, o);
             });
         }
         _ => visit_child_exprs(expr, &mut |child| {
-            walk_expr_stars(child, rels, scope, returning, None, line, out);
+            walk_expr_stars(child, rels, scope, returning, None, pos, out);
         }),
     }
 }
@@ -130,7 +130,7 @@ fn walk_function_stars(
     rels: &[Rel],
     scope: Scope<'_>,
     returning: bool,
-    line: usize,
+    pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
     let name = no_mistakes_postgres_sql::idents::object_name_key(&func.name);
@@ -147,7 +147,7 @@ fn walk_function_stars(
             for arg in &args.args {
                 match arg_expr(arg) {
                     FunctionArgExpr::Wildcard if !is_count_fn(&name) => {
-                        super::items::emit_bare(rels, returning, Some(name.clone()), line, out);
+                        super::items::emit_bare(rels, returning, Some(name.clone()), pos, out);
                     }
                     FunctionArgExpr::QualifiedWildcard(q) => {
                         let f = Some(name.clone());
@@ -157,12 +157,12 @@ fn walk_function_stars(
                             q,
                             returning,
                             f,
-                            line,
+                            pos,
                             out,
                         );
                     }
                     FunctionArgExpr::Expr(e) => {
-                        walk_expr_stars(e, rels, scope, returning, Some(&name), line, out);
+                        walk_expr_stars(e, rels, scope, returning, Some(&name), pos, out);
                     }
                     _ => {}
                 }
@@ -171,15 +171,15 @@ fn walk_function_stars(
         FunctionArguments::None => {}
     }
     if let Some(filter) = &func.filter {
-        walk_expr_stars(filter, rels, scope, returning, None, line, out);
+        walk_expr_stars(filter, rels, scope, returning, None, pos, out);
     }
     if let Some(sqlparser::ast::WindowType::WindowSpec(spec)) = &func.over {
         spec.partition_by
             .iter()
-            .for_each(|e| walk_expr_stars(e, rels, scope, returning, None, line, out));
+            .for_each(|e| walk_expr_stars(e, rels, scope, returning, None, pos, out));
         spec.order_by
             .iter()
-            .for_each(|o| walk_expr_stars(&o.expr, rels, scope, returning, None, line, out));
+            .for_each(|o| walk_expr_stars(&o.expr, rels, scope, returning, None, pos, out));
     }
 }
 

@@ -8,11 +8,10 @@ mod dml;
 mod exprs;
 mod factors;
 mod items;
-mod types;
+pub(super) mod types;
 use dml::{collect_delete, collect_insert, collect_table_expr, collect_update};
 use exprs::walk_subqueries;
-use factors::order_subqueries;
-use factors::{collect_rels, collect_select_rels, extend_outer};
+use factors::{collect_rels, collect_select_rels, extend_outer, order_subqueries};
 use items::collect_items;
 pub(super) use types::{FragmentStar, Rel, Scope};
 

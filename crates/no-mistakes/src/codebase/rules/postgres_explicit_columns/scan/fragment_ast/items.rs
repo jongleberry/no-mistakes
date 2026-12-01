@@ -11,16 +11,16 @@ pub(super) fn collect_items(
     out: &mut Vec<FragmentStar>,
 ) {
     for item in items {
-        let line = (item.span().start.line as usize).max(1);
+        let pos = super::types::span_pos(item.span().start, (1, 1));
         match item {
-            SelectItem::Wildcard(_) => emit_bare(rels, returning, None, line, out),
+            SelectItem::Wildcard(_) => emit_bare(rels, returning, None, pos, out),
             SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) => {
-                emit_qualified(rels, scope.outer_rels, name, returning, None, line, out);
+                emit_qualified(rels, scope.outer_rels, name, returning, None, pos, out);
             }
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
             | SelectItem::ExprWithAliases { expr, .. } => {
-                walk_expr_stars(expr, rels, scope, returning, None, line, out);
+                walk_expr_stars(expr, rels, scope, returning, None, pos, out);
             }
             _ => {}
         }
@@ -31,7 +31,7 @@ pub(super) fn emit_bare(
     rels: &[Rel],
     returning: bool,
     func: Option<String>,
-    line: usize,
+    pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
     if rels.is_empty() {
@@ -41,7 +41,8 @@ pub(super) fn emit_bare(
             qualifier: None,
             relation: None,
             within_function: func,
-            line,
+            line: pos.0,
+            column: pos.1,
         });
         return;
     }
@@ -53,7 +54,8 @@ pub(super) fn emit_bare(
                 qualifier: None,
                 relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                 within_function: func.clone(),
-                line,
+                line: pos.0,
+                column: pos.1,
             });
         }
     }
@@ -65,7 +67,7 @@ pub(super) fn emit_qualified(
     name: &ObjectName,
     returning: bool,
     func: Option<String>,
-    line: usize,
+    pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
     let multi_part = name.0.len() > 1;
@@ -73,10 +75,10 @@ pub(super) fn emit_qualified(
     if ident.is_empty() {
         return;
     }
-    if resolve_in(rels, &ident, multi_part, returning, &func, line, out)
+    if resolve_in(rels, &ident, multi_part, returning, &func, pos, out)
         || outer_rels
             .chunk_by(|a, b| a.depth == b.depth)
-            .any(|level| resolve_in(level, &ident, multi_part, returning, &func, line, out))
+            .any(|level| resolve_in(level, &ident, multi_part, returning, &func, pos, out))
     {
         return;
     }
@@ -86,7 +88,8 @@ pub(super) fn emit_qualified(
         qualifier: Some(object_name_identity(name)),
         relation: None,
         within_function: func,
-        line,
+        line: pos.0,
+        column: pos.1,
     });
 }
 
@@ -96,7 +99,7 @@ fn resolve_in(
     multi_part: bool,
     returning: bool,
     func: &Option<String>,
-    line: usize,
+    pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) -> bool {
     let found = if multi_part {
@@ -121,7 +124,8 @@ fn resolve_in(
                 qualifier: Some(ident.to_string()),
                 relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                 within_function: func.clone(),
-                line,
+                line: pos.0,
+                column: pos.1,
             });
         }
         return true;
@@ -142,7 +146,8 @@ fn resolve_in(
                     qualifier: Some(ident.to_string()),
                     relation: (rel.table != SYNTHETIC_TARGET).then(|| rel.table.clone()),
                     within_function: func.clone(),
-                    line,
+                    line: pos.0,
+                    column: pos.1,
                 });
             }
         }

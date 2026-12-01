@@ -1,14 +1,11 @@
-use super::readers::consume_with_head;
 use super::{
-    is_kw, next_code, read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group,
-    FragmentContext,
+    is_kw, next_code, read_optional_alias, read_table_and_alias, skip_paren_group, FragmentContext,
 };
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 #[derive(Default)]
 struct ClauseState {
-    in_with: bool,
     in_from: bool,
     in_join: bool,
     delete: bool,
@@ -25,6 +22,8 @@ pub(super) fn extract_context_from_tokens(tokens: &[TokenWithSpan], ctx: &mut Fr
         }
         index = step_top_level(tokens, i, token, index, &mut state, ctx);
     }
+    ctx.ctes
+        .extend(super::cte_scope::visible_ctes_at_token(tokens, tokens.len()));
 }
 
 fn step_top_level(
@@ -36,16 +35,9 @@ fn step_top_level(
     ctx: &mut FragmentContext,
 ) -> usize {
     if is_kw(token, Keyword::WITH) {
-        state.in_with = true;
         state.in_from = false;
         state.in_join = false;
-        return consume_with_head(tokens, index, ctx);
-    }
-    if state.in_with && matches!(token.token, Token::Comma) {
-        if let Some((next_i, name)) = read_cte_name(tokens, index) {
-            ctx.ctes.push(name);
-            return next_i;
-        }
+        return index;
     }
     if state.in_from && matches!(token.token, Token::Comma) {
         state.in_join = false;
@@ -147,7 +139,6 @@ fn consume_clause_relation(
     ctx: &mut FragmentContext,
 ) -> usize {
     if is_kw(token, Keyword::UPDATE) {
-        state.in_with = false;
         state.in_from = false;
         state.in_join = false;
         let is_do = (0..i)
@@ -165,7 +156,6 @@ fn consume_clause_relation(
         || (is_kw(token, Keyword::USING) && !state.in_join && state.delete)
     {
         let is_into = is_kw(token, Keyword::INTO);
-        state.in_with = false;
         state.in_from = !is_into;
         state.in_join = false;
         let delete_from = state.delete && is_kw(token, Keyword::FROM);
@@ -180,7 +170,6 @@ fn consume_clause_relation(
         }
     } else if super::clauses::ends_from_list(token) {
         if is_kw(token, Keyword::SELECT) || is_kw(token, Keyword::DELETE) {
-            state.in_with = false;
             state.delete = is_kw(token, Keyword::DELETE);
         }
         state.in_from = false;

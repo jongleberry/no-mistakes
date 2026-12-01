@@ -8,6 +8,9 @@ mod clauses;
 mod context;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod coverage_tests;
+mod cte_scope;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod cte_scope_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod edge_tests;
 mod joined;
@@ -18,6 +21,7 @@ mod token_scopes;
 mod tokens;
 pub(super) use joined::{has_raw_hole, narrowed_stars, star_key, StarKey};
 use context::extract_context_from_tokens;
+pub(super) use cte_scope::visible_ctes_for_stars;
 use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group};
 
 #[derive(Debug, Default)]
@@ -69,42 +73,45 @@ pub(super) fn extract_fragment_stars(sql: &str, context_sql: Option<&str>) -> Ve
     }
     let toks = tokenize(sql);
     if let Some((_, token)) = next_code(&toks, 0) {
-        if is_kw(token, Keyword::RETURNING) {
-            let wrapped = format!("DELETE FROM {SYNTHETIC_TARGET} {sql}");
-            if let Ok(statements) = parse_postgres_sql(&wrapped) {
-                fragment_ast::collect_statements(&statements, false, &mut out);
-                return out;
-            }
+        let wrapped = if is_kw(token, Keyword::RETURNING) {
+            Some((format!("DELETE FROM {SYNTHETIC_TARGET} "), false))
         } else if matches!(token.token, Token::Comma) && (open.select || open.returning) {
-            let wrapped = if open.returning {
-                format!("DELETE FROM {SYNTHETIC_TARGET} RETURNING 1 {sql}")
+            let prefix = if open.returning {
+                format!("DELETE FROM {SYNTHETIC_TARGET} RETURNING 1 ")
             } else {
-                format!("SELECT 1 {sql}")
+                "SELECT 1 ".to_string()
             };
-            if let Ok(statements) = parse_postgres_sql(&wrapped) {
-                fragment_ast::collect_statements(
-                    &statements,
-                    !open.returning && open.in_exists,
-                    &mut out,
-                );
-                return out;
-            }
+            Some((prefix, !open.returning && open.in_exists))
         } else if open.select && open.expects_expr {
-            let wrapped = format!("SELECT {sql}");
-            if let Ok(statements) = parse_postgres_sql(&wrapped) {
-                fragment_ast::collect_statements(&statements, open.in_exists, &mut out);
-                return out;
-            }
+            Some(("SELECT ".to_string(), open.in_exists))
         } else if open.returning && open.expects_expr {
-            let wrapped = format!("DELETE FROM {SYNTHETIC_TARGET} RETURNING {sql}");
-            if let Ok(statements) = parse_postgres_sql(&wrapped) {
-                fragment_ast::collect_statements(&statements, false, &mut out);
+            Some((format!("DELETE FROM {SYNTHETIC_TARGET} RETURNING "), false))
+        } else {
+            None
+        };
+        if let Some((prefix, in_exists)) = wrapped {
+            if collect_wrapped(&prefix, sql, in_exists, &mut out) {
                 return out;
             }
         }
     }
     tokens::extract_stars(&toks, open, &mut out);
     out
+}
+
+fn collect_wrapped(prefix: &str, sql: &str, in_exists: bool, out: &mut Vec<FragmentStar>) -> bool {
+    let Ok(statements) = parse_postgres_sql(&format!("{prefix}{sql}")) else {
+        return false;
+    };
+    let start = out.len();
+    fragment_ast::collect_statements(&statements, in_exists, out);
+    let offset = prefix.chars().count();
+    for star in &mut out[start..] {
+        if star.line == 1 {
+            star.column = star.column.saturating_sub(offset).max(1);
+        }
+    }
+    true
 }
 
 fn tokenize(sql: &str) -> Vec<TokenWithSpan> {

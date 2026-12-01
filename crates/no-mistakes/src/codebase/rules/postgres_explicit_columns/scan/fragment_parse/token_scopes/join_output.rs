@@ -71,11 +71,3 @@ impl From<FragmentContext> for OuterScope {
         }
     }
 }
-
-pub(super) fn inherit_ctes(scopes: &mut [OuterScope]) {
-    let mut ctes = Vec::new();
-    for scope in scopes.iter_mut().rev() {
-        scope.ctes.append(&mut ctes);
-        ctes.clone_from(&scope.ctes);
-    }
-}

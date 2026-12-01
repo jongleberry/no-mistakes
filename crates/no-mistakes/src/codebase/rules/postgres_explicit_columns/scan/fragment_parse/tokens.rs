@@ -56,23 +56,21 @@ fn extract_statement_stars(
                 }
             }
             Token::Mul if !in_exists && (clause_returning || clause_select) => {
-                let line = (token.span.start.line as usize).max(1);
+                let pos = (
+                    (token.span.start.line as usize).max(1),
+                    (token.span.start.column as usize).max(1),
+                );
                 let scoped = scope_context(tokens, i, &ctx);
+                if scoped.is_none() {
+                    ctx.ctes = super::cte_scope::visible_ctes_at_token(tokens, i);
+                }
                 let active = scoped.as_ref().unwrap_or(&ctx);
                 if prev_code.is_some_and(|(_, t)| matches!(t.token, Token::Period)) {
-                    push_qualified(
-                        tokens,
-                        i,
-                        prev_prev_idx,
-                        active,
-                        clause_returning,
-                        line,
-                        out,
-                    );
+                    push_qualified(tokens, i, prev_prev_idx, active, clause_returning, pos, out);
                 } else if (prev_code.is_none() && initial.expects_expr)
                     || prev_code.is_some_and(|(pi, t)| is_bare_star_prev(tokens, pi, t))
                 {
-                    push_bare(tokens, i, active, clause_returning, line, out);
+                    push_bare(tokens, i, active, clause_returning, pos, out);
                 }
             }
             _ => {
@@ -102,7 +100,7 @@ fn push_qualified(
     prev_prev_idx: Option<usize>,
     ctx: &FragmentContext,
     returning: bool,
-    line: usize,
+    pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
     let qualifier = prev_prev_idx.and_then(|idx| read_qualified_name_backwards(tokens, idx, true));
@@ -119,7 +117,8 @@ fn push_qualified(
                     qualifier: qualifier.clone(),
                     relation: Some(relation),
                     within_function: func.clone(),
-                    line,
+                    line: pos.0,
+                    column: pos.1,
                 });
             }
         }
@@ -133,7 +132,8 @@ fn push_qualified(
             qualifier,
             relation: None,
             within_function: func,
-            line,
+            line: pos.0,
+            column: pos.1,
         });
     }
 }
@@ -143,7 +143,7 @@ fn push_bare(
     index: usize,
     ctx: &FragmentContext,
     returning: bool,
-    line: usize,
+    pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
     let func = enclosing_function(tokens, index);
@@ -159,7 +159,8 @@ fn push_bare(
             qualifier: None,
             relation: ctx.mutation_target.as_ref().map(|(t, _)| t.clone()),
             within_function: func,
-            line,
+            line: pos.0,
+            column: pos.1,
         });
         return;
     }
@@ -173,7 +174,8 @@ fn push_bare(
             qualifier: None,
             relation: None,
             within_function: func,
-            line,
+            line: pos.0,
+            column: pos.1,
         });
         return;
     }
@@ -187,7 +189,8 @@ fn push_bare(
             qualifier: None,
             relation: Some(t.clone()),
             within_function: func.clone(),
-            line,
+            line: pos.0,
+            column: pos.1,
         });
     }
 }

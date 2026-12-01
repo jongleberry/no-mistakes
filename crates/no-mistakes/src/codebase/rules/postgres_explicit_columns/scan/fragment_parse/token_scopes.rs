@@ -18,15 +18,13 @@ pub(super) fn scope_context(
     while let Some(open) = enclosing_open_paren(tokens, cursor) {
         let close = matching_close_paren(tokens, open);
         let slice = &tokens[open + 1..close];
-        let mut inner = FragmentContext {
-            ctes: outer.ctes.clone(),
-            ..Default::default()
-        };
+        let mut inner = FragmentContext::default();
         extract_context_from_tokens(slice, &mut inner);
         if !inner.from_relations.is_empty()
             || inner.mutation_target.is_some()
             || super::starts_with_query(slice)
         {
+            inner.ctes = super::cte_scope::visible_ctes_at_token(tokens, star_index);
             collect_ancestors(tokens, open, outer, &mut inner);
             return Some(inner);
         }
@@ -45,18 +43,17 @@ fn collect_ancestors(
     let mut hidden_outputs = Vec::new();
     while let Some(open) = enclosing_open_paren(tokens, cursor) {
         let close = matching_close_paren(tokens, open);
-        let mut parent_ctes = FragmentContext::default();
-        extract_context_from_tokens(&tokens[open + 1..cursor], &mut parent_ctes);
-        inner.ctes.extend(parent_ctes.ctes);
         let slice = &tokens[open + 1..close];
         let join = join_output::is_join_parenthesis(tokens, open, slice);
         let mut parent = local_context(slice, join);
         if let Some(prefix) = function_scope_prefix(slice, &parent, child) {
             parent = local_context(prefix, join);
         }
+        let mut scope: OuterScope = parent.into();
+        scope.ctes = super::cte_scope::visible_ctes_at_token(tokens, cursor);
         inner
             .outer_scopes
-            .push(join_output::visible(parent.into(), &hidden_outputs));
+            .push(join_output::visible(scope, &hidden_outputs));
         if join {
             hidden_outputs.extend(join_output::alias_after(tokens, close));
         } else if super::starts_with_query(slice) {
@@ -65,20 +62,20 @@ fn collect_ancestors(
         cursor = open;
     }
     let root = function_scope_prefix(tokens, outer, child);
-    let scope = match root {
+    let mut scope: OuterScope = match root {
         Some(prefix) => local_context(prefix, false).into(),
         None => OuterScope {
-            ctes: outer.ctes.clone(),
+            ctes: Vec::new(),
             relations: outer.from_relations.clone(),
             join_aliases: outer.join_aliases.clone(),
             mutation_target: outer.mutation_target.clone(),
             derived_aliases: outer.derived_aliases.clone(),
         },
     };
+    scope.ctes = super::cte_scope::visible_ctes_at_token(tokens, cursor);
     inner
         .outer_scopes
         .push(join_output::visible(scope, &hidden_outputs));
-    join_output::inherit_ctes(&mut inner.outer_scopes);
 }
 
 fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {

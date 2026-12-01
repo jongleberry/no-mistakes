@@ -20,6 +20,7 @@ pub(super) struct JoinedPieces {
     own_ctes: Vec<Vec<String>>,
     depths: Vec<super::scope::PieceDepth>,
     texts: Vec<String>,
+    first_opaque: Option<usize>,
 }
 
 impl JoinedPieces {
@@ -70,6 +71,9 @@ impl JoinedPieces {
                 .iter()
                 .map(|fragment| fragment.sql.clone())
                 .collect(),
+            first_opaque: fragments
+                .iter()
+                .position(|fragment| fragment.assembly == CallSqlFragmentAssembly::Opaque),
         }
     }
 
@@ -82,7 +86,12 @@ impl JoinedPieces {
             own_ctes: Vec::new(),
             depths: Vec::new(),
             texts: Vec::new(),
+            first_opaque: None,
         }
+    }
+
+    pub(super) fn has_opaque_before(&self, index: usize) -> bool {
+        self.first_opaque.is_some_and(|at| at < index)
     }
 
     /// Whether `star` survives. For a key the joined statement narrows, only

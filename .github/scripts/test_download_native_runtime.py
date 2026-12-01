@@ -12,6 +12,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+from download_native_runtime_retry_tests import RetryTimeoutTestMixin
+
 SPEC = importlib.util.spec_from_file_location(
     "native_download", Path(__file__).with_name("download-native-runtime.py"))
 download = importlib.util.module_from_spec(SPEC)
@@ -65,7 +70,10 @@ def download_step_timeouts(source):
     return steps
 
 
-class NativeRuntimeDownloadTests(unittest.TestCase):
+class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
+    download = download
+    fixtures = FIXTURES
+
     def setUp(self):
         self.metadata = json.loads((FIXTURES / "metadata.json").read_text())
         self.environment = patch.dict(os.environ, {
@@ -130,12 +138,10 @@ class NativeRuntimeDownloadTests(unittest.TestCase):
         argv, options = self.calls[1]
         for option, value in (("--connect-timeout", "10"),
                               ("--continue-at", "-"), ("--write-out", "%{http_code}"),
-                              ("--speed-limit", "1024"), ("--speed-time", "30")):
+                              ("--speed-limit", "131072"), ("--speed-time", "15")):
             self.assertEqual(argv[argv.index(option) + 1], value)
         self.assertNotIn("--max-time", argv)
         self.assertNotIn("--retry", argv)
-        self.assertIn("--speed-limit", argv)
-        self.assertIn("--speed-time", argv)
         self.assertGreaterEqual(download.OVERALL_SECONDS, 177)
         self.assertNotIn("--location-trusted", argv)
         self.assertNotIn("--retry-all-errors", argv)
@@ -145,7 +151,8 @@ class NativeRuntimeDownloadTests(unittest.TestCase):
         self.assertEqual(options["stdout"], subprocess.PIPE)
         self.assertNotIn("stderr", options)
         self.assertGreater(options["timeout"], 0)
-        self.assertLessEqual(options["timeout"], download.OVERALL_SECONDS)
+        self.assertLessEqual(options["timeout"],
+                             download.OVERALL_SECONDS / download.DOWNLOAD_ATTEMPTS)
 
     def test_stall_retries_keep_partial_bytes(self):
         downloads = {"count": 0}
@@ -199,6 +206,8 @@ class NativeRuntimeDownloadTests(unittest.TestCase):
             code, report, _ = self.run_main()
         self.assertEqual(code, 0)
         self.assertTrue(report["success"])
+        self.assertGreater(self.calls[2][1]["timeout"],
+                           download.OVERALL_SECONDS / download.DOWNLOAD_ATTEMPTS)
         self.assertEqual(Path("target/debug/no-mistakes.exe").read_bytes(),
                          b"native runtime fixture\n")
 
@@ -254,6 +263,7 @@ class NativeRuntimeDownloadTests(unittest.TestCase):
                          side_effect=self.http_transport("recovered")),
             patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
             patch.object(download.time, "sleep", side_effect=advance) as sleep,
+            redirect_stderr(io.StringIO()),
         ):
             deadline = download.Deadline()
             now[0] = download.OVERALL_SECONDS - 0.25
@@ -261,7 +271,7 @@ class NativeRuntimeDownloadTests(unittest.TestCase):
                 download.transfer("https://example.invalid/runtime.zip", Path("runtime.zip"),
                                   "", deadline, resume=True)
         self.assertEqual(len(self.calls), 1)
-        self.assertEqual(self.calls[0][1]["timeout"], 0.25)
+        self.assertAlmostEqual(self.calls[0][1]["timeout"], 0.25 / download.DOWNLOAD_ATTEMPTS)
         sleep.assert_called_once_with(0.25)
 
     def test_metadata_has_separate_bounded_timeout(self):

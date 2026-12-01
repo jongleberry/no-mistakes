@@ -1,6 +1,6 @@
 use super::SqlCatalogUsage;
 use crate::idents::ident_key;
-use sqlparser::ast::{Expr, OrderByKind, Query, SelectItem, SetExpr};
+use sqlparser::ast::{Distinct, Expr, OrderByKind, Query, Select, SelectItem, SetExpr};
 
 impl SqlCatalogUsage {
     pub(super) fn skip_output_aliases(&mut self, query: &Query) {
@@ -11,27 +11,44 @@ impl SqlCatalogUsage {
             return;
         };
         let aliases = output_aliases(&query.body);
-        for item in items {
-            if let Expr::Identifier(name) = &item.expr {
-                if aliases.contains(&ident_key(name)) {
-                    self.non_column_refs
-                        .insert(std::ptr::from_ref(&item.expr).addr());
-                }
+        self.skip_names(items.iter().map(|item| &item.expr), &aliases);
+    }
+
+    pub(super) fn skip_distinct_aliases(&mut self, select: &Select) {
+        if let Some(Distinct::On(exprs)) = &select.distinct {
+            self.skip_names(exprs.iter(), &projection_aliases(select));
+        }
+    }
+
+    fn skip_names<'a>(&mut self, exprs: impl Iterator<Item = &'a Expr>, aliases: &[String]) {
+        for expr in exprs {
+            if matches!(expr, Expr::Identifier(name) if aliases.contains(&ident_key(name))) {
+                self.non_column_refs.insert(std::ptr::from_ref(expr).addr());
             }
         }
     }
 }
 
+fn projection_aliases(select: &Select) -> Vec<String> {
+    select
+        .projection
+        .iter()
+        .filter_map(|item| match item {
+            SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
+            SelectItem::UnnamedExpr(Expr::Function(function)) => function
+                .name
+                .0
+                .last()
+                .and_then(|part| part.as_ident())
+                .map(ident_key),
+            _ => None,
+        })
+        .collect()
+}
+
 fn output_aliases(body: &SetExpr) -> Vec<String> {
     match body {
-        SetExpr::Select(select) => select
-            .projection
-            .iter()
-            .filter_map(|item| match item {
-                SelectItem::ExprWithAlias { alias, .. } => Some(ident_key(alias)),
-                _ => None,
-            })
-            .collect(),
+        SetExpr::Select(select) => projection_aliases(select),
         SetExpr::SetOperation { left, .. } => output_aliases(left),
         SetExpr::Query(query) => output_aliases(&query.body),
         _ => Vec::new(),

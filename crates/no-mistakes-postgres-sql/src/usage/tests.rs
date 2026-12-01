@@ -227,3 +227,28 @@ fn prepare_parameter_types_and_execute_arguments_are_usage() {
     assert!(!usage.relations.contains("typed_lookup"));
     assert!(!usage.functions.contains("typed_lookup"));
 }
+
+#[test]
+fn merge_distinct_table_function_and_alias_forms_are_classified() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-merge-distinct-and-table-functions.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage: Vec<SqlCatalogUsage> = statements
+        .iter()
+        .map(|statement| SqlCatalogUsage::collect(std::slice::from_ref(statement)))
+        .collect();
+    let has = |index: usize, name: &str| usage[index].wildcard_relations.contains(name);
+    assert!(has(0, "targets") && has(0, "source_rows"));
+    assert!(has(1, "targets") && !has(1, "source_rows"));
+    assert!(!usage[2].columns.contains("distinct_alias"));
+    assert!(!usage[3].columns.contains("length") && usage[3].columns.contains("payload"));
+    assert!(has(4, "targets") && has(5, "targets"));
+    assert!(!usage[6].columns.contains("label_arg"));
+    assert!(!usage[7].columns.contains("label_arg"));
+    assert!(usage[8].columns.contains("key_expr"));
+    assert!(has(9, "targets"));
+    assert!(usage[10].enums.contains("app.record_kind"));
+    assert!(!has(11, "targets"));
+}

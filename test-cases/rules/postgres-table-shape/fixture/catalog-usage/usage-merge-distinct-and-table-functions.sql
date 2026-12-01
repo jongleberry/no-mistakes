@@ -1,0 +1,12 @@
+MERGE INTO targets USING source_rows ON true WHEN MATCHED THEN DO NOTHING RETURNING *;
+UPDATE targets SET x = 1 RETURNING *;
+SELECT DISTINCT ON (distinct_alias) id AS distinct_alias FROM targets;
+SELECT length(payload) FROM targets ORDER BY length;
+(SELECT 1 FROM targets AS t) ORDER BY t;
+SELECT 1 FROM targets AS t ORDER BY t;
+SELECT 1 FROM make_rows(label_arg => 1);
+SELECT 1 FROM public.make_rows(label_arg => 1) AS r;
+SELECT json_object(key_expr VALUE 1) FROM targets;
+SELECT 1 FROM targets AS t(renamed);
+SELECT * FROM json_to_record('{}') AS r(status app.record_kind);
+SELECT 1 FROM targets AS generate_series WHERE EXISTS (SELECT generate_series.* FROM generate_series(1, 1));

@@ -1,3 +1,6 @@
+use super::prepare_requests::{
+    dml_facts_requested, fragments_requested, prepare_low_sql_plan, schema_facts_requested,
+};
 use super::*;
 
 pub(crate) fn prepare_rule_sql_facts(
@@ -133,78 +136,4 @@ pub(crate) fn prepare_rule_sql_facts(
             sources,
         ),
     )
-}
-
-fn schema_facts_requested(rule_ids: &[&str]) -> bool {
-    rule_ids.iter().any(|id| {
-        !matches!(
-            *id,
-            "postgres-no-test-state-mutation"
-                | "postgres-lock-inventory"
-                | "postgres-lock-reason"
-                | "postgres-sql-shape-policy"
-                | "postgres-no-duplicate-keyed-lookups"
-                | "postgres-require-query-annotation"
-                | "postgres-lock-ordering"
-                | "postgres-lock-written-rows-only"
-                | "postgres-conflict-ordering"
-        )
-    })
-}
-
-fn dml_facts_requested(
-    config: &NoMistakesConfig,
-    rule_ids: &[&str],
-    dml_ids: &[&str],
-    has_sql_files: bool,
-    low_sql: bool,
-    has_profiles: bool,
-) -> bool {
-    ["postgres-lock-inventory", "postgres-lock-reason"]
-        .iter()
-        .any(|id| rule_ids.contains(id) && !config.rule_applications(id).is_empty())
-        || (rule_ids.contains(&"postgres-no-duplicate-keyed-lookups") && has_sql_files)
-        || low_sql
-        || (has_profiles
-            && dml_ids
-                .iter()
-                .any(|id| !matches!(*id, "postgres-require-query-annotation")))
-}
-
-fn prepare_low_sql_plan(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule_ids: &[&str],
-) -> Result<Option<crate::codebase::check_facts::CheckFactPlan>> {
-    let low_ids = [
-        "postgres-no-offset",
-        "postgres-explicit-columns",
-        "postgres-required-predicates",
-        "postgres-no-transformed-uuid-predicates",
-        "postgres-no-test-state-mutation",
-    ];
-    let low_sql = low_ids.iter().any(|id| {
-        rule_ids.contains(id)
-            && config.rule_applications(id).iter().any(|rule| {
-                config
-                    .effective_rule_analysis(rule)
-                    .is_ok_and(|policy| policy.effort == crate::config::v2::Effort::Low)
-            })
-    });
-    if !low_sql {
-        return Ok(None);
-    }
-    let mut scoped = config.clone();
-    scoped.rules.retain(|rule| {
-        low_ids.contains(&rule.rule.as_str()) && rule_ids.contains(&rule.rule.as_str())
-    });
-    let mut plan = crate::codebase::check_facts::CheckFactPlan::default();
-    super::plan::configure_prepared_postgres_plan(root, &scoped, &mut plan)?;
-    Ok(Some(plan))
-}
-
-fn fragments_requested(config: &NoMistakesConfig, rule_ids: &[&str]) -> bool {
-    rule_ids.contains(&"postgres-sql-shape-policy")
-        || rule_ids.contains(&"postgres-no-offset")
-            && super::plan::projections::offset_fragments_requested(config)
 }

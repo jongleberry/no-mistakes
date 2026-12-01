@@ -1,8 +1,8 @@
 use super::{details, scope::Bindings, SqlCatalogUsage};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
-    Expr, FunctionArg, FunctionArguments, ObjectName, Query, Select, SelectItem,
-    SelectItemQualifiedWildcardKind, Statement, TableFactor, Visitor,
+    Expr, FunctionArg, FunctionArgOperator, FunctionArguments, ObjectName, Query, Select,
+    SelectItem, SelectItemQualifiedWildcardKind, Statement, TableFactor, Visitor,
 };
 use std::{collections::BTreeSet, ops::ControlFlow};
 
@@ -25,6 +25,19 @@ impl SqlCatalogUsage {
     fn mark_whole_row(&mut self, qualifier: &str) {
         self.wildcard_relations
             .extend(self.scope.lookup(qualifier).cloned());
+    }
+
+    fn skip_argument_labels(&mut self, args: &[FunctionArg]) {
+        for arg in args {
+            if let FunctionArg::ExprNamed {
+                name,
+                operator: FunctionArgOperator::RightArrow | FunctionArgOperator::Assignment,
+                ..
+            } = arg
+            {
+                self.non_column_refs.insert(std::ptr::from_ref(name).addr());
+            }
+        }
     }
 
     fn mark_wildcard_arguments(&mut self, args: &[sqlparser::ast::FunctionArg]) {
@@ -60,6 +73,7 @@ impl Visitor for SqlCatalogUsage {
         match factor {
             TableFactor::Function { name, args, .. } => {
                 self.functions.insert(object_name_identity(name));
+                self.skip_argument_labels(args);
                 self.mark_wildcard_arguments(args);
             }
             TableFactor::Table {
@@ -70,12 +84,24 @@ impl Visitor for SqlCatalogUsage {
                 let identity = object_name_identity(name);
                 self.skip_table_relation = Some(identity.clone());
                 self.functions.insert(identity);
+                self.skip_argument_labels(&args.args);
                 self.mark_wildcard_arguments(&args.args);
             }
             TableFactor::Table { name, .. } if self.scope.is_cte(name) => {
                 self.skip_table_relation = Some(object_name_identity(name));
             }
             _ => {}
+        }
+        if let TableFactor::Table { alias, .. }
+        | TableFactor::Function { alias, .. }
+        | TableFactor::TableFunction { alias, .. }
+        | TableFactor::Derived { alias, .. } = factor
+        {
+            for column in alias.iter().flat_map(|alias| &alias.columns) {
+                if let Some(data_type) = &column.data_type {
+                    self.data_type(data_type);
+                }
+            }
         }
         ControlFlow::Continue(())
     }
@@ -101,6 +127,7 @@ impl Visitor for SqlCatalogUsage {
         let star = bindings.tables.clone();
         self.scope.bindings.push(bindings);
         self.project(&select.projection, &star);
+        self.skip_distinct_aliases(select);
         ControlFlow::Continue(())
     }
 
@@ -128,11 +155,7 @@ impl Visitor for SqlCatalogUsage {
             Expr::Function(function) => {
                 self.functions.insert(object_name_identity(&function.name));
                 if let FunctionArguments::List(args) = &function.args {
-                    for arg in &args.args {
-                        if let FunctionArg::ExprNamed { name, .. } = arg {
-                            self.non_column_refs.insert(std::ptr::from_ref(name).addr());
-                        }
-                    }
+                    self.skip_argument_labels(&args.args);
                     self.mark_wildcard_arguments(&args.args);
                 }
             }

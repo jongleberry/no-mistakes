@@ -40,7 +40,7 @@ impl SqlCatalogUsage {
             }
             _ => None,
         };
-        let star = bindings.tables.clone();
+        let mut star = bindings.tables.clone();
         self.relations.extend(star.iter().cloned());
         match statement {
             Statement::Update(update) => {
@@ -61,7 +61,11 @@ impl SqlCatalogUsage {
                 }
             }
             Statement::Merge(merge) => {
-                bindings.factor(&merge.source, &self.scope, &mut self.wildcard_relations);
+                star.extend(bindings.factor(
+                    &merge.source,
+                    &self.scope,
+                    &mut self.wildcard_relations,
+                ));
             }
             _ => {}
         }

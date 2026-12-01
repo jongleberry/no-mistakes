@@ -16,6 +16,14 @@ struct QueryFrame {
     tail_select: Option<usize>,
 }
 
+fn tail_select(body: &SetExpr) -> Option<usize> {
+    match body {
+        SetExpr::Select(select) => Some(std::ptr::from_ref(select.as_ref()).addr()),
+        SetExpr::Query(query) => tail_select(&query.body),
+        _ => None,
+    }
+}
+
 impl Scope {
     pub(super) fn enter_query(&mut self, query: &Query) {
         if let Some(parent) = self.queries.last_mut() {
@@ -36,10 +44,7 @@ impl Scope {
                 }
             }
         }
-        let tail_select = match query.body.as_ref() {
-            SetExpr::Select(select) => Some(std::ptr::from_ref(select.as_ref()).addr()),
-            _ => None,
-        };
+        let tail_select = tail_select(&query.body);
         self.bindings.push(Bindings::default());
         self.queries.push(QueryFrame {
             visible: names.len(),
@@ -50,10 +55,17 @@ impl Scope {
     }
 
     pub(super) fn leave_query(&mut self) {
-        self.queries.pop();
-        self.bindings.pop();
+        let frame = self.queries.pop();
+        let bindings = self.bindings.pop();
         if let Some(parent) = self.queries.last_mut() {
             parent.visible = parent.names.len();
+            if let (Some(frame), Some(bindings), Some(slot)) =
+                (frame, bindings, self.bindings.last_mut())
+            {
+                if frame.tail_select.is_some() && frame.tail_select == parent.tail_select {
+                    *slot = bindings;
+                }
+            }
         }
     }
 
@@ -152,11 +164,34 @@ impl Bindings {
                 alias,
                 args: None,
                 ..
-            } => self.table(
+            } => {
+                let targets = self.table(
+                    name,
+                    alias.as_ref().map(|alias| &alias.name),
+                    scope.is_cte(name),
+                );
+                if alias
+                    .as_ref()
+                    .is_some_and(|alias| !alias.columns.is_empty())
+                {
+                    wildcard.extend(targets.iter().cloned());
+                }
+                targets
+            }
+            TableFactor::Table {
                 name,
-                alias.as_ref().map(|alias| &alias.name),
-                scope.is_cte(name),
-            ),
+                alias: None,
+                args: Some(_),
+                ..
+            }
+            | TableFactor::Function {
+                name, alias: None, ..
+            } => {
+                if let Some(part) = name.0.last().and_then(|part| part.as_ident()) {
+                    self.bind(part, &BTreeSet::new());
+                }
+                BTreeSet::new()
+            }
             TableFactor::NestedJoin {
                 table_with_joins,
                 alias,

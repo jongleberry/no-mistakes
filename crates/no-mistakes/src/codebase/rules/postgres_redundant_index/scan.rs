@@ -3,7 +3,7 @@ use super::{CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 use super::allow::CaseGroups;
-use super::findings::{finding, stale_allowlist_in};
+use super::findings::{finding, stale_allowlist};
 use crate::codebase::postgres::collect_prepared_schema_facts;
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Context;
@@ -53,7 +53,7 @@ pub(super) fn scan(
             .iter()
             .all(|pattern| scope.glob(pattern))
     {
-        findings.extend(stale_allowlist_in(opts, &used, &groups));
+        findings.extend(stale_allowlist(opts, &used, &groups));
     }
     Ok(findings)
 }

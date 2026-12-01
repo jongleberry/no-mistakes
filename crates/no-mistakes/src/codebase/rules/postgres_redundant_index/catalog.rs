@@ -1,3 +1,4 @@
+use super::allow::CaseGroups;
 use super::findings::{finding, stale_allowlist};
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::postgres::{CatalogCoverage, RelationKind, SchemaCatalog};
@@ -122,7 +123,7 @@ pub(super) fn findings(
         .iter()
         .all(|index| index.target != "unanalyzable")
     {
-        findings.extend(stale_allowlist(opts, &used));
+        findings.extend(stale_allowlist(opts, &used, &CaseGroups::default()));
     } else {
         findings.extend(opts.allowed_indexes.difference(&used).map(|entry| {
             finding(

@@ -24,7 +24,7 @@ function matchKind(segments, chain) {
 }
 
 function missingHead(segments, chain) {
-  if (segments.length === 0 || segments.some((segment) => segment == null)) return false;
+  if (segments.length === 0) return false;
   for (let offset = 1; offset < chain.length; offset += 1) {
     const tail = chain.slice(offset);
     if (segments.length < tail.length) continue;

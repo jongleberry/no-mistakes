@@ -64,3 +64,63 @@ scalarAlias.chat.completions.create({});
 const dynamicName = { name: "client" };
 const record = { client: new OpenAI() };
 record[dynamicName.name].chat.completions.create({});
+
+const assigned = { client: {} };
+assigned.client = new OpenAI();
+assigned.client.chat.completions.create({});
+
+const untouched = { client: new OpenAI() };
+untouched.other = 1;
+untouched.client.chat.completions.create({});
+
+const paren = { client: {} };
+(paren).client = new OpenAI();
+paren.client.chat.completions.create({});
+
+const literalWrite = { client: new OpenAI() };
+literalWrite["client"] = {};
+literalWrite.client.chat.completions.create({});
+
+const otherKey = "other";
+const kept = { client: new OpenAI() };
+kept[otherKey] = 1;
+kept.client.chat.completions.create({});
+
+let opaque;
+const opaqueWrite = { client: new OpenAI() };
+opaqueWrite[opaque] = 1;
+opaqueWrite.client.chat.completions.create({});
+
+const viaGetter = {
+  get client() {
+    return new OpenAI();
+  },
+};
+viaGetter.client.chat.completions.create({});
+
+const viaMethod = {
+  client() {
+    return new OpenAI();
+  },
+};
+viaMethod.client.chat.completions.create({});
+
+function hide(extra) {
+  const holder = { client: {}, ...extra };
+  holder.client.chat.completions.create({});
+}
+
+let index;
+const nestedWrite = { client: new OpenAI() };
+nestedWrite[index].chat = 1;
+nestedWrite.client.chat.completions.create({});
+
+const both = { client: new OpenAI() };
+void both[dynamicName.name];
+both.client.chat.completions.create({});
+
+({ client: new OpenAI() }).client.chat.completions.create({});
+
+const count = 1;
+const countAlias = count.chat;
+countAlias.completions.create({});

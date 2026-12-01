@@ -1,26 +1,82 @@
 "use strict";
 
-const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
-const { OTHER, SDK, UNKNOWN, sdk, other, unknown, pathOf } = require("./openai-chat-path");
+const {
+  OTHER,
+  SDK,
+  UNKNOWN,
+  constString,
+  sdk,
+  other,
+  unknown,
+  pathOf,
+} = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
 }
 
-function objectExpression(node, context, seen) {
+function propertyName(member, context) {
+  if (!member.computed) return member.property.name;
+  return literalString(unwrap(member.property)) ?? constString(member.property, context);
+}
+
+function isAssigned(node) {
+  const current = unwrapTransparentParent(node);
+  const parent = current.parent;
+  if (parent?.type === "AssignmentExpression" && parent.left === current) return true;
+  if (parent?.type === "MemberExpression" && unwrapTransparentParent(parent.object) === current) {
+    return isAssigned(parent);
+  }
+  return false;
+}
+
+// A write to this name, or to a property under it, means the initializer is stale.
+function writtenPath(identifier, context) {
+  const names = [];
+  let current = unwrapTransparentParent(identifier);
+  while (
+    current.parent?.type === "MemberExpression" &&
+    unwrapTransparentParent(current.parent.object) === current
+  ) {
+    const name = propertyName(current.parent, context);
+    if (name == null) return isAssigned(current.parent) ? names : null;
+    names.push(name);
+    current = unwrapTransparentParent(current.parent);
+  }
+  return isAssigned(current) ? names : null;
+}
+
+function blocksProperty(write, path) {
+  const limit = Math.min(write.length, path.length);
+  for (let index = 0; index < limit; index += 1) {
+    if (write[index] !== path[index]) return false;
+  }
+  return true;
+}
+
+function propertyBlocked(variable, path, context) {
+  if (!variable) return false;
+  return variable.references.some((reference) => {
+    const written = writtenPath(reference.identifier, context);
+    return written != null && blocksProperty(written, path);
+  });
+}
+
+function objectExpression(node, context, seen, variable = null, base = []) {
   node = unwrap(node);
   if (!node) return null;
-  if (node.type === "ObjectExpression") return node;
+  if (node.type === "ObjectExpression") return { object: node, variable, base };
   if (seen.has(node) || node.type !== "Identifier") return null;
-  const variable = resolveVariable(node, context);
-  if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
-  const def = variable.defs[0];
+  const resolved = resolveVariable(node, context);
+  if (!resolved || resolved.defs.length !== 1 || isReassigned(node, context)) return null;
+  const def = resolved.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
   const next = new Set(seen);
   next.add(node);
-  return objectExpression(def.node.init, context, next);
+  return objectExpression(def.node.init, context, next, resolved, []);
 }
 
 function staticKey(prop) {
@@ -33,9 +89,11 @@ function staticKey(prop) {
   return undefined;
 }
 
-// Own properties win over an earlier spread. A spread this file cannot see
-// blocks only when no later own property provides the name.
-function lookup(objectNode, name, context, modules, seen, classify) {
+// A later own property wins. A getter, a write, or a later unseen spread does not.
+function lookup(found, name, context, modules, seen, classify) {
+  const objectNode = found.object;
+  const path = found.base.concat(name);
+  if (propertyBlocked(found.variable, path, context)) return undefined;
   let value = null;
   let blocked = false;
   const next = new Set(seen);
@@ -44,7 +102,7 @@ function lookup(objectNode, name, context, modules, seen, classify) {
     if (prop.type === "SpreadElement") {
       const inner = objectExpression(prop.argument, context, next);
       if (inner) {
-        if (next.has(inner)) blocked = true;
+        if (next.has(inner.object)) blocked = true;
         else {
           const nested = lookup(inner, name, context, modules, next, classify);
           if (nested === undefined) blocked = true;
@@ -65,19 +123,25 @@ function lookup(objectNode, name, context, modules, seen, classify) {
       continue;
     }
     if (key === name) {
-      value = prop.value;
-      blocked = false;
+      if (prop.kind === "get") {
+        value = null;
+        blocked = true;
+      } else {
+        value = prop.value;
+        blocked = false;
+      }
     }
   }
+  if (blocked) return undefined;
   if (value) return value;
-  return blocked ? undefined : null;
+  return null;
 }
 
 function unresolved(segments) {
   return { status: UNKNOWN, segments };
 }
 
-function read(node, segments, index, context, modules, seen, classify) {
+function read(node, segments, index, context, modules, seen, classify, binding) {
   // The last property's value is the receiver. An object keeps walking.
   if (index >= segments.length) {
     const origin = classify(node, context, modules, seen);
@@ -85,29 +149,35 @@ function read(node, segments, index, context, modules, seen, classify) {
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
   }
-  const object = node.type === "ObjectExpression" ? node : objectExpression(node, context, seen);
-  if (!object) {
+  const found =
+    node.type === "ObjectExpression"
+      ? { object: node, variable: binding?.variable ?? null, base: binding?.base ?? [] }
+      : objectExpression(node, context, seen);
+  if (!found) {
     const origin = classify(node, context, modules, seen);
     const rest = segments.slice(index);
     if (origin.status === SDK) return sdk(origin.segments.concat(rest));
     if (origin.status === UNKNOWN) return unresolved(segments);
     return other();
   }
-  if (seen.has(object)) return unresolved(segments);
+  if (seen.has(found.object)) return unresolved(segments);
   const next = new Set(seen);
-  next.add(object);
+  next.add(found.object);
   const segment = segments[index];
   if (segment == null) return unresolved(segments);
-  const value = lookup(object, segment, context, modules, next, classify);
+  const value = lookup(found, segment, context, modules, next, classify);
   if (value === undefined) return unresolved(segments);
   if (value === null) return other();
-  return read(unwrap(value), segments, index + 1, context, modules, next, classify);
+  return read(unwrap(value), segments, index + 1, context, modules, next, classify, {
+    variable: found.variable,
+    base: found.base.concat(segment),
+  });
 }
 
 function objectPath(root, segments, context, modules, seen, classify) {
-  const object = objectExpression(root, context, seen);
-  if (!object || segments.length === 0) return null;
-  return read(object, segments, 0, context, modules, seen, classify);
+  const found = objectExpression(root, context, seen);
+  if (!found) return null;
+  return read(found.object, segments, 0, context, modules, seen, classify, found);
 }
 
 function memberOrigin(node, context, modules, seen, classify) {
@@ -118,7 +188,7 @@ function memberOrigin(node, context, modules, seen, classify) {
     const member = objectPath(peeled.root, peeled.segments, context, modules, seen, classify);
     if (member?.status === SDK) return sdk(member.segments);
     if (member?.status === UNKNOWN) return unknown();
-    if (member?.status === OTHER) return other();
+    if (member) return other();
   }
   return origin;
 }

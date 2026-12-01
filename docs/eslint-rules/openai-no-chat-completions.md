@@ -125,8 +125,9 @@ A dynamic property that could complete the path reports `unanalyzable` when
 the receiver is the SDK or is unknown. An unknown receiver whose visible
 tail is `completions` (for example `client.completions.create()` when `client`
 is a parameter) also reports `unanalyzable`, because the missing head might
-be `chat`. Destructuring that tail (`const { completions } = chat`) is the
-same report. A rest element on a proper prefix of the path, such as
+be `chat`. A dynamic member after that tail (`chat.completions[method]()`)
+is the same report. Destructuring that tail (`const { completions } = chat`)
+is the same report. A rest element on a proper prefix of the path, such as
 `const { ...rest } = client.chat`, reports `unanalyzable` for the same reason.
 A rest of a local object stays quiet.
 
@@ -136,8 +137,11 @@ unknown. A local `chat.completions` implementation stays quiet, including a
 local function that returns one and a class that does not extend the SDK. A
 property of a fresh object is that property's value, so
 `{ client: new OpenAI() }` then `holder.client.chat.completions` is the SDK.
-A spread from a value this file cannot see is unknown. A constructor that
-returns an object is that object, so `return new OpenAI()` is the SDK. A
+A later assignment to that property, a getter, or a later spread this file
+cannot see makes it unknown. An earlier spread still loses to a later own
+property. A spread from a value this file cannot see is unknown.
+A constructor that returns an object is that object, so `return new OpenAI()`
+is the SDK. A
 class that extends a function uses the object that function returns, so
 `function Base() { return new OpenAI(); }` then `class Client extends Base`
 is the SDK. A function with no body, such as `declare function getClient()`,

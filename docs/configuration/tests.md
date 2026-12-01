@@ -517,3 +517,25 @@ retain that declaring package and selector. When several selected packages
 declare the same entry, all enabled targets are returned deterministically.
 Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
+
+## HTTP client helpers
+
+Configure imported clients whose calls use a static URL so page fetches can be
+connected to backend route handlers and their dependencies:
+
+```yaml
+tests:
+  playwright:
+    httpClientHelpers:
+      - module: "@/lib/api/client"
+        export: serverApi
+        method: get
+        urlArgument: 0
+```
+
+Use the exact import specifier for `module` and `export: default` for a default
+import. `method` is the JavaScript member name. Its uppercase form matches
+the HTTP verb. `urlArgument` is a zero-based argument index and defaults to 0.
+These declarations apply across Next.js apps. The dependency graph matches
+static, root-relative URLs against the method and path of routes from
+[configured server projects](projects.md).

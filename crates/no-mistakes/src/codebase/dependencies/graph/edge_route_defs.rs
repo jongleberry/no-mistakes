@@ -10,6 +10,27 @@ struct ProjectRouteDefInputs<'a> {
 }
 
 fn collect_project_server_route_defs(inputs: ProjectRouteDefInputs<'_>) -> Vec<(PathBuf, String)> {
+    let root = inputs.root;
+    let routes = collect_project_server_routes(inputs);
+    project_server_route_defs(root, routes)
+}
+
+fn project_server_route_defs(
+    root: &Path,
+    routes: Vec<crate::server_routes::ServerRoute>,
+) -> Vec<(PathBuf, String)> {
+    let mut defs: Vec<_> = routes
+        .into_iter()
+        .map(|route| (root.join(route.file), route.route))
+        .collect();
+    defs.sort();
+    defs.dedup();
+    defs
+}
+
+fn collect_project_server_routes(
+    inputs: ProjectRouteDefInputs<'_>,
+) -> Vec<crate::server_routes::ServerRoute> {
     let route_files: Vec<PathBuf> = inputs
         .all_files
         .par_iter()

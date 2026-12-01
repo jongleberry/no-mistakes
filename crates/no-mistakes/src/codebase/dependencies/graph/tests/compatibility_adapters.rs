@@ -25,6 +25,7 @@ fn collect_route_edges(
             tsconfig,
             tsconfig_catalog: None,
             session: &session,
+            plan,
         },
         resolver,
         &graph_files,

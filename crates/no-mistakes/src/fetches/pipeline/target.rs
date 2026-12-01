@@ -1,4 +1,5 @@
 use anyhow::Result;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
@@ -52,4 +53,27 @@ pub(crate) fn route_matches_target(route_pattern: &str, target_raw: &str) -> boo
     }
 
     route_pattern == normalized_target
+}
+
+pub(crate) fn resolve_targets(
+    base_root: &Path,
+    root: &Path,
+    targets: &[String],
+) -> Result<Vec<TargetSpec>> {
+    let mut target_specs = Vec::new();
+    let mut unique_targets = HashSet::new();
+    for target in targets {
+        if unique_targets.insert(target.clone()) {
+            // Targets that look like route patterns (e.g. "/users") won't resolve as files;
+            // that's expected — `file: None` causes route-pattern matching downstream.
+            let file = resolve_target_file(root, target)
+                .or_else(|_| resolve_target_file(base_root, target))
+                .ok();
+            target_specs.push(TargetSpec {
+                raw: target.clone(),
+                file,
+            });
+        }
+    }
+    Ok(target_specs)
 }

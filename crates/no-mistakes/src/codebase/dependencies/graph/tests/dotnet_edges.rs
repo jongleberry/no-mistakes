@@ -8,6 +8,7 @@ fn empty_options() -> GraphConfigOptions {
         http_route: Default::default(),
         http_call: Default::default(),
         project_route_globset: None,
+        http_client_helpers: Default::default(),
         test_filter: None,
         rewrites: Vec::new(),
         queue_project_factory_names: Vec::new(),

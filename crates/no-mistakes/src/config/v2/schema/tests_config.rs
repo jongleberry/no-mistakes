@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 mod coverage;
 pub use coverage::PlaywrightCoverageConfig;
 mod route_coverage;
-pub use route_coverage::{RouteCoverageFramework, RouteCoverageHelper, RouteCoverageSource};
+pub use route_coverage::{
+    HttpClientHelper, RouteCoverageFramework, RouteCoverageHelper, RouteCoverageSource,
+};
 mod impact;
 pub use impact::ImpactConfig;
 #[path = "tests_config_jvm.rs"]
@@ -57,6 +59,7 @@ pub struct PlaywrightTestConfig {
     pub navigation_helpers: Vec<String>,
     /// Explicit, runner-owned integration tests that may cover exact static routes.
     pub route_coverage_sources: Vec<RouteCoverageSource>,
+    pub http_client_helpers: Vec<HttpClientHelper>,
     pub frontend_root: Option<String>,
     pub ignore_routes: Option<Vec<String>>,
     /// Explicit per-Playwright-project frontend app bindings, keyed by the

@@ -326,6 +326,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
             backend_prefixes: vec!["/api/".to_string()],
         },
         project_route_globset: None,
+        http_client_helpers: Default::default(),
         test_filter: None,
         rewrites: vec![],
         queue_project_factory_names: vec![],

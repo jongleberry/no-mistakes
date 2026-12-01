@@ -52,6 +52,7 @@ fn effective_ts_fact_plan(
     fact_plan.route_refs &= route_refs_configured;
     fact_plan.backend_routes &= route_backend_configured || http_configured;
     fact_plan.http_calls &= http_configured;
+    fact_plan.project_http_calls = options.is_some_and(|options| project_http_calls_configured(plan, options));
     fact_plan.symbols = plan.symbols || plan.symbol_import_selectors || (fact_plan.symbols && queue_configured);
     fact_plan.queue_usage &= queue_configured;
     fact_plan.queue_factory &= queue_configured;
@@ -60,7 +61,8 @@ fn effective_ts_fact_plan(
     fact_plan.trpc_router &= trpc_configured;
     fact_plan.trpc_calls &= trpc_configured;
     fact_plan.server_routes = options.is_some_and(|options| {
-        options.project_route_globset.is_some() && (plan.routes || plan.swift)
+        options.project_route_globset.is_some()
+            && (plan.routes || plan.swift || fact_plan.project_http_calls)
     });
     fact_plan
 }

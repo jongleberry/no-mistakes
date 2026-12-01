@@ -10,6 +10,9 @@ queries without subprocess overhead.
 exported `RouteCoverageSource`, `RouteCoverageHelper`, `RouteCoverageFramework`,
 and `RouteCoverageAttribution` types describe the contract.
 
+`resolveConfig` exposes configured HTTP clients as `playwright.httpClientHelpers`;
+`HttpClientHelper` is exported for callers. See [HTTP client helpers](../configuration/tests.md#http-client-helpers).
+
 `analyzeProject()` report entries use the exported `AnalyzeProjectReport` and
 `AnalyzeProjectReportType` names; import those instead of indexing
 `AnalyzeProjectReportRequest['type']`.

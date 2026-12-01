@@ -1,5 +1,6 @@
 pub use no_mistakes_ts_analysis::fetch::{
-    cache, cache_opts, import_shape, types, url_extract, visit_helpers, visitor, visitor_state,
+    cache, cache_opts, helpers, import_shape, types, url_extract, visit_helpers, visitor,
+    visitor_state,
 };
 pub mod imports {
     pub use no_mistakes_ts_analysis::fetch::imports::*;
@@ -30,3 +31,17 @@ pub use route_analysis::{
     collect_route_fetches_from_visible_with_facts,
     collect_route_fetches_from_visible_with_facts_and_session,
 };
+
+pub fn configured_http_client_helpers(
+    helpers: &[crate::config::v2::schema::HttpClientHelper],
+) -> Vec<helpers::HttpClientHelper> {
+    helpers
+        .iter()
+        .map(|helper| helpers::HttpClientHelper {
+            module: helper.module.clone(),
+            export: helper.export.clone(),
+            method: helper.method.clone(),
+            url_argument: helper.url_argument,
+        })
+        .collect()
+}

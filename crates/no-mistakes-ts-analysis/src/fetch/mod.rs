@@ -1,5 +1,6 @@
 pub mod cache;
 pub mod cache_opts;
+pub mod helpers;
 pub mod import_shape;
 pub mod imports;
 pub mod resolve;

@@ -12,36 +12,60 @@ pub fn try_extract_fetch<'a>(
     expr: &CallExpression<'a>,
     visitor: &FetchVisitor<'a>,
 ) -> Option<FetchOccurrence> {
-    let Expression::Identifier(ident) = &expr.callee else {
-        return None;
+    let helper = match &expr.callee {
+        Expression::Identifier(ident)
+            if ident.name.as_ref() == "fetch" && !visitor.is_fetch_shadowed() =>
+        {
+            None
+        }
+        Expression::StaticMemberExpression(member) => {
+            let Expression::Identifier(object) = &member.object else {
+                return None;
+            };
+            Some(
+                visitor
+                    .helper_references
+                    .get(&object.reference_id.get()?)?
+                    .iter()
+                    .find(|(method, _)| method == member.property.name.as_ref())?,
+            )
+        }
+        _ => return None,
     };
-    if ident.name.as_ref() != "fetch" || visitor.is_fetch_shadowed() {
-        return None;
-    }
 
-    let mut method = "GET".to_string();
+    let mut method = helper.map_or_else(
+        || "GET".to_string(),
+        |(method, _)| method.to_ascii_uppercase(),
+    );
     let mut cached = false;
     let mut cache_kind = CacheKind::None;
     let line = byte_offset_to_line(visitor.source, expr.span().start as usize) as usize;
 
-    let (path, raw_path, is_dynamic, is_unsupported) = if let Some(arg) = expr.arguments.first() {
-        let result = extract_url_from_argument(arg, visitor.source);
-        (
-            result.path,
-            result.raw_path,
-            result.is_dynamic,
-            result.is_unsupported,
-        )
-    } else {
-        ("unknown".to_string(), "unknown".to_string(), true, true)
-    };
+    let (path, raw_path, is_dynamic, is_unsupported) =
+        if let Some(arg) = expr.arguments.get(helper.map_or(0, |(_, index)| *index)) {
+            let result = extract_url_from_argument(arg, visitor.source);
+            (
+                result.path,
+                result.raw_path,
+                result.is_dynamic,
+                result.is_unsupported,
+            )
+        } else {
+            ("unknown".to_string(), "unknown".to_string(), true, true)
+        };
+
+    if helper.is_some() && (is_dynamic || is_unsupported) {
+        return None;
+    }
 
     if let Some(ck) = &visitor.cached_kind {
         cached = true;
         cache_kind = ck.clone();
     }
 
-    if let Some(Argument::ObjectExpression(obj)) = expr.arguments.get(1) {
+    if let Some(Argument::ObjectExpression(obj)) =
+        helper.is_none().then(|| expr.arguments.get(1)).flatten()
+    {
         for prop in &obj.properties {
             if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(p) = prop {
                 if let Some(name) = no_mistakes_ts_facts::ast::property_key_name(&p.key) {

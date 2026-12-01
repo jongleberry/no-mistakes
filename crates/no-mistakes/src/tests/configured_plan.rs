@@ -29,6 +29,7 @@ mod native_fallback;
 mod native_fallback_lang;
 mod native_semantic_fallback;
 pub(crate) mod native_semantic_seeds;
+mod playwright_coverage_warnings;
 mod targeted_triggers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

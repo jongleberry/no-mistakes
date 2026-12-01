@@ -16,6 +16,15 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     let playwright = &config.tests.playwright;
     let path = ConfigPath::default().key("tests").key("playwright");
     validate_sources(&playwright.route_coverage_sources, &path)?;
+    for (index, helper) in playwright.http_client_helpers.iter().enumerate() {
+        if let Some(name) = helper.empty_field() {
+            let field = path.clone().key("httpClientHelpers").index(index).key(name);
+            return Err(field_error(
+                field.clone(),
+                format!("{field} must not be empty"),
+            ));
+        }
+    }
     for (name, app) in &playwright.apps {
         validate_sources(
             &app.route_coverage_sources,

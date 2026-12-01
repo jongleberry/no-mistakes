@@ -23,6 +23,8 @@ mod effect_calls;
 mod effect_calls_tests;
 pub use domain_types::{BackendRouteFact, EffectCallFact, RscEnvironmentFact, TsFactContext};
 pub(crate) use effect_calls::collect_effect_calls;
+#[path = "project_http_calls.rs"]
+mod project_http_calls;
 
 #[derive(Default)]
 pub(crate) struct DomainFacts {
@@ -33,6 +35,7 @@ pub(crate) struct DomainFacts {
     pub backend_routes: Vec<BackendRouteFact>,
     pub queue: QueueFileFacts,
     pub http_calls: Vec<HttpCall>,
+    pub project_http_calls: Vec<(String, String)>,
     pub process_spawns: Vec<SpawnEdge>,
     pub server_routes: Option<super::react_analysis::server::FileFacts>,
     pub rsc_environment: Option<RscEnvironmentFact>,
@@ -119,6 +122,11 @@ pub(crate) fn collect_domain_facts<'a>(
         backend_routes,
         queue,
         http_calls: fused.http_calls,
+        project_http_calls: if plan.project_http_calls {
+            project_http_calls::collect(program, source, &route_file, context, scoping)
+        } else {
+            Vec::new()
+        },
         process_spawns,
         server_routes,
         rsc_environment,

@@ -725,7 +725,7 @@ See the [migration guide](migrations/deprecated-surfaces.md).
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
-| `resolveConfig` | `resolveConfig(options)` returns the existing resolved report; `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
+| `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
 | `lockStatus` | `lockStatus()` |
 | `rscCallers` | `rscCallers(options)` |
 | `swiftImporters` | `swiftImporters(options)` |

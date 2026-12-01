@@ -181,6 +181,7 @@
   "GraphEdge",
   "GroupedExecutionTarget",
   "HotFileDiagnostic",
+  "HttpClientHelper",
   "ImpactEdgeDetail",
   "ImpactReason",
   "ImpactedChecksEmptyResult",

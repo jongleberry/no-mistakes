@@ -58,6 +58,11 @@ pub(crate) fn generate_configured_plan_with_prepared(
     let coverage_hints =
         build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests);
     let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();
+    if framework == TestFramework::Playwright {
+        warnings.extend(playwright_coverage_warnings::for_plan(
+            root, config, graph, changed_files, deleted_files, discovered_tests,
+        ));
+    }
     let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
     for changed in changed_files {
         push_resource_diagnostics(graph, root, changed, &mut warnings, &mut warnings_seen);

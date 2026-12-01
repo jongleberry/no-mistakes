@@ -24,4 +24,6 @@ root directory does not exist on disk fails the whole run; an ambiguous
 `type: nextjs` project whose root cannot be inferred also fails (see
 [Multiple frontend apps](../configuration/tests.md#multiple-frontend-apps)).
 
+Configured HTTP client members can contribute static calls; see [HTTP client helpers](../configuration/tests.md#http-client-helpers).
+
 Node API: `fetches(options)`.

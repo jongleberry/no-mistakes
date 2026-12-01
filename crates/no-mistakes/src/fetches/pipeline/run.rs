@@ -4,7 +4,7 @@ use crate::fetches::cli::Cli;
 use crate::fetches::pipeline::aggregate::build_final_report;
 use crate::fetches::pipeline::cache::Cache;
 use crate::fetches::pipeline::route_analysis::{check_route_matches, RouteMatchContext};
-use crate::fetches::pipeline::target::{resolve_target_file, TargetSpec};
+use crate::fetches::pipeline::target::{resolve_targets, TargetSpec};
 use crate::fetches::report::types::{FinalReport, RouteReport};
 use anyhow::Result;
 use no_mistakes::routes;
@@ -49,7 +49,9 @@ pub(crate) fn run_with_base_root_and_session(
         files: HashMap::new(),
         imports: HashMap::new(),
     };
-    let mut parsed_files = no_mistakes::fetch::ParsedFileCache::default();
+    let mut parsed_files = no_mistakes::fetch::ParsedFileCache::with_http_client_helpers(
+        &v2.tests.playwright.http_client_helpers,
+    );
     let target_specs = resolve_targets(base_root, &root, &cli.targets)?;
 
     let mut reports = Vec::new();
@@ -89,25 +91,6 @@ pub(crate) fn run_with_base_root_and_session(
     verify_targets_matched(&target_specs, &matched_targets)?;
 
     Ok(build_final_report(reports))
-}
-
-fn resolve_targets(base_root: &Path, root: &Path, targets: &[String]) -> Result<Vec<TargetSpec>> {
-    let mut target_specs = Vec::new();
-    let mut unique_targets = HashSet::new();
-    for target in targets {
-        if unique_targets.insert(target.clone()) {
-            // Targets that look like route patterns (e.g. "/users") won't resolve as files;
-            // that's expected — `file: None` causes route-pattern matching downstream.
-            let file = resolve_target_file(root, target)
-                .or_else(|_| resolve_target_file(base_root, target))
-                .ok();
-            target_specs.push(TargetSpec {
-                raw: target.clone(),
-                file,
-            });
-        }
-    }
-    Ok(target_specs)
 }
 
 struct AnalyzeRoutesContext<'a> {

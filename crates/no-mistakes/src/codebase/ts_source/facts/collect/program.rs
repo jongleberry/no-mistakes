@@ -173,6 +173,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         queue_name: domain.queue.name,
         queue_project: domain.queue.project,
         http_calls: domain.http_calls,
+        project_http_calls: domain.project_http_calls,
         process_spawns: domain.process_spawns,
         server_routes: domain.server_routes,
         react_components,

@@ -74,7 +74,10 @@ pub(super) fn record_keys(init: &Expression<'_>) -> Option<Vec<String>> {
         .collect()
 }
 
-pub(super) fn keyof_record(visitor: &ScopeVisitor<'_>, ty: &TSType<'_>) -> Option<Vec<String>> {
+pub(super) fn keyof_record(visitor: &ScopeVisitor<'_>, mut ty: &TSType<'_>) -> Option<Vec<String>> {
+    while let TSType::TSParenthesizedType(inner) = ty {
+        ty = &inner.type_annotation;
+    }
     let TSType::TSTypeQuery(query) = ty else {
         return None;
     };

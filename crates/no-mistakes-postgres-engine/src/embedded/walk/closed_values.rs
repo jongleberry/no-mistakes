@@ -97,14 +97,15 @@ impl ClosedValues {
         self.relation_type_frames.pop();
     }
     pub(super) fn remove_at(&mut self, index: usize, name: &str) {
-        if let Some(frame) = self.frames.get_mut(index) {
-            frame.remove(name);
+        for frames in [&mut self.frames, &mut self.relation_frames] {
+            if let Some(frame) = frames.get_mut(index) {
+                frame.remove(name);
+            }
         }
-        if let Some(frame) = self.relation_frames.get_mut(index) {
-            frame.remove(name);
-        }
-        if let Some(frame) = self.const_literal_arrays.get_mut(index) {
-            frame.remove(name);
+        for frames in [&mut self.const_literal_arrays, &mut self.const_record_keys] {
+            if let Some(frame) = frames.get_mut(index) {
+                frame.remove(name);
+            }
         }
     }
 }

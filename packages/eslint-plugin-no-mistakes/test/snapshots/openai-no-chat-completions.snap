@@ -628,6 +628,39 @@
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 13,
+        "endColumn": 36,
+        "endLine": 15,
+        "file": "destructure.mjs",
+        "line": 15,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 15,
+        "endColumn": 45,
+        "endLine": 30,
+        "file": "destructure.mjs",
+        "line": 30,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 42,
+        "endLine": 45,
+        "file": "destructure.mjs",
+        "line": 45,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "destructure.mjs",
@@ -1162,6 +1195,17 @@
         "endLine": 90,
         "file": "for-of.mjs",
         "line": 90,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 25,
+        "endColumn": 36,
+        "endLine": 95,
+        "file": "for-of.mjs",
+        "line": 95,
         "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",

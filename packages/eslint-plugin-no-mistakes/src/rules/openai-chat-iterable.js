@@ -156,20 +156,16 @@ function patternSegment(prop, context) {
   return resolved == null ? null : resolved;
 }
 
-function objectPattern(node) {
-  let current = node;
-  while (current?.type === "AssignmentPattern") current = current.left;
-  return current?.type === "ObjectPattern" ? current : null;
-}
-
 function forOfBinding(statement, context, modules, classify) {
   const left = statement.left;
-  const pattern = objectPattern(
+  const pattern = bindingPattern(
     left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
   );
   if (!pattern) return null;
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
   if (origin.status === OTHER) return null;
+  // The pattern matches each element. An array pattern on a known client does not read that client.
+  if (pattern.type === "ArrayPattern" && origin.status !== UNKNOWN) return null;
   return { pattern, status: origin.status, segments: origin.segments };
 }
 

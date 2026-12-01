@@ -9,3 +9,40 @@ const {
 ({ completions: assigned } = client.chat);
 function send({ completions: param } = client.chat) {}
 const { "completions": quoted } = client.chat;
+
+const {
+  client: {
+    chat: { completions: fromHolder },
+  },
+} = { client: new OpenAI() };
+fromHolder.create({});
+
+const {
+  client: {
+    chat: { completions: localNested },
+  },
+} = { client: { chat: { completions: { create() {} } } } };
+localNested.create();
+
+function hidden(extra) {
+  const {
+    client: {
+      chat: { completions: hiddenCompletions },
+    },
+  } = { client: {}, ...extra };
+  return hiddenCompletions;
+}
+
+const {
+  absent: {
+    chat: { completions: absentCompletions },
+  },
+} = { client: new OpenAI() };
+void absentCompletions;
+
+const {
+  chat: {
+    completions: { create: nestedCreate },
+  },
+} = client;
+void nestedCreate;

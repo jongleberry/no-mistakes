@@ -90,3 +90,13 @@ const extra = [];
 for (const { chat: { completions } } of [new OpenAI(), ...extra]) {
   completions.create({});
 }
+
+function read(batches) {
+  for (const [{ chat: { completions } }] of batches) {
+    completions.create({});
+  }
+}
+
+for (const [{ chat: { completions: fromClient } }] of [new OpenAI()]) {
+  fromClient.create({});
+}

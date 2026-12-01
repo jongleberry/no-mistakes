@@ -174,6 +174,26 @@ function read(node, segments, index, context, modules, seen, classify, binding) 
   });
 }
 
+function propertyValue(root, name, context, modules, classify) {
+  if (!root || typeof name !== "string") return null;
+  const found = objectExpression(root, context, new Set());
+  if (!found) return null;
+  const value = lookup(found, name, context, modules, new Set(), classify);
+  if (value === undefined) return "unresolved";
+  if (!value) return "missing";
+  return value;
+}
+
+function tracedProperty(source, name, segments, status, tools) {
+  const next = segments.concat(name);
+  const property = propertyValue(source, name, tools.context, tools.modules, tools.classify);
+  if (property === "missing") return null;
+  if (property === "unresolved") return { segments: next, status: UNKNOWN, source: null };
+  if (!property) return { segments: next, status, source: null };
+  const combined = tools.combine(property, tools.context, tools.modules);
+  return { segments: combined.segments, status: combined.status, source: property };
+}
+
 function objectPath(root, segments, context, modules, seen, classify) {
   const found = objectExpression(root, context, seen);
   if (!found) return null;
@@ -193,4 +213,4 @@ function memberOrigin(node, context, modules, seen, classify) {
   return origin;
 }
 
-module.exports = { memberOrigin, objectPath };
+module.exports = { memberOrigin, objectPath, tracedProperty };

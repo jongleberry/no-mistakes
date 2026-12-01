@@ -114,7 +114,10 @@ elements are the values it yields. A function that returns an array uses those
 elements. `yield*` is unknown. An iterable this file cannot trace reports
 `unanalyzable`. A local array of other objects, or an iterable traced to
 another library, stays quiet. An array pattern reads those elements, including
-`const [{ chat: { completions } }] = [new OpenAI()]`. An object pattern nested
+`const [{ chat: { completions } }] = [new OpenAI()]`. A `for...of` array
+pattern on an iterable this file cannot trace is unknown. The same pattern on
+a known client stays quiet, because it matches each element and does not read
+that client's `chat`. An object pattern nested
 under an array parameter is unknown. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed. A named export keeps that name, so
@@ -137,6 +140,9 @@ unknown. A local `chat.completions` implementation stays quiet, including a
 local function that returns one and a class that does not extend the SDK. A
 property of a fresh object is that property's value, so
 `{ client: new OpenAI() }` then `holder.client.chat.completions` is the SDK.
+Nested destructuring reads that property, so
+`const { client: { chat: { completions } } } = { client: new OpenAI() }` is
+the SDK. A nested local object stays quiet.
 A later assignment to that property, a getter, or a later spread this file
 cannot see makes it unknown. An earlier spread still loses to a later own
 property. A spread from a value this file cannot see is unknown.

@@ -7,11 +7,11 @@ const {
   elementOrigin,
   forOfBinding,
   nestedObjectPatterns,
-  patternSegment,
 } = require("./openai-chat-iterable");
+const { walkPattern } = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
-const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
+const { matchKind, missingHead } = require("./openai-chat-match");
 
 const DEFAULT_CHAIN = ["chat", "completions"];
 
@@ -127,36 +127,16 @@ module.exports = {
       emit(node, kind, combined.status);
     }
 
-    function walk(pattern, segments, status) {
-      if (pattern.type === "ArrayPattern") {
-        for (const element of pattern.elements) {
-          if (!element || element.type === "RestElement") continue;
-          const nested = bindingPattern(element);
-          if (nested) walk(nested, segments, status);
-        }
-        return;
-      }
-      for (const prop of pattern.properties) {
-        if (prop.type === "RestElement") {
-          if (status !== OTHER && isProperPrefix(segments, chain)) emit(prop, "hole", status);
-          continue;
-        }
-        const name = patternSegment(prop, context);
-        if (name === undefined) continue;
-        const next = segments.concat(name);
-        const kind = matchKind(next, chain);
-        if (kind === "none" && status === UNKNOWN && missingHead(next, chain)) {
-          emit(prop, "hole", UNKNOWN);
-        } else if (kind !== "none") emit(prop, kind, status);
-        const nested = bindingPattern(prop.value);
-        if (nested && kind === "none") walk(nested, next, status);
-      }
+    const tools = { chain, emit, context, modules, classify, combine };
+
+    function walk(pattern, segments, status, source = null) {
+      walkPattern(pattern, segments, status, source, tools);
     }
 
     function checkPattern(pattern, receiver) {
       const combined = combine(receiver, context, modules);
       if (matchKind(combined.segments, chain) !== "none") return;
-      walk(pattern, combined.segments, combined.status);
+      walk(pattern, combined.segments, combined.status, receiver);
     }
 
     function checkBinding(id, receiver) {

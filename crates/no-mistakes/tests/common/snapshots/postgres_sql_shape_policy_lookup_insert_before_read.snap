@@ -34,6 +34,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "const inserted = await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])",
           "target": "lookup-insert-before-read"
+        },
+        {
+          "file": "src/lookups.ts",
+          "line": 50,
+          "message": "src/lookups.ts:50: This lookup inserts before reading the same key. Read first and insert on a miss to avoid a write attempt for an existing key.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])",
+          "target": "lookup-insert-before-read"
+        },
+        {
+          "file": "src/lookups.ts",
+          "line": 60,
+          "message": "src/lookups.ts:60: This lookup inserts before reading the same key. Read first and insert on a miss to avoid a write attempt for an existing key.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])",
+          "target": "lookup-insert-before-read"
+        },
+        {
+          "file": "src/lookups.ts",
+          "line": 66,
+          "message": "src/lookups.ts:66: This lookup inserts before reading the same key. Read first and insert on a miss to avoid a write attempt for an existing key.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query(sql`INSERT INTO public.event_types (name) VALUES (${holder.name}) ON CONFLICT (name) DO NOTHING RETURNING id`)",
+          "target": "lookup-insert-before-read"
         }
       ],
       "warnings": []

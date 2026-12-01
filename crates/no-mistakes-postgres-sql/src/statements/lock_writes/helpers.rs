@@ -22,7 +22,15 @@ pub(super) fn access(
             ..
         } => {
             let keys = predicate
-                .and_then(|expr| equality(expr, qualifier(table).as_deref(), positions))
+                .and_then(|expr| {
+                    let bare = alias.is_none().then(|| bare_name(name)).flatten();
+                    equality(
+                        expr,
+                        qualifier(table).as_deref(),
+                        bare.as_deref(),
+                        positions,
+                    )
+                })
                 .unwrap_or_default();
             RowAccess {
                 relation: (!generated_name(name, positions)
@@ -64,9 +72,16 @@ pub(super) fn qualifier(table: &TableFactor) -> Option<String> {
         _ => None,
     }
 }
+fn bare_name(name: &sqlparser::ast::ObjectName) -> Option<String> {
+    match name.0.as_slice() {
+        [_, .., last] => last.as_ident().map(ident_key),
+        _ => None,
+    }
+}
 fn equality(
     expr: &Expr,
     qualifier: Option<&str>,
+    bare: Option<&str>,
     positions: PlaceholderPositions<'_>,
 ) -> Option<Keys> {
     let Expr::BinaryOp {
@@ -78,7 +93,8 @@ fn equality(
         return None;
     };
     let binding = |column_expr, value_expr| {
-        let column = column(column_expr, qualifier, positions)?;
+        let column = column(column_expr, qualifier, positions)
+            .or_else(|| bare.and_then(|bare| column(column_expr, Some(bare), positions)))?;
         let (value, origin) = bound(value_expr, positions)?;
         let recovered_key = origin.map(|at| (column.clone(), at));
         let key = value.map(|value| (column, value));

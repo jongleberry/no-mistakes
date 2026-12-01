@@ -94,8 +94,8 @@ rules:
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
 `self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`, and
-`union-arm-per-item` are opt-in.
+`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`,
+`union-arm-per-item`, and `lookup-insert-before-read` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -168,8 +168,10 @@ equality predicate can keep those rows. Preserve the intended NULL behavior.
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
 `banned-function-call`, `noop-upsert`, `self-assignment-update`,
 `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`, and
-`union-arm-per-item`.
+`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`,
+`union-arm-per-item`, and `lookup-insert-before-read`.
+`lookupTables` is required when `lookup-insert-before-read` is enabled. Each
+entry names a relation as written in the SQL, such as `public.event_types`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
@@ -411,8 +413,40 @@ variable instead.
 
 Enable `lookup-insert-before-read` in `bannedShapes` and list the lookup
 relations in `lookupTables`, using the table names as written in the SQL
-such as `public.event_types`. The check looks for an awaited singleton
-`INSERT … ON CONFLICT (key) DO NOTHING RETURNING id` followed by an awaited
-`SELECT id` with an equality on the same stable key in the same TypeScript
-function. Read first and insert on a miss to avoid attempting a write for
-existing keys. Keep the concurrent-insert fallback around the miss path.
+such as `public.event_types`.
+
+```yaml
+rules:
+  - rule: postgres-sql-shape-policy
+    options:
+      importSpecifier: "@example/db"
+      bannedShapes: [lookup-insert-before-read]
+      lookupTables: [public.event_types]
+```
+
+The check flags an awaited singleton
+`INSERT ... ON CONFLICT (key) DO NOTHING RETURNING id` when the next SQL call
+in the same TypeScript function is an awaited `SELECT id` that filters on the
+same stable key. The read must be the very next SQL call and use the same
+executor. A read on a different executor, or after an intervening SQL call, is
+not matched. The read may end in `LIMIT 1`, which does not change a singleton
+lookup; any other limit, an offset, `FETCH`, a join, or a lock clause is not
+matched. A key is stable when it is a literal, an unmodified parameter, or an
+object member that is not assigned, updated, or deleted between the two calls.
+
+```ts
+// Flagged: inserts before reading the same key.
+await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+const row = await query('SELECT id FROM public.event_types WHERE name = $1', [name])
+
+// Accepted: reads first and inserts on a miss.
+const found = await query('SELECT id FROM public.event_types WHERE name = $1', [name])
+if (found.rows.length === 0) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+}
+```
+
+Read first and insert on a miss to avoid attempting a write for existing
+keys. Keep the concurrent-insert fallback around the miss path. Suppress a
+deliberate insert-first sequence with `no-mistakes-disable-next-line` on the
+insert, as described under Suppression.

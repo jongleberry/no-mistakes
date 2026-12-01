@@ -1,8 +1,8 @@
 use super::{helpers, PlaceholderPositions, RowAccess};
 use crate::idents::{ident_key, object_name_identity, unwrap_expr};
 use sqlparser::ast::{
-    ConflictTarget, Expr, GroupByExpr, Insert, OnConflict, OnConflictAction, OnInsert, Query,
-    SelectItem, SetExpr, Statement, TableFactor, TableObject, Value,
+    ConflictTarget, Expr, GroupByExpr, Insert, LimitClause, OnConflict, OnConflictAction, OnInsert,
+    Query, SelectItem, SetExpr, Statement, TableFactor, TableObject, Value,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,7 +85,7 @@ fn insertion(insert: &Insert, positions: PlaceholderPositions<'_>) -> Option<Loo
 
 fn read(query: &Query, positions: PlaceholderPositions<'_>) -> Option<LookupStep> {
     if query.with.is_some()
-        || query.limit_clause.is_some()
+        || !singleton_limit(query.limit_clause.as_ref())
         || query.fetch.is_some()
         || !query.locks.is_empty()
     {
@@ -112,6 +112,21 @@ fn read(query: &Query, positions: PlaceholderPositions<'_>) -> Option<LookupStep
         && !row.only
         && (row.key.is_some() || row.recovered_key.is_some()))
     .then_some(LookupStep { insert: false, row })
+}
+
+fn singleton_limit(clause: Option<&LimitClause>) -> bool {
+    match clause {
+        None => true,
+        Some(LimitClause::LimitOffset {
+            limit: Some(Expr::Value(limit)),
+            offset: None,
+            limit_by,
+        }) => {
+            limit_by.is_empty()
+                && matches!(&limit.value, Value::Number(count, false) if count == "1")
+        }
+        Some(_) => false,
+    }
 }
 
 fn returns_id(items: &[SelectItem], relation: Option<&TableFactor>) -> bool {

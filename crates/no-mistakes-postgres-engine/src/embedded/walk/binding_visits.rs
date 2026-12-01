@@ -39,6 +39,7 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     fn walk_builder_write_member(&mut self, member: &ast::MemberExpression<'a>) {
+        self.poison_stable_member_write(member);
         let object = match member {
             ast::MemberExpression::StaticMemberExpression(value) => Some(&value.object),
             ast::MemberExpression::ComputedMemberExpression(value) => Some(&value.object),

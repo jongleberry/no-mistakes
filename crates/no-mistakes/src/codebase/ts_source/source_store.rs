@@ -8,6 +8,7 @@ use std::sync::{Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
 mod json;
+mod memo;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod optional;
 mod read;
@@ -45,6 +46,7 @@ pub struct SourceStore {
     config_locations: config_locations::LocationCache,
     supplemental_reads: SupplementalReadSlots,
     source_projections: SupplementalReadSlots,
+    memo: DashMap<String, Arc<dyn std::any::Any + Send + Sync>>,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
     trusted_regular_paths: DashSet<PathBuf>,
@@ -78,6 +80,7 @@ impl SourceStore {
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),
             source_projections: DashMap::new(),
+            memo: DashMap::new(),
             disable_comments: OnceLock::new(),
             validated_regular_paths: DashMap::new(),
             trusted_regular_paths: DashSet::new(),

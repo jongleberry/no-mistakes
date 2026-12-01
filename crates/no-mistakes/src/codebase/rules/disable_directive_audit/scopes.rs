@@ -1,3 +1,4 @@
+use crate::codebase::ts_source::SourceStore;
 use super::known_rules::known_rule;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef, RuleScope};
 use anyhow::Result;
@@ -9,6 +10,7 @@ pub(super) fn comment_scopes<'a>(
     config: &'a NoMistakesConfig,
     files: &[PathBuf],
     audit_hygiene: bool,
+    sources: &SourceStore,
 ) -> Result<BTreeMap<PathBuf, BTreeSet<&'a str>>> {
     if config.rules.is_empty() {
         let scope = RuleDef {
@@ -28,7 +30,11 @@ pub(super) fn comment_scopes<'a>(
     for rule in &config.rules {
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
-        let selected = super::super::selected_rule_files(root, config, &selected_rule, files)?;
+        let mut selected =
+            super::super::selected_rule_files(root, config, &selected_rule, files)?;
+        if rule.enabled && rule.rule == super::super::coverage_patch::RULE_ID {
+            selected = super::super::coverage_patch::narrow_to_changed(sources, root, rule, selected);
+        }
         let enabled = audit_hygiene
             && rule.enabled
             && known_rule(&rule.rule)

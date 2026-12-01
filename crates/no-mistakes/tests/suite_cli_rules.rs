@@ -328,6 +328,8 @@ mod cli_snapshot_dependabot_cooldown_policy;
 
 #[path = "cli_snapshot_complexity.rs"]
 mod cli_snapshot_complexity;
+#[path = "cli_coverage_patch_source_reads.rs"]
+mod cli_coverage_patch_source_reads;
 #[path = "cli_snapshot_coverage_patch.rs"]
 mod cli_snapshot_coverage_patch;
 #[path = "cli_snapshot_crap.rs"]

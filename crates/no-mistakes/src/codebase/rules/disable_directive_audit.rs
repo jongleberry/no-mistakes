@@ -47,7 +47,7 @@ impl PreparedDisableDirectives {
         sources: &SourceStore,
     ) -> Result<Self> {
         let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
-        let scopes = scopes::comment_scopes(root, config, files, audit_hygiene)?;
+        let scopes = scopes::comment_scopes(root, config, files, audit_hygiene, sources)?;
         let (comments, read_failures) = scan_scopes(root, &scopes, sources, audit_hygiene);
         Ok(Self {
             root: root.to_path_buf(),

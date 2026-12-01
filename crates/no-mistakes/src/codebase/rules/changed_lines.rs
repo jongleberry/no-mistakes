@@ -1,9 +1,10 @@
+use crate::codebase::ts_source::SourceStore;
 use anyhow::{Context, Result};
 use git2::{Delta, DiffFindOptions, DiffOptions, Repository};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct ChangedLines {
     pub(super) added: BTreeSet<u32>,
     pub(super) deletion_anchors: BTreeSet<u32>,
@@ -18,6 +19,51 @@ pub(super) fn changed_lines(
     if paths.is_empty() {
         return Ok(BTreeMap::new());
     }
+    let selected = selected_keys(root, paths, label)?;
+    Ok(filter(diff_tree(root, base, label)?, &selected))
+}
+
+/// Same result as `changed_lines`, with the whole-tree diff computed once per
+/// request and shared by every caller through the source store.
+pub(super) fn changed_lines_shared(
+    sources: &SourceStore,
+    root: &Path,
+    base: &str,
+    paths: &[PathBuf],
+    label: &str,
+) -> Result<BTreeMap<String, ChangedLines>> {
+    if paths.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let selected = selected_keys(root, paths, label)?;
+    let key = format!("changed-lines\0{}\0{base}", root.display());
+    let all = sources.memoized_ok(&key, || diff_tree(root, base, label))?;
+    Ok(filter(all.as_ref().clone(), &selected))
+}
+
+fn selected_keys(root: &Path, paths: &[PathBuf], label: &str) -> Result<BTreeSet<String>> {
+    paths
+        .iter()
+        .map(|path| {
+            let relative = path
+                .strip_prefix(root)
+                .with_context(|| format!("{label} diff target is outside its root"))?;
+            Ok(relative
+                .to_string_lossy()
+                .replace(std::path::MAIN_SEPARATOR, "/"))
+        })
+        .collect()
+}
+
+fn filter(
+    mut all: BTreeMap<String, ChangedLines>,
+    selected: &BTreeSet<String>,
+) -> BTreeMap<String, ChangedLines> {
+    all.retain(|file, _| selected.contains(file));
+    all
+}
+
+fn diff_tree(root: &Path, base: &str, label: &str) -> Result<BTreeMap<String, ChangedLines>> {
     let repo = Repository::discover(root)
         .with_context(|| format!("open repository for {label} diff scope"))?;
     let workdir = repo
@@ -36,27 +82,11 @@ pub(super) fn changed_lines(
     let merge_base = repo
         .find_commit(repo.merge_base(base.id(), head.id())?)?
         .tree()?;
-    let mut selected = BTreeSet::new();
     let mut options = diff_options();
-    for path in paths {
-        let relative = path
-            .strip_prefix(root)
-            .with_context(|| format!("{label} diff target is outside its root"))?;
-        let path = prefix.join(relative);
-        options.pathspec(&path);
-        selected.insert(path);
-    }
     let mut diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut options))?;
-    if diff
-        .deltas()
-        .any(|delta| matches!(delta.status(), Delta::Added | Delta::Untracked))
-    {
-        // A rename can originate outside the selected paths.
-        diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut diff_options()))?;
-        diff.find_similar(Some(
-            DiffFindOptions::new().renames(true).for_untracked(true),
-        ))?;
-    }
+    diff.find_similar(Some(
+        DiffFindOptions::new().renames(true).for_untracked(true),
+    ))?;
     let mut changed: BTreeMap<String, ChangedLines> = BTreeMap::new();
     diff.foreach(
         &mut |_, _| true,
@@ -74,7 +104,6 @@ pub(super) fn changed_lines(
             let path = delta
                 .new_file()
                 .path()
-                .filter(|path| selected.contains(*path))
                 .and_then(|path| path.strip_prefix(prefix).ok());
             if let (Some(path), Some((number, deletion))) = (path, position) {
                 let file = path

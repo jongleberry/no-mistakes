@@ -31,6 +31,16 @@ line entries are outside the denominator. The check reports a scoped changed fil
 with no LCOV record as unanalyzable. Configure `options.unanalyzable` using the
 [analysis policy](../configuration/rules.md); it defaults to `report`.
 
+### Cost scales with the diff
+
+The rule diffs the worktree against the base once and filters the changed paths
+through `include` and `exclude`. It does not read the unchanged files the globs
+match. The suppression-comment audit follows the same scope: for a
+`coverage-patch` application it scans only changed files, so a stale or
+misspelled `no-mistakes-disable` comment in an unchanged file is audited only
+when another rule's scope covers that file. A pull request that touches 23 of
+6,000 included files reads those 23.
+
 ### Branch records
 
 The rule judges `DA:` line hits only; `BRDA:` branch records never change a

@@ -9,6 +9,8 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
 use std::path::{Path, PathBuf};
 
+mod audit_scope;
+pub(crate) use audit_scope::narrow_to_changed;
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
 pub fn check_with_files(
@@ -59,7 +61,7 @@ fn run_application(
         .strict_rule_options::<CoveragePatchRuleOptions>()?
         .validate()?;
     let paths = super::path_filter::filter_rule_files(root, config, rule, files)?;
-    let changed = super::changed_lines::changed_lines(root, &options.base, &paths, RULE_ID)?;
+    let changed = super::changed_lines::changed_lines_shared(sources, root, &options.base, &paths, RULE_ID)?;
     let mut output = AnalysisDiagnostics::default();
     if !changed.values().any(|lines| !lines.added.is_empty()) {
         return Ok(output);

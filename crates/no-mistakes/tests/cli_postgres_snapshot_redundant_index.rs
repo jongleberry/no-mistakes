@@ -356,6 +356,19 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
             fixture("repeated-partition-and-inheritance"),
             fixture("repeated-opaque-search-path"),
             fixture("repeated-transactional-inheritance"),
+            (
+                "definition-projection-boundaries",
+                rules_path(
+                    "postgres-redundant-index",
+                    "fixture",
+                    "definition-projection-boundaries",
+                ),
+                rules_path(
+                    "postgres-redundant-index",
+                    "configs",
+                    "definition-projection-boundaries.yml",
+                ),
+            ),
         ],
         &[],
         &[],
@@ -377,7 +390,11 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
     };
     assert_eq!(
         lines("repeated-transactional-inheritance"),
-        [("migrations/0002.sql", 4), ("migrations/0002.sql", 5)]
+        [
+            ("migrations/0002.sql", 4),
+            ("migrations/0002.sql", 5),
+            ("migrations/0002.sql", 8),
+        ]
     );
     assert_eq!(
         lines("repeated-partition-and-inheritance"),
@@ -388,6 +405,7 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
             ("migrations/0002.sql", 15)
         ]
     );
+    assert!(lines("definition-projection-boundaries").is_empty());
     assert_eq!(
         lines("repeated-opaque-search-path"),
         [

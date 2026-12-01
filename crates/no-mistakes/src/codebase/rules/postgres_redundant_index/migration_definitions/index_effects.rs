@@ -49,6 +49,19 @@ impl TableParents {
         }
     }
 
+    pub(super) fn drop_table(&mut self, table: &[String; 2]) {
+        let removed: BTreeSet<_> = self
+            .0
+            .keys()
+            .filter(|child| self.inherits(child, table, true))
+            .cloned()
+            .collect();
+        Rc::make_mut(&mut self.0).retain(|child, parents| {
+            parents.retain(|parent, _| parent != table && !removed.contains(parent));
+            !removed.contains(child)
+        });
+    }
+
     fn rename(&mut self, old: &[String; 2], new: &[String; 2]) {
         let tables = Rc::make_mut(&mut self.0);
         if let Some(parents) = tables.remove(old) {

@@ -43,7 +43,7 @@ fn alter_function_is_positioned_after_a_procedural_barrier() {
     let facts = crate::migration::extract_migration_facts(sql);
     assert!(matches!(
         facts.definition_events.as_slice(),
-        [.., Event::Create { line: 5, .. }, Event::Reset]
+        [.., Event::Create { line: 5, .. }, Event::ResetFunctions]
     ));
 }
 
@@ -57,7 +57,7 @@ fn identity_changes_in_saved_migrations_are_explicit_barriers() {
         (include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0015-drop-partition-parent.sql"
-        )), 1),
+        )), 0),
         (include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0016-type-rename.sql"
@@ -72,6 +72,12 @@ fn identity_changes_in_saved_migrations_are_explicit_barriers() {
             .filter(|event| matches!(event, Event::Reset))
             .count();
         assert_eq!(resets, expected_resets, "{sql}");
+        if expected_resets == 0 {
+            assert!(matches!(
+                facts.definition_events.first(),
+                Some(Event::DropTable { table, qualified: false }) if table == &["public", "review_parent"]
+            ));
+        }
     }
 }
 
@@ -260,7 +266,7 @@ fn full_text_arguments_match_native_definitions_and_drop_signatures() {
 fn unsupported_catalog_qualification_is_conservative_and_do_keeps_clause_lines() {
     let facts = crate::migration::extract_migration_facts(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-redundant-index/fixture/definition-projection-boundaries.sql"
+        "/../../test-cases/rules/postgres-redundant-index/fixture/definition-projection-boundaries/definition-projection-boundaries.sql"
     )));
     assert!(matches!(
         facts.unanalyzable_statements.as_slice(),
@@ -320,7 +326,7 @@ fn native_aliases_and_user_types_resolve_without_merging_distinct_signatures() {
 fn unrepresentable_type_identity_skips_creates_and_treats_drops_as_barriers() {
     let facts = crate::migration::extract_migration_facts(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-redundant-index/fixture/unsupported-definition-types.sql"
+        "/../../test-cases/rules/postgres-redundant-index/fixture/definition-projection-boundaries/unsupported-definition-types.sql"
     )));
     assert!(facts.unanalyzable_statements.is_empty());
     assert!(
@@ -338,7 +344,7 @@ fn unrepresentable_type_identity_skips_creates_and_treats_drops_as_barriers() {
 fn alter_identity_guards_preserve_same_named_indexes_and_reject_ambiguous_moves() {
     let facts = crate::migration::extract_migration_facts(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-redundant-index/fixture/alter-definition-identity-boundaries.sql"
+        "/../../test-cases/rules/postgres-redundant-index/fixture/definition-projection-boundaries/alter-definition-identity-boundaries.sql"
     )));
     assert!(
         matches!(

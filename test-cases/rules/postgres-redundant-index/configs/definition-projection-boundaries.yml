@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      detectRepeatedDefinitions: true
+      sqlInclude:
+        - alter-definition-identity-boundaries.sql
+        - definition-projection-boundaries.sql
+        - unsupported-definition-types.sql

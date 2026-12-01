@@ -50,7 +50,12 @@ pub enum SqlMigrationDefinitionEvent {
     },
     Drop(SqlMigrationDefinition),
     DropIndex(Vec<String>),
+    DropTable {
+        table: [String; 2],
+        qualified: bool,
+    },
     DropFunction(Vec<String>),
+    ResetFunctions,
     TableInheritance {
         table: [String; 2],
         parent: [String; 2],
@@ -61,6 +66,7 @@ pub enum SqlMigrationDefinitionEvent {
     AlterIndexOwner {
         table: [String; 2],
         effect: SqlMigrationIndexEffect,
+        qualified: bool,
     },
     SearchPath {
         default: bool,

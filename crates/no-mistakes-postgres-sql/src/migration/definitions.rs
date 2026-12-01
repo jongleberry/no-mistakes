@@ -86,6 +86,20 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         } => out.extend(names.iter().map(|name| {
             qualified_name(name).map_or(Event::Reset, |name| Event::DropIndex(name.into()))
         })),
+        Statement::Drop {
+            object_type: ObjectType::Table,
+            names,
+            cascade: false,
+            ..
+        } => {
+            out.extend(names.iter().map(|name| {
+                qualified_name(name).map_or(Event::Reset, |table| Event::DropTable {
+                    table,
+                    qualified: name.0.len() == 2,
+                })
+            }));
+        }
+        Statement::AlterFunction(_) => out.push(Event::ResetFunctions),
         Statement::DropExtension(drop)
             if drop.cascade_or_restrict == Some(ReferentialAction::Cascade) =>
         {
@@ -126,7 +140,6 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             ..
         }
         | Statement::AlterSchema(_)
-        | Statement::AlterFunction(_)
         | Statement::AlterIndex { .. }
         | Statement::Rollback { .. }
         | Statement::Execute { .. }

@@ -112,9 +112,26 @@ pub(super) fn scan(
                         parents.update(table, parent, *add, *partition);
                     }
                 }
+                Event::DropTable { table, qualified } => {
+                    live.clear();
+                    if *qualified || search_path.known() {
+                        parents.drop_table(table);
+                    } else {
+                        parents = TableParents::default();
+                    }
+                }
+                Event::AlterIndexOwner {
+                    table,
+                    effect,
+                    qualified,
+                } => {
+                    if !skip_definitions && (*qualified || search_path.known()) {
+                        index_effects::apply(&mut live, table, effect, &mut parents);
+                    }
+                }
                 _ if skip_definitions || !search_path.known() => {}
-                Event::AlterIndexOwner { table, effect } => {
-                    index_effects::apply(&mut live, table, effect, &mut parents)
+                Event::ResetFunctions => {
+                    live.retain(|definition, _| definition.argument_types.is_none());
                 }
                 Event::Create {
                     definition,

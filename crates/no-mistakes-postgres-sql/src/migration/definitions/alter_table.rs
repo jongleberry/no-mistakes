@@ -150,6 +150,7 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
         out.push(Event::AlterIndexOwner {
             table: table.clone(),
             effect,
+            qualified: table_qualified,
         });
     }
 }

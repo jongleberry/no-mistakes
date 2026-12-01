@@ -1,3 +1,4 @@
+use super::shadow::Shadows;
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{
@@ -13,7 +14,7 @@ pub struct WholeRowUses {
     names: FxHashSet<String>,
     depth: usize,
     field_roots: Vec<*const Expr>,
-    shadows: Vec<FxHashSet<String>>,
+    shadows: Shadows,
 }
 
 impl WholeRowUses {
@@ -105,7 +106,7 @@ impl WholeRowUses {
     }
 
     fn note(&mut self, name: String) {
-        if !self.shadows.iter().any(|local| local.contains(&name)) {
+        if !self.shadows.hides(&name) {
             self.names.insert(name);
         }
     }
@@ -139,7 +140,7 @@ impl Visitor for WholeRowUses {
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        self.shadows.push(super::shadow::local_names(&select.from));
+        self.shadows.enter_select(&select.from);
         for item in &select.projection {
             self.record_projection(item);
         }
@@ -147,7 +148,17 @@ impl Visitor for WholeRowUses {
     }
 
     fn post_visit_select(&mut self, _: &Select) -> ControlFlow<()> {
-        self.shadows.pop();
+        self.shadows.leave_select();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, _: &TableFactor) -> ControlFlow<()> {
+        self.shadows.enter_factor();
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.shadows.leave_factor(factor);
         ControlFlow::Continue(())
     }
 

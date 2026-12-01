@@ -29,3 +29,8 @@ export function outerStar(extra: SQLStatement) {
 export function narrowedStarSharesLineWithFunctionStar(extra: SQLStatement) {
   return query(sql`SELECT c.id, (SELECT array_agg(p.*) FROM posts p LIMIT 1) FROM orders o JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`.append(extra));
 }
+
+export function outerWholeRowInsideSameNamedBody(extra: SQLStatement) {
+  return query(sql`SELECT 1 FROM (SELECT * FROM users) x,
+    LATERAL (SELECT 1 FROM (SELECT x.* FROM posts p) x) l`.append(extra));
+}

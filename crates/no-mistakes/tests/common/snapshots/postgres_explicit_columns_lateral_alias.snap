@@ -91,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(sql`SELECT c.id, (SELECT array_agg(p.*) FROM posts p LIMIT 1) FROM orders o JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`.append(extra));",
           "target": "posts"
+        },
+        {
+          "file": "src/whole-statement.ts",
+          "line": 34,
+          "message": "src/whole-statement.ts:34: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`SELECT 1 FROM (SELECT * FROM users) x,",
+          "target": "users"
         }
       ],
       "warnings": []

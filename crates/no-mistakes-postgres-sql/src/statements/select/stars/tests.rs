@@ -120,6 +120,20 @@ fn returning_stars_follow_the_target_table() {
 }
 
 #[test]
+fn alias_does_not_hide_whole_row_use_inside_its_own_body() {
+    let found = stars(
+        "SELECT 1 FROM (SELECT * FROM users) x, \
+         LATERAL (SELECT 1 FROM (SELECT x.* FROM posts p) x) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+    let later_sibling = stars(
+        "SELECT 1 FROM (SELECT * FROM users) x, \
+         LATERAL (SELECT 1 FROM (SELECT x.* FROM posts p) y, orders x) l",
+    );
+    assert!(later_sibling.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
 fn lateral_body_names_do_not_count_as_uses_of_the_outer_alias() {
     assert!(stars(
         "SELECT posts.id FROM orders CROSS JOIN LATERAL \

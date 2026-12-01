@@ -104,6 +104,19 @@ fn postgres_redundant_index_catalog_check_json_snapshot() {
                 ),
             ),
             (
+                "allowed_attachment_status_diagnostic",
+                rules_path(
+                    "postgres-redundant-index",
+                    "fixture",
+                    "catalog-partition-indexes",
+                ),
+                rules_path(
+                    "postgres-redundant-index",
+                    "configs",
+                    "catalog-partition-indexes-allowed-attachment.yml",
+                ),
+            ),
+            (
                 "scalar_modifier",
                 rules_path(
                     "postgres-redundant-index",
@@ -162,6 +175,11 @@ fn postgres_redundant_index_catalog_opt_in_check_json_snapshot() {
                 "project_catalog_with_opt_in",
                 fixture,
                 rules_path(rule, "configs", "project-catalog-opt-in.yml"),
+            ),
+            (
+                "sql_file_mode_ignores_stale_catalog_path",
+                rules_path(rule, "fixture", "stale-catalog-path"),
+                rules_path(rule, "configs", "project-stale-catalog-path.yml"),
             ),
         ],
     );

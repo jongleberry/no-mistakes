@@ -38,9 +38,9 @@ pub(super) fn scan(
         }
         if let Some(covering) = indexes.iter().find(|covering| covers(index, covering)) {
             if partition && index.catalog.attached_partition.is_none() {
-                diagnostics.push(Diagnostic::unanalyzable(line, format!(
-                    "{name}.{}: cannot verify whether the index is attached to a parent index; regenerate the schema catalog.",
-                    index.catalog.name,
+                let target = format!("{name}.{}", index.catalog.name);
+                diagnostics.push(Diagnostic::unanalyzable_index(line, target.clone(), format!(
+                    "{target}: cannot verify whether the index is attached to a parent index; regenerate the schema catalog.",
                 )));
                 continue;
             }

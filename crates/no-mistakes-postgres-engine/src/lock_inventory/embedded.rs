@@ -1,5 +1,5 @@
 use super::{sql_helper, FileInventory, LockHelperNames, Occurrence};
-use crate::embedded::EmbeddedSqlCall;
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::statements::{SqlFactSite, SqlStatementFileFacts};
 use std::collections::BTreeMap;
 use std::path::PathBuf;

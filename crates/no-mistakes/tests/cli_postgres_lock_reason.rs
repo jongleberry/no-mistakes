@@ -274,6 +274,7 @@ fn postgres_lock_reason_ratchet_check_json_snapshot() {
         "same-file-append",
         "distinct-fragment-offsets",
         "overlap",
+        "marker-category",
         "marker-prevents",
         "marker-writer",
         "shifted",
@@ -283,6 +284,12 @@ fn postgres_lock_reason_ratchet_check_json_snapshot() {
     assert_eq!(reports["over"]["exitCode"], 1);
     assert_eq!(reports["asterisk"]["exitCode"], 0);
     assert_eq!(reports["overlap"]["exitCode"], 0);
+    assert_eq!(reports["marker-category"]["exitCode"], 1);
+    let category = reports["marker-category"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(category.len(), 1);
+    assert_eq!(category[0]["line"], 3);
     for case in ["marker-prevents", "marker-writer"] {
         assert_eq!(reports[case]["exitCode"], 1);
         let findings = reports[case]["report"]["rules"].as_array().unwrap();

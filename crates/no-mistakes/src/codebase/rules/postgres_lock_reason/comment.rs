@@ -92,7 +92,7 @@ fn has_content(slice: &str) -> bool {
 
 fn next_marker(body: &str, tag: &str) -> Option<usize> {
     let first = find_label(body, tag)?;
-    if matches!(tag, PREVENTS | WRITER) && !body[..first].ends_with('\n') {
+    if matches!(tag, PREVENTS | WRITER | CATEGORY) && !body[..first].ends_with('\n') {
         let start = first + tag.len();
         find_label(&body[start..], tag).map(|next| start + next)
     } else {

@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["markers/marker-category.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["markers/marker-category.sql"]
+      marker: category
+      maxUnmarked: 1

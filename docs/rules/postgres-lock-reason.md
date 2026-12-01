@@ -97,8 +97,8 @@ Both `--` / `/* ... */` SQL comments and `//` / `/* ... */` TypeScript comments
 are recognized; string literals are ignored. Contiguous comment lines directly
 above the statement or call (with no blank line or code line between them) are
 checked together, so a reason may be stacked with other comments or
-wrapped across two comment lines. When the marker is `prevents` or `writer`,
-put the matching field on the same line as the marker, as in
+wrapped across two comment lines. When the marker matches a field name
+(`prevents`, `writer`, or `category`), put that field on the same line as the marker, as in
 `prevents: prevents: double refund; writer: refund worker`.
 A new line beginning with the marker starts a separate reason.
 TypeScript and TSX use parser spans for comment boundaries and call extents.

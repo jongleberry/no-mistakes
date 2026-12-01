@@ -249,6 +249,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "marker-category": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "markers/marker-category.sql",
+          "line": 3,
+          "message": "markers/marker-category.sql:3: PostgreSQL for-update lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM jobs FOR UPDATE;",
+          "target": "for-update"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "marker-prevents": {
     "exitCode": 1,
     "report": {

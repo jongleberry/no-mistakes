@@ -19,6 +19,7 @@ words:
   - esac
   - shopt
   - coproc
+  - conftest
   - mapfile
   - readarray
   - zshparam

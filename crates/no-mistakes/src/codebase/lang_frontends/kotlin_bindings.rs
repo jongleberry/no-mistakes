@@ -1,0 +1,51 @@
+use super::{ancestors, named_children, text};
+use std::collections::BTreeMap;
+use tree_sitter::Node;
+
+pub(super) type Bindings<'s> = BTreeMap<usize, BTreeMap<&'s str, usize>>;
+
+pub(super) fn own_namespace_type<'a>(
+    node: Node<'_>,
+    source: &'a str,
+    namespace: &str,
+) -> Option<&'a str> {
+    let components: Vec<_> = named_children(node)
+        .into_iter()
+        .map(|child| {
+            (child.kind() == "identifier")
+                .then(|| text(child, source))
+                .flatten()
+        })
+        .collect::<Option<_>>()?;
+    let (name, prefix) = components.split_last()?;
+    (!namespace.is_empty() && prefix.join(".") == namespace).then_some(*name)
+}
+
+pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, name: &'a str) {
+    if let Some(scope) = ancestors(node).find(|ancestor| {
+        matches!(
+            ancestor.kind(),
+            "source_file"
+                | "function_declaration"
+                | "block"
+                | "class_body"
+                | "lambda_literal"
+                | "for_statement"
+                | "catch_block"
+        )
+    }) {
+        let from = match scope.kind() {
+            "source_file" | "class_body" => 0,
+            _ => match node.parent() {
+                Some(parent) if parent.kind() == "property_declaration" => parent.end_byte(),
+                _ => node.start_byte(),
+            },
+        };
+        let entry = bindings
+            .entry(scope.id())
+            .or_default()
+            .entry(name)
+            .or_insert(from);
+        *entry = (*entry).min(from);
+    }
+}

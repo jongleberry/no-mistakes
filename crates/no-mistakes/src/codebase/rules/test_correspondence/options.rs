@@ -1,12 +1,6 @@
 use anyhow::{ensure, Result};
 use serde::Deserialize;
 
-pub(super) fn configured<'a>(value: &'a Option<Vec<String>>, defaults: &[&'a str]) -> Vec<&'a str> {
-    value.as_ref().map_or_else(|| defaults.to_vec(), |values| {
-        values.iter().map(String::as_str).collect()
-    })
-}
-
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub(super) enum Language {

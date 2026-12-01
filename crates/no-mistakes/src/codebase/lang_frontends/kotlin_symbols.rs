@@ -1,6 +1,10 @@
 use super::super::facts::KotlinSymbols;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use tree_sitter::{Node, Parser};
+
+#[path = "kotlin_bindings.rs"]
+mod bindings;
+use bindings::{own_namespace_type, record_binding, Bindings};
 
 pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     let mut parser = Parser::new();
@@ -33,6 +37,13 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     );
                 }
             }
+            "import" => {
+                if let Some(path) = named_children(child).first() {
+                    if let Some(namespace) = qualified_name(*path, source) {
+                        symbols.star_imports.insert(namespace);
+                    }
+                }
+            }
             "function_declaration" => {
                 if let Some(name) = function_name(child, source) {
                     symbols.functions.insert(name.to_owned());
@@ -41,7 +52,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
             _ => {}
         }
     }
-    let mut local_bindings: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
+    let mut local_bindings: Bindings = BTreeMap::new();
     let mut calls = Vec::new();
     let mut nodes = vec![root];
     while let Some(node) = nodes.pop() {
@@ -51,8 +62,20 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     calls.push((node, name));
                 }
             }
+            "callable_reference"
+                if text(node, source).is_some_and(|value| value.starts_with("::")) =>
+            {
+                if let Some(name) = identifier_child(node, source) {
+                    calls.push((node, name));
+                }
+            }
             "user_type" if !has_token(node, ".") => {
                 if let Some(name) = identifier_child(node, source) {
+                    symbols.type_references.insert(name.to_owned());
+                }
+            }
+            "user_type" => {
+                if let Some(name) = own_namespace_type(node, source, &symbols.namespace) {
                     symbols.type_references.insert(name.to_owned());
                 }
             }
@@ -64,7 +87,11 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     record_binding(&mut local_bindings, node, name);
                 }
             }
-            "parameter" | "variable_declaration" | "class_parameter" => {
+            "parameter" | "variable_declaration" | "class_parameter"
+                if node
+                    .parent()
+                    .is_none_or(|parent| parent.kind() != "function_type_parameters") =>
+            {
                 if let Some(name) = identifier_child(node, source) {
                     record_binding(&mut local_bindings, node, name);
                 }
@@ -84,7 +111,8 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 !ancestors(*node).any(|ancestor| {
                     local_bindings
                         .get(&ancestor.id())
-                        .is_some_and(|names| names.contains(name))
+                        .and_then(|names| names.get(name))
+                        .is_some_and(|from| *from <= node.start_byte())
                 })
             })
             .map(|(_, name)| name.to_owned()),
@@ -113,27 +141,6 @@ fn identifier_child<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
     (child.kind() == "identifier")
         .then(|| text(child, source))
         .flatten()
-}
-
-fn record_binding<'a>(
-    bindings: &mut BTreeMap<usize, BTreeSet<&'a str>>,
-    node: Node<'_>,
-    name: &'a str,
-) {
-    if let Some(scope) = ancestors(node).find(|ancestor| {
-        matches!(
-            ancestor.kind(),
-            "source_file"
-                | "function_declaration"
-                | "block"
-                | "class_body"
-                | "lambda_literal"
-                | "for_statement"
-                | "catch_block"
-        )
-    }) {
-        bindings.entry(scope.id()).or_default().insert(name);
-    }
 }
 
 fn ancestors(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {

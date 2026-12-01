@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: python

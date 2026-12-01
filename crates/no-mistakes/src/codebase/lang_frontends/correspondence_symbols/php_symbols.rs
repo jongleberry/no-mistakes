@@ -80,19 +80,28 @@ fn collect_namespace(
             }
         }
         walk(node, |node| {
-            if !matches!(
-                node.kind(),
+            let names: Vec<_> = match node.kind() {
                 "object_creation_expression"
-                    | "class_constant_access_expression"
-                    | "scoped_call_expression"
-            ) {
-                return;
-            }
-            let name = children(node).next().filter(|name| name.kind() == "name");
-            if let Some(name) = name.and_then(|name| text(name, source)) {
-                if !imported.contains(&name.to_ascii_lowercase()) {
-                    symbols.references.insert(qualified(namespace, name));
-                }
+                | "class_constant_access_expression"
+                | "scoped_call_expression"
+                | "scoped_property_access_expression" => children(node).take(1).collect(),
+                "base_clause" => children(node).collect(),
+                _ => return,
+            };
+            for name in names {
+                let Some(value) = text(name, source) else {
+                    continue;
+                };
+                let reference = match name.kind() {
+                    "name" if !imported.contains(&value.to_ascii_lowercase()) => {
+                        Some(qualified(namespace, value))
+                    }
+                    "qualified_name" => value
+                        .strip_prefix('\\')
+                        .map(|full| full.replace('\\', ".").to_ascii_lowercase()),
+                    _ => None,
+                };
+                symbols.references.extend(reference);
             }
         });
     }

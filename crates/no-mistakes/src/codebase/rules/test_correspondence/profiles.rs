@@ -67,6 +67,49 @@ impl Language {
         Some(profile)
     }
 
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Rust => "rust",
+            Self::TypeScript => "typescript",
+            Self::Python => "python",
+            Self::Go => "go",
+            Self::Ruby => "ruby",
+            Self::Php => "php",
+            Self::Java => "java",
+            Self::Kotlin => "kotlin",
+            Self::Elixir => "elixir",
+            Self::Dart => "dart",
+            Self::Swift => "swift",
+            Self::Csharp => "csharp",
+        }
+    }
+
+    pub(super) fn roots_key(self) -> &'static str {
+        match self {
+            Self::Rust | Self::TypeScript => "",
+            Self::Python => "tests.python.packages",
+            Self::Go => "tests.go.modules",
+            Self::Ruby => "tests.rails.apps",
+            Self::Php => "tests.php.apps",
+            Self::Java => "tests.java.packages",
+            Self::Kotlin => "tests.kotlin.packages",
+            Self::Elixir => "tests.elixir.apps",
+            Self::Dart => "tests.dart.packages",
+            Self::Swift => "tests.swift.packages",
+            Self::Csharp => "tests.dotnet.solutions or tests.dotnet.projects",
+        }
+    }
+
+    pub(super) fn bootstrap_files(self) -> &'static [&'static str] {
+        match self {
+            Self::Python => &["conftest.py", "__init__.py"],
+            Self::Ruby => &["spec_helper.rb", "rails_helper.rb", "test_helper.rb"],
+            Self::Elixir => &["test_helper.exs", "mix.exs"],
+            Self::Swift => &["Package.swift"],
+            _ => &[],
+        }
+    }
+
     pub(super) fn package_roots(self, root: &Path, config: &NoMistakesConfig, graph: &DepGraph) -> Vec<PathBuf> {
         let tests = &config.tests;
         let (entries, is_manifest) = match self {

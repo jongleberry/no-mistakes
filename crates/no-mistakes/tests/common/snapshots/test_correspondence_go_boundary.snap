@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "go-boundary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/tests/widget_test.go",
+          "line": 1,
+          "message": "app/tests/widget_test.go: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "package tests"
+        },
+        {
+          "file": "app/widget.go",
+          "line": 1,
+          "message": "app/widget.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "package app"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

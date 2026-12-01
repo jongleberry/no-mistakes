@@ -30,6 +30,7 @@ pub(crate) struct SubjectSymbols {
 pub(crate) struct KotlinSymbols {
     pub namespace: String,
     pub imports: BTreeMap<String, (String, String)>,
+    pub star_imports: BTreeSet<String>,
     pub functions: BTreeSet<String>,
     pub calls: BTreeSet<String>,
     pub type_references: BTreeSet<String>,

@@ -60,18 +60,27 @@ pub(super) fn check(
         let options: Options = rule.strict_rule_options()?;
         let layout = Layout::new(&options);
         let language_roots: PathSet = options.language.package_roots(root, config, graph).into_iter().collect();
+        if options.language.frontend().is_some() && language_roots.is_empty() {
+            anyhow::bail!(
+                "test-correspondence language `{}` has no package roots, so it would report nothing; configure `{}` in the tests section of the config (docs/rules/test-correspondence.md)",
+                options.language.name(),
+                options.language.roots_key(),
+            );
+        }
         let files = super::selected_rule_files(root, config, rule, all_files)?;
         let inventory = files.iter().map(PathBuf::as_path).filter(|file| {
-            layout.handles(file) && !(options.language == Language::TypeScript
-                && ts_package(root, &package_roots, file).is_some_and(|package| layout.is_ts_test_support(file, package)))
-                && !(options.language == Language::Rust && (
+            layout.handles(file) && !(options.language == Language::Rust && (
                 graph.rust_test_facts.explicit_test_helper(file)
                 || graph.rust_test_facts.owner(file).is_some_and(|package| {
                     layout.auxiliary_integration(file, package, graph.rust_test_facts.explicit_test(file))
                 })
             ))
         }).collect();
-        let analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots, language_roots: &language_roots, dotnet_subjects: &dotnet_subjects };
+        let mut analysis = Application { root, graph, layout, inventory, visible: &visible, package_roots: &package_roots, language_roots: &language_roots, dotnet_subjects: &dotnet_subjects };
+        let support: Vec<_> = analysis.inventory.iter().copied().filter(|file| analysis.is_test_support(file)).collect();
+        for file in support {
+            analysis.inventory.remove(file);
+        }
         let findings = analysis.run();
         diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
     }
@@ -89,16 +98,12 @@ struct Application<'a> {
     dotnet_subjects: &'a FxHashMap<PathBuf, PathBuf>,
 }
 
-fn ts_package<'a>(root: &'a Path, package_roots: &PathSet, file: &'a Path) -> Option<&'a Path> {
-    file.ancestors().find(|ancestor| package_roots.contains(*ancestor))
-        .or_else(|| file.ancestors().find(|ancestor| *ancestor == root))
-}
-
 impl<'a> Application<'a> {
     fn package<'p>(&'p self, file: &'p Path) -> Option<&'p Path> {
         match self.layout.options.language {
             Language::Rust => self.graph.rust_test_facts.owner(file),
-            Language::TypeScript => ts_package(self.root, self.package_roots, file),
+            Language::TypeScript => file.ancestors().find(|ancestor| self.package_roots.contains(*ancestor))
+                .or_else(|| file.ancestors().find(|ancestor| *ancestor == self.root)),
             Language::Go => file.ancestors()
                 .find(|ancestor| self.language_roots.contains(*ancestor) || self.visible.contains(ancestor.join("go.mod").as_path()))
                 .filter(|ancestor| self.language_roots.contains(*ancestor)),

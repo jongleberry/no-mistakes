@@ -113,12 +113,21 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
             case("analysis", root, ".no-mistakes.yml"),
             case("invalid-pattern", root, "invalid-pattern.yml"),
             case("invalid-directory", root, "invalid-directory.yml"),
+            case("missing-roots", root, "missing-roots.yml"),
         ],
         &[],
         &[],
     );
     assert_eq!(report["invalid-pattern"]["exitCode"], 2, "{report}");
     assert_eq!(report["invalid-directory"]["exitCode"], 2, "{report}");
+    assert_eq!(report["missing-roots"]["exitCode"], 1, "{report}");
+    assert!(
+        report["missing-roots"]["report"]["incomplete"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("tests.python.packages"),
+        "{report}"
+    );
     let analysis = &report["analysis"];
     assert_eq!(analysis["exitCode"], 1, "{analysis}");
     let findings = analysis["report"]["rules"].as_array().unwrap();
@@ -202,6 +211,7 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "python/tests/test_orphan.py",
             "go/other_test.go",
             "go/orphan_test.go",
+            "go/rng_test.go",
             "java/src/test/java/example/QualifiedOnlyTest.java",
             "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
             "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
@@ -209,4 +219,47 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
         ]),
         "{results}"
     );
+}
+
+#[test]
+fn test_correspondence_go_expected_sources_stay_in_the_package_directory() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_go_boundary",
+        &[case(
+            "go-boundary",
+            "test-cases/rules/test-correspondence/go-boundary",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["go-boundary"];
+    assert_eq!(result["exitCode"], 1, "{result}");
+    let files: std::collections::BTreeSet<_> = result["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|finding| finding["file"].as_str())
+        .collect();
+    assert_eq!(
+        files,
+        std::collections::BTreeSet::from(["app/tests/widget_test.go", "app/widget.go"]),
+        "{result}"
+    );
+}
+
+#[test]
+fn test_correspondence_python_source_root_wins_over_an_indexed_root_module() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_python_source_root",
+        &[case(
+            "python-source-root",
+            "test-cases/rules/test-correspondence/python-source-root",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["python-source-root"];
+    assert_eq!(result["exitCode"], 0, "{result}");
 }

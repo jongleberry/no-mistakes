@@ -10,10 +10,20 @@ impl Application<'_> {
         self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file), source)
     }
 
+    pub(super) fn is_test_support(&self, file: &Path) -> bool {
+        self.package(file).is_some_and(|package| {
+            let source = if self.layout.options.language == Language::Csharp {
+                self.dotnet_subjects.get(package).map(PathBuf::as_path)
+            } else {
+                None
+            };
+            self.layout.is_test_support(file, package, source)
+        })
+    }
+
     pub(super) fn subject_candidate(&self, file: &Path) -> bool {
         self.layout.handles(file) && self.package(file).is_some_and(|package| {
             !self.graph.rust_test_facts.explicit_test_helper(file)
-                && !self.layout.is_ts_test_support(file, package)
                 && !self.layout.auxiliary_integration(file, package, self.graph.rust_test_facts.explicit_test(file))
                 && self.test_location(file, package).is_none()
         })
@@ -33,11 +43,7 @@ impl Application<'_> {
         let rust_sidecar = self.layout.options.language == Language::Rust && !test.integration;
         let eligible = |source: &Path| {
             self.visible.contains(source)
-                && (if self.layout.options.language == Language::Csharp {
-                    self.same_subject_package(file, source)
-                } else {
-                    self.package(file) == self.package(source)
-                })
+                && self.same_subject_package(file, source)
                 && if self.inventory.contains(source) {
                     !tests.contains_key(source)
                 } else {

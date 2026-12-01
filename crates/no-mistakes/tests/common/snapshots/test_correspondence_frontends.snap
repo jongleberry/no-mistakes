@@ -71,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "go/other.go"
         },
         {
+          "file": "go/rng_test.go",
+          "line": 1,
+          "message": "go/rng_test.go: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package widget",
+          "target": "go/rng.go"
+        },
+        {
           "file": "java/src/test/java/example/QualifiedOnlyTest.java",
           "line": 1,
           "message": "java/src/test/java/example/QualifiedOnlyTest.java: test must use its corresponding source module",

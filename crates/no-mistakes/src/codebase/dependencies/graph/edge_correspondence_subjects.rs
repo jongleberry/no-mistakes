@@ -28,8 +28,17 @@ fn emit_parsed_subject_edges(
             .flatten();
         for name in &subject.references {
             let key = (directory, subject.namespace.as_str(), name.as_str());
-            if let Some([target]) = declarations.get(&key).map(Vec::as_slice) {
-                if *target != &file.path {
+            let target = declarations.get(&key).and_then(|targets| match targets.as_slice() {
+                [target] => Some(*target),
+                many => {
+                    let mut local = many.iter().copied().filter(|target| {
+                        facts.files.get(*target).is_some_and(|other| same_lang_package(file, other))
+                    });
+                    local.next().filter(|_| local.next().is_none())
+                }
+            });
+            if let Some(target) = target {
+                if target != &file.path {
                     edges.push((
                         NodeId::file_in(interner, &file.path),
                         NodeId::file_in(interner, target),
@@ -84,7 +93,11 @@ fn emit_python_application(
         .filter(|file| selected.contains(&file.path))
     {
         for import in &file.imports {
-            if facts.files_by_module.contains_key(import) {
+            if facts.files_by_module.get(import).is_some_and(|targets| {
+                targets.iter().any(|target| {
+                    facts.files.get(target).is_some_and(|other| same_lang_package(file, other))
+                })
+            }) {
                 continue;
             }
             let Some(targets) = aliases.get(import) else {
@@ -122,11 +135,20 @@ fn emit_java_qualified_subject_edges(
             continue;
         };
         for name in subject.references.iter().filter(|name| name.contains('.')) {
-            if let Some(targets) = facts
-                .files_by_module
-                .get(name)
-                .filter(|targets| targets.len() == 1)
-            {
+            let Some(targets) = facts.files_by_module.get(name) else { continue };
+            let local: std::collections::BTreeSet<_> = targets
+                .iter()
+                .filter(|target| {
+                    facts.files.get(*target).is_some_and(|other| same_lang_package(file, other))
+                })
+                .cloned()
+                .collect();
+            let chosen = if targets.len() == 1 {
+                Some(targets)
+            } else {
+                (local.len() == 1).then_some(&local)
+            };
+            if let Some(targets) = chosen {
                 push_file_edges(
                     edges,
                     &file.path,

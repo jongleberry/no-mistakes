@@ -85,17 +85,40 @@ A test project maps to its configured production project through a
 resolved `ProjectReference`. When multiple production projects are referenced,
 the test project's name must identify a unique production project.
 
-Kotlin subject matching recognizes unqualified calls to a uniquely declared
-top-level function in the same package or identified by an explicit import.
+Enabling a language profile without its package or project roots is a
+configuration error: the rule would otherwise report nothing for every file.
+Files in a test directory whose names match no test pattern, such as
+`conftest.py`, `Usings.cs`, or shared helpers, are neither tests nor sources.
+Bootstrap files such as Python `__init__.py`, Ruby `spec_helper.rb`, Elixir
+`test_helper.exs` and `mix.exs`, and Swift `Package.swift` are also excluded.
+
+Kotlin subject matching recognizes calls, `::name` callable references, and
+types qualified with the file's own package. A call resolves through an
+explicit import, the same package, or a star import, in that order. When
+overloads in several files share a name, a call relates to each of those files.
+A local declaration hides a call only after the declaration. Function-type
+parameter labels declare nothing.
 An aliased import binds its alias,
 leaving the original name available for same-package lookup.
 
 Java matches references in the declared namespace and resolves qualified
-type references by their full names. PHP matches same-namespace class
-construction and static references. Go resolves unexported names within their
-declared package and observes nested module boundaries. Python import lookup
-uses the application’s `sourceDirectories` alongside existing package-qualified
-modules.
+type and static-call references by their full names. When several configured
+projects declare the same qualified name, the test's own project wins. PHP
+matches same-namespace and fully qualified class construction, `extends`
+clauses, and static references, and prefers the test's own application when two
+applications declare one class. Go resolves unexported names within their
+declared package, observes nested module boundaries, and requires the
+expected source to share the test's package directory. A Go local binding
+hides a name only after its declaration, and type aliases and range variables
+count as declarations. Python import lookup uses the application’s
+`sourceDirectories` alongside existing package-qualified modules, and a module
+indexed in another package does not hide the application's own source root.
+
+Frontend subject checks add correspondence-only references to the shared
+dependency graph, using the existing per-language edge kinds. Other graph rules
+that read those kinds, such as `forbidden-dependencies`, can see them. Enable a
+frontend profile with the subject check only where that is acceptable, or
+restrict it with `checks: [location]`.
 
 ## Valid example
 

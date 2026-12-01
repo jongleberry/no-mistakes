@@ -102,5 +102,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "invalid-pattern": {
     "exitCode": 2,
     "stderr": "error: invalid-pattern.yml:5: invalid options for rule `test-correspondence`: testNamePatterns entries must be file-name patterns with one '*' stem: **.test.ts\n"
+  },
+  "missing-roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-correspondence",
+          "message": "test-correspondence language `python` has no package roots, so it would report nothing; configure `tests.python.packages` in the tests section of the config (docs/rules/test-correspondence.md)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

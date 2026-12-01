@@ -17,11 +17,20 @@ fn emit_kotlin_function_edges(
             let imported = symbols.imports.get(call);
             let key = imported.map_or((symbols.namespace.as_str(), call.as_str()),
                 |(namespace, function)| (namespace.as_str(), function.as_str()));
-            let Some(candidates) = functions.get(&key) else { continue };
-            let mut candidates = candidates.iter().filter(|target| {
-                imported.is_some() || same_lang_package(file, target)
+            let own = functions.get(&key).filter(|candidates| {
+                imported.is_some() || candidates.iter().any(|target| same_lang_package(file, target))
             });
-            if let (Some(target), None) = (candidates.next(), candidates.next()) {
+            let starred: Vec<_> = if own.is_some() || imported.is_some() {
+                Vec::new()
+            } else {
+                symbols.star_imports.iter()
+                    .filter_map(|namespace| functions.get(&(namespace.as_str(), call.as_str())))
+                    .flatten().copied().collect()
+            };
+            let candidates: Vec<_> = own.into_iter().flatten().copied().chain(starred).collect();
+            for target in candidates.iter().filter(|target| {
+                imported.is_some() || own.is_none() || same_lang_package(file, target)
+            }) {
                 if target.path != file.path {
                     edges.push((
                         NodeId::file_in(interner, &file.path),

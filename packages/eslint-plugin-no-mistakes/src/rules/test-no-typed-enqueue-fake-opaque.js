@@ -7,6 +7,7 @@ const {
   stableConstInitializer,
 } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
+const { hasTopLevelRestBinding } = require("./ast-property-name");
 const { memberPropertyName } = require("./logical-call");
 const {
   frameworkModules,
@@ -41,17 +42,10 @@ function isNestedTarget(node, context) {
     if (def?.type !== "Variable") return false;
     if (def.node.id.type !== "Identifier") {
       const pattern = def.node.id;
-      const restNamespace =
-        pattern.type === "ObjectPattern" &&
-        pattern.properties.some(
-          (property) =>
-            property.type === "RestElement" &&
-            property.argument.type === "Identifier" &&
-            property.argument.name === target.name,
-        );
       return (
         def.parent?.kind !== "const" ||
-        (!restNamespace && patternExportName(pattern, target.name) !== "default")
+        (!hasTopLevelRestBinding(pattern, target.name) &&
+          patternExportName(pattern, target.name) !== "default")
       );
     }
     if (def.parent?.kind !== "const") return false;

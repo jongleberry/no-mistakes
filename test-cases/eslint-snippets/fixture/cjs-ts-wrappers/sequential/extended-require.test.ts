@@ -34,3 +34,10 @@ function localRegistration() {
   const { suite: localSuite } = (0, require(source));
   localSuite.sequential("function-local destructure", () => {});
 }
+
+const { ...restNamespace } = (0, require(source));
+restNamespace.test.sequential("opaque wrapped rest namespace", () => {});
+const { ...knownRest } = (0, require("vitest"));
+knownRest.test.sequential("static wrapped rest namespace", () => {});
+const { group: { ...nestedRest } } = (0, require(source));
+nestedRest.test.sequential("nested rest namespace", () => {});

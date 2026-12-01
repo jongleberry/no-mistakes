@@ -1,7 +1,7 @@
 "use strict";
 
 const { unwrapSequence } = require("./async-ast");
-const { patternExport } = require("./ast-property-name");
+const { hasTopLevelRestBinding, patternExport } = require("./ast-property-name");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const {
   bindingRoot,
@@ -20,7 +20,8 @@ function constDestructureInitializer(node, context, seen) {
     def?.type !== "Variable" ||
     def.node?.id?.type !== "ObjectPattern" ||
     def.node.parent?.kind !== "const" ||
-    patternExport(def.node.id, node.name) === undefined
+    (patternExport(def.node.id, node.name) === undefined &&
+      !hasTopLevelRestBinding(def.node.id, node.name))
   )
     return null;
   seen.add(variable);

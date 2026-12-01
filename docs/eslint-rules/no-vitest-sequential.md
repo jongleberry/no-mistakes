@@ -97,8 +97,9 @@ suite.sequential("hidden", () => {});
 A stable `let` or `var` destructure from a Vitest namespace keeps the selected
 runner in module scope, including inside a top-level block. A module-scope
 `const` destructure of a dynamic `require` still reports `unanalyzable` for
-top-level selected exports when the initializer is wrapped in a comma expression.
-This includes a default namespace destructure followed by a runner member call.
+top-level selected exports and rest bindings when the initializer is wrapped in
+a comma expression. This includes a default namespace destructure followed by
+a runner member call.
 An inline `require("vitest")`
 must select a runner export, such as `test`. Its `default` member is a
 namespace, so `require("vitest").default.test.sequential(...)` also reports.

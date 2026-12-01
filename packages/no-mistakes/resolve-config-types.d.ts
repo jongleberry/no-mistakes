@@ -102,9 +102,10 @@ export interface DeclaredConfigObject {
 export interface DeclaredRule extends DeclaredConfigObject {
   rule?: string;
   name?: string | null;
+  reportUnusedAllowEntries?: UnusedAllowEntryPolicy;
   options?: DeclaredConfigValue;
 }
-/** Repository policy for proven stale configured exception entries. */
+/** Repository or rule-application policy for proven stale configured exception entries. */
 export type UnusedAllowEntryPolicy = "advise" | "report" | "ignore";
 
 /** Canonical source-level merge, before defaults, expansion, or materialization. */

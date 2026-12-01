@@ -61,3 +61,71 @@ fn advisory_option_errors_survive_both_suppression_modes() {
         assert!(message.contains("options.maxLines"), "{message}");
     }
 }
+
+#[test]
+fn programmatic_multi_application_unused_allow_policies_route_independently() {
+    use no_mistakes::codebase::rules::file_extension_policy;
+    use no_mistakes::config::v2::DisableDirectivePolicy;
+
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/check/unused-allow-rule-override/fixture"),
+    );
+    let app = |allow: &str, policy: Option<DisableDirectivePolicy>, severity| {
+        RuleDef {
+        rule: file_extension_policy::RULE_ID.into(),
+        scope: Some(RuleScope::Repository),
+        severity,
+        report_unused_allow_entries: policy,
+        options: serde_yaml::from_str(&format!(
+            "scopes: [{{path: src, bannedExtensions: [.jsx]}}]\nallowlist: [{allow}, src/advisory-violation.jsx]"
+        ))
+        .unwrap(),
+        ..Default::default()
+    }
+    };
+    let config = NoMistakesConfig {
+        report_unused_allow_entries: DisableDirectivePolicy::Advise,
+        rules: vec![
+            app(
+                "src/a.js",
+                Some(DisableDirectivePolicy::Report),
+                no_mistakes::config::v2::schema::RuleSeverity::Advisory,
+            ),
+            app(
+                "src/b.js",
+                None,
+                no_mistakes::config::v2::schema::RuleSeverity::Error,
+            ),
+            app(
+                "src/c.js",
+                Some(DisableDirectivePolicy::Ignore),
+                no_mistakes::config::v2::schema::RuleSeverity::Error,
+            ),
+        ],
+        ..Default::default()
+    };
+    let mut rules = file_extension_policy::check(&root, &config).unwrap();
+    let mut queues = Vec::new();
+    let mut codebase = Vec::new();
+    let mut advisories = Vec::new();
+    super::demote(
+        &config,
+        &mut queues,
+        &mut rules,
+        &mut codebase,
+        &mut advisories,
+    );
+    assert_eq!(rules.len(), 1, "rules={rules:?} advisories={advisories:?}");
+    assert_eq!(rules[0].rule, "unused-allow-entry");
+    assert_eq!(rules[0].line, 1);
+    assert_eq!(rules[0].target.as_deref(), Some("src/a.js"));
+    assert_eq!(
+        advisories.len(),
+        1,
+        "rules={rules:?} advisories={advisories:?}"
+    );
+    assert_eq!(advisories[0].rule, "unused-allow-entry");
+    assert_eq!(advisories[0].line, 1);
+    assert_eq!(advisories[0].target.as_deref(), Some("src/b.js"));
+}

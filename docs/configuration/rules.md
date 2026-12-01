@@ -13,7 +13,8 @@ rules:
 ```
 
 Common fields: `name`, `rule`, `message`, `enabled`, `projects`, `tests`,
-`scope`, `include`, `exclude`, `severity`, and rule-specific `options`.
+`scope`, `include`, `exclude`, `severity`, `reportUnusedAllowEntries`, and
+rule-specific `options`.
 
 Config loading rejects any other key on a rule entry, so a misspelled or
 unsupported key never passes by being ignored. The error names the rule, the
@@ -22,7 +23,7 @@ key and the file line, and lists the supported keys:
 ```text
 .no-mistakes.yml:4: rules[0] (rule `banned-paths`) has unknown key `level`.
 Supported keys: name, rule, message, enabled, projects, tests, scope, include,
-exclude, options, severity. ...
+exclude, options, severity, reportUnusedAllowEntries. ...
 ```
 
 YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
@@ -63,6 +64,10 @@ and `integration` sections are not demoted because those sections are enabled by
 project config, not by `rules:` entries, so there is no rule entry to carry a
 `severity`. Warnings, `reportUnusedDisableDirectives` diagnostics, and
 `reportUnusedAllowEntries` diagnostics also keep their own failure policies.
+A rule application may set `reportUnusedAllowEntries: advise | report | ignore`
+to override the repository default for its own `unused-allow-entry` diagnostics
+independently of other applications or `severity: advisory`; see
+[allow-entry hygiene](suppressions.md#allow-entry-hygiene).
 
 The repository setting `reportUnusedDisableDirectives: advise | report | ignore`
 audits disable comments independently of rule applications. Its default is

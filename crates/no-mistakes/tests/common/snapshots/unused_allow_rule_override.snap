@@ -1,0 +1,170 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advisory-severity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/advisory-violation.jsx",
+          "line": 1,
+          "message": "src/advisory-violation.jsx: file uses .jsx extension — align with scope policy",
+          "rule": "file-extension-policy",
+          "sourceLine": "export const violation = 4;"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "advisory-severity-report-allow.yml",
+          "import": "file-extension-policy",
+          "line": 10,
+          "message": "stale file-extension-policy allowlist entry `src/a.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/a.js",
+          "target": "src/a.js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden-dependencies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "forbidden-dependencies.yml",
+          "import": "forbidden-dependencies",
+          "line": 12,
+          "message": "stale forbidden-dependencies exceptions[0].allowedFiles entry `src/lib.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowedFiles: [src/lib.ts, src/missing-graph.ts]",
+          "target": "src/lib.ts"
+        },
+        {
+          "file": "forbidden-dependencies.yml",
+          "import": "forbidden-dependencies",
+          "line": 12,
+          "message": "stale forbidden-dependencies exceptions[0].allowedFiles entry `src/missing-graph.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowedFiles: [src/lib.ts, src/missing-graph.ts]",
+          "target": "src/missing-graph.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed-default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "file-extension-policy",
+          "line": 18,
+          "message": "stale file-extension-policy allowlist entry `src/b.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/b.js",
+          "target": "src/b.js"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "file-extension-policy",
+          "line": 11,
+          "message": "stale file-extension-policy allowlist entry `src/missing-report.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/missing-report.js",
+          "target": "src/missing-report.js"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "file-extension-policy",
+          "line": 9,
+          "message": "stale file-extension-policy allowlist entry `src/a.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/a.js",
+          "target": "src/a.js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repo-ignore-override": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repo-ignore-rule-report.yml",
+          "import": "file-extension-policy",
+          "line": 10,
+          "message": "stale file-extension-policy allowlist entry `src/a.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/a.js",
+          "target": "src/a.js"
+        },
+        {
+          "file": "repo-ignore-rule-report.yml",
+          "import": "file-extension-policy",
+          "line": 12,
+          "message": "stale file-extension-policy allowlist entry `src/missing-report.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/missing-report.js",
+          "target": "src/missing-report.js"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repo-report-override": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "repo-report-rule-overrides.yml",
+          "import": "file-extension-policy",
+          "line": 10,
+          "message": "stale file-extension-policy allowlist entry `src/a.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/a.js",
+          "target": "src/a.js"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repo-report-rule-overrides.yml",
+          "import": "file-extension-policy",
+          "line": 27,
+          "message": "stale file-extension-policy allowlist entry `src/c.js` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- src/c.js",
+          "target": "src/c.js"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

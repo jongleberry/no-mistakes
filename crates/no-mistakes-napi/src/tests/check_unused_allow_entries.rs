@@ -224,3 +224,45 @@ fn missing_file_query_scope_matches_batched_check() {
         assert_eq!(batch["reports"][0]["result"], report);
     }
 }
+
+#[test]
+fn per_rule_unused_allow_overrides_match_batched_check() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check/unused-allow-rule-override/fixture")
+        .canonicalize()
+        .unwrap();
+    for (config_name, expected_rules, expected_advisories) in [
+        (".no-mistakes.yml", 2, 1),
+        ("advisory-severity-report-allow.yml", 1, 1),
+        ("repo-ignore-rule-report.yml", 2, 0),
+        ("repo-report-rule-overrides.yml", 1, 1),
+        ("forbidden-dependencies.yml", 2, 0),
+    ] {
+        let config = root.join(config_name);
+        let report: Value = serde_json::from_str(
+            &check_json_impl(crate::options::test_json_arg(
+                json!({"root": root, "config": config}).to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            report["rules"].as_array().unwrap().len(),
+            expected_rules,
+            "{config_name}: {report}"
+        );
+        assert_eq!(
+            report["advisories"].as_array().unwrap().len(),
+            expected_advisories,
+            "{config_name}: {report}"
+        );
+        let batch: Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                json!({"root": root, "config": config, "reports": [{"type": "check"}]}).to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(batch["reports"][0]["result"], report, "{config_name}");
+    }
+}

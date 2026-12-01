@@ -301,14 +301,17 @@ stale next-line directives inside statically recovered PostgreSQL executor SQL.
 It follows `reportUnusedDisableDirectives` and uses the same physical comment
 locations as CLI `check`; existing report types and async entrypoints apply.
 
-Both APIs also honor repository `reportUnusedAllowEntries` for proven stale
-configured exceptions: `advise` (default) returns `unused-allow-entry` in
-`CheckReport.advisories`, `report` returns the same diagnostic in
-`CheckReport.rules`, and `ignore` omits it. The setting never expands analysis
-scope; incomplete selector coverage stays silent. Literal file paths within the
-configured scope also prove staleness when absent from both inventory and disk.
-Existing excluded or ignored files and empty glob matches stay silent. The exported
-`UnusedAllowEntryPolicy` union names this policy in `DeclaredConfig`.
+Both APIs also honor repository and per-rule `reportUnusedAllowEntries` for
+proven stale configured exceptions: `advise` (default) returns
+`unused-allow-entry` in `CheckReport.advisories`, `report` returns the same
+diagnostic in `CheckReport.rules`, and `ignore` omits it. An omitted per-rule
+setting inherits the repository policy, and multiple applications of the same
+rule route independently. The setting never expands analysis scope; incomplete
+selector coverage stays silent. Literal file paths within the configured scope
+also prove staleness when absent from both inventory and disk. Existing excluded
+or ignored files and empty glob matches stay silent. The exported
+`UnusedAllowEntryPolicy` union names this policy in `DeclaredConfig` and
+`DeclaredRule`.
 
 `check(options)` and check reports in `analyzeProject()` accept the same
 `effort: "low" | "max"` option as CLI `--effort`. See

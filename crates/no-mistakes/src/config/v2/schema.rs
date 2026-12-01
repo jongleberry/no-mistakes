@@ -17,6 +17,7 @@ mod effects;
 mod infra_config;
 pub mod loaded_path;
 mod provenance;
+pub(crate) mod unused_allow_policies;
 pub use provenance::ConfigProvenance;
 pub(crate) mod postgres_executors;
 mod project_postgres;
@@ -100,6 +101,9 @@ pub struct NoMistakesConfig {
     pub loaded_config_path: loaded_path::LoadedConfigPath,
     #[serde(skip, default)]
     pub config_provenance: ConfigProvenance,
+    #[doc(hidden)]
+    #[serde(skip, default)]
+    pub unused_allow_policies: unused_allow_policies::UnusedAllowPolicies,
     /// GitHub Actions workflow analysis configuration (`no-mistakes ci`).
     pub ci: CiConfig,
     /// Changed-file validation command mappings (`no-mistakes impacted-checks`).
@@ -189,12 +193,4 @@ pub enum DisableDirectivePolicy {
     Advise,
     Report,
     Ignore,
-}
-
-impl NoMistakesConfig {
-    /// Suppression hygiene is bounded to explicitly declared rule applications.
-    pub fn audits_disable_directives(&self) -> bool {
-        self.report_unused_disable_directives != DisableDirectivePolicy::Ignore
-            && !self.rules.is_empty()
-    }
 }

@@ -28,11 +28,11 @@ pub(in crate::check_runner::results) fn demote(
     }));
     rules.retain(|finding| {
         finding.rule != "unused-allow-entry"
-            || config.report_unused_allow_entries != DisableDirectivePolicy::Ignore
+            || config.unused_allow_policy_for(finding) != DisableDirectivePolicy::Ignore
     });
     let (advisory, failing) = std::mem::take(rules).into_iter().partition(|finding| {
         if finding.rule == "unused-allow-entry" {
-            config.report_unused_allow_entries == DisableDirectivePolicy::Advise
+            config.unused_allow_policy_for(finding) == DisableDirectivePolicy::Advise
         } else {
             config.rule_is_advisory(&finding.rule)
         }

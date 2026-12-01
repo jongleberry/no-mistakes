@@ -1,0 +1,10 @@
+rules:
+  - name: advisory-with-strict-allow
+    rule: file-extension-policy
+    scope: repository
+    severity: advisory
+    reportUnusedAllowEntries: report
+    options:
+      scopes: [{path: src, bannedExtensions: [.jsx]}]
+      allowlist:
+        - src/a.js

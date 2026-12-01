@@ -487,6 +487,10 @@ test("declared config exports its unused allow-entry policy", () => {
   );
   assert.match(
     declarations,
+    /export interface DeclaredRule extends DeclaredConfigObject \{[\s\S]*?reportUnusedAllowEntries\?: UnusedAllowEntryPolicy;/,
+  );
+  assert.match(
+    declarations,
     /export interface DeclaredConfig extends DeclaredConfigObject \{[\s\S]*?reportUnusedAllowEntries\?: UnusedAllowEntryPolicy;/,
   );
   assert.match(

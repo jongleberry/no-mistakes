@@ -1,3 +1,5 @@
+reportUnusedAllowEntries: report
+
 checks:
   commands:
     - name: skills-self-contained

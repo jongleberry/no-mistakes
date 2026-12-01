@@ -58,7 +58,7 @@ pub(crate) fn check_with_files_and_sources(
             root, config, rule, all_files, sources,
         )?;
         if selected.is_empty()
-            && (config.report_unused_allow_entries
+            && (config.effective_unused_allow_policy(rule)
                 == crate::config::v2::DisableDirectivePolicy::Ignore
                 || config.missing_allow_audit_scope_incomplete
                 || !sources.inventory_is_complete()

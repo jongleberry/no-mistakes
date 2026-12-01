@@ -198,10 +198,15 @@ Remove an obsolete entry, or correct its selector if the exception is still
 needed. Reporting unused exceptions prevents obsolete intent from silently
 hiding future violations.
 
-Set the repository policy independently of disable-comment hygiene:
+Set the repository policy independently of disable-comment hygiene, or override
+it on an individual rule application:
 
 ```yaml
 reportUnusedAllowEntries: advise
+rules:
+  - rule: file-extension-policy
+    scope: repository
+    reportUnusedAllowEntries: report
 ```
 
 | Value | Behavior |
@@ -210,13 +215,16 @@ reportUnusedAllowEntries: advise
 | `report` | Return them in `rules`; CLI `check` exits nonzero. |
 | `ignore` | Omit `unused-allow-entry` diagnostics. |
 
-Changing the policy retains the same diagnostic message, file, line, rule,
-import, and target. `reportUnusedDisableDirectives` configures comments only.
-Disable comments and a rule application's advisory severity cannot demote or
-suppress these hygiene diagnostics. CLI `check`, async `check()`, and
-`analyzeProject()` check reports use the same policy and report shape.
-Established rule-specific stale findings described below keep their existing
-contracts; this setting controls only `unused-allow-entry` diagnostics.
+When omitted on a rule application, `reportUnusedAllowEntries` inherits the
+repository setting (default `advise`). Multiple applications of the same rule
+route their `unused-allow-entry` diagnostics independently according to each
+application's effective policy. Changing the policy retains the same diagnostic
+message, file, line, rule, import, and target. `reportUnusedDisableDirectives`
+configures comments only. Disable comments and a rule application's advisory
+severity cannot demote or suppress these hygiene diagnostics. CLI `check`, async
+`check()`, and `analyzeProject()` check reports use the same policy and report
+shape. Established rule-specific stale findings described below keep their
+existing contracts; this setting controls only `unused-allow-entry` diagnostics.
 
 An entry is stale only when the run checked its entire relevant selector
 scope and none of those checks produced a matching finding. For a file glob,

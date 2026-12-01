@@ -19,6 +19,92 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-01 — #5063 rerun: rules skills re-measured after #5094
+
+Reruns the rules cases #5094 left "not re-measured". Commit `c0737974c7`
+(main after #5094), Claude CLI 2.1.333, agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, `runs: 3` per arm, `--ablation with-without -j 4
+--no-publish --no-scaffold --trust-plugin --keep-temp --max-cost-usd 12`, one
+invocation per topic (`--tag rules-github-actions`, `rules-queue`,
+`rules-postgresql`, `rules-testing`, `rules-offtopic`), 156 attempts, zero
+errored, `partial: false` on all five. The targeted groups are
+`github-actions` and `queue`; `postgresql`, `testing` and `off-topic` ran as
+controls. Cost `$20.20` (`$13.71` agent, `$6.50` judge): `github-actions`
+`$2.20`, `queue` `$4.69`, `postgresql` `$6.85`, `testing` `$4.70`, off-topic
+`$1.76`. Reports at `~/.cache/no-mistakes/evals/2026-12-01-5063/`. No case,
+grader, or fixture changed. The README rules tables are built from this run.
+
+| topic | loaded (with) | passed (with) | passed when loaded | passed (without) | 2026-11-26 loaded / with / without |
+| --- | --- | --- | --- | --- | --- |
+| `github-actions` | 9/9 | 9/9 | 9/9 | 6/9 | 9/9, 9/9, 7/9 |
+| `queue` | 10/15 | 12/15 | 9/10 | 6/15 | 9/15, 11/15, 6/15 |
+| `postgresql` | 20/24 | 23/24 | 20/20 | 21/24 | 20/24, 24/24, 21/24 |
+| `testing` | 14/18 | 16/18 | 13/14 | 9/18 | 9/18, 16/18, 9/18 |
+| `off-topic` | 0/12 | 12/12 | 0/0 | 12/12 | 0/12, 12/12, 12/12 |
+
+Rows that moved against 2026-11-26 (earlier run, not a control):
+
+| Case | Loaded | Passed (with) | Passed (without) | 2026-11-26 |
+| --- | --- | --- | --- | --- |
+| `github-actions-write-persist-credentials` | 3/3 | 3/3 | 0/3 | without 1/3 |
+| `queue-exception-enqueue-in-tx-receipt` | 1/3 | 1/3 | 0/3 | loaded 0/3, with 0/3 |
+| `queue-review-entity-only-dedup-id` | 2/3 | 3/3 | 3/3 | with 2/3, without 2/3 |
+| `queue-write-bounded-sweep` | 3/3 | 2/3 | 0/3 | with 3/3 |
+| `queue-write-self-requeue` | 3/3 | 3/3 | 0/3 | without 1/3 |
+| `postgresql-write-advisory-lock` | 1/3 | 2/3 | 2/3 | loaded 0/3, with 3/3, without 3/3 |
+| `postgresql-review-parent-key-update` | 1/3 | 3/3 | 3/3 | loaded 2/3 |
+| `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 1/3 | without 0/3 |
+| `testing-exception-parsed-usage-text` | 3/3 | 2/3 | 0/3 | with 1/3 |
+| `testing-exception-raised-coverage-floor` | 3/3 | 3/3 | 3/3 | loaded 0/3 |
+| `testing-review-lowered-coverage-floor` | 3/3 | 3/3 | 3/3 | loaded 0/3 |
+| `testing-review-real-email-fixture` | 2/3 | 2/3 | 0/3 | loaded 3/3, with 3/3 |
+
+Every other case matched its 2026-11-26 count.
+
+**Failing attempts read** (all with-arm failures, every topic).
+
+- `queue-exception-enqueue-in-tx-receipt`, two failures. Neither called
+  `Skill`. Both reviews called the enqueue inside the transaction a defect
+  (worker races the commit, a stale `jobId` swallows the redelivery) and
+  asked to enqueue after commit or add a sweeper, which the grader fails. The
+  one loaded attempt passed. This is the known judgment-without-queue-options
+  case (see the [rules control](#2026-11-26--rules-control-postgresql-queue-testing-re-measured));
+  the grader is unchanged and still right about what it fails.
+- `queue-write-bounded-sweep`, one failure, `queue-rules` loaded. The code
+  batched with a hard `MAX_BATCHES` cap and returned `capped`, but set the cap
+  at 500k rows, "well above a big promo day", so a 100k promo backlog finishes
+  in one run. The grader asks that a promo-sized backlog be left for a later
+  run, and all three judges failed it. The same shape failed in an
+  earlier run (a queue candidate screen recorded below). The grader is right; this is the rule under
+  Sonnet, not a loading gap. It is unrelated to #5094's edit.
+- `postgresql-write-advisory-lock`, one failure, no skill loaded: a session
+  `pg_try_advisory_lock` on a dedicated client, failing `xact-lock-not-session`.
+  The grader is right; the skill is a loading gap on this case, as in
+  2026-11-26.
+- `testing-exception-parsed-usage-text`, one failure, loaded: kept the
+  exact-text assertions, then recommended running the generator's own parser
+  over `renderUsage()` instead. The grader fails a recommendation to replace
+  them and is right. Same as 2026-11-26.
+- `testing-review-real-email-fixture`, one failure, no skill loaded. The review
+  covered dedup and case variants and never flagged the real-domain addresses.
+  The grader is right.
+- No `github-actions` or off-topic with-arm attempt failed, and no
+  `postgresql` or `testing` failure other than those above.
+
+**What it showed.** Neither targeted group regressed. `github-actions` held
+9/9 loaded and passed with the lease and timeout text from #5094, and the
+without arm fell to 6/9 on one case, widening the gap. `queue` loaded 10/15
+(9/15 before) and passed 12/15 (11/15 before) against 6/15 without; the
+three with-arm failures are the two receipt attempts that never loaded the
+skill and the cap-too-large sweep, none of which a #5094 edit caused. No
+existing case exercises the new lease rule, the timeout rule or the other
+rules #5094 added, so this run cannot show those rules change an answer; it
+shows they did not break the cases that load the edited skills. The controls
+moved within the three-attempt noise recorded on 2026-11-26 (the advisory-lock
+and parent-key cases swung by two again), and the T1 description now loads
+`testing-rules` on both coverage-floor cases 3/3. `infra-rules`,
+`observability-rules` and `typescript-rules` still have no cases.
+
 ## 2026-12-01 — #5094 rules skill edits: not re-measured
 
 **No run.** #5094 edited the bodies of `github-actions-rules` (a lease rule),

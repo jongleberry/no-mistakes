@@ -76,7 +76,7 @@ Every other case matched its 2026-11-26 count.
   in one run. The grader asks that a promo-sized backlog be left for a later
   run, and all three judges failed it. The same shape failed in an
   earlier run (a queue candidate screen recorded below). The grader is right; this is the rule under
-  Sonnet, not a loading gap. It is unrelated to #5094's edit.
+  Sonnet, not a loading gap. The case does not directly test #5094's edit.
 - `postgresql-write-advisory-lock`, one failure, no skill loaded: a session
   `pg_try_advisory_lock` on a dedicated client, failing `xact-lock-not-session`.
   The grader is right; the skill is a loading gap on this case, as in
@@ -96,8 +96,8 @@ Every other case matched its 2026-11-26 count.
 without arm fell to 6/9 on one case, widening the gap. `queue` loaded 10/15
 (9/15 before) and passed 12/15 (11/15 before) against 6/15 without; the
 three with-arm failures are the two receipt attempts that never loaded the
-skill and the cap-too-large sweep. That sweep case fell from 3/3 to 2/3 while
-loaded; its failure does not test the new rules, but three attempts cannot
+skill and the cap-too-large sweep. That sweep case passed 2/3 here against 3/3
+before; its failure does not test the new rules, but three attempts cannot
 rule out an indirect effect of the edited skill. No existing case exercises
 the new lease rule, the timeout rule or the other rules #5094 added, so this
 run cannot show those rules change an answer; it reports the observed counts

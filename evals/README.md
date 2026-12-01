@@ -125,8 +125,10 @@ Ranges are 95% Wilson intervals. "Passed when loaded" counts attempts that
 called the topic skill and passed the content grader, out of those that did.
 An attempt that never loaded the skill is still graded on content, and counts
 in "passed overall". A case whose without-plugin arm passed 3/3 is a ceiling
-case: it cannot show the skill helps. Where it also loaded, it shows the
-skill does no harm; `postgresql-write-advisory-lock` and
+case: it cannot show the skill helps. Where it also loaded, the loaded attempts that
+passed show no observed harm in those attempts, not a general guarantee, and
+the grader scores attempts that never loaded the skill too;
+`postgresql-write-advisory-lock` and
 `testing-write-flaky-response-wait` loaded 1/3 and 0/3, so they show little.
 
 **#5094 re-measured.** #5094 changed the `github-actions-rules` and

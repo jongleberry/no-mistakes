@@ -731,6 +731,8 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(catalog, /physicalPartition: \{ key: string; defaultOnly\?: boolean \}/);
   assert.match(types, /reportDuplicateColumnSets\?: boolean;/);
   assert.match(types, /commentReasonTokens\?: string\[\];/);
+  assert.match(types, /reportUnreferencedObjects\?: boolean;/);
+  assert.match(types, /reportWriteOnlyColumns\?: boolean;/);
   assert.match(types, /reportDiscriminantTriggers\?: boolean;/);
   assert.match(types, /reportDuplicateCountOwners\?: boolean;/);
   const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");

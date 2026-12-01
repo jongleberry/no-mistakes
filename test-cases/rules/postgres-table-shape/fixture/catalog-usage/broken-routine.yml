@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: broken-routine-catalog.json
+      sqlInclude: [scoped-queries/*.sql]
+      reportWriteOnlyColumns: true

@@ -176,6 +176,7 @@ mod sql_include;
 mod tests;
 use sql_include::sql_patterns;
 mod prepare;
+mod prepare_requests;
 pub(crate) mod scans;
 #[doc(hidden)]
 pub use lock_inventory::configure_lock_inventory_helper_call_sites;

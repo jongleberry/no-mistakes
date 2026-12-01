@@ -39,6 +39,9 @@ export interface PostgresTableShape {
 /** Options for the `postgres-table-shape` catalog rule. */
 export interface PostgresTableShapeOptions {
   schemaCatalogPath: string;
+  sqlInclude?: string[];
+  reportUnreferencedObjects?: boolean;
+  reportWriteOnlyColumns?: boolean;
   reportDiscriminantTriggers?: boolean;
   reportDuplicateCountOwners?: boolean;
   shapes?: PostgresTableShape[];

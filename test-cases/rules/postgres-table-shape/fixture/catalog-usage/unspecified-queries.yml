@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: scoped-catalog.json
+      reportUnreferencedObjects: true

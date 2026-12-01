@@ -31,6 +31,7 @@ fn keeps_empty_sql_include(rule_id: &str) -> bool {
             | "postgres-bounded-statements"
             | "postgres-no-offset"
             | "postgres-no-duplicate-keyed-lookups"
+            | "postgres-table-shape"
     )
 }
 

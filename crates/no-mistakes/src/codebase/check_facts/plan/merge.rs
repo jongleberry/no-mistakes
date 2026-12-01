@@ -110,6 +110,7 @@ impl CheckFactPlan {
         self.postgres_schema |= other.postgres_schema;
         self.postgres_query_complexity |= other.postgres_query_complexity;
         self.postgres_sql_failure_lines |= other.postgres_sql_failure_lines;
+        self.postgres_catalog_usage |= other.postgres_catalog_usage;
         if !other.postgres_explain_write_rollback_paths.is_empty() {
             Arc::make_mut(&mut self.postgres_explain_write_rollback_paths)
                 .extend(other.postgres_explain_write_rollback_paths.iter().cloned());

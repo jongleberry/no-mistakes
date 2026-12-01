@@ -1,0 +1,55 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": {
+        "id": { "dataType": "integer" },
+        "audit_note": { "dataType": "text" },
+        "audit_join": { "dataType": "integer" },
+        "copy_export": { "dataType": "text" },
+        "copy_import": { "dataType": "text" },
+        "composed": { "dataType": "job_payload" },
+        "copy_read": { "dataType": "text" },
+        "routine_audit": { "dataType": "text" },
+        "view_read": { "dataType": "text" },
+        "function_read": { "dataType": "text" },
+        "legacy_name": { "dataType": "text" }
+      }
+    },
+    "job_links": {
+      "columns": { "audit_join": { "dataType": "integer" } }
+    },
+    "locked_jobs": {
+      "columns": { "lock_key": { "dataType": "integer" } }
+    },
+    "cached_jobs": {
+      "columns": { "stale_value": { "dataType": "integer" } }
+    },
+    "retired_jobs": {
+      "columns": { "legacy_id": { "dataType": "integer" } }
+    }
+  },
+  "enums": {
+    "job_state": { "values": ["queued", "done"] },
+    "retired_state": { "values": ["archived"] }
+  },
+  "functions": {
+    "format_job(integer)": {
+      "definition": "CREATE FUNCTION public.format_job(integer) RETURNS text LANGUAGE sql AS $$ SELECT function_read FROM jobs WHERE id = $1 $$"
+    },
+    "live_rows()": {
+      "definition": "CREATE FUNCTION public.live_rows() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$"
+    },
+    "public.conflict_key(text)": {
+      "definition": "CREATE FUNCTION public.conflict_key(text) RETURNS text LANGUAGE sql AS $$ SELECT $1 $$"
+    },
+    "public.retired_name()": {
+      "definition": "CREATE FUNCTION public.retired_name() RETURNS text LANGUAGE sql AS $$ SELECT 'retired' $$"
+    }
+  },
+  "views": {
+    "job_labels": { "definition": "SELECT view_read FROM jobs" }
+  }
+}

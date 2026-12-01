@@ -84,6 +84,7 @@ pub struct CheckFactPlan {
     pub postgres_schema: bool,
     pub postgres_query_complexity: bool,
     pub postgres_sql_failure_lines: bool,
+    pub postgres_catalog_usage: bool,
     #[doc(hidden)]
     pub postgres_explain_write_rollback_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub embedded_sql: bool,

@@ -78,6 +78,7 @@ pub struct SqlSchemaFileFacts {
     pub query_marker_tokens_unavailable: bool,
     pub complex_queries: Vec<super::SqlComplexQuery>,
     pub unanalyzable_sql_lines: Vec<usize>,
+    pub catalog_usage: Option<crate::usage::SqlCatalogUsage>,
     pub statement_kinds: Vec<SqlStatementKind>,
     pub setting_uses: Vec<SqlSettingUse>,
     #[doc(hidden)]

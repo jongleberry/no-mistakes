@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: [insert-row-queries/*.sql]
+      reportWriteOnlyColumns: true

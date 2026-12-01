@@ -156,3 +156,13 @@ fn prepared_shape_rule_rejects_invalid_discriminant_configuration() {
         assert!(format!("{error:#}").contains(message), "{error:#}");
     }
 }
+
+#[test]
+fn has_name_matches_quote_ident_catalog_names() {
+    use std::collections::BTreeSet;
+    let bare = BTreeSet::from(["my function".to_string()]);
+    assert!(name::has_name(&bare, "\"my function\""));
+    assert!(!name::has_name(&bare, "\"other function\""));
+    let qualified = BTreeSet::from(["public.my function".to_string()]);
+    assert!(name::has_name(&qualified, "public.\"my function\""));
+}

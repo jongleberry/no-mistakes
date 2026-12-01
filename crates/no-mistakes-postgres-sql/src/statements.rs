@@ -34,7 +34,7 @@ mod trigger;
 pub(crate) mod value;
 mod value_form;
 mod wrappers;
-mod writes;
+pub(crate) mod writes;
 
 pub use crate::statement_facts::*;
 #[doc(hidden)]

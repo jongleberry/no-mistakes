@@ -79,3 +79,6 @@ pub use types::{
 };
 #[doc(hidden)]
 pub use types::{SqlComplexQuery, SqlPolicyClause, SqlPolicyClauseUse, SqlQueryComplexity};
+
+#[doc(hidden)]
+pub mod usage;

@@ -463,6 +463,39 @@ severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
+## Catalog usage
+
+Use `sqlInclude` to select production SQL files, excluding schema and tests,
+then set `reportUnreferencedObjects` or `reportWriteOnlyColumns`. Application
+`include` and `exclude` select the catalog path. `sqlInclude` selects SQL from
+the application’s repository or project file inventory. Use
+`severity: advisory` to review findings without failing the check.
+
+- `reportUnreferencedObjects` reports tables, columns, enum types, and SQL
+  function names absent from the selected standalone SQL. An enum reference
+  must be explicit, such as a cast. Trigger functions are attached through the
+  catalog and are excluded. Positional inserts and imports with no column
+  list conservatively retain the target table’s columns for this check. A common table expression can hide a
+  catalog table of the same name within its query scope.
+- `reportWriteOnlyColumns` reports named writes with no observed read in the
+  selected SQL, catalog views, or static SQL routine bodies. An ambiguous
+  column name is treated conservatively. Column reads are matched by name,
+  including qualified reads. Wildcards and whole-row expressions protect the
+  columns of their bound relations. A `NATURAL JOIN` protects both sides of
+  the join because the database can read any same-named column. `JOIN ...
+  USING` columns count as reads in `SELECT`, `UPDATE ... FROM`, and
+  `DELETE ... USING`. An `ORDER BY` name that matches a select-list output
+  alias, and a `name => value` argument label, are not column reads.
+  A `PREPARE` parameter type and `EXECUTE` argument expressions count as
+  references.
+  A `sql` or `plpgsql` routine whose body is missing from the catalog or
+  fails to parse fails the check with "could not verify column reads in
+  function" rather than reporting advisories the routine might contradict.
+  Fix the routine definition, or turn the option off.
+
+Set an exact catalog-object entry in `allow` for a preserved audit column or
+an object whose caller lives outside the selected SQL scope.
+
 ## Parent discriminant triggers
 
 Set `reportDiscriminantTriggers: true` in a catalog application to review row-level

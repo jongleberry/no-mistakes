@@ -1,0 +1,203 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "insert_row": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "merge": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "natural": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scoped": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "scoped-catalog.json",
+          "line": 1,
+          "message": "scoped-catalog.json: column:named_import.loaded: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:named_import.loaded"
+        },
+        {
+          "file": "scoped-catalog.json",
+          "line": 1,
+          "message": "scoped-catalog.json: column:named_import.unseen: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:named_import.unseen"
+        },
+        {
+          "file": "scoped-catalog.json",
+          "line": 1,
+          "message": "scoped-catalog.json: column:secondary_items.write_only: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:secondary_items.write_only"
+        },
+        {
+          "file": "scoped-catalog.json",
+          "line": 1,
+          "message": "scoped-catalog.json: table:retired_shadow: table has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:retired_shadow"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "usage": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:cached_jobs.stale_value: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:cached_jobs.stale_value"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:jobs.audit_note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.audit_note"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:jobs.composed: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.composed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:jobs.copy_import: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.copy_import"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:jobs.legacy_name: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.legacy_name"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:jobs.routine_audit: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:jobs.routine_audit"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:locked_jobs.lock_key: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "column:locked_jobs.lock_key"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: enum:retired_state: enum has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "enum:retired_state"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:public.retired_name(): function has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "function:public.retired_name()"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:retired_jobs: table has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:retired_jobs"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "whole_row": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

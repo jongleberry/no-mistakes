@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "secondary_items": {
+      "columns": { "id": { "dataType": "integer" } }
+    }
+  },
+  "functions": {
+    "external_values()": {
+      "definition": "CREATE FUNCTION public.external_values() RETURNS integer AS '/usr/lib/postgresql/demo', 'external_values' LANGUAGE C"
+    },
+    "failed_reader()": {
+      "definition": "CREATE FUNCTION public.failed_reader() RETURNS integer LANGUAGE SQL AS $$SELECT 1 +;$$"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: infra-rules
-description: "Load before writing or reviewing infrastructure and ops code: OpenTofu or Terraform, IAM policies, secrets stores, provisioning or cleanup scripts, shell scripts, health probes, or code whose correctness depends on how many instances run. Lists the defects to avoid and the patterns that need a stated reason."
+description: "Load before writing or reviewing infrastructure and ops code: OpenTofu or Terraform, IAM policies, secrets stores, provisioning or cleanup scripts, deploy and rollback scripts, shell scripts, health probes, fixed waits or sleeps in handlers and jobs, or code whose correctness depends on how many instances run. Lists the defects to avoid and the patterns that need a stated reason."
 ---
 
 # Infrastructure and shell rules
@@ -28,7 +28,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT run side-effecting scheduled work from an in-process timer in a service with more than one replica; use a scheduler that runs it once.
 - MUST NOT make a liveness probe check a shared dependency; one outage restarts every instance.
 - SHOULD NOT keep state that request correctness depends on (sessions, uploads, counters, locks) in process memory or on local disk; the next request may land on another instance.
-- SHOULD NOT put a fixed wait (a sleep, or a delay before acting) in a handler, job, or workflow step. React to the event or state change, de-duplicate with an atomic claim on current state (a conditional write or lock, for example on whether a newer deployment is already in progress), and defer with waiters or the event source's retry. When a delay is truly required, make it event-driven and document why; a fixed sleep bills idle time, makes the timeout the failure mode, and runs N sleeps and N full actions for N events.
+- SHOULD NOT put a fixed wait (a sleep, or a delay before acting) in a handler, job, or workflow step. React to the event or state change instead, for example de-duplicating with an atomic claim on current state (such as whether a newer deployment is already in progress) and deferring with a waiter or the event source's retry. When a delay is truly required, make it event-driven and document why; a fixed sleep bills idle time, makes the timeout the failure mode, and runs N sleeps and N full actions for N events.
 - SHOULD NOT open a database connection per request; pool, and size the pool against the database limit across all instances.
 
 ## Scripts and shell

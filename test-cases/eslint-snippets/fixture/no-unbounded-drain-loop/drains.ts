@@ -120,3 +120,51 @@ async function controlFlowExits(skip: boolean) {
     if (!rowCount) break;
   }
 }
+
+async function reviewFollowUps(deadline: number) {
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    else processBatch();
+  }
+  for (;;) {
+    const first = await execute(jobBatch);
+    const second = await read(jobBatch);
+    if (!first.rowCount) break;
+    if (!second.rowCount) break;
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (Date.now() >= deadline) break;
+    } finally {
+      continue;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    try {
+      if (Date.now() >= deadline) break;
+    } finally {
+      cleanup();
+    }
+  }
+  self: for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (!rowCount) break;
+    continue self;
+  }
+  outer: for (let batch = 0; batch < 10; batch += 1) {
+    while (true) {
+      const { rowCount } = await execute(jobBatch);
+      if (!rowCount) break;
+      continue outer;
+    }
+  }
+  for (;;) {
+    const { rowCount } = await execute(jobBatch);
+    if (rowCount == 0) break;
+  }
+}

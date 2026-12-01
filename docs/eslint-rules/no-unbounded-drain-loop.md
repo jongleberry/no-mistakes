@@ -8,8 +8,15 @@ while new work arrives. Give the loop a maximum batch count or a deadline.
 The rule checks `for (;;)`, `while (true)`, and `do ... while (true)` with
 an inline empty-result break following a directly awaited configured executor.
 It recognizes `rowCount` and `rows.length` on the query result and on
-destructured `const` bindings. A second explicit exit leaves the loop outside
-this check.
+destructured `const` bindings. The supported empty-result tests are `!x`,
+`x === 0`, and `0 === x`; loose equality such as `rowCount == 0` is not
+recognized, so that loop is not checked. An `else` branch on the guard does not
+change the result.
+
+Any exit other than an empty-result break leaves the loop outside this check:
+a `break`, `return`, or uncaught `throw`, or a labeled `continue` that targets
+an enclosing loop. An exit that an enclosing `finally` cancels with `continue`
+does not count. Several empty-result breaks together still need a bound.
 
 ## Disallowed
 

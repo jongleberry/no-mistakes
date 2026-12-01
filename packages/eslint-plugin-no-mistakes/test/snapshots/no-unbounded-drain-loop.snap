@@ -90,6 +90,50 @@
         "messageId": "unboundedDrain",
         "ruleId": "no-mistakes/no-unbounded-drain-loop",
         "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 129,
+        "file": "",
+        "line": 125,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 135,
+        "file": "",
+        "line": 130,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 144,
+        "file": "",
+        "line": 136,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 4,
+        "endLine": 158,
+        "file": "",
+        "line": 154,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
       }
     ],
     "kind": "invalid",
@@ -163,6 +207,50 @@
         "endLine": 99,
         "file": "",
         "line": 83,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 129,
+        "file": "",
+        "line": 125,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 135,
+        "file": "",
+        "line": 130,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 4,
+        "endLine": 144,
+        "file": "",
+        "line": 136,
+        "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
+        "messageId": "unboundedDrain",
+        "ruleId": "no-mistakes/no-unbounded-drain-loop",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 4,
+        "endLine": 158,
+        "file": "",
+        "line": 154,
         "message": "This database drain loop stops only on an empty result. Add a maximum batch count or a deadline.",
         "messageId": "unboundedDrain",
         "ruleId": "no-mistakes/no-unbounded-drain-loop",

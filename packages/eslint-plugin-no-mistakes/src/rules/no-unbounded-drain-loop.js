@@ -2,7 +2,8 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { childNodes, resolveVariable, unwrapTs } = require("./postgres-query-text");
+const { resolveVariable, unwrapTs } = require("./postgres-query-text");
+const { hasOtherExit } = require("./no-unbounded-drain-loop-exits");
 const {
   callDisposition,
   executorBindings,
@@ -25,7 +26,7 @@ function zeroTest(node) {
 }
 
 function guardedBreak(statement) {
-  if (statement.type !== "IfStatement" || statement.alternate) return null;
+  if (statement.type !== "IfStatement") return null;
   const branch = statement.consequent;
   const exit =
     branch.type === "BlockStatement" && branch.body.length === 1 ? branch.body[0] : branch;
@@ -70,52 +71,12 @@ function resultBinding(test, context) {
     : null;
 }
 
-const breakable = new Set([
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "WhileStatement",
-  "DoWhileStatement",
-  "SwitchStatement",
-]);
-
-function breakExitsLoop(node, loop) {
-  for (let scope = node.parent; scope !== loop; scope = scope.parent) {
-    if (node.label) {
-      if (scope.type === "LabeledStatement" && scope.label.name === node.label.name) return false;
-    } else if (breakable.has(scope.type)) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function throwExitsLoop(node, loop) {
-  for (let child = node; child.parent !== loop; child = child.parent) {
-    const scope = child.parent;
-    if (scope.type === "TryStatement" && scope.block === child && scope.handler) return false;
-  }
-  return true;
-}
-
-function hasOtherExit(node, exit, loop) {
-  if (node === exit) return false;
-  if (
-    ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(node.type)
-  ) {
-    return false;
-  }
-  if (node.type === "BreakStatement") return breakExitsLoop(node, loop);
-  if (node.type === "ThrowStatement") return throwExitsLoop(node, loop);
-  if (node.type === "ReturnStatement") return true;
-  return childNodes(node).some((child) => hasOtherExit(child, exit, loop));
-}
-
 function drainStatus(loop, context, bindings) {
   const test = unwrapTs(loop.test);
   if (test && (test.type !== "Literal" || test.value !== true)) return null;
   if (loop.body.type !== "BlockStatement") return null;
   const statements = loop.body.body;
+  const drains = [];
   for (const [index, statement] of statements.entries()) {
     const exit = guardedBreak(statement);
     if (!exit) continue;
@@ -126,9 +87,10 @@ function drainStatus(loop, context, bindings) {
     const call = unwrapTs(awaited.argument);
     if (call.type !== "CallExpression") continue;
     const status = callDisposition(call, bindings);
-    if (status && !hasOtherExit(loop.body, exit, loop)) return status;
+    if (status) drains.push({ exit, status });
   }
-  return null;
+  const ignored = new Set(drains.map((drain) => drain.exit));
+  return drains.length > 0 && !hasOtherExit(loop.body, ignored, loop) ? drains[0].status : null;
 }
 
 module.exports = rule(

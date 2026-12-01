@@ -1,6 +1,8 @@
 use super::super::facts::KotlinSymbols;
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
+
+use super::super::correspondence_symbols::parsed;
 
 #[path = "kotlin_bindings.rs"]
 mod bindings;
@@ -13,14 +15,12 @@ use bindings::{
 use declaration_facts::{binds_in_lexical_scope, declarations};
 
 pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_kotlin_ng::LANGUAGE.into())
-        .expect("bundled grammar matches the tree-sitter ABI");
-    let tree = parser
-        .parse(source, None)
-        .expect("parsing without a timeout or cancellation flag always yields a tree");
-    let root = tree.root_node();
+    parsed(tree_sitter_kotlin_ng::LANGUAGE.into(), source, |root| {
+        Some(collect_symbols(root, source))
+    })
+}
+
+fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
     let mut symbols = KotlinSymbols::default();
     declarations(root, source, &mut symbols);
     let mut local_bindings: Bindings = BTreeMap::new();
@@ -144,7 +144,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
             .filter(|(node, name)| !value_is_bound(*node, name))
             .map(|(_, name)| name.to_owned()),
     );
-    Some(symbols)
+    symbols
 }
 
 fn identifier_child<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {

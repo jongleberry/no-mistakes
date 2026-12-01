@@ -1,5 +1,5 @@
 use super::facts::SubjectSymbols;
-use tree_sitter::{Language, Node, Parser, Tree};
+use tree_sitter::{Language, Node, Parser};
 
 mod go_symbols;
 mod php_symbols;
@@ -7,9 +7,14 @@ pub(super) use go_symbols::go;
 pub(super) use php_symbols::php;
 
 pub(super) fn java(source: &str) -> Option<SubjectSymbols> {
-    let tree = parse(tree_sitter_java::LANGUAGE.into(), source);
+    parsed(tree_sitter_java::LANGUAGE.into(), source, |root| {
+        Some(java_symbols(root, source))
+    })
+}
+
+fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
-    walk(tree.root_node(), |node| {
+    walk(root, |node| {
         let Some(parent) = node.parent() else { return };
         let simple_type =
             node.kind() == "type_identifier" && parent.kind() != "scoped_type_identifier";
@@ -41,17 +46,22 @@ pub(super) fn java(source: &str) -> Option<SubjectSymbols> {
             symbols.references.insert(text(node, source).to_owned());
         }
     });
-    Some(symbols)
+    symbols
 }
 
-fn parse(language: Language, source: &str) -> Tree {
+/// A parse can fail at runtime (timeout, cancellation); that file is skipped.
+pub(super) fn parsed<T>(
+    language: Language,
+    source: &str,
+    visit: impl FnOnce(Node<'_>) -> Option<T>,
+) -> Option<T> {
     let mut parser = Parser::new();
     parser
         .set_language(&language)
         .expect("bundled grammar matches the tree-sitter ABI");
     parser
         .parse(source, None)
-        .expect("parsing without a timeout or cancellation flag always yields a tree")
+        .and_then(|tree| visit(tree.root_node()))
 }
 
 fn walk<'tree>(root: Node<'tree>, mut visit: impl FnMut(Node<'tree>)) {

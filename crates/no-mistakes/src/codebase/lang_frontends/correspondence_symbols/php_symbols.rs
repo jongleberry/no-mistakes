@@ -1,13 +1,18 @@
-use super::{children, parse, text, walk, SubjectSymbols};
+use super::{children, parsed, text, walk, SubjectSymbols};
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
-    let tree = parse(tree_sitter_php::LANGUAGE_PHP.into(), source);
+    parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
+        Some(php_symbols(root, source))
+    })
+}
+
+fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
     let mut namespace = String::new();
     let mut statements = Vec::new();
-    for node in children(tree.root_node()) {
+    for node in children(root) {
         if node.kind() != "namespace_definition" {
             statements.push(node);
             continue;
@@ -31,7 +36,7 @@ pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
         }
     }
     collect_namespace(&statements, &namespace, source, &mut symbols);
-    Some(symbols)
+    symbols
 }
 
 fn collect_namespace(

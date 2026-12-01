@@ -18,6 +18,7 @@ impl SchemaCatalog {
                 let key = no_mistakes_postgres_sql::idents::relation_part_key(&bare);
                 self.views.get(&names::normalize_table_name(&key))
             })
+            .or_else(|| self.view_relation(name))
             .filter(|view| view.materialized)
     }
 

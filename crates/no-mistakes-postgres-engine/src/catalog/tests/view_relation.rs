@@ -65,3 +65,16 @@ fn schemaless_table_fallback_preserves_explicit_view_and_table_identities() {
         .bounded_relation("archive.customer_accounts")
         .is_none());
 }
+
+#[test]
+fn materialized_view_resolves_an_unqualified_name_to_a_schema_keyed_view() {
+    let path = crate::test_support::rule_fixture_root("postgres-bounded-statements")
+        .join("schemaless-key-resolution/catalog-materialized-view-keys.json");
+    let catalog = SchemaCatalog::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for name in ["mat_view", "public.mat_view"] {
+        assert!(catalog.materialized_view(name).is_some(), "{name}");
+    }
+    for name in ["plain_view", "public.plain_view", "missing"] {
+        assert!(catalog.materialized_view(name).is_none(), "{name}");
+    }
+}

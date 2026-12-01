@@ -103,7 +103,9 @@ fn stable_key<'a>(row: &'a RowAccess, call: &EmbeddedSqlCall) -> Option<(&'a str
         if call.stable_prelock_parameters.get(index).copied() != Some(true) {
             return None;
         }
-        return Some((column, call.bound_parameters.get(index)?.clone()?));
+        let value = call.bound_parameters.get(index)?.as_deref()?;
+        return (!value.eq_ignore_ascii_case("literal:null"))
+            .then(|| (column.as_str(), value.to_string()));
     }
     (!key.starts_with(['?', ':']) && !key.eq_ignore_ascii_case("null"))
         .then(|| (column.as_str(), format!("literal:{key}")))

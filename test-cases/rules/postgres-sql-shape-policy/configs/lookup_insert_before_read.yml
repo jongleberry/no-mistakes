@@ -6,4 +6,4 @@ rules:
     options:
       importSpecifier: "@example/db"
       bannedShapes: [lookup-insert-before-read]
-      lookupTables: [public.event_types]
+      lookupTables: [public.event_types, public."Tags"]

@@ -294,3 +294,13 @@ export async function sampledRead(name: string) {
   await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
   return await query('SELECT id FROM public.event_types TABLESAMPLE SYSTEM (0) WHERE name = $1', [name])
 }
+
+export async function quotedQualifiedKey(name: string) {
+  await query('INSERT INTO public."Tags" (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT id FROM public."Tags" WHERE public."Tags".name = $1', [name])
+}
+
+export async function nullPositionalKey() {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [null])
+  return await query('SELECT id FROM public.event_types WHERE name = $1', [null])
+}

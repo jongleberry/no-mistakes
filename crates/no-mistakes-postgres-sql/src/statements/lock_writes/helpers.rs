@@ -1,5 +1,5 @@
 use super::*;
-use crate::idents::ident_key;
+use crate::idents::{ident_key, relation_part_key};
 
 #[derive(Default)]
 struct Keys {
@@ -117,12 +117,15 @@ pub(super) fn column(
             if ids.len() >= 2
                 && !ids.iter().any(|id| generated(id, positions))
                 && qualifier.is_some_and(|qualifier| {
-                    ids[..ids.len() - 1]
-                        .iter()
-                        .map(ident_key)
-                        .collect::<Vec<_>>()
-                        .join(".")
-                        == qualifier
+                    let prefix = &ids[..ids.len() - 1];
+                    let join = |key: fn(&str) -> String| {
+                        prefix
+                            .iter()
+                            .map(|id| key(&ident_key(id)))
+                            .collect::<Vec<_>>()
+                            .join(".")
+                    };
+                    join(str::to_string) == qualifier || join(relation_part_key) == qualifier
                 }) =>
         {
             ids.last().map(ident_key)

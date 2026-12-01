@@ -53,6 +53,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/lookups.ts",
+          "line": 299,
+          "message": "src/lookups.ts:299: This lookup inserts before reading the same key. Read first and insert on a miss to avoid a write attempt for an existing key.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query('INSERT INTO public.\"Tags\" (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])",
+          "target": "lookup-insert-before-read"
+        },
+        {
+          "file": "src/lookups.ts",
           "line": 40,
           "message": "src/lookups.ts:40: This lookup inserts before reading the same key. Read first and insert on a miss to avoid a write attempt for an existing key.",
           "rule": "postgres-sql-shape-policy",

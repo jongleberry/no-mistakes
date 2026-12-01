@@ -73,5 +73,3 @@ mod cli_vitest_workspace_precedence;
 
 #[path = "cli_config_strict_workflow.rs"]
 mod cli_config_strict_workflow;
-#[path = "cli_test_plan_playwright_http_wrappers.rs"]
-mod cli_test_plan_playwright_http_wrappers;

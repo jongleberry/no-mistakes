@@ -29,6 +29,7 @@ mod native_fallback;
 mod native_fallback_lang;
 mod native_semantic_fallback;
 pub(crate) mod native_semantic_seeds;
+#[path = "../test_plan/playwright_coverage_warnings.rs"]
 mod playwright_coverage_warnings;
 mod targeted_triggers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

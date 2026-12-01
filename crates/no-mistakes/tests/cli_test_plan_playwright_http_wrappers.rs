@@ -1,4 +1,6 @@
 use crate::common::{fixture, run, stdout};
+use no_mistakes::config::v2::load_v2_config;
+use no_mistakes::fetch::configured_http_client_helpers;
 use serde_json::{json, Value};
 
 fn report_in(fixture_name: &str, args: &[&str]) -> Value {
@@ -20,6 +22,14 @@ fn report(args: &[&str]) -> Value {
 
 #[test]
 fn selects_a_playwright_spec_from_a_service_reached_through_a_cached_client() {
+    let config = load_v2_config(&fixture("playwright-http-wrappers"), None).unwrap();
+    let helpers = configured_http_client_helpers(&config.tests.playwright.http_client_helpers);
+    assert_eq!(helpers.len(), 1);
+    assert_eq!(helpers[0].module, "./client");
+    assert_eq!(helpers[0].export, "serverApi");
+    assert_eq!(helpers[0].method, "get");
+    assert_eq!(helpers[0].url_argument, 0);
+
     let plan = report(&[
         "tests",
         "plan",
@@ -28,7 +38,10 @@ fn selects_a_playwright_spec_from_a_service_reached_through_a_cached_client() {
         "backend/service.ts",
     ]);
     assert_eq!(plan["fallback_triggered"], false);
-    assert_eq!(plan["groups"][0]["selected"], json!(["e2e/catalog.spec.ts"]));
+    assert_eq!(
+        plan["groups"][0]["selected"],
+        json!(["e2e/catalog.spec.ts"])
+    );
     assert_eq!(
         plan["selected_tests"][0]["reasons"],
         json!([{
@@ -58,7 +71,10 @@ fn warns_when_sampling_is_the_only_selection_for_a_backend_change() {
     ]);
     assert_eq!(plan["fallback_triggered"], false);
     assert_eq!(plan["groups"][0]["selected"], json!([]));
-    assert_eq!(plan["groups"][1]["selected"], json!(["e2e/catalog.spec.ts"]));
+    assert_eq!(
+        plan["groups"][1]["selected"],
+        json!(["e2e/catalog.spec.ts"])
+    );
     insta::assert_snapshot!(
         "playwright_backend_unreachable",
         serde_json::to_string_pretty(&plan["warnings"]).unwrap()
@@ -88,7 +104,10 @@ fn warns_when_a_playwright_project_has_multiple_unbound_apps() {
         "web/app/catalog/page.tsx",
     ]);
     assert_eq!(plan["fallback_triggered"], false);
-    assert_eq!(plan["warnings"][0]["type"], "playwright-app-binding-ambiguous");
+    assert_eq!(
+        plan["warnings"][0]["type"],
+        "playwright-app-binding-ambiguous"
+    );
     assert_eq!(plan["warnings"][0]["file"], "ambiguous.yml");
 }
 
@@ -96,31 +115,62 @@ fn warns_when_a_playwright_project_has_multiple_unbound_apps() {
 fn single_segment_params_do_not_match_multi_segment_calls_and_native_fetch_is_excluded() {
     let matched_param = report_in(
         "playwright-http-wrappers-boundaries",
-        &["tests", "plan", "playwright", "--changed-file", "backend/user.ts"],
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/user.ts",
+        ],
     );
-    assert_eq!(matched_param["groups"][0]["selected"], json!(["e2e/users.spec.ts"]));
+    assert_eq!(
+        matched_param["groups"][0]["selected"],
+        json!(["e2e/users.spec.ts"])
+    );
 
     let matched_wildcard = report_in(
         "playwright-http-wrappers-boundaries",
-        &["tests", "plan", "playwright", "--changed-file", "backend/files.ts"],
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/files.ts",
+        ],
     );
-    assert_eq!(matched_wildcard["groups"][0]["selected"], json!(["e2e/users.spec.ts"]));
+    assert_eq!(
+        matched_wildcard["groups"][0]["selected"],
+        json!(["e2e/users.spec.ts"])
+    );
 
     let unmatched_extra_segment = report_in(
         "playwright-http-wrappers-boundaries",
-        &["tests", "plan", "playwright", "--changed-file", "backend/item.ts"],
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/item.ts",
+        ],
     );
     assert_eq!(unmatched_extra_segment["groups"][0]["selected"], json!([]));
     assert!(unmatched_extra_segment["warnings"]
         .as_array()
         .unwrap()
         .iter()
-        .any(|warning| warning["type"] == "playwright-backend-unreachable"
-            && warning["file"] == "backend/item.ts"));
+        .any(
+            |warning| warning["type"] == "playwright-backend-unreachable"
+                && warning["file"] == "backend/item.ts"
+        ));
 
     let http_deps = report_in(
         "playwright-http-wrappers-boundaries",
-        &["dependencies", "--relationship", "http", "web/http/users.ts"],
+        &[
+            "dependencies",
+            "--relationship",
+            "http",
+            "web/http/users.ts",
+        ],
     );
     let http_targets: Vec<_> = http_deps["files"]
         .as_array()

@@ -43,7 +43,7 @@ pub use args::*;
 mod plan_types;
 pub use plan_types::*;
 
-include!("warnings.rs");
+include!("../test_plan/warnings.rs");
 
 pub fn run(args: TestsArgs) -> Result<ExitCode> {
     match args.command {

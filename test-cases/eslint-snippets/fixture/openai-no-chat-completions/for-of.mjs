@@ -133,3 +133,19 @@ for (const [{ chat: { completions: mixedInner } }] of [
 ]) {
   mixedInner.create({});
 }
+
+for (const [[{ chat: { completions: deepClient } }]] of [[[new OpenAI()]]]) {
+  deepClient.create({});
+}
+
+const deepLocal = [[[{ chat: { completions: { create() {} } } }]]];
+for (const [[{ chat: { completions: deepPlain } }]] of deepLocal) {
+  deepPlain.create({});
+}
+
+function hiddenRows() {
+  return [[[new OpenAI()]]];
+}
+for (const [[{ chat: { completions: hiddenDeep } }]] of hiddenRows()) {
+  hiddenDeep.create({});
+}

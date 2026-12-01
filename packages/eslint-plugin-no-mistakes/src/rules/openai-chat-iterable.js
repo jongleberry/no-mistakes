@@ -123,24 +123,39 @@ function arrayElementOrigin(node, context, modules, classify) {
   return elementOrigin(array, context, modules, new Set(), classify);
 }
 
-function readsInnerElements(pattern) {
+function arrayDepth(pattern) {
+  let depth = 1;
   for (const element of pattern.elements) {
-    if (!element || element.type === "RestElement") continue;
     const nested = bindingPattern(element);
-    if (nested?.type === "ArrayPattern") return false;
+    if (nested?.type === "ArrayPattern") depth = Math.max(depth, 1 + arrayDepth(nested));
   }
-  return true;
+  return depth;
 }
 
-function nestedArrayOrigin(node, context, modules, classify) {
+function patternAtDepth(pattern, depth) {
+  if (depth === 1) return pattern;
+  for (const element of pattern.elements) {
+    const nested = bindingPattern(element);
+    if (nested?.type === "ArrayPattern") return patternAtDepth(nested, depth - 1);
+  }
+  return pattern;
+}
+
+function nestedArrayOrigin(node, depth, context, modules, classify) {
   const array = arrayExpression(node, context, new Set());
   if (!array || array.elements.length === 0) return null;
   let acc = null;
   for (const element of array.elements) {
     if (!element || element.type === "SpreadElement") return null;
-    const inner = arrayExpression(element, context, new Set());
-    if (!inner) return null;
-    const origin = elementOrigin(inner, context, modules, new Set(), classify);
+    let origin = null;
+    if (depth === 1) {
+      const inner = arrayExpression(element, context, new Set());
+      if (!inner) return null;
+      origin = elementOrigin(inner, context, modules, new Set(), classify);
+    } else {
+      origin = nestedArrayOrigin(element, depth - 1, context, modules, classify);
+      if (!origin) return null;
+    }
     acc = acc ? merge(acc, origin) : origin;
     if (acc.status === UNKNOWN) return acc;
   }
@@ -153,12 +168,16 @@ function forOfBinding(statement, context, modules, classify) {
     left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
   );
   if (!pattern) return null;
-  // `[[client]]` with `[{ chat }]` reads the inner client. A further array pattern does not.
-  if (pattern.type === "ArrayPattern" && readsInnerElements(pattern)) {
-    const nested = nestedArrayOrigin(statement.right, context, modules, classify);
+  if (pattern.type === "ArrayPattern") {
+    const depth = arrayDepth(pattern);
+    const nested = nestedArrayOrigin(statement.right, depth, context, modules, classify);
     if (nested) {
       if (nested.status === OTHER) return null;
-      return { pattern, status: nested.status, segments: nested.segments };
+      const walked = depth === 1 ? pattern : patternAtDepth(pattern, depth);
+      return { pattern: walked, status: nested.status, segments: nested.segments };
+    }
+    if (depth > 1 && !arrayExpression(statement.right, context, new Set())) {
+      return { pattern, status: UNKNOWN, segments: [] };
     }
   }
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);

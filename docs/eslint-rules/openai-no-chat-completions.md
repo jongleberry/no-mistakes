@@ -123,7 +123,10 @@ cannot trace is unknown. The same pattern on a known client stays quiet,
 because it matches each element and does not read that client's `chat`.
 An array of arrays is one level deeper, so
 `for (const [{ chat }] of [[new OpenAI()]])` reads the inner client. A local
-object in that inner array stays quiet. An object property that holds an
+object in that inner array stays quiet. Another array level does the same, so
+`for (const [[{ chat }]] of [[[new OpenAI()]]])` reads that client. A local
+object at that depth stays quiet. An iterable this file cannot see at that
+depth is unknown. An object property that holds an
 array uses those elements, so
 `const { clients: [{ chat }] } = { clients: [new OpenAI()] }` is the SDK.
 An object pattern nested under an array parameter is unknown. `import OpenAI = require("openai")`,

@@ -147,6 +147,8 @@ const cases = [
       `118:${unknown}`,
       `126:${unknown}`,
       `130:${unknown}`,
+      `137:${violation}`,
+      `149:${unknown}`,
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],

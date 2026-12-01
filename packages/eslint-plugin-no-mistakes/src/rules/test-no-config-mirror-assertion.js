@@ -9,15 +9,13 @@ const {
   stableConstInitializer,
 } = require("./async-target-bindings");
 const { bindingResolver, isFilesystemMock } = require("./test-no-fixed-temp-paths-bindings");
+const { createPathResolver, normalizeFixtureDirs } = require("./test-no-config-mirror-paths");
 const {
-  createPathResolver,
-  normalizeFixtureDirs,
-  pathVariable,
-} = require("./test-no-config-mirror-paths");
-const {
+  changesWorkingDirectory,
   effectiveExemptionScope,
   enclosingSuiteChain,
   isExemptInScope,
+  pathVariable,
   recordScopePath,
 } = require("./test-no-config-mirror-scopes");
 const { classifyExpectCall, writePathArgument } = require("./test-no-config-mirror-sinks");
@@ -29,7 +27,7 @@ const { analyzeSourceUsage } = require("./test-no-config-mirror-flow");
 const RULE_NAME = "test-no-config-mirror-assertion";
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
-const EXTRA_MODULES = ["fs-extra", "yaml", "js-yaml", "url", "util"];
+const EXTRA_MODULES = ["fs-extra", "yaml", "js-yaml", "url", "util", "process"];
 const MOCK_EXTRA_MODULES = new Set(["fs-extra"]);
 
 function buildConfiguredParsers(parsers) {
@@ -90,6 +88,7 @@ module.exports = rule(
     );
 
     let mocksFilesystem = false;
+    let cwdMayChange = false;
     const promisifiedVars = new Set();
     const helperCandidates = [];
     const calls = [];
@@ -109,8 +108,10 @@ module.exports = rule(
 
     const unstablePath = (node) =>
       hasSharedUrlInput(node, context, resolve, usesUrlWithoutMutation);
+    const stableCwdPath = (path) => !cwdMayChange || path?.anchor === "fileDir" || path?.fixedRoot;
 
     function recordExemption(scope, arg, path, allowVariable = true) {
+      if (!stableCwdPath(path)) return;
       const variable = allowVariable ? pathVariable(arg, context) : null;
       if (!unstablePath(arg)) {
         recordScopePath(exemptPaths, scope, path, variable);
@@ -121,6 +122,19 @@ module.exports = rule(
         stableConstInitializer(unwrapExpression(arg), context, new Set())
       ) {
         recordScopePath(exemptPaths, scope, null, variable);
+      }
+    }
+
+    function collectExemptions() {
+      for (const node of calls) {
+        const binding = resolve(node.callee);
+        const scope = effectiveExemptionScope(node, context);
+        const writeArg = writePathArgument(node, binding);
+        if (writeArg) recordExemption(scope, writeArg, resolvePath(writeArg));
+        collectExecutedArguments(node, binding, context, executionText, (arg, cwd) => {
+          const path = resolveExecutedPath(arg, cwd, unstablePath(cwd));
+          recordExemption(scope, arg, path, cwd === undefined || path?.absolute === true);
+        });
       }
     }
 
@@ -150,24 +164,20 @@ module.exports = rule(
           return;
         }
         calls.push(node);
+        if (!cwdMayChange) cwdMayChange = changesWorkingDirectory(node, binding, context);
         const classified = classifyExpectCall(node, context);
         if (classified) expectMap.set(classified.expectCall, classified);
-        const scope = effectiveExemptionScope(node, context);
-        const writeArg = writePathArgument(node, binding);
-        if (writeArg) recordExemption(scope, writeArg, resolvePath(writeArg));
-        collectExecutedArguments(node, binding, context, executionText, (arg, cwd) => {
-          const path = resolveExecutedPath(arg, cwd, unstablePath(cwd));
-          recordExemption(scope, arg, path, cwd === undefined);
-        });
       },
       "Program:exit"() {
         if (mocksFilesystem) return;
+        collectExemptions();
         const sources = collectSources({
           calls,
           helperCandidates,
           resolve,
           resolvePath,
           unstablePath,
+          stableCwdPath,
           promisifiedVars,
           parserBindings,
           context,

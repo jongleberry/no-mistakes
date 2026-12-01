@@ -66,3 +66,11 @@ it("keeps a relative script reportable when its working directory is unstable", 
   execFileSync("node", ["worker.js"], { cwd });
   expect(readFileSync(new URL("./scripts/worker.js", import.meta.url), "utf8")).toContain("value");
 });
+
+it("exempts a captured absolute script with explicit child cwd", () => {
+  const location = new URL("./scripts/worker.js", import.meta.url);
+  const script = fileURLToPath(location);
+  location.pathname = "/different.js";
+  execFileSync("node", [script], { cwd: "." });
+  expect(readFileSync(script, "utf8")).toContain("value");
+});

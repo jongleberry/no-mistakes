@@ -14,6 +14,7 @@ const {
   hasIndependentRoot,
   isAbsoluteOperand,
   markAbsolute,
+  normalizeLiteralPath,
   normalizePathResult,
   parentOperand,
   pathOperands,
@@ -30,17 +31,6 @@ function normalizeFixtureDirs(configured) {
   return new Set(raw.map((entry) => entry.replace(/^\/+|\/+$/g, "")).filter(Boolean));
 }
 
-function pathVariable(node, context) {
-  const seen = new Set();
-  let expr = unwrapExpression(node);
-  while (expr?.type === "Identifier") {
-    const init = unwrapExpression(stableConstInitializer(expr, context, seen));
-    if (init?.type !== "Identifier") return resolveVariable(expr, context);
-    expr = init;
-  }
-  return null;
-}
-
 function isImportMetaProp(node, prop) {
   return (
     node?.type === "MemberExpression" &&
@@ -55,6 +45,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
   const anchors = { cwd, fileDir: directoryName(filename, cwd) };
   const normalize = (anchor, segments) =>
     normalizePathResult(anchor, segments, fixtureDirs, anchors);
+  const resolveLiteralPath = (value) => normalizeLiteralPath(value, fixtureDirs, anchors);
   function resolveStringArg(input, env, seen) {
     const node = unwrapExpression(input);
     const direct = literalString(node);
@@ -67,8 +58,9 @@ function createPathResolver(context, resolve, fixtureDirs) {
   }
 
   function resolvePath(input, env = null, seen = new Set()) {
-    if (typeof input === "string") return normalize("cwd", [input]);
     const node = unwrapExpression(input);
+    const lit = typeof input === "string" ? input : literalString(node);
+    if (lit !== null) return resolveLiteralPath(lit);
     if (!node) return null;
     if (isTempAnchor(node, resolve)) return { kind: "temp" };
     if (node.type === "Identifier") {
@@ -80,8 +72,6 @@ function createPathResolver(context, resolve, fixtureDirs) {
       const init = stableConstInitializer(node, context, seen);
       return init ? resolvePath(init, env, seen) : null;
     }
-    const lit = literalString(node);
-    if (lit !== null) return normalize("cwd", [lit]);
     if (isImportMetaProp(node, "dirname")) return { kind: "anchor", anchor: "fileDir" };
     if (
       node.type === "NewExpression" &&
@@ -129,7 +119,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
         return input?.urlObject ? { ...input, urlObject: false } : null;
       }
       const path = fileUrlPath(literal, cwd);
-      return path === null ? null : normalize("cwd", [path]);
+      return path === null ? null : resolveLiteralPath(path);
     }
     if (binding === "path.dirname") return resolveDirnamePath(node.arguments[0], env, seen);
     if (
@@ -212,4 +202,4 @@ function createPathResolver(context, resolve, fixtureDirs) {
   return { resolvePath, resolveExecutedPath, executionText };
 }
 
-module.exports = { createPathResolver, normalizeFixtureDirs, pathVariable };
+module.exports = { createPathResolver, normalizeFixtureDirs };

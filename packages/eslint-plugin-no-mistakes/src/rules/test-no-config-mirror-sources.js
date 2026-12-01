@@ -3,8 +3,7 @@
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { isUnshadowedGlobal } = require("./test-no-fixed-temp-paths-bindings");
-const { pathVariable } = require("./test-no-config-mirror-paths");
-const { sourceDeclarationLineNode } = require("./test-no-config-mirror-scopes");
+const { pathVariable, sourceDeclarationLineNode } = require("./test-no-config-mirror-scopes");
 
 const READ_METHODS = new Set([
   "fs.readFileSync",
@@ -86,6 +85,7 @@ function collectSources({
   resolve,
   resolvePath,
   unstablePath,
+  stableCwdPath,
   promisifiedVars,
   parserBindings,
   context,
@@ -111,8 +111,8 @@ function collectSources({
       sources.push({
         node: call,
         stmt: sourceDeclarationLineNode(call),
-        pathKey: unstablePath(pathArg) ? null : resolved.key,
-        pathVar: pathVariable(pathArg, context),
+        pathKey: !stableCwdPath(resolved) || unstablePath(pathArg) ? null : resolved.key,
+        pathVar: stableCwdPath(resolved) ? pathVariable(pathArg, context) : null,
         callbackParam,
       });
       continue;
@@ -137,10 +137,14 @@ function collectSources({
       node: call,
       stmt: sourceDeclarationLineNode(call),
       pathKey:
-        unstablePath(helper.pathExpr) || (usedArgument && unstablePath(argument))
+        !stableCwdPath(resolved) ||
+        unstablePath(helper.pathExpr) ||
+        (usedArgument && unstablePath(argument))
           ? null
           : resolved.key,
-      pathVar: pathVariable(readsArgumentPath ? argument : helper.pathExpr, context),
+      pathVar: stableCwdPath(resolved)
+        ? pathVariable(readsArgumentPath ? argument : helper.pathExpr, context)
+        : null,
       callbackParam: null,
     });
   }

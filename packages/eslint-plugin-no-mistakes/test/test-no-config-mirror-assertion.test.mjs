@@ -117,8 +117,15 @@ it("snapshots config-mirror assertion diagnostics in ESLint and Oxlint", async (
   ).toMatchFileSnapshot("snapshots/test-no-config-mirror-assertion.snap");
 });
 
-it("uses the same identity for paths relative to cwd and to the test file", async () => {
-  const file = "path-identity.test.ts";
+it.each([
+  {
+    file: "path-identity.test.ts",
+    lines: [14, 19, 26, 38, 54, 77, 86, 99, 106, 129, 136],
+    snapshot: "path-identity",
+  },
+  { file: "runtime-cwd.test.ts", lines: [7, 21], snapshot: "runtime-cwd" },
+  { file: "imported-cwd.test.ts", lines: [8], snapshot: "imported-cwd" },
+])("tracks file identity in $file", async ({ file, lines, snapshot }) => {
   const eslint = pluginFindings(fixture(`${rule}/${file}`), rule, { fixtureDirs: [] }, file);
   const result = spawnSync(
     process.execPath,
@@ -135,10 +142,10 @@ it("uses the same identity for paths relative to cwd and to the test file", asyn
   expect(result.stderr).toBe("");
   expect(result.status).toBe(1);
   const oxlint = oxlintFindings(JSON.parse(result.stdout).diagnostics);
-  expect(eslint.map(({ line }) => line)).toEqual([14, 19, 26, 38, 54, 77, 86, 99, 106, 129, 136]);
-  expect(oxlint.map(({ line }) => line)).toEqual([14, 19, 26, 38, 54, 77, 86, 99, 106, 129, 136]);
+  expect(eslint.map(({ line }) => line)).toEqual(lines);
+  expect(oxlint.map(({ line }) => line)).toEqual(lines);
   await expect(snapshotDocument({ eslint, oxlint })).toMatchFileSnapshot(
-    "snapshots/test-no-config-mirror-path-identity.snap",
+    `snapshots/test-no-config-mirror-${snapshot}.snap`,
   );
 });
 

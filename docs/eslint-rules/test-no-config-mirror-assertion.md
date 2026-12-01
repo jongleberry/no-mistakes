@@ -1,5 +1,7 @@
 # `no-mistakes/test-no-config-mirror-assertion`
 
+<!-- cspell:ignore chdir -->
+
 ## Why
 
 A test that reads a tracked repository file by a static path and asserts literal
@@ -51,6 +53,11 @@ The rule does **not** flag:
   when its destination is statically known and the URL cannot have changed.
 - Files that mock `fs`, `fs/promises`, or `fs-extra` with `vi.mock` or
   `jest.mock`, or tests that pass the read text into production code under test.
+
+When the test file changes the working directory with a recognized
+`process.chdir()` call, the rule grants path exemptions only for fixed roots,
+such as a file URL or a rooted literal. Use those paths when a test writes
+or executes a file and then asserts its contents after changing directories.
 
 ## Disallowed
 

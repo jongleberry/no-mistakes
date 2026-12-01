@@ -131,6 +131,13 @@ function markAbsolute(resolved, absolute) {
   return absolute ? { ...resolved, absolute: true } : resolved;
 }
 
+function normalizeLiteralPath(value, fixtureDirs, anchors) {
+  return {
+    ...normalizePathResult("cwd", [value], fixtureDirs, anchors),
+    fixedRoot: hasIndependentRoot(value, anchors.cwd),
+  };
+}
+
 function directoryName(path, base) {
   const style = isWindowsBase(base) || isDrivePath(path) ? win32 : posix;
   return pathSeparators(style.dirname(path), base);
@@ -179,6 +186,7 @@ module.exports = {
   hasIndependentRoot,
   isAbsoluteOperand,
   markAbsolute,
+  normalizeLiteralPath,
   normalizePathResult,
   parentOperand,
   pathOperands,

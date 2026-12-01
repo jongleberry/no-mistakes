@@ -1,0 +1,88 @@
+use super::*;
+use crate::codebase::check_outcome::{check_application_key, CheckFailure, Prerequisite};
+use crate::codebase::ts_source::{FileInventory, SourceStore};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+fn run(config_name: &str, skip_application: bool) -> Vec<(String, String)> {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/test-correspondence/baseline"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(config_name))).unwrap();
+    let plan = test_correspondence::graph_plan(&config).unwrap();
+    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        ..Default::default()
+    };
+    let graph = DepGraph::build_with_plan(&root, &tsconfig, plan).unwrap();
+    let files = vec![root.join("existing.test.ts"), root.join("new.spec.ts")];
+    let mut inventory = files.clone();
+    inventory.extend(["existing.json", "stale.json"].map(|name| root.join(name)));
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&inventory)));
+    let shared = crate::codebase::check_facts::CheckFactMap {
+        files,
+        ..Default::default()
+    };
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    session.enable_partial_checks();
+    session.set_check_prerequisite("codebase.canonical-graph", Prerequisite::Ready(()));
+    if skip_application {
+        session.set_check_prerequisite(
+            &check_application_key(&config.rules[0], 1),
+            Prerequisite::Failed(vec![CheckFailure {
+                consumer: test_correspondence::RULE_ID.into(),
+                file: None,
+                property: None,
+                message: "failed application".into(),
+            }]),
+        );
+    }
+    let output = graph_rule_findings_with_session(
+        GraphRuleRequest {
+            root: &root,
+            config: &config,
+            config_path: None,
+            shared: &shared,
+            prepared_graph: None,
+            dependency_graph: Some(&graph),
+            inferred_roots: None,
+            sources: Some(&sources),
+            tsconfig_catalog: None,
+            prepared_vitest_projects: None,
+            prepared_playwright_projects: None,
+        },
+        Some(&session),
+    )
+    .unwrap();
+    output
+        .findings
+        .into_iter()
+        .map(|finding| (finding.rule, finding.file))
+        .collect()
+}
+
+#[test]
+fn partial_checks_share_baseline_rows_across_applications() {
+    assert_eq!(
+        run("overlapping.yml", false),
+        [(
+            "test-correspondence".to_owned(),
+            "existing.test.ts".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn partial_checks_report_baseline_rows_once_after_every_application() {
+    assert_eq!(
+        run("stale.yml", false),
+        [("unused-allow-entry".to_owned(), "stale.json".to_owned())]
+    );
+}
+
+#[test]
+fn skipped_application_does_not_report_its_baseline_rows_as_unused() {
+    assert!(run("stale.yml", true).is_empty());
+}

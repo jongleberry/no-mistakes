@@ -310,6 +310,16 @@ fn test_correspondence_baseline_reports_new_findings() {
                 "test-cases/rules/test-correspondence/baseline",
                 "overlapping.yml",
             ),
+            case(
+                "stale",
+                "test-cases/rules/test-correspondence/baseline",
+                "stale.yml",
+            ),
+            case(
+                "compact",
+                "test-cases/rules/test-correspondence/baseline",
+                "compact.yml",
+            ),
         ],
         &[],
         &[],
@@ -324,4 +334,18 @@ fn test_correspondence_baseline_reports_new_findings() {
     let findings = overlapping["report"]["rules"].as_array().unwrap();
     assert_eq!(findings.len(), 1, "{overlapping}");
     assert_eq!(findings[0]["file"], "existing.test.ts", "{overlapping}");
+    let stale = &report["stale"];
+    assert_eq!(stale["exitCode"], 0, "{stale}");
+    assert!(
+        stale["report"]["rules"].as_array().unwrap().is_empty(),
+        "{stale}"
+    );
+    let advisories = stale["report"]["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{stale}");
+    assert_eq!(advisories[0]["rule"], "unused-allow-entry", "{stale}");
+    assert_eq!(advisories[0]["file"], "stale.json", "{stale}");
+    assert_eq!(advisories[0]["line"], 7, "{stale}");
+    let compact = &report["compact"]["report"]["advisories"];
+    assert_eq!(compact.as_array().unwrap().len(), 1, "{compact}");
+    assert_eq!(compact[0]["line"], 1, "{compact}");
 }

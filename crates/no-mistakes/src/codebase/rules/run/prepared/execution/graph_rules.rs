@@ -43,6 +43,7 @@ pub(super) fn graph_rule_findings_with_session(
     let mut findings = Vec::new();
     let mut advisories = Vec::new();
     let mut correspondence_baselines = Baselines::default();
+    let mut audit_baselines = true;
     if session.is_some_and(|session| session.partial_checks_enabled()) {
         let production = "production-exports-only-used-by-tests";
         if request.config.rule_configured(production) {
@@ -82,6 +83,7 @@ pub(super) fn graph_rule_findings_with_session(
                     session.and_then(|session| session.check_prerequisite(&key)),
                     Some(crate::codebase::check_outcome::Prerequisite::Failed(_))
                 ) {
+                    audit_baselines &= *consumer != test_correspondence::RULE_ID;
                     continue;
                 }
                 let mut config = request.config.clone();
@@ -112,6 +114,9 @@ pub(super) fn graph_rule_findings_with_session(
             &mut findings,
             &mut advisories,
         )?;
+    }
+    if audit_baselines {
+        findings.extend(correspondence_baselines.unused());
     }
     Ok(
         no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics {
@@ -191,3 +196,6 @@ mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod prerequisite_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod correspondence_baseline_tests;

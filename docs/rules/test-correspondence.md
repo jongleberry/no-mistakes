@@ -221,6 +221,14 @@ contains a JSON array of triples with the finding file, message, and target
 all scopes that share the file. The key tolerates line edits and leaves added
 findings visible. Remove rows as the corresponding tests are fixed.
 
+A row that no longer matches a finding is reported as an `unused-allow-entry`
+diagnostic at its line in the baseline file. A stale row could otherwise
+suppress a new finding that has the same file and message. The rows of one
+baseline are consumed by every rule application that names it, so a row counts
+as used when any of them reports the finding. Policy follows
+[`reportUnusedAllowEntries`](../configuration/suppressions.md#allow-entry-hygiene):
+advisory by default, failing with `report`, omitted with `ignore`.
+
 This repository enables both checks for Rust and TS/JS tests in the configured
 scopes. The `test-to-source` direction checks existing and new tests. AST
 analysis compares the repository baseline with the change's base commit and

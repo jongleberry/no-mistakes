@@ -1,6 +1,6 @@
 use sqlparser::ast::{
-    FromTable, JoinConstraint, JoinOperator, OnConflictAction, OnInsert, Statement, TableFactor,
-    TableWithJoins, UpdateTableFromKind,
+    Delete, FromTable, JoinConstraint, JoinOperator, OnConflictAction, OnInsert, Statement,
+    TableFactor, TableWithJoins, Update, UpdateTableFromKind,
 };
 use std::collections::BTreeMap;
 
@@ -23,31 +23,29 @@ pub(in super::super) fn check_upsert(
     }
 }
 
-pub(in super::super) fn check_write_joins(
-    statement: &Statement,
+pub(in super::super) fn check_update_joins(
+    update: &Update,
     ctes: &BTreeMap<String, super::super::VisibleCte<'_>>,
     out: &mut Vec<super::super::StatementLockCheck>,
 ) {
-    match statement {
-        Statement::Update(update) => {
-            check_table_joins(&update.table, ctes, out);
-            if let Some(
-                UpdateTableFromKind::AfterSet(tables) | UpdateTableFromKind::BeforeSet(tables),
-            ) = &update.from
-            {
-                for table in tables {
-                    check_table_joins(table, ctes, out);
-                }
-            }
+    check_table_joins(&update.table, ctes, out);
+    if let Some(UpdateTableFromKind::AfterSet(tables) | UpdateTableFromKind::BeforeSet(tables)) =
+        &update.from
+    {
+        for table in tables {
+            check_table_joins(table, ctes, out);
         }
-        Statement::Delete(delete) => {
-            let (FromTable::WithFromKeyword(tables) | FromTable::WithoutKeyword(tables)) =
-                &delete.from;
-            for table in tables.iter().chain(delete.using.iter().flatten()) {
-                check_table_joins(table, ctes, out);
-            }
-        }
-        _ => {}
+    }
+}
+
+pub(in super::super) fn check_delete_joins(
+    delete: &Delete,
+    ctes: &BTreeMap<String, super::super::VisibleCte<'_>>,
+    out: &mut Vec<super::super::StatementLockCheck>,
+) {
+    let (FromTable::WithFromKeyword(tables) | FromTable::WithoutKeyword(tables)) = &delete.from;
+    for table in tables.iter().chain(delete.using.iter().flatten()) {
+        check_table_joins(table, ctes, out);
     }
 }
 

@@ -115,3 +115,16 @@ fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
         ]
     );
 }
+
+#[test]
+fn report_with_unmarked_sites_is_not_clean() {
+    let mut report = LockInventoryReport::default();
+    assert!(report.is_clean());
+    report.unmarked.push(LockInventorySite {
+        key: "k".into(),
+        file: "locks.sql".into(),
+        line: 1,
+        category: "for-update".into(),
+    });
+    assert!(!report.is_clean());
+}

@@ -1,9 +1,9 @@
-INSERT INTO links (id) VALUES ($1);
-INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO NOTHING;
-INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET parent_id = NULL;
+INSERT INTO links (id) SELECT id FROM guards FOR UPDATE;
+INSERT INTO links (id) SELECT id FROM guards FOR UPDATE ON CONFLICT (id) DO NOTHING;
+INSERT INTO links (id) SELECT id FROM guards FOR UPDATE ON CONFLICT (id) DO UPDATE SET parent_id = NULL;
 INSERT INTO links (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET parent_id = NULL WHERE EXISTS (SELECT 1 FROM guards FOR UPDATE);
-SELECT 1;
-UPDATE links AS a SET parent_id = NULL FROM (gates AS g JOIN gates AS h ON EXISTS (SELECT 1 FROM guards FOR UPDATE)) WHERE a.id = g.id;
+CREATE TABLE tmp_locked AS SELECT id FROM guards FOR UPDATE;
+UPDATE links AS a SET parent_id = NULL FROM (gates AS g CROSS JOIN (gates AS h JOIN gates AS k ON EXISTS (SELECT 1 FROM guards FOR UPDATE))) WHERE a.id = g.id;
 DELETE FROM links USING (gates AS g JOIN gates AS h ON EXISTS (SELECT 1 FROM guards FOR UPDATE));
 UPDATE links SET parent_id = NULL WHERE EXISTS (TABLE guards FOR UPDATE);
 WITH a AS (SELECT id FROM links FOR UPDATE), b AS (SELECT id FROM guards) DELETE FROM links USING a WHERE links.id = a.id;

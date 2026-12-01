@@ -13,7 +13,11 @@ no-mistakes postgres lock-inventory --root . --config .no-mistakes.yml
 The report includes category counts, stable site keys, added and removed sites,
 unanalyzed SQL, grouped unresolved counts (`unanalyzedByReason` and
 `unanalyzedByDirectory`), and unresolved baseline deltas (`unanalyzedAdded` and
-`unanalyzedRemoved`). For SQL lock statements, comment-only, whitespace-only, and
+`unanalyzedRemoved`). When `requireReasonComment` is set, it also includes
+`unmarked` for lock sites missing the configured marker on the lock line or
+within `reasonCommentWindow` preceding lines (default `1`), omitting the field
+when every site is marked; `unmarked` sites fail the command (exit 1) regardless
+of baseline membership. For SQL lock statements, comment-only, whitespace-only, and
 line-movement changes within a file preserve a key; changing statement tokens,
 including literals and operators, or renaming a file creates a new identity.
 SQL helper keys use the qualified function name and duplicate ordinal, so

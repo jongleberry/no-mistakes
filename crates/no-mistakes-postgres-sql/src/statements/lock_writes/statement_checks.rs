@@ -66,6 +66,7 @@ fn check_write(
 ) {
     let (target, predicate, is_delete, has_extra_sources) = match statement {
         Statement::Update(update) => {
+            membership::check_update_joins(update, ctes, out);
             if let Some(check) = prior_value::classify(update, ctes, positions) {
                 out.push(check);
             }
@@ -77,6 +78,7 @@ fn check_write(
             )
         }
         Statement::Delete(delete) => {
+            membership::check_delete_joins(delete, ctes, out);
             let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
             (
                 single(from),
@@ -87,7 +89,6 @@ fn check_write(
         }
         _ => return membership::check_upsert(statement, ctes, out),
     };
-    membership::check_write_joins(statement, ctes, out);
     let (Some(target), Some(predicate)) = (target.filter(|t| t.joins.is_empty()), predicate) else {
         return;
     };

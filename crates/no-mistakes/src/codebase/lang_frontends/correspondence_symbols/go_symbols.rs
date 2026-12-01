@@ -41,7 +41,7 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                         continue;
                     }
                     if let Some(scope) = local_go_scope(node) {
-                        bind(&mut bindings, scope, name, binding_start(node));
+                        bind(&mut bindings, scope, name, binding_start(node, scope));
                     } else if !matches!(
                         node.kind(),
                         "parameter_declaration" | "type_parameter_declaration"

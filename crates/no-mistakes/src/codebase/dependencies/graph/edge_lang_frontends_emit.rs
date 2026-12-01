@@ -56,7 +56,10 @@ fn emit_lang_edges(
                     .iter()
                     .filter(|target| {
                         facts.files.get(*target).is_some_and(|other| {
-                            reference_target_allowed(file, other, reference)
+                            let parsed_go_reference = correspondence.is_some()
+                                && ref_kind == EdgeKind::GoReference
+                                && file.path.parent() == other.path.parent();
+                            (!parsed_go_reference && reference_target_allowed(file, other, reference))
                                 || correspondence.is_some_and(|symbols| {
                                     same_jvm_namespace(file, other, reference, ref_kind, symbols)
                                 })

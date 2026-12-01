@@ -3,7 +3,7 @@ package widget
 import "testing"
 
 func TestWidget(t *testing.T) {
-	if widget() != 1 {
+	if Widget() != 1 {
 		t.Fatal("widget")
 	}
 }

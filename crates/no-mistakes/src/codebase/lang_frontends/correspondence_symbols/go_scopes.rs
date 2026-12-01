@@ -34,9 +34,12 @@ pub(super) fn declares_range_variables(node: Node<'_>) -> bool {
     declares
 }
 
-pub(super) fn binding_start(node: Node<'_>) -> usize {
+pub(super) fn binding_start(node: Node<'_>, scope: Node<'_>) -> usize {
     match node.kind() {
         "var_spec" | "const_spec" => node.end_byte(),
+        "type_parameter_declaration" => scope
+            .child_by_field_name("name")
+            .map_or(node.start_byte(), |name| name.end_byte()),
         "parameter_declaration" | "variadic_parameter_declaration" => ancestors(node)
             .find(|owner| {
                 matches!(

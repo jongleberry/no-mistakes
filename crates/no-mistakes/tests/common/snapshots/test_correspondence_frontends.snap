@@ -90,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "csharp/src/Library/ImportOnly.cs"
         },
         {
+          "file": "go/constraint_test.go",
+          "line": 1,
+          "message": "go/constraint_test.go: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package widget",
+          "target": "go/constraint.go"
+        },
+        {
           "file": "go/generic_test.go",
           "line": 1,
           "message": "go/generic_test.go: test must use its corresponding source module",
@@ -119,6 +127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "package widget",
           "target": "go/rng.go"
+        },
+        {
+          "file": "go/shadowed_test.go",
+          "line": 1,
+          "message": "go/shadowed_test.go: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package widget",
+          "target": "go/shadowed.go"
         },
         {
           "file": "java/src/test/java/example/QualifiedOnlyTest.java",

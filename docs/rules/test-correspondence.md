@@ -118,10 +118,10 @@ clauses, and static references, and prefers the test's own application when two
 applications declare one class. Go resolves unexported names within their
 declared package, observes nested module boundaries, and requires the
 expected source to share the test's package directory. A Go local binding
-hides a name only after its declaration, and type aliases and range variables
-count as declarations. Type parameters of a generic type or alias stay within
-its declaration. A type-switch alias binds within its case bodies. A select
-receive or range assignment using `=` can reference an existing package
+hides a name only after its declaration, including when the name is exported.
+Type parameters are in scope after the owning function or type name, including
+within earlier constraints. A type-switch alias binds within its case bodies.
+A select receive or range assignment using `=` can reference an existing package
 variable. A parameter name in an interface method signature has scope only
 within that signature. Python
 import lookup uses the application’s

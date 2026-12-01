@@ -98,11 +98,10 @@ impl ScopeVisitor<'_> {
     }
 
     fn record_append_link(&mut self, receiver: &str, call: &CallExpression<'_>) {
-        if call.arguments.len() != 1 {
-            return;
-        }
-        let Some(arg) = first_call_argument(call) else {
-            return;
+        let arg = if call.arguments.len() == 1 {
+            first_call_argument(call)
+        } else {
+            None
         };
         let Some((scope_index, binding)) = self
             .scopes
@@ -119,7 +118,7 @@ impl ScopeVisitor<'_> {
             || binding.builder_identity.is_some()
             || binding.sql.is_some()
             || self.call_fragment_state.builders.contains_key(&key)
-            || self.is_tagged_sql_fragment(arg);
+            || arg.is_some_and(|arg| self.is_tagged_sql_fragment(arg));
         if !known_builder {
             return;
         }
@@ -141,6 +140,16 @@ impl ScopeVisitor<'_> {
                 },
             );
         let deferred = self.append_crosses_function(receiver);
+        let Some(arg) = arg else {
+            if binding.initialized {
+                self.push_opaque_marker(
+                    key,
+                    call.span.start,
+                    (!deferred).then_some(context).flatten(),
+                );
+            }
+            return;
+        };
         let straight_line = !deferred && (self.control_depth, self.loop_depth) == decl_depth;
         if !deferred
             && binding.initialized
@@ -171,17 +180,11 @@ impl ScopeVisitor<'_> {
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
         if !runtime_loop::keep_unknown(self, call, &mut added, runtime_append) {
             if binding.initialized {
-                let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-                    self.source,
-                    call.span.start as usize,
+                self.push_opaque_marker(
+                    key,
+                    call.span.start,
+                    (!deferred).then_some(context).flatten(),
                 );
-                let trace = self.call_fragment_state.builders.entry(key).or_default();
-                if !deferred && trace.prefix.is_none() {
-                    trace.prefix = context;
-                }
-                trace
-                    .fragments
-                    .push(CallSqlFragment::opaque_marker(line, call.span.start));
             }
             return;
         }

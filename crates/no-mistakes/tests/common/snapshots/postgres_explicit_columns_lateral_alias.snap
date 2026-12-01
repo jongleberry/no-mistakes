@@ -85,6 +85,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users"
         },
         {
+          "file": "src/opaque-spacing.ts",
+          "line": 15,
+          "message": "src/opaque-spacing.ts:15: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/opaque-spacing.ts",
+          "line": 24,
+          "message": "src/opaque-spacing.ts:24: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/opaque-spacing.ts",
+          "line": 8,
+          "message": "src/opaque-spacing.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
           "file": "src/open-clause.ts",
           "line": 20,
           "message": "src/open-clause.ts:20: SELECT * reads every column of users, including columns added later; list the columns the caller uses",

@@ -132,11 +132,12 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   same line and relation is the narrowed one is not tracked, so the report
   names the line, not the alias. Where the consumer lives only in a fragment that cannot be
   parsed, the star is judged as before. An `append` whose argument cannot be
-  recovered (`q.append(columns)`, including one inside `columns.forEach(...)` or a
+  recovered (`q.append(columns)`, a spread `q.append(...columns)`, including one inside `columns.forEach(...)` or a
   nested function) is recorded by the extractor as an opaque
   piece at its position, and it may add columns, tables or aliases. When one sits
   before the last recovered piece, or after it while the text is still inside
-  parentheses, at `ORDER BY` / `GROUP BY`, or after a trailing comma, nothing is
+  parentheses, at `ORDER BY` / `GROUP BY` (however the words are separated by
+  whitespace or followed by comments), or after a trailing comma, nothing is
   narrowed and each piece's stars are reported as on a
   lone fragment. An opaque `append` after the last recovered piece, outside
   parentheses (a trailing filter such as `q.append(extra)`), keeps the narrowing.

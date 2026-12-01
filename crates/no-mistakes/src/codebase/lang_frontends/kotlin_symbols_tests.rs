@@ -114,3 +114,26 @@ fn destructuring_and_loop_bindings_start_after_their_initializers() {
         .calls
         .contains("compute"));
 }
+
+#[test]
+fn enum_members_shadow_package_functions_before_their_declaration() {
+    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/EnumShadowTest.kt"));
+    assert!(!collect(source)
+        .expect("symbols")
+        .calls
+        .contains("enumScore"));
+}
+
+#[test]
+fn catch_parameter_shadows_only_inside_its_catch() {
+    let shadowed = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/CatchShadowTest.kt"));
+    assert!(!collect(shadowed)
+        .expect("symbols")
+        .type_references
+        .contains("CatchValue"));
+    let outside = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/CatchOutsideTest.kt"));
+    assert!(collect(outside)
+        .expect("symbols")
+        .calls
+        .contains("OutsideValue"));
+}

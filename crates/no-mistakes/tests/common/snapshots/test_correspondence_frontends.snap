@@ -103,12 +103,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "kotlin/src/main/kotlin/example/AliasOnly.kt"
         },
         {
+          "file": "kotlin/src/test/kotlin/example/CatchShadowTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/CatchShadowTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example",
+          "target": "kotlin/src/main/kotlin/example/CatchShadow.kt"
+        },
+        {
           "file": "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt",
           "line": 1,
           "message": "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt: test must use its corresponding source module",
           "rule": "test-correspondence",
           "sourceLine": "package example",
           "target": "kotlin/src/main/kotlin/example/ConstructorShadow.kt"
+        },
+        {
+          "file": "kotlin/src/test/kotlin/example/EnumShadowTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/EnumShadowTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example",
+          "target": "kotlin/src/main/kotlin/example/EnumShadow.kt"
         },
         {
           "file": "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",

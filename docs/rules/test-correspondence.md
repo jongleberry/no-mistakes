@@ -101,6 +101,8 @@ A local declaration hides a call only after the declaration. A navigation
 receiver bound to a local value does not count as a classifier reference.
 Function-type parameter labels declare nothing. A `when` subject binding takes
 effect after its initializer and stays inside the expression.
+Enum members are in scope throughout their enum body. A catch parameter
+shadows a receiver within its catch clause.
 An aliased import binds its alias,
 leaving the original name available for same-package lookup.
 

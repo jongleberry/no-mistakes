@@ -57,6 +57,7 @@ fn regular_binding_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
                 | "function_declaration"
                 | "block"
                 | "class_body"
+                | "enum_class_body"
                 | "class_declaration"
                 | "lambda_literal"
                 | "for_statement"
@@ -64,7 +65,8 @@ fn regular_binding_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
         )
     })?;
     let from = match scope.kind() {
-        "source_file" | "class_body" => 0,
+        "source_file" | "class_body" | "enum_class_body" => 0,
+        "catch_block" => node.end_byte(),
         "for_statement" => named_children(scope)
             .last()
             .map_or(node.start_byte(), |body| body.start_byte()),

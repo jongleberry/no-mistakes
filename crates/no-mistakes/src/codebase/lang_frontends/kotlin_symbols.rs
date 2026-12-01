@@ -79,6 +79,15 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     record_binding(&mut local_bindings, node, name);
                 }
             }
+            "catch_block" => {
+                if let Some((parameter, name)) = named_children(node)
+                    .into_iter()
+                    .find(|child| child.kind() == "identifier")
+                    .and_then(|child| text(child, source).map(|name| (child, name)))
+                {
+                    record_binding(&mut local_bindings, parameter, name);
+                }
+            }
             "parameter" | "variable_declaration" | "class_parameter"
                 if node
                     .parent()

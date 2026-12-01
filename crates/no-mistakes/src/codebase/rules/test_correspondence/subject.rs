@@ -1,23 +1,21 @@
 use super::*;
 
 impl Application<'_> {
-    pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
-        let source = if self.layout.options.language == Language::Csharp {
+    fn test_project_source(&self, package: &Path) -> Option<&Path> {
+        if self.layout.options.language == Language::Csharp {
             self.dotnet_subjects.get(package).map(PathBuf::as_path)
         } else {
             None
-        };
-        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file), source)
+        }
+    }
+
+    pub(super) fn test_location(&self, file: &Path, package: &Path) -> Option<TestLocation> {
+        self.layout.test_location(file, package, self.graph.rust_test_facts.explicit_test(file), self.test_project_source(package))
     }
 
     pub(super) fn is_test_support(&self, file: &Path) -> bool {
         self.package(file).is_some_and(|package| {
-            let source = if self.layout.options.language == Language::Csharp {
-                self.dotnet_subjects.get(package).map(PathBuf::as_path)
-            } else {
-                None
-            };
-            self.layout.is_test_support(file, package, source)
+            self.layout.is_test_support(file, package, self.test_project_source(package))
         })
     }
 
@@ -26,6 +24,7 @@ impl Application<'_> {
             !self.graph.rust_test_facts.explicit_test_helper(file)
                 && !self.layout.auxiliary_integration(file, package, self.graph.rust_test_facts.explicit_test(file))
                 && self.test_location(file, package).is_none()
+                && !self.layout.is_test_support(file, package, self.test_project_source(package))
         })
     }
 

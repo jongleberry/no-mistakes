@@ -59,7 +59,15 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
             }
             "type_switch_statement" => {
                 if let Some(alias) = node.child_by_field_name("alias") {
-                    bind_identifiers(&mut bindings, node, alias, source, alias.end_byte());
+                    for case in children(node)
+                        .filter(|child| matches!(child.kind(), "type_case" | "default_case"))
+                    {
+                        if let Some(body) =
+                            children(case).find(|child| child.kind() == "statement_list")
+                        {
+                            bind_identifiers(&mut bindings, body, alias, source, body.start_byte());
+                        }
+                    }
                 }
             }
             "receive_statement" if declares_range_variables(node) => {
@@ -126,6 +134,7 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
                     | "type_switch_statement"
             ) || (container.child_by_field_name("left") != Some(parent)
                 && container.child_by_field_name("alias") != Some(parent))
+                || (container.kind() == "receive_statement" && !declares_range_variables(container))
         }),
         "binary_expression"
         | "unary_expression"

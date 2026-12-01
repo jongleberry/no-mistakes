@@ -56,6 +56,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "go/generic_test.go",
+          "line": 1,
+          "message": "go/generic_test.go: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package widget",
+          "target": "go/generic.go"
+        },
+        {
           "file": "go/orphan_test.go",
           "line": 1,
           "message": "go/orphan_test.go: test has no corresponding source in its expected location",
@@ -117,6 +125,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "package example",
           "target": "kotlin/src/main/kotlin/example/ShadowOnly.kt"
+        },
+        {
+          "file": "kotlin/src/test/kotlin/example/WhenShadowTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/WhenShadowTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example",
+          "target": "kotlin/src/main/kotlin/example/WhenShadow.kt"
         },
         {
           "file": "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt",

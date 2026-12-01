@@ -226,6 +226,7 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "python/tests/test_other.py",
             "python/tests/test_orphan.py",
             "python_custom/tests/integration/scenario.py",
+            "go/generic_test.go",
             "go/other_test.go",
             "go/orphan_test.go",
             "go/rng_test.go",
@@ -234,6 +235,7 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt",
             "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
             "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/WhenShadowTest.kt",
             "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt",
         ]),
         "{results}"

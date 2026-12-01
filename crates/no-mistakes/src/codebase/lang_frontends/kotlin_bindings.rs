@@ -32,7 +32,25 @@ pub(super) fn own_namespace_type<'a>(
 }
 
 pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, name: &'a str) {
-    if let Some(scope) = ancestors(node).find(|ancestor| {
+    if let Some((scope, from)) = when_subject_scope(node).or_else(|| regular_binding_scope(node)) {
+        let entry = bindings
+            .entry(scope.id())
+            .or_default()
+            .entry(name)
+            .or_insert(from);
+        *entry = (*entry).min(from);
+    }
+}
+
+fn when_subject_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
+    let subject = node
+        .parent()
+        .filter(|parent| parent.kind() == "when_subject")?;
+    Some((subject.parent()?, subject.end_byte()))
+}
+
+fn regular_binding_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
+    let scope = ancestors(node).find(|ancestor| {
         matches!(
             ancestor.kind(),
             "source_file"
@@ -44,22 +62,16 @@ pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, na
                 | "for_statement"
                 | "catch_block"
         )
-    }) {
-        let from = match scope.kind() {
-            "source_file" | "class_body" => 0,
-            "for_statement" => named_children(scope)
-                .last()
-                .map_or(node.start_byte(), |body| body.start_byte()),
-            _ => ancestors(node)
-                .take_while(|ancestor| ancestor.id() != scope.id())
-                .find(|ancestor| ancestor.kind() == "property_declaration")
-                .map_or(node.start_byte(), |property| property.end_byte()),
-        };
-        let entry = bindings
-            .entry(scope.id())
-            .or_default()
-            .entry(name)
-            .or_insert(from);
-        *entry = (*entry).min(from);
-    }
+    })?;
+    let from = match scope.kind() {
+        "source_file" | "class_body" => 0,
+        "for_statement" => named_children(scope)
+            .last()
+            .map_or(node.start_byte(), |body| body.start_byte()),
+        _ => ancestors(node)
+            .take_while(|ancestor| ancestor.id() != scope.id())
+            .find(|ancestor| ancestor.kind() == "property_declaration")
+            .map_or(node.start_byte(), |property| property.end_byte()),
+    };
+    Some((scope, from))
 }

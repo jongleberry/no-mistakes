@@ -58,20 +58,22 @@ pub(super) fn is_signature_only_parameter(node: Node<'_>) -> bool {
 
 pub(super) fn local_go_scope(node: Node<'_>) -> Option<Node<'_>> {
     ancestors(node).find(|ancestor| {
-        matches!(
-            ancestor.kind(),
-            "block"
-                | "function_declaration"
-                | "method_declaration"
-                | "func_literal"
-                | "if_statement"
-                | "for_statement"
-                | "expression_switch_statement"
-                | "type_switch_statement"
-                | "expression_case"
-                | "default_case"
-                | "type_case"
-                | "communication_case"
-        )
+        (node.kind() == "type_parameter_declaration"
+            && matches!(ancestor.kind(), "type_spec" | "type_alias"))
+            || matches!(
+                ancestor.kind(),
+                "block"
+                    | "function_declaration"
+                    | "method_declaration"
+                    | "func_literal"
+                    | "if_statement"
+                    | "for_statement"
+                    | "expression_switch_statement"
+                    | "type_switch_statement"
+                    | "expression_case"
+                    | "default_case"
+                    | "type_case"
+                    | "communication_case"
+            )
     })
 }

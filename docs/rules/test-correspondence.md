@@ -89,6 +89,7 @@ Enabling a language profile without its package or project roots is a
 configuration error: the rule would otherwise report nothing for every file.
 Files in a test directory whose names match no test pattern, such as
 `conftest.py`, `Usings.cs`, or shared helpers, are neither tests nor sources.
+An import of a support file supplies no subject evidence.
 Bootstrap files such as Python `__init__.py`, Ruby `spec_helper.rb`, Elixir
 `test_helper.exs` and `mix.exs`, and Swift `Package.swift` are also excluded.
 
@@ -98,7 +99,8 @@ explicit import, the same package, or a star import, in that order. When
 overloads in several files share a name, a call relates to each of those files.
 A local declaration hides a call only after the declaration. A navigation
 receiver bound to a local value does not count as a classifier reference.
-Function-type parameter labels declare nothing.
+Function-type parameter labels declare nothing. A `when` subject binding takes
+effect after its initializer and stays inside the expression.
 An aliased import binds its alias,
 leaving the original name available for same-package lookup.
 
@@ -111,8 +113,11 @@ applications declare one class. Go resolves unexported names within their
 declared package, observes nested module boundaries, and requires the
 expected source to share the test's package directory. A Go local binding
 hides a name only after its declaration, and type aliases and range variables
-count as declarations. A parameter name in an interface method signature has
-scope only within that signature. Python import lookup uses the application’s
+count as declarations. Type parameters of a generic type or alias stay within
+its declaration. A type-switch alias binds within its case bodies. A select
+receive using `=` can reference an existing package variable. A parameter name
+in an interface method signature has scope only within that signature. Python
+import lookup uses the application’s
 `sourceDirectories` alongside existing package-qualified modules, and a module
 indexed in another package does not hide the application's own source root.
 

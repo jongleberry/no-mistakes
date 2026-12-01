@@ -114,3 +114,49 @@ fn go_parameter_bindings_start_at_the_function_body() {
     let shadowed = "package demo\n\nfunc use(widget int) { _ = widget }\n";
     assert!(!go(shadowed).expect("symbols").references.contains("widget"));
 }
+
+#[test]
+fn go_generic_type_parameters_do_not_reference_package_types() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/frontends/go/generic_test.go"
+    ));
+    let symbols = go(source).expect("symbols");
+    assert!(symbols.declarations.contains("Container"));
+    assert!(symbols.declarations.contains("Alias"));
+    assert!(!symbols.references.contains("generic"), "{symbols:?}");
+}
+
+#[test]
+fn go_type_switch_case_type_is_not_shadowed_by_alias() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/go-scope-regressions/switch_case_type.go"
+    ));
+    let symbols = go(source).expect("symbols");
+    assert!(symbols.references.contains("SwitchGuard"), "{symbols:?}");
+}
+
+#[test]
+fn go_select_receive_assignment_references_its_left_side() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/frontends/go/receive_test.go"
+    ));
+    let symbols = go(source).expect("symbols");
+    assert!(symbols.references.contains("receive"), "{symbols:?}");
+}
+
+#[test]
+fn go_type_switch_alias_binds_only_case_bodies() {
+    let guard = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/go-scope-regressions/switch_guard.go"
+    ));
+    assert!(go(guard).expect("symbols").references.contains("target"));
+    let body = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/go-scope-regressions/switch_body.go"
+    ));
+    assert!(!go(body).expect("symbols").references.contains("target"));
+}

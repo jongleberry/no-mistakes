@@ -2,4 +2,9 @@ package example
 
 fun unrelated(answer: () -> Int) = answer()
 
-fun testsAnswer() = check(answer() == 42)
+fun testsAnswer() {
+    when (val answer = 0) {
+        else -> check(answer == 0)
+    }
+    check(answer() == 42)
+}

@@ -1,8 +1,9 @@
 "use strict";
 
 const { traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
-const { resolveVariable } = require("./async-target-bindings");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { OTHER, SDK, merge, other, sdk, unknown } = require("./openai-chat-path");
+const { bindingWritten } = require("./openai-chat-writes");
 
 const OBJECT_TYPES = new Set([
   "ObjectExpression",
@@ -157,6 +158,7 @@ function resolveClass(node, context, seen) {
   if (!node || seen.has(node)) return null;
   if (node.type === "ClassDeclaration" || node.type === "ClassExpression") return node;
   if (node.type !== "Identifier") return null;
+  if (isReassigned(node, context)) return null;
   const variable = resolveVariable(node, context);
   if (!variable || variable.defs.length !== 1) return null;
   const def = variable.defs[0];
@@ -174,6 +176,7 @@ function inheritedStatic(classNode, name, context, modules, seen, classify) {
   const owned = scanStatic(classNode, name);
   if (owned.state !== "absent") return owned;
   if (!classNode.superClass) return { state: "missing" };
+  if (bindingWritten(classNode.superClass, name, context)) return { state: "unknown" };
   const parent = resolveClass(classNode.superClass, context, next);
   if (parent) return inheritedStatic(parent, name, context, modules, next, classify);
   const origin = classify(classNode.superClass, context, modules, next);
@@ -185,6 +188,7 @@ function classStaticMember(root, name, context, modules, seen, classify) {
   const classNode = resolveClass(root, context, seen);
   if (!classNode) return null;
   if (typeof name !== "string") return { state: "unknown" };
+  if (bindingWritten(root, name, context)) return { state: "unknown" };
   return inheritedStatic(classNode, name, context, modules, seen, classify);
 }
 

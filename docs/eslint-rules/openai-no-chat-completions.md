@@ -111,9 +111,10 @@ that reads the path is the same access. A `for...of` object pattern is that
 access when the iterable's elements are the SDK, and a member path on an
 element (`[client.chat]`) stays part of that access. A local generator's
 elements are the values it yields. A function that returns an array uses those
-elements. `yield*` is unknown. An iterable this file cannot trace reports
-`unanalyzable`. A local array of other objects, or an iterable traced to
-another library, stays quiet. An array pattern reads those elements, including
+elements, including when that call is awaited. An awaited value this file
+cannot trace is unknown. `yield*` is unknown. An iterable this file cannot
+trace reports `unanalyzable`. A local array of other objects, or an iterable
+traced to another library, stays quiet. An array pattern reads those elements, including
 `const [{ chat: { completions } }] = [new OpenAI()]`. An array pattern inside
 a rest element reads those same elements, as in
 `const [...[{ chat: { completions } }]] = [new OpenAI()]`. An object pattern
@@ -165,8 +166,10 @@ A constructor that returns an object is that object, so `return new OpenAI()`
 is the SDK. The class binding itself is not that instance.
 `class Factory { constructor() { return new OpenAI(); } static chat = {} }`
 then `new Factory()` is the SDK and `Factory.chat` is the static property.
-A static local object stays quiet. A static property this file cannot see,
-including one inherited from the SDK, is unknown. A class expression used
+A static local object stays quiet. A later write to that static, on the class
+or on an alias of it, is unknown, including a write on a superclass this class
+extends. A static property this file cannot see, including one inherited from
+the SDK, is unknown. A class expression used
 as a value follows the same split. A class that extends a function uses
 the object that function returns, so
 `function Base() { return new OpenAI(); }` then `class Client extends Base`
@@ -182,7 +185,7 @@ in it. A `catch` binding with a destructured path is unknown. A call
 through a parameter is unknown even when the enclosing function returns the
 SDK. A `let` binding that is written again is unknown, including a function
 or class declaration that is assigned later and a rest binding that is
-assigned later.
+assigned later. A class that extends a binding written again is unknown.
 An ordinary assignment (`client = new OpenAI()`) is the right-hand side. A
 logical assignment (`client ||= {}`) can be either side, so it is unknown when
 those differ. Calling the result of the chain

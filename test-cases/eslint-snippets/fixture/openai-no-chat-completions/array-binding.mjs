@@ -48,3 +48,18 @@ const { client: [{ chat: { completions: fromLocal } }] } = {
   client: { chat: { completions: { create() {} } } },
 };
 void fromLocal;
+
+function listed() {
+  return [new OpenAI()];
+}
+const [{ chat: { completions: awaited } }] = await listed();
+awaited.create({});
+
+function plainRows() {
+  return [{ chat: { completions: { create() {} } } }];
+}
+const [{ chat: { completions: plainAwaited } }] = await plainRows();
+plainAwaited.create({});
+
+const [{ chat: { completions: missingFactory } }] = await notListed();
+missingFactory.create({});

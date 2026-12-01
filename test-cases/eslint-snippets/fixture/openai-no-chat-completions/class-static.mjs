@@ -86,3 +86,53 @@ Indexed.chat.completions.create({});
 
 class Missing extends NotAClient {}
 Missing.chat.completions.create({});
+
+class Before {
+  static client = {};
+}
+class After {
+  static client = new OpenAI();
+}
+let Supers = Before;
+Supers = After;
+class Next extends Supers {}
+Next.client.chat.completions.create({});
+
+class Holder {
+  static client = {};
+}
+Holder.client = new OpenAI();
+Holder.client.chat.completions.create({});
+
+class Owner {
+  static client = {};
+}
+class Reader extends Owner {}
+Owner.client = new OpenAI();
+Reader.client.chat.completions.create({});
+
+class Source {
+  static client = {};
+}
+const Through = Source;
+Source.client = new OpenAI();
+Through.client.chat.completions.create({});
+
+const Anonymous = class {
+  static client = {};
+};
+Anonymous.client = new OpenAI();
+Anonymous.client.chat.completions.create({});
+
+let Absent;
+class UsesAbsent extends Absent {}
+UsesAbsent.client.chat.completions.create({});
+
+const left = right;
+const right = left;
+class Cycle extends left {}
+Cycle.client.chat.completions.create({});
+
+const { Taken } = { Taken: class { static client = {} } };
+class FromPattern extends Taken {}
+FromPattern.client.chat.completions.create({});

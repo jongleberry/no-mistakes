@@ -26,7 +26,17 @@ function hits(name, options = modules) {
 const cases = [
   ["alias-member.mjs", [`5:${violation}`, `7:${violation}`, `8:${violation}`]],
   ["ambient.ts", [`3:${unknown}`]],
-  ["array-binding.mjs", [`5:${violation}`, `18:${unknown}`, `27:${violation}`, `33:${violation}`]],
+  [
+    "array-binding.mjs",
+    [
+      `5:${violation}`,
+      `18:${unknown}`,
+      `27:${violation}`,
+      `33:${violation}`,
+      `55:${violation}`,
+      `64:${unknown}`,
+    ],
+  ],
   ["bind-call.mjs", [`5:${violation}`, `9:${unknown}`]],
   ["call-result.mjs", [`4:${unknown}`, `5:${violation}`]],
   ["catch-pattern.mjs", [`4:${unknown}`]],
@@ -41,6 +51,14 @@ const cases = [
       `80:${unknown}`,
       `85:${unknown}`,
       `88:${unknown}`,
+      `99:${unknown}`,
+      `105:${unknown}`,
+      `112:${unknown}`,
+      `119:${unknown}`,
+      `125:${unknown}`,
+      `129:${unknown}`,
+      `134:${unknown}`,
+      `138:${unknown}`,
     ],
   ],
   [

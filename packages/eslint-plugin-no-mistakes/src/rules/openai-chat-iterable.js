@@ -40,6 +40,9 @@ function elementOrigin(node, context, modules, seen, classify) {
       return elementOrigin(init, context, modules, next, classify);
     }
   }
+  if (node.type === "AwaitExpression") {
+    return elementOrigin(node.argument, context, modules, seen, classify);
+  }
   if (node.type === "CallExpression") {
     const yielded = yieldedOrigin(node, context, modules, seen, classify);
     if (yielded) return yielded;

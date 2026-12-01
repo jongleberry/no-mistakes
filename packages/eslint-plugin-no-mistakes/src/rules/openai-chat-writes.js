@@ -1,6 +1,7 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence, unwrapTransparentParent } = require("./async-ast");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { constString } = require("./openai-chat-path");
 
@@ -78,4 +79,22 @@ function propertyBlocked(variable, path, context) {
   });
 }
 
-module.exports = { propertyBlocked };
+// A write anywhere on the alias chain makes that static stale. A reassigned name stops the walk.
+function bindingWritten(node, name, context, seen = new Set()) {
+  node = unwrap(node);
+  if (!node) return false;
+  if (seen.has(node)) return false;
+  if (node.type !== "Identifier") return false;
+  const variable = resolveVariable(node, context);
+  if (!variable) return false;
+  if (isReassigned(node, context)) return false;
+  if (propertyBlocked(variable, [name], context)) return true;
+  const def = variable.defs[0];
+  if (def?.type !== "Variable") return false;
+  if (def.node?.id?.type !== "Identifier") return false;
+  const next = new Set(seen);
+  next.add(node);
+  return bindingWritten(def.node.init, name, context, next);
+}
+
+module.exports = { bindingWritten, propertyBlocked };

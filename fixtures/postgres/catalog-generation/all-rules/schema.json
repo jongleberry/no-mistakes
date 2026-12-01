@@ -147,6 +147,9 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX accounts_email_tags_idx ON catalog_demo.accounts USING btree (email) INCLUDE (tags)",
           "immediate": true,
+          "includedColumns": [
+            "tags"
+          ],
           "keys": [
             {
               "collation": "pg_catalog.\"default\"",
@@ -170,6 +173,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX accounts_id_reverse_idx ON catalog_demo.accounts USING btree (id DESC)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -933,6 +937,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX invoices_id_sent_idx ON catalog_demo.invoices USING btree (id) WHERE (sent_at IS NOT NULL)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1438,6 +1443,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX order_lines_order_idx ON catalog_demo.order_lines USING btree (order_id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1528,6 +1534,7 @@
           "ordinalPosition": 1
         },
         "payload": {
+          "collation": null,
           "comment": null,
           "dataType": "index_payload",
           "defaultExpression": null,
@@ -1652,6 +1659,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX orders_id_payload_idx ON catalog_demo.orders USING btree (id) WHERE (payload IS NOT NULL)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
@@ -1675,6 +1683,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX orders_id_vacuous_idx ON catalog_demo.orders USING btree (id) WHERE ((account_id IS NOT NULL) AND (state <> 'paid'::invoice_state))",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,

@@ -231,8 +231,10 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "go/rng_test.go",
             "java/src/test/java/example/QualifiedOnlyTest.java",
             "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt",
             "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
             "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt",
         ]),
         "{results}"
     );

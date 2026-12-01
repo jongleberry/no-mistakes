@@ -4,6 +4,15 @@ use tree_sitter::Node;
 
 pub(super) type Bindings<'s> = BTreeMap<usize, BTreeMap<&'s str, usize>>;
 
+pub(super) fn is_bound(bindings: &Bindings<'_>, node: Node<'_>, name: &str) -> bool {
+    ancestors(node).any(|ancestor| {
+        bindings
+            .get(&ancestor.id())
+            .and_then(|names| names.get(name))
+            .is_some_and(|from| *from <= node.start_byte())
+    })
+}
+
 pub(super) fn own_namespace_type<'a>(
     node: Node<'_>,
     source: &'a str,

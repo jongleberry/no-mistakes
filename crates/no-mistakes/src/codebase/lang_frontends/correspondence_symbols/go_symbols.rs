@@ -2,7 +2,7 @@ use super::{ancestors, children, parse, text, walk, SubjectSymbols};
 #[path = "go_scopes.rs"]
 mod scopes;
 use scopes::{
-    bind, bind_identifiers, binding_start, declares_range_variables, is_function_type_parameter,
+    bind, bind_identifiers, binding_start, declares_range_variables, is_signature_only_parameter,
     local_go_scope, Bindings,
 };
 use std::collections::BTreeMap;
@@ -37,7 +37,7 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                     .children_by_field_name("name", &mut cursor)
                     .filter_map(|name| text(name, source))
                 {
-                    if is_function_type_parameter(node) {
+                    if is_signature_only_parameter(node) {
                         continue;
                     }
                     if let Some(scope) = local_go_scope(node) {
@@ -139,3 +139,7 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
         _ => false,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "go_symbols_tests.rs"]
+mod tests;

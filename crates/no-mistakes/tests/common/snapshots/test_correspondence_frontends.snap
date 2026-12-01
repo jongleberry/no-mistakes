@@ -95,6 +95,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "kotlin/src/main/kotlin/example/AliasOnly.kt"
         },
         {
+          "file": "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example",
+          "target": "kotlin/src/main/kotlin/example/ConstructorShadow.kt"
+        },
+        {
           "file": "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
           "line": 1,
           "message": "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt: test must use its corresponding source module",
@@ -109,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "package example",
           "target": "kotlin/src/main/kotlin/example/ShadowOnly.kt"
+        },
+        {
+          "file": "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example",
+          "target": "kotlin/src/main/kotlin/example/WidgetReceiver.kt"
         },
         {
           "file": "python/tests/test_foreign.py",

@@ -96,8 +96,9 @@ Kotlin subject matching recognizes calls, `::name` callable references, and
 types qualified with the file's own package. A call resolves through an
 explicit import, the same package, or a star import, in that order. When
 overloads in several files share a name, a call relates to each of those files.
-A local declaration hides a call only after the declaration. Function-type
-parameter labels declare nothing.
+A local declaration hides a call only after the declaration. A navigation
+receiver bound to a local value does not count as a classifier reference.
+Function-type parameter labels declare nothing.
 An aliased import binds its alias,
 leaving the original name available for same-package lookup.
 
@@ -110,7 +111,8 @@ applications declare one class. Go resolves unexported names within their
 declared package, observes nested module boundaries, and requires the
 expected source to share the test's package directory. A Go local binding
 hides a name only after its declaration, and type aliases and range variables
-count as declarations. Python import lookup uses the application’s
+count as declarations. A parameter name in an interface method signature has
+scope only within that signature. Python import lookup uses the application’s
 `sourceDirectories` alongside existing package-qualified modules, and a module
 indexed in another package does not hide the application's own source root.
 

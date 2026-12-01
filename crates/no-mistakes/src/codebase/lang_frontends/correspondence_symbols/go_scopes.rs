@@ -50,10 +50,10 @@ pub(super) fn binding_start(node: Node<'_>) -> usize {
     }
 }
 
-pub(super) fn is_function_type_parameter(node: Node<'_>) -> bool {
+pub(super) fn is_signature_only_parameter(node: Node<'_>) -> bool {
     node.parent()
         .and_then(|list| list.parent())
-        .is_some_and(|owner| owner.kind() == "function_type")
+        .is_some_and(|owner| matches!(owner.kind(), "function_type" | "method_elem"))
 }
 
 pub(super) fn local_go_scope(node: Node<'_>) -> Option<Node<'_>> {

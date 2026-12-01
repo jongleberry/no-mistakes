@@ -6,7 +6,7 @@ use tree_sitter::{Node, Parser};
 mod bindings;
 #[path = "kotlin_declarations.rs"]
 mod declaration_facts;
-use bindings::{own_namespace_type, record_binding, Bindings};
+use bindings::{is_bound, own_namespace_type, record_binding, Bindings};
 use declaration_facts::declarations;
 
 pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
@@ -84,7 +84,11 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     .parent()
                     .is_none_or(|parent| parent.kind() != "function_type_parameters") =>
             {
-                if let Some(name) = identifier_child(node, source) {
+                if let Some(name) = named_children(node)
+                    .into_iter()
+                    .find(|child| child.kind() == "identifier")
+                    .and_then(|child| text(child, source))
+                {
                     record_binding(&mut local_bindings, node, name);
                 }
             }
@@ -100,25 +104,21 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
         types
             .into_iter()
             .filter(|(node, name)| {
-                !ancestors(*node).any(|ancestor| {
-                    type_parameters
-                        .get(&ancestor.id())
-                        .is_some_and(|names| names.contains(name))
-                })
+                let receiver_is_bound = node.kind() == "navigation_expression"
+                    && is_bound(&local_bindings, *node, name);
+                !receiver_is_bound
+                    && !ancestors(*node).any(|ancestor| {
+                        type_parameters
+                            .get(&ancestor.id())
+                            .is_some_and(|names| names.contains(name))
+                    })
             })
             .map(|(_, name)| name.to_owned()),
     );
     symbols.calls.extend(
         calls
             .into_iter()
-            .filter(|(node, name)| {
-                !ancestors(*node).any(|ancestor| {
-                    local_bindings
-                        .get(&ancestor.id())
-                        .and_then(|names| names.get(name))
-                        .is_some_and(|from| *from <= node.start_byte())
-                })
-            })
+            .filter(|(node, name)| !is_bound(&local_bindings, *node, name))
             .map(|(_, name)| name.to_owned()),
     );
     Some(symbols)

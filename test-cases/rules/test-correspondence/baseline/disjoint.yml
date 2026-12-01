@@ -1,0 +1,17 @@
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: [existing.test.ts]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: disjoint.json
+  - rule: test-correspondence
+    scope: repository
+    include: [new.spec.ts]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: disjoint.json

@@ -19,7 +19,7 @@ fn run(config_name: &str, skip_application: bool) -> Vec<(String, String)> {
     let graph = DepGraph::build_with_plan(&root, &tsconfig, plan).unwrap();
     let files = vec![root.join("existing.test.ts"), root.join("new.spec.ts")];
     let mut inventory = files.clone();
-    inventory.extend(["existing.json", "stale.json"].map(|name| root.join(name)));
+    inventory.extend(["existing.json", "stale.json", "disjoint.json"].map(|name| root.join(name)));
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&inventory)));
     let shared = crate::codebase::check_facts::CheckFactMap {
         files,
@@ -82,6 +82,14 @@ fn partial_checks_report_baseline_rows_once_after_every_application() {
             ("unused-allow-entry".to_owned(), "stale.json".to_owned()),
             ("unused-allow-entry".to_owned(), "stale.json".to_owned())
         ]
+    );
+}
+
+#[test]
+fn stale_row_stays_reported_when_another_application_checked_its_file() {
+    assert_eq!(
+        run("disjoint.yml", false),
+        [("unused-allow-entry".to_owned(), "disjoint.json".to_owned())]
     );
 }
 

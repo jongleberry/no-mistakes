@@ -16,7 +16,8 @@ struct Row {
 struct Loaded {
     display: String,
     rows: FxHashMap<String, Vec<Row>>,
-    excluded: FxHashSet<String>,
+    universe: FxHashSet<String>,
+    checked: FxHashSet<String>,
 }
 
 #[derive(Default)]
@@ -43,16 +44,20 @@ impl Baselines {
                     .context("test correspondence baseline requires the prepared source store")?;
                 let rows = read(sources, entry.key())?;
                 let display = relative_slash_path(root, entry.key());
-                entry.insert(Loaded { display, rows, excluded: FxHashSet::default() })
+                entry.insert(Loaded {
+                    display,
+                    rows,
+                    universe: FxHashSet::default(),
+                    checked: FxHashSet::default(),
+                })
             }
         };
-        let checked: FxHashSet<&Path> = checked.iter().map(PathBuf::as_path).collect();
-        loaded.excluded.extend(
-            universe
-                .iter()
-                .filter(|file| !checked.contains(file.as_path()))
-                .map(|file| relative_slash_path(root, file)),
-        );
+        loaded
+            .universe
+            .extend(universe.iter().map(|file| relative_slash_path(root, file)));
+        loaded
+            .checked
+            .extend(checked.iter().map(|file| relative_slash_path(root, file)));
         for findings in [&mut application.findings, &mut application.advisories] {
             findings.retain(|finding| {
                 let Some(rows) = loaded.rows.get_mut(&finding.file) else {
@@ -80,9 +85,12 @@ impl Baselines {
             return findings;
         }
         for loaded in self.files.values_mut() {
-            let excluded = std::mem::take(&mut loaded.excluded);
+            let (universe, checked) = (
+                std::mem::take(&mut loaded.universe),
+                std::mem::take(&mut loaded.checked),
+            );
             for (file, rows) in std::mem::take(&mut loaded.rows) {
-                if excluded.contains(&file) {
+                if universe.contains(&file) && !checked.contains(&file) {
                     continue;
                 }
                 findings.extend(rows.into_iter().map(|row| RuleFinding {

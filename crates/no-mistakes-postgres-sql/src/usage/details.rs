@@ -89,6 +89,14 @@ pub(super) fn qualified_stars(args: &[FunctionArg]) -> impl Iterator<Item = &Obj
 }
 
 pub(super) fn routine(function: &CreateFunction) -> Option<SqlCatalogUsage> {
+    let mut usage = routine_body(function)?;
+    for arg in function.args.iter().flatten() {
+        let _ = arg.default_expr.visit(&mut usage);
+    }
+    Some(usage)
+}
+
+fn routine_body(function: &CreateFunction) -> Option<SqlCatalogUsage> {
     let mut usage = SqlCatalogUsage::default();
     let Some(body) = &function.function_body else {
         return Some(usage);

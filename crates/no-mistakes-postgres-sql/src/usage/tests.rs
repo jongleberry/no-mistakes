@@ -256,3 +256,27 @@ fn merge_distinct_table_function_and_alias_forms_are_classified() {
     assert!(has(14, "targets"));
     assert!(has(15, "targets"));
 }
+
+#[test]
+fn usage_reads_procedure_bodies_and_function_argument_defaults() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-procedure-and-argument-defaults.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect_with_routines(&statements).unwrap();
+    assert!(usage.relations.contains("public.procedure_jobs"));
+    assert!(usage.columns.contains("procedure_payload"));
+    assert!(usage.functions.contains("public.normalize_payload"));
+}
+
+#[test]
+fn an_explicit_json_table_alias_shadows_an_outer_alias() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-json-table-alias.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect(&statements);
+    assert!(usage.wildcard_relations.is_empty());
+}

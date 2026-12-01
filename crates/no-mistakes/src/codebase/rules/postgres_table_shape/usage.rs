@@ -1,11 +1,10 @@
-use super::{scan::report, Options as RuleOptions, RULE_ID};
+use super::{name::has_name, scan::report, Options as RuleOptions, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{
     collect_prepared_schema_facts, compile_sql_include, CatalogObjectRef, PostgresSchemaOptions,
     SchemaCatalog,
 };
 use anyhow::{ensure, Context, Result};
-use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use sqlparser::ast::Statement;
@@ -171,15 +170,6 @@ pub(super) fn collect(
         }
     }
     Ok(findings)
-}
-
-fn has_name(names: &BTreeSet<String>, target: &str) -> bool {
-    names.iter().any(|name| {
-        let name_suffix = relation_suffix_key(name);
-        let target_suffix = relation_suffix_key(target);
-        name == target
-            || (name_suffix == target_suffix && (name_suffix == name || target_suffix == target))
-    })
 }
 
 fn catalog_wildcard_reads<'a>(

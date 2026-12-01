@@ -125,6 +125,12 @@ impl Bindings {
             | TableFactor::TableFunction {
                 alias: Some(alias), ..
             }
+            | TableFactor::JsonTable {
+                alias: Some(alias), ..
+            }
+            | TableFactor::OpenJsonTable {
+                alias: Some(alias), ..
+            }
             | TableFactor::UNNEST {
                 alias: Some(alias), ..
             } => {

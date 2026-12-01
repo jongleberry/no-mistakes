@@ -169,10 +169,12 @@ A constructor that returns an object is that object, so `return new OpenAI()`
 is the SDK. The class binding itself is not that instance.
 `class Factory { constructor() { return new OpenAI(); } static chat = {} }`
 then `new Factory()` is the SDK and `Factory.chat` is the static property.
-A static local object stays quiet. A later write to that static, on the class
-or on an alias of it, is unknown, including a write on a superclass this class
-extends. A static property this file cannot see, including one inherited from
-the SDK, is unknown. A class expression used
+A static local object stays quiet. A private static beside it stays quiet,
+because a private name is not a public key. A static field replaces a static
+method of the same name, so the read uses the field. A later write to that
+static, on the class or on an alias of it, is unknown, including a write on a
+superclass this class extends. A static property this file cannot see,
+including one inherited from the SDK, is unknown. A class expression used
 as a value follows the same split. A class that extends a function uses
 the object that function returns, so
 `function Base() { return new OpenAI(); }` then `class Client extends Base`

@@ -136,3 +136,15 @@ Cycle.client.chat.completions.create({});
 const { Taken } = { Taken: class { static client = {} } };
 class FromPattern extends Taken {}
 FromPattern.client.chat.completions.create({});
+
+class Local {
+  static chat = { completions: { create() {} } };
+  static #cache;
+}
+Local.chat.completions.create({});
+
+class FieldThenMethod {
+  static client = new OpenAI();
+  static client() {}
+}
+FieldThenMethod.client.chat.completions.create({});

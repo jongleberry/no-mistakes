@@ -48,7 +48,6 @@ const cases = [
       `52:${violation}`,
       `60:${unknown}`,
       `66:${unknown}`,
-      `80:${unknown}`,
       `85:${unknown}`,
       `88:${unknown}`,
       `99:${unknown}`,
@@ -59,6 +58,7 @@ const cases = [
       `129:${unknown}`,
       `134:${unknown}`,
       `138:${unknown}`,
+      `150:${violation}`,
     ],
   ],
   [

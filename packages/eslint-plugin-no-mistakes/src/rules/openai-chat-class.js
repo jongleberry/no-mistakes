@@ -119,8 +119,8 @@ function classOrigin(classNode, context, modules, seen, classify, callable, func
 
 function staticName(member) {
   if (member.computed) return undefined;
+  if (member.key.type === "PrivateIdentifier") return `#${member.key.name}`;
   if (member.key.type === "Identifier") return member.key.name;
-  if (member.key.type !== "Literal") return undefined;
   if (typeof member.key.value !== "string") return undefined;
   return member.key.value;
 }
@@ -129,7 +129,10 @@ function scanStatic(classNode, name) {
   let value = null;
   let blocked = false;
   let found = false;
-  for (const member of classNode.body.body) {
+  const ordered = classNode.body.body
+    .filter((member) => member.type !== "PropertyDefinition")
+    .concat(classNode.body.body.filter((member) => member.type === "PropertyDefinition"));
+  for (const member of ordered) {
     if (!member.static || member.kind === "constructor") continue;
     const key = staticName(member);
     if (key !== name) {

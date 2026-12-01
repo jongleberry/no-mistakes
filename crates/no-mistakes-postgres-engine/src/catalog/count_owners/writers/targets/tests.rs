@@ -97,6 +97,38 @@ fn diamond_inheritance_counts_one_write_per_statement() {
 }
 
 #[test]
+fn inheritance_child_writes_count_against_parent_counter() {
+    let catalog = edge_catalog();
+    let mut counts = WriterCounts {
+        exact: Default::default(),
+        entire_table: Default::default(),
+    };
+    assert!(record(
+        &catalog,
+        &mut counts,
+        &update_effect("public.parent_base", &["live_count"], true),
+    )
+    .is_ok());
+    assert!(counts.has_one("parent_base", "live_count"));
+    assert!(record(
+        &catalog,
+        &mut counts,
+        &update_effect("public.diamond_leaf", &["live_count"], true),
+    )
+    .is_ok());
+    assert!(!counts.has_one("parent_base", "live_count"));
+    assert!(counts.has_one("child_a", "live_count"));
+    assert!(counts.has_one("child_b", "live_count"));
+    assert!(record(
+        &catalog,
+        &mut counts,
+        &update_effect("public.orphan_child", &["live_count"], false),
+    )
+    .unwrap_err()
+    .contains("unresolved parent"));
+}
+
+#[test]
 fn unprovable_views_and_unresolved_targets_report_errors() {
     let catalog = edge_catalog();
     let mut counts = WriterCounts {

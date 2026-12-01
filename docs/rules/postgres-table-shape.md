@@ -483,7 +483,7 @@ Set `reportDuplicateCountOwners: true` on an application with `severity: advisor
 to find overlap between an insert-maintained counter and a regular view. The check follows an
 `AFTER INSERT FOR EACH ROW` trigger that increments a column
 on a schema-qualified parent table by one through a validated,
-non-deferrable foreign key. Counter tables whose partition or inheritance ancestors are missing from the catalog are skipped. Indirect writes through simple updatable views (including aliased columns, wildcards, and nested updatable views), retained partition leaves and partitioned parents, and inheritance ancestors (unless scoped with `ONLY` or `INSERT`) are attributed to the affected base table and columns. It
+non-deferrable foreign key. Counter tables whose partition or inheritance ancestors are missing from the catalog are skipped. Indirect writes through simple updatable views (including aliased columns, wildcards, and nested updatable views; view `INSTEAD OF` triggers are not yet exported in the catalog), retained partition leaves and partitioned parents, and inheritance ancestors or children (respecting `ONLY` and `INSERT` when propagating downward) are attributed to the affected base table and columns. It
 looks for an unconditional `count(*)` grouped by that same foreign key, with
 projections limited to the key and count. A filtered view or a different
 grouping key is a separate count. Materialized views hold counts as of their

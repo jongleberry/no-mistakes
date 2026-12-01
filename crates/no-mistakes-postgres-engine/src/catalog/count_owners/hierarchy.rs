@@ -40,6 +40,30 @@ pub(super) fn partition_ancestors<'a>(
     Ok(ancestors)
 }
 
+pub(super) fn inheritance_ancestors<'a>(
+    catalog: &'a SchemaCatalog,
+    table: &'a CatalogTable,
+) -> Result<Vec<&'a CatalogTable>, String> {
+    let mut seen = BTreeSet::from([table.name.as_str()]);
+    let mut stack = vec![table];
+    let mut ancestors = Vec::new();
+    while let Some(current) = stack.pop() {
+        for parent_name in &current.inherited_from {
+            let Some(parent) = catalog.relation(parent_name) else {
+                return Err(format!(
+                    "writes to inherited table {} with unresolved parent {parent_name}",
+                    current.name
+                ));
+            };
+            if seen.insert(parent.name.as_str()) {
+                ancestors.push(parent);
+                stack.push(parent);
+            }
+        }
+    }
+    Ok(ancestors)
+}
+
 pub(super) fn partition_descendants<'a>(
     catalog: &'a SchemaCatalog,
     root: &'a str,

@@ -130,6 +130,9 @@ fn record_table(
     for parent in hierarchy::partition_ancestors(catalog, table)? {
         affected.insert(parent.name.clone());
     }
+    for parent in hierarchy::inheritance_ancestors(catalog, table)? {
+        affected.insert(parent.name.clone());
+    }
     if !only || event == TriggerEvent::Insert {
         for descendant in hierarchy::partition_descendants(catalog, &table.name) {
             affected.insert(descendant.name.clone());

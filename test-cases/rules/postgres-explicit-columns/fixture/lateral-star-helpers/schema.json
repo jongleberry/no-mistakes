@@ -1,0 +1,27 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "name": { "dataType": "text", "ordinalPosition": 2 },
+        "deleted_at": { "dataType": "timestamptz", "ordinalPosition": 3 }
+      }
+    },
+    "widget_counts": {
+      "columns": {
+        "widget_id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "item_count": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "items": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "kind": { "dataType": "text", "ordinalPosition": 2 },
+        "title": { "dataType": "text", "ordinalPosition": 3 }
+      }
+    }
+  }
+}

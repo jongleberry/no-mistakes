@@ -192,3 +192,16 @@ fn postgres_explicit_columns_split_cte_body_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_explicit_columns_lateral_star_helpers_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_lateral_star_helpers",
+        &[(
+            "lateral_star_helpers",
+            rules_path(rule, "fixture", "lateral-star-helpers"),
+            rules_path(rule, "configs", "lateral-star-helpers.yml"),
+        )],
+    );
+}

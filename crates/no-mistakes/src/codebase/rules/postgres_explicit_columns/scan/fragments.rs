@@ -11,6 +11,7 @@ mod advisory;
 mod finding;
 mod joined;
 mod opaque;
+mod piece_narrowing;
 mod scope;
 use joined::{JoinedPieces, Keep};
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

@@ -1,0 +1,51 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "lateral_star_helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/branching-helper.ts",
+          "line": 22,
+          "message": "src/branching-helper.ts:22: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets c WHERE c.id = counts.widget_id) c ON TRUE`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/opaque-select-list.ts",
+          "line": 18,
+          "message": "src/opaque-select-list.ts:18: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `items` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT picked.* FROM items picked",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/real-star.ts",
+          "line": 24,
+          "message": "src/real-star.ts:24: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets c WHERE c.id = counts.widget_id) c ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/real-star.ts",
+          "line": 5,
+          "message": "src/real-star.ts:5: SELECT * reads every column of items, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT *`;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

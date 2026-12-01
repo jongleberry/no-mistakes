@@ -6,6 +6,18 @@ pub(in crate::codebase::rules::postgres_explicit_columns::scan) struct FragmentS
     pub(in crate::codebase::rules::postgres_explicit_columns::scan) relation: Option<String>,
     pub(in crate::codebase::rules::postgres_explicit_columns::scan) within_function: Option<String>,
     pub(in crate::codebase::rules::postgres_explicit_columns::scan) line: usize,
+    pub(in crate::codebase::rules::postgres_explicit_columns::scan) column: usize,
+}
+
+pub(super) fn span_pos(
+    loc: sqlparser::tokenizer::Location,
+    fallback: (usize, usize),
+) -> (usize, usize) {
+    if loc.line > 0 {
+        (loc.line as usize, (loc.column as usize).max(1))
+    } else {
+        fallback
+    }
 }
 
 #[derive(Clone)]

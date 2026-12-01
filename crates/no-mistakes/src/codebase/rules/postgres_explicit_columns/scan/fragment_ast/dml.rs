@@ -102,7 +102,7 @@ pub(super) fn collect_table_expr(table: &Table, ctes: &[String], out: &mut Vec<F
         |schema| format!("{}.{}", ident_ref(schema), ident_ref(name)),
     );
     if !ctes.iter().any(|cte| cte == &table_name) {
-        let line = (name.span.start.line as usize).max(1);
+        let (line, column) = super::types::span_pos(name.span.start, (1, 1));
         out.push(FragmentStar {
             returning: false,
             physical_target: false,
@@ -110,6 +110,7 @@ pub(super) fn collect_table_expr(table: &Table, ctes: &[String], out: &mut Vec<F
             relation: Some(table_name),
             within_function: None,
             line,
+            column,
         });
     }
 }

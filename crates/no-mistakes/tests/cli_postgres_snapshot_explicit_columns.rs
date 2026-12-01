@@ -179,3 +179,16 @@ fn postgres_explicit_columns_lateral_alias_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_explicit_columns_split_cte_body_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_split_cte_body",
+        &[(
+            "split_cte_body",
+            rules_path(rule, "fixture", "split-cte-body"),
+            rules_path(rule, "configs", "fragment-checks-ignore.yml"),
+        )],
+    );
+}

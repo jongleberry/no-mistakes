@@ -106,7 +106,7 @@ impl FileScanner<'_> {
         if stars.is_empty() {
             return;
         }
-        let context = fragment
+        let mut context = fragment
             .context_sql
             .as_deref()
             .map(|ctx_sql| {
@@ -120,7 +120,11 @@ impl FileScanner<'_> {
                 }
             })
             .unwrap_or_default();
-        for star in &stars {
+        let mut star_ctes = fragment
+            .context_sql
+            .as_deref()
+            .map(|ctx_sql| fragment_parse::visible_ctes_for_stars(ctx_sql, &fragment.sql, &stars));
+        for (idx, star) in stars.iter().enumerate() {
             if star.returning && !self.opts.check_returning {
                 continue;
             }
@@ -135,6 +139,9 @@ impl FileScanner<'_> {
                     .any(|allowed| allowed.eq_ignore_ascii_case(func))
             }) {
                 continue;
+            }
+            if let Some(ctes_per_star) = star_ctes.as_mut() {
+                context.ctes = std::mem::take(&mut ctes_per_star[idx]);
             }
             let line = fragment
                 .line

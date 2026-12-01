@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "split_cte_body": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cases.ts",
+          "line": 22,
+          "message": "src/cases.ts:22: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users",
+          "target": "users"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 30,
+          "message": "src/cases.ts:30: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM records JOIN users ON records.id = users.id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 38,
+          "message": "src/cases.ts:38: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 46,
+          "message": "src/cases.ts:46: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`(SELECT * FROM users)`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 55,
+          "message": "src/cases.ts:55: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 6,
+          "message": "src/cases.ts:6: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 65,
+          "message": "src/cases.ts:65: SELECT * reads all 14 columns of records (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`) SELECT * FROM records`);",
+          "target": "records"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 79,
+          "message": "src/cases.ts:79: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`WITH users AS (SELECT * FROM users`;",
+          "target": "users"
+        },
+        {
+          "file": "src/cases.ts",
+          "line": 85,
+          "message": "src/cases.ts:85: SELECT * reads all 14 columns of users (limit 12); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`WITH users AS (SELECT * FROM users) SELECT * FROM users WHERE `;",
+          "target": "users"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

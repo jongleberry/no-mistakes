@@ -2,14 +2,13 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use no_mistakes_postgres_sql::idents::{
-    catalog_name_key, parse_relation_identity, relation_suffix_name,
-};
+use no_mistakes_postgres_sql::idents::parse_relation_identity;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod allow;
 mod catalog;
 #[path = "postgres_redundant_index/scan/findings.rs"]
 mod findings;
@@ -40,40 +39,6 @@ struct CompiledOptions {
     allowed_indexes: BTreeSet<String>,
     sql_allowed_index_names: BTreeMap<String, Vec<String>>,
     narrower_partial_twin_reasons: BTreeMap<String, String>,
-}
-
-impl CompiledOptions {
-    fn record_allowed_sql_index(
-        &self,
-        index: &crate::codebase::postgres::SqlCreateIndexMetadata,
-        name: &str,
-        key: &str,
-        used: &mut BTreeSet<String>,
-    ) -> bool {
-        let canonical = index.table_identity.as_deref().unwrap_or(&index.table_name);
-        let identity = format!("{canonical}.{name}");
-        let mut matched = false;
-        if let Some(names) = self.sql_allowed_index_names.get(&identity) {
-            used.extend(names.iter().cloned());
-            matched = true;
-        }
-        let literal_table = canonical == index.table_name;
-        if literal_table && self.allowed_indexes.contains(key) {
-            used.insert(key.into());
-            matched = true;
-        }
-        let raw = relation_suffix_name(name);
-        let raw_key = format!("{}.{raw}", index.table_name);
-        if literal_table
-            && raw_key != key
-            && catalog_name_key(&raw) == name
-            && self.allowed_indexes.contains(&raw_key)
-        {
-            used.insert(raw_key);
-            matched = true;
-        }
-        matched
-    }
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);

@@ -42,11 +42,22 @@ fn postgres_redundant_index_check_json_snapshot() {
                 fixture("mixed-case-allow-list"),
                 config("allowed-mixed-case-parity.yml"),
             ),
-            // An unquoted allow entry names table events, not the quoted "Events".
+            // Only "Events" exists, so the unquoted entry still names it, as on main.
             (
                 "quoted_table_allowed_indexes",
                 fixture("quoted-table-allow-list"),
                 config("allowed-quoted-table.yml"),
+            ),
+            // "Events" and events coexist: an unquoted entry is ambiguous.
+            (
+                "case_variant_tables_unquoted_entry",
+                fixture("case-variant-tables"),
+                config("allowed-case-variant-unquoted.yml"),
+            ),
+            (
+                "case_variant_tables_quoted_entry",
+                fixture("case-variant-tables"),
+                config("allowed-case-variant-quoted.yml"),
             ),
             // Some message contains "stale".
             (

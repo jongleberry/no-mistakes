@@ -1,24 +1,18 @@
-use super::order::cmp_sql_rel;
 use super::redundancy::{describe_index, is_redundant_prefix, LiveIndex};
-use super::{sql_rel, CompiledOptions, RULE_ID};
+use super::{CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-use super::findings::{finding, stale_allowlist};
-use crate::codebase::postgres::{
-    collect_prepared_schema_facts, SqlDropIndexMetadata, SqlSchemaFileFacts,
-};
+use super::allow::CaseGroups;
+use super::findings::{finding, stale_allowlist_in};
+use crate::codebase::postgres::collect_prepared_schema_facts;
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Context;
-use std::cmp::Ordering;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-struct LiveDrop {
-    file: String,
-    name: String,
-    line: usize,
-    source_order: usize,
-}
+#[path = "scan/drops.rs"]
+mod drops;
+use drops::{live_indexes, named_drops};
 
 pub(super) fn scan(
     root: &Path,
@@ -33,10 +27,18 @@ pub(super) fn scan(
     let index_drops = named_drops(root, &facts, |file| &file.dropped_indexes);
     let table_drops = named_drops(root, &facts, |file| &file.dropped_tables);
     let indexes = live_indexes(root, &facts, &index_drops, &table_drops);
+    let groups = CaseGroups::collect(&facts);
     let mut used = BTreeSet::new();
     let mut findings = Vec::new();
     for table_indexes in indexes.values() {
-        findings.extend(scan_table(root, table_indexes, opts, sources, &mut used));
+        findings.extend(scan_table(
+            root,
+            table_indexes,
+            opts,
+            sources,
+            &groups,
+            &mut used,
+        ));
     }
     let checked = facts
         .iter()
@@ -51,7 +53,7 @@ pub(super) fn scan(
             .iter()
             .all(|pattern| scope.glob(pattern))
     {
-        findings.extend(stale_allowlist(opts, &used));
+        findings.extend(stale_allowlist_in(opts, &used, &groups));
     }
     Ok(findings)
 }
@@ -61,6 +63,7 @@ fn scan_table(
     table_indexes: &[LiveIndex<'_>],
     opts: &CompiledOptions,
     sources: &SourceStore,
+    groups: &CaseGroups,
     used: &mut BTreeSet<String>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
@@ -91,100 +94,29 @@ fn scan_table(
         }
         let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
         let key = format!("{}.{}", shorter.index.table_name, raw_name);
-        if opts.record_allowed_sql_index(shorter.index, name, &key, used) {
+        if opts.record_allowed_sql_index(shorter.index, name, &key, groups, used) {
             continue;
         }
+        let (key, note) = groups
+            .allow_target(shorter.index, name)
+            .map_or((key, String::new()), |target| {
+                let note = format!(
+                    "{}; allow it as {target}",
+                    groups.ambiguity_note(shorter.index)
+                );
+                (target, note)
+            });
         findings.push(finding(
             &shorter.rel,
             shorter.index.line.max(1),
             format!(
-                "{key}: redundant index — its columns are a strict prefix of {} with the same predicate; drop it",
+                "{key}: redundant index — its columns are a strict prefix of {} with the same predicate; drop it{note}",
                 describe_index(longer.index)
             ),
             &key,
         ));
     }
     findings
-}
-
-fn live_indexes<'a>(
-    root: &Path,
-    schema: &[&'a SqlSchemaFileFacts],
-    index_drops: &[LiveDrop],
-    table_drops: &[LiveDrop],
-) -> BTreeMap<String, Vec<LiveIndex<'a>>> {
-    let mut indexes = BTreeMap::<String, Vec<LiveIndex<'a>>>::new();
-    for &file in schema {
-        let rel = sql_rel(root, &file.path);
-        for index in &file.indexes {
-            if dropped_later(
-                index_drops,
-                index.name.as_deref(),
-                &rel,
-                index.line,
-                index.source_order,
-            ) || dropped_later(
-                table_drops,
-                Some(index.table_name.as_str()),
-                &rel,
-                index.line,
-                index.source_order,
-            ) {
-                continue;
-            }
-            indexes
-                .entry(index.table_name.clone())
-                .or_default()
-                .push(LiveIndex {
-                    rel: rel.clone(),
-                    path: &file.path,
-                    index,
-                });
-        }
-    }
-    indexes
-}
-
-fn named_drops(
-    root: &Path,
-    schema: &[&SqlSchemaFileFacts],
-    names: impl Fn(&SqlSchemaFileFacts) -> &[SqlDropIndexMetadata],
-) -> Vec<LiveDrop> {
-    schema
-        .iter()
-        .flat_map(|file| {
-            let rel = sql_rel(root, &file.path);
-            names(file).iter().map(move |drop| LiveDrop {
-                file: rel.clone(),
-                name: drop.name.clone(),
-                line: drop.line,
-                source_order: drop.source_order,
-            })
-        })
-        .collect()
-}
-
-fn dropped_later(
-    drops: &[LiveDrop],
-    name: Option<&str>,
-    file: &str,
-    line: usize,
-    source_order: usize,
-) -> bool {
-    let Some(name) = name else {
-        return false;
-    };
-    drops
-        .iter()
-        .any(|drop| drop.name == name && is_later(drop, file, line, source_order))
-}
-
-fn is_later(drop: &LiveDrop, index_file: &str, index_line: usize, source_order: usize) -> bool {
-    match cmp_sql_rel(&drop.file, index_file) {
-        Ordering::Greater => true,
-        Ordering::Equal => (drop.line, drop.source_order) > (index_line, source_order),
-        Ordering::Less => false,
-    }
 }
 
 pub(super) fn directive_on_line(source: &str, line: usize, directive: &str) -> bool {

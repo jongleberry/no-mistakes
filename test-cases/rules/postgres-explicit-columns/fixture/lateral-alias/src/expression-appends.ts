@@ -51,3 +51,14 @@ export function expressionAppendInsideFunctionCall(expression: SQLStatement) {
     ) posts`);
   return query(q);
 }
+
+export function expressionAppendInsideExtract(expression: SQLStatement) {
+  const q = sql`SELECT posts.id, EXTRACT(YEAR FROM `;
+  q.append(expression);
+  q.append(sql`) AS ranking
+    FROM orders
+    CROSS JOIN LATERAL (
+      SELECT selected.* FROM posts selected WHERE selected.user_id = orders.user_id LIMIT 1
+    ) posts`);
+  return query(q);
+}

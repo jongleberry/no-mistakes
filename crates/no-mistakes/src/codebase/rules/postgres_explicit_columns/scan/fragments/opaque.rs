@@ -67,26 +67,36 @@ fn ends_in_select_list(head: &str) -> bool {
     let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, head).tokenize() else {
         return false;
     };
-    let mut open = vec![false];
+    // Each frame is (in a select list, a parenthesis opened inside one that may
+    // be an expression). A `FROM` inside an expression (`EXTRACT(YEAR FROM x)`)
+    // does not end the projection; a `SELECT` makes the parenthesis a subquery.
+    let mut open = vec![(false, false)];
     let mut after_distinct = false;
     for token in tokens {
         match &token {
             Token::Whitespace(_) => continue,
-            Token::LParen => open.push(open.last().copied().unwrap_or(false)),
+            Token::LParen => {
+                let inside = open.last().is_some_and(|frame| frame.0);
+                open.push((inside, inside));
+            }
             Token::RParen if open.len() > 1 => {
                 open.pop();
             }
-            Token::SemiColon => open.iter_mut().for_each(|flag| *flag = false),
+            Token::SemiColon => open.iter_mut().for_each(|frame| *frame = (false, false)),
             Token::Word(word) => {
                 let top = open.last_mut().expect("depth stack is never empty");
                 match word.keyword {
-                    Keyword::SELECT => *top = true,
-                    Keyword::FROM if !after_distinct => *top = false,
+                    Keyword::SELECT => *top = (true, false),
+                    Keyword::FROM if !after_distinct && !top.1 => top.0 = false,
                     Keyword::WHERE
                     | Keyword::GROUP
                     | Keyword::HAVING
                     | Keyword::ORDER
-                    | Keyword::LIMIT => *top = false,
+                    | Keyword::LIMIT
+                        if !top.1 =>
+                    {
+                        top.0 = false
+                    }
                     _ => {}
                 }
                 after_distinct = word.keyword == Keyword::DISTINCT;
@@ -96,7 +106,7 @@ fn ends_in_select_list(head: &str) -> bool {
         }
         after_distinct = false;
     }
-    open.last().copied().unwrap_or(false)
+    open.last().is_some_and(|frame| frame.0)
 }
 
 /// `text` with each unrecoverable append read as a `NULL` value, for a hole an

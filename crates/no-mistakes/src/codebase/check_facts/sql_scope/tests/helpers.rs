@@ -13,21 +13,17 @@ pub(super) fn counts(run: impl FnOnce() -> Vec<CheckFactMap>) -> (Vec<CheckFactM
 }
 
 pub(super) fn assert_embedded_collections(actual: u64, expected: u64, context: &str) {
-    #[cfg(feature = "test-instrumentation")]
-    assert_eq!(actual, expected, "{context}");
-    #[cfg(not(feature = "test-instrumentation"))]
-    {
-        let _ = expected;
+    if no_mistakes_postgres_engine::TEST_INSTRUMENTATION_ENABLED {
+        assert_eq!(actual, expected, "{context}");
+    } else {
         assert_eq!(actual, 0, "{context}");
     }
 }
 
 pub(super) fn assert_embedded_collections_opt(actual: Option<u64>, expected: u64, context: &str) {
-    #[cfg(feature = "test-instrumentation")]
-    assert_eq!(actual, Some(expected), "{context}");
-    #[cfg(not(feature = "test-instrumentation"))]
-    {
-        let _ = expected;
+    if no_mistakes_postgres_engine::TEST_INSTRUMENTATION_ENABLED {
+        assert_eq!(actual, Some(expected), "{context}");
+    } else {
         assert_eq!(actual, None, "{context}");
     }
 }

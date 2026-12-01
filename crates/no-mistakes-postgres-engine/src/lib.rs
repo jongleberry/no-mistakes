@@ -1,5 +1,8 @@
 //! PostgreSQL embedded SQL extraction, schema catalog, and replay-safety engine.
 
+#[doc(hidden)]
+pub const TEST_INSTRUMENTATION_ENABLED: bool = cfg!(feature = "test-instrumentation");
+
 pub mod catalog;
 pub mod embedded;
 pub mod embedded_dml;

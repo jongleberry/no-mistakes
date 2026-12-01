@@ -265,10 +265,11 @@ fn mixed_effort_reuses_one_scoped_collection_per_profile() {
         .work
         .get("postgres.scoped.collections")
         .copied();
-    #[cfg(feature = "test-instrumentation")]
-    assert_eq!(collections, Some(1));
-    #[cfg(not(feature = "test-instrumentation"))]
-    assert_eq!(collections, None);
+    if no_mistakes_postgres_engine::TEST_INSTRUMENTATION_ENABLED {
+        assert_eq!(collections, Some(1));
+    } else {
+        assert_eq!(collections, None);
+    }
 }
 
 #[test]

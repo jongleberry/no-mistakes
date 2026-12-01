@@ -3,9 +3,11 @@ rules:
     scope: repository
     options:
       schemaCatalogPath: schema.json
+      useSchemaCatalog: true
       allowedIndexes: [orders.unparseable_index]
   - rule: postgres-redundant-index
     scope: repository
     options:
       schemaCatalogPath: schema.json
+      useSchemaCatalog: true
       allowedIndexes: [order_totals.order_totals_id_amount_idx]

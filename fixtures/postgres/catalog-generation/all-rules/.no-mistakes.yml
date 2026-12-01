@@ -5,6 +5,7 @@ rules:
     scope: repository
     options:
       schemaCatalogPath: schema.json
+      useSchemaCatalog: true
   - rule: postgres-no-transformed-uuid-predicates
     scope: repository
     options:

@@ -145,3 +145,24 @@ fn postgres_redundant_index_catalog_application_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_catalog_opt_in_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    let fixture = rules_path(rule, "fixture", "project-catalog");
+    assert_saved_fixture(
+        "postgres_redundant_index_catalog_opt_in",
+        &[
+            (
+                "project_catalog_without_opt_in",
+                fixture.clone(),
+                rules_path(rule, "configs", "project-catalog.yml"),
+            ),
+            (
+                "project_catalog_with_opt_in",
+                fixture,
+                rules_path(rule, "configs", "project-catalog-opt-in.yml"),
+            ),
+        ],
+    );
+}

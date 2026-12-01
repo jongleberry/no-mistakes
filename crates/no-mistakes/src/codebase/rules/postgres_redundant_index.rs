@@ -21,6 +21,7 @@ const DEFAULT_ALLOW_DIRECTIVE: &str = "redundant-index-allow";
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Options {
     pub(crate) schema_catalog_path: String,
+    pub(crate) use_schema_catalog: bool,
     pub(crate) sql_include: Vec<String>,
     #[serde(default)]
     pub(crate) sql_include_locked: bool,
@@ -48,7 +49,11 @@ pub(crate) fn check_with_files_sources_and_facts(
         let options: Options = rule.try_rule_options()?;
         let compiled = compile_options(&options);
         let path = &options.schema_catalog_path;
-        if path.is_empty() {
+        anyhow::ensure!(
+            !options.use_schema_catalog || !path.is_empty(),
+            "{RULE_ID}: useSchemaCatalog requires schemaCatalogPath"
+        );
+        if !options.use_schema_catalog {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
             return scan::scan(root, &compiled, &files, sources, facts);

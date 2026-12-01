@@ -1,0 +1,9 @@
+projects:
+  database:
+    root: .
+    postgres:
+      sqlInclude: ["migrations/**/*.sql"]
+      schemaCatalogPath: schema.json
+rules:
+  - rule: postgres-redundant-index
+    projects: [database]

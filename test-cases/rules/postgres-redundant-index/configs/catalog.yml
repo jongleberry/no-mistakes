@@ -3,3 +3,4 @@ rules:
     scope: repository
     options:
       schemaCatalogPath: schema.json
+      useSchemaCatalog: true

@@ -10,10 +10,7 @@ impl Nested<'_> {
             return;
         }
         visit_eager_functions(expr, &mut |eager| {
-            let Expr::Function(function) = eager else {
-                return;
-            };
-            let visited = if function.over.is_some() {
+            let visited = if matches!(eager, Expr::Function(function) if function.over.is_some()) {
                 self.earlier_windows_visited
             } else {
                 self.earlier_aggregates_visited

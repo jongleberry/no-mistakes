@@ -207,6 +207,7 @@ fn covers_edge_sql_normalizer_and_clause_paths() {
         ORDER BY (SELECT a.id FROM accounts a WHERE a.id = o.id AND a.code = 1000);",
         "SELECT pg_catalog.sum(ALL o.amount) FROM orders o ORDER BY pg_catalog.sum(o.amount);",
         "SELECT (SELECT b.id FROM accounts b WHERE b.id = a.id) FROM accounts a, accounts a;",
+        "SELECT pg_catalog.sum(CASE WHEN o.flag THEN pg_catalog.count(o.id) ELSE 0 END) OVER () FROM orders o;",
     ];
     let mut failures = Vec::new();
     for sql in statements {
@@ -231,4 +232,65 @@ fn covers_edge_sql_normalizer_and_clause_paths() {
         }
     }
     assert!(failures.is_empty(), "parse failures: {failures:#?}");
+}
+
+#[test]
+fn covers_non_catalog_window_frames_and_grouped_join_output_aliases() {
+    use crate::statements::{
+        extract_sql_statement_facts_with_policy, SqlLocationDemand, StatementPolicySources,
+    };
+
+    let window_sql = "SELECT public.row_number() OVER (ROWS BETWEEN \
+        (SELECT a.id FROM accounts a WHERE a.id = o.account_id) PRECEDING AND \
+        (SELECT b.id FROM accounts b WHERE b.id = o.account_id) FOLLOWING) \
+        FROM orders o;";
+    let window_facts = extract_sql_statement_facts_with_policy(
+        window_sql,
+        false,
+        None,
+        SqlLocationDemand::None,
+        StatementPolicySources {
+            collect_duplicate_keyed_lookups: true,
+            ..Default::default()
+        },
+        false,
+    );
+    assert!(!window_facts.parse_failed);
+    assert_eq!(window_facts.duplicate_keyed_lookups.len(), 1);
+
+    let grouped_join_sql = "SELECT j.payload, 1 AS grp \
+        FROM (view_people v CROSS JOIN LATERAL (SELECT to_jsonb(v.*) AS payload) p) j \
+        GROUP BY grp;";
+    let grouped_facts = extract_sql_statement_facts_with_policy(
+        grouped_join_sql,
+        false,
+        None,
+        SqlLocationDemand::None,
+        StatementPolicySources {
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    assert!(!grouped_facts.parse_failed);
+    assert_eq!(grouped_facts.view_uses.len(), 1);
+    assert!(grouped_facts.view_uses[0]
+        .unqualified_columns
+        .iter()
+        .any(|col| col == "grp"));
+
+    let known_group_sql = "SELECT n.grp FROM (VALUES (1)) n(grp) GROUP BY grp;";
+    let known_facts = extract_sql_statement_facts_with_policy(
+        known_group_sql,
+        false,
+        None,
+        SqlLocationDemand::None,
+        StatementPolicySources {
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    assert!(!known_facts.parse_failed);
+    assert!(known_facts.view_uses.is_empty());
 }

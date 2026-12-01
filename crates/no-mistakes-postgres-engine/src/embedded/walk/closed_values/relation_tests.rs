@@ -149,7 +149,7 @@ export function destructuredAssignClearsBuilder(obj: { q: any }) {
         vec![
             "SELECT $1 FROM entries",
             "",
-            " UNION ALL SELECT sql_placeholder_1 FROM entries",
+            " UNION ALL SELECT $1 FROM entries",
         ]
     );
     assert!(frags(3).is_empty());

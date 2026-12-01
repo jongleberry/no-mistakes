@@ -182,6 +182,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/open-clause.ts",
+          "line": 27,
+          "message": "src/open-clause.ts:27: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users WHERE id = o.user_id ${filter}) u ON TRUE`);",
+          "target": "users"
+        },
+        {
+          "file": "src/open-clause.ts",
           "line": 31,
           "message": "src/open-clause.ts:31: SELECT * reads every column of orders, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
@@ -202,6 +210,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/open-clause.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM users u WHERE u.id = o.user_id) u ON`;",
+          "target": "users"
+        },
+        {
+          "file": "src/raw-text-append.ts",
+          "line": 17,
+          "message": "src/raw-text-append.ts:17: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/raw-text-append.ts",
+          "line": 8,
+          "message": "src/raw-text-append.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
           "target": "users"
         },
         {

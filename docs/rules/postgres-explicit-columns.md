@@ -132,7 +132,12 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     aliases or a predicate on a LATERAL alias (`WHERE c IS NOT NULL` needs the
     whole row). Wherever it sits, including after the last recovered piece,
     nothing is narrowed and each piece's stars are reported on their own.
-  - A blank literal append (`q.append(sql\`\`)`, `q.append("  ")`) adds no SQL
+  - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
+    `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
+    unknown text and can change the projection, so any such hole anywhere in
+    the joined text stops narrowing. A bound value in a `sql` tag
+    (`` sql`... = ${id}` ``, sent as `$N`) is not raw text and does not.
+  - A blank literal append (``q.append(sql``)``, `q.append("  ")`) adds no SQL
     and does not stop narrowing.
   - When the consumer lives only in a fragment that cannot be parsed, the star is
     judged on its own.

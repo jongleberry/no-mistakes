@@ -56,6 +56,17 @@ pub(in super::super) fn narrowed_stars(sql: &str) -> Option<FxHashMap<StarKey, u
     )
 }
 
+/// Whether `sql` holds a `sql_placeholder_N` marker: raw SQL text the extractor
+/// could not recover. A bound value publishes as `$N`, not as a marker.
+pub(in super::super) fn has_raw_hole(sql: &str) -> bool {
+    const MARKER: &str = "sql_placeholder_";
+    sql.match_indices(MARKER).any(|(at, _)| {
+        sql.as_bytes()
+            .get(at + MARKER.len())
+            .is_some_and(u8::is_ascii_digit)
+    })
+}
+
 fn strip_placeholders(sql: &str) -> String {
     const MARKER: &str = "sql_placeholder_";
     let is_ident = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';

@@ -274,3 +274,13 @@ export async function selectedRead(name: string, narrow: boolean) {
 
 await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', ['top'])
 await query('SELECT id FROM public.event_types WHERE name = $1', ['top'])
+
+export async function schemaQualifiedKey(name: string) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT id FROM public.event_types WHERE public.event_types.name = $1', [name])
+}
+
+export async function schemaQualifiedKeyWithAlias(name: string) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT t.id FROM public.event_types AS t WHERE public.event_types.name = $1', [name])
+}

@@ -114,11 +114,18 @@ pub(super) fn column(
     match unwrap_expr(expr) {
         Expr::Identifier(id) if !generated(id, positions) => Some(ident_key(id)),
         Expr::CompoundIdentifier(ids)
-            if ids.len() == 2
+            if ids.len() >= 2
                 && !ids.iter().any(|id| generated(id, positions))
-                && Some(ident_key(&ids[0]).as_str()) == qualifier =>
+                && qualifier.is_some_and(|qualifier| {
+                    ids[..ids.len() - 1]
+                        .iter()
+                        .map(ident_key)
+                        .collect::<Vec<_>>()
+                        .join(".")
+                        == qualifier
+                }) =>
         {
-            Some(ident_key(&ids[1]))
+            ids.last().map(ident_key)
         }
         _ => None,
     }

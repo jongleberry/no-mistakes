@@ -20,6 +20,9 @@ impl ArithmeticValues {
                     continue;
                 }
                 if let Some((enable, flags)) = flag(&value) {
+                    if enable && flags.contains(['p', 'f', 'F']) {
+                        return;
+                    }
                     transform |= supports_case_attributes && enable && flags.contains(['l', 'u']);
                     continue;
                 }

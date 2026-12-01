@@ -108,6 +108,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         },
         {
+          "file": "arithmetic-declaration-display.sh",
+          "line": 7,
+          "message": "Array `arr` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${arr[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "arr"
+        },
+        {
           "file": "arithmetic-dependency.sh",
           "line": 9,
           "message": "Cannot prove bash array safety: array `items` safety could not be proved under guarding condition; guard with ${items[@]+...}",
@@ -670,6 +678,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "substring-child-substitution.sh",
           "line": 7,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "substring-escaped-brace.sh",
+          "line": 8,
           "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${arr[@]}\"",

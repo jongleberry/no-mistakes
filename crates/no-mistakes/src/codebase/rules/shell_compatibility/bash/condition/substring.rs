@@ -11,6 +11,10 @@ pub(super) fn expression(raw: &str, mut i: usize) -> Option<&str> {
     let start = i;
     let mut depth = 1usize;
     while i < bytes.len() && depth > 0 {
+        if bytes[i] == b'\\' {
+            i += 2;
+            continue;
+        }
         if matches!(bytes[i], b'$' | b'`') {
             if let Some(len) = child_substitution_len(&raw[i..]) {
                 i += len;

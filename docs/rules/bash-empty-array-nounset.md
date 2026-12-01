@@ -194,7 +194,8 @@ substring offsets such as `${1:offset}`. It tracks writes in indexed `-v`
 operands such as `test -v 'table[arr[0]=1]'`. Command substitution output used
 as arithmetic can also make facts about empty arrays uncertain. The rule treats
 arithmetic aliases declared with case-changing attributes like
-`declare -l` or `typeset -u` as uncertain.
+`declare -l` or `typeset -u` as uncertain. Display options such as `declare -p`
+preserve the recorded alias value.
 A command predicate, an indirect expansion such as `${!name}`, or a file test
 such as unary `-a` does not correlate, because the result can change with no
 tracked write. A dynamic test operator, a computed `-v` or `-R` target, and

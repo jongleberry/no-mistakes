@@ -107,6 +107,16 @@ fn go_methods_keep_their_name_and_foreach_lambdas_are_not_functions() {
         go.iter().all(|finding| !finding.message.contains("func →")),
         "{go:#?}"
     );
+    assert!(
+        go.iter().any(|finding| {
+            finding.import.as_deref() == Some("s.fetch")
+                && finding
+                    .causes
+                    .first()
+                    .is_some_and(|cause| cause.kind == "unresolved-dispatch")
+        }),
+        "{go:#?}"
+    );
     let kotlin = project_ext(
         "fun load(items: List<String>) {\n    items.forEach { item -> example.store.read_row(item) }\n}\n",
         "kt",

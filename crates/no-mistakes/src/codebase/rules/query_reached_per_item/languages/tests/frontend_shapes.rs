@@ -90,6 +90,14 @@ fn collection_callbacks_select_the_callback_argument() {
         "void Load(string[] items) {\n    items.Aggregate(0, (acc, item) => example.store.read_row(item));\n}\n",
         "cs",
     );
+    reaches_read_row(
+        "void Load(string[] items) {\n    System.Array.ForEach(items, item => example.store.read_row(item));\n}\n",
+        "cs",
+    );
+    reaches_read_row(
+        "void Load(List<string> items) {\n    items.ForEach(item => example.store.read_row(item));\n}\n",
+        "cs",
+    );
 }
 
 #[test]

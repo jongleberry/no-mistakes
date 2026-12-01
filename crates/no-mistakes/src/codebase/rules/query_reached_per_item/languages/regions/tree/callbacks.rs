@@ -132,8 +132,9 @@ fn query_builder(callee: &str) -> bool {
 }
 
 fn callback_index(callee: &str, arity: usize) -> usize {
-    let method = super::super::split_separator(callee).map_or(callee, |(_, name)| name);
+    let (receiver, method) = super::super::split_separator(callee).unwrap_or(("", callee));
     match method {
+        "ForEach" if arity > 1 && receiver.rsplit('.').next() == Some("Array") => 1,
         "array_filter" | "array_reduce" | "array_walk" => 1,
         "fold" | "reduce" | "Aggregate" if arity > 1 => 1,
         _ => 0,

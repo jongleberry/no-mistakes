@@ -121,14 +121,21 @@ class SetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             runner = FakeInstallerRunner()
             installer = self.installer(temp, runner, installed=True)
-            installer.runner = lambda command, **kwargs: (_ for _ in ()).throw(subprocess.TimeoutExpired(command, kwargs["timeout"]))
+            calls = []
+
+            def always_slow(command, **kwargs):
+                calls.append((command, kwargs["timeout"]))
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+            installer.runner = always_slow
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
                     with self.assertRaisesRegex(RuntimeError, "did not respond within 35s"):
                         installer.install()
             finally:
                 installer.close()
-            self.assertEqual(runner.calls, [])
+            self.assertEqual([timeout for _, timeout in calls], [5, 30])
+            self.assertTrue(all(command[-1] == "--version" for command, _ in calls))
 
     def test_mirror_rewrite_handles_runner_mirror_list_sources_and_comments(self):
         mirror = (FIXTURES / "apt-mirrors.txt").read_text()

@@ -9,7 +9,7 @@ const {
 const { propertyName } = require("./logical-call");
 const {
   scriptArgument,
-  SCRIPT_INTERPRETERS,
+  scriptInterpreter,
   staticShellScript,
 } = require("./test-no-config-mirror-shell");
 const { hasOtherContainerUses } = require("./test-no-config-mirror-containers");
@@ -93,8 +93,7 @@ function argvInterpreter(executable, executionText, context) {
   ) {
     return "node";
   }
-  const name = executionText(executable);
-  return SCRIPT_INTERPRETERS.has(name) ? name : null;
+  return scriptInterpreter(executionText(executable));
 }
 
 function runsForkModule(options, executionText, context) {

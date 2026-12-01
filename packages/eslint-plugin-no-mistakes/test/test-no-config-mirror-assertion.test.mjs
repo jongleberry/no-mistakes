@@ -123,7 +123,7 @@ it.each([
     lines: [14, 19, 26, 38, 54, 77, 86, 99, 106, 129, 136],
     snapshot: "path-identity",
   },
-  { file: "runtime-cwd.test.ts", lines: [7, 21], snapshot: "runtime-cwd" },
+  { file: "runtime-cwd.test.ts", lines: [8, 22], snapshot: "runtime-cwd" },
   { file: "imported-cwd.test.ts", lines: [8], snapshot: "imported-cwd" },
 ])("tracks file identity in $file", async ({ file, lines, snapshot }) => {
   const eslint = pluginFindings(fixture(`${rule}/${file}`), rule, { fixtureDirs: [] }, file);
@@ -161,7 +161,9 @@ it("uses the path style of the analyzed path when building identity keys", () =>
 it("retains the effective drive for a rooted Windows resolve operand", () => {
   const cases = JSON.parse(fixture(`${rule}/resolve-operands.json`));
   for (const { args, cwd, suffix } of cases) {
-    expect(pathIdentity.pathOperands(args, true, (value) => value, { cwd })).toEqual(suffix);
+    expect(pathIdentity.pathOperands(args, true, (value) => value, { cwd }).operands).toEqual(
+      suffix,
+    );
   }
 });
 
@@ -183,6 +185,19 @@ it("joins a nested rooted operand without adding the Windows drive", () => {
   const context = { cwd: "C:/repo", filename: "case.test.ts" };
   const { resolvePath } = createPathResolver(context, (callee) => `path.${callee.name}`, new Set());
   expect(resolvePath(expression).key).toBe("C:/repo/copy/config.json");
+});
+
+it("keeps inferred Windows roots dependent on the working directory", () => {
+  const source = fixture(`${rule}/windows-resolve-root.js`);
+  const { body } = parser.parse(source);
+  const context = { cwd: "C:/repo", filename: "case.test.ts" };
+  const { resolvePath } = createPathResolver(context, () => "path.resolve", new Set());
+  const paths = body.map(({ expression }) => resolvePath(expression));
+  expect(paths.map(({ key, fixedRoot }) => [key, fixedRoot])).toEqual([
+    ["C:/repo/config.json", false],
+    ["C:/config.json", false],
+    ["C:/config.json", true],
+  ]);
 });
 
 it("preserves file URL destinations on a different Windows share", () => {

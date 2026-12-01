@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 
 it("reports a cwd-relative read after changing directories", () => {
@@ -26,4 +27,10 @@ it("still matches an absolute literal path", () => {
   writeFileSync(path, "generated");
   process.chdir("child");
   expect(readFileSync(path, "utf8")).toBe("generated");
+});
+
+it("still matches a composed absolute path", () => {
+  writeFileSync(join("C:/synthetic-repo", "mirror-config.json"), "generated");
+  process.chdir("child");
+  expect(readFileSync("C:/synthetic-repo/mirror-config.json", "utf8")).toBe("generated");
 });

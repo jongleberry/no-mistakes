@@ -72,13 +72,17 @@ function resolveDriveRelative(args, resolveOperand, anchors, drive) {
 }
 
 function pathOperands(args, resolving, resolveOperand, anchors) {
-  if (!resolving) return args.map(resolveOperand);
+  if (!resolving) return { operands: args.map(resolveOperand), inferredRoot: false };
   const suffix = [];
+  let inferredRoot = false;
   for (let index = args.length - 1; index >= 0; index--) {
     const operand = resolveOperand(args[index]);
     const path = operandPath(operand, anchors);
     if (isWindowsBase(anchors.cwd) && /^[A-Za-z]:(?:[^/]|$)/.test(path)) {
-      return [resolveDriveRelative(args, resolveOperand, anchors, path.slice(0, 2))];
+      return {
+        operands: [resolveDriveRelative(args, resolveOperand, anchors, path.slice(0, 2))],
+        inferredRoot: true,
+      };
     }
     if (!isAbsolute(path)) {
       suffix.push(operand);
@@ -87,12 +91,13 @@ function pathOperands(args, resolving, resolveOperand, anchors) {
     if (isWindowsBase(anchors.cwd) && !isWindowsBase(path)) {
       const base = windowsResolveBase(args, index, resolveOperand, anchors);
       suffix.push(base === null ? null : absolutePath(base, path));
+      inferredRoot = true;
     } else {
       suffix.push(operand);
     }
     break;
   }
-  return suffix.reverse();
+  return { operands: suffix.reverse(), inferredRoot };
 }
 
 function hasIndependentRoot(path, base) {
@@ -124,18 +129,17 @@ function normalizePathResult(anchor, rawSegments, fixtureDirs, anchors) {
     : segments.some((segment) => fixtureDirs.has(segment))
       ? "fixture"
       : "repo";
-  return { kind, anchor, key: absolutePath(base, normalized), normalized };
+  return {
+    kind,
+    anchor,
+    key: absolutePath(base, normalized),
+    normalized,
+    fixedRoot: hasIndependentRoot(normalized, base),
+  };
 }
 
 function markAbsolute(resolved, absolute) {
   return absolute ? { ...resolved, absolute: true } : resolved;
-}
-
-function normalizeLiteralPath(value, fixtureDirs, anchors) {
-  return {
-    ...normalizePathResult("cwd", [value], fixtureDirs, anchors),
-    fixedRoot: hasIndependentRoot(value, anchors.cwd),
-  };
 }
 
 function directoryName(path, base) {
@@ -186,7 +190,6 @@ module.exports = {
   hasIndependentRoot,
   isAbsoluteOperand,
   markAbsolute,
-  normalizeLiteralPath,
   normalizePathResult,
   parentOperand,
   pathOperands,

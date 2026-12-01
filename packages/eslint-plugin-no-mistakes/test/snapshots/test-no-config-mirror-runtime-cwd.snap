@@ -3,9 +3,9 @@
     {
       "column": 3,
       "endColumn": 68,
-      "endLine": 7,
+      "endLine": 8,
       "file": "runtime-cwd.test.ts",
-      "line": 7,
+      "line": 8,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -14,9 +14,9 @@
     {
       "column": 3,
       "endColumn": 52,
-      "endLine": 21,
+      "endLine": 22,
       "file": "runtime-cwd.test.ts",
-      "line": 21,
+      "line": 22,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
@@ -28,14 +28,14 @@
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
       "file": "runtime-cwd.test.ts",
-      "line": 7,
+      "line": 8,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     },
     {
       "code": "no-mistakes(test-no-config-mirror-assertion)",
       "column": 3,
       "file": "runtime-cwd.test.ts",
-      "line": 21,
+      "line": 22,
       "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead."
     }
   ]

@@ -409,3 +409,8 @@ it("keeps Node's debugger subcommand after the option delimiter", () => {
   spawnSync("node", ["--", "inspect", "worker.js"], { cwd: "scripts" });
   expect(readFileSync("scripts/inspect", "utf8")).toContain("value");
 });
+
+it("uses Node program arguments for the Windows interpreter name", () => {
+  spawnSync("node.exe", ["worker.js"]);
+  expect(readFileSync("worker.js", "utf8")).toContain("worker");
+});

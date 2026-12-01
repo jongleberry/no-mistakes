@@ -43,6 +43,7 @@ The rule does **not** flag:
 - **Executed scripts**, when the test (or an enclosing `beforeAll` /
   `beforeEach` hook) runs the same path through `child_process` (`spawn`,
   `spawnSync`, `execFile`, `execFileSync`, `fork`, `exec`, `execSync`).
+  The supported interpreter names include their Windows `.exe` forms.
 - **Fixture files**, whose normalized path contains any configured
   `fixtureDirs` segment (default: `fixtures`, `__fixtures__`, `test-cases`).
   Parent traversal that leaves a fixture directory (such as
@@ -56,7 +57,7 @@ The rule does **not** flag:
 
 When the test file changes the working directory with a recognized
 `process.chdir()` call, the rule grants path exemptions only for fixed roots,
-such as a file URL or a rooted literal. Use those paths when a test writes
+such as a file URL or a path joined to an absolute directory. Use those paths when a test writes
 or executes a file and then asserts its contents after changing directories.
 
 ## Disallowed

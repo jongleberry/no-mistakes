@@ -14,7 +14,6 @@ const {
   hasIndependentRoot,
   isAbsoluteOperand,
   markAbsolute,
-  normalizeLiteralPath,
   normalizePathResult,
   parentOperand,
   pathOperands,
@@ -45,7 +44,6 @@ function createPathResolver(context, resolve, fixtureDirs) {
   const anchors = { cwd, fileDir: directoryName(filename, cwd) };
   const normalize = (anchor, segments) =>
     normalizePathResult(anchor, segments, fixtureDirs, anchors);
-  const resolveLiteralPath = (value) => normalizeLiteralPath(value, fixtureDirs, anchors);
   function resolveStringArg(input, env, seen) {
     const node = unwrapExpression(input);
     const direct = literalString(node);
@@ -60,7 +58,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
   function resolvePath(input, env = null, seen = new Set()) {
     const node = unwrapExpression(input);
     const lit = typeof input === "string" ? input : literalString(node);
-    if (lit !== null) return resolveLiteralPath(lit);
+    if (lit !== null) return normalize("cwd", [lit]);
     if (!node) return null;
     if (isTempAnchor(node, resolve)) return { kind: "temp" };
     if (node.type === "Identifier") {
@@ -119,7 +117,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
         return input?.urlObject ? { ...input, urlObject: false } : null;
       }
       const path = fileUrlPath(literal, cwd);
-      return path === null ? null : resolveLiteralPath(path);
+      return path === null ? null : normalize("cwd", [path]);
     }
     if (binding === "path.dirname") return resolveDirnamePath(node.arguments[0], env, seen);
     if (
@@ -140,18 +138,20 @@ function createPathResolver(context, resolve, fixtureDirs) {
     if (target?.urlObject) return null;
     if (target?.kind !== "repo") return target?.kind === "temp" ? target : null;
     const resolved = normalize(target.anchor, [parentOperand(target, anchors[target.anchor])]);
-    return markAbsolute(resolved, target.absolute);
+    return markAbsolute({ ...resolved, fixedRoot: target.fixedRoot }, target.absolute);
   }
 
   function resolveJoinedPath(args, env, seen, resolving) {
     let anchor = "cwd";
     let absoluteResult = resolving;
+    let fixedRoot;
     const parts = [];
     const resolveOperand = (arg) =>
       arg.type === "SpreadElement"
         ? null
         : (resolveStringArg(arg, env, new Set(seen)) ?? resolvePath(arg, env, new Set(seen)));
-    for (const resolved of pathOperands(args, resolving, resolveOperand, anchors)) {
+    const { operands, inferredRoot } = pathOperands(args, resolving, resolveOperand, anchors);
+    for (const resolved of operands) {
       if (typeof resolved === "string") {
         if (resolved.length) parts.push(resolved);
         continue;
@@ -163,6 +163,7 @@ function createPathResolver(context, resolve, fixtureDirs) {
       if (first) {
         absoluteResult ||= absolute;
         anchor = resolved.anchor;
+        fixedRoot = resolved.fixedRoot;
       }
       const fragment =
         !first && !resolving && absolute
@@ -170,7 +171,11 @@ function createPathResolver(context, resolve, fixtureDirs) {
           : (resolved.normalized ?? ".");
       parts.push(fragment);
     }
-    return markAbsolute(normalize(anchor, parts), absoluteResult);
+    const path = normalize(anchor, parts);
+    return markAbsolute(
+      { ...path, fixedRoot: !inferredRoot && (fixedRoot ?? path.fixedRoot) },
+      absoluteResult,
+    );
   }
 
   function executionText(node, allowUrl = false) {

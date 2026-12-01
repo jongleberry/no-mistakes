@@ -4,6 +4,13 @@ const { parse: parseShell } = require("shell-quote");
 
 const SCRIPT_INTERPRETERS = new Set(["node", "bash", "sh"]);
 
+function scriptInterpreter(executable) {
+  const name = /\.exe$/i.test(executable ?? "")
+    ? executable.slice(0, -4).toLowerCase()
+    : executable;
+  return SCRIPT_INTERPRETERS.has(name) ? name : null;
+}
+
 function scriptArgument(interpreter, args, textOf) {
   const first = textOf(args[0]);
   const skipFlag = first === "--" || (interpreter !== "node" && first === "-n");
@@ -22,11 +29,12 @@ function staticShellScript(command) {
   const words = parseShell(command);
   if (!words.every((word) => typeof word === "string")) return null;
   const [executable, ...args] = words;
-  if (SCRIPT_INTERPRETERS.has(executable)) {
-    return scriptArgument(executable, args, (value) => value);
+  const interpreter = scriptInterpreter(executable);
+  if (interpreter) {
+    return scriptArgument(interpreter, args, (value) => value);
   }
   if (!executable?.includes("/") || executable.startsWith("~")) return null;
   return /^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(executable) ? null : executable;
 }
 
-module.exports = { scriptArgument, SCRIPT_INTERPRETERS, staticShellScript };
+module.exports = { scriptArgument, scriptInterpreter, staticShellScript };

@@ -131,6 +131,9 @@ impl Bindings {
             | TableFactor::OpenJsonTable {
                 alias: Some(alias), ..
             }
+            | TableFactor::XmlTable {
+                alias: Some(alias), ..
+            }
             | TableFactor::UNNEST {
                 alias: Some(alias), ..
             } => {

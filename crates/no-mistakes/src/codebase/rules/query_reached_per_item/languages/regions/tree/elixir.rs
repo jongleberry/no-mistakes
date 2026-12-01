@@ -42,7 +42,8 @@ impl Walker<'_> {
         let body = child_kind(node, "do_block");
 
         match name {
-            "def" | "defp" | "defmacro" | "defmacrop" => {
+            "defmacro" | "defmacrop" => {}
+            "def" | "defp" => {
                 for signature in arguments.and_then(|args| args.named_child(0)).into_iter() {
                     self.walk_elixir_definition(signature, body, arguments, context);
                 }

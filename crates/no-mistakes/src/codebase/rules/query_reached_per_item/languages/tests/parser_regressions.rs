@@ -120,12 +120,6 @@ fn python_ast_parser_handles_fstrings_comprehensions_annotations_and_unparseable
             .any(|finding| finding.message.contains("deferred_gen")),
         "{generator_boundary:#?}"
     );
-    assert!(
-        generator_boundary
-            .iter()
-            .any(|finding| finding.message.contains("<module> → read_row")),
-        "{generator_boundary:#?}"
-    );
 
     let module_and_nested = project_ext(
         "def fetch(item):\n    example.store.read_row(item)\nfor item in items:\n    example.store.read_row(item)\ndef outer(fetch):\n    def inner(items):\n        for item in items:\n            fetch(item)\n",

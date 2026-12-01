@@ -9,6 +9,7 @@ pub(super) fn function_name(node: Node<'_>) -> Option<Node<'_>> {
         | "function_definition"
         | "method_declaration"
         | "constructor_declaration"
+        | "compact_constructor_declaration"
         | "method"
         | "singleton_method" => node
             .child_by_field_name("name")

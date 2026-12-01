@@ -17,6 +17,28 @@ struct Bindings {
     compound: bool,
 }
 
+impl Bindings {
+    // An unaliased `import functools` or `from functools import reduce` binds
+    // the stdlib reduce the scanner models, so it is not a shadow.
+    fn import_binding(&mut self, alias: &Alias, stdlib: &str) {
+        if alias.asname.is_none() && alias.name.as_str() == stdlib {
+            return;
+        }
+        self.names.push(alias.asname.as_ref().map_or_else(
+            || {
+                alias
+                    .name
+                    .as_str()
+                    .split('.')
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned()
+            },
+            ToString::to_string,
+        ));
+    }
+}
+
 impl<'a> Visitor<'a> for Bindings {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
@@ -26,6 +48,25 @@ impl<'a> Visitor<'a> for Bindings {
                 }
             }
             Stmt::ClassDef(def) => self.names.push(def.name.to_string()),
+            Stmt::Import(stmt) => {
+                for alias in &stmt.names {
+                    self.import_binding(alias, "functools");
+                }
+            }
+            Stmt::ImportFrom(stmt) => {
+                let functools = stmt.level == 0
+                    && stmt
+                        .module
+                        .as_ref()
+                        .is_some_and(|module| module.as_str() == "functools");
+                for alias in &stmt.names {
+                    if functools {
+                        self.import_binding(alias, "reduce");
+                    } else {
+                        self.import_binding(alias, "");
+                    }
+                }
+            }
             Stmt::Global(stmt) => self
                 .names
                 .extend(stmt.names.iter().map(ToString::to_string)),
@@ -64,21 +105,6 @@ impl<'a> Visitor<'a> for Bindings {
         };
         self.names.extend(name.map(ToString::to_string));
         walk_pattern(self, node);
-    }
-
-    fn visit_alias(&mut self, alias: &'a Alias) {
-        self.names.push(alias.asname.as_ref().map_or_else(
-            || {
-                alias
-                    .name
-                    .as_str()
-                    .split('.')
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned()
-            },
-            ToString::to_string,
-        ));
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {

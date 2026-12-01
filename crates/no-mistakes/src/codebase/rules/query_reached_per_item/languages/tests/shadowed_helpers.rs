@@ -32,6 +32,7 @@ fn a_local_that_shadows_a_query_reaching_helper_is_not_reported() {
         ("go/var_declaration.go", "go"),
         ("go/closure_local.go", "go"),
         ("rust/closure_binding.rs", "rs"),
+        ("rust/tuple_struct.rs", "rs"),
     ] {
         let (proven, _) = lines(rel, extension);
         assert_eq!(proven, Vec::<usize>::new(), "{rel}");

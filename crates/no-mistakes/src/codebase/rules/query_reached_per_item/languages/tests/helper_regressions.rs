@@ -64,25 +64,36 @@ fn ruby_and_elixir_else_branches_do_not_extend_the_loop() {
 
 #[test]
 fn dotted_receivers_are_unresolved_dispatch_not_clean() {
-    for (extension, source) in [
+    for (extension, source, callees) in [
         (
             "py",
             "def load(items):\n    for item in items:\n        self.db.query(item)\n        other.mod.call(item)\n",
+            ["self.db.query", "other.mod.call"],
         ),
         (
             "rb",
             "def load(items)\n  for item in items\n    self.db.query(item)\n    other.mod.call(item)\n  end\nend\n",
+            ["self.db.query", "other.mod.call"],
         ),
         (
             "go",
             "func load(items []string) {\n    for _, item := range items {\n        s.db.Query(item)\n        other.mod.Call(item)\n    }\n}\n",
+            ["s.db.Query", "other.mod.Call"],
         ),
     ] {
         let findings = project_ext(source, extension);
-        assert!(
-            has_unresolved_dispatch(&findings),
-            "{extension}: {findings:#?}"
-        );
+        for callee in callees {
+            assert!(
+                findings.iter().any(|finding| {
+                    finding.import.as_deref() == Some(callee)
+                        && finding
+                            .causes
+                            .first()
+                            .is_some_and(|cause| cause.kind == "unresolved-dispatch")
+                }),
+                "{extension} {callee}: {findings:#?}"
+            );
+        }
     }
 }
 

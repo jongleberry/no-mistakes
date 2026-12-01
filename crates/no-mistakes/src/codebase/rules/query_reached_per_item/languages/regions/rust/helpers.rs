@@ -62,6 +62,9 @@ impl<'ast> Visit<'ast> for Bindings {
         match item {
             syn::Item::Fn(function) => self.0.push(function.sig.ident.to_string()),
             syn::Item::Use(import) => use_bindings(&import.tree, &mut self.0),
+            syn::Item::Struct(item) if !matches!(item.fields, syn::Fields::Named(_)) => {
+                self.0.push(item.ident.to_string());
+            }
             _ => {}
         }
     }

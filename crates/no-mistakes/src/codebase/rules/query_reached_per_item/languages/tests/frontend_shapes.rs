@@ -32,6 +32,47 @@ fn python_annotations_are_not_executed_and_dict_comprehension_keys_are() {
 }
 
 #[test]
+fn python_module_annotations_and_imported_reduce_are_executed() {
+    reaches_read_row(
+        "for item in [1, 2]:\n    value: example.store.read_row(item) = item\n",
+        "py",
+    );
+    reaches_read_row(
+        "from functools import reduce\ndef load(rows):\n    return reduce(lambda acc, row: example.store.read_row(row), rows)\n",
+        "py",
+    );
+    reaches_read_row(
+        "import functools\ndef load(rows):\n    return functools.reduce(lambda acc, row: example.store.read_row(row), rows)\n",
+        "py",
+    );
+    let shadowed = project_ext(
+        "def run(functools, rows):\n    functools.reduce(lambda acc, row: example.store.read_row(row), rows)\n",
+        "py",
+    );
+    assert!(
+        shadowed.iter().all(|finding| !finding.causes.is_empty()),
+        "{shadowed:#?}"
+    );
+}
+
+#[test]
+fn java_compact_constructors_and_elixir_macros_are_not_per_item_bodies() {
+    let record = project_ext(
+        "class W {\n  void load(int[] xs) {\n    for (int x : xs) {\n      record Deferred(int value) {\n        Deferred { example.store.read_row(value); }\n      }\n    }\n  }\n}\n",
+        "java",
+    );
+    assert!(record.is_empty(), "{record:#?}");
+    let macro_body = project_ext(
+        "defmacrop fetch(_), do: Example.Store.read_row(:literal)\nfor item <- [1, 2], do: fetch(item)\n",
+        "ex",
+    );
+    assert!(
+        macro_body.iter().all(|f| !f.message.contains("read_row")),
+        "{macro_body:#?}"
+    );
+}
+
+#[test]
 fn rust_item_macros_and_field_callees_are_recorded() {
     reaches_read_row(
         "thread_local! {\n    static CACHE: u8 = 0;\n}\nmacro_rules! noop {\n    () => {};\n}\nfn load(items: &[&str]) {\n    for item in items {\n        (make().handler)(item);\n        example.store.read_row(item);\n    }\n}\n",

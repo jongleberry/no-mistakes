@@ -21,13 +21,14 @@ impl PythonVisitor {
                 "<expr>".to_owned()
             }
         });
+        let root = callee.split('.').next().unwrap_or_default();
         let shadowed = self.module_functions.contains(&callee)
             || self
                 .shadow_stack
                 .last()
                 .unwrap_or(&self.module_bindings)
                 .iter()
-                .any(|name| name == &callee || name == "*");
+                .any(|name| name == &callee || name == root || name == "*");
         let callback = matches!(
             callee.as_str(),
             "map" | "filter" | "reduce" | "functools.reduce"

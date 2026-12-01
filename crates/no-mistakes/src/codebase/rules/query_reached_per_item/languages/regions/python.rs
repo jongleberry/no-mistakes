@@ -121,6 +121,15 @@ impl<'a> Visitor<'a> for PythonVisitor {
                 self.fn_stack.pop();
                 self.loop_stack = saved;
             }
+            Stmt::AnnAssign(assign) => {
+                if self.fn_stack.is_empty() {
+                    self.visit_expr(&assign.annotation);
+                }
+                self.visit_expr(&assign.target);
+                if let Some(value) = &assign.value {
+                    self.visit_expr(value);
+                }
+            }
             Stmt::For(stmt_for) => {
                 self.visit_expr(&stmt_for.iter);
                 self.loop_stack.push("for");

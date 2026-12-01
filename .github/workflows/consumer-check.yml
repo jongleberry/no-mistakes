@@ -68,6 +68,12 @@ jobs:
     name: Build no-mistakes
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The profile the Linux x86_64 release job ships, not the manifest's fat LTO
+    # with one codegen unit; see docs/development/release.md. Job-level so the
+    # cache action keys on it.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     outputs:
       sha: ${{ steps.source.outputs.sha }}
     steps:
@@ -94,7 +100,7 @@ jobs:
         timeout-minutes: 3
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
-          shared-key: consumer-check-release-v1
+          shared-key: consumer-check-release-v2
           cache-workspace-crates: false
           cache-on-failure: false
           workspaces: . -> target

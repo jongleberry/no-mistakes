@@ -64,6 +64,7 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 | [`postgres-no-async-sql-builder`](postgres-no-async-sql-builder.md)                     | Suggest removing `async` only when every return is judged SQL and the contract allows it. |
 | [`postgres-no-correlated-sql-builder`](postgres-no-correlated-sql-builder.md)           | Suggest one throwing switch instead of repeated SQL appends.                              |
 | [`postgres-no-executor-adapter`](postgres-no-executor-adapter.md)                       | Call a trusted executor on the SQL text instead of an adapter.                            |
+| [`no-unbounded-drain-loop`](no-unbounded-drain-loop.md)                               | Bound database loops that drain work until empty.                                         |
 | [`postgres-no-manual-transaction`](postgres-no-manual-transaction.md)                   | Keep transaction lifecycle in a dedicated helper.                                         |
 | [`postgres-no-nonliteral-sql-registry-key`](postgres-no-nonliteral-sql-registry-key.md) | Suggest a throwing switch instead of a runtime registry key.                              |
 | [`postgres-no-unbounded-query-fanout`](postgres-no-unbounded-query-fanout.md)           | Bound concurrent mapped database queries.                                                 |

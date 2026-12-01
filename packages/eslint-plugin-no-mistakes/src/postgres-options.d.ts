@@ -1,0 +1,40 @@
+export type PostgresNoExecutorAdapterMode = "all" | "forwarding-only";
+
+export type PostgresUnanalyzable = "advise" | "report" | "ignore";
+
+export interface PostgresExecutorOptions {
+  importSpecifier?: string;
+  executorNames?: string[];
+  executorFactoryNames?: string[];
+  executorTypeNames?: string[];
+  trustedSqlTags?: { module: string; name: string }[];
+  unanalyzable?: PostgresUnanalyzable;
+}
+
+export type NoUnboundedDrainLoopOptions = PostgresExecutorOptions;
+
+export interface PostgresNonWritingCallee {
+  module: string;
+  export: string;
+}
+
+export interface PostgresNoExecutorAdapterOptions {
+  importSpecifier?: string;
+  executorNames?: string[];
+  executorFactoryNames?: string[];
+  executorTypeNames?: string[];
+  trustedSqlTags?: { module: string; name: string }[];
+  mode?: PostgresNoExecutorAdapterMode;
+  nonWritingCallees?: PostgresNonWritingCallee[];
+  unanalyzable?: PostgresUnanalyzable;
+}
+
+export interface PostgresNoUnboundedQueryFanoutOptions extends PostgresExecutorOptions {
+  chunkFunctionNames?: string[];
+  transactionCallbackNames?: string[];
+}
+
+export interface PostgresPoolRequiresErrorListenerOptions {
+  extraModules?: string[];
+  unanalyzable?: PostgresUnanalyzable;
+}

@@ -98,16 +98,14 @@ test("typed enqueue fake lint options are publicly declared", () => {
 });
 
 test("postgres eslint options name the unanalyzable policy", () => {
-  const declarations = readFileSync(
-    join(packageRoot, "..", "eslint-plugin-no-mistakes", "src", "index.d.ts"),
-    "utf8",
-  );
+  const pluginSrc = join(packageRoot, "..", "eslint-plugin-no-mistakes", "src");
+  const declarations = readFileSync(join(pluginSrc, "postgres-options.d.ts"), "utf8");
   assert.match(
     declarations,
     /export type PostgresUnanalyzable = "advise" \| "report" \| "ignore";/,
   );
   const adapterOptions = declarations.match(
-    /export interface PostgresNoExecutorAdapterOptions \{([\s\S]*?)\n  \}/,
+    /export interface PostgresNoExecutorAdapterOptions \{([\s\S]*?)\n\}/,
   );
   assert.ok(adapterOptions, "PostgresNoExecutorAdapterOptions must be exported");
   assert.match(adapterOptions[1], /unanalyzable\?: PostgresUnanalyzable;/);
@@ -115,6 +113,19 @@ test("postgres eslint options name the unanalyzable policy", () => {
     declarations,
     /export interface PostgresPoolRequiresErrorListenerOptions \{[\s\S]*?unanalyzable\?: PostgresUnanalyzable;/,
   );
+  const index = readFileSync(join(pluginSrc, "index.d.ts"), "utf8");
+  for (const name of [
+    "PostgresNoExecutorAdapterMode",
+    "PostgresUnanalyzable",
+    "PostgresExecutorOptions",
+    "NoUnboundedDrainLoopOptions",
+    "PostgresNonWritingCallee",
+    "PostgresNoExecutorAdapterOptions",
+    "PostgresNoUnboundedQueryFanoutOptions",
+    "PostgresPoolRequiresErrorListenerOptions",
+  ]) {
+    assert.match(index, new RegExp(`export type ${name} =\\s+PostgresOptions\\.${name};`));
+  }
 });
 
 test("forbidden dependency selectors and origin exceptions have public option types", () => {

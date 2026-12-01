@@ -399,6 +399,12 @@
       }
     },
     {
+      "files": ["eslint-snippets/fixture/no-unbounded-drain-loop/drains.ts"],
+      "rules": {
+        "no-mistakes/no-unbounded-drain-loop": ["error", { "importSpecifier": "@example/db" }]
+      }
+    },
+    {
       "files": ["eslint-snippets/fixture/postgres-no-nonliteral-sql-registry-key/dynamic.ts"],
       "rules": {
         "no-mistakes/postgres-no-nonliteral-sql-registry-key": [

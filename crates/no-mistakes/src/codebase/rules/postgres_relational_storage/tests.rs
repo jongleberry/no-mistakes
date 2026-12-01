@@ -57,6 +57,7 @@ fn bare(columns: Vec<CatalogColumn>) -> CatalogTable {
         indexes: Vec::new(),
         triggers: Vec::new(),
         partition_key: None,
+        omitted_partition_leaves: None,
     }
 }
 

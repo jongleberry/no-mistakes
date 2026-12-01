@@ -181,3 +181,6 @@ fn collect_all_lang_facts_skips_unconfigured_languages() {
     assert!(collected.elixir.files.is_empty());
     assert!(collected.dart.files.is_empty());
 }
+
+#[path = "correspondence_facts_tests.rs"]
+mod correspondence_facts_tests;

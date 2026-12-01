@@ -1,4 +1,19 @@
+use super::{Language, Layout};
 use std::path::{Path, PathBuf};
+
+impl Layout<'_> {
+    pub(super) fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {
+        for ext in self.extensions {
+            expected.push(directory.join(format!("{stem}.{ext}")));
+            if self.options.language == Language::TypeScript {
+                expected.push(directory.join(stem).join(format!("index.{ext}")));
+            }
+        }
+        if self.options.language == Language::Rust {
+            expected.push(directory.join(stem).join("mod.rs"));
+        }
+    }
+}
 
 pub(super) fn configured<'a>(value: &'a Option<Vec<String>>, defaults: &[&'a str]) -> Vec<&'a str> {
     value.as_ref().map_or_else(|| defaults.to_vec(), |values| {

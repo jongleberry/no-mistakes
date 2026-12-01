@@ -180,12 +180,6 @@ impl<'a> Application<'a> {
         (coverage, findings)
     }
 
-    fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
-        let mut finding = self.finding(file, 1, message, None);
-        finding.target = Some("unanalyzable".to_owned());
-        finding
-    }
-
     fn finding(&self, file: &Path, line: usize, message: &str, target: Option<&Path>) -> RuleFinding {
         let file = relative_slash_path(self.root, file);
         RuleFinding {

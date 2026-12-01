@@ -15,8 +15,6 @@ pub(crate) struct LangFileFacts {
     pub queue_enqueues: Vec<String>,
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
-    pub kotlin: Option<Box<KotlinSymbols>>,
-    pub subject: Option<Box<SubjectSymbols>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

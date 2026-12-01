@@ -12,8 +12,6 @@ fn lang_file(path: &str, package: Option<&str>, module: Option<&str>) -> LangFil
         declarations: vec!["Decl".into()],
         references: vec!["Decl".into()],
         mods: vec!["child".into()],
-        kotlin: None,
-        subject: None,
         ..LangFileFacts::default()
     }
 }
@@ -76,7 +74,7 @@ fn emit_helpers_cover_go_imports_mod_fallback_and_missing_packages() {
         super::EdgeKind::GoReference,
         &mut edges,
         &interner,
-        false,
+        None,
     );
     assert!(!edges.is_empty());
 

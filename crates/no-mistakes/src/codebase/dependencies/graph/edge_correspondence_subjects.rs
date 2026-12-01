@@ -1,12 +1,13 @@
 fn emit_parsed_subject_edges(
     facts: &LangFactMap,
+    symbols: &crate::codebase::lang_frontends::CorrespondenceFacts,
     kind: EdgeKind,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
     let mut declarations = std::collections::BTreeMap::new();
     for file in facts.files.values() {
-        let Some(subject) = &file.subject else {
+        let Some(subject) = symbols.subject(&file.path) else {
             continue;
         };
         let directory = (kind == EdgeKind::GoReference)
@@ -20,7 +21,7 @@ fn emit_parsed_subject_edges(
         }
     }
     for file in facts.files.values() {
-        let Some(subject) = &file.subject else {
+        let Some(subject) = symbols.subject(&file.path) else {
             continue;
         };
         let directory = (kind == EdgeKind::GoReference)
@@ -28,15 +29,20 @@ fn emit_parsed_subject_edges(
             .flatten();
         for name in &subject.references {
             let key = (directory, subject.namespace.as_str(), name.as_str());
-            let target = declarations.get(&key).and_then(|targets| match targets.as_slice() {
-                [target] => Some(*target),
-                many => {
-                    let mut local = many.iter().copied().filter(|target| {
-                        facts.files.get(*target).is_some_and(|other| same_lang_package(file, other))
-                    });
-                    local.next().filter(|_| local.next().is_none())
-                }
-            });
+            let target = declarations
+                .get(&key)
+                .and_then(|targets| match targets.as_slice() {
+                    [target] => Some(*target),
+                    many => {
+                        let mut local = many.iter().copied().filter(|target| {
+                            facts
+                                .files
+                                .get(*target)
+                                .is_some_and(|other| same_lang_package(file, other))
+                        });
+                        local.next().filter(|_| local.next().is_none())
+                    }
+                });
             if let Some(target) = target {
                 if target != &file.path {
                     edges.push((
@@ -95,7 +101,10 @@ fn emit_python_application(
         for import in &file.imports {
             if facts.files_by_module.get(import).is_some_and(|targets| {
                 targets.iter().any(|target| {
-                    facts.files.get(target).is_some_and(|other| same_lang_package(file, other))
+                    facts
+                        .files
+                        .get(target)
+                        .is_some_and(|other| same_lang_package(file, other))
                 })
             }) {
                 continue;
@@ -127,19 +136,25 @@ fn emit_python_application(
 
 fn emit_java_qualified_subject_edges(
     facts: &LangFactMap,
+    symbols: &crate::codebase::lang_frontends::CorrespondenceFacts,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
     for file in facts.files.values() {
-        let Some(subject) = &file.subject else {
+        let Some(subject) = symbols.subject(&file.path) else {
             continue;
         };
         for name in subject.references.iter().filter(|name| name.contains('.')) {
-            let Some(targets) = facts.files_by_module.get(name) else { continue };
+            let Some(targets) = facts.files_by_module.get(name) else {
+                continue;
+            };
             let local: std::collections::BTreeSet<_> = targets
                 .iter()
                 .filter(|target| {
-                    facts.files.get(*target).is_some_and(|other| same_lang_package(file, other))
+                    facts
+                        .files
+                        .get(*target)
+                        .is_some_and(|other| same_lang_package(file, other))
                 })
                 .cloned()
                 .collect();

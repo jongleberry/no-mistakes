@@ -26,8 +26,6 @@ pub(crate) fn collect_kotlin_facts(
             declaration_pattern: kotlin_decl_re(),
             imports: extract_kotlin_imports,
             routes: http::extract_http_routes,
-            symbols: |source| symbols::collect(source).map(Box::new),
-            subject: |_| None,
         },
     )
 }
@@ -75,3 +73,7 @@ fn kotlin_decl_re() -> &'static Regex {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "kotlin_tests.rs"]
 mod tests;
+
+pub(super) fn collect_correspondence_symbols(source: &str) -> Option<super::facts::KotlinSymbols> {
+    symbols::collect(source)
+}

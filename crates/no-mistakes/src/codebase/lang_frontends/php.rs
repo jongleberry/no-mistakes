@@ -88,8 +88,6 @@ fn parse_php_file(
         },
         queue_workers,
         mods: Vec::new(),
-        kotlin: None,
-        subject: super::correspondence_symbols::php(&source).map(Box::new),
     })
 }
 

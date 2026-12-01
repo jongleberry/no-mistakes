@@ -4,13 +4,19 @@ fn emit_lang_edges(
     ref_kind: EdgeKind,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
-    correspondence: bool,
+    correspondence: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) {
-    if correspondence {
+    if let Some(symbols) = correspondence {
         match ref_kind {
-            EdgeKind::KotlinReference => emit_kotlin_function_edges(facts, edges, interner),
-            EdgeKind::GoReference | EdgeKind::PhpUse => emit_parsed_subject_edges(facts, ref_kind, edges, interner),
-            EdgeKind::JavaReference => emit_java_qualified_subject_edges(facts, edges, interner),
+            EdgeKind::KotlinReference => {
+                emit_kotlin_function_edges(facts, symbols, edges, interner)
+            }
+            EdgeKind::GoReference | EdgeKind::PhpUse => {
+                emit_parsed_subject_edges(facts, symbols, ref_kind, edges, interner)
+            }
+            EdgeKind::JavaReference => {
+                emit_java_qualified_subject_edges(facts, symbols, edges, interner)
+            }
             _ => {}
         }
     }
@@ -20,16 +26,20 @@ fn emit_lang_edges(
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
-                        (correspondence && targets.len() == 1 && matches!(
-                            import_kind, EdgeKind::PythonImport | EdgeKind::PhpUse | EdgeKind::RubyRequire
-                        )) || matches!(
-                            import_kind,
-                            EdgeKind::GoImport
-                                | EdgeKind::JavaImport
-                                | EdgeKind::KotlinImport
-                                | EdgeKind::ElixirImport
-                                | EdgeKind::DartImport
-                        )
+                        (correspondence.is_some()
+                            && targets.len() == 1
+                            && matches!(
+                                import_kind,
+                                EdgeKind::PythonImport | EdgeKind::PhpUse | EdgeKind::RubyRequire
+                            ))
+                            || matches!(
+                                import_kind,
+                                EdgeKind::GoImport
+                                    | EdgeKind::JavaImport
+                                    | EdgeKind::KotlinImport
+                                    | EdgeKind::ElixirImport
+                                    | EdgeKind::DartImport
+                            )
                             || facts
                                 .files
                                 .get(*target)
@@ -45,13 +55,12 @@ fn emit_lang_edges(
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
-                        facts
-                            .files
-                            .get(*target)
-                            .is_some_and(|other| {
-                                reference_target_allowed(file, other, reference)
-                                    || (correspondence && same_jvm_namespace(file, other, reference, ref_kind))
-                            })
+                        facts.files.get(*target).is_some_and(|other| {
+                            reference_target_allowed(file, other, reference)
+                                || correspondence.is_some_and(|symbols| {
+                                    same_jvm_namespace(file, other, reference, ref_kind, symbols)
+                                })
+                        })
                     })
                     .cloned()
                     .collect();
@@ -59,32 +68,6 @@ fn emit_lang_edges(
             }
         }
     }
-}
-
-fn same_jvm_namespace(
-    file: &LangFileFacts,
-    target: &LangFileFacts,
-    reference: &str,
-    kind: EdgeKind,
-) -> bool {
-    if !same_lang_package(file, target) {
-        return false;
-    }
-    if kind == EdgeKind::KotlinReference {
-        return file.kotlin.as_ref().zip(target.kotlin.as_ref()).is_some_and(|(file, target)| {
-            file.namespace == target.namespace
-                && !file.imports.contains_key(reference)
-                && (file.calls.contains(reference) || file.type_references.contains(reference))
-        });
-    }
-    kind == EdgeKind::JavaReference
-        && file.subject.as_ref().is_some_and(|facts| facts.references.contains(reference))
-        && !file.imports.iter().any(|import| import.rsplit('.').next() == Some(reference))
-        && jvm_namespace(file).is_some_and(|namespace| jvm_namespace(target) == Some(namespace))
-}
-
-fn jvm_namespace(file: &LangFileFacts) -> Option<&str> {
-    file.module.as_deref().map(|module| module.rsplit_once('.').map_or("", |(ns, _)| ns))
 }
 
 fn emit_mod_edges(

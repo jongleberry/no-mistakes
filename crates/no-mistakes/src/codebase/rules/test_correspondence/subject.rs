@@ -1,6 +1,12 @@
 use super::*;
 
 impl Application<'_> {
+    pub(super) fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
+        let mut finding = self.finding(file, 1, message, None);
+        finding.target = Some("unanalyzable".to_owned());
+        finding
+    }
+
     fn test_project_source(&self, package: &Path) -> Option<&Path> {
         if self.layout.options.language == Language::Csharp {
             self.dotnet_subjects.get(package).map(PathBuf::as_path)

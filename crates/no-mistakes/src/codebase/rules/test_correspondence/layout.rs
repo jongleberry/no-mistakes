@@ -193,16 +193,4 @@ impl<'a> Layout<'a> {
     fn integration_relative<'p>(&self, file: &'p Path, package: &Path) -> Option<&'p Path> {
         self.integration_directories.iter().find_map(|dir| file.strip_prefix(package.join(dir)).ok())
     }
-
-    fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {
-        for ext in self.extensions {
-            expected.push(directory.join(format!("{stem}.{ext}")));
-            if self.options.language == Language::TypeScript {
-                expected.push(directory.join(stem).join(format!("index.{ext}")));
-            }
-        }
-        if self.options.language == Language::Rust {
-            expected.push(directory.join(stem).join("mod.rs"));
-        }
-    }
 }

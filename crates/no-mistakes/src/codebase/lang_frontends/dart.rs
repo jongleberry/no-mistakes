@@ -73,8 +73,6 @@ fn parse_dart_file(
         queue_enqueues: Vec::new(),
         queue_workers: Vec::new(),
         mods: Vec::new(),
-        kotlin: None,
-        subject: None,
     })
 }
 

@@ -1,8 +1,16 @@
 use super::super::modules::ParsedFile;
-use super::{Manifest, Package, Target};
+use super::{Manifest, Package};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{FxHashMap, PathSet};
+use serde::Deserialize;
 use std::path::{Path, PathBuf};
+
+#[derive(Deserialize)]
+pub(super) struct Target {
+    pub(super) edition: Option<String>,
+    pub(super) name: Option<String>,
+    pub(super) path: Option<PathBuf>,
+}
 
 impl Manifest {
     pub(in super::super) fn record_explicit_targets(
@@ -64,6 +72,7 @@ pub(super) fn target_sources(
     package: &str,
     target: Target,
     legacy: bool,
+    has_library: bool,
     files: &PathSet,
 ) -> Vec<PathBuf> {
     if let Some(path) = target.path {
@@ -75,7 +84,13 @@ pub(super) fn target_sources(
     let mut candidates = conventional_targets(owner, directory, package, &name);
     if legacy && !candidates.iter().any(|path| files.contains(path)) {
         if directory == "src/bin" {
-            candidates.push(owner.join("src/main.rs"));
+            let named = (!has_library).then(|| owner.join("src").join(format!("{name}.rs")));
+            candidates.extend(
+                named
+                    .into_iter()
+                    .chain([owner.join("src/main.rs"), owner.join("src/bin/main.rs")])
+                    .find(|source| files.contains(source)),
+            );
         } else if directory == "benches" && name == "bench" {
             let source = owner.join("src/bench.rs");
             if files.contains(&source) {

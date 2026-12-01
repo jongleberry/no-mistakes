@@ -4,7 +4,7 @@ mod targets;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 pub(super) use targets::include_inferred_targets;
-use targets::{conventional_targets, library_source, target_sources};
+use targets::{conventional_targets, library_source, target_sources, Target};
 
 #[derive(Deserialize)]
 pub(super) struct Manifest {
@@ -36,13 +36,6 @@ struct Named {
     autoexamples: Option<bool>,
     autotests: Option<bool>,
     autobenches: Option<bool>,
-}
-
-#[derive(Deserialize)]
-struct Target {
-    edition: Option<String>,
-    name: Option<String>,
-    path: Option<PathBuf>,
 }
 
 pub(super) struct Package {
@@ -103,6 +96,8 @@ impl Manifest {
         let legacy = edition == Some("2015");
         let library = (self.lib.is_some() || package.autolib != Some(false))
             .then(|| library_source(directory, self.lib.as_ref(), &library_name, legacy, files));
+        let has_library =
+            self.lib.is_some() || library.as_ref().is_some_and(|path| files.contains(path));
         roots.extend(library.iter().cloned());
         let mut target_editions = fx_map();
         if let (Some(path), Some(edition)) = (
@@ -138,9 +133,15 @@ impl Manifest {
                     }
                 }
                 let target_legacy = target.edition.as_deref().map(|edition| edition == "2015");
-                for path in
-                    target_sources(directory, target_directory, &name, target, legacy, files)
-                {
+                for path in target_sources(
+                    directory,
+                    target_directory,
+                    &name,
+                    target,
+                    legacy,
+                    has_library,
+                    files,
+                ) {
                     if target_directory == "tests" {
                         tests.insert(path.clone());
                     }

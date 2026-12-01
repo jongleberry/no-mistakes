@@ -670,6 +670,7 @@
   ["crates/no-mistakes/src/check_runner/tests/companion_redirect.rs", "crates/no-mistakes/src/check_runner/tests/companion_redirect.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/check_runner/tests/config_path.rs", "crates/no-mistakes/src/check_runner/tests/config_path.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/check_runner/tests/consumers.rs", "crates/no-mistakes/src/check_runner/tests/consumers.rs: test has no corresponding source in its expected location", null],
+  ["crates/no-mistakes/src/check_runner/tests/coverage_patch_scope.rs", "crates/no-mistakes/src/check_runner/tests/coverage_patch_scope.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/check_runner/tests/domain_errors.rs", "crates/no-mistakes/src/check_runner/tests/domain_errors.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/check_runner/tests/domain_tasks.rs", "crates/no-mistakes/src/check_runner/tests/domain_tasks.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/check_runner/tests/graph_scope.rs", "crates/no-mistakes/src/check_runner/tests/graph_scope.rs: test has no corresponding source in its expected location", null],

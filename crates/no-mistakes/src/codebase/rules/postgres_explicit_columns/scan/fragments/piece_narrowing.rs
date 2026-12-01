@@ -64,6 +64,8 @@ fn reads_row_whole(sql: &str, aliases: &[String]) -> bool {
         .collect();
     code.iter().enumerate().any(|(at, token)| {
         let previous = at.checked_sub(1).map(|before| code[before]);
+        let distinct_from = matches!(previous, Some(Token::Word(w)) if w.keyword == Keyword::FROM)
+            && matches!(at.checked_sub(2).map(|i| code[i]), Some(Token::Word(w)) if w.keyword == Keyword::DISTINCT);
         let next = code.get(at + 1);
         match token {
             Token::Mul => match previous {
@@ -76,7 +78,7 @@ fn reads_row_whole(sql: &str, aliases: &[String]) -> bool {
                 aliases.iter().any(|alias| alias.eq_ignore_ascii_case(&word.value))
                     && !matches!(next, Some(Token::Period))
                     && !matches!(previous, Some(Token::Period))
-                    && !in_relation_slot(previous)
+                    && (distinct_from || !in_relation_slot(previous))
             }
             _ => false,
         }

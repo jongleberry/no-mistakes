@@ -102,6 +102,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/whole-row-forms.ts",
+          "line": 43,
+          "message": "src/whole-row-forms.ts:43: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets m WHERE m.id = counts.widget_id) m ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
           "line": 5,
           "message": "src/whole-row-forms.ts:5: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",

@@ -36,3 +36,12 @@ export function appendOpeningStar(query: SQLStatement, listed: boolean): void {
   }
   query.append(sql` FROM widgets g`);
 }
+
+export function appendDistinctFromRow(query: SQLStatement, listed: boolean): void {
+  if (listed) {
+    query.append(sql` FROM widget_counts counts
+      JOIN LATERAL (SELECT * FROM widgets m WHERE m.id = counts.widget_id) m ON TRUE`);
+    return;
+  }
+  query.append(sql` FROM widgets m WHERE ROW(m.id) IS DISTINCT FROM m`);
+}

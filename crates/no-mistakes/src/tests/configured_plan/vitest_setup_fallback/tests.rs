@@ -382,3 +382,49 @@ fn unresolved_setup_omits_fallback_diagnostic_when_all_owning_tests_are_used() {
     assert!(result.picked.is_empty());
     assert!(result.diagnostics.is_empty(), "{result:#?}");
 }
+
+#[test]
+fn apply_selection_creates_dependencies_group_and_merges_existing_entry() {
+    let root = Path::new("/repo");
+    let test_path = root.join("unit/a.test.ts");
+    let mut used = HashSet::new();
+    let mut selected_map = BTreeMap::from([(
+        test_path.clone(),
+        SelectedTest {
+            test_file: "unit/a.test.ts".to_string(),
+            confidence: crate::tests::Confidence::Medium,
+            reasons: Vec::new(),
+            targets: Vec::new(),
+        },
+    )]);
+    let mut group_results = Vec::new();
+    let mut fallback_reasons = Vec::new();
+    let mut diagnostics = Vec::new();
+
+    let picked = apply_selection(
+        TestFramework::Vitest,
+        root,
+        &[root.join("config/setup.ts")],
+        &[],
+        Some(&[project(Some("unit"), setup(None))]),
+        &discovered(),
+        &mut used,
+        &mut selected_map,
+        &mut group_results,
+        &mut fallback_reasons,
+        &mut diagnostics,
+        None,
+        5,
+        true,
+        2,
+    );
+
+    assert_eq!(picked, Some(1));
+    assert_eq!(group_results.len(), 1);
+    assert_eq!(group_results[0].r#type, "dependencies");
+    assert_eq!(group_results[0].selected, ["unit/a.test.ts"]);
+    assert_eq!(group_results[0].remaining, 1);
+    assert_eq!(group_results[0].limit, Some(5));
+    assert_eq!(selected_map[&test_path].reasons.len(), 1);
+    assert_eq!(diagnostics.len(), 1);
+}

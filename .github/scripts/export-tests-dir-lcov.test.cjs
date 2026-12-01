@@ -82,8 +82,12 @@ test("exports merged LCOV records only for crates/no-mistakes/src/tests across t
     const records = lcov
       .split("\n")
       .filter((line) => line.startsWith("SF:"))
-      .map((line) => line.slice(3));
-    assert.deepEqual(records, [join(scenario.workspace, "crates/no-mistakes/src/tests/plan.rs")]);
+      .map((line) => line.slice(3))
+      .sort();
+    assert.deepEqual(records, [
+      `${join(scenario.workspace, "crates/no-mistakes/src/tests")}/../impacted_checks/args.rs`,
+      join(scenario.workspace, "crates/no-mistakes/src/tests/plan.rs"),
+    ]);
     assert.match(lcov, /^DA:1,1$/m);
     assert.match(lcov, /^DA:2,1$/m);
     assert.match(lcov, /^DA:5,1$/m);

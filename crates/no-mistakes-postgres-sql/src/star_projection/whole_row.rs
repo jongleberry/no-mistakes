@@ -152,8 +152,8 @@ impl Visitor for WholeRowUses {
         ControlFlow::Continue(())
     }
 
-    fn pre_visit_table_factor(&mut self, _: &TableFactor) -> ControlFlow<()> {
-        self.shadows.enter_factor();
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.shadows.enter_factor(factor);
         ControlFlow::Continue(())
     }
 

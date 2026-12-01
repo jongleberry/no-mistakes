@@ -1,12 +1,26 @@
 use super::super::fragment_ast;
-use crate::fx::FxHashSet;
+use super::super::fragment_ast::FragmentStar;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 
-/// Lines whose stars only the narrowing rules remove, when `sql`, the pieces of
-/// one builder joined in order, parses as a statement. Opaque holes are
+/// Identity of a star in a joined statement: its line and what it resolves to.
+pub(in super::super) type StarKey = (usize, Option<String>, Option<String>, Option<String>, bool);
+
+pub(in super::super) fn star_key(star: &FragmentStar) -> StarKey {
+    (
+        star.line,
+        star.relation.clone(),
+        star.qualifier.clone(),
+        star.within_function.clone(),
+        star.returning,
+    )
+}
+
+/// Stars that only the narrowing rules remove, when `sql`, the pieces of one
+/// builder joined in order, parses as a statement. Opaque holes are
 /// whitespace, `sql_placeholder_N` markers may be dropped, and a clause left
 /// open at the end may be closed with `TRUE`.
-pub(in super::super) fn narrowed_star_lines(sql: &str) -> Option<FxHashSet<usize>> {
+pub(in super::super) fn narrowed_stars(sql: &str) -> Option<FxHashSet<StarKey>> {
     let stripped = strip_placeholders(sql);
     let statements = [
         sql.to_string(),
@@ -20,16 +34,23 @@ pub(in super::super) fn narrowed_star_lines(sql: &str) -> Option<FxHashSet<usize
             .ok()
             .filter(|statements| !statements.is_empty())
     })?;
-    let lines = |narrow| {
+    let counts = |narrow| {
         let mut stars = Vec::new();
         fragment_ast::collect_statements_with(&statements, false, narrow, &mut stars);
-        stars
-            .into_iter()
-            .map(|star| star.line)
-            .collect::<FxHashSet<_>>()
+        let mut counts: FxHashMap<StarKey, usize> = FxHashMap::default();
+        for star in &stars {
+            *counts.entry(star_key(star)).or_default() += 1;
+        }
+        counts
     };
-    let kept = lines(true);
-    Some(lines(false).difference(&kept).copied().collect())
+    let kept = counts(true);
+    Some(
+        counts(false)
+            .into_iter()
+            .filter(|(key, all)| *all > kept.get(key).copied().unwrap_or(0))
+            .map(|(key, _)| key)
+            .collect(),
+    )
 }
 
 fn strip_placeholders(sql: &str) -> String {

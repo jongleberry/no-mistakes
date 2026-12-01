@@ -106,7 +106,7 @@ impl FileScanner<'_> {
             .unwrap_or_default();
         for star in &stars {
             if (star.returning && !self.opts.check_returning)
-                || !pieces.keeps(index, star.line)
+                || !pieces.keeps(index, star)
             {
                 continue;
             }

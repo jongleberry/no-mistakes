@@ -33,6 +33,14 @@ export function cteDefinitionReadsSameNamedTable(extra: SQLStatement) {
   return query(sql`WITH users AS (SELECT * FROM users) SELECT * FROM users`.append(extra));
 }
 
+export function narrowedStarSharesLineWithOtherPiece(extra: SQLStatement) {
+  const q = sql`SELECT p.*, c.id FROM posts p JOIN LATERAL (`;
+  q.append(sql`SELECT * FROM users`);
+  q.append(") c ON TRUE");
+  q.append(extra);
+  return query(q);
+}
+
 export function catalogView(extra: SQLStatement) {
   const q = sql`SELECT v.* FROM public.view_users_public v WHERE`;
   q.append(extra);

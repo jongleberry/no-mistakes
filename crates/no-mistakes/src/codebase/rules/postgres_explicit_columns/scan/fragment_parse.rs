@@ -16,7 +16,7 @@ mod readers;
 mod tests;
 mod token_scopes;
 mod tokens;
-pub(super) use joined::narrowed_star_lines;
+pub(super) use joined::{narrowed_stars, star_key, StarKey};
 use context::extract_context_from_tokens;
 use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group};
 

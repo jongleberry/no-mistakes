@@ -5,7 +5,8 @@ use sqlparser::ast::{TableFactor, TableWithJoins};
 /// One frame per nested select. Until its FROM clause starts, every FROM alias
 /// hides a name (projection). From then on only the aliases already visited
 /// do, so a FROM item's body and a JOIN's ON condition never see later items,
-/// and an aliased JOIN group hides its component aliases once it ends.
+/// an aliased JOIN group hides its component aliases once it ends, and a
+/// non-LATERAL derived body sees none of its own FROM's aliases.
 #[derive(Default)]
 pub(super) struct Shadows(Vec<Frame>);
 
@@ -14,7 +15,8 @@ struct Frame {
     full: FxHashSet<String>,
     visible: FxHashSet<String>,
     started: bool,
-    before_factor: Vec<FxHashSet<String>>,
+    suspended: usize,
+    before_factor: Vec<(FxHashSet<String>, bool)>,
 }
 
 impl Shadows {
@@ -29,16 +31,19 @@ impl Shadows {
         self.0.pop();
     }
 
-    pub(super) fn enter_factor(&mut self) {
+    pub(super) fn enter_factor(&mut self, factor: &TableFactor) {
         if let Some(frame) = self.0.last_mut() {
             frame.started = true;
-            frame.before_factor.push(frame.visible.clone());
+            let isolated = matches!(factor, TableFactor::Derived { lateral: false, .. });
+            frame.suspended += usize::from(isolated);
+            frame.before_factor.push((frame.visible.clone(), isolated));
         }
     }
 
     pub(super) fn leave_factor(&mut self, factor: &TableFactor) {
         if let Some(frame) = self.0.last_mut() {
-            let before = frame.before_factor.pop().unwrap_or_default();
+            let (before, isolated) = frame.before_factor.pop().unwrap_or_default();
+            frame.suspended -= usize::from(isolated);
             if matches!(factor, TableFactor::NestedJoin { alias: Some(_), .. }) {
                 frame.visible = before;
             }
@@ -48,12 +53,11 @@ impl Shadows {
 
     pub(super) fn hides(&self, name: &str) -> bool {
         self.0.iter().any(|frame| {
-            let names = if frame.started {
-                &frame.visible
+            if !frame.started {
+                frame.full.contains(name)
             } else {
-                &frame.full
-            };
-            names.contains(name)
+                frame.suspended == 0 && frame.visible.contains(name)
+            }
         })
     }
 }

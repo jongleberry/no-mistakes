@@ -1,4 +1,5 @@
-use super::super::fragment_parse::{self, FragmentContext};
+use super::super::fragment_ast::FragmentStar;
+use super::super::fragment_parse::{self, FragmentContext, StarKey};
 use crate::codebase::postgres::embedded::CallSqlFragment;
 use crate::fx::FxHashSet;
 
@@ -6,7 +7,7 @@ use crate::fx::FxHashSet;
 /// see the alias that consumes its star or the CTE that a later piece names.
 pub(super) struct JoinedPieces {
     starts: Vec<usize>,
-    narrowed: FxHashSet<usize>,
+    narrowed: FxHashSet<StarKey>,
     context: FragmentContext,
     own_ctes: Vec<Vec<String>>,
 }
@@ -18,13 +19,13 @@ impl JoinedPieces {
         let mut line = 1;
         for fragment in fragments {
             starts.push(line);
-            line += fragment.sql.matches('\n').count();
+            line += fragment.sql.matches('\n').count() + 1;
             text.push_str(&fragment.sql);
-            text.push(' ');
+            text.push('\n');
         }
         Self {
             starts,
-            narrowed: fragment_parse::narrowed_star_lines(&text).unwrap_or_default(),
+            narrowed: fragment_parse::narrowed_stars(&text).unwrap_or_default(),
             context: fragment_parse::parse_context(&text),
             own_ctes: fragments
                 .iter()
@@ -42,11 +43,11 @@ impl JoinedPieces {
         }
     }
 
-    pub(super) fn keeps(&self, index: usize, line: usize) -> bool {
+    pub(super) fn keeps(&self, index: usize, star: &FragmentStar) -> bool {
         let start = self.starts.get(index).copied().unwrap_or(1);
-        !self
-            .narrowed
-            .contains(&(start + line.max(1) - 1))
+        let mut key = fragment_parse::star_key(star);
+        key.0 = start + star.line.max(1) - 1;
+        !self.narrowed.contains(&key)
     }
 
     /// A CTE declared in another piece. A piece that declares the name itself

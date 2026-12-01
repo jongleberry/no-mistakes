@@ -120,11 +120,14 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   table re-aliased to the base table's own name whose outer query projects
   explicit columns) is not reported, and a `WITH` CTE or derived alias declared
   in a sibling piece resolves. A local alias hides an outer name only where that alias is
-  in scope: in the select's own projection and predicates, or inside a FROM
+  in scope: in the select's own projection and predicates, or inside a LATERAL FROM
   item's body for the aliases of preceding items. An item's own alias, a later
-  item's alias, and the components of an aliased JOIN group do not hide the
-  outer name there, so an inner `x.*` still counts as the outer `x` returning
-  the row. Where the consumer lives only in a fragment that cannot be
+  item's alias, the aliases of the select that owns a non-LATERAL derived
+  body, and the components of an aliased JOIN group do not hide the outer
+  name there, so an inner `x.*` still counts as the outer `x` returning
+  the row. Stars are matched between pieces and the joined statement by line and
+  resolved relation, so a narrowed star that shares a line with another
+  piece's star is still told apart. Where the consumer lives only in a fragment that cannot be
   parsed, the star is judged as before.
 
 ## Options and defaults

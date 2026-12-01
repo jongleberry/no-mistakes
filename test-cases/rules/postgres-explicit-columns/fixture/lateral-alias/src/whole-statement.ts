@@ -46,3 +46,8 @@ export function outerWholeRowInJoinCondition(extra: SQLStatement) {
     CROSS JOIN LATERAL (SELECT 1 FROM posts p JOIN orders o ON row_to_json(u) IS NOT NULL
       CROSS JOIN users u) l`.append(extra));
 }
+
+export function outerWholeRowBehindNonLateralBody(extra: SQLStatement) {
+  return query(sql`SELECT u.id, l.j FROM (SELECT * FROM users) u
+    CROSS JOIN LATERAL (SELECT z.j FROM posts u CROSS JOIN (SELECT row_to_json(u) AS j) z) l`.append(extra));
+}

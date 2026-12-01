@@ -144,6 +144,20 @@ fn aliased_join_group_hides_its_components_only_inside_the_group() {
 }
 
 #[test]
+fn non_lateral_derived_body_does_not_see_preceding_aliases() {
+    let found = stars(
+        "SELECT u.id, l.j FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT z.j FROM posts u CROSS JOIN (SELECT row_to_json(u) AS j) z) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+    let lateral = stars(
+        "SELECT u.id, l.j FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT z.j FROM posts u CROSS JOIN LATERAL (SELECT row_to_json(u) AS j) z) l",
+    );
+    assert!(!lateral.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
 fn join_condition_does_not_see_later_join_inputs() {
     let found = stars(
         "SELECT u.id FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \

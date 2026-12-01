@@ -10,7 +10,9 @@ fn placeholders_are_dropped_only_as_whole_words() {
 
 #[test]
 fn narrowing_follows_the_joined_statement() {
-    let lines = |sql: &str| narrowed_star_lines(sql).map(|lines| lines.into_iter().collect::<Vec<_>>());
+    let lines = |sql: &str| {
+        narrowed_stars(sql).map(|keys| keys.into_iter().map(|key| key.0).collect::<Vec<_>>())
+    };
     assert_eq!(
         lines("SELECT c.id FROM o JOIN LATERAL (SELECT * FROM users c sql_placeholder_1) c ON"),
         Some(vec![1])
@@ -20,4 +22,16 @@ fn narrowing_follows_the_joined_statement() {
         Some(vec![])
     );
     assert_eq!(lines("SELECT * FROM users u JOIN ("), None);
+}
+
+#[test]
+fn narrowing_tells_stars_on_one_line_apart() {
+    let keys = narrowed_stars(
+        "SELECT p.*, c.id FROM posts p JOIN LATERAL ( SELECT * FROM users ) c ON TRUE",
+    )
+    .unwrap();
+    assert_eq!(keys.len(), 1);
+    assert!(keys
+        .iter()
+        .all(|key| key.1.as_deref() == Some("users") && key.2.is_none()));
 }

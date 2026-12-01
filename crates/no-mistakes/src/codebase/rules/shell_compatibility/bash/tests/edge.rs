@@ -219,11 +219,11 @@ fn nested_arithmetic_subscripts_keep_outer_and_inner_writes() {
     ));
     let mut writes = Vec::new();
     super::super::Lexer::new(script, super::super::Shell::Bash).commands(|words, _, _| {
-        super::super::condition::vars::collect_arithmetic_writes(&words, |name| {
-            writes.push(name.to_owned());
+        super::super::condition::collect_arithmetic_writes(&words, |name| {
+            writes.push(name.map(str::to_owned));
         });
     });
-    assert_eq!(writes, ["a", "idx", "outer"]);
+    assert_eq!(writes, ["a", "idx", "outer"].map(|name| Some(name.to_owned())));
 }
 
 #[test]
@@ -277,9 +277,9 @@ fn a_later_fill_weakens_an_empty_function_entry_array() {
         .expect("function boundary");
     let writes = super::super::write_sets::WriteSets::new(&commands);
     let mut state = super::super::state::State::default();
-    state.set_known("items", super::super::ArrayState::Empty);
+    state.set_known("items", super::super::state::ArrayState::Empty);
     state.forget_nonempty_for_function(open, &writes);
-    assert!(state.arrays["items"] == super::super::ArrayState::MaybeEmpty);
+    assert!(state.arrays["items"] == super::super::state::ArrayState::MaybeEmpty);
 }
 
 fn shell_commands(script: &str) -> Vec<super::super::write_sets::Command<'_>> {

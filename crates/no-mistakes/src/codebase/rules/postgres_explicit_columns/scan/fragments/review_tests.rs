@@ -127,4 +127,5 @@ fn non_recursive_cte_body_does_not_hide_same_named_physical_table() {
     );
     assert_eq!(closed_body.len(), 1, "{closed_body:?}");
     assert_eq!(closed_body[0].relation.as_deref(), Some("users"));
+    assert_eq!((closed_body[0].line, closed_body[0].column), (1, 23));
 }

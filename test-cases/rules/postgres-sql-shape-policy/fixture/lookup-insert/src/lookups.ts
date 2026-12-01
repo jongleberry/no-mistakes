@@ -235,7 +235,7 @@ export async function readHaving(name: string) {
   return await query('SELECT id FROM public.event_types WHERE name = $1 GROUP BY id HAVING count(*) > 0', [name])
 }
 
-export async function readOnly(name: string) {
+export async function readOnlyRelation(name: string) {
   await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
   return await query('SELECT id FROM ONLY public.event_types WHERE name = $1', [name])
 }

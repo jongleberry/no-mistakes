@@ -44,7 +44,7 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                     bind_identifiers(&mut bindings, scope, left, source, node.end_byte());
                 }
             }
-            "range_clause" => {
+            "range_clause" if declares_range_variables(node) => {
                 if let (Some(scope), Some(left)) =
                     (local_go_scope(node), node.child_by_field_name("left"))
                 {
@@ -116,6 +116,12 @@ fn bind_identifiers<'s>(
     }
 }
 
+fn declares_range_variables(node: Node<'_>) -> bool {
+    let mut cursor = node.walk();
+    let declares = node.children(&mut cursor).any(|child| child.kind() == ":=");
+    declares
+}
+
 fn binding_start(node: Node<'_>) -> usize {
     match node.kind() {
         "var_spec" | "const_spec" => node.end_byte(),
@@ -137,6 +143,7 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
         | "parenthesized_expression"
         | "argument_list"
         | "return_statement" => parent.child_by_field_name("name") != Some(node),
+        "selector_expression" => parent.child_by_field_name("operand") == Some(node),
         "if_statement" | "for_statement" => parent.child_by_field_name("condition") == Some(node),
         _ => false,
     }
@@ -152,6 +159,8 @@ fn local_go_scope(node: Node<'_>) -> Option<Node<'_>> {
                 | "func_literal"
                 | "if_statement"
                 | "for_statement"
+                | "expression_switch_statement"
+                | "type_switch_statement"
         )
     })
 }

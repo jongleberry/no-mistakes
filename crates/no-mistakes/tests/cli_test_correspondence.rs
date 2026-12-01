@@ -209,6 +209,7 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "python/tests/test_foreign.py",
             "python/tests/test_other.py",
             "python/tests/test_orphan.py",
+            "python_custom/tests/integration/scenario.py",
             "go/other_test.go",
             "go/orphan_test.go",
             "go/rng_test.go",

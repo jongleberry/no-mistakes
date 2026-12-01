@@ -79,6 +79,7 @@ rules:
       language: python
       direction: test-to-source
       sourceDirectories: [library]
+      integrationDirectories: [tests/integration]
   - rule: test-correspondence
     scope: repository
     include: ["php_second/**"]

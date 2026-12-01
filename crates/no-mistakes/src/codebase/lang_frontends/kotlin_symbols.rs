@@ -79,7 +79,11 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                     symbols.type_references.insert(name.to_owned());
                 }
             }
-            "function_declaration" => {
+            "function_declaration"
+                if node
+                    .parent()
+                    .is_some_and(|parent| parent.kind() != "source_file") =>
+            {
                 if let Some(name) = node
                     .child_by_field_name("name")
                     .and_then(|node| text(node, source))

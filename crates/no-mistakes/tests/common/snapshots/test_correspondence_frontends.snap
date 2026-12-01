@@ -139,6 +139,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "from python.widget import VALUE",
           "target": "python/other.py"
+        },
+        {
+          "file": "python_custom/tests/integration/scenario.py",
+          "line": 1,
+          "message": "python_custom/tests/integration/scenario.py: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "def run_scenario():"
         }
       ],
       "warnings": []

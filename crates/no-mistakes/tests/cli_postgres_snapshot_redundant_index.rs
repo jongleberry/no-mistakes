@@ -42,6 +42,12 @@ fn postgres_redundant_index_check_json_snapshot() {
                 fixture("mixed-case-allow-list"),
                 config("allowed-mixed-case-parity.yml"),
             ),
+            // An unquoted allow entry names table events, not the quoted "Events".
+            (
+                "quoted_table_allowed_indexes",
+                fixture("quoted-table-allow-list"),
+                config("allowed-quoted-table.yml"),
+            ),
             // Some message contains "stale".
             (
                 "stale_allowed_index",

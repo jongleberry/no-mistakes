@@ -1,11 +1,8 @@
 use super::creators::Creator;
-use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer, Whitespace};
+use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
 pub(super) fn tokenize(source: &str) -> Vec<TokenWithSpan> {
-    Tokenizer::new(&PostgreSqlDialect {}, source)
-        .tokenize_with_location()
-        .unwrap_or_default()
+    no_mistakes_postgres_sql::parse::source_comments::source_tokens_with_location(source)
 }
 
 pub(super) fn has_reason(tokens: &[TokenWithSpan], creator: Creator<'_>, directive: &str) -> bool {

@@ -57,13 +57,15 @@ impl CompiledOptions {
             used.extend(names.iter().cloned());
             matched = true;
         }
-        if self.allowed_indexes.contains(key) {
+        let literal_table = canonical == index.table_name;
+        if literal_table && self.allowed_indexes.contains(key) {
             used.insert(key.into());
             matched = true;
         }
         let raw = relation_suffix_name(name);
         let raw_key = format!("{}.{raw}", index.table_name);
-        if raw_key != key
+        if literal_table
+            && raw_key != key
             && catalog_name_key(&raw) == name
             && self.allowed_indexes.contains(&raw_key)
         {

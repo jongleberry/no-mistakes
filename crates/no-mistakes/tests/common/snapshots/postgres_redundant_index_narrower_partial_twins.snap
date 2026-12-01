@@ -133,6 +133,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "migrations/001.sql",
+          "line": 29,
+          "message": "migrations/001.sql:29: SQL statement `SELECT U&'/q' UESCAPE '!'` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "SELECT U&'\\q' UESCAPE '!';",
+          "target": "SELECT U&'/q' UESCAPE '!'"
+        },
+        {
           "file": "other/malformed.sql",
           "line": 1,
           "message": "other/malformed.sql:1: SQL statement `CREATE TABLE invalid_creator (` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
@@ -142,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 662,
+          "line": 685,
           "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"missing_index_inventory\": {",
@@ -335,8 +343,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "migrations/001.sql",
+          "line": 29,
+          "message": "migrations/001.sql:29: SQL statement `SELECT U&'/q' UESCAPE '!'` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "SELECT U&'\\q' UESCAPE '!';",
+          "target": "SELECT U&'/q' UESCAPE '!'"
+        },
+        {
           "file": "schema.json",
-          "line": 662,
+          "line": 685,
           "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"missing_index_inventory\": {",

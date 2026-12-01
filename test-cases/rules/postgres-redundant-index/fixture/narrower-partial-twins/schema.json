@@ -411,6 +411,29 @@
           "unique": false,
           "valid": true
         },
+        "uescape_owner": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX uescape_owner ON public.events USING btree (owner) WHERE (active AND (tier = 50))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "owner",
+              "descending": false,
+              "expression": "owner",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(active AND (tier = 50))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "unparsed_definition": {
           "accessMethod": "btree",
           "constraintBacked": false,

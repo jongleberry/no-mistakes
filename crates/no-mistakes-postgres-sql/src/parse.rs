@@ -35,6 +35,7 @@ mod radix_numbers;
 mod recursive_view;
 pub(crate) use recursive_view::RecursiveViews;
 mod source_escape;
+pub mod source_comments;
 mod source_unicode;
 mod sql_text;
 mod standalone_table;

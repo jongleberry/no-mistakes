@@ -236,6 +236,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "quoted_table_allowed_indexes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Events.idx_a",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "rule": "postgres-redundant-index",
+          "target": "Events.idx_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 1,
+          "message": "Events.idx_a: redundant index — its columns are a strict prefix of idx_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_a ON \"Events\" (a);",
+          "target": "Events.idx_a"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "reverse_single_key_prefix": {
     "exitCode": 1,
     "report": {

@@ -24,3 +24,6 @@ CREATE INDEX "MixedCaseOwner" ON events (owner);
 CREATE INDEX wide_owner_idx ON events (owner, tier);
 -- redundant-index-allow: The unnamed tier index is needed.
 CREATE INDEX ON events (tier); CREATE INDEX unnamed_neighbor_owner ON events (owner) WHERE active AND tier = 44;
+-- redundant-index-allow: The measured Unicode escape report needs this index.
+CREATE INDEX uescape_owner ON events (owner) WHERE active AND tier = 50;
+SELECT U&'\q' UESCAPE '!';

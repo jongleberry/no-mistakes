@@ -115,7 +115,7 @@ Following recall over precision ([how analysis works](../../README.md#how-analys
 
 ## Suppression
 
-Add an allow entry for the exact constraint identity and provide a reason. A
+Add an allow entry for the constraint identity (the table part matches by normalized identity, so quoted and unquoted spellings of the same table are one entry) and provide a reason. A
 renamed or removed constraint makes the entry stale and reports it.
 
 ## Related rules

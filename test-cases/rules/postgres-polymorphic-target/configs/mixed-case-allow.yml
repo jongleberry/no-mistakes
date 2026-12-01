@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-polymorphic-target
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      allow:
+        - column: '"Orders".ref_id'
+          reason: mixed-case table allowed by its quoted spelling
+        - column: '"Order Items".ref_type'
+          reason: table name with a space allowed by its quoted spelling
+        - column: Orders.ref_id
+          reason: unquoted spelling folds to orders and names no table

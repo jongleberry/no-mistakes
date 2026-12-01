@@ -52,7 +52,7 @@ rules:
 | `idKeyPattern` | regex string | unset | Selects JSON keys for check 1. Unset turns off this check; an empty string is invalid. |
 | `keyColumnMap` | map of JSON key to column | `{}` | Candidate foreign-key column for a JSON key. A mapped column only excuses the key when the same statement writes that column and the schema catalog identifies it as a foreign key on that table. |
 | `fingerprintNamePattern` | regex string | unset | Selects unique `bytea` or `text` columns for check 2. Unset turns off this check; an empty regex matches every column name. |
-| `allow` | list of `{object, reason}` | `[]` | Allows `table:<name>` or `column:<table>.<column>` with a nonempty reason. A table exception is limited to that table. |
+| `allow` | list of `{object, reason}` | `[]` | Allows `table:<name>` or `column:<table>.<column>` with a nonempty reason. A table exception is limited to that table. The table part matches by normalized identity, so `table:"invoice_revisions"` and `table:invoice_revisions` are one entry. |
 | `include`, `exclude` | string arrays | rule defaults | Narrow TypeScript/JavaScript executor files. |
 | `sqlInclude` | string array | `**/*.sql` | Selects migration/schema SQL files to inspect. |
 | `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |

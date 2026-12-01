@@ -58,7 +58,7 @@ pub use expressions::{
     expression_matches, normalize_expression, order_prefix_matches, parse_postgres_expression,
 };
 pub use findings::{
-    catalog_finding, require_catalog_path, AllowEntry, AllowList, CatalogObjectRef,
+    canonical_key, catalog_finding, require_catalog_path, AllowEntry, AllowList, CatalogObjectRef,
 };
 pub use model::{
     CatalogCheck, CatalogColumn, CatalogCoverage, CatalogEnum, CatalogForeignKey, CatalogFunction,

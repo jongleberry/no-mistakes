@@ -1087,6 +1087,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "quoted_allow_column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/allow.sql",
+          "line": 1,
+          "message": "db/allow.sql:1: key \"accountId\" written into invoice_revisions.changes has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO invoice_revisions (changes) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:invoice_revisions.changes"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 3,
+          "message": "db/allow.sql:3: key \"accountId\" written into orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (extra) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.extra"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quoted_allow_table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/allow.sql",
+          "line": 2,
+          "message": "db/allow.sql:2: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (details) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/allow.sql",
+          "line": 3,
+          "message": "db/allow.sql:3: key \"accountId\" written into orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO orders (extra) VALUES ('{\"accountId\": \"a1\"}'::jsonb);",
+          "target": "column:orders.extra"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "sql_not_selected": {
     "exitCode": 0,
     "report": {

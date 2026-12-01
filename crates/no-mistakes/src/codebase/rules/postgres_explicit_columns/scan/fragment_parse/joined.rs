@@ -25,7 +25,6 @@ pub(in super::super) fn narrowed_star_lines(sql: &str) -> Option<FxHashSet<usize
         fragment_ast::collect_statements_with(&statements, false, narrow, &mut stars);
         stars
             .into_iter()
-            .filter(|star| star.within_function.is_none())
             .map(|star| star.line)
             .collect::<FxHashSet<_>>()
     };

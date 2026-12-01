@@ -297,8 +297,23 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
                 4,
                 "ALTER TABLE"
             ),
+            (
+                "migrations/013_atomic_generated_column.sql",
+                5,
+                "ALTER TABLE"
+            ),
             ("migrations/014_while_atomic.sql", 6, "DROP TABLE"),
             ("migrations/015_foreach_atomic.sql", 7, "DROP TABLE"),
+            (
+                "migrations/016_atomic_similar_and_loop_alias.sql",
+                5,
+                "TRUNCATE"
+            ),
+            (
+                "migrations/016_atomic_similar_and_loop_alias.sql",
+                14,
+                "DROP TABLE"
+            ),
             ("src/runner.ts", 4, "unanalyzable-sql"),
             ("src/runner.ts", 7, "COMMIT"),
             ("src/runner.ts", 8, "COMMIT"),

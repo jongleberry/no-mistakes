@@ -72,7 +72,11 @@ fn bare_end_labels_preserve_atomic_ownership_and_case_closers() {
 
 #[test]
 fn nested_case_expressions_preserve_atomic_body_and_following_child() {
-    for name in ["wrapper-nested-case.sql", "wrapper-case-like.sql"] {
+    for name in [
+        "wrapper-nested-case.sql",
+        "wrapper-case-like.sql",
+        "wrapper-case-similar-to.sql",
+    ] {
         assert_atomic_case_body(name);
     }
 }

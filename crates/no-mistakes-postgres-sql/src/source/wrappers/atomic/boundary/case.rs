@@ -91,6 +91,7 @@ fn case_function(parser: &Parser<'_>, index: usize) -> bool {
                     Keyword::TRAILING,
                     Keyword::PLACING,
                     Keyword::SIMILAR,
+                    Keyword::TO,
                     Keyword::LIKE,
                     Keyword::ILIKE,
                     Keyword::ESCAPE,

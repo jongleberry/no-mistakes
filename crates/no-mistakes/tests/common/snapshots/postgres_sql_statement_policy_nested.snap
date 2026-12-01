@@ -29,6 +29,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "FOREACH value IN ARRAY ARRAY(SELECT 1) LOOP",
           "target": "FOREACH value IN ARRAY ARRAY(SELECT 1"
+        },
+        {
+          "file": "migrations/016_atomic_similar_and_loop_alias.sql",
+          "line": 11,
+          "message": "migrations/016_atomic_similar_and_loop_alias.sql:11: SQL statement `FOR rec IN SELECT (SELECT 1 AS` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FOR rec IN SELECT (SELECT 1 AS loop) LOOP",
+          "target": "FOR rec IN SELECT (SELECT 1 AS"
         }
       ],
       "codebase": [],
@@ -301,6 +309,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE"
         },
         {
+          "file": "migrations/013_atomic_generated_column.sql",
+          "line": 5,
+          "message": "migrations/013_atomic_generated_column.sql:5: SQL files matching this rule must not use ALTER TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE widgets * ADD COLUMN v integer GENERATED ALWAYS AS (2) VIRTUAL;",
+          "target": "ALTER TABLE"
+        },
+        {
           "file": "migrations/014_while_atomic.sql",
           "line": 6,
           "message": "migrations/014_while_atomic.sql:6: SQL files matching this rule must not use DROP TABLE",
@@ -315,6 +331,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "DROP TABLE protected;",
           "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/016_atomic_similar_and_loop_alias.sql",
+          "line": 14,
+          "message": "migrations/016_atomic_similar_and_loop_alias.sql:14: SQL files matching this rule must not use DROP TABLE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP TABLE protected;",
+          "target": "DROP TABLE"
+        },
+        {
+          "file": "migrations/016_atomic_similar_and_loop_alias.sql",
+          "line": 5,
+          "message": "migrations/016_atomic_similar_and_loop_alias.sql:5: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE target;",
+          "target": "TRUNCATE"
         },
         {
           "file": "src/runner.ts",

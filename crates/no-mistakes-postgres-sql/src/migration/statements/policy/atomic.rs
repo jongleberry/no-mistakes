@@ -70,13 +70,15 @@ fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
     {
         return None;
     }
-    let mut tokens = if word(first, "ALTER") {
-        let code = code.into_iter().cloned().collect::<Vec<_>>();
+    let tokens = if word(first, "ALTER") {
+        let mut code = code.into_iter().cloned().collect::<Vec<_>>();
+        crate::parse::rewrite_virtual_generated_columns_located(&mut code);
         normalize_inherited_alter_table(&code).unwrap_or(code)
     } else {
-        tokens.to_vec()
+        let mut tokens = tokens.to_vec();
+        crate::parse::rewrite_virtual_generated_columns_located(&mut tokens);
+        tokens
     };
-    crate::parse::rewrite_virtual_generated_columns_located(&mut tokens);
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
     let statement = parser.parse_statement().ok()?;
     if parser.peek_token().token != Token::EOF {
@@ -98,7 +100,7 @@ fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
         .any(|token| word(token, "FOR") || word(token, "FOREACH"))
         && word(code[head], "SELECT")
     {
-        if let Some(after_loop) = code[head..].iter().position(|token| word(token, "LOOP")) {
+        if let Some(after_loop) = top_level_loop(&code[head..]) {
             let candidate = head + after_loop + 1;
             if code
                 .get(candidate)
@@ -110,6 +112,19 @@ fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
     }
     let start = code[head];
     tokens.iter().position(|token| std::ptr::eq(token, start))
+}
+
+fn top_level_loop(code: &[&TokenWithSpan]) -> Option<usize> {
+    let mut depth = 0usize;
+    for (index, token) in code.iter().enumerate() {
+        match token.token {
+            Token::LParen | Token::LBracket => depth += 1,
+            Token::RParen | Token::RBracket => depth = depth.saturating_sub(1),
+            _ if depth == 0 && word(token, "LOOP") => return Some(index),
+            _ => {}
+        }
+    }
+    None
 }
 
 pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {

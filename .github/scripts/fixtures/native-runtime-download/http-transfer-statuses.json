@@ -1,5 +1,6 @@
 {
   "recovered": ["502", "200"],
   "exhausted": ["500", "503", "504", "200"],
-  "missing": ["404", "200"]
+  "missing": ["404", "200"],
+  "range_not_satisfiable": ["416", "200"]
 }

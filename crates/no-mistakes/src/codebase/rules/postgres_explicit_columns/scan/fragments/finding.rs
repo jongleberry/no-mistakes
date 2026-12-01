@@ -61,7 +61,15 @@ impl FileScanner<'_> {
                 continue;
             }
             if let Some(text) = relation_message(kind, verb, &relation, self.opts, self.catalog) {
-                if self
+                if self.advise_only {
+                    self.emit_advisory(
+                        origin,
+                        line,
+                        &format!("assumed-narrowing:{relation}"),
+                        star.returning,
+                        format!("{kind} on `{relation}` may be narrowed by SQL the analyzer cannot see in this builder"),
+                    );
+                } else if self
                     .seen
                     .insert((origin, line, star.returning, relation.clone()))
                 {

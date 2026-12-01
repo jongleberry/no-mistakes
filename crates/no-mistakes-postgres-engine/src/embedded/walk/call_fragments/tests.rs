@@ -114,6 +114,7 @@ fn trailing_recovery_does_not_change_the_builder_prefix() {
         assembly,
         source_origins: Default::default(),
         preceding_tokens: None,
+        append_owner: None,
     };
     let trailing = fragment(other, Some(base), CallSqlFragmentAssembly::TrailingPiece);
     let mut trace = BuilderTrace::from_fragments(vec![

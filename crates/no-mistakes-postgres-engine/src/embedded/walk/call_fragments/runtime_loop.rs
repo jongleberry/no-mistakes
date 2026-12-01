@@ -54,6 +54,7 @@ pub(super) fn unknown_fragment(
         assembly: CallSqlFragmentAssembly::Opaque,
         source_origins: Default::default(),
         preceding_tokens: None,
+        append_owner: None,
     }
 }
 

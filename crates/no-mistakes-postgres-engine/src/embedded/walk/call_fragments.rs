@@ -29,6 +29,7 @@ pub(super) struct CallFragmentState {
     pub(super) runtime_for_of_scopes: Vec<(usize, usize)>,
     pub(super) runtime_loop_appends: Vec<CallSqlFragment>,
     pub(super) param_appends: Vec<CallSqlFragment>,
+    param_owners: FxHashMap<(Option<u32>, String), u32>,
 }
 
 impl ScopeVisitor<'_> {
@@ -74,6 +75,7 @@ impl ScopeVisitor<'_> {
                 assembly: Default::default(),
                 source_origins: Default::default(),
                 preceding_tokens: None,
+                append_owner: None,
             }]
         } else {
             from_expr
@@ -166,6 +168,8 @@ impl ScopeVisitor<'_> {
                 if binding.initialized {
                     let prefix = (!deferred).then_some(context).flatten();
                     self.push_opaque_marker(key, marker, prefix);
+                } else if param_builder {
+                    append_pieces::note_param_pieces(self, receiver, vec![marker]);
                 }
                 return;
             }
@@ -183,7 +187,7 @@ impl ScopeVisitor<'_> {
                     .fragments
                     .extend(added.iter().cloned());
             }
-            self.call_fragment_state.param_appends.extend(added);
+            append_pieces::note_param_pieces(self, receiver, added);
             return;
         }
         let trace = self.call_fragment_state.builders.entry(key).or_default();

@@ -28,6 +28,8 @@ pub struct CallSqlFragment {
     pub assembly: CallSqlFragmentAssembly,
     pub source_origins: super::SqlByteOrigins,
     pub preceding_tokens: Option<CallSqlPrefixEnd>,
+    /// The helper and builder parameter this `append` extends. Appends that share it are one builder's pieces.
+    pub append_owner: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -53,6 +55,7 @@ impl CallSqlFragment {
             assembly: CallSqlFragmentAssembly::Opaque,
             source_origins: Default::default(),
             preceding_tokens: None,
+            append_owner: None,
         }
     }
 }

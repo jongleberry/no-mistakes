@@ -135,8 +135,21 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     `q.append(...columns)`, one inside a callback or nested function, or a
     conditional or `||` argument with one unknown arm) may add columns, tables,
     aliases or a predicate on a LATERAL alias (`WHERE c IS NOT NULL` needs the
-    whole row). Wherever it sits, including after the last recovered piece,
-    nothing is narrowed and each piece's stars are reported on their own.
+    whole row). Wherever it sits after the select list, including after the
+    last recovered piece, nothing is narrowed and each piece's stars are
+    reported on their own.
+  - An unrecoverable `append` inside a select list (`q.append(columns)` between
+    `SELECT o.id` and `FROM`) is an expression the caller adds, not a clause, so
+    the visible SQL is still narrowed. A star it would narrow is reported as an
+    unresolved-SQL advisory, not an error, because the hidden piece could still
+    be `, u.*`. A star the visible SQL leaves wide stays an error.
+  - A helper that receives the builder as a parameter and appends to it
+    (`function appendFrom(q: SQLStatement) { q.append(...) }`) contributes its
+    pieces read together, in order. The caller's projection is not visible
+    there, so it is assumed to list explicit columns: a star in a `LATERAL` or
+    derived table that the helper's own text does not read whole (`c.*`, in this
+    or another of its appends) is an advisory, not an error. A helper that
+    appends `, c.*` keeps the error.
   - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
     `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
     unknown text and can change the projection, so any such hole anywhere in

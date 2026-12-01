@@ -4,11 +4,18 @@ use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssemb
 use crate::fx::FxHashMap;
 use std::cell::RefCell;
 
+pub(super) enum Keep {
+    Report,
+    Advise,
+    Skip,
+}
+
 /// The pieces of one assembled statement read together. A piece alone cannot
 /// see the alias that consumes its star or the CTE that a later piece names.
 pub(super) struct JoinedPieces {
     starts: Vec<usize>,
     survivors: RefCell<FxHashMap<StarKey, usize>>,
+    narrowing_assumed: bool,
     context: FragmentContext,
     own_ctes: Vec<Vec<String>>,
     depths: Vec<super::scope::PieceDepth>,
@@ -17,7 +24,18 @@ pub(super) struct JoinedPieces {
 
 impl JoinedPieces {
     pub(super) fn new(fragments: &[CallSqlFragment]) -> Self {
-        let mut text = String::new();
+        Self::build(fragments, false)
+    }
+
+    /// The pieces one helper appends to a builder it receives as a parameter.
+    /// The projection that opens the statement is in the caller, so it is
+    /// assumed to be explicit columns and what it would narrow is advisory.
+    pub(super) fn helper(fragments: &[CallSqlFragment]) -> Self {
+        Self::build(fragments, true)
+    }
+
+    fn build(fragments: &[CallSqlFragment], unseen_head: bool) -> Self {
+        let mut text = String::from(if unseen_head { "SELECT 1 " } else { "" });
         let mut starts = Vec::with_capacity(fragments.len());
         let mut line = 1;
         for fragment in fragments {
@@ -26,14 +44,11 @@ impl JoinedPieces {
             text.push_str(&fragment.sql);
             text.push('\n');
         }
-        let narrowed = if super::opaque::blocks_narrowing(fragments) {
-            None
-        } else {
-            fragment_parse::narrowed_stars(&text)
-        };
+        let narrowing = super::opaque::narrowing(fragments, &text, unseen_head);
         Self {
             starts,
-            survivors: RefCell::new(narrowed.unwrap_or_default()),
+            survivors: RefCell::new(narrowing.stars),
+            narrowing_assumed: narrowing.assumed,
             context: fragment_parse::parse_context(&text),
             own_ctes: fragments
                 .iter()
@@ -62,6 +77,7 @@ impl JoinedPieces {
         Self {
             starts: vec![1],
             survivors: RefCell::default(),
+            narrowing_assumed: false,
             context: FragmentContext::default(),
             own_ctes: Vec::new(),
             depths: Vec::new(),
@@ -70,18 +86,21 @@ impl JoinedPieces {
     }
 
     /// Whether `star` survives. For a key the joined statement narrows, only
-    /// as many pieces' stars as the joined statement keeps are reported.
-    pub(super) fn keeps(&self, index: usize, star: &FragmentStar) -> bool {
+    /// as many pieces' stars as the joined statement keeps are reported. The
+    /// rest are skipped, or advisory when the narrowing rests on SQL the
+    /// analyzer cannot see.
+    pub(super) fn keeps(&self, index: usize, star: &FragmentStar) -> Keep {
         let start = self.starts.get(index).copied().unwrap_or(1);
         let mut key = fragment_parse::star_key(star);
         key.0 = start + star.line.max(1) - 1;
         match self.survivors.borrow_mut().get_mut(&key) {
             Some(left) if *left > 0 => {
                 *left -= 1;
-                true
+                Keep::Report
             }
-            Some(_) => false,
-            None => true,
+            Some(_) if self.narrowing_assumed => Keep::Advise,
+            Some(_) => Keep::Skip,
+            None => Keep::Report,
         }
     }
 

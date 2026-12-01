@@ -1,0 +1,17 @@
+version: 2
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/**", "workspace/**"]
+    options:
+      language: rust
+      checks: [location]
+      direction: test-to-source
+      baselineFile: baseline.json
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/**"]
+    options:
+      language: rust
+      checks: [subject]
+      baselineFile: baseline.json

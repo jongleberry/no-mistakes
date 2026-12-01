@@ -395,3 +395,41 @@ fn test_correspondence_baseline_audits_only_analyzable_files() {
         );
     }
 }
+
+#[test]
+fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline_filtered",
+        &[
+            case(
+                "filtered",
+                "test-cases/rules/test-correspondence/baseline-filter",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "overlap",
+                "test-cases/rules/test-correspondence/baseline-filter",
+                "overlap.yml",
+            ),
+        ],
+        &[],
+        &[],
+    );
+    for case in ["filtered", "overlap"] {
+        let result = &report[case];
+        let mut lines: Vec<_> = result["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["rule"] == "unused-allow-entry")
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        let expected: &[u64] = if case == "filtered" {
+            &[2, 17, 22, 32]
+        } else {
+            &[2, 17, 22, 27, 32]
+        };
+        assert_eq!(lines, expected, "{result}");
+    }
+}

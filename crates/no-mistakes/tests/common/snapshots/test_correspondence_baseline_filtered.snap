@@ -1,0 +1,112 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "filtered": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 17,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/lib.rs: historical finding` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/lib.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "baseline.json: unused test-correspondence baselineFile row `Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "Cargo.toml"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 22,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/deleted.rs: source has no corresponding test` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/deleted.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 32,
+          "message": "baseline.json: unused test-correspondence baselineFile row `workspace/Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "workspace/Cargo.toml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 17,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/lib.rs: historical finding` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/lib.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "baseline.json: unused test-correspondence baselineFile row `Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "Cargo.toml"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 22,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/deleted.rs: source has no corresponding test` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/deleted.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 27,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/lib.rs: test must use its corresponding source module` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/lib.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 32,
+          "message": "baseline.json: unused test-correspondence baselineFile row `workspace/Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "workspace/Cargo.toml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

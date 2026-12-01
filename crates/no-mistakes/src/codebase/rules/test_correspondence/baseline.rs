@@ -18,8 +18,8 @@ struct Loaded {
     display: String,
     rows: FxHashMap<String, Vec<Row>>,
     universe: FxHashSet<String>,
-    checked: FxHashSet<String>,
     uncertain: FxHashSet<String>,
+    coverage: FxHashMap<String, u8>,
 }
 
 #[derive(Default)]
@@ -51,16 +51,18 @@ impl Baselines {
                     display,
                     rows,
                     universe: FxHashSet::default(),
-                    checked: FxHashSet::default(),
                     uncertain: FxHashSet::default(),
+                    coverage: FxHashMap::default(),
                 })
             }
         };
         loaded
             .universe
             .extend(universe.iter().map(|file| relative_slash_path(root, file)));
-        loaded.checked.extend(audit.checked);
         loaded.uncertain.extend(audit.uncertain);
+        for (file, coverage) in audit.coverage {
+            *loaded.coverage.entry(file).or_default() |= coverage;
+        }
         for findings in [&mut application.findings, &mut application.advisories] {
             findings.retain(|finding| {
                 let Some(rows) = loaded.rows.get_mut(&finding.file) else {
@@ -88,17 +90,16 @@ impl Baselines {
             return findings;
         }
         for loaded in self.files.values_mut() {
-            let (universe, checked) = (
-                std::mem::take(&mut loaded.universe),
-                std::mem::take(&mut loaded.checked),
-            );
+            let universe = std::mem::take(&mut loaded.universe);
             for (file, rows) in std::mem::take(&mut loaded.rows) {
-                if loaded.uncertain.contains(&file) || !checked.contains(&file)
-                    && (universe.contains(&file) || loaded.root.join(&file).exists())
-                {
+                let exists = universe.contains(&file) || loaded.root.join(&file).exists();
+                if loaded.uncertain.contains(&file) {
                     continue;
                 }
-                findings.extend(rows.into_iter().map(|row| RuleFinding {
+                let coverage = loaded.coverage.get(&file).copied().unwrap_or_default();
+                findings.extend(rows.into_iter().filter(|row| {
+                    !exists || coverage & row_coverage(&file, row) != 0
+                }).map(|row| RuleFinding {
                     rule: UNUSED_ALLOW_ENTRY.to_owned(),
                     message: format!(
                         "{}: unused test-correspondence baselineFile row `{}` matches no current finding; remove it so it cannot suppress a new finding",
@@ -147,4 +148,28 @@ fn row_lines(source: &str) -> Vec<usize> {
         .filter(|(_, line)| line.trim_start().starts_with('['))
         .map(|(index, _)| index + 1)
         .collect()
+}
+
+fn row_coverage(file: &str, row: &Row) -> u8 {
+    use super::baseline_audit::{EXISTING_SOURCE, MANIFEST, SOURCE_LOCATION, SUBJECT, TEST_LOCATION};
+    use super::messages;
+    let Some(message) = row
+        .message
+        .strip_prefix(file)
+        .and_then(|message| message.strip_prefix(": "))
+    else {
+        return EXISTING_SOURCE;
+    };
+    match message {
+        messages::INLINE_SUBJECT | messages::TEST_SUBJECT => SUBJECT,
+        message if message.starts_with(messages::FOREIGN_SUBJECT) => SUBJECT,
+        messages::TEST_LOCATION => TEST_LOCATION,
+        messages::SOURCE_LOCATION => SOURCE_LOCATION,
+        messages::MANIFEST_PARSE_FAILURE
+            if row.target.as_deref() == Some("unanalyzable") =>
+        {
+            MANIFEST
+        }
+        _ => EXISTING_SOURCE,
+    }
 }

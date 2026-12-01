@@ -98,11 +98,11 @@ impl Application<'_> {
             let target = foreign[0];
             let package = self.package(target).unwrap();
             let destination = relative_slash_path(self.root, self.subject_package(package, target));
-            findings.push(self.finding(file, 1, &format!("test subject lives in another package; move the test to {destination}"), Some(target)));
+            findings.push(self.finding(file, 1, &format!("{}{destination}", messages::FOREIGN_SUBJECT), Some(target)));
         } else if (test.integration && local.is_empty())
             || (!expected.is_empty() && expected.iter().all(|source| !local.contains(source)))
         {
-            findings.push(self.finding(file, 1, "test must use its corresponding source module", expected.first().copied()));
+            findings.push(self.finding(file, 1, messages::TEST_SUBJECT, expected.first().copied()));
         }
     }
 

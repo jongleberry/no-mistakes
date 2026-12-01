@@ -11,6 +11,7 @@ mod baseline;
 mod baseline_audit;
 pub(super) use baseline::Baselines;
 mod layout;
+mod messages;
 mod options;
 mod profiles;
 mod subject;
@@ -139,14 +140,14 @@ impl<'a> Application<'a> {
             for &file in &self.inventory {
                 if !tests.contains_key(file) && !covered.contains_key(file) && self.package(file).is_some()
                     && !self.graph.rust_test_facts.failed.contains(file) {
-                    findings.push(self.finding(file, 1, "source has no corresponding test", None));
+                    findings.push(self.finding(file, 1, messages::SOURCE_LOCATION, None));
                 }
             }
         }
         if self.layout.options.language == Language::Rust {
             for manifest in &self.graph.rust_test_facts.failed_manifests {
                 if manifest.parent().is_some_and(|dir| self.inventory.iter().any(|file| file.starts_with(dir))) {
-                    findings.push(self.unanalyzable(manifest, "could not parse Cargo.toml, so its crate is not checked"));
+                    findings.push(self.unanalyzable(manifest, messages::MANIFEST_PARSE_FAILURE));
                 }
             }
         }
@@ -172,7 +173,7 @@ impl<'a> Application<'a> {
         {
             coverage.push(file.to_path_buf());
             if self.layout.options.checks(Check::Subject) && !test.uses_parent {
-                findings.push(self.finding(file, test.line, "inline test module must use its parent module", None));
+                findings.push(self.finding(file, test.line, messages::INLINE_SUBJECT, None));
             }
         }
         let Some(test) = test_location else { return (coverage, findings) };
@@ -182,7 +183,7 @@ impl<'a> Application<'a> {
         if expected.is_empty() && !test.integration && self.layout.options.checks(Check::Location)
             && self.layout.options.direction != Direction::SourceToTest
         {
-            findings.push(self.finding(file, 1, "test has no corresponding source in its expected location", None));
+            findings.push(self.finding(file, 1, messages::TEST_LOCATION, None));
         }
         if self.layout.options.checks(Check::Subject) {
             self.check_subject(file, &node, test, &expected, &mut findings);

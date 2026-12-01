@@ -35,5 +35,6 @@ impl AnalysisHooks for NoMistakesTsAnalysisHooks {
 static TS_ANALYSIS_HOOKS: NoMistakesTsAnalysisHooks = NoMistakesTsAnalysisHooks;
 
 pub(crate) fn ensure_registered() {
+    crate::diagnostics::ts_facts_hooks::ensure_registered();
     no_mistakes_ts_analysis::hooks::register_hooks(&TS_ANALYSIS_HOOKS);
 }

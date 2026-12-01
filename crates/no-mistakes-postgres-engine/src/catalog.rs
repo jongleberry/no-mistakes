@@ -36,7 +36,6 @@ mod scalar_functions;
 mod search_path;
 mod snapshot;
 mod table_scope;
-#[cfg(any(test, feature = "test-instrumentation"))]
 mod test_json;
 #[cfg(test)]
 mod tests;

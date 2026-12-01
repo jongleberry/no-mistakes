@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
@@ -128,9 +129,40 @@ test("unit-test modules are split across three compile shards", () => {
   assert.match(sqlBuildRs, /nm_shard_all/);
   assert.match(sqlBuildRs, /NM_POSTGRES_SQL_TEST_SHARD must be postgres-source/);
   assert.doesNotMatch(sqlBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/);
-  const invBuildRs = readFileSync(join(root, "crates/no-mistakes-invocation/build.rs"), "utf8");
-  assert.match(invBuildRs, /nm_shard_all/);
-  assert.doesNotMatch(invBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/);
+  for (const crateName of [
+    "no-mistakes-invocation",
+    "no-mistakes-postgres-engine",
+    "no-mistakes-ts-analysis",
+    "no-mistakes-ts-facts",
+  ]) {
+    const crateBuildRs = readFileSync(join(root, "crates", crateName, "build.rs"), "utf8");
+    assert.match(crateBuildRs, /nm_shard_all/, crateName);
+    assert.match(crateBuildRs, /rerun-if-changed=build\.rs/, crateName);
+    assert.doesNotMatch(crateBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/, crateName);
+  }
+});
+
+test("library tests do not activate a second dependency configuration", () => {
+  const dependencies = JSON.parse(
+    execFileSync(
+      "python3",
+      [
+        "-c",
+        'import json, sys, tomllib; print(json.dumps(list(tomllib.load(sys.stdin.buffer)["dev-dependencies"])))',
+      ],
+      {
+        input: readFileSync(join(root, "crates/no-mistakes/Cargo.toml")),
+        encoding: "utf8",
+        timeout: 10_000,
+      },
+    ),
+  );
+  assert.deepEqual(
+    dependencies.filter((name) => name.startsWith("no-mistakes-")),
+    [],
+  );
+  assert.ok(!dependencies.includes("assert_cmd"), "assert_cmd enables additional regex features");
+  assert.ok(!dependencies.includes("predicates"), "CLI tests should use std::process::Command");
 });
 
 test("nested test modules inherit the parent shard", () => {

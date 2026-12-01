@@ -1,4 +1,4 @@
-use super::cli_fetches::{fetches_cmd, fixture};
+use super::cli_fetches::{fetches_cmd, fixture, run_ok};
 
 #[test]
 fn test_cli_target_duplicates_are_deduplicated() {
@@ -7,12 +7,9 @@ fn test_cli_target_duplicates_are_deduplicated() {
 
     let mut cmd = fetches_cmd();
     cmd.arg("--root").arg(&root).arg(&page).arg(&page);
-    let assertion = cmd
-        .assert()
-        .success()
-        .stdout(predicates::str::contains("- Total Routes: 1\n"))
-        .stdout(predicates::str::contains("- Total API Calls: 1\n"));
-    let stdout = String::from_utf8_lossy(&assertion.get_output().stdout);
+    let stdout = run_ok(&mut cmd);
+    assert!(stdout.contains("- Total Routes: 1\n"), "{stdout}");
+    assert!(stdout.contains("- Total API Calls: 1\n"), "{stdout}");
     assert_eq!(stdout.matches("### / (app/page.tsx)").count(), 1);
 }
 
@@ -23,9 +20,8 @@ fn test_cli_target_file_match_uses_wrapper_chain() {
 
     let mut cmd = fetches_cmd();
     cmd.arg("--root").arg(&root).arg(&layout);
-    cmd.assert()
-        .success()
-        .stdout(predicates::str::contains("/api/layout"));
+    let stdout = run_ok(&mut cmd);
+    assert!(stdout.contains("/api/layout"), "{stdout}");
 }
 
 #[test]
@@ -35,9 +31,8 @@ fn test_cli_target_file_match_uses_wrapper_chain_via_import() {
 
     let mut cmd = fetches_cmd();
     cmd.arg("--root").arg(&root).arg(&target);
-    cmd.assert()
-        .success()
-        .stdout(predicates::str::contains("/api/layout"));
+    let stdout = run_ok(&mut cmd);
+    assert!(stdout.contains("/api/layout"), "{stdout}");
 }
 
 #[test]
@@ -48,9 +43,8 @@ fn test_cli_target_file_match_skips_non_matching_wrapper_then_matches_outer() {
 
     let mut cmd = fetches_cmd();
     cmd.arg("--root").arg(&root).arg(&target);
-    cmd.assert()
-        .success()
-        .stdout(predicates::str::contains("/api/root"));
+    let stdout = run_ok(&mut cmd);
+    assert!(stdout.contains("/api/root"), "{stdout}");
 }
 
 #[test]
@@ -59,9 +53,11 @@ fn test_cli_includes_client_side_fetches() {
 
     let mut cmd = fetches_cmd();
     cmd.arg("--root").arg(&root);
-    cmd.assert().success().stdout(predicates::str::contains(
-        "| GET | `/api/client` | client |",
-    ));
+    let stdout = run_ok(&mut cmd);
+    assert!(
+        stdout.contains("| GET | `/api/client` | client |"),
+        "{stdout}"
+    );
 }
 
 #[test]
@@ -70,13 +66,13 @@ fn test_cli_sorts_multiple_unsupported_fetches() {
 
     let mut cmd = fetches_cmd();
     cmd.arg("--root").arg(&root);
-    let assertion = cmd
-        .assert()
-        .success()
-        .stdout(predicates::str::contains("## Unsupported (Dynamic)"))
-        .stdout(predicates::str::contains("### / (app/page.tsx)"))
-        .stdout(predicates::str::contains("### /about (app/about/page.tsx)"));
-    let stdout = String::from_utf8_lossy(&assertion.get_output().stdout);
+    let stdout = run_ok(&mut cmd);
+    assert!(stdout.contains("## Unsupported (Dynamic)"), "{stdout}");
+    assert!(stdout.contains("### / (app/page.tsx)"), "{stdout}");
+    assert!(
+        stdout.contains("### /about (app/about/page.tsx)"),
+        "{stdout}"
+    );
     // Route headings use their own order; inspect only the unsupported table.
     let (_, unsupported) = stdout.split_once("## Unsupported (Dynamic)").unwrap();
     let root_row = unsupported.find("| / | app/page.tsx |").unwrap();
@@ -90,8 +86,7 @@ fn test_cli_includes_duplicates_and_unsupported_sections() {
 
     let mut cmd = fetches_cmd();
     cmd.arg("--root").arg(&root);
-    cmd.assert()
-        .success()
-        .stdout(predicates::str::contains("## Duplicates"))
-        .stdout(predicates::str::contains("## Unsupported (Dynamic)"));
+    let stdout = run_ok(&mut cmd);
+    assert!(stdout.contains("## Duplicates"), "{stdout}");
+    assert!(stdout.contains("## Unsupported (Dynamic)"), "{stdout}");
 }

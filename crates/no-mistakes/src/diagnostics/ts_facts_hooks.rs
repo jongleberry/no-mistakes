@@ -20,6 +20,10 @@ impl DiagnosticsHooks for NoMistakesTsFactsHooks {
     }
 
     fn trace_file(&self, pass: FilePass, path: &Path, units: u64, operation: &mut dyn FnMut()) {
+        #[cfg(any(test, feature = "test-support"))]
+        if pass == FilePass::Parse {
+            crate::ast::record_parse_path(path);
+        }
         hot_files::trace(map_pass(pass), path, units, operation);
     }
 

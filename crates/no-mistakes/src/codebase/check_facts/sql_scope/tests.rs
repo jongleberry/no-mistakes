@@ -48,17 +48,8 @@ fn collect_single(root: &Path, files: Vec<PathBuf>, plan: CheckFactPlan) -> Chec
     )
 }
 
-fn counts(run: impl FnOnce() -> Vec<CheckFactMap>) -> (Vec<CheckFactMap>, u64) {
-    let observer = crate::diagnostics::InvocationObserver::new(true);
-    let maps = crate::diagnostics::with_observer(Some(observer.clone()), run);
-    let count = observer
-        .snapshot()
-        .work
-        .get("postgres.embedded.collections")
-        .copied()
-        .unwrap_or(0);
-    (maps, count)
-}
+mod helpers;
+use helpers::{assert_embedded_collections, assert_embedded_collections_opt, counts};
 
 fn findings(
     root: &Path,
@@ -98,10 +89,11 @@ fn sql_seed_closure_preserves_imported_helper_findings_and_skips_unrelated_walks
     assert!(parses.values().all(|count| *count == 1), "{parses:#?}");
     let (mut maps, full_count) = counts(|| vec![collect_single(&root, files.clone(), full)]);
     let full = maps.pop().unwrap();
-    assert_eq!(narrow_count, 4, "caller, barrel, helper, constant");
-    assert_eq!(
-        full_count, 6,
-        "unrelated valid and recovered malformed modules previously paid SQL extraction"
+    assert_embedded_collections(narrow_count, 4, "caller, barrel, helper, constant");
+    assert_embedded_collections(
+        full_count,
+        6,
+        "unrelated valid and recovered malformed modules previously paid SQL extraction",
     );
     assert_eq!(
         findings(&root, &files, &sources, &config, &narrow),
@@ -154,7 +146,7 @@ fn batch_mixed_graph_demand_preserves_other_variants_and_disabled_work_is_zero()
             vec![request(sql), request(graph.clone())],
         )
     });
-    assert_eq!(count, 4);
+    assert_embedded_collections(count, 4, "batch mixed graph demand");
     let baseline = collect_check_facts(&root, files.clone(), graph);
     for (path, facts) in &maps[1].ts {
         assert_eq!(facts.ts.imports, baseline.ts[path].ts.imports);
@@ -181,7 +173,7 @@ fn direct_annotation_low_and_ambiguous_requests_keep_broad_demand() {
     direct.query_annotation_catalog = None;
     assert!(!eligible(&direct, None));
     let (_, direct_count) = counts(|| vec![collect_check_facts(&root, files.clone(), direct)]);
-    assert_eq!(direct_count, 6, "direct requests keep broad compatibility");
+    assert_embedded_collections(direct_count, 6, "direct requests keep broad compatibility");
     let mut annotation = original.clone();
     annotation.query_annotation = true;
     assert!(!eligible(&annotation, None));
@@ -252,7 +244,7 @@ fn direct_annotation_low_and_ambiguous_requests_keep_broad_demand() {
             vec![request(), request()],
         )
     });
-    assert_eq!(count, 12, "two SQL variants retain the existing broad path");
+    assert_embedded_collections(count, 12, "two SQL variants retain the existing broad path");
 }
 
 thread_local! {
@@ -298,10 +290,11 @@ fn actual_check_json_preparation_activates_scoping_and_preserves_full_report() {
     let (full, broad_count) = run(true);
     let (scoped, scoped_count) = run(false);
     assert_eq!(scoped, full);
-    assert_eq!(broad_count, 6);
-    assert_eq!(
-        scoped_count, 4,
-        "actual check preparation must use the scope scheduler"
+    assert_embedded_collections(broad_count, 6, "broad check preparation");
+    assert_embedded_collections(
+        scoped_count,
+        4,
+        "actual check preparation must use the scope scheduler",
     );
     assert_eq!(
         scoped["rules"]
@@ -458,9 +451,10 @@ fn middle_exclusion_retains_selected_prefix_and_required_excluded_support() {
     let (mut maps, count) = counts(|| vec![collect_single(&root, files.clone(), plan)]);
     let narrow = maps.pop().unwrap();
     let full = collect_single(&root, files.clone(), full);
-    assert_eq!(
-        count, 5,
-        "the excluded constant remains required supporting SQL"
+    assert_embedded_collections(
+        count,
+        5,
+        "the excluded constant remains required supporting SQL",
     );
     assert!(!narrow.ts[&root.join("helpers/constant.mts")]
         .postgres()

@@ -1,6 +1,6 @@
-use assert_cmd::Command;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 fn cli_command() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
@@ -9,6 +9,16 @@ fn cli_command() -> Command {
         env!("CARGO_BIN_EXE_no-mistakes"),
     );
     command
+}
+
+fn run_json(command: &mut Command) -> Value {
+    let output = command.output().unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
 }
 
 fn fixture_root() -> PathBuf {
@@ -41,7 +51,7 @@ fn dependencies(root: &Path, file: &str, tsconfig: Option<&str>) -> Value {
     if let Some(tsconfig) = tsconfig {
         command.args(["--tsconfig", tsconfig]);
     }
-    serde_json::from_slice(&command.assert().success().get_output().stdout).unwrap()
+    run_json(&mut command)
 }
 
 fn paths(report: &Value) -> Vec<&str> {
@@ -64,7 +74,7 @@ fn test_plan(root: &Path) -> Value {
             "--format",
             "json",
         ]);
-    serde_json::from_slice(&command.assert().success().get_output().stdout).unwrap()
+    run_json(&mut command)
 }
 
 #[test]
@@ -142,8 +152,7 @@ fn framework_config_alias_discovers_project_tests_with_the_importers_tsconfig() 
             "--format",
             "json",
         ]);
-    let plan: Value =
-        serde_json::from_slice(&command.assert().success().get_output().stdout).unwrap();
+    let plan = run_json(&mut command);
     assert!(
         plan["selected_tests"]
             .as_array()

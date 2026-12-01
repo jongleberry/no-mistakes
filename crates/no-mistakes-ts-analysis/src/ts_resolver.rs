@@ -46,14 +46,12 @@ pub mod declarations_type_config;
 #[doc(hidden)]
 pub mod catalog_membership_work;
 
-#[cfg(any(test, feature = "test-instrumentation"))]
 #[doc(hidden)]
 pub mod scoped_test_support;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "ts_resolver/tests/apply_own_errors.rs"]
 mod catalog_apply_own_errors;
-#[cfg(any(test, feature = "test-instrumentation"))]
 #[doc(hidden)]
 #[path = "ts_resolver/tests/import_classification.rs"]
 pub mod import_classification_test_support;

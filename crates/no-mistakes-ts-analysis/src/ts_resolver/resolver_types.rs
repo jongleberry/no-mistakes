@@ -26,7 +26,6 @@ impl ImportClassification {
             && !self.workspace_recognized
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
     #[doc(hidden)]
     pub fn unresolved() -> Self {
         Self {
@@ -55,14 +54,12 @@ impl ImportResolutionCache {
         self.final_entries.clear();
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
     #[doc(hidden)]
     pub fn classification_count(&self) -> usize {
         self.classifications
             .load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
     #[doc(hidden)]
     pub fn request_count(&self) -> usize {
         self.requests.load(std::sync::atomic::Ordering::Relaxed)

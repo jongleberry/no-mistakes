@@ -64,3 +64,39 @@ fn production_oxc_parses_use_the_observable_chokepoint() {
 pub(crate) fn request_parse_cache_len() -> usize {
     super::request_parse_cache_len()
 }
+
+#[test]
+fn parse_count_tracks_this_thread_and_skips_other_threads() {
+    let root = PathBuf::from("/virtual/parse-count-hook-test");
+    let inside = root.join("src/index.ts");
+    let relative = PathBuf::from("synthetic-sentinel.ts");
+    super::begin_parse_count_this_thread(&root);
+    let inside_for_worker = inside.clone();
+    std::thread::spawn(move || {
+        let allocator = oxc_allocator::Allocator::default();
+        let _ = super::parse(
+            &inside_for_worker,
+            &allocator,
+            "export const x = 1;",
+            oxc_span::SourceType::ts(),
+        );
+    })
+    .join()
+    .unwrap();
+    let allocator = oxc_allocator::Allocator::default();
+    let _ = super::parse(
+        &inside,
+        &allocator,
+        "export const x = 1;",
+        oxc_span::SourceType::ts(),
+    );
+    let _ = super::parse(
+        &relative,
+        &allocator,
+        "export const y = 2;",
+        oxc_span::SourceType::ts(),
+    );
+    let counts = super::finish_parse_count(&root);
+    assert_eq!(counts.get(&inside), Some(&1));
+    assert_eq!(counts.get(&relative), Some(&1));
+}

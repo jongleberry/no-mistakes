@@ -71,6 +71,13 @@ fn owner_only_parse_count_ignores_other_threads() {
     assert!(with_program(&file, "export const value = 1;", |_, _| ()).is_ok());
     let counts = finish_parse_count(&root);
     assert_eq!(counts.get(&file), Some(&1), "{counts:#?}");
+
+    let registry = ParseCountRegistry::default();
+    registry.record(&file);
+    registry.begin(&root);
+    let unrelated = std::env::current_dir().unwrap().join("unrelated.ts");
+    registry.record(&unrelated);
+    assert!(registry.finish(&root).is_empty());
 }
 
 #[test]

@@ -65,7 +65,8 @@ fn active_sql_audit_keeps_excluded_callers_and_imported_directives_broad() {
     let (full, full_count) = run(true);
     let (actual, count) = run(false);
     assert_eq!(actual, full);
-    assert_eq!((count, full_count), (4, 4));
+    assert_embedded_collections(count, 4, "active sql audit scoped");
+    assert_embedded_collections(full_count, 4, "active sql audit full");
     let audit = actual["advisories"]
         .as_array()
         .unwrap()
@@ -97,7 +98,7 @@ fn non_sql_audit_demand_does_not_widen_unaudited_sql_profiles() {
     let mut broad = sql.clone();
     broad.embedded_sql = false;
     let (mut full, full_walks) = counts(|| vec![collect_single(&root, files.clone(), broad)]);
-    assert_eq!(full_walks, 6);
+    assert_embedded_collections(full_walks, 6, "broad sql audit");
     let expected = findings(&root, &files, &sources, &sql_config, &full.pop().unwrap());
     assert_eq!(expected.len(), 1);
     for (left, right) in [(sql.clone(), no_sql.clone()), (no_sql, sql)] {
@@ -105,7 +106,7 @@ fn non_sql_audit_demand_does_not_widen_unaudited_sql_profiles() {
         merged.include(right);
         assert!(eligible(&merged, None));
         let (mut maps, walks) = counts(|| vec![collect_single(&root, files.clone(), merged)]);
-        assert_eq!(walks, 4);
+        assert_embedded_collections(walks, 4, "merged sql audit");
         assert_eq!(
             findings(&root, &files, &sources, &sql_config, &maps.pop().unwrap()),
             expected

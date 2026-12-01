@@ -44,6 +44,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "invalid-path": {
+    "exitCode": 2,
+    "stderr": "error: invalid-baseline-path.yml:5: invalid options for rule `test-correspondence`: baselineFile must be a nonempty path relative to the analysis root\n"
+  },
   "overlap": {
     "exitCode": 1,
     "report": {

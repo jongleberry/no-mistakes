@@ -320,6 +320,11 @@ fn test_correspondence_baseline_reports_new_findings() {
                 "test-cases/rules/test-correspondence/baseline",
                 "compact.yml",
             ),
+            case(
+                "invalid-path",
+                "test-cases/rules/test-correspondence/baseline",
+                "invalid-baseline-path.yml",
+            ),
         ],
         &[],
         &[],
@@ -355,6 +360,15 @@ fn test_correspondence_baseline_reports_new_findings() {
     let compact = &report["compact"]["report"]["advisories"];
     assert_eq!(compact.as_array().unwrap().len(), 1, "{compact}");
     assert_eq!(compact[0]["line"], 1, "{compact}");
+    let invalid = &report["invalid-path"];
+    assert_eq!(invalid["exitCode"], 2, "{invalid}");
+    assert!(
+        invalid["stderr"]
+            .as_str()
+            .unwrap()
+            .contains("baselineFile must be a nonempty path relative to the analysis root"),
+        "{invalid}"
+    );
 }
 
 #[test]

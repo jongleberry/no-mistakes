@@ -1,4 +1,5 @@
 use super::super::changed_lines::ChangedLines;
+use crate::codebase::ts_source::SourceStore;
 use anyhow::Result;
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rules_quality::crap::CrapScope;
@@ -12,19 +13,25 @@ pub(super) enum Selection {
 }
 
 fn changed_lines(
+    sources: &SourceStore,
     root: &Path,
     base: &str,
     paths: &[PathBuf],
 ) -> Result<BTreeMap<String, ChangedLines>> {
-    super::super::changed_lines::changed_lines(root, base, paths, "CRAP")
+    super::super::changed_lines::changed_lines_shared(sources, root, base, paths, "CRAP")
 }
 
 impl Selection {
-    pub(super) fn prepare(root: &Path, scope: &CrapScope, paths: &[PathBuf]) -> Result<Self> {
+    pub(super) fn prepare(
+        sources: &SourceStore,
+        root: &Path,
+        scope: &CrapScope,
+        paths: &[PathBuf],
+    ) -> Result<Self> {
         Ok(match scope {
             CrapScope::Project => Self::Project,
             CrapScope::File { paths } => Self::Files(paths.iter().map(PathBuf::from).collect()),
-            CrapScope::Diff { base } => Self::Diff(changed_lines(root, base, paths)?),
+            CrapScope::Diff { base } => Self::Diff(changed_lines(sources, root, base, paths)?),
         })
     }
 

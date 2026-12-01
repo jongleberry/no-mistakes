@@ -46,7 +46,11 @@ a file skipped by a rule's own `exclude` option (or an option such as
 `sqlInclude`) can still be reported as unused: the audit selects files from the
 declared roots and top-level filters, not from that rule's input options. A
 known rule outside its enabled application scope is reported as disabled or out
-of scope. With no rule applications, unknown IDs are still checked in
+of scope. An enabled `coverage-patch` application contributes only the files
+changed against its `options.base` (its full scope when the base cannot be
+read); a stale `coverage-patch` directive in an unchanged file is still reported
+as unused when another rule's scope covers that file. See
+[cost scales with the diff](../rules/coverage-patch.md#cost-scales-with-the-diff). With no rule applications, unknown IDs are still checked in
 the configured project scopes. If there are no projects, the check uses
 the existing repository source inventory.
 

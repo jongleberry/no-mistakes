@@ -1,6 +1,20 @@
 use super::*;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 use git2::Repository;
+use std::collections::BTreeMap;
+
+fn changed_lines(
+    root: &Path,
+    base: &str,
+    paths: &[PathBuf],
+) -> Result<BTreeMap<String, ChangedLines>> {
+    super::changed_lines(
+        &super::super::super::source_store_for_files(&[]),
+        root,
+        base,
+        paths,
+    )
+}
 
 #[test]
 fn diff_scope_selects_changed_function_spans() {
@@ -72,7 +86,7 @@ fn assert_diff_scope(
         relative,
         no_mistakes_metrics::ComplexityOptions::default(),
     );
-    let scope = Selection::prepare(
+    let scope = Selection::prepare(&super::super::super::source_store_for_files(&[]), 
         &root,
         &CrapScope::Diff {
             base: "HEAD".to_owned(),
@@ -153,12 +167,12 @@ fn diff_scope_requires_a_repository_and_a_commit() {
     let compiled = CompiledCrapOptions::compile(raw).unwrap();
     let target = root.join("src/delivery.ts");
     let paths = [target];
-    let error = Selection::prepare(root, &compiled.scope, &paths)
+    let error = Selection::prepare(&super::super::super::source_store_for_files(&[]), root, &compiled.scope, &paths)
         .err()
         .expect("directory without a Git repository must fail");
     assert_eq!(error.to_string(), "open repository for CRAP diff scope");
     git_init(root);
-    let error = Selection::prepare(root, &compiled.scope, &paths)
+    let error = Selection::prepare(&super::super::super::source_store_for_files(&[]), root, &compiled.scope, &paths)
         .err()
         .expect("repository without a base commit must fail");
     assert_eq!(error.to_string(), "resolve CRAP diff base");

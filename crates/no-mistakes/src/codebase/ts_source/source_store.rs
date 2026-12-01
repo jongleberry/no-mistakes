@@ -46,7 +46,7 @@ pub struct SourceStore {
     config_locations: config_locations::LocationCache,
     supplemental_reads: SupplementalReadSlots,
     source_projections: SupplementalReadSlots,
-    memo: DashMap<String, Arc<dyn std::any::Any + Send + Sync>>,
+    memo: DashMap<String, memo::Slot>,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
     trusted_regular_paths: DashSet<PathBuf>,

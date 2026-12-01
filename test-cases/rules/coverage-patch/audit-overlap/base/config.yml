@@ -1,0 +1,14 @@
+reportUnusedDisableDirectives: advise
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.ts']
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 100
+  - rule: postgres-no-offset
+    scope: repository
+    include: ['src/**/*.ts']
+    options:
+      executorNames: []

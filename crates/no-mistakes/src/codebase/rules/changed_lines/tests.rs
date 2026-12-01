@@ -1,7 +1,18 @@
-use super::changed_lines;
+use super::{changed_lines_shared, ChangedLines};
+use super::super::source_store_for_files;
+use std::collections::BTreeMap;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 use git2::{Repository, Signature};
 use std::path::{Path, PathBuf};
+
+fn changed_lines(
+    root: &Path,
+    base: &str,
+    paths: &[PathBuf],
+    label: &str,
+) -> anyhow::Result<BTreeMap<String, ChangedLines>> {
+    changed_lines_shared(&source_store_for_files(&[]), root, base, paths, label)
+}
 
 fn fixture_source(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

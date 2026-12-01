@@ -3,8 +3,8 @@ use git2::{IndexAddOption, Repository, Signature};
 use std::path::Path;
 use std::process::Command;
 
-fn source_reads(root: &Path, config: &str) -> (i32, u64) {
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+fn run_check(root: &Path, config: &str) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .current_dir(root)
         .args(["--jobs", "1", "--lock-timeout", "0", "--verbose-timings"])
         .args(["check", "--root"])
@@ -13,7 +13,11 @@ fn source_reads(root: &Path, config: &str) -> (i32, u64) {
         .arg(root.join(config))
         .args(["--format", "json"])
         .output()
-        .expect("run check");
+        .expect("run check")
+}
+
+fn source_reads(root: &Path, config: &str) -> (i32, u64) {
+    let output = run_check(root, config);
     let stderr = String::from_utf8_lossy(&output.stderr);
     let reads = stderr
         .lines()
@@ -24,13 +28,11 @@ fn source_reads(root: &Path, config: &str) -> (i32, u64) {
     (output.status.code().unwrap_or(-1), reads)
 }
 
-#[test]
-fn coverage_patch_reads_only_changed_files_of_a_large_include_set() {
-    let base = rules_path("coverage-patch", "many-files", "base");
-    let patch = rules_path("coverage-patch", "many-files", "patch");
+fn committed_fixture(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+    let base = rules_path("coverage-patch", name, "base");
+    let patch = rules_path("coverage-patch", name, "patch");
     let repository = super::saved_fixture::materialize_path(&base);
-    let root = repository.path();
-    let git = Repository::init(root).unwrap();
+    let git = Repository::init(repository.path()).unwrap();
     let mut index = git.index().unwrap();
     index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
     index.write().unwrap();
@@ -38,8 +40,18 @@ fn coverage_patch_reads_only_changed_files_of_a_large_include_set() {
     let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
     git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
         .unwrap();
-    std::fs::copy(patch.join("src/changed.ts"), root.join("src/changed.ts")).unwrap();
+    std::fs::copy(
+        patch.join("src/changed.ts"),
+        repository.path().join("src/changed.ts"),
+    )
+    .unwrap();
+    (repository, patch)
+}
 
+#[test]
+fn coverage_patch_reads_only_changed_files_of_a_large_include_set() {
+    let (repository, _) = committed_fixture("many-files");
+    let root = repository.path();
     let (wide_exit, wide) = source_reads(root, "config.yml");
     let (narrow_exit, narrow) = source_reads(root, "single.yml");
     assert_eq!((wide_exit, narrow_exit), (1, 1));
@@ -47,4 +59,17 @@ fn coverage_patch_reads_only_changed_files_of_a_large_include_set() {
         wide, narrow,
         "reads must not grow with the 41 files the include matches"
     );
+}
+
+#[test]
+fn narrowed_coverage_patch_directive_in_unchanged_file_stays_unused_not_invalid() {
+    let (repository, _) = committed_fixture("audit-overlap");
+    let output = run_check(repository.path(), "config.yml");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("unused-disable-directive"),
+        "{stdout} {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!stdout.contains("invalid-disable-directive"), "{stdout}");
 }

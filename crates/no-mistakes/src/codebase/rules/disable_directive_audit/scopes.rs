@@ -27,23 +27,38 @@ pub(super) fn comment_scopes<'a>(
     }
 
     let mut scopes: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
+    let mut deferred: Vec<(PathBuf, &str)> = Vec::new();
     for rule in &config.rules {
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         let mut selected = super::super::selected_rule_files(root, config, &selected_rule, files)?;
-        if rule.enabled && rule.rule == super::super::coverage_patch::RULE_ID {
-            selected =
-                super::super::coverage_patch::narrow_to_changed(sources, root, rule, selected);
-        }
         let enabled = audit_hygiene
             && rule.enabled
             && known_rule(&rule.rule)
             && config.rule_configured(&rule.rule);
+        if rule.enabled && rule.rule == super::super::coverage_patch::RULE_ID {
+            let all = std::mem::take(&mut selected);
+            selected =
+                super::super::coverage_patch::narrow_to_changed(sources, root, rule, all.clone());
+            if enabled {
+                let kept: BTreeSet<_> = selected.iter().collect();
+                deferred.extend(
+                    all.into_iter()
+                        .filter(|file| !kept.contains(file))
+                        .map(|file| (file, rule.rule.as_str())),
+                );
+            }
+        }
         for file in selected {
             let rules = scopes.entry(file).or_default();
             if enabled {
                 rules.insert(rule.rule.as_str());
             }
+        }
+    }
+    for (file, rule) in deferred {
+        if let Some(rules) = scopes.get_mut(&file) {
+            rules.insert(rule);
         }
     }
     Ok(scopes)

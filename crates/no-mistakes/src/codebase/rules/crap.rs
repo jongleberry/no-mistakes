@@ -67,7 +67,7 @@ fn run_application(
         .map(|path| normalize_path(path))
         .filter(|path| is_supported_source(path) && filter.is_match(path))
         .collect();
-    let selection = Selection::prepare(root, &options.scope, &paths)?;
+    let selection = Selection::prepare(sources, root, &options.scope, &paths)?;
     paths.retain(|path| selection.includes_file(&relative_slash_path(root, path)));
     let inputs = collect_inputs(
         root,

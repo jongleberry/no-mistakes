@@ -10,21 +10,8 @@ pub(super) struct ChangedLines {
     pub(super) deletion_anchors: BTreeSet<u32>,
 }
 
-pub(super) fn changed_lines(
-    root: &Path,
-    base: &str,
-    paths: &[PathBuf],
-    label: &str,
-) -> Result<BTreeMap<String, ChangedLines>> {
-    if paths.is_empty() {
-        return Ok(BTreeMap::new());
-    }
-    let selected = selected_keys(root, paths, label)?;
-    Ok(filter(diff_tree(root, base, label)?, &selected))
-}
-
-/// Same result as `changed_lines`, with the whole-tree diff computed once per
-/// request and shared by every caller through the source store.
+/// Changed lines for `paths`; the whole-tree diff is computed once per request
+/// and shared by every caller through the source store.
 pub(super) fn changed_lines_shared(
     sources: &SourceStore,
     root: &Path,
@@ -38,7 +25,10 @@ pub(super) fn changed_lines_shared(
     let selected = selected_keys(root, paths, label)?;
     let key = format!("changed-lines\0{}\0{base}", root.display());
     let all = sources.memoized_ok(&key, || diff_tree(root, base, label))?;
-    Ok(filter(all.as_ref().clone(), &selected))
+    Ok(selected
+        .iter()
+        .filter_map(|file| all.get(file).map(|lines| (file.clone(), lines.clone())))
+        .collect())
 }
 
 fn selected_keys(root: &Path, paths: &[PathBuf], label: &str) -> Result<BTreeSet<String>> {
@@ -53,14 +43,6 @@ fn selected_keys(root: &Path, paths: &[PathBuf], label: &str) -> Result<BTreeSet
                 .replace(std::path::MAIN_SEPARATOR, "/"))
         })
         .collect()
-}
-
-fn filter(
-    mut all: BTreeMap<String, ChangedLines>,
-    selected: &BTreeSet<String>,
-) -> BTreeMap<String, ChangedLines> {
-    all.retain(|file, _| selected.contains(file));
-    all
 }
 
 fn diff_tree(root: &Path, base: &str, label: &str) -> Result<BTreeMap<String, ChangedLines>> {

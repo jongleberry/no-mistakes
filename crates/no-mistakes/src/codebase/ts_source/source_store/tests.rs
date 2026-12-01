@@ -360,3 +360,28 @@ fn json_bom_does_not_hide_malformed_or_repeated_markers() {
         ));
     }
 }
+
+#[test]
+fn memoized_ok_computes_once_across_threads_and_never_caches_failures() {
+    let store = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let runs = std::sync::atomic::AtomicUsize::new(0);
+    let values = (0..CONCURRENT_CALLERS)
+        .into_par_iter()
+        .map(|_| {
+            store
+                .memoized_ok::<usize, ()>("key", || {
+                    Ok(runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst))
+                })
+                .unwrap()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(runs.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(values.iter().all(|value| Arc::ptr_eq(value, &values[0])));
+    assert!(store
+        .memoized_ok::<usize, &str>("bad", || Err("no"))
+        .is_err());
+    assert_eq!(
+        *store.memoized_ok::<usize, &str>("bad", || Ok(7)).unwrap(),
+        7
+    );
+}

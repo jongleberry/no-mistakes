@@ -11,6 +11,7 @@ pub(super) struct JoinedPieces {
     survivors: RefCell<FxHashMap<StarKey, usize>>,
     context: FragmentContext,
     own_ctes: Vec<Vec<String>>,
+    depths: Vec<super::scope::PieceDepth>,
 }
 
 impl JoinedPieces {
@@ -37,6 +38,10 @@ impl JoinedPieces {
                 .iter()
                 .map(|fragment| fragment_parse::parse_context(&fragment.sql).ctes)
                 .collect(),
+            depths: fragments
+                .iter()
+                .map(|fragment| super::scope::PieceDepth::of(&fragment.sql))
+                .collect(),
         }
     }
 
@@ -46,6 +51,7 @@ impl JoinedPieces {
             survivors: RefCell::default(),
             context: FragmentContext::default(),
             own_ctes: Vec::new(),
+            depths: Vec::new(),
         }
     }
 
@@ -73,11 +79,22 @@ impl JoinedPieces {
         self.own_ctes
             .iter()
             .take(index)
-            .any(|own| own.iter().any(|declared| declared == name))
+            .enumerate()
+            .any(|(from, own)| {
+                own.iter().any(|declared| declared == name)
+                    && super::scope::cte_reaches(&self.depths, from, index)
+            })
             && !self
                 .own_ctes
                 .get(index)
                 .is_some_and(|own| own.iter().any(|declared| declared == name))
+    }
+
+    /// `name`, the relation a star resolved to, is declared in the joined text.
+    /// A qualifier that resolved to it through another name (`x.*` for
+    /// `FROM users x`) reads the physical table, so it is not hidden.
+    pub(super) fn declares_named(&self, star: &FragmentStar, name: &str) -> bool {
+        star.qualifier.as_deref().is_none_or(|q| q == name) && self.declares(name)
     }
 
     pub(super) fn declares(&self, name: &str) -> bool {

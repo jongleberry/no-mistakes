@@ -45,7 +45,7 @@ impl FileScanner<'_> {
                 && (ctx.ctes.iter().any(|cte| cte == &relation)
                     || pieces.declares_cte(index, &relation)
                     || star.relation.is_none()
-                        && (pieces.declares(&relation)
+                        && (pieces.declares_named(star, &relation)
                             || ctx.derived_aliases.iter().any(|a| a == &relation)))
             {
                 continue;

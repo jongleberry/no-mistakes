@@ -120,7 +120,10 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     derived table re-aliased to the base table's name whose outer query
     projects explicit columns.
   - A `WITH` CTE or derived alias declared in an earlier piece resolves. A CTE
-    hides a name only for the pieces after the one that declares it.
+    hides a name only for the pieces after the one that declares it, and only
+    until the `)` that closes the derived table holding its `WITH`. A qualified
+    star (`x.*` for `FROM users x`) reads the table its alias binds to, so a
+    derived alias that merely shares the table's name does not hide it.
   - An alias hides an outer name only where it is in scope. An inner `x.*` inside
     a derived table's own body still counts as the outer `x` returning the row.
   - Stars are matched between a piece and the joined statement by line and

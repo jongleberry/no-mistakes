@@ -29,6 +29,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/alias-name-collision.ts",
+          "line": 6,
+          "message": "src/alias-name-collision.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`x.*`);",
+          "target": "users"
+        },
+        {
           "file": "src/collected-appends.ts",
           "line": 16,
           "message": "src/collected-appends.ts:16: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
@@ -58,6 +66,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/conditional-append.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cte-scope.ts",
+          "line": 8,
+          "message": "src/cte-scope.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
           "target": "users"
         },
         {

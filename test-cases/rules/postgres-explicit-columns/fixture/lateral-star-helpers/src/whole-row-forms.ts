@@ -26,3 +26,13 @@ export function appendBranchedNullTest(query: SQLStatement, listed: boolean): vo
   }
   query.append(sql` FROM widgets f WHERE f IS NOT NULL`);
 }
+
+export function appendOpeningStar(query: SQLStatement, listed: boolean): void {
+  query.append(sql`SELECT *`);
+  if (listed) {
+    query.append(sql` FROM widget_counts counts
+      JOIN LATERAL (SELECT * FROM widgets g WHERE g.id = counts.widget_id) g ON TRUE`);
+    return;
+  }
+  query.append(sql` FROM widgets g`);
+}

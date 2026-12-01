@@ -66,7 +66,11 @@ fn reads_row_whole(sql: &str, aliases: &[String]) -> bool {
         let previous = at.checked_sub(1).map(|before| code[before]);
         let next = code.get(at + 1);
         match token {
-            Token::Mul => matches!(previous, Some(Token::Period)),
+            Token::Mul => match previous {
+                Some(Token::Period | Token::Comma) => true,
+                Some(Token::Word(word)) => word.keyword == Keyword::SELECT,
+                _ => false,
+            },
             Token::Word(word) if word.keyword == Keyword::NATURAL => true,
             Token::Word(word) => {
                 aliases.iter().any(|alias| alias.eq_ignore_ascii_case(&word.value))

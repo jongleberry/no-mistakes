@@ -21,6 +21,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT picked.* FROM items picked",
           "target": "select-star"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 31,
+          "message": "src/whole-row-forms.ts:31: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query.append(sql`SELECT *`);",
+          "target": "select-star"
         }
       ],
       "codebase": [],
@@ -66,6 +74,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/whole-row-forms.ts:24: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM widgets f WHERE f.id = counts.widget_id) f ON TRUE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/whole-row-forms.ts",
+          "line": 34,
+          "message": "src/whole-row-forms.ts:34: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets g WHERE g.id = counts.widget_id) g ON TRUE`);",
           "target": "widgets"
         },
         {

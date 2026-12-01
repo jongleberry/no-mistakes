@@ -1,0 +1,70 @@
+[
+  {
+    "file": "<input>",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "importSpecifier": "@example/db"
+      }
+    ]
+  },
+  {
+    "file": "<input>",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 76,
+        "endLine": 31,
+        "file": "",
+        "line": 31,
+        "message": "These queries share one transaction executor. Await each query in order or combine them into one statement.",
+        "messageId": "concurrentTransactionQueries",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 76,
+        "endLine": 37,
+        "file": "",
+        "line": 37,
+        "message": "These queries share one transaction executor. Await each query in order or combine them into one statement.",
+        "messageId": "concurrentTransactionQueries",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 89,
+        "endLine": 44,
+        "file": "",
+        "line": 44,
+        "message": "These queries share one transaction executor. Await each query in order or combine them into one statement.",
+        "messageId": "concurrentTransactionQueries",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 76,
+        "endLine": 52,
+        "file": "",
+        "line": 52,
+        "message": "These queries share one transaction executor. Await each query in order or combine them into one statement.",
+        "messageId": "concurrentTransactionQueries",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "importSpecifier": "@example/db",
+        "transactionCallbackNames": [
+          "withTransaction"
+        ]
+      }
+    ]
+  }
+]

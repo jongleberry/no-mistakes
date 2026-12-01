@@ -39,3 +39,35 @@ it("reports unresolved transaction wrappers for batches with two queries", async
     "snapshots/postgres-transaction-fanout-unresolved.snap",
   );
 });
+
+it("reports concurrent queries alongside harmless session reads and ignores writes or escapes", async () => {
+  const code = fixture("postgres-transaction-fanout/session-reads.ts");
+  const options = { importSpecifier: "@example/db", transactionCallbackNames: ["withTransaction"] };
+  const diagnostics = snapshotSuite(
+    "postgres-no-unbounded-query-fanout",
+    { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
+    {
+      valid: [{ code, options: [{ importSpecifier: "@example/db" }] }],
+      invalid: [{ code, options: [options] }],
+    },
+  );
+  await expect(snapshotDocument(diagnostics)).toMatchFileSnapshot(
+    "snapshots/postgres-transaction-fanout-session-reads.snap",
+  );
+});
+
+it("reports factory-returned transaction wrappers with configured-module provenance and skips unrelated methods", async () => {
+  const code = fixture("postgres-transaction-fanout/factory-wrappers.ts");
+  const options = { importSpecifier: "@example/db", transactionCallbackNames: ["withTransaction"] };
+  const diagnostics = snapshotSuite(
+    "postgres-no-unbounded-query-fanout",
+    { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
+    {
+      valid: [{ code, options: [{ ...options, unanalyzable: "ignore" }] }],
+      invalid: [{ code, options: [options] }],
+    },
+  );
+  await expect(snapshotDocument(diagnostics)).toMatchFileSnapshot(
+    "snapshots/postgres-transaction-fanout-factory.snap",
+  );
+});

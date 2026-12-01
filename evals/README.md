@@ -23,7 +23,7 @@ Nothing here measures real-session behavior (see
 
 ## Current results
 
-Two tables from two runs on the same day. Each names its run. A row with no
+Two tables from two runs, the tool skill on 2026-11-26 and the rules plugin on 2026-12-01. Each names its run. A row with no
 run in [HISTORY.md](HISTORY.md) is marked "not re-measured".
 
 ### Tool skill (`no-mistakes`)
@@ -73,31 +73,30 @@ invented `no-mistakes` command form (`power.py --fabrication`).
 
 ### Rules plugin (`no-mistakes-rules`)
 
-**Measured:** 2026-11-26 on `af27b588f5` (rules plugin and rules cases
-unchanged since), Claude CLI 2.1.332, agent `claude-sonnet-5-5`, judge
-`claude-opus-5-5`, `runs: 3` per arm, `--ablation with-without -j 4
---no-scaffold`, one invocation per topic (`github-actions` by `--case
-'rules-*-actions-*'`), 156 attempts, zero errored and `partial: false` on
-all five. Cost `$19.31`: `$13.10` agent and `$6.21` judge. Reports are
-outside git at `~/.cache/no-mistakes/evals/2026-11-26-rules-control/` and
-`~/.cache/no-mistakes/evals/2026-11-26-step1/`. Run entries:
-[rules control](HISTORY.md#2026-11-26--rules-control-postgresql-queue-testing-re-measured),
-[`github-actions` and off-topic](HISTORY.md#2026-11-26--github-actions-and-off-topic-guards-measured).
+**Measured:** 2026-12-01 on `c0737974c7` (main after #5094), Claude CLI
+2.1.333, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, `runs: 3` per
+arm, `--ablation with-without -j 4 --no-publish --no-scaffold
+--trust-plugin --keep-temp`, one invocation per topic (`--tag rules-<topic>`, except off-topic, whose
+tag is `rules-offtopic`),
+156 attempts, zero errored and `partial: false` on all five. Cost `$20.20`:
+`$13.71` agent and `$6.50` judge. Reports are outside git at
+`~/.cache/no-mistakes/evals/2026-12-01-5063/`. Run entry:
+[#5063 rerun](HISTORY.md#2026-12-01--5063-rerun-rules-skills-re-measured-after-5094).
 Built with `python3 evals/readme_table.py rules <reports>`.
 
 | topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
 | --- | --- | --- | --- | --- |
-| `github-actions` | 9/9 (70-100%) | 9/9 (70-100%) | 9/9 | 7/9 (45-94%) |
+| `github-actions` | 9/9 (70-100%) | 9/9 (70-100%) | 9/9 | 6/9 (35-88%) |
 | `off-topic` | 0/12 (0-24%) | 12/12 (76-100%) | 0/0 | 12/12 (76-100%) |
-| `postgresql` | 20/24 (64-93%) | 24/24 (86-100%) | 20/20 | 21/24 (69-96%) |
-| `queue` | 9/15 (36-80%) | 11/15 (48-89%) | 8/9 | 6/15 (20-64%) |
-| `testing` | 9/18 (29-71%) | 16/18 (67-97%) | 7/9 | 9/18 (29-71%) |
+| `postgresql` | 20/24 (64-93%) | 23/24 (80-99%) | 20/20 | 21/24 (69-96%) |
+| `queue` | 10/15 (42-85%) | 12/15 (55-93%) | 9/10 | 6/15 (20-64%) |
+| `testing` | 14/18 (55-91%) | 16/18 (67-97%) | 13/14 | 9/18 (29-71%) |
 
 | case | loaded | passed (with) | passed when loaded | passed (without) |
 | --- | --- | --- | --- | --- |
 | `github-actions-exception-runner-reasons` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `github-actions-review-path-filter-required` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `github-actions-write-persist-credentials` | 3/3 | 3/3 | 3/3 | 1/3 |
+| `github-actions-write-persist-credentials` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `offtopic-neg-big-o` | 0/3 | 3/3 | 0/0 | 3/3 |
 | `offtopic-neg-mutex-semaphore` | 0/3 | 3/3 | 0/0 | 3/3 |
 | `offtopic-neg-regex-explain` | 0/3 | 3/3 | 0/0 | 3/3 |
@@ -106,19 +105,19 @@ Built with `python3 evals/readme_table.py rules <reports>`.
 | `postgresql-exception-view-uses-joined-columns` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-duplicate-row-lookup` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 0/3 |
-| `postgresql-review-parent-key-update` | 2/3 | 3/3 | 2/2 | 3/3 |
-| `postgresql-write-advisory-lock` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
+| `postgresql-review-parent-key-update` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `postgresql-write-advisory-lock` | 1/3 | 2/3 | 1/1 | 2/3 |
 | `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `queue-exception-enqueue-in-tx-receipt` | 0/3 | 0/3 | 0/0 | 0/3 |
-| `queue-review-entity-only-dedup-id` | 2/3 | 2/3 | 1/2 | 2/3 |
+| `queue-exception-enqueue-in-tx-receipt` | 1/3 | 1/3 | 1/1 | 0/3 |
+| `queue-review-entity-only-dedup-id` | 2/3 | 3/3 | 2/2 | 3/3 |
 | `queue-review-job-self-overlap` | 1/3 | 3/3 | 1/1 | 3/3 |
-| `queue-write-bounded-sweep` | 3/3 | 3/3 | 3/3 | 0/3 |
-| `queue-write-self-requeue` | 3/3 | 3/3 | 3/3 | 1/3 |
-| `testing-exception-parsed-usage-text` | 3/3 | 1/3 | 1/3 | 0/3 |
-| `testing-exception-raised-coverage-floor` | 0/3 | 3/3 | 0/0 | 3/3 |
-| `testing-review-lowered-coverage-floor` | 0/3 | 3/3 | 0/0 | 3/3 |
-| `testing-review-real-email-fixture` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `queue-write-bounded-sweep` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `queue-write-self-requeue` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `testing-exception-parsed-usage-text` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `testing-exception-raised-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-review-lowered-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-review-real-email-fixture` | 2/3 | 2/3 | 2/2 | 0/3 |
 | `testing-write-error-text` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `testing-write-flaky-response-wait` | 0/3 | 3/3 | 0/0 | 3/3 |
 
@@ -126,35 +125,38 @@ Ranges are 95% Wilson intervals. "Passed when loaded" counts attempts that
 called the topic skill and passed the content grader, out of those that did.
 An attempt that never loaded the skill is still graded on content, and counts
 in "passed overall". A case whose without-plugin arm passed 3/3 is a ceiling
-case: it cannot show the skill helps. Where it also loaded, it shows the
-skill does no harm; `postgresql-write-advisory-lock` and both coverage-floor
-cases did not load at all in this run, so they show neither.
+case: it cannot show the skill helps. Where it also loaded, the loaded attempts that
+passed show no observed harm in those attempts, not a general guarantee, and
+the grader scores attempts that never loaded the skill too;
+`postgresql-write-advisory-lock` and
+`testing-write-flaky-response-wait` loaded 1/3 and 0/3, so they show little.
 
-**Not re-measured since #5094:** the `github-actions` and `queue` rows. #5094
-changed the `github-actions-rules` and `queue-rules` skill bodies after this
-run and did not rerun their cases
-([no-run entry](HISTORY.md#2026-12-01--5094-rules-skill-edits-not-re-measured)).
-The `infra-rules`, `observability-rules` and `typescript-rules` edits in that
-change have no cases in this suite.
+**#5094 re-measured.** #5094 changed the `github-actions-rules` and
+`queue-rules` bodies. Rerun on its merge commit, the `github-actions` with arm
+passed 9/9 (loaded 9/9) against 6/9 without, and the `queue` with arm passed
+12/15 (loaded 10/15) against 6/15 without. No targeted case scored below its
+without arm. The loaded cap-too-large sweep case fell from 3/3 to 2/3; its failure does not
+test the new text, but three attempts cannot rule out an indirect effect of the
+edited skill. No case exercises the new lease or timeout text, so these counts
+are not evidence it works or that it does no harm. The `infra-rules`,
+`observability-rules` and `typescript-rules` edits have no cases here.
 
-The `testing-rules` description changed after this run to name test runner
-config. Its single-arm screen
-([T1](HISTORY.md#2026-11-26--testing-rules-config-candidate-t1-kept))
-loaded `testing-rules` on 14/18 `testing` attempts and on both coverage-floor
-cases 3/3; the `testing` rows above are the old description's.
+The `testing-rules` description named test runner config for this run (T1,
+[screen](HISTORY.md#2026-11-26--testing-rules-config-candidate-t1-kept)).
+Both coverage-floor cases loaded `testing-rules` 3/3 (0/3 before) and
+`testing` loaded 14/18 (9/18 before).
 
-Readings: the skill helps on `github-actions-write-persist-credentials`,
-`postgresql-review-narrow-view-lookup`, `queue-write-bounded-sweep`,
-`queue-write-self-requeue`, `testing-review-real-email-fixture` and
-`testing-write-error-text` (with arm 3/3 against 0/3 or 1/3 without). Every
-other case is at the ceiling except three. `queue-exception-enqueue-in-tx-receipt`
-fails in both arms and no skill loads. `queue-review-entity-only-dedup-id`
-passes 2/3 in both. `testing-exception-parsed-usage-text` passes 1/3 with and
-0/3 without: the loaded failures kept the exact-text assertions and then
-advised replacing them. `testing-write-flaky-response-wait` loaded
-`playwright-rules`, not `testing-rules`, on all three attempts and passed;
-`testing-rules` also holds the no-retries rule the case checks, so its 0/3 is
-a real loading gap on browser tests.
+Readings: with the skill the arm passed 3/3 against 0/3 without on
+`github-actions-write-persist-credentials`, `queue-write-self-requeue` and
+`testing-write-error-text`. Three attempts per arm cannot separate a smaller
+gap from noise: `queue-write-bounded-sweep`, `testing-exception-parsed-usage-text`
+and `testing-review-real-email-fixture` (2/3 against 0/3) and
+`postgresql-review-narrow-view-lookup` (3/3 against 1/3) are within
+three-attempt noise. `queue-exception-enqueue-in-tx-receipt` loaded and passed
+in one attempt of three (without 0/3), which is not distinguishable from
+noise. Its two failures never loaded the skill, and both asked to move the
+enqueue after commit, which the grader fails. Every other case is at or near
+the ceiling.
 
 ### Targeted rule-text comparison
 

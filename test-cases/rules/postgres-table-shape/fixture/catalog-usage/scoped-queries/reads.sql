@@ -8,3 +8,5 @@ COPY public.named_import (loaded) FROM '/tmp/catalog-usage.csv';
 COPY public.whole_import FROM STDIN;
 imported
 \.
+INSERT INTO events (event_note) VALUES ('written');
+SELECT * FROM events_2026;

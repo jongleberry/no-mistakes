@@ -354,3 +354,21 @@ fn create_as_select_reads_and_returns_table_enums_count_as_usage() {
     assert!(usage.relations.contains("public.snapshot_source_jobs"));
     assert!(usage.enums.contains("public.table_state"));
 }
+
+#[test]
+fn unaliased_xmltable_and_json_table_bind_their_implicit_names() {
+    for sql in [
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-xml-table-implicit-name.sql"
+        )),
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-json-table-implicit-name.sql"
+        )),
+    ] {
+        let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+        let usage = SqlCatalogUsage::collect(&statements);
+        assert!(usage.wildcard_relations.is_empty(), "{sql}");
+    }
+}

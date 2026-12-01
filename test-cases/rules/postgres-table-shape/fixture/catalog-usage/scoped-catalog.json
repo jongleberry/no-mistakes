@@ -30,6 +30,13 @@
       "columns": {
         "id": { "dataType": "integer" }
       }
+    },
+    "events": {
+      "columns": { "event_note": { "dataType": "text" } }
+    },
+    "events_2026": {
+      "partitionOf": "events",
+      "columns": { "event_note": { "dataType": "text" } }
     }
   },
   "views": {

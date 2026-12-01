@@ -2,7 +2,7 @@ use super::{name::has_name, scan::report, Options as RuleOptions, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{
     collect_prepared_schema_facts, compile_sql_include, CatalogObjectRef, PostgresSchemaOptions,
-    SchemaCatalog,
+    RelationKind, SchemaCatalog,
 };
 use anyhow::{ensure, Context, Result};
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
@@ -69,17 +69,17 @@ pub(super) fn collect(
     let used_tables: BTreeSet<_> = usage
         .relations
         .iter()
-        .filter_map(|name| catalog.relation(name).map(|table| &table.name))
+        .filter_map(|name| logical_name(catalog, name))
         .collect();
     let positionally_written: BTreeSet<_> = usage
         .positional_writes
         .iter()
-        .filter_map(|name| catalog.relation(name).map(|table| &table.name))
+        .filter_map(|name| logical_name(catalog, name))
         .collect();
     let written: BTreeSet<_> = usage
         .writes
         .iter()
-        .filter_map(|(name, column)| catalog.relation(name).map(|table| (&table.name, column)))
+        .filter_map(|(name, column)| logical_name(catalog, name).map(|table| (table, column)))
         .collect();
     let mut write_only_reads = SqlCatalogUsage::default();
     if options.write_only {
@@ -172,6 +172,18 @@ pub(super) fn collect(
     Ok(findings)
 }
 
+fn logical_name<'a>(catalog: &'a SchemaCatalog, name: &str) -> Option<&'a String> {
+    let mut table = catalog.relation(name)?;
+    for _ in 0..catalog.tables().count() {
+        let parent = table.partition_of.as_deref().and_then(|p| catalog.relation(p));
+        match parent {
+            Some(parent) if table.relation_kind != RelationKind::PartitionedTable => table = parent,
+            _ => break,
+        }
+    }
+    Some(&table.name)
+}
+
 fn catalog_wildcard_reads<'a>(
     catalog: &'a SchemaCatalog,
     usage: &SqlCatalogUsage,
@@ -179,6 +191,6 @@ fn catalog_wildcard_reads<'a>(
     usage
         .wildcard_relations
         .iter()
-        .filter_map(|name| catalog.relation(name).map(|table| &table.name))
+        .filter_map(|name| logical_name(catalog, name))
         .collect()
 }

@@ -147,6 +147,14 @@ impl Bindings {
                 self.bind(&Ident::new("unnest"), &BTreeSet::new());
                 BTreeSet::new()
             }
+            TableFactor::XmlTable { alias: None, .. } => {
+                self.bind(&Ident::new("xmltable"), &BTreeSet::new());
+                BTreeSet::new()
+            }
+            TableFactor::JsonTable { alias: None, .. } => {
+                self.bind(&Ident::new("json_table"), &BTreeSet::new());
+                BTreeSet::new()
+            }
             _ => BTreeSet::new(),
         }
     }

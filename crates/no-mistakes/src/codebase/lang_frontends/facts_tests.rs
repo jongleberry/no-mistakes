@@ -1,6 +1,7 @@
+use super::facts::LangFactMap;
 use super::{
     collect_dart_facts, collect_elixir_facts, collect_go_facts, collect_java_facts,
-    collect_kotlin_facts, collect_php_facts, collect_ruby_facts, collect_rust_facts, LangFactMap,
+    collect_kotlin_facts, collect_php_facts, collect_ruby_facts, collect_rust_facts,
 };
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::PathBuf;

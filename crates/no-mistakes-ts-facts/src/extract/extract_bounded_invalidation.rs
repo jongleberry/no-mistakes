@@ -11,7 +11,7 @@ impl ImportCollector {
                 .get_mut(scope)
                 .and_then(|values| values.get_mut(name))
             {
-                if !container_only || !matches!(value, BoundedValue::Number(_)) {
+                if !container_only || !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_)) {
                     *value = BoundedValue::Unknown;
                 }
                 return;
@@ -53,7 +53,7 @@ impl ImportCollector {
             for scope in &self.lexical_scope_ids {
                 if let Some(values) = self.bounded_domains.values.get_mut(scope) {
                     for value in values.values_mut() {
-                        if !matches!(value, BoundedValue::Number(_)) {
+                        if !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_)) {
                             *value = BoundedValue::Unknown;
                         }
                     }

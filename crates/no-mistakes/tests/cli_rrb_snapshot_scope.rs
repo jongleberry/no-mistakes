@@ -373,6 +373,18 @@ fn query_reached_per_item_chunk_check_json_snapshot() {
 }
 
 #[test]
+fn query_reached_per_item_chunk_clamped_check_json_snapshot() {
+    let dir = "query-reached-per-item/bounded-shapes/chunk-clamped";
+    assert_saved_fixture(
+        "query_reached_per_item_chunk_clamped",
+        &[
+            rule("enabled", dir, ".no-mistakes.yml"),
+            rule("disabled", dir, "off.yml"),
+        ],
+    );
+}
+
+#[test]
 fn query_reached_per_item_keyset_check_json_snapshot() {
     let dir = "query-reached-per-item/bounded-shapes/keyset";
     assert_saved_fixture(

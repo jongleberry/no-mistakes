@@ -229,6 +229,15 @@ a call receiving `ids[i]` still reports. The slice may appear inside an SQL
 parameter array. An enclosing open-ended per-item loop still reports the batch
 call once per outer item.
 
+A chunk size read at runtime is also accepted when it is clamped to a constant
+with the global `Math.min(runtimeValue, CAP)`, where `CAP` is a constant integer
+greater than one. The clamp may be a `const` binding or written inline in both the
+loop update and the slice end; an inline clamp must repeat the same operands.
+The rule treats the cap as the chunk bound. It does not prove the runtime value is
+above one, so keep the cap and the configured size meaningful. An unclamped runtime
+size (`i += size`), a `let` binding, `Math.max`, a cap of one or less, a shadowed
+`Math`, and an operand the loop reassigns keep the call reported.
+
 A `while (cursor)` keyset loop exempts only a direct awaited page call followed
 immediately by `cursor = rows.at(-1)?.id`. The cursor must be an outer `let` /
 `var` binding or parameter with one unconditional advancement. The call must
@@ -252,6 +261,10 @@ for (let i = 0; i < ids.length; i += CHUNK) {
   await read('SELECT * FROM items WHERE id = ANY($1)', [ids.slice(i, i + CHUNK)]);
 }
 
+const MAX_CHUNK = 500;
+const chunk = Math.min(config.chunkSize, MAX_CHUNK); // runtime value clamped to a constant
+for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));
+
 type Kind = 'post' | 'comment';
 const grouped: Record<Kind, string[]> = groupByKind(items);
 await Promise.all(Object.entries(grouped).map(([kind, batch]) => read(kind, batch)));
@@ -268,11 +281,14 @@ These counterexamples still report:
 ```ts
 for (const id of ids) await read(id);
 for (let i = 0; i < ids.length; i += CHUNK) await read(ids[i]);
+for (let i = 0; i < ids.length; i += size) await read(ids.slice(i, i + size)); // unclamped runtime size
 const open: Record<string, string[]> = groupByKind(items);
 await Promise.all(Object.entries(open).map(([kind, batch]) => read(kind, batch)));
 ```
 
 Fix an individual-item query by passing the complete slice or key-group batch.
+Fix an unclamped runtime chunk size with `Math.min(size, MAX_CHUNK)`, bound once in a
+`const`.
 Keep key spaces explicitly closed when the domain is finite. A straight-line
 dependent await chain and `Promise.all([a(), b(), c()])` with distinct callees
 already require no exemption; neither construct introduces iteration.

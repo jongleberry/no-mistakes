@@ -1,0 +1,84 @@
+#[derive(Clone, Copy)]
+struct ChunkStep<'a> {
+    value: f64,
+    exact: bool,
+    expr: &'a Expression<'a>,
+}
+
+impl ImportCollector {
+    fn builtin_bounded_math(&self) -> bool {
+        !self.bounded_domains.imported_math && self.callee_binding_scope("Math").is_none()
+    }
+
+    fn clamp_cap(&self, expression: &Expression<'_>) -> Option<f64> {
+        match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
+            Expression::Identifier(id) => match self.bounded_value(id.name.as_str())? {
+                BoundedValue::Clamped(cap) => Some(cap),
+                _ => None,
+            },
+            Expression::CallExpression(call) => self.clamp_call(call).map(|(cap, _)| cap),
+            _ => None,
+        }
+    }
+
+    fn clamp_call(&self, call: &CallExpression<'_>) -> Option<(f64, Vec<String>)> {
+        if !self.builtin_bounded_math()
+            || simple_callee_name(&call.callee).as_deref() != Some("Math.min")
+            || call.arguments.len() < 2
+        {
+            return None;
+        }
+        let mut cap: Option<f64> = None;
+        let mut operands = Vec::new();
+        for argument in &call.arguments {
+            let expression = argument.as_expression()?;
+            if let Some(number) = self.bounded_number(expression) {
+                cap = Some(cap.map_or(number, |current| current.min(number)));
+                operands.push(number.to_string());
+            } else {
+                operands.push(
+                    simple_callee_name(expression).filter(|name| !name.contains("<unknown>"))?,
+                );
+            }
+        }
+        cap.filter(|cap| *cap > 1.0).map(|cap| (cap, operands))
+    }
+
+    fn chunk_step_value(&self, expression: &Expression<'_>) -> Option<f64> {
+        self.bounded_number(expression)
+            .or_else(|| self.clamp_cap(expression))
+    }
+
+    fn chunk_step_roots(&self, step: ChunkStep<'_>) -> Vec<String> {
+        let names = match crate::syntax_helpers::unwrap_ts_wrappers(step.expr) {
+            Expression::Identifier(id) => vec![id.name.to_string()],
+            Expression::CallExpression(call) => self
+                .clamp_call(call)
+                .map(|(_, operands)| operands)
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        names
+            .into_iter()
+            .filter(|name| name.parse::<f64>().is_err())
+            .map(|name| name.split('.').next().unwrap_or_default().to_string())
+            .collect()
+    }
+
+    fn same_chunk_end(&self, end: &Expression<'_>, step: ChunkStep<'_>) -> bool {
+        let end = crate::syntax_helpers::unwrap_ts_wrappers(end);
+        match (end, crate::syntax_helpers::unwrap_ts_wrappers(step.expr)) {
+            (Expression::NumericLiteral(_), _) => {
+                step.exact && self.bounded_number(end) == Some(step.value)
+            }
+            (Expression::Identifier(end_id), Expression::Identifier(name)) => {
+                end_id.name == name.name && self.chunk_step_value(end) == Some(step.value)
+            }
+            (Expression::CallExpression(end), Expression::CallExpression(update)) => {
+                let end = self.clamp_call(end);
+                end.is_some() && end == self.clamp_call(update)
+            }
+            _ => false,
+        }
+    }
+}

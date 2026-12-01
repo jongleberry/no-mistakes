@@ -1,0 +1,183 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "enabled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 23,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlPerItem → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i++) await read(ids[i]);",
+          "target": "postgres: controlPerItem → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 26,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampedSparse → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += CHUNK) await read(ids[i]);",
+          "target": "postgres: controlClampedSparse → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 29,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlUnclamped → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += size) await read(ids.slice(i, i + size));",
+          "target": "postgres: controlUnclamped → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 32,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlUnclampedConfig → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += config.chunkSize) await read(ids.slice(i, i + config.chunkSize));",
+          "target": "postgres: controlUnclampedConfig → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 36,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampedToOne → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));",
+          "target": "postgres: controlClampedToOne → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 40,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampMismatch → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(config.chunkSize, 1)));",
+          "target": "postgres: controlClampMismatch → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 45,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampOperandMismatch → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(other, MAX_CHUNK)));",
+          "target": "postgres: controlClampOperandMismatch → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 51,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlInlineOperandWritten → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(size, MAX_CHUNK)));",
+          "target": "postgres: controlInlineOperandWritten → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 57,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlInlineMemberWritten → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));",
+          "target": "postgres: controlInlineMemberWritten → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 62,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMathShadow → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));",
+          "target": "postgres: controlMathShadow → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 66,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampedLet → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));",
+          "target": "postgres: controlClampedLet → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 70,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampedMax → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));",
+          "target": "postgres: controlClampedMax → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 74,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlOuter → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += CHUNK) await read(ids.slice(i, i + CHUNK));",
+          "target": "postgres: controlOuter → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 79,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampSpread → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));",
+          "target": "postgres: controlClampSpread → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 83,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampCallOperand → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(size(), MAX_CHUNK)));",
+          "target": "postgres: controlClampCallOperand → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 88,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampSingleArgument → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));",
+          "target": "postgres: controlClampSingleArgument → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 92,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlClampLiteralEnd → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + MAX_CHUNK));",
+          "target": "postgres: controlClampLiteralEnd → read"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

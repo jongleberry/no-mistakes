@@ -117,6 +117,7 @@ impl ImportCollector {
             };
             self.bounded_domains.imported_record |= name == "Record";
             self.bounded_domains.imported_object |= name == "Object" && !type_only;
+            self.bounded_domains.imported_math |= name == "Math" && !type_only;
         }
     }
 }

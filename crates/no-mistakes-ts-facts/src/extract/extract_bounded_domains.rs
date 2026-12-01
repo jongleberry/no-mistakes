@@ -4,6 +4,7 @@ type BoundedGuard = Vec<(usize, String)>;
 enum BoundedValue {
     Unknown,
     Number(f64),
+    Clamped(f64),
     Tuple,
     Sequence,
     Keys,
@@ -16,6 +17,7 @@ struct BoundedDomains {
     types: FxHashMap<usize, FxHashSet<String>>,
     imported_record: bool,
     imported_object: bool,
+    imported_math: bool,
 }
 
 impl ImportCollector {
@@ -76,6 +78,7 @@ impl ImportCollector {
                 .and_then(|init| {
                     self.bounded_number(init)
                         .map(BoundedValue::Number)
+                        .or_else(|| self.clamp_cap(init).map(BoundedValue::Clamped))
                         .or_else(|| {
                             if literal_const_tuple(init) {
                                 Some(BoundedValue::Tuple)

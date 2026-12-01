@@ -3,7 +3,7 @@ impl ImportCollector {
         if !self.collect_per_item_calls || self.inside_per_item(statement.span) {
             return;
         }
-        let Some((counter, array, step, step_name)) = chunk_loop(self, statement) else {
+        let Some((counter, array, step)) = chunk_loop(self, statement) else {
             return;
         };
         let mut guards = CursorGuards::default();
@@ -13,8 +13,12 @@ impl ImportCollector {
             || guards.bindings.contains(counter)
             || guards.writes.contains_key(array)
             || guards.bindings.contains(array)
-            || step_name.is_some_and(|name| {
-                guards.writes.contains_key(name) || guards.bindings.contains(name)
+            || self.chunk_step_roots(step).iter().any(|root| {
+                guards.bindings.contains(root)
+                    || guards
+                        .writes
+                        .keys()
+                        .any(|key| key.split('.').next() == Some(root.as_str()))
             })
         {
             return;
@@ -23,8 +27,7 @@ impl ImportCollector {
             collector: &'b ImportCollector,
             counter: &'b str,
             array: &'b str,
-            step: f64,
-            step_name: Option<&'b str>,
+            step: ChunkStep<'b>,
             offsets: Vec<u32>,
         }
         impl<'a> Visit<'a> for Calls<'_> {
@@ -37,7 +40,7 @@ impl ImportCollector {
                             arg,
                             self.counter,
                             self.array,
-                            (self.step, self.step_name),
+                            self.step,
                             &mut slices,
                         )
                     })
@@ -54,7 +57,6 @@ impl ImportCollector {
             counter,
             array,
             step,
-            step_name,
             offsets: Vec::new(),
         };
         calls.visit_statement(&statement.body);
@@ -83,7 +85,7 @@ impl ImportCollector {
 fn chunk_loop<'a>(
     collector: &ImportCollector,
     statement: &'a oxc_ast::ast::ForStatement<'a>,
-) -> Option<(&'a str, &'a str, f64, Option<&'a str>)> {
+) -> Option<(&'a str, &'a str, ChunkStep<'a>)> {
     let oxc_ast::ast::ForStatementInit::VariableDeclaration(init) = statement.init.as_ref()? else {
         return None;
     };
@@ -120,10 +122,12 @@ fn chunk_loop<'a>(
     {
         return None;
     }
-    let step = collector.bounded_number(&update.right)?;
-    let step_name = match &update.right {
-        Expression::Identifier(id) => Some(id.name.as_str()),
-        _ => None,
+    let exact = collector.bounded_number(&update.right);
+    let value = exact.or_else(|| collector.clamp_cap(&update.right))?;
+    let step = ChunkStep {
+        value,
+        exact: exact.is_some(),
+        expr: &update.right,
     };
-    (step > 1.0 && step.fract() == 0.0).then_some((counter, array.name.as_str(), step, step_name))
+    (value > 1.0 && value.fract() == 0.0).then_some((counter, array.name.as_str(), step))
 }

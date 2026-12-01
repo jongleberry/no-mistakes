@@ -4,6 +4,9 @@ impl ImportCollector {
             return;
         }
         let name = name.split_once('.').map_or(name, |(root, _)| root);
+        if !container_only && name == "Math" && self.callee_binding_scope(name).is_none() {
+            self.bounded_domains.math_written = true;
+        }
         for (depth, scope) in self.lexical_scope_ids.iter().enumerate().rev() {
             if let Some(value) = self
                 .bounded_domains
@@ -11,7 +14,7 @@ impl ImportCollector {
                 .get_mut(scope)
                 .and_then(|values| values.get_mut(name))
             {
-                if !container_only || !matches!(value, BoundedValue::Number(_)) {
+                if !container_only || !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_)) {
                     *value = BoundedValue::Unknown;
                 }
                 return;
@@ -53,7 +56,7 @@ impl ImportCollector {
             for scope in &self.lexical_scope_ids {
                 if let Some(values) = self.bounded_domains.values.get_mut(scope) {
                     for value in values.values_mut() {
-                        if !matches!(value, BoundedValue::Number(_)) {
+                        if !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_)) {
                             *value = BoundedValue::Unknown;
                         }
                     }

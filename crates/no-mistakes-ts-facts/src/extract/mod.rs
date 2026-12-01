@@ -31,6 +31,7 @@ include!("extract_bounded_types.rs");
 include!("extract_bounded_invalidation.rs");
 include!("extract_bounded_bodies.rs");
 include!("extract_bounded_loops.rs");
+include!("extract_bounded_clamp.rs");
 include!("extract_bounded_counter_writes.rs");
 include!("extract_bounded_counters.rs");
 include!("extract_bounded_chunk_args.rs");

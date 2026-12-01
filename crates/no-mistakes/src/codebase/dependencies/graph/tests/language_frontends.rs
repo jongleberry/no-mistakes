@@ -4,10 +4,9 @@ fn collect_language_frontend_edges_for_test(
     config_options: Option<&GraphConfigOptions>,
 ) -> Vec<Edge> {
     let files = std::sync::Arc::new(all_files.to_vec());
+    let inventory = crate::codebase::ts_source::FileInventory::from_paths(all_files);
     let sources = std::sync::Arc::new(crate::codebase::ts_source::SourceStore::new(
-        std::sync::Arc::new(crate::codebase::ts_source::FileInventory::from_paths(
-            all_files,
-        )),
+        std::sync::Arc::new(inventory),
     ));
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     super::collect_language_frontend_edges(
@@ -48,7 +47,6 @@ fn lang_files(root: &Path) -> Vec<PathBuf> {
 fn lang_options() -> GraphConfigOptions {
     GraphConfigOptions {
         python_packages: vec!["app".into()],
-        python_correspondence_source_directories: Vec::new(),
         go_modules: vec![".".into(), "worker".into()],
         rust_packages: vec![".".into(), "src".into()],
         rails_apps: vec![".".into()],

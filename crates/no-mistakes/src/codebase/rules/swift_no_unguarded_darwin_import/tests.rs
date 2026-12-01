@@ -18,6 +18,7 @@ fn initializer_shapes_only_prove_a_direct_package_with_static_targets() {
         ("indirect", false),
         ("deferred", false),
         ("trailing", false),
+        ("secondary-construction", false),
     ] {
         let root = fixtures.join(name);
         let manifest = std::fs::read_to_string(root.join("Package.swift")).unwrap();

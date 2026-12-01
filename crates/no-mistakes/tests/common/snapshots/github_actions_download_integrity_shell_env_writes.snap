@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "step-writes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/env.yml",
+          "line": 39,
+          "message": ".github/workflows/env.yml:39: job `build` step 7 downloads `https://downloads.example.invalid/tool` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl \"$DOWNLOAD_URL\"",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/env.yml",
+          "line": 9,
+          "message": ".github/workflows/env.yml:9: job `build` step 1 downloads `https://downloads.example.invalid/tool` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "run: curl \"$DOWNLOAD_URL\"",
+          "target": "build"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

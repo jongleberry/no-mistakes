@@ -124,6 +124,21 @@ fn a_ref_pointing_to_a_blob_cannot_be_used_as_a_tree() {
     assert!(!discovery.status.success());
     assert!(String::from_utf8_lossy(&discovery.stderr).contains("could not list"));
 
+    let head_discovery = run(&[
+        "lockfile",
+        "diff",
+        "--root",
+        root.to_str().unwrap(),
+        "--base",
+        "HEAD",
+        "--head",
+        blob.trim(),
+    ]);
+    let error = String::from_utf8_lossy(&head_discovery.stderr);
+    assert!(!head_discovery.status.success(), "{error}");
+    assert!(error.contains("could not list"), "{error}");
+    assert!(error.contains(blob.trim()), "{error}");
+
     let output = run(&[
         "lockfile",
         "diff",

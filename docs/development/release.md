@@ -28,20 +28,25 @@ Every push to `main` runs the `Consumer check` workflow
 (`.github/workflows/consumer-check.yml`). It checks that the commit does not
 break the repositories that depend on `no-mistakes`, and replaces local
 pre-release validation. The consumer repositories are listed in the
-`CONSUMER_REPOS` repository variable, a JSON array of `owner/repo` strings, so
-no repository is named in the source. An empty or malformed variable fails the
-workflow instead of passing with no consumers.
+`CONSUMER_REPOS` repository variable, a JSON array of public `owner/repo`
+strings, so no repository is named in the source. An empty or malformed
+variable, or a repository that is not public, fails the workflow instead of
+passing with fewer consumers.
 
 It builds the CLI once, checks every consumer in parallel, and reports one
-summary status. Each run logs the consumer commit it checked, and every `main`
-commit gets its own run; nothing cancels it. See the workflow file for the job
+summary status. Each run logs the consumer commit it checked. Every push to
+`main` gets its own run of the pushed tip, and nothing cancels it; the merge
+queue pushes one squashed commit at a time. See the workflow file for the job
 layout.
 
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:
 it is not a required check and does not run on pull requests. A red run blocks
 the next release; fix `main` and confirm a green run before dispatching
-`Release`. Reproduce a failure with the consumer SHA printed in the leg's log.
+`Release`. The run must be for the commit `Release` publishes: dispatch from the
+`main` tip whose run is green, and if `main` moves before preparation, wait for
+the new tip's run. A `resume_version` dispatch publishes an older tag, so
+confirm a green run for that tag's commit first. Reproduce a failure with the consumer SHA printed in the leg's log.
 
 ## Recover validation after preparation
 

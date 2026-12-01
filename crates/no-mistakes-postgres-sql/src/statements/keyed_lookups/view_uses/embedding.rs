@@ -1,0 +1,90 @@
+use crate::fx::FxHashSet;
+use crate::idents::{object_name_identity, unwrap_expr, visit_child_exprs, visit_shallow_exprs};
+use sqlparser::ast::{
+    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectName,
+};
+
+pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>) {
+    let expr = unwrap_expr(expr);
+    if let Expr::Function(function) = expr {
+        if whole_row(function).is_some() {
+            out.insert(std::ptr::from_ref(expr));
+        }
+        for args in [&function.parameters, &function.args] {
+            if let FunctionArguments::List(list) = args {
+                visit_shallow_exprs(&list.clauses, &mut |child| projection_functions(child, out));
+            }
+        }
+        visit_shallow_exprs(&function.within_group, &mut |child| {
+            projection_functions(child, out)
+        });
+    }
+    visit_child_exprs(expr, &mut |child| projection_functions(child, out));
+}
+
+pub(super) enum RowArgument<'a> {
+    Bare(&'a Expr, &'a Ident),
+    Qualified(Option<&'a Expr>, &'a ObjectName),
+}
+
+pub(super) fn whole_row(function: &Function) -> Option<RowArgument<'_>> {
+    let name = object_name_identity(&function.name);
+    if !matches!(
+        name.as_str(),
+        "to_jsonb"
+            | "to_json"
+            | "row_to_json"
+            | "pg_catalog.to_jsonb"
+            | "pg_catalog.to_json"
+            | "pg_catalog.row_to_json"
+    ) || function.over.is_some()
+        || function.filter.is_some()
+    {
+        return None;
+    }
+    let FunctionArguments::List(list) = &function.args else {
+        return None;
+    };
+    let row = match list.args.as_slice() {
+        [FunctionArg::Unnamed(row)] => row,
+        [FunctionArg::Unnamed(row), FunctionArg::Unnamed(FunctionArgExpr::Expr(_))]
+            if matches!(name.as_str(), "row_to_json" | "pg_catalog.row_to_json") =>
+        {
+            row
+        }
+        _ => return None,
+    };
+    if !list.clauses.is_empty() || list.duplicate_treatment.is_some() {
+        return None;
+    }
+    match row {
+        FunctionArgExpr::QualifiedWildcard(name) => Some(RowArgument::Qualified(None, name)),
+        FunctionArgExpr::Expr(row) => {
+            let row = unwrap_expr(row);
+            match row {
+                Expr::Identifier(alias) => Some(RowArgument::Bare(row, alias)),
+                Expr::QualifiedWildcard(name, _) => Some(RowArgument::Qualified(Some(row), name)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn qualified_wildcard_args(function: &Function) -> impl Iterator<Item = &ObjectName> {
+    let args = match &function.args {
+        FunctionArguments::List(list) => list.args.as_slice(),
+        _ => &[],
+    };
+    args.iter().filter_map(|arg| {
+        let expr = match arg {
+            FunctionArg::Unnamed(expr)
+            | FunctionArg::Named { arg: expr, .. }
+            | FunctionArg::ExprNamed { arg: expr, .. } => expr,
+        };
+        match expr {
+            FunctionArgExpr::QualifiedWildcard(name) => Some(name),
+            _ => None,
+        }
+    })
+}

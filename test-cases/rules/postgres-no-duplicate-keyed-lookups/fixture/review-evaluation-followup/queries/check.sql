@@ -55,3 +55,32 @@ FROM orders o
 ORDER BY (
     SELECT a.name FROM accounts a WHERE a.id = o.account_id ORDER BY a.id NULLS FIRST LIMIT 1
 );
+
+SELECT pg_catalog.first_value((
+  SELECT CASE WHEN false THEN pg_catalog.sum(o.id) FILTER (
+    WHERE
+      (SELECT a.id FROM accounts a WHERE a.id = o.account_id)
+      =
+      (SELECT b.id FROM accounts b WHERE b.id = o.account_id)
+  ) ELSE 0 END
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM orders o;
+
+SELECT pg_catalog.first_value((
+  SELECT pg_catalog.sum(o.id) FILTER (
+    WHERE
+      (SELECT a.id FROM accounts a WHERE a.id = o.account_id)
+      =
+      (SELECT b.id FROM accounts b WHERE b.id = o.account_id)
+  )
+)) OVER (ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING)
+FROM orders o;
+
+SELECT CASE WHEN o.id > 0 THEN
+    CASE WHEN o.account_id > 0 THEN
+        (SELECT a.id FROM accounts a WHERE a.id = o.account_id)
+        +
+        (SELECT b.id FROM accounts b WHERE b.id = o.account_id)
+    ELSE 0 END
+ELSE 0 END
+FROM orders o;

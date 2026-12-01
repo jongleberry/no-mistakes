@@ -153,17 +153,22 @@ pub(super) fn window_expressions(
 }
 
 fn needs_original_frame(function: &Function) -> bool {
-    let [schema, name] = function.name.0.as_slice() else {
-        return true;
-    };
-    !(schema
-        .as_ident()
-        .is_some_and(|schema| ident_key(schema) == "pg_catalog")
-        && name.as_ident().is_some_and(|name| {
-            matches!(
-                ident_key(name).as_str(),
-                "row_number" | "rank" | "dense_rank" | "percent_rank" | "cume_dist"
-            )
-        })
-        && matches!(&function.args, FunctionArguments::List(args) if args.args.is_empty()))
+    match (function.name.0.as_slice(), &function.args) {
+        ([schema, name], FunctionArguments::List(args))
+            if schema
+                .as_ident()
+                .is_some_and(|schema| ident_key(schema) == "pg_catalog") =>
+        {
+            !name.as_ident().is_some_and(|name| {
+                matches!(
+                    (ident_key(name).as_str(), args.args.as_slice()),
+                    (
+                        "row_number" | "rank" | "dense_rank" | "percent_rank" | "cume_dist",
+                        []
+                    ) | ("ntile", [_])
+                )
+            })
+        }
+        _ => true,
+    }
 }

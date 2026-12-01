@@ -106,7 +106,7 @@ fn inspect_function_inputs(
                 expr,
                 scope,
                 targets,
-                &mut targets.window_row_guards(),
+                &mut targets.window_row_guards(expr),
                 out,
                 true,
             );

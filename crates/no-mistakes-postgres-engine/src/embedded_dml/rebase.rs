@@ -86,6 +86,9 @@ pub fn rebase_embedded_lines(
     for (i, write) in facts.json_writes.iter_mut().enumerate() {
         write.line = physical_line(SqlFactSite::JsonWrite(i), write.line, write.column_position);
     }
+    for (i, usage) in facts.view_uses.iter_mut().enumerate() {
+        usage.line = physical_line(SqlFactSite::ViewUse(i), usage.line, usage.column);
+    }
     for (i, l) in facts.duplicate_keyed_lookups.iter_mut().enumerate() {
         let first = SqlFactSite::DuplicateKeyedLookupFirst(i);
         l.line = physical_line(SqlFactSite::DuplicateKeyedLookup(i), l.line, l.column);

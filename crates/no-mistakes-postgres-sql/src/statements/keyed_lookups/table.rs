@@ -1,4 +1,4 @@
-use sqlparser::ast::{ObjectName, TableAlias, TableFactor, TableInheritance};
+use sqlparser::ast::{ObjectName, SetExpr, TableAlias, TableFactor, TableInheritance};
 
 pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<&TableAlias>)> {
     match factor {
@@ -12,6 +12,52 @@ pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<
         } if alias.as_ref().is_none_or(|alias| alias.columns.is_empty()) => {
             Some((name, alias.as_ref()))
         }
+        _ => None,
+    }
+}
+
+pub(super) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
+    match factor {
+        TableFactor::Table { alias, .. }
+        | TableFactor::Derived { alias, .. }
+        | TableFactor::Function { alias, .. }
+        | TableFactor::TableFunction { alias, .. }
+        | TableFactor::UNNEST { alias, .. }
+        | TableFactor::NestedJoin { alias, .. }
+        | TableFactor::XmlTable { alias, .. }
+        | TableFactor::JsonTable { alias, .. } => alias.as_ref(),
+        _ => None,
+    }
+}
+
+pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Option<&TableAlias>)> {
+    let TableFactor::Derived {
+        subquery, alias, ..
+    } = factor
+    else {
+        return None;
+    };
+    let mut body = subquery.body.as_ref();
+    while let SetExpr::Query(query) = body {
+        body = query.body.as_ref();
+    }
+    let SetExpr::Values(values) = body else {
+        return None;
+    };
+    Some((values.rows.first()?.len(), alias.as_ref()))
+}
+
+pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
+    if let Some(alias) = factor_alias(factor) {
+        return Some(crate::idents::ident_key(&alias.name));
+    }
+    match factor {
+        TableFactor::Table { name, .. } | TableFactor::Function { name, .. } => {
+            name.0.last()?.as_ident().map(crate::idents::ident_key)
+        }
+        TableFactor::UNNEST { .. } => Some("unnest".into()),
+        TableFactor::XmlTable { .. } => Some("xmltable".into()),
+        TableFactor::JsonTable { .. } => Some("json_table".into()),
         _ => None,
     }
 }

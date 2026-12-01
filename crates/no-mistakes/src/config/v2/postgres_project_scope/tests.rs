@@ -418,3 +418,34 @@ rules:
     .unwrap();
     assert!(plain.rules[0].options.get("sqlIncludeLocked").is_none());
 }
+
+#[test]
+fn validates_and_materializes_keyed_lookup_project_sql_scope() {
+    const SCOPE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-project-scope/keyed-lookups/derived-view-scope.yml"
+    ));
+    const INVALID_LIST: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-project-scope/keyed-lookups/invalid-sql-list.yml"
+    ));
+    const INVALID_ITEM: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-project-scope/keyed-lookups/invalid-sql-item.yml"
+    ));
+
+    for input in [INVALID_LIST, INVALID_ITEM] {
+        let message = parse(input).unwrap_err().to_string();
+        assert!(
+            message.contains("options.sqlInclude must be a list of globs"),
+            "{message}"
+        );
+    }
+
+    let config = parse(SCOPE).unwrap();
+    let options = &config.rules[0].options;
+    assert_eq!(options["schemaCatalogPath"], "backend/catalog.json");
+    assert_eq!(options["sqlInclude"][0], "backend/migrations/**");
+    assert_eq!(options["sqlIncludeLocked"], true);
+    assert_eq!(options["unanalyzableSql"], "ignore");
+}

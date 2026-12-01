@@ -1,0 +1,11 @@
+projects:
+  db:
+    postgres:
+      sqlInclude: ['migrations/**']
+      executors:
+        importSpecifier: '@example/db'
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    projects: [db]
+    options:
+      sqlInclude: [42]

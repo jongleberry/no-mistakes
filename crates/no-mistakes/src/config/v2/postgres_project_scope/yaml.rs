@@ -52,6 +52,14 @@ pub(super) fn write_catalog_only(rule: &str, options: &mut Mapping, path: &str) 
     true
 }
 
+pub(super) fn write_embedded_catalog(rule: &str, options: &mut Mapping, path: &str) {
+    if !path.is_empty()
+        && (rule != "postgres-no-duplicate-keyed-lookups" || contains_key(options, "views"))
+    {
+        set_string(options, "schemaCatalogPath", path);
+    }
+}
+
 pub(super) fn set_string(map: &mut Mapping, key: &str, value: &str) {
     map.insert(
         Value::String(key.to_string()),

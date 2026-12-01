@@ -163,6 +163,7 @@ rules:
       include: ["src/table-lock.ts"]
       checks:
         table-lock: fail
+
   - rule: postgres-catalog-counts
     scope: repository
     options:
@@ -180,3 +181,12 @@ rules:
       executorNames: []
       sqlInclude: ['sql/**/*.sql']
       bannedShapes: [vacuous-not-null-or]
+
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["sql/queries.sql"]
+      schemaCatalogPath: schema.json
+      views:
+        namePattern: "^open_orders$"

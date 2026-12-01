@@ -1,9 +1,10 @@
+use super::expr_norm::is_proven_boolean;
 use super::function_clauses::{
     coalesce_arguments, split_coalesce_arguments, strict_null_arguments,
 };
 use crate::fx::FxHashSet;
 use crate::idents::{function_arg_expr, unwrap_expr};
-use sqlparser::ast::{BinaryOperator, CaseWhen, Expr, Value};
+use sqlparser::ast::{BinaryOperator, CaseWhen, CastKind, DataType, Expr, Value};
 
 pub(super) fn literal_condition(expr: &Expr) -> Option<bool> {
     match literal(expr)? {
@@ -17,8 +18,10 @@ pub(super) fn case_condition(operand: Option<&Expr>, condition: &Expr) -> Option
     let Some(operand) = operand else {
         return literal_condition(condition);
     };
-    let (left, right) = (literal(operand)?, literal(condition)?);
-    match (left, right) {
+    if is_boolean_null(operand) && is_proven_boolean(condition) {
+        return Some(false);
+    }
+    match (literal(operand)?, literal(condition)?) {
         (Value::Null, _) | (_, Value::Null) => Some(false),
         (Value::Boolean(left), Value::Boolean(right)) => Some(left == right),
         (Value::Number(left, _), Value::Number(right, _)) => {
@@ -26,6 +29,15 @@ pub(super) fn case_condition(operand: Option<&Expr>, condition: &Expr) -> Option
         }
         _ => None,
     }
+}
+
+fn is_boolean_null(expr: &Expr) -> bool {
+    matches!(unwrap_expr(expr), Expr::Cast {
+        kind: CastKind::Cast | CastKind::DoubleColon,
+        expr,
+        data_type: DataType::Bool | DataType::Boolean,
+        format: None,
+    } if matches!(literal(expr), Some(Value::Null)))
 }
 
 pub(super) fn visit_case_children(
@@ -37,7 +49,7 @@ pub(super) fn visit_case_children(
     let mut reachable = true;
     for branch in conditions {
         let condition = case_condition(operand, &branch.condition);
-        visit(&branch.condition, reachable);
+        visit(&branch.condition, reachable && condition != Some(false));
         visit(&branch.result, reachable && condition != Some(false));
         reachable &= condition != Some(true);
     }

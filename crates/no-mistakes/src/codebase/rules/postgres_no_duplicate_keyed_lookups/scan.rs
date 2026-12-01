@@ -1,7 +1,8 @@
-use super::{CompiledOptions, RULE_ID};
+use super::{view_report, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::{SqlDuplicateKeyedLookupFact, SqlFactSite};
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlBranchJudgment, SqlPolicyVerdictContext};
+use crate::codebase::rules::native_sql_advice::NativeSqlAdvice;
 use crate::codebase::rules::{PostgresFindings, RuleFinding, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
@@ -15,6 +16,9 @@ pub(super) fn scan(
     sources: &SourceStore,
 ) -> Result<PostgresFindings> {
     let prepared = facts.prepared();
+    let views = view_report::ViewReport::new(opts, facts)?;
+    let duplicate_check = ["duplicate-keyed-lookups".to_owned()];
+    let view_check = [view_report::CHECK.to_owned()];
     let mut findings = PostgresFindings::default();
     let mut dedup = VariantFindingDedup::for_root(root, sources);
     for path in files {
@@ -42,7 +46,7 @@ pub(super) fn scan(
                 RULE_ID,
                 &rel,
                 &opts.embedded,
-                &["duplicate-keyed-lookups".to_owned()],
+                &duplicate_check,
                 opts.advise_unanalyzable,
                 |_, _, statement| {
                     if !statement.duplicate_keyed_lookups.is_empty() {
@@ -52,6 +56,21 @@ pub(super) fn scan(
                     }
                 },
             );
+            if let Some(views) = &views {
+                crate::codebase::postgres::record_sql_policy_verdicts(
+                    SqlPolicyVerdictContext {
+                        facts,
+                        embedded,
+                        statements,
+                    },
+                    RULE_ID,
+                    &rel,
+                    &opts.embedded,
+                    &view_check,
+                    false,
+                    |_, _, statement| views.judge(statement),
+                );
+            }
         }
         if opts.fail_unanalyzable {
             if let Some(file) = embedded {
@@ -63,7 +82,19 @@ pub(super) fn scan(
             }
         }
         let source = crate::codebase::rules::read_language_source(sources, path);
+        let view_advice = (opts.advise_unanalyzable && views.is_some())
+            .then(|| NativeSqlAdvice::new(source.as_deref().unwrap_or_default()));
         for statement in statements {
+            if let Some(views) = &views {
+                views.report(
+                    &rel,
+                    source.as_deref(),
+                    statement,
+                    &mut dedup,
+                    &mut findings,
+                    view_advice.as_ref(),
+                );
+            }
             if opts.advise_unanalyzable && profile.is_none() {
                 crate::codebase::rules::native_sql_advice::record_parse_failures(
                     facts,

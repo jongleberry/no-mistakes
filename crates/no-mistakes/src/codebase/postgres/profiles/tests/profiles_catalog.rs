@@ -85,6 +85,7 @@ fn schema_catalog_paths_follow_the_supplied_rule_id() {
             "postgres-bounded-statements",
             "postgres-json-relation-ids",
             "postgres-grouping-not-aggregation",
+            "postgres-no-duplicate-keyed-lookups",
         ]
     );
 }

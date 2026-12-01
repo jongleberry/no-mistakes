@@ -1,6 +1,6 @@
 use super::super::conditions::decimal_integer;
 use super::super::expr_norm::function::is_conditional_keyword;
-use super::super::expr_norm::types::integer_type_alias;
+use super::super::expr_norm::types::{has_builtin_type, integer_type_alias};
 use crate::idents::{ident_key, unwrap_expr};
 use crate::order::canonical_order_options;
 use sqlparser::ast::{
@@ -35,14 +35,17 @@ fn normalize(node: &mut impl VisitMut, normalize_targets: bool) {
         type Break = ();
 
         fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
-            normalize_query_body(&mut query.body, self.normalize_targets);
-            if !self.normalize_targets {
-                return ControlFlow::Continue(());
-            }
-            if let Some(order) = &mut query.order_by {
-                if let OrderByKind::Expressions(items) = &mut order.kind {
-                    normalize_sort_options(items);
-                }
+            let sort = query
+                .order_by
+                .as_mut()
+                .and_then(|order| match &mut order.kind {
+                    OrderByKind::Expressions(items) => Some(items.as_mut_slice()),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            normalize_query_body(&mut query.body, self.normalize_targets, sort);
+            if self.normalize_targets {
+                normalize_sort_options(sort);
             }
             ControlFlow::Continue(())
         }
@@ -60,21 +63,20 @@ fn normalize(node: &mut impl VisitMut, normalize_targets: bool) {
                     }
                 }
             }
-            if !self.normalize_targets {
-                if let Expr::TypedString(typed) = expr {
-                    if !typed.uses_odbc_syntax {
-                        *expr = Expr::Cast {
-                            kind: CastKind::Cast,
-                            expr: Box::new(Expr::Value(typed.value.clone())),
-                            data_type: typed.data_type.clone(),
-                            format: None,
-                        };
-                    }
+            let normalize_literal = !self.normalize_targets || has_builtin_type(expr);
+            if let Expr::TypedString(typed) = expr {
+                if !typed.uses_odbc_syntax && normalize_literal {
+                    *expr = Expr::Cast {
+                        kind: CastKind::Cast,
+                        expr: Box::new(Expr::Value(typed.value.clone())),
+                        data_type: typed.data_type.clone(),
+                        format: None,
+                    };
                 }
-                if let Expr::Value(value) = expr {
-                    if let Value::EscapedStringLiteral(decoded) = &value.value {
-                        value.value = Value::SingleQuotedString(decoded.clone());
-                    }
+            }
+            if let Expr::Value(value) = expr {
+                if let Value::EscapedStringLiteral(decoded) = &value.value {
+                    value.value = Value::SingleQuotedString(decoded.clone());
                 }
             }
             if let Expr::Function(function) = expr {
@@ -155,19 +157,19 @@ fn normalize(node: &mut impl VisitMut, normalize_targets: bool) {
     });
 }
 
-fn normalize_query_body(body: &mut SetExpr, normalize_targets: bool) {
+fn normalize_query_body(body: &mut SetExpr, normalize_targets: bool, sort: &mut [OrderByExpr]) {
     match body {
         SetExpr::Select(select) => {
             if matches!(select.distinct, Some(Distinct::All)) {
                 select.distinct = None;
             }
             if normalize_targets {
-                normalize_local_columns(select);
+                normalize_local_columns(select, sort);
             }
         }
         SetExpr::SetOperation { left, right, .. } => {
-            normalize_query_body(left, normalize_targets);
-            normalize_query_body(right, normalize_targets);
+            normalize_query_body(left, normalize_targets, &mut []);
+            normalize_query_body(right, normalize_targets, &mut []);
         }
         _ => {}
     }
@@ -185,3 +187,6 @@ fn normalize_sort_options(order: &mut [OrderByExpr]) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

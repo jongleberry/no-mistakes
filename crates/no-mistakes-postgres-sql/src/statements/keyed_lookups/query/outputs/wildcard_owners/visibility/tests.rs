@@ -1,0 +1,75 @@
+use super::WildcardOwners;
+use sqlparser::ast::{Expr, Query, Select, TableFactor, Visit, Visitor};
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
+use std::ops::ControlFlow;
+
+#[derive(Default)]
+struct Probe {
+    owners: WildcardOwners,
+    seen: Vec<[bool; 3]>,
+}
+
+impl Visitor for Probe {
+    type Break = ();
+
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.owners.enter_query(query);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.owners.leave_query();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.owners.enter_select(select);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.owners.leave_select(select);
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        super::enter_factor(&mut self.owners, factor);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        super::leave_factor(&mut self.owners, factor);
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if matches!(expr, Expr::Function(function) if function.name.to_string() == "pg_catalog.to_jsonb")
+        {
+            self.seen
+                .push(["earlier", "later", "ancestor"].map(|name| self.owners.contains(name)));
+        }
+        ControlFlow::Continue(())
+    }
+}
+
+#[test]
+fn derived_inputs_see_their_lexical_from_scope() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/lateral-visibility.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut visited = Probe::default();
+    assert!(statements.visit(&mut visited).is_continue());
+    assert_eq!(
+        visited.seen,
+        [
+            [true, true, true],
+            [true, false, true],
+            [true, true, true],
+            [false, false, true],
+            [true, false, true],
+        ]
+    );
+}

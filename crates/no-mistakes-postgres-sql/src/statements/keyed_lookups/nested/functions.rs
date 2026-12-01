@@ -1,9 +1,9 @@
 use super::super::function_clauses::{
-    empty_aggregate_frame, filter_skips_inputs, visit_eager_functions, visit_function_filter,
-    visit_function_inputs, visit_ordered_set_arguments,
+    empty_aggregate_frame, filter_skips_inputs, row_window_value, visit_eager_functions,
+    visit_function_filter, visit_function_inputs, visit_ordered_set_arguments,
 };
 use super::super::windows::window_expressions;
-use super::Nested;
+use super::{LookupHistory, Nested};
 use sqlparser::ast::{Expr, Function, WindowType};
 
 impl Nested<'_> {
@@ -32,7 +32,14 @@ impl Nested<'_> {
             .as_ref()
             .filter(|_| !filter_skips_inputs(function) && !empty_aggregate_frame(function))
         else {
-            visit_function_inputs(function, &mut |arg| self.walk_child(arg));
+            let selected = row_window_value(function);
+            visit_function_inputs(function, &mut |arg| {
+                if selected.is_some_and(|value| std::ptr::eq(arg, value)) {
+                    self.walk_window_row(arg);
+                } else {
+                    self.walk_child(arg);
+                }
+            });
             return;
         };
         let earlier_aggregates_visited = self.earlier_aggregates_visited;
@@ -47,7 +54,20 @@ impl Nested<'_> {
         self.earlier_aggregates_visited = earlier_aggregates_visited;
     }
 
+    fn walk_window_row(&mut self, argument: &Expr) {
+        self.walk_eager_children(argument);
+        let visited_aggregates = std::mem::replace(&mut self.earlier_aggregates_visited, true);
+        let guards = self
+            .window_guards
+            .map_or_else(LookupHistory::new, |guards| guards.for_argument(argument));
+        self.walk_child_with_guards(argument, guards);
+        self.earlier_aggregates_visited = visited_aggregates;
+    }
+
     pub(super) fn walk_eager_children(&mut self, skipped: &Expr) {
+        if self.earlier_aggregates_visited {
+            return;
+        }
         visit_eager_functions(skipped, &mut |eager| {
             if !matches!(eager, Expr::Function(function) if function.over.is_some()) {
                 self.walk_child(eager);

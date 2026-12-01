@@ -1,9 +1,28 @@
 use super::super::conditions::case_condition;
+use super::super::function_clauses::visit_eager_functions;
 use super::super::LookupHistory;
 use super::Nested;
 use sqlparser::ast::{CaseWhen, Expr};
 
 impl Nested<'_> {
+    pub(super) fn walk_case_inputs(&mut self, expr: &Expr) {
+        if self.earlier_aggregates_visited && self.earlier_windows_visited {
+            return;
+        }
+        visit_eager_functions(expr, &mut |eager| {
+            let visited = if matches!(eager, Expr::Function(function) if function.over.is_some()) {
+                self.earlier_windows_visited
+            } else {
+                self.earlier_aggregates_visited
+            };
+            if !visited {
+                self.walk_child(eager);
+            }
+        });
+        self.earlier_aggregates_visited = true;
+        self.earlier_windows_visited = true;
+    }
+
     pub(super) fn walk_case(
         &mut self,
         operand: Option<&Expr>,

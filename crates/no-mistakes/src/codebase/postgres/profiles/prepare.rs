@@ -26,14 +26,7 @@ pub(crate) fn prepare_rule_sql_facts(
     let low_annotation = rule_ids.contains(&"postgres-require-query-annotation")
         && super::annotation_effort::low_requested(config)?;
     let patterns = sql_patterns(config, rule_ids)?;
-    let lock_inventory_helpers = if rule_ids
-        .iter()
-        .any(|id| matches!(*id, "postgres-lock-inventory" | "postgres-lock-reason"))
-    {
-        super::helper_call_site_files(root, config, files)?
-    } else {
-        Vec::new()
-    };
+    let lock_inventory_helpers = lock_helper_paths(root, files, config, rule_ids)?;
     let low_plan = prepare_low_sql_plan(root, config, rule_ids)?;
     let low_sql = low_plan.is_some();
     let mut selected = if profiles.is_empty() && !low_sql {
@@ -101,6 +94,8 @@ pub(crate) fn prepare_rule_sql_facts(
                 .iter()
                 .any(|rule| rule.options.get("idKeyPattern").is_some()),
         postgres_duplicate_keyed_lookups: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups"),
+        postgres_view_uses: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups")
+            && super::plan::projections::view_uses_requested(config),
         postgres_grouping: rule_ids.contains(&"postgres-grouping-not-aggregation")
             && super::plan::grouping_requested(config),
         postgres_catalog_usage: rule_ids.contains(&"postgres-table-shape")
@@ -136,4 +131,20 @@ pub(crate) fn prepare_rule_sql_facts(
             sources,
         ),
     )
+}
+
+fn lock_helper_paths(
+    root: &Path,
+    files: &[PathBuf],
+    config: &NoMistakesConfig,
+    rule_ids: &[&str],
+) -> Result<Vec<PathBuf>> {
+    if rule_ids
+        .iter()
+        .any(|id| matches!(*id, "postgres-lock-inventory" | "postgres-lock-reason"))
+    {
+        super::helper_call_site_files(root, config, files)
+    } else {
+        Ok(Vec::new())
+    }
 }

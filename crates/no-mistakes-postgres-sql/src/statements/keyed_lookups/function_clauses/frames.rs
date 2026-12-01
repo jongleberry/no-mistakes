@@ -1,14 +1,24 @@
 use super::super::conditions::{decimal_integer, literal};
-use super::{is_known_aggregate, visit_eager_functions};
+use super::{is_known_aggregate, visit_eager_functions, window::window_name};
 use sqlparser::ast::{Expr, Function, Value, WindowFrameBound, WindowFrameUnits, WindowType};
 
 pub(in crate::statements::keyed_lookups) fn empty_aggregate_frame(function: &Function) -> bool {
+    is_known_aggregate(function) && empty_rows_frame(function)
+}
+
+pub(super) fn empty_value_frame(function: &Function) -> bool {
+    matches!(
+        window_name(function).as_deref(),
+        Some("first_value" | "last_value" | "nth_value")
+    ) && empty_rows_frame(function)
+}
+
+fn empty_rows_frame(function: &Function) -> bool {
     let Some(WindowType::WindowSpec(spec)) = &function.over else {
         return false;
     };
     spec.window_frame.as_ref().is_some_and(|frame| {
         frame.units == WindowFrameUnits::Rows
-            && is_known_aggregate(function)
             && relative_row(&frame.start_bound)
                 .zip(relative_row(
                     frame

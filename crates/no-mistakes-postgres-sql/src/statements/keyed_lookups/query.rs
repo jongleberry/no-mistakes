@@ -1,6 +1,6 @@
 mod ctes;
 mod limits;
-mod outputs;
+pub(super) mod outputs;
 
 use super::conditions::cannot_match;
 use super::select_exprs::walk_select;
@@ -8,9 +8,9 @@ use super::{scope::ScopeStack, subquery, walk_nested_queries, walk_set_expr, Loo
 use crate::idents::visit_shallow_exprs;
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
 pub(super) use limits::has_zero_limit;
-use limits::{discard_exists_limit, literal_limit_value};
+use limits::{discard_exists_limit, literal_limit_value, query_has_zero_count};
 pub(super) use outputs::per_row_output;
-use outputs::{grouping_needs_rows, plain_output, select_has_plain_outputs};
+use outputs::{grouping_needs_rows, plain_output, select_has_discardable_outputs};
 use sqlparser::ast::{Expr, GroupByExpr, LimitClause, OrderByKind, Query, Select, SetExpr};
 
 pub(super) fn walk_query(
@@ -27,7 +27,7 @@ pub(super) fn walk_query_ordered(
     scopes: &mut ScopeStack,
     out: &mut Vec<SqlDuplicateKeyedLookupFact>,
 ) -> LookupHistory {
-    let zero_limit = has_zero_limit(query.limit_clause.as_ref());
+    let zero_limit = query_has_zero_count(query);
     ctes::walk_reachable(query, zero_limit, scopes, out);
     let local_order;
     let order = match query.order_by.as_ref().map(|order| &order.kind) {
@@ -86,13 +86,16 @@ pub(super) fn walk_exists(
     }
 }
 
-fn discard_exists_projection(query: &Query, select: &Select) -> bool {
+pub(super) fn discard_exists_projection(query: &Query, select: &Select) -> bool {
     query.with.is_none()
         && has_plain_order(query)
         && discard_exists_limit(query.limit_clause.as_ref())
         && query.fetch.is_none()
         && query.locks.is_empty()
-        && select_has_plain_outputs(select)
+        && select_has_discardable_outputs(select, |expr| {
+            plain_output(expr)
+                || select.from.is_empty() && super::function_clauses::is_outer_aggregate(expr)
+        })
 }
 
 fn has_plain_order(query: &Query) -> bool {
@@ -103,7 +106,7 @@ fn has_plain_order(query: &Query) -> bool {
 }
 
 pub(super) fn query_produces_no_rows(query: &Query) -> bool {
-    has_zero_limit(query.limit_clause.as_ref())
+    query_has_zero_count(query)
         || has_plain_order(query)
             && match query.body.as_ref() {
                 SetExpr::Select(select) => select_produces_no_rows(select),

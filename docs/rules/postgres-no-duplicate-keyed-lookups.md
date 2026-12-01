@@ -15,6 +15,48 @@ Enable this rule on query-heavy services and reporting SQL where queries evolve
 over time by tacking on extra `LEFT JOIN` clauses or inline scalar subqueries
 for additional columns from an already-fetched relation.
 
+## Optional whole-row view reads
+
+Configure a complete `schemaCatalogPath` or explicit `views.plain` and
+`views.materialized` lists to check plain view joins and scalar subqueries.
+The catalog takes precedence over the lists. Tables and materialized views
+can project, filter, and sort columns as usual.
+
+For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
+`row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.
+The optional formatting argument to `row_to_json` is supported. Use a qualified
+whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the alias, or when column ownership is
+unknown. When the relation has a column alias list, the
+catalog must show that the view's original ID remains exposed as `id`.
+In a `LATERAL` item, only preceding inputs in the same query can affect the
+whole-row alias binding.
+
+```sql
+SELECT n.id, to_jsonb(v.*)
+FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
+```
+
+A column projection, filter, sort, or lookup on a different view column
+reports the relation. This includes extra view columns in `JOIN ... USING` and
+known shared columns in `NATURAL JOIN`. An unqualified read from a nested query
+can resolve to a view in an enclosing query when catalog layouts rule out its
+closer inputs.
+Read the base relations to fetch individual columns
+and preserve the view's relevant expressions, joins, grouping, and required
+predicates. If the rewrite cannot preserve the view's access checks, keep the
+view and use a rule suppression that records the permission boundary.
+
+```sql
+SELECT n.id, p.display_name
+FROM notes n LEFT JOIN people p ON p.id = n.owner_id AND p.deleted_at IS NULL;
+```
+
+Use `views.namePattern` to identify candidate names whose view kind may be
+missing from the catalog and the explicit lists. Such candidates follow the
+`unanalyzable` policy. A pattern on its own is a configuration error. Unqualified column
+references whose ownership cannot be resolved also follow `unanalyzable`.
+Existing rule suppressions apply to view lookups.
+
 ## What it catches
 
 Within a single `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, or `WITH` /
@@ -98,7 +140,9 @@ The rule stays silent when the lookups are not proven to read the same row:
   skipped by zero row demand are also ignored. Data-modifying CTEs and CTEs
   referenced by limit expressions remain eligible. Simple per-row outputs
   are also skipped under literal `WHERE FALSE` or `WHERE NULL`. Grouping
-  sets with no key can still produce a row on empty input. A proven false
+  sets with no key can still produce a row on empty input. A recognized
+  aggregate or aggregate-only syntax can also establish a global group.
+  A proven false
   or null `HAVING` suppresses post-grouping projections while preserving
   inspection of ordinary aggregate inputs. An unsorted `VALUES` query with
   an explicit row limit contributes only the demanded rows.

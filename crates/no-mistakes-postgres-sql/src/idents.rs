@@ -176,3 +176,5 @@ pub(crate) fn function_arg_expr(arg: &sqlparser::ast::FunctionArg) -> Option<&Ex
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+
+pub(crate) use super::output_label::implicit_output_label;

@@ -2,7 +2,9 @@ use super::super::conditions::decimal_integer;
 use super::super::{select_exprs::target_identity, select_item_expr};
 use crate::fx::FxHashSet;
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, GroupByExpr, Select, SelectItem, Value};
+use sqlparser::ast::{
+    Expr, GroupByExpr, Select, SelectItem, SelectItemQualifiedWildcardKind, Value,
+};
 
 #[derive(Default)]
 pub(in crate::statements::keyed_lookups) struct GroupingTargets<'a> {
@@ -18,11 +20,16 @@ impl<'a> GroupingTargets<'a> {
         if expressions.is_empty() {
             return Self::default();
         }
-        let known_outputs: Vec<_> = select
-            .projection
-            .iter()
-            .map_while(select_item_expr)
-            .collect();
+        let mut known_outputs = Vec::new();
+        for item in &select.projection {
+            if let Some(expr) = select_item_expr(item) {
+                known_outputs.push(Some(expr));
+            } else if let Some(width) = values_wildcard_width(select, item) {
+                known_outputs.extend(std::iter::repeat_n(None, width));
+            } else {
+                break;
+            }
+        }
         let alias_outputs = if select.from.is_empty()
             && select
                 .projection
@@ -39,7 +46,7 @@ impl<'a> GroupingTargets<'a> {
 
 fn collect<'a>(
     expressions: &'a [Expr],
-    outputs: &[&'a Expr],
+    outputs: &[Option<&'a Expr>],
     aliases: &'a [SelectItem],
 ) -> GroupingTargets<'a> {
     let mut targets = GroupingTargets::default();
@@ -61,7 +68,8 @@ fn collect<'a>(
             }
             Expr::Rollup(sets) | Expr::Cube(sets) => {
                 for set in sets {
-                    targets.all.extend(collect(set, outputs, aliases).all);
+                    let collected = collect(set, outputs, aliases);
+                    targets.all.extend(collected.all);
                 }
             }
             Expr::Tuple(members) => {
@@ -87,7 +95,7 @@ fn collect<'a>(
 
 fn resolve_target<'a>(
     expr: &'a Expr,
-    outputs: &[&'a Expr],
+    outputs: &[Option<&'a Expr>],
     alias_outputs: &'a [SelectItem],
 ) -> Option<&'a Expr> {
     if let Expr::Value(value) = expr {
@@ -95,7 +103,7 @@ fn resolve_target<'a>(
             let index = usize::try_from(decimal_integer(number)?)
                 .ok()?
                 .checked_sub(1)?;
-            return outputs.get(index).copied();
+            return outputs.get(index).copied().flatten();
         }
     }
     if let Expr::Identifier(ident) = expr {
@@ -111,4 +119,24 @@ fn resolve_target<'a>(
         }
     }
     Some(expr)
+}
+
+fn values_wildcard_width(select: &Select, item: &SelectItem) -> Option<usize> {
+    let [table] = select.from.as_slice() else {
+        return None;
+    };
+    if !table.joins.is_empty() {
+        return None;
+    }
+    let (width, alias) = super::super::table::derived_values_shape(&table.relation)?;
+    match item {
+        SelectItem::Wildcard(_) => {}
+        SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _)
+            if alias.is_some_and(|alias| {
+                matches!(name.0.as_slice(), [part] if part.as_ident().is_some_and(|ident|
+                    ident_key(ident) == ident_key(&alias.name)))
+            }) => {}
+        _ => return None,
+    }
+    Some(width)
 }

@@ -66,7 +66,7 @@ pub(super) fn is_proven_text(expr: &Expr) -> bool {
     operand_type(expr) == Some(BuiltinType::Text)
 }
 
-pub(super) fn is_proven_boolean(expr: &Expr) -> bool {
+pub(in crate::statements::keyed_lookups) fn is_proven_boolean(expr: &Expr) -> bool {
     operand_type(expr) == Some(BuiltinType::Bool)
 }
 

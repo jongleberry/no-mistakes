@@ -1187,7 +1187,10 @@ is opt-in and off by default. It flags repeated joins and correlated scalar
 subqueries that look up the same relation on the same normalized key within one
 SQL statement. Use standard PostgreSQL executor selection for embedded TS/JS
 queries and `sqlInclude` for standalone `.sql` files; unanalyzable SQL follows
-the shared `unanalyzable` policy (default `report`).
+the shared `unanalyzable` policy (default `report`). Configure `schemaCatalogPath`
+or explicit `views.plain` and `views.materialized` lists to require whole-row
+JSON embedding on ID for plain-view joins and scalar subqueries.
+`views.namePattern` sends matching relations of unknown kind through `unanalyzable`.
 
 [`test-fixture-size-cap`](../rules/test-fixture-size-cap.md) caps literal
 `Array.from({ length })`, single-argument `Array(n)` and `new Array(n)`, and

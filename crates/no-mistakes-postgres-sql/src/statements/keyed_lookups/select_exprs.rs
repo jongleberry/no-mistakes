@@ -6,6 +6,7 @@ use super::function_clauses::{is_eager, visit_ordinary_aggregates};
 use super::grouping;
 use super::join::register_table_with_joins;
 use super::nested::walk_nested_with_context;
+use super::query::outputs::global_aggregate_output;
 use super::query::{per_row_output, select_produces_no_rows};
 use super::scope::{ScopeSnapshot, ScopeStack};
 use super::subquery::inspect_expr;
@@ -13,7 +14,8 @@ use super::windows::WindowPlan;
 use super::{inspect_exprs, select_item_expr, LookupHistory};
 use crate::fx::FxHashSet;
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
-use expressions::expressions;
+pub(super) use expressions::WindowRowGuards;
+use expressions::{expressions, uses_pre_having_inputs};
 pub(super) use identity::target_identity;
 use sqlparser::ast::{Expr, Function, Select, SelectItem, WindowSpec};
 use std::borrow::Cow;
@@ -27,7 +29,7 @@ pub(super) struct SelectTargets<'a> {
     keys: OnceCell<RefCell<FxHashSet<Expr>>>,
     windows: Option<&'a WindowPlan>,
     empty_input: bool,
-    row_guards: Option<&'a LookupHistory>,
+    row_guards: Option<WindowRowGuards<'a>>,
 }
 
 impl SelectTargets<'_> {
@@ -43,11 +45,6 @@ impl SelectTargets<'_> {
         self.before_grouping
             .filter(|_| function.over.is_none() && is_eager(function))
             .unwrap_or(outer)
-    }
-
-    pub(super) fn window_row_guards(&self) -> LookupHistory {
-        self.row_guards
-            .map_or_else(LookupHistory::new, LookupHistory::guard_only)
     }
 
     pub(super) fn filter_grouped<'expr>(&self, expr: &'expr Expr) -> Cow<'expr, Expr> {
@@ -92,7 +89,7 @@ pub(super) fn walk_select(
         return LookupHistory::new();
     }
     scopes.push_frame();
-    let mut seen = LookupHistory::new();
+    let mut seen = scopes.outer_guards();
     for table in &select.from {
         register_table_with_joins(table, scopes, &mut seen, out);
     }
@@ -101,7 +98,6 @@ pub(super) fn walk_select(
         scopes.pop_frame();
         return seen;
     }
-    let empty_input = select.selection.as_ref().is_some_and(cannot_match);
     let before_grouping = scopes.snapshot();
     let after_grouping = grouping::can_omit_keys(&select.group_by).then(|| {
         scopes.refresh_bindings(0..scopes.binding_count());
@@ -115,34 +111,56 @@ pub(super) fn walk_select(
     if let Some(selection) = &select.selection {
         after_filter.restrict(selection, &before_grouping, true);
     }
-    let mut grouped_guards = after_filter.guard_only();
+    let empty_input =
+        !after_filter.is_reachable() || select.selection.as_ref().is_some_and(cannot_match);
+    let global_output = empty_input && global_aggregate_output(select, order_by);
+    let mut grouped_guards = if global_output {
+        before_filter.guard_only()
+    } else {
+        after_filter.guard_only()
+    };
     reuse.preserve_guards(
         &mut grouped_guards,
         &before_grouping,
         after_grouping.as_ref().unwrap_or(&before_grouping),
     );
+    let mut after_having = grouped_guards.guard_only();
+    let rejects_groups = select.having.as_ref().is_some_and(cannot_match);
+    if let Some(having) = &select.having {
+        after_having.restrict(
+            &reuse.filter(having),
+            after_grouping.as_ref().unwrap_or(&before_grouping),
+            true,
+        );
+    }
+    let window_guards = WindowRowGuards::new(&grouped_guards, &after_having);
     let targets = SelectTargets {
         projection: &select.projection,
         grouping: Some(&reuse),
         before_grouping: after_grouping.as_ref().map(|_| &before_grouping),
         windows: Some(&windows),
         empty_input,
-        row_guards: Some(&grouped_guards),
+        row_guards: Some(window_guards),
         ..SelectTargets::default()
     };
-    let rejects_groups = select.having.as_ref().is_some_and(cannot_match);
     for (expr, inspection) in expressions(select, order_by, &targets, &group_by.all, &windows) {
-        if empty_input && inspection.before_grouping() {
+        if empty_input
+            && (inspection.before_grouping() || inspection.has_row_filter() && !global_output)
+        {
             continue;
         }
         let outer = after_grouping
             .as_ref()
             .filter(|_| !inspection.before_grouping())
             .unwrap_or(&before_grouping);
+        let post_having_projection = inspection.after_having() && select.having.is_some();
+        let includes_aggregate = post_having_projection && uses_pre_having_inputs(&expr);
         let guards = if !inspection.has_row_filter() {
             &before_filter
         } else if inspection.before_grouping() {
             &after_filter
+        } else if post_having_projection && !includes_aggregate {
+            &after_having
         } else {
             &grouped_guards
         };
@@ -157,6 +175,7 @@ pub(super) fn walk_select(
                 guards.guard_only(),
                 empty_input,
                 Some(&windows),
+                Some(window_guards),
             );
         };
         if rejects_groups && inspection.after_having() {

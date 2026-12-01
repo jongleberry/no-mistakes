@@ -18,6 +18,7 @@ pub mod migration_order;
 pub mod numeric_literal;
 pub mod offset;
 pub mod order;
+mod output_label;
 pub mod parse;
 pub mod predicate_normalization;
 pub mod schema;

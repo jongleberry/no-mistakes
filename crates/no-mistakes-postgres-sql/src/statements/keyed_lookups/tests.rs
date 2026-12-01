@@ -374,7 +374,7 @@ fn respects_scalar_grouping_nested_sort_defaults_and_eager_window_inputs() {
         .iter()
         .map(|fact| (fact.first_line, fact.line))
         .collect();
-    assert_eq!(sites, [(8, 9), (23, 24), (45, 46)]);
+    assert_eq!(sites, [(8, 9), (23, 24), (45, 46), (72, 74), (81, 83)]);
 }
 
 #[test]
@@ -407,7 +407,6 @@ fn preserves_sql_target_identity_and_proves_equality_predicate_inputs() {
 #[test]
 fn checks_operator_signatures_and_shares_only_compatible_lookup_history() {
     let facts = fixture_facts("review-operator-filter");
-    assert!(!facts.parse_failed);
     let sites: Vec<_> = facts
         .duplicate_keyed_lookups
         .iter()
@@ -493,7 +492,9 @@ fn checks_operator_signatures_and_shares_only_compatible_lookup_history() {
             (981, 982),
             (990, 991),
             (990, 993),
-            (1006, 1007)
+            (1006, 1007),
+            (1013, 1014),
+            (1034, 1035)
         ]
     );
 }

@@ -34,6 +34,7 @@ pub(super) fn configure(
     plan.postgres_duplicate_keyed_lookups |= !config
         .rule_applications("postgres-no-duplicate-keyed-lookups")
         .is_empty();
+    plan.postgres_view_uses |= view_uses_requested(config);
     plan.postgres_fragments |= !config
         .rule_applications("postgres-sql-shape-policy")
         .is_empty()
@@ -79,6 +80,22 @@ pub(in crate::codebase::postgres::profiles) fn offset_fragments_requested(
             config
                 .effective_rule_analysis(rule)
                 .is_ok_and(|analysis| analysis.effort != crate::config::v2::Effort::Low)
+        })
+}
+
+pub(crate) fn view_uses_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-no-duplicate-keyed-lookups")
+        .iter()
+        .any(|rule| {
+            rule.options
+                .get("views")
+                .is_some_and(|value| !value.is_null())
+                || rule
+                    .options
+                    .get("schemaCatalogPath")
+                    .and_then(serde_yaml::Value::as_str)
+                    .is_some_and(|path| !path.trim().is_empty())
         })
 }
 

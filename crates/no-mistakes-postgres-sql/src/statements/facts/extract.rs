@@ -1,3 +1,4 @@
+use super::super::keyed_lookups::KeyedLookupFacts;
 use super::*;
 use crate::lock_inventory::{recovery_tokens, Collector};
 pub(super) fn extract_from_parsed_and_sources(
@@ -12,7 +13,7 @@ pub(super) fn extract_from_parsed_and_sources(
     locations::work::general_fact_collection();
     let masked = fallback::mask_quoted_sql(sql);
     let (mut writes, mut json_writes, mut groups) = (Vec::new(), Vec::new(), Vec::new());
-    let mut duplicate_keyed_lookups = Vec::new();
+    let mut keyed_lookups = KeyedLookupFacts::default();
     let parameters: Option<Arc<[(u32, u32)]>> = sources.policy.collect_grouping.then(|| {
         locations::work::grouping_parameter_copy();
         Arc::from(placeholder_positions.unwrap_or_default())
@@ -90,10 +91,8 @@ pub(super) fn extract_from_parsed_and_sources(
             if sources.policy.collect_json_writes {
                 super::super::json_writes::collect(statement, &mut json_writes);
             }
-            if sources.policy.collect_duplicate_keyed_lookups
-                && sources.statement_is_complete(index)
-            {
-                super::super::keyed_lookups::collect(statement, &mut duplicate_keyed_lookups);
+            if sources.statement_is_complete(index) {
+                keyed_lookups.collect(statement, &sources.policy);
             }
             let location_tokens = sources.location_tokens(index, tokens.all());
             super::super::transformed_predicates::collect(
@@ -159,7 +158,8 @@ pub(super) fn extract_from_parsed_and_sources(
         lookup_step: sources.lookup(statements, placeholder_positions, parse_failed),
         writes,
         json_writes,
-        duplicate_keyed_lookups,
+        duplicate_keyed_lookups: keyed_lookups.duplicates,
+        view_uses: keyed_lookups.view_uses,
         grouping_queries: groups,
         inserts,
         selects,

@@ -12,6 +12,7 @@ pub(super) type ViewProjections = DashMap<String, Result<PreparedView, PostgresP
 pub(super) struct PreparedView {
     query: Arc<Query>,
     columns: Option<Arc<BTreeSet<String>>>,
+    layout: Option<Arc<[String]>>,
 }
 
 impl SchemaCatalog {
@@ -38,6 +39,13 @@ impl SchemaCatalog {
     pub fn view_column_names(&self, name: &str) -> Option<Arc<BTreeSet<String>>> {
         self.project_view(name, |view| {
             view.as_ref().ok().and_then(|view| view.columns.clone())
+        })
+        .flatten()
+    }
+
+    pub fn view_column_layout(&self, name: &str) -> Option<Arc<[String]>> {
+        self.project_view(name, |view| {
+            view.as_ref().ok().and_then(|view| view.layout.clone())
         })
         .flatten()
     }
@@ -69,13 +77,17 @@ fn prepare(definition: &str) -> Result<PreparedView, PostgresParseError> {
             })
         }
     };
+    let layout = query_columns(&query);
     Ok(PreparedView {
-        columns: query_columns(&query).map(Arc::new),
+        columns: layout
+            .as_ref()
+            .map(|names| Arc::new(names.iter().cloned().collect())),
+        layout: layout.map(Arc::from),
         query: Arc::from(query),
     })
 }
 
-fn query_columns(query: &Query) -> Option<BTreeSet<String>> {
+fn query_columns(query: &Query) -> Option<Vec<String>> {
     query
         .pipe_operators
         .is_empty()
@@ -83,7 +95,7 @@ fn query_columns(query: &Query) -> Option<BTreeSet<String>> {
         .flatten()
 }
 
-fn columns(body: &SetExpr) -> Option<BTreeSet<String>> {
+fn columns(body: &SetExpr) -> Option<Vec<String>> {
     match body {
         SetExpr::Select(select) => select.projection.iter().map(column_name).collect(),
         SetExpr::Query(query) => query_columns(query),

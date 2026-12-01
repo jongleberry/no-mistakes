@@ -68,7 +68,7 @@ pub(super) fn collect(
                         let (mut located, functions) = crate::codebase::postgres::parse::partition_function_sources(recovered);
                         prepared.adopt_recovered_arbiters(&mut located);
                         statement_locations.extend(located.iter().map(|statement| statement.policy_start()));
-                        let statement_complete = (plan.postgres_grouping || plan.postgres_duplicate_keyed_lookups).then(|| located.iter().map(|statement| statement.complete).collect::<Vec<_>>());
+                        let statement_complete = (plan.postgres_grouping || plan.postgres_duplicate_keyed_lookups || plan.postgres_view_uses).then(|| located.iter().map(|statement| statement.complete).collect::<Vec<_>>());
                         {
                             let sources: Vec<_> = located.iter().map(|located| located.source.clone().or_else(|| located.chunk_tokens.clone())).collect();
                             (located.into_iter().map(|located| located.statement).collect(), functions, failures, sources, statement_complete)
@@ -153,6 +153,7 @@ pub(super) fn collect(
                                 collect_json_writes: plan.postgres_json_writes,
                                 collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
                                 collect_lookup_steps: false,
+                                collect_view_uses: plan.postgres_view_uses,
                                 collect_grouping: plan.postgres_grouping,
                                 statement_complete: statement_complete.as_deref(),
                                 collect_index_probes: plan.postgres_index_probes,

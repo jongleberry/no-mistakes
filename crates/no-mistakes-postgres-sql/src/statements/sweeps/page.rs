@@ -1,5 +1,5 @@
 use super::conjuncts;
-use crate::idents::{ident_key, object_name_ident, object_name_key};
+use crate::idents::{ident_key, implicit_output_label, object_name_ident, object_name_key};
 use crate::statements::SqlSweepFact;
 use sqlparser::ast::{
     Distinct, Expr, GroupByExpr, OrderBy, OrderByKind, OrderBySort, Query, Select, SelectItem,
@@ -71,19 +71,6 @@ pub(super) fn sweep(
     })
 }
 
-/// The output name PostgreSQL gives an unaliased select item: a column keeps its name and a
-/// function call takes the function's (`random()` is `random`, through a cast too).
-fn implicit_label(expr: &Expr) -> Option<String> {
-    match expr {
-        Expr::Nested(inner) => implicit_label(inner),
-        Expr::Cast { expr, .. } => implicit_label(expr),
-        Expr::Function(function) => object_name_ident(&function.name).map(ident_key),
-        Expr::Identifier(ident) => Some(ident_key(ident)),
-        Expr::CompoundIdentifier(parts) => parts.last().map(ident_key),
-        _ => None,
-    }
-}
-
 /// The SELECT a query's LIMIT applies to and the ORDER BY that orders its rows, looking through
 /// parentheses that carry no WITH or limit of their own. The outermost ORDER BY is the order
 /// (`(SELECT …) ORDER BY id LIMIT 5`); when the outer query has none, the inner one orders the
@@ -124,7 +111,7 @@ fn order_columns(
                 ident_key(alias),
                 conjuncts::column(expr, names, recovered_placeholder_positions),
             )),
-            SelectItem::UnnamedExpr(expr) => implicit_label(expr).map(|label| {
+            SelectItem::UnnamedExpr(expr) => implicit_output_label(expr).map(|label| {
                 (
                     label,
                     conjuncts::column(expr, names, recovered_placeholder_positions),

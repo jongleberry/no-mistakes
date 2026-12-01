@@ -7,7 +7,10 @@ use super::conditions::literal_condition;
 use super::select_exprs::target_identity;
 use crate::fx::FxHashSet;
 use crate::idents::{function_arg_expr, ident_key, unwrap_expr, visit_shallow_exprs};
-pub(super) use eager::{visit_eager_functions, visit_ordinary_aggregates};
+pub(super) use eager::{
+    has_owned_ordinary_aggregate, has_possible_ordinary_aggregate, is_outer_aggregate,
+    visit_eager_functions, visit_ordinary_aggregates,
+};
 pub(super) use frames::{empty_aggregate_frame, visit_function_filter};
 use sqlparser::ast::{
     DuplicateTreatment, Expr, Function, FunctionArg, FunctionArgumentClause, FunctionArguments,
@@ -47,6 +50,17 @@ pub(super) fn visit_function_inputs(function: &Function, visit: &mut impl FnMut(
         for input in args.iter().filter_map(function_arg_expr) {
             visit_eager_functions(input, visit);
         }
+        return;
+    }
+    if frames::empty_value_frame(function) {
+        let mut first = true;
+        visit_arguments(&function.args, usize::MAX, &mut |argument| {
+            if std::mem::take(&mut first) {
+                visit_eager_functions(argument, visit);
+            } else {
+                visit(argument);
+            }
+        });
         return;
     }
     let has_default = has_optional_window_default(function);
@@ -143,24 +157,11 @@ fn is_known_aggregate(function: &Function) -> bool {
     schema
         .as_ident()
         .is_some_and(|schema| ident_key(schema) == "pg_catalog")
-        && name.as_ident().is_some_and(|name| {
-            matches!(
-                ident_key(name).as_str(),
-                "min"
-                    | "max"
-                    | "sum"
-                    | "avg"
-                    | "count"
-                    | "corr"
-                    | "array_agg"
-                    | "string_agg"
-                    | "bit_and"
-                    | "bit_or"
-                    | "bit_xor"
-                    | "bool_and"
-                    | "bool_or"
-                    | "json_agg"
-                    | "jsonb_agg"
-            )
-        })
+        && name.as_ident().is_some_and(known_aggregate_name)
+}
+
+fn known_aggregate_name(name: &sqlparser::ast::Ident) -> bool {
+    super::builtins::AGGREGATE_NAMES
+        .binary_search(&ident_key(name).as_str())
+        .is_ok()
 }

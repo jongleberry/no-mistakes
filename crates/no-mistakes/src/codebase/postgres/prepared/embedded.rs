@@ -135,6 +135,7 @@ pub(super) fn collect(
                             collect_lock_inventory: plan.postgres_lock_inventory,
                             collect_json_writes: plan.postgres_json_writes,
                             collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
+                            collect_view_uses: plan.postgres_view_uses,
                             collect_index_probes: plan.postgres_index_probes,
                             collect_body_bounds: plan.postgres_body_bounds,
                             collect_lookup_steps: profile.track_lookup_key_bindings,

@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/**/*.sql"]
+      schemaCatalogPath: schema.json
+      unanalyzable: ignore
+      views:
+        namePattern: "^view_"
+        plain: [explicit_plain]
+        materialized: [explicit_materialized]

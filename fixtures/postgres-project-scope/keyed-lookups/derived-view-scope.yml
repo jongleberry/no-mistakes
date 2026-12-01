@@ -1,0 +1,15 @@
+projects:
+  db:
+    root: backend
+    postgres:
+      sqlInclude: ['migrations/**']
+      schemaCatalogPath: catalog.json
+      unanalyzableSql: ignore
+      executors:
+        importSpecifier: '@example/db'
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    projects: [db]
+    options:
+      views:
+        plain: [view_members]

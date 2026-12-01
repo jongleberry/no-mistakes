@@ -125,7 +125,7 @@ fn inspect_factor_inputs(
                 inspect_exprs(
                     std::iter::once(default),
                     scopes,
-                    &mut LookupHistory::new(),
+                    &mut seen.guard_only(),
                     out,
                 );
             }

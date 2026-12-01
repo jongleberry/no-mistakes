@@ -1,12 +1,18 @@
+pub(in crate::statements::keyed_lookups) mod wildcard_owners;
+use self::wildcard_owners::WildcardOwners;
 use super::super::expr_norm::function::pure_name;
 use super::super::select_item_expr;
-use crate::idents::unwrap_expr;
+use crate::idents::{object_name_identity, unwrap_expr};
 use sqlparser::ast::{
-    visit_expressions, Distinct, Expr, GroupByExpr, Query, Select, Visit, Visitor,
+    visit_expressions, Distinct, Expr, Function, GroupByExpr, Query, Select, TableFactor, Visit,
+    Visitor,
 };
 use std::ops::ControlFlow;
 
-pub(super) fn select_has_plain_outputs(select: &Select) -> bool {
+pub(super) fn select_has_discardable_outputs(
+    select: &Select,
+    plain: impl FnMut(&Expr) -> bool,
+) -> bool {
     select.having.is_none()
         && matches!(
             select.distinct,
@@ -18,28 +24,67 @@ pub(super) fn select_has_plain_outputs(select: &Select) -> bool {
             .projection
             .iter()
             .filter_map(select_item_expr)
-            .all(plain_output)
+            .all(plain)
+}
+
+pub(in crate::statements::keyed_lookups) fn global_aggregate_output(
+    select: &Select,
+    order_by: &[&Expr],
+) -> bool {
+    let GroupByExpr::Expressions(keys, modifiers) = &select.group_by else {
+        return false;
+    };
+    if !modifiers.is_empty() {
+        return false;
+    }
+    if !keys.is_empty() {
+        return !grouping_needs_rows(&select.group_by);
+    }
+    if select.having.is_some() {
+        return true;
+    }
+    let mut current = WildcardOwners::default();
+    current.enter_select(select);
+    select
+        .projection
+        .iter()
+        .filter_map(select_item_expr)
+        .chain(order_by.iter().copied())
+        .any(|expr| super::super::function_clauses::has_owned_ordinary_aggregate(expr, &current))
 }
 
 pub(in crate::statements::keyed_lookups) fn plain_output(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) | Expr::Value(_) => true,
-        Expr::Subquery(query) => visit_expressions(query, possible_outer_aggregate).is_continue(),
+        Expr::Subquery(query) => query.visit(&mut AggregateOwners::default()).is_continue(),
         _ => false,
     }
 }
 
-fn possible_outer_aggregate(expr: &Expr) -> ControlFlow<()> {
+fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> ControlFlow<()> {
     let Expr::Function(function) = expr else {
         return ControlFlow::Continue(());
     };
-    if function.over.is_some() || pure_name(function).is_some() {
+    if function.over.is_some() || known_scalar(function) {
         return ControlFlow::Continue(());
+    }
+    match wildcard_owners.uses_outside_wildcard(function) {
+        Some(true) => return ControlFlow::Break(()),
+        Some(false) => return ControlFlow::Continue(()),
+        None => {}
     }
     visit_expressions(function, |input| match input {
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) => ControlFlow::Break(()),
         _ => ControlFlow::Continue(()),
     })
+}
+
+pub(in crate::statements::keyed_lookups) fn known_scalar(function: &Function) -> bool {
+    pure_name(function).is_some()
+        || matches!(
+            object_name_identity(&function.name).as_str(),
+            "pg_catalog.row_to_json" | "pg_catalog.to_json" | "pg_catalog.to_jsonb"
+        )
 }
 
 pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool {
@@ -49,38 +94,59 @@ pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool 
     ) {
         return plain_output(expr);
     }
-    #[derive(Default)]
-    struct AggregateOwners {
-        depth: usize,
-    }
-
-    impl Visitor for AggregateOwners {
-        type Break = ();
-
-        fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-            self.depth += 1;
-            ControlFlow::Continue(())
-        }
-
-        fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-            self.depth -= 1;
-            ControlFlow::Continue(())
-        }
-
-        fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-            if self.depth > 0 {
-                return possible_outer_aggregate(expr);
-            }
-            if matches!(expr, Expr::Function(function)
-                if function.over.is_none() && pure_name(function).is_none())
-            {
-                return ControlFlow::Break(());
-            }
-            ControlFlow::Continue(())
-        }
-    }
 
     expr.visit(&mut AggregateOwners::default()).is_continue()
+}
+
+#[derive(Default)]
+struct AggregateOwners {
+    wildcard_owners: WildcardOwners,
+}
+
+impl Visitor for AggregateOwners {
+    type Break = ();
+
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.wildcard_owners.enter_query(query);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.wildcard_owners.leave_query();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.wildcard_owners.enter_select(select);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.wildcard_owners.leave_select(select);
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.wildcard_owners.enter_factor(factor);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.wildcard_owners.leave_factor(factor);
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if self.wildcard_owners.in_query() {
+            return possible_outer_aggregate(expr, &self.wildcard_owners);
+        }
+        if matches!(expr, Expr::Function(function)
+            if function.over.is_none() && !known_scalar(function))
+        {
+            return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
+    }
 }
 
 pub(super) fn grouping_needs_rows(group_by: &GroupByExpr) -> bool {
@@ -95,3 +161,6 @@ fn nonempty_group_key(expr: &Expr) -> bool {
         _ => true,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

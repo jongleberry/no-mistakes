@@ -1,3 +1,7 @@
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use crate::tests::{plan, ImpactEdgeDetail, Warning};
+use std::collections::HashSet;
+use std::path::Path;
 /// The stable identity of a plan warning. Resource diagnostics are line-aware,
 /// so two dynamic calls in the same consumer must remain distinct.
 pub type WarningKey = (String, String, Option<u32>);
@@ -10,14 +14,12 @@ pub fn warning_key(warning: &Warning) -> WarningKey {
 /// unresolved at analysis time.
 pub fn push_edge_warning(
     root: &Path,
-    curr: &no_mistakes::codebase::dependencies::graph::NodeId,
-    parent: &no_mistakes::codebase::dependencies::graph::NodeId,
-    kind: no_mistakes::codebase::dependencies::graph::EdgeKind,
+    curr: &NodeId,
+    parent: &NodeId,
+    kind: EdgeKind,
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
-    use no_mistakes::codebase::dependencies::graph::EdgeKind;
-
     let (warning_type, message, file) = match kind {
         EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport => {
             let file = plan::slash_node_name(curr, root);

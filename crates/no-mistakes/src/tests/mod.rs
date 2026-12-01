@@ -1,7 +1,4 @@
 use anyhow::Result;
-use no_mistakes::codebase::dependencies::graph::DepGraph;
-use std::collections::HashSet;
-use std::path::Path;
 use std::process::ExitCode;
 
 pub mod args;
@@ -43,7 +40,9 @@ pub use args::*;
 mod plan_types;
 pub use plan_types::*;
 
-include!("../test_plan/warnings.rs");
+pub use crate::test_plan::warnings::{
+    push_edge_warning, push_resource_diagnostics, via_details_from_edges, warning_key, WarningKey,
+};
 
 pub fn run(args: TestsArgs) -> Result<ExitCode> {
     match args.command {

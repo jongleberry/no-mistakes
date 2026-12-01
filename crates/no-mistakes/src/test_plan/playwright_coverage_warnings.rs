@@ -1,12 +1,13 @@
-use super::{relative_path, NoMistakesConfig, Warning};
-use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
-use no_mistakes::codebase::test_discovery::DiscoveredTests;
-use no_mistakes::codebase::ts_resolver::normalize_path;
-use no_mistakes::config::v2::schema::ProjectType;
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
+use crate::codebase::test_discovery::DiscoveredTests;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
+use crate::tests::plan::relative_path;
+use crate::tests::Warning;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(super) fn for_plan(
+pub(crate) fn for_plan(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,

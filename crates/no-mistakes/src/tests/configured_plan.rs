@@ -5,6 +5,7 @@ use super::{
     push_resource_diagnostics, warning_key, PlanArgs, SelectedTest, TestFramework, TestPlan,
     TestPlanGroupResult, Warning, WarningKey,
 };
+use crate::test_plan::playwright_coverage_warnings;
 use anyhow::Result;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::codebase::workspaces::WorkspaceMap;
@@ -29,8 +30,6 @@ mod native_fallback;
 mod native_fallback_lang;
 mod native_semantic_fallback;
 pub(crate) mod native_semantic_seeds;
-#[path = "../test_plan/playwright_coverage_warnings.rs"]
-mod playwright_coverage_warnings;
 mod targeted_triggers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

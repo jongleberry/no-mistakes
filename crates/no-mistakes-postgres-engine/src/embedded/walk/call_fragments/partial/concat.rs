@@ -125,7 +125,7 @@ pub(super) fn partial_parameterized_template(template: &TemplateLiteral<'_>) -> 
     for (index, quasi) in template.quasis.iter().enumerate() {
         out.push_str(&tags::quasi_text(quasi, false));
         if template.expressions.get(index).is_some() {
-            out.push_str(&placeholders::internal_placeholder(index + 1));
+            out.push_str(&placeholders::internal_bind(index + 1));
         }
     }
     out

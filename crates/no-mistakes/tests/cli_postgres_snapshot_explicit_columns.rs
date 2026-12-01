@@ -166,3 +166,16 @@ fn postgres_explicit_columns_narrowed_projections_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_explicit_columns_lateral_alias_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_lateral_alias",
+        &[(
+            "lateral_alias",
+            rules_path(rule, "fixture", "lateral-alias"),
+            rules_path(rule, "configs", "lateral-alias.yml"),
+        )],
+    );
+}

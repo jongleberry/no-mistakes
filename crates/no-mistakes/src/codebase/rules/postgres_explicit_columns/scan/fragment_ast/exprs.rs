@@ -63,8 +63,8 @@ pub(super) fn walk_expr_stars(
         Expr::Exists { subquery, .. } | Expr::Subquery(subquery) => {
             let outer = extend_outer(rels, scope.outer_rels);
             let child = Scope {
-                ctes: scope.ctes,
                 outer_rels: &outer,
+                ..scope
             };
             let is_exists = matches!(expr, Expr::Exists { .. });
             super::collect_query(subquery, child, is_exists, out);
@@ -73,8 +73,8 @@ pub(super) fn walk_expr_stars(
             walk_expr_stars(expr, rels, scope, returning, None, line, out);
             let outer = extend_outer(rels, scope.outer_rels);
             let child = Scope {
-                ctes: scope.ctes,
                 outer_rels: &outer,
+                ..scope
             };
             walk_in_target(target, child, out, &mut |e, _, o| {
                 walk_expr_stars(e, rels, scope, returning, None, line, o);
@@ -138,8 +138,8 @@ fn walk_function_stars(
         FunctionArguments::Subquery(subquery) => {
             let outer = extend_outer(rels, scope.outer_rels);
             let child = Scope {
-                ctes: scope.ctes,
                 outer_rels: &outer,
+                ..scope
             };
             super::collect_query(subquery, child, false, out);
         }

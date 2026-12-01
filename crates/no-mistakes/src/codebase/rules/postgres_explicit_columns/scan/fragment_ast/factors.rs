@@ -33,7 +33,7 @@ pub(super) fn collect_select_rels(
     order: &[OrderByExpr],
     out: &mut Vec<FragmentStar>,
 ) -> Vec<Rel> {
-    let whole_rows = WholeRowUses::for_derived(select, narrowed, order);
+    let whole_rows = WholeRowUses::for_derived(select, narrowed, order).filter(|_| scope.narrow);
     collect_from(&select.from, scope, whole_rows.as_ref(), out)
 }
 
@@ -50,8 +50,8 @@ fn collect_from(
             push_factor(&join.relation, scope, &mut rels, whole_rows, out);
             let outer = extend_outer(&rels, scope.outer_rels);
             let join_scope = Scope {
-                ctes: scope.ctes,
                 outer_rels: &outer,
+                ..scope
             };
             visit_join_constraint(&join.join_operator, join_scope, out);
         }
@@ -74,8 +74,8 @@ fn push_factor(
                 if !rels.is_empty() {
                     let outer = extend_outer(rels, scope.outer_rels);
                     let lat_scope = Scope {
-                        ctes: scope.ctes,
                         outer_rels: &outer,
+                        ..scope
                     };
                     visit_table_args(table_args, lat_scope, out);
                 } else {
@@ -118,8 +118,8 @@ fn push_factor(
             if *lateral && !rels.is_empty() {
                 let outer = extend_outer(rels, scope.outer_rels);
                 let lat_scope = Scope {
-                    ctes: scope.ctes,
                     outer_rels: &outer,
+                    ..scope
                 };
                 collect_query_projection(subquery, lat_scope, false, narrowed, &[], out);
             } else {

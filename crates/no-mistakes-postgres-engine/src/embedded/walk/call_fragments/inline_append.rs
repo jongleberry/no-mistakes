@@ -1,12 +1,12 @@
 use super::super::calls::chain;
 use super::super::ScopeVisitor;
-use super::partial::closed_relation_names;
-use super::trace::relation_prefixes;
+use super::append_pieces::{append_pieces, AppendPieces};
+use super::relation_slot;
 use super::BuilderTrace;
 use crate::embedded::helpers::sentinel;
-use crate::embedded::{first_call_argument, placeholders, CallSqlFragment};
+use crate::embedded::{first_call_argument, CallSqlFragment};
 use crate::fx::FxHashSet;
-use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
 pub(super) fn inline_append_fragments(
@@ -55,43 +55,30 @@ pub(super) fn inline_append_fragments(
         if covered_sites.contains(&link.span.start) {
             continue;
         }
-        let Some(arg) = first_call_argument(link) else {
+        let arg = (link.arguments.len() == 1)
+            .then(|| first_call_argument(link))
+            .flatten();
+        if arg.is_some_and(|arg| relation_slot::push(visitor, &mut state, arg, link, &mut out)) {
             continue;
-        };
-        if let Some(ctx) = state
-            .prefix
-            .as_deref()
-            .filter(|c| state.alt_prefixes.is_empty() && sentinel::in_relation_slot(c, c.len()))
-        {
-            if matches!(unwrap_ts_wrappers(arg), Expression::Identifier(_)) {
-                if let Some(rels) = closed_relation_names(visitor, arg) {
-                    let line = byte_offset_to_line(visitor.source, link.span.start as usize);
-                    for rel in &rels {
-                        out.push(CallSqlFragment {
-                            sql: format!("{ctx}{rel}"),
-                            line,
-                            span: (link.span.start, link.span.start),
-                            context_sql: None,
-                            append_site: Some(link.span.start),
-                            deferred_append: false,
-                            assembly: Default::default(),
-                            source_origins: Default::default(),
-                            preceding_tokens: None,
-                        });
-                    }
-                    (state.prefix, state.alt_prefixes) = relation_prefixes(ctx, &rels);
-                    continue;
-                }
-            }
         }
-        let added = super::inline::expand_with_context(
-            visitor,
-            arg,
-            state.prefix.as_deref(),
-            &state.alt_prefixes,
-            link.span.start,
-            true,
-        );
+        let recovered = arg.map_or_else(Vec::new, |arg| {
+            super::inline::expand_with_context(
+                visitor,
+                arg,
+                state.prefix.as_deref(),
+                &state.alt_prefixes,
+                link.span.start,
+                true,
+            )
+        });
+        let added = match append_pieces(visitor, link.span.start, arg, recovered, true) {
+            AppendPieces::Opaque(marker) => {
+                super::trace::extend_prefix(&mut state, &[], true);
+                out.push(marker);
+                continue;
+            }
+            AppendPieces::Recovered(added) => added,
+        };
         super::trace::extend_prefix(&mut state, &added, true);
         out.extend(added);
     }
@@ -185,15 +172,6 @@ impl ScopeVisitor<'_> {
         }
         if let Some(scope_index) = self.lookup_scope(name) {
             try_copy_builder_init(self, scope_index, name, init);
-        }
-    }
-}
-
-pub(crate) fn publish_call_fragments(fragments: &mut [CallSqlFragment]) {
-    for fragment in fragments {
-        fragment.sql = placeholders::publish_placeholders(std::mem::take(&mut fragment.sql));
-        if let Some(context) = fragment.context_sql.take() {
-            fragment.context_sql = Some(placeholders::publish_placeholders(context));
         }
     }
 }

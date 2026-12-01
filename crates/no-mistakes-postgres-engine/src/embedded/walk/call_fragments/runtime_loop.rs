@@ -1,6 +1,6 @@
 use super::ScopeVisitor;
-use crate::embedded::CallSqlFragment;
-use oxc_ast::ast::{CallExpression, Expression};
+use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use oxc_ast::ast::{CallExpression, Expression, LogicalOperator};
 use oxc_span::GetSpan;
 
 impl ScopeVisitor<'_> {
@@ -51,7 +51,7 @@ pub(super) fn unknown_fragment(
         context_sql: None,
         append_site: Some(call.span.start),
         deferred_append: false,
-        assembly: Default::default(),
+        assembly: CallSqlFragmentAssembly::Opaque,
         source_origins: Default::default(),
         preceding_tokens: None,
     }
@@ -62,7 +62,37 @@ fn blank_argument(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool
     let Some(arg) = crate::embedded::first_call_argument(call) else {
         return false;
     };
+    blank_expr(visitor, arg, true)
+}
+
+/// The one test for an append that adds no SQL: a blank literal, `null`, the
+/// unshadowed global `undefined`, a boolean, or a conditional or logical
+/// expression whose parts are all such values. `inert_primitives` is false for
+/// `+=`, which appends `null`, `false` and `undefined` as text.
+pub(super) fn blank_expr(
+    visitor: &ScopeVisitor<'_>,
+    arg: &Expression<'_>,
+    inert_primitives: bool,
+) -> bool {
     match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(arg) {
+        Expression::ConditionalExpression(cond) => {
+            blank_expr(visitor, &cond.consequent, inert_primitives)
+                && blank_expr(visitor, &cond.alternate, inert_primitives)
+        }
+        Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
+            (inert_primitives || blank_expr(visitor, &logic.left, false))
+                && blank_expr(visitor, &logic.right, inert_primitives)
+        }
+        Expression::LogicalExpression(logic) => {
+            blank_expr(visitor, &logic.left, inert_primitives)
+                && blank_expr(visitor, &logic.right, inert_primitives)
+        }
+        Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => inert_primitives,
+        Expression::Identifier(id) => {
+            inert_primitives
+                && id.name == "undefined"
+                && !super::super::resolve::compose::tag_shadowed("undefined", visitor)
+        }
         Expression::StringLiteral(text) => text
             .value
             .as_str()
@@ -82,8 +112,9 @@ fn blank_argument(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool
 
 fn blank_template(template: &oxc_ast::ast::TemplateLiteral<'_>) -> bool {
     template.expressions.is_empty()
-        && template
-            .quasis
-            .iter()
-            .all(|part| part.value.raw.trim().is_empty())
+        && template.quasis.iter().all(|part| {
+            crate::embedded::tags::quasi_text(part, false)
+                .trim()
+                .is_empty()
+        })
 }

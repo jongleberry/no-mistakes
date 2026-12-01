@@ -118,3 +118,84 @@ fn returning_stars_follow_the_target_table() {
         vec![("orders".to_string(), true, Some("row_to_json".to_string()))]
     );
 }
+
+#[test]
+fn alias_does_not_hide_whole_row_use_inside_its_own_body() {
+    let found = stars(
+        "SELECT 1 FROM (SELECT * FROM users) x, \
+         LATERAL (SELECT 1 FROM (SELECT x.* FROM posts p) x) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+    let later_sibling = stars(
+        "SELECT 1 FROM (SELECT * FROM users) x, \
+         LATERAL (SELECT 1 FROM (SELECT x.* FROM posts p) y, orders x) l",
+    );
+    assert!(later_sibling.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
+fn aliased_join_group_hides_its_components_only_inside_the_group() {
+    let found = stars(
+        "SELECT u.id, l.j FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT z.j FROM (posts u CROSS JOIN orders o) joined_rows \
+         CROSS JOIN LATERAL (SELECT row_to_json(u) AS j) z) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
+fn non_lateral_derived_body_does_not_see_preceding_aliases() {
+    let found = stars(
+        "SELECT u.id, l.j FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT z.j FROM posts u CROSS JOIN (SELECT row_to_json(u) AS j) z) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+    let lateral = stars(
+        "SELECT u.id, l.j FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT z.j FROM posts u CROSS JOIN LATERAL (SELECT row_to_json(u) AS j) z) l",
+    );
+    assert!(!lateral.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
+fn join_condition_does_not_see_later_join_inputs() {
+    let found = stars(
+        "SELECT u.id FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT 1 FROM posts p JOIN orders o ON row_to_json(u) IS NOT NULL \
+         CROSS JOIN users u) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
+fn lateral_body_names_do_not_count_as_uses_of_the_outer_alias() {
+    assert!(stars(
+        "SELECT posts.id FROM orders CROSS JOIN LATERAL \
+         (SELECT posts.* FROM posts WHERE posts.user_id = orders.user_id) posts"
+    )
+    .is_empty());
+    assert!(stars(
+        "SELECT u.id FROM orders o JOIN LATERAL \
+         (SELECT u.* FROM users u WHERE u.id = o.user_id) u ON TRUE"
+    )
+    .is_empty());
+    assert!(stars(
+        "SELECT u.id FROM orders o JOIN LATERAL \
+         (SELECT row_to_json(u) FROM users u WHERE u.id = o.user_id) u ON TRUE"
+    )
+    .is_empty());
+    assert_eq!(
+        stars(
+            "SELECT u.* FROM orders o JOIN LATERAL \
+             (SELECT * FROM users u WHERE u.id = o.user_id) u ON TRUE"
+        ),
+        vec![("users".to_string(), false, None, 1)]
+    );
+    assert_eq!(
+        stars(
+            "SELECT u.id FROM orders o JOIN LATERAL \
+             (SELECT * FROM users x WHERE row_to_json(u) IS NOT NULL) u ON TRUE"
+        ),
+        vec![("users".to_string(), false, None, 1)]
+    );
+}

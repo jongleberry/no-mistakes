@@ -5,15 +5,18 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
+mod append_pieces;
 mod collect;
 mod inline;
 mod inline_append;
 mod partial;
+mod relation_slot;
 mod runtime_loop;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 mod trace;
-pub(crate) use inline_append::publish_call_fragments;
+use append_pieces::{append_pieces, AppendPieces};
+pub(crate) use trace::publish_call_fragments;
 use trace::BuilderTrace;
 
 const MAX_PREFIX_BYTES: usize = 4096;
@@ -98,11 +101,10 @@ impl ScopeVisitor<'_> {
     }
 
     fn record_append_link(&mut self, receiver: &str, call: &CallExpression<'_>) {
-        if call.arguments.len() != 1 {
-            return;
-        }
-        let Some(arg) = first_call_argument(call) else {
-            return;
+        let arg = if call.arguments.len() == 1 {
+            first_call_argument(call)
+        } else {
+            None
         };
         let Some((scope_index, binding)) = self
             .scopes
@@ -119,63 +121,58 @@ impl ScopeVisitor<'_> {
             || binding.builder_identity.is_some()
             || binding.sql.is_some()
             || self.call_fragment_state.builders.contains_key(&key)
-            || self.is_tagged_sql_fragment(arg);
+            || arg.is_some_and(|arg| self.is_tagged_sql_fragment(arg));
         if !known_builder {
             return;
         }
-        let (context, alt_prefixes, decl_depth) =
-            self.call_fragment_state.builders.get(&key).map_or_else(
-                || {
-                    (
-                        binding.sql.filter(|sql| sql.len() <= MAX_PREFIX_BYTES),
-                        Vec::new(),
-                        (0, 0),
-                    )
-                },
-                |trace| {
-                    (
-                        trace.prefix.clone(),
-                        trace.alt_prefixes.clone(),
-                        trace.decl_depth,
-                    )
-                },
-            );
+        let (context, alt_prefixes, decl_depth) = self.builder_context(&key, binding.sql);
         let deferred = self.append_crosses_function(receiver);
         let straight_line = !deferred && (self.control_depth, self.loop_depth) == decl_depth;
-        if !deferred
-            && binding.initialized
-            && partial::try_relation_append(
-                self,
-                &key,
-                context.as_deref(),
-                arg,
-                straight_line,
-                call.span.start,
-            )
-        {
-            return;
+        if let Some(arg) = arg {
+            if !deferred
+                && binding.initialized
+                && partial::try_relation_append(
+                    self,
+                    &key,
+                    context.as_deref(),
+                    arg,
+                    straight_line,
+                    call.span.start,
+                )
+            {
+                return;
+            }
         }
-        let mut added = inline::expand_with_context(
-            self,
-            arg,
-            context.as_deref(),
-            &alt_prefixes,
-            call.span.start,
-            straight_line,
-        );
+        let mut recovered = arg.map_or_else(Vec::new, |arg| {
+            inline::expand_with_context(
+                self,
+                arg,
+                context.as_deref(),
+                &alt_prefixes,
+                call.span.start,
+                straight_line,
+            )
+        });
         if deferred {
-            for fragment in &mut added {
+            for fragment in &mut recovered {
                 fragment.deferred_append = true;
             }
         }
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
-        if !runtime_loop::keep_unknown(self, call, &mut added, runtime_append) {
-            return;
-        }
-        if runtime_append {
-            self.call_fragment_state
-                .runtime_loop_appends
-                .extend(added.iter().cloned());
+        runtime_loop::keep_unknown(self, call, &mut recovered, runtime_append);
+        let runtime_pieces = runtime_append.then(|| recovered.clone());
+        let added = match append_pieces(self, call.span.start, arg, recovered, true) {
+            AppendPieces::Opaque(marker) => {
+                if binding.initialized {
+                    let prefix = (!deferred).then_some(context).flatten();
+                    self.push_opaque_marker(key, marker, prefix);
+                }
+                return;
+            }
+            AppendPieces::Recovered(added) => added,
+        };
+        if let Some(pieces) = runtime_pieces {
+            self.call_fragment_state.runtime_loop_appends.extend(pieces);
         }
         if !binding.initialized {
             if runtime_append {

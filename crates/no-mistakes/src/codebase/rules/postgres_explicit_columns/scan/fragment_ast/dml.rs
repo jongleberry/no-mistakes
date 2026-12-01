@@ -31,8 +31,8 @@ pub(super) fn collect_insert(insert: &Insert, scope: Scope<'_>, out: &mut Vec<Fr
             let local: Vec<_> = target_rel_opt.into_iter().collect();
             let outer = extend_outer(&local, scope.outer_rels);
             let child = Scope {
-                ctes: scope.ctes,
                 outer_rels: &outer,
+                ..scope
             };
             for assignment in &update.assignments {
                 walk_subqueries(&assignment.value, child, out);
@@ -59,8 +59,8 @@ pub(super) fn collect_update(update: &Update, scope: Scope<'_>, out: &mut Vec<Fr
     visible.extend_from_slice(&peers);
     let outer = extend_outer(&visible, scope.outer_rels);
     let child = Scope {
-        ctes: scope.ctes,
         outer_rels: &outer,
+        ..scope
     };
     for assignment in &update.assignments {
         walk_subqueries(&assignment.value, child, out);
@@ -83,8 +83,8 @@ pub(super) fn collect_delete(delete: &Delete, scope: Scope<'_>, out: &mut Vec<Fr
     visible.extend_from_slice(&peers);
     let outer = extend_outer(&visible, scope.outer_rels);
     let child = Scope {
-        ctes: scope.ctes,
         outer_rels: &outer,
+        ..scope
     };
     delete
         .selection

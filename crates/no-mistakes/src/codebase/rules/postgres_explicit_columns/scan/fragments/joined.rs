@@ -1,0 +1,134 @@
+use super::super::fragment_ast::FragmentStar;
+use super::super::fragment_parse::{self, FragmentContext, StarKey};
+use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use crate::fx::FxHashMap;
+use std::cell::RefCell;
+
+/// The pieces of one assembled statement read together. A piece alone cannot
+/// see the alias that consumes its star or the CTE that a later piece names.
+pub(super) struct JoinedPieces {
+    starts: Vec<usize>,
+    survivors: RefCell<FxHashMap<StarKey, usize>>,
+    context: FragmentContext,
+    own_ctes: Vec<Vec<String>>,
+    depths: Vec<super::scope::PieceDepth>,
+    texts: Vec<String>,
+}
+
+impl JoinedPieces {
+    pub(super) fn new(fragments: &[CallSqlFragment]) -> Self {
+        let mut text = String::new();
+        let mut starts = Vec::with_capacity(fragments.len());
+        let mut line = 1;
+        for fragment in fragments {
+            starts.push(line);
+            line += fragment.sql.matches('\n').count() + 1;
+            text.push_str(&fragment.sql);
+            text.push('\n');
+        }
+        let narrowed = if super::opaque::blocks_narrowing(fragments) {
+            None
+        } else {
+            fragment_parse::narrowed_stars(&text)
+        };
+        Self {
+            starts,
+            survivors: RefCell::new(narrowed.unwrap_or_default()),
+            context: fragment_parse::parse_context(&text),
+            own_ctes: fragments
+                .iter()
+                .map(|fragment| fragment_parse::parse_context(&fragment.sql).ctes)
+                .collect(),
+            depths: fragments
+                .iter()
+                .map(|fragment| {
+                    if fragment.assembly == CallSqlFragmentAssembly::Opaque
+                        || fragment_parse::has_raw_hole(&fragment.sql)
+                    {
+                        super::scope::PieceDepth::unknown()
+                    } else {
+                        super::scope::PieceDepth::of(&fragment.sql)
+                    }
+                })
+                .collect(),
+            texts: fragments
+                .iter()
+                .map(|fragment| fragment.sql.clone())
+                .collect(),
+        }
+    }
+
+    pub(super) fn standalone() -> Self {
+        Self {
+            starts: vec![1],
+            survivors: RefCell::default(),
+            context: FragmentContext::default(),
+            own_ctes: Vec::new(),
+            depths: Vec::new(),
+            texts: Vec::new(),
+        }
+    }
+
+    /// Whether `star` survives. For a key the joined statement narrows, only
+    /// as many pieces' stars as the joined statement keeps are reported.
+    pub(super) fn keeps(&self, index: usize, star: &FragmentStar) -> bool {
+        let start = self.starts.get(index).copied().unwrap_or(1);
+        let mut key = fragment_parse::star_key(star);
+        key.0 = start + star.line.max(1) - 1;
+        match self.survivors.borrow_mut().get_mut(&key) {
+            Some(left) if *left > 0 => {
+                *left -= 1;
+                true
+            }
+            Some(_) => false,
+            None => true,
+        }
+    }
+
+    /// A CTE declared in an earlier piece. A CTE only scopes text after its
+    /// `WITH`, so a later piece never hides a physical read, and a piece that
+    /// declares the name itself is resolved by its own parse, where
+    /// `WITH users AS (SELECT * FROM users)` still reads the physical table.
+    pub(super) fn declares_cte(&self, index: usize, line: usize, name: &str) -> bool {
+        let head = self.head_depth(index, line);
+        self.own_ctes
+            .iter()
+            .take(index)
+            .enumerate()
+            .any(|(from, own)| {
+                own.iter().any(|declared| declared == name)
+                    && super::scope::cte_reaches(&self.depths, from, index, head)
+            })
+            && !self
+                .own_ctes
+                .get(index)
+                .is_some_and(|own| own.iter().any(|declared| declared == name))
+    }
+
+    fn head_depth(&self, index: usize, line: usize) -> super::scope::PieceDepth {
+        let text = self.texts.get(index).map_or("", String::as_str);
+        let end = text
+            .match_indices('\n')
+            .nth(line.saturating_sub(1))
+            .map_or(text.len(), |(at, _)| at);
+        if fragment_parse::has_raw_hole(&text[..end]) {
+            return super::scope::PieceDepth::unknown();
+        }
+        super::scope::PieceDepth::of(&text[..end])
+    }
+
+    /// `name`, the relation a star resolved to, is declared in the joined text.
+    /// A qualifier that resolved to it through another name (`x.*` for
+    /// `FROM users x`) reads the physical table, so it is not hidden.
+    pub(super) fn declares_named(&self, star: &FragmentStar, name: &str) -> bool {
+        star.qualifier.as_deref().is_none_or(|q| q == name) && self.declares(name)
+    }
+
+    pub(super) fn declares(&self, name: &str) -> bool {
+        self.context
+            .ctes
+            .iter()
+            .chain(&self.context.derived_aliases)
+            .any(|declared| declared == name)
+    }
+}

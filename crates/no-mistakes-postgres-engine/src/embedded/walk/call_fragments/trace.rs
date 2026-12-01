@@ -1,5 +1,8 @@
+use super::super::ScopeVisitor;
 use super::MAX_PREFIX_BYTES;
-use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly, MAX_EMBEDDED_SQL_VARIANTS};
+use crate::embedded::{
+    placeholders, CallSqlFragment, CallSqlFragmentAssembly, MAX_EMBEDDED_SQL_VARIANTS,
+};
 
 #[derive(Clone, Default)]
 pub(super) struct BuilderTrace {
@@ -150,4 +153,30 @@ pub(super) fn extend_prefix(
     }
     trace.prefix = None;
     trace.alt_prefixes = next;
+}
+
+pub(crate) fn publish_call_fragments(fragments: &mut [CallSqlFragment]) {
+    for fragment in fragments {
+        fragment.sql = placeholders::publish_placeholders(std::mem::take(&mut fragment.sql));
+        if let Some(context) = fragment.context_sql.take() {
+            fragment.context_sql = Some(placeholders::publish_placeholders(context));
+        }
+    }
+}
+
+impl ScopeVisitor<'_> {
+    /// Records an append whose argument cannot be recovered, so `blocks_narrowing`
+    /// sees it at its position. See the rule doc, "Split statements".
+    pub(super) fn push_opaque_marker(
+        &mut self,
+        key: (usize, String),
+        marker: CallSqlFragment,
+        prefix: Option<String>,
+    ) {
+        let trace = self.call_fragment_state.builders.entry(key).or_default();
+        if trace.prefix.is_none() {
+            trace.prefix = prefix;
+        }
+        trace.fragments.push(marker);
+    }
 }

@@ -1,8 +1,9 @@
 use super::super::{resolve::compose, ScopeVisitor};
-use crate::embedded::{first_call_argument, tags, CallSqlFragment};
+use crate::embedded::{tags, CallSqlFragment};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{BinaryOperator, Expression};
 use oxc_span::GetSpan;
+mod append;
 mod concat;
 mod fragment;
 mod relations;
@@ -151,20 +152,8 @@ fn collect(
         }
         Expression::CallExpression(call) => {
             if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
-                if member.property.name == "append" && call.arguments.len() == 1 {
-                    let base_ctx = partial_atom(visitor, &member.object, depth - 1);
-                    let effective_ctx = base_ctx.as_deref().or(context_sql);
-                    collect(visitor, &member.object, context_sql, None, depth - 1, out);
-                    if let Some(arg) = first_call_argument(call) {
-                        collect(
-                            visitor,
-                            arg,
-                            effective_ctx,
-                            Some(call.span.start),
-                            depth - 1,
-                            out,
-                        );
-                    }
+                if member.property.name == "append" {
+                    append::collect_append(visitor, call, context_sql, depth, out);
                     return;
                 }
             }

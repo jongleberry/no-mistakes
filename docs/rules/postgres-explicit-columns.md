@@ -115,6 +115,42 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   the schema catalog and visible CTEs), the rule emits a non-failing advisory
   in `advisories` rather than skipping it silently. Catalog views not listed in
   `relations` and CTEs remain allowed.
+- **Split statements** — the pieces of one builder are also read joined, in order:
+  - A star the whole statement narrows is not reported, for example a `LATERAL`
+    derived table re-aliased to the base table's name whose outer query
+    projects explicit columns.
+  - A `WITH` CTE or derived alias declared in an earlier piece resolves. A CTE
+    hides a name only for the pieces after the one that declares it, and only
+    until the `)` that closes the derived table holding its `WITH`, or the `;`
+    that ends its statement. A piece the extractor could not recover may hold
+    either, so a CTE does not hide a name across one, nor across a raw-text interpolation. A qualified
+    star (`x.*` for `FROM users x`) reads the table its alias binds to, so a
+    derived alias that merely shares the table's name does not hide it.
+  - An alias hides an outer name only where it is in scope. An inner `x.*` inside
+    a derived table's own body still counts as the outer `x` returning the row.
+  - Stars are matched between a piece and the joined statement by line and
+    relation, with counts. `(SELECT * FROM users) u, (SELECT * FROM users) v`
+    still reports one `users` star, on that line.
+  - An `append` the analysis cannot recover (`q.append(columns)`,
+    `q.append(...columns)`, one inside a callback or nested function, or a
+    conditional or `||` argument with one unknown arm) may add columns, tables,
+    aliases or a predicate on a LATERAL alias (`WHERE c IS NOT NULL` needs the
+    whole row). Wherever it sits, including after the last recovered piece,
+    nothing is narrowed and each piece's stars are reported on their own.
+  - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
+    `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
+    unknown text and can change the projection, so any such hole anywhere in
+    the joined text stops narrowing. A bound value in a `sql` tag
+    (`` sql`... = ${id}` ``, sent as `$N`) is not raw text and does not.
+  - A blank literal append (``q.append(sql``)``, `q.append("  ")`) adds no SQL
+    and does not stop narrowing. Neither do `null`, a boolean, or the global
+    `undefined`, inside or outside a loop; a local binding named `undefined` is
+    an ordinary value and stops narrowing. `q += false` and `q += null` are not
+    blank: `+=` appends their text (`false`, `null`), so they stop narrowing. So is `q += false && ""`, which appends `false`.
+  - A `TABLESAMPLE` argument cannot see the other items of its own FROM clause
+    (PostgreSQL does not make it LATERAL), so a name in it is the outer row.
+  - When the consumer lives only in a fragment that cannot be parsed, the star is
+    judged on its own.
 
 ## Options and defaults
 

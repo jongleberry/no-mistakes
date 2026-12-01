@@ -1,4 +1,5 @@
 use super::super::ScopeVisitor;
+use super::append_pieces::{append_pieces, AppendPieces};
 use super::trace::extend_prefix;
 use super::{partial, BuilderTrace};
 use crate::embedded::CallSqlFragment;
@@ -108,9 +109,15 @@ impl ScopeVisitor<'_> {
                 fragment.deferred_append = true;
             }
         }
-        if added.is_empty() {
-            return;
-        }
+        let added = match append_pieces(self, site, Some(rhs), added, false) {
+            AppendPieces::Opaque(marker) => {
+                if self.call_fragment_state.builders.contains_key(&key) {
+                    self.push_opaque_marker(key, marker, None);
+                }
+                return;
+            }
+            AppendPieces::Recovered(added) => added,
+        };
         let trace = self.call_fragment_state.builders.entry(key).or_default();
         extend_prefix(trace, &added, straight_line);
         trace.fragments.extend(added);

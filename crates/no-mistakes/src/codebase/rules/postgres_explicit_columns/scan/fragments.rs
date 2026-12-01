@@ -9,12 +9,20 @@ use std::path::Path;
 
 mod advisory;
 mod finding;
+mod joined;
+mod opaque;
+mod scope;
+use joined::JoinedPieces;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "fragments/review_tests.rs"]
 mod review_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "fragments/scope_tests.rs"]
+mod scope_tests;
 pub(super) use advisory::{check_executed_unresolved_star, ExecutedStarContext};
 
 pub(super) fn scan_embedded_fragments(
@@ -54,8 +62,9 @@ pub(super) fn scan_embedded_fragments(
         };
         for span in &file.call_spans {
             if let Some(fragments) = file.call_fragments.get(span) {
-                for fragment in fragments {
-                    scanner.scan_fragment(fragment);
+                let pieces = JoinedPieces::new(fragments);
+                for (index, fragment) in fragments.iter().enumerate() {
+                    scanner.scan_fragment(fragment, &pieces, index);
                 }
             }
         }
@@ -64,7 +73,7 @@ pub(super) fn scan_embedded_fragments(
                 .append_site
                 .is_none_or(|site| !executed_append_sites.contains(&site))
             {
-                scanner.scan_fragment(fragment);
+                scanner.scan_fragment(fragment, &JoinedPieces::standalone(), 0);
             }
         }
     }
@@ -81,7 +90,7 @@ struct FileScanner<'a> {
 }
 
 impl FileScanner<'_> {
-    fn scan_fragment(&mut self, fragment: &CallSqlFragment) {
+    fn scan_fragment(&mut self, fragment: &CallSqlFragment, pieces: &JoinedPieces, index: usize) {
         let stars =
             fragment_parse::extract_fragment_stars(&fragment.sql, fragment.context_sql.as_deref());
         if stars.is_empty() {
@@ -102,7 +111,9 @@ impl FileScanner<'_> {
             })
             .unwrap_or_default();
         for star in &stars {
-            if star.returning && !self.opts.check_returning {
+            if (star.returning && !self.opts.check_returning)
+                || !pieces.keeps(index, star)
+            {
                 continue;
             }
             if star.within_function.as_ref().is_some_and(|func| {
@@ -118,7 +129,7 @@ impl FileScanner<'_> {
                 .saturating_add(star.line as u32)
                 .saturating_sub(1)
                 .max(1) as usize;
-            self.resolve_star(star, &context, line, fragment.span.0);
+            self.resolve_star(star, &context, pieces, index, line, fragment.span.0);
         }
     }
 }

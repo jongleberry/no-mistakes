@@ -61,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users"
         },
         {
+          "file": "src/split-pieces.ts",
+          "line": 33,
+          "message": "src/split-pieces.ts:33: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`WITH users AS (SELECT * FROM users) SELECT * FROM users`.append(extra));",
+          "target": "users"
+        },
+        {
           "file": "src/whole-statement.ts",
           "line": 21,
           "message": "src/whole-statement.ts:21: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
@@ -98,6 +106,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/whole-statement.ts:34: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(sql`SELECT 1 FROM (SELECT * FROM users) x,",
+          "target": "users"
+        },
+        {
+          "file": "src/whole-statement.ts",
+          "line": 39,
+          "message": "src/whole-statement.ts:39: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`SELECT u.id, l.j FROM (SELECT * FROM users) u",
+          "target": "users"
+        },
+        {
+          "file": "src/whole-statement.ts",
+          "line": 45,
+          "message": "src/whole-statement.ts:45: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`SELECT u.id FROM (SELECT * FROM users) u",
           "target": "users"
         }
       ],

@@ -2,9 +2,10 @@ use crate::fx::FxHashSet;
 use crate::idents::{ident_key, object_name_key};
 use sqlparser::ast::{TableFactor, TableWithJoins};
 
-/// One frame per nested select. A FROM alias hides a name in the select's own
-/// projection and predicates, but inside a FROM item's body only the aliases
-/// of earlier items are in scope.
+/// One frame per nested select. Until its FROM clause starts, every FROM alias
+/// hides a name (projection). From then on only the aliases already visited
+/// do, so a FROM item's body and a JOIN's ON condition never see later items,
+/// and an aliased JOIN group hides its component aliases once it ends.
 #[derive(Default)]
 pub(super) struct Shadows(Vec<Frame>);
 
@@ -12,7 +13,8 @@ pub(super) struct Shadows(Vec<Frame>);
 struct Frame {
     full: FxHashSet<String>,
     visible: FxHashSet<String>,
-    in_from: usize,
+    started: bool,
+    before_factor: Vec<FxHashSet<String>>,
 }
 
 impl Shadows {
@@ -29,24 +31,29 @@ impl Shadows {
 
     pub(super) fn enter_factor(&mut self) {
         if let Some(frame) = self.0.last_mut() {
-            frame.in_from += 1;
+            frame.started = true;
+            frame.before_factor.push(frame.visible.clone());
         }
     }
 
     pub(super) fn leave_factor(&mut self, factor: &TableFactor) {
         if let Some(frame) = self.0.last_mut() {
-            frame.in_from -= 1;
+            let before = frame.before_factor.pop().unwrap_or_default();
+            if matches!(factor, TableFactor::NestedJoin { alias: Some(_), .. }) {
+                frame.visible = before;
+            }
             frame.visible.extend(own_name(factor));
         }
     }
 
     pub(super) fn hides(&self, name: &str) -> bool {
         self.0.iter().any(|frame| {
-            if frame.in_from > 0 {
-                frame.visible.contains(name)
+            let names = if frame.started {
+                &frame.visible
             } else {
-                frame.full.contains(name)
-            }
+                &frame.full
+            };
+            names.contains(name)
         })
     }
 }

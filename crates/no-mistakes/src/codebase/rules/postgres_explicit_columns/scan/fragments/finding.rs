@@ -12,6 +12,7 @@ impl FileScanner<'_> {
         star: &FragmentStar,
         ctx: &FragmentContext,
         pieces: &JoinedPieces,
+        index: usize,
         line: usize,
         origin: u32,
     ) {
@@ -42,7 +43,7 @@ impl FileScanner<'_> {
             if !is_physical_target
                 && no_mistakes_postgres_sql::idents::relation_suffix_key(&relation) == relation
                 && (ctx.ctes.iter().any(|cte| cte == &relation)
-                    || pieces.declares_cte(&relation)
+                    || pieces.declares_cte(index, &relation)
                     || star.relation.is_none()
                         && (pieces.declares(&relation)
                             || ctx.derived_aliases.iter().any(|a| a == &relation)))

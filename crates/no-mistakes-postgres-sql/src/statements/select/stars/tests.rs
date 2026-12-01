@@ -134,6 +134,26 @@ fn alias_does_not_hide_whole_row_use_inside_its_own_body() {
 }
 
 #[test]
+fn aliased_join_group_hides_its_components_only_inside_the_group() {
+    let found = stars(
+        "SELECT u.id, l.j FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT z.j FROM (posts u CROSS JOIN orders o) joined_rows \
+         CROSS JOIN LATERAL (SELECT row_to_json(u) AS j) z) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
+fn join_condition_does_not_see_later_join_inputs() {
+    let found = stars(
+        "SELECT u.id FROM (SELECT * FROM users) u CROSS JOIN LATERAL ( \
+         SELECT 1 FROM posts p JOIN orders o ON row_to_json(u) IS NOT NULL \
+         CROSS JOIN users u) l",
+    );
+    assert!(found.contains(&("users".to_string(), false, None, 1)));
+}
+
+#[test]
 fn lateral_body_names_do_not_count_as_uses_of_the_outer_alias() {
     assert!(stars(
         "SELECT posts.id FROM orders CROSS JOIN LATERAL \

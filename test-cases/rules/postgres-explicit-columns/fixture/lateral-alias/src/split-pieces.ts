@@ -29,6 +29,10 @@ export function splitCteBareStar(inner: SQLStatement) {
   return query(sql`WITH ranked AS (`.append(inner).append(sql`) SELECT * FROM ranked`));
 }
 
+export function cteDefinitionReadsSameNamedTable(extra: SQLStatement) {
+  return query(sql`WITH users AS (SELECT * FROM users) SELECT * FROM users`.append(extra));
+}
+
 export function catalogView(extra: SQLStatement) {
   const q = sql`SELECT v.* FROM public.view_users_public v WHERE`;
   q.append(extra);

@@ -8,6 +8,7 @@ pub(super) struct JoinedPieces {
     starts: Vec<usize>,
     narrowed: FxHashSet<usize>,
     context: FragmentContext,
+    own_ctes: Vec<Vec<String>>,
 }
 
 impl JoinedPieces {
@@ -25,6 +26,10 @@ impl JoinedPieces {
             starts,
             narrowed: fragment_parse::narrowed_star_lines(&text).unwrap_or_default(),
             context: fragment_parse::parse_context(&text),
+            own_ctes: fragments
+                .iter()
+                .map(|fragment| fragment_parse::parse_context(&fragment.sql).ctes)
+                .collect(),
         }
     }
 
@@ -33,6 +38,7 @@ impl JoinedPieces {
             starts: vec![1],
             narrowed: FxHashSet::default(),
             context: FragmentContext::default(),
+            own_ctes: Vec::new(),
         }
     }
 
@@ -43,8 +49,15 @@ impl JoinedPieces {
             .contains(&(start + line.max(1) - 1))
     }
 
-    pub(super) fn declares_cte(&self, name: &str) -> bool {
+    /// A CTE declared in another piece. A piece that declares the name itself
+    /// is resolved by its own parse, where `WITH users AS (SELECT * FROM users)`
+    /// still reads the physical table.
+    pub(super) fn declares_cte(&self, index: usize, name: &str) -> bool {
         self.context.ctes.iter().any(|declared| declared == name)
+            && !self
+                .own_ctes
+                .get(index)
+                .is_some_and(|own| own.iter().any(|declared| declared == name))
     }
 
     pub(super) fn declares(&self, name: &str) -> bool {

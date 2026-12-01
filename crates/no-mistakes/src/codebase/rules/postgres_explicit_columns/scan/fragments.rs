@@ -123,7 +123,7 @@ impl FileScanner<'_> {
                 .saturating_add(star.line as u32)
                 .saturating_sub(1)
                 .max(1) as usize;
-            self.resolve_star(star, &context, pieces, line, fragment.span.0);
+            self.resolve_star(star, &context, pieces, index, line, fragment.span.0);
         }
     }
 }

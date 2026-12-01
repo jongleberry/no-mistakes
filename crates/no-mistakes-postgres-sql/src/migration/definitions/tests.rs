@@ -11,6 +11,24 @@ fn temporary_schema_matches_only_postgres_temp_schemas() {
 }
 
 #[test]
+fn temporary_schema_functions_and_drops_are_ignored() {
+    for sql in [
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0038-temp-function-first.sql"
+        )),
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-redundant-index/fixture/repeated-definitions/migrations/0039-temp-function-second.sql"
+        )),
+    ] {
+        let facts = crate::migration::extract_migration_facts(sql);
+        assert!(facts.unanalyzable_statements.is_empty(), "{sql}");
+        assert!(facts.definition_events.is_empty(), "{:?}", facts.definition_events);
+    }
+}
+
+#[test]
 fn only_cascading_domain_and_operator_drops_reset_tracking() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

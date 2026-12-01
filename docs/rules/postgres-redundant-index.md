@@ -122,7 +122,9 @@ Unique shorter indexes remain meaningful and are not flagged.
 ## Options and defaults
 
 Set `detectRepeatedDefinitions: true` to review repeated top-level index
-or function definitions across selected migration files. The check compares
+or function definitions across selected migration files. This option applies
+only in SQL-file mode (`useSchemaCatalog: false`); combining it with
+`useSchemaCatalog: true` is a configuration error. The check compares
 fully qualified index names and function signatures in migration order.
 Unqualified names use the default `public` schema. Unquoted identifiers
 fold to lowercase and quoted identifiers retain their case. Argument type
@@ -147,7 +149,8 @@ renames clear tracked definitions while preserving resolved table relationships.
 Broader boundaries include schema renames or drops, cascading
 drops, executable `DO` blocks, and
 `EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
-as well. Indexes on temporary tables are excluded from cross-migration comparison.
+as well. Indexes on temporary tables and functions in temporary schemas (`pg_temp`,
+`pg_temp_*`) are excluded from cross-migration comparison.
 A change to `search_path` suspends tracking across files until the default
 path is restored. Resetting the path preserves previously resolved table
 inheritance and partition relationships. Explicitly schema-qualified

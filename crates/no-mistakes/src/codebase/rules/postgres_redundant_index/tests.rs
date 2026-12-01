@@ -329,3 +329,40 @@ fn missing_prepared_migration_reports_rule_context() {
     assert!(diagnostic.contains("postgres-redundant-index failed to collect PostgreSQL facts"));
     assert!(diagnostic.contains("0001.sql"), "{diagnostic}");
 }
+
+#[test]
+fn detect_repeated_definitions_rejects_schema_catalog_mode() {
+    use crate::codebase::check_facts::CheckFactMap;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use crate::config::v2::schema::{RuleDef, RuleScope};
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/catalog-ordering-only");
+    let config = NoMistakesConfig {
+        rules: vec![RuleDef {
+            rule: RULE_ID.to_string(),
+            scope: Some(RuleScope::Repository),
+            options: crate::codebase::postgres::tests::fixture_rule_options(
+                "useSchemaCatalog: true\nschemaCatalogPath: schema.json\ndetectRepeatedDefinitions: true",
+            ),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let error = check_with_files_sources_and_facts(
+        &root,
+        &config,
+        &[],
+        &sources,
+        &CheckFactMap::default(),
+    )
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)"),
+        "{error:#}"
+    );
+}

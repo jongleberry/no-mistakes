@@ -1,8 +1,8 @@
 use crate::idents::ident_key;
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
-    AlterTypeOperation, AlterViewOperation, ArgMode, DropBehavior, DropFunction, ObjectName,
-    ObjectType, OnCommit, OperateFunctionArg, ReferentialAction, Statement,
+    AlterTypeOperation, AlterViewOperation, CreateFunction, DropBehavior, DropFunction, ObjectName,
+    ObjectType, OnCommit, ReferentialAction, Statement,
 };
 
 mod alter_table;
@@ -10,7 +10,7 @@ mod barriers;
 mod session;
 mod signature;
 pub(super) use barriers::Barriers;
-use signature::canonical_type;
+use signature::function_identity;
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     if let Some(event) = session::record(statement) {
@@ -51,16 +51,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             }
         }
         Statement::CreateFunction(function) if !function.temporary => {
-            if let Some(definition) =
-                function_identity(&function.name, function.args.as_deref().unwrap_or(&[]))
-            {
-                out.push(Event::Create {
-                    definition,
-                    unqualified_index_table: None,
-                    index_owner: None,
-                    line,
-                });
-            }
+            record_create_function(function, line, out);
         }
         Statement::DropFunction(drop) => record_drop_function(drop, out),
         Statement::Drop {
@@ -137,12 +128,31 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     }
 }
 
+fn record_create_function(function: &CreateFunction, line: usize, out: &mut Vec<Event>) {
+    let Some(definition) =
+        function_identity(&function.name, function.args.as_deref().unwrap_or(&[]))
+    else {
+        return;
+    };
+    if !temporary_schema(&definition.name[0]) {
+        out.push(Event::Create {
+            definition,
+            unqualified_index_table: None,
+            index_owner: None,
+            line,
+        });
+    }
+}
+
 fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
     if drop.drop_behavior == Some(DropBehavior::Cascade) {
         out.push(Event::Reset);
         return;
     }
     for function in &drop.func_desc {
+        if qualified_name(&function.name).is_some_and(|[schema, _]| temporary_schema(&schema)) {
+            continue;
+        }
         match &function.args {
             Some(args) => {
                 out.push(function_identity(&function.name, args).map_or(Event::Reset, Event::Drop))
@@ -177,21 +187,6 @@ fn qualified_name(name: &ObjectName) -> Option<[String; 2]> {
         2 => identifier_parts(name),
         _ => None,
     }
-}
-
-fn function_identity(
-    name: &ObjectName,
-    args: &[OperateFunctionArg],
-) -> Option<SqlMigrationDefinition> {
-    Some(SqlMigrationDefinition {
-        name: qualified_name(name)?.into(),
-        argument_types: Some(
-            args.iter()
-                .filter(|arg| arg.mode != Some(ArgMode::Out))
-                .map(|arg| canonical_type(&arg.data_type))
-                .collect::<Option<_>>()?,
-        ),
-    })
 }
 
 #[cfg(test)]

@@ -1,6 +1,25 @@
 mod catalog;
 
-use sqlparser::ast::{ArrayElemTypeDef, DataType, ExactNumberInfo, Ident, TimezoneInfo};
+use crate::types::SqlMigrationDefinition;
+use sqlparser::ast::{
+    ArgMode, ArrayElemTypeDef, DataType, ExactNumberInfo, Ident, ObjectName, OperateFunctionArg,
+    TimezoneInfo,
+};
+
+pub(super) fn function_identity(
+    name: &ObjectName,
+    args: &[OperateFunctionArg],
+) -> Option<SqlMigrationDefinition> {
+    Some(SqlMigrationDefinition {
+        name: super::qualified_name(name)?.into(),
+        argument_types: Some(
+            args.iter()
+                .filter(|arg| arg.mode != Some(ArgMode::Out))
+                .map(|arg| canonical_type(&arg.data_type))
+                .collect::<Option<_>>()?,
+        ),
+    })
+}
 
 pub(super) fn canonical_type(data_type: &DataType) -> Option<String> {
     use DataType::*;

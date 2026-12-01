@@ -67,6 +67,10 @@ pub(crate) fn check_with_files_sources_and_facts(
             "{RULE_ID}: adviseNarrowerPartialTwins requires useSchemaCatalog"
         );
         anyhow::ensure!(
+            !options.detect_repeated_definitions || !options.use_schema_catalog,
+            "{RULE_ID}: detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)"
+        );
+        anyhow::ensure!(
             options
                 .narrower_partial_twin_reasons
                 .iter()

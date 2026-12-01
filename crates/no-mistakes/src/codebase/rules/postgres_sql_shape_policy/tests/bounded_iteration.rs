@@ -73,6 +73,29 @@ fn unanalyzable_sql_names_an_enabled_iteration_shape() {
 }
 
 #[test]
+fn unanalyzable_sql_names_the_lookup_shape_when_it_is_the_only_one() {
+    let shapes = BannedShapes {
+        lookup_insert_before_read: true,
+        ..Default::default()
+    };
+    assert_eq!(shapes.unanalyzable_target(), "lookup-insert-before-read");
+}
+
+#[test]
+fn lookup_tables_are_validated() {
+    let error = |yaml: &str| {
+        compile_options(&serde_yaml::from_str::<Options>(yaml).unwrap())
+            .err()
+            .unwrap()
+            .to_string()
+    };
+    let missing = error("bannedShapes: [lookup-insert-before-read]");
+    assert!(missing.contains("requires lookupTables"), "{missing}");
+    let invalid = error("bannedShapes: [lookup-insert-before-read]\nlookupTables: ['']");
+    assert!(invalid.contains("invalid lookupTables entry"), "{invalid}");
+}
+
+#[test]
 fn shape_options_are_validated() {
     let error = |yaml: &str| {
         compile_options(&serde_yaml::from_str::<Options>(yaml).unwrap())

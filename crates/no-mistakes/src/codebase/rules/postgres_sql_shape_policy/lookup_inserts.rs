@@ -50,9 +50,7 @@ pub(super) fn record(
         let Some(step) = steps.get(&index).copied().flatten() else {
             continue;
         };
-        let Some(relation) = step.row.relation.as_deref() else {
-            continue;
-        };
+        let relation = step.row.relation.as_deref().unwrap_or_default();
         if !opts.lookup_tables.contains(relation) || !call.execution_awaited {
             continue;
         }

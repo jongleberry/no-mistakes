@@ -3060,6 +3060,7 @@ jobs:
           python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
 
       - name: Verify test correspondence baseline
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.fixture-baseline.outputs.base-sha }}

@@ -71,7 +71,7 @@ pub(super) fn inline_append_fragments(
                 true,
             )
         });
-        let added = match append_pieces(visitor.source, link.span.start, recovered) {
+        let added = match append_pieces(visitor, link.span.start, arg, recovered) {
             AppendPieces::Opaque(marker) => {
                 super::trace::extend_prefix(&mut state, &[], true);
                 out.push(marker);

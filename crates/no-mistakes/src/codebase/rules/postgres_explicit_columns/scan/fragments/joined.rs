@@ -24,7 +24,7 @@ impl JoinedPieces {
             text.push_str(&fragment.sql);
             text.push('\n');
         }
-        let narrowed = if super::opaque::blocks_narrowing(fragments, &text) {
+        let narrowed = if super::opaque::blocks_narrowing(fragments) {
             None
         } else {
             fragment_parse::narrowed_stars(&text)

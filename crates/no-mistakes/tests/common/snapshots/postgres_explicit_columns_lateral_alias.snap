@@ -45,6 +45,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users"
         },
         {
+          "file": "src/conditional-append.ts",
+          "line": 17,
+          "message": "src/conditional-append.ts:17: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/conditional-append.ts",
+          "line": 8,
+          "message": "src/conditional-append.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
           "file": "src/deferred-appends.ts",
           "line": 20,
           "message": "src/deferred-appends.ts:20: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
@@ -66,6 +82,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/inline-spread.ts:10: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": ".append(sql`SELECT * FROM users WHERE id = o.user_id`)",
+          "target": "users"
+        },
+        {
+          "file": "src/inline-spread.ts",
+          "line": 17,
+          "message": "src/inline-spread.ts:17: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
           "target": "users"
         },
         {
@@ -96,6 +120,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/opaque-appends.ts",
           "line": 30,
           "message": "src/opaque-appends.ts:30: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/opaque-appends.ts",
+          "line": 38,
+          "message": "src/opaque-appends.ts:38: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
           "target": "users"
@@ -134,6 +166,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/open-clause.ts",
+          "line": 13,
+          "message": "src/open-clause.ts:13: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "CROSS JOIN LATERAL (SELECT selected.* FROM posts selected WHERE selected.user_id = orders.user_id LIMIT 1) posts WHERE`;",
+          "target": "posts"
+        },
+        {
+          "file": "src/open-clause.ts",
           "line": 20,
           "message": "src/open-clause.ts:20: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
@@ -155,6 +195,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM posts WHERE user_id = o.user_id ${filter}) p ON TRUE`);",
           "target": "posts"
+        },
+        {
+          "file": "src/open-clause.ts",
+          "line": 6,
+          "message": "src/open-clause.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users u WHERE u.id = o.user_id) u ON`;",
+          "target": "users"
         },
         {
           "file": "src/split-pieces.ts",
@@ -182,10 +230,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/split-pieces.ts",
+          "line": 38,
+          "message": "src/split-pieces.ts:38: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
+          "target": "users"
+        },
+        {
+          "file": "src/split-pieces.ts",
           "line": 48,
           "message": "src/split-pieces.ts:48: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(sql`SELECT * FROM users WHERE id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/split-pieces.ts",
+          "line": 6,
+          "message": "src/split-pieces.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users u WHERE u.id = o.user_id`);",
+          "target": "users"
+        },
+        {
+          "file": "src/trailing-opaque-predicate.ts",
+          "line": 6,
+          "message": "src/trailing-opaque-predicate.ts:6: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
           "target": "users"
         },
         {

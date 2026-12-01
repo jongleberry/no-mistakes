@@ -12,7 +12,7 @@ export function inlineSpreadAppend(columns: SQLStatement[]) {
   );
 }
 
-export function parenthesisInStringLiteralStillNarrows(extra: SQLStatement) {
+export function parenthesisInStringLiteralBlocksNarrowing(extra: SQLStatement) {
   const q = sql`SELECT o.id FROM orders o JOIN LATERAL (`;
   q.append(sql`SELECT * FROM users WHERE id = o.user_id`);
   q.append(") u ON TRUE WHERE o.note = '(' ");

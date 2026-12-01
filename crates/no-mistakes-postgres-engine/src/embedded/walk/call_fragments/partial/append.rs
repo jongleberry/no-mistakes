@@ -28,7 +28,7 @@ pub(super) fn collect_append(
         let site = Some(call.span.start);
         collect(visitor, arg, effective_ctx, site, depth - 1, &mut recovered);
     }
-    match append_pieces(visitor.source, call.span.start, recovered) {
+    match append_pieces(visitor, call.span.start, single, recovered) {
         AppendPieces::Opaque(marker) => out.push(marker),
         AppendPieces::Recovered(added) => out.extend(added),
     }

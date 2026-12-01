@@ -1,7 +1,8 @@
 use super::super::ScopeVisitor;
-use super::MAX_PREFIX_BYTES;
-use crate::embedded::CallSqlFragment;
-use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
+use super::{partial, runtime_loop, MAX_PREFIX_BYTES};
+use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use oxc_ast::ast::{Expression, LogicalOperator};
 
 /// What one `append` contributes to a statement's piece list. Every path that
 /// builds fragments from an `append` goes through [`append_pieces`], so an
@@ -12,16 +13,67 @@ pub(super) enum AppendPieces {
     Opaque(CallSqlFragment),
 }
 
+/// `arg` is the append's single argument, or `None` for a spread or several
+/// arguments. Any part of the argument that cannot be recovered (the unknown arm
+/// of a conditional, either side of `||`) adds an `Opaque` marker after the
+/// recovered pieces. A blank literal adds no SQL and records nothing.
 pub(super) fn append_pieces(
-    source: &str,
+    visitor: &ScopeVisitor<'_>,
     site: u32,
-    recovered: Vec<CallSqlFragment>,
+    arg: Option<&Expression<'_>>,
+    mut recovered: Vec<CallSqlFragment>,
 ) -> AppendPieces {
+    let marker = || {
+        let line = byte_offset_to_line(visitor.source, site as usize);
+        CallSqlFragment::opaque_marker(line, site)
+    };
+    let known_gap = recovered
+        .iter()
+        .any(|f| f.assembly == CallSqlFragmentAssembly::Opaque);
     if recovered.is_empty() {
-        let line = byte_offset_to_line(source, site as usize);
-        AppendPieces::Opaque(CallSqlFragment::opaque_marker(line, site))
-    } else {
-        AppendPieces::Recovered(recovered)
+        return match arg {
+            Some(arg) if inert(visitor, arg) => AppendPieces::Recovered(recovered),
+            _ => AppendPieces::Opaque(marker()),
+        };
+    }
+    if !known_gap && arg.is_some_and(|arg| has_gap(visitor, arg)) {
+        recovered.push(marker());
+    }
+    AppendPieces::Recovered(recovered)
+}
+
+fn has_gap(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ConditionalExpression(cond) => {
+            has_gap(visitor, &cond.consequent) || has_gap(visitor, &cond.alternate)
+        }
+        Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
+            has_gap(visitor, &logic.right)
+        }
+        Expression::LogicalExpression(logic) => {
+            has_gap(visitor, &logic.left) || has_gap(visitor, &logic.right)
+        }
+        leaf => {
+            !inert(visitor, leaf) && partial::expr_fragments(visitor, leaf, None, None).is_empty()
+        }
+    }
+}
+
+/// The value adds no SQL: a blank literal, `null`, `undefined` or a boolean.
+fn inert(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ConditionalExpression(cond) => {
+            inert(visitor, &cond.consequent) && inert(visitor, &cond.alternate)
+        }
+        Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
+            inert(visitor, &logic.right)
+        }
+        Expression::LogicalExpression(logic) => {
+            inert(visitor, &logic.left) && inert(visitor, &logic.right)
+        }
+        Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => true,
+        Expression::Identifier(id) => id.name == "undefined",
+        leaf => runtime_loop::blank_expr(visitor, leaf),
     }
 }
 

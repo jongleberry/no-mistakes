@@ -62,6 +62,10 @@ fn blank_argument(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool
     let Some(arg) = crate::embedded::first_call_argument(call) else {
         return false;
     };
+    blank_expr(visitor, arg)
+}
+
+pub(super) fn blank_expr(visitor: &ScopeVisitor<'_>, arg: &Expression<'_>) -> bool {
     match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(arg) {
         Expression::StringLiteral(text) => text
             .value

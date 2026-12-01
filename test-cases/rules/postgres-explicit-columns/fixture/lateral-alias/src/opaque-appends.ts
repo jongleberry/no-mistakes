@@ -33,7 +33,7 @@ export function opaqueAfterTrailingComma(more: SQLStatement) {
   return query(q);
 }
 
-export function trailingFilterStillNarrows(extra: SQLStatement) {
+export function trailingFilterBlocksNarrowing(extra: SQLStatement) {
   const q = sql`SELECT o.id FROM orders o JOIN LATERAL (`;
   q.append(sql`SELECT * FROM users WHERE id = o.user_id`);
   q.append(") u ON TRUE WHERE o.id > 0");

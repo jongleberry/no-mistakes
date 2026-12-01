@@ -127,12 +127,13 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     relation, with counts. `(SELECT * FROM users) u, (SELECT * FROM users) v`
     still reports one `users` star, on that line.
   - An `append` the analysis cannot recover (`q.append(columns)`,
-    `q.append(...columns)`, or one inside a callback or nested function) may add
-    columns, tables or aliases. Nothing is narrowed when it sits before the last
-    recovered piece, inside open parentheses, at `ORDER BY` / `GROUP BY`, or
-    after a trailing comma. Each piece's stars are then reported on their own.
-  - A trailing filter such as `q.append(extra)` after the last recovered piece
-    keeps the narrowing.
+    `q.append(...columns)`, one inside a callback or nested function, or a
+    conditional or `||` argument with one unknown arm) may add columns, tables,
+    aliases or a predicate on a LATERAL alias (`WHERE c IS NOT NULL` needs the
+    whole row). Wherever it sits, including after the last recovered piece,
+    nothing is narrowed and each piece's stars are reported on their own.
+  - A blank literal append (`q.append(sql\`\`)`, `q.append("  ")`) adds no SQL
+    and does not stop narrowing.
   - When the consumer lives only in a fragment that cannot be parsed, the star is
     judged on its own.
 

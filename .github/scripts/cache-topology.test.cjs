@@ -125,7 +125,7 @@ test("dependency caches are main-only, dependency-only and shared across compati
     assert.equal(
       step.with["save-if"],
       step.name === "Cache Rust quality artifacts"
-        ? "${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' }}"
+        ? "${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (github.event_name != 'push' || matrix.name != 'PostgreSQL source identities') }}"
         : "${{ github.ref == 'refs/heads/main' }}",
     );
     assert.match(step.if, /env.COLD_BUILD != 'true'/);
@@ -189,11 +189,12 @@ test("pnpm stores restore on PRs but save only on main", () => {
   }
 });
 
-
 test("coverage retries overwrite both shard diagnostics artifacts", () => {
   const { jobs } = YAML.parse(workflow);
   for (const id of ["rust-coverage-shards", "rust-coverage-shards-integration"]) {
-    const artifact = jobs[id].steps.find(({ name }) => name === "Retain profiles and execution diagnostics");
+    const artifact = jobs[id].steps.find(
+      ({ name }) => name === "Retain profiles and execution diagnostics",
+    );
     assert.equal(artifact.with.overwrite, true, id);
   }
 });

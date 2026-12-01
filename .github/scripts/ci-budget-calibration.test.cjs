@@ -77,7 +77,8 @@ test("macOS build and Rust deadlines reserve time beyond completed observations"
   assert.ok(nativeStepBudget(buildName) + nativeStepBudget(rustName) >= rustRequired);
   assert.ok(nativeStepBudget(rustName) <= 540);
   assert.ok(
-    jobBudget(job("native-api-tests-macos")) >= nativeStepBudget(buildName) + data.postJobReserveSeconds,
+    jobBudget(job("native-api-tests-macos")) >=
+      nativeStepBudget(buildName) + data.postJobReserveSeconds,
   );
   assert.ok(
     jobBudget(job("native-rust-tests")) >= nativeStepBudget(rustName) + data.postJobReserveSeconds,
@@ -146,7 +147,7 @@ test("JavaScript API finalization has its own artifact consumer and bounded gate
   const gate = job("tests-gate");
   assert.ok(gate.includes("javascript-coverage"));
   assert.ok(gate.includes("linux-api-tests"));
-  assert.match(gate, /^    if: \$\{\{ !cancelled\(\) \}\}$/m);
+  assert.match(gate, /^    if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}$/m);
   assert.equal(jobBudget(gate), 180);
   assert.ok(
     historicalSerialRequired > jobBudget(gate),

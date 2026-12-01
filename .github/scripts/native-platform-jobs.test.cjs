@@ -98,5 +98,5 @@ test("Tests with coverage requires the Windows phases and both macOS build-and-t
     assert.ok(needs.includes(name), name);
   }
   assert.match(body, /name: Tests with coverage\n/);
-  assert.match(body, /^    if: \$\{\{ !cancelled\(\) \}\}$/m);
+  assert.match(body, /^    if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}$/m);
 });

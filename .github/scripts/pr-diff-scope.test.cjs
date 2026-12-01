@@ -43,12 +43,17 @@ const macosJobs = ["native-api-tests-macos", "native-rust-tests-macos"];
 const windowsJobs = ["native-test-build", "native-rust-tests", "native-api-tests"];
 
 test("native suites use only the path scope to decide which jobs run", () => {
-  for (const [platform, jobs] of [["macos", macosJobs], ["windows", windowsJobs]]) {
+  for (const [platform, jobs] of [
+    ["macos", macosJobs],
+    ["windows", windowsJobs],
+  ]) {
     for (const name of jobs) {
       const body = workflowJob(source, name);
       assert.equal(
         body.match(/^    if: (.+)$/m)?.[1],
-        `\${{ needs.changes.outputs.${platform} == 'true' }}`,
+        name === "native-rust-tests"
+          ? `\${{ github.event_name != 'push' && needs.changes.outputs.windows == 'true' }}`
+          : `\${{ needs.changes.outputs.${platform} == 'true' }}`,
         name,
       );
     }
@@ -127,7 +132,10 @@ test("pull requests compare Rust paths from the merge base", () => {
     /pr-diff-scope\.cjs --diff-base "\$GITHUB_EVENT_NAME" "\$BASE_SHA" "\$HEAD_SHA"/,
   );
   assert.match(step, /git diff --no-renames --name-status -z "\$DIFF_BASE" "\$HEAD_SHA"/);
-  assert.match(step, /node \.github\/scripts\/rust-pr-scope\.cjs < "\$RUNNER_TEMP\/native-changes"/);
+  assert.match(
+    step,
+    /node \.github\/scripts\/rust-pr-scope\.cjs < "\$RUNNER_TEMP\/native-changes"/,
+  );
   assert.match(step, /node \.github\/scripts\/rust-pr-scope\.cjs --all/);
   const docs = source.slice(
     source.indexOf("      - name: Check docs-only paths"),

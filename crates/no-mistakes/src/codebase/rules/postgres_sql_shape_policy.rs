@@ -13,6 +13,7 @@ mod iteration;
 mod query_expressions;
 mod scan;
 mod statement_shapes;
+mod union_per_item;
 
 pub const RULE_ID: &str = "postgres-sql-shape-policy";
 
@@ -101,6 +102,15 @@ pub(crate) fn check_with_files_sources_and_facts(
     )
 }
 
+pub(crate) fn configure_embedded_profile(
+    profile: &mut EmbeddedSqlOptions,
+    banned_shapes: &[String],
+) {
+    profile.track_runtime_loop_appends = banned_shapes
+        .iter()
+        .any(|shape| shape.eq_ignore_ascii_case(UNION_ARM_PER_ITEM));
+}
+
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
@@ -110,6 +120,12 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             || !opts.schema_catalog_path.is_empty(),
         "{RULE_ID}: catalog-backed shapes require schemaCatalogPath"
     );
+    let mut embedded = EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
+        .with_extra_executor_names(opts.extra_executor_names.as_deref())
+        .with_exclude_executor_names(&opts.exclude_executor_names)
+        .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
+        .with_trusted_sql_tags(&opts.trusted_sql_tags);
+    configure_embedded_profile(&mut embedded, &opts.banned_shapes);
     Ok(CompiledOptions {
         include,
         exclude,
@@ -120,11 +136,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
                 opts.sql_include_locked,
             ),
         },
-        embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
-            .with_extra_executor_names(opts.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&opts.exclude_executor_names)
-            .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-            .with_trusted_sql_tags(&opts.trusted_sql_tags),
+        embedded,
         fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
             RULE_ID,
             &opts.unanalyzable_sql,

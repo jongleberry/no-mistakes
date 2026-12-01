@@ -94,7 +94,8 @@ rules:
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
 `self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all` are opt-in.
+`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`, and
+`union-arm-per-item` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -167,7 +168,8 @@ equality predicate can keep those rows. Preserve the intended NULL behavior.
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
 `banned-function-call`, `noop-upsert`, `self-assignment-update`,
 `constant-materialized-cte`, `count-boolean-expression`,
-`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all`.
+`disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`, and
+`union-arm-per-item`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
@@ -371,3 +373,36 @@ Remove the impossible arm from the first query.
 ```sql
 SELECT id FROM events WHERE item_id = $1;
 ```
+
+### UNION ALL per item
+
+Enable `union-arm-per-item` in `bannedShapes` to flag a TypeScript
+`for…of` over a runtime parameter when the loop appends a SQL
+`UNION ALL` arm to an outer builder that reaches a configured executor.
+Use `= ANY($1)` for a shared filter when duplicate inputs do not matter.
+Use `unnest($1) CROSS JOIN LATERAL` to preserve duplicate occurrences
+or run a subquery for each item.
+A single query with an array bind needs no append loop.
+
+A `UNION ALL` anywhere along the top-level set-operation chain counts, so
+`UNION ALL SELECT 1 EXCEPT SELECT 2` is flagged. A `UNION ALL` inside a
+subquery does not.
+
+Appends in a loop that feed the same executor are read as one statement,
+so `append(' UNION ALL SELECT ')` followed by ``append(sql`${id}`)`` is flagged,
+and a split append with no `UNION ALL` is not reported as unresolved. An
+append of only whitespace, such as `append(' ')` or `append('')`, adds no
+SQL and is ignored.
+
+A loop append that reaches an executor but whose SQL cannot be recovered
+or parsed follows `unanalyzableSql`. This covers an argument that is a plain
+variable or an unresolved call, such as `statement.append(arm)`.
+
+A `no-mistakes-disable-next-line` directive on the executor call
+suppresses the finding when every executor that consumes the append is
+suppressed. A directive on the append line also suppresses it.
+
+The check follows the builder the loop appends to, so it does not cover
+an alias of the builder or of the iterable declared inside the loop, or a
+builder returned by an imported factory. Append to the original builder
+variable instead.

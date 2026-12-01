@@ -160,11 +160,23 @@ impl<'a> ScopeVisitor<'a> {
         walk::walk_update_expression(self, expression);
     }
     pub(super) fn walk_for_of_scope(&mut self, statement: &oxc_ast::ast::ForOfStatement<'a>) {
+        let right = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&statement.right);
+        let runtime_length = self.executor_options.track_runtime_loop_appends
+            && matches!(right, ast::Expression::Identifier(identifier)
+            if self.lookup(identifier.name.as_str()).is_some_and(|binding| !binding.initialized));
         self.push_scope();
+        if runtime_length {
+            self.call_fragment_state
+                .runtime_for_of_scopes
+                .push((self.scopes.len() - 1, self.loop_depth));
+        }
         resolve::bind_for_statement_left(&statement.left, self);
         self.with_append_loop(statement.span.start, |visitor| {
             walk::walk_for_of_statement(visitor, statement)
         });
+        if runtime_length {
+            self.call_fragment_state.runtime_for_of_scopes.pop();
+        }
         self.pop_scope();
     }
 }

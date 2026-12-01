@@ -69,6 +69,12 @@ pub(super) fn embedded_profile(
     .with_executor_option_properties(&options.executor_option_properties)
     .with_executor_options(&options.executor_options)
     .with_trusted_sql_tags(&options.trusted_sql_tags);
+    if rule_id == "postgres-sql-shape-policy" {
+        crate::codebase::rules::postgres_sql_shape_policy::configure_embedded_profile(
+            &mut profile,
+            &options.banned_shapes,
+        );
+    }
     if rule_id == "postgres-require-query-annotation" {
         profile = profile.with_sql_literal_helpers(&options.sql_literal_helpers);
     }

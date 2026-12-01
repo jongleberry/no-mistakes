@@ -9,6 +9,7 @@ mod collect;
 mod inline;
 mod inline_append;
 mod partial;
+mod runtime_loop;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 mod trace;
@@ -22,6 +23,8 @@ pub(super) struct CallFragmentState {
     builders: FxHashMap<(usize, String), BuilderTrace>,
     function_returns: FxHashMap<(u32, String), BuilderTrace>,
     pub(super) call_fragments: FxHashMap<(u32, u32), Vec<CallSqlFragment>>,
+    pub(super) runtime_for_of_scopes: Vec<(usize, usize)>,
+    pub(super) runtime_loop_appends: Vec<CallSqlFragment>,
     pub(super) param_appends: Vec<CallSqlFragment>,
 }
 
@@ -111,6 +114,7 @@ impl ScopeVisitor<'_> {
             return;
         };
         let key = (scope_index, receiver.to_string());
+        let param_builder = !binding.initialized && binding.sql_builder;
         let known_builder = binding.sql_builder
             || binding.builder_identity.is_some()
             || binding.sql.is_some()
@@ -164,10 +168,24 @@ impl ScopeVisitor<'_> {
                 fragment.deferred_append = true;
             }
         }
-        if added.is_empty() {
+        let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
+        if !runtime_loop::keep_unknown(self, call, &mut added, runtime_append) {
             return;
         }
+        if runtime_append {
+            self.call_fragment_state
+                .runtime_loop_appends
+                .extend(added.iter().cloned());
+        }
         if !binding.initialized {
+            if runtime_append {
+                self.call_fragment_state
+                    .builders
+                    .entry(key)
+                    .or_default()
+                    .fragments
+                    .extend(added.iter().cloned());
+            }
             self.call_fragment_state.param_appends.extend(added);
             return;
         }

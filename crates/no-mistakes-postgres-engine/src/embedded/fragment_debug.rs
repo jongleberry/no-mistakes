@@ -107,6 +107,8 @@ pub struct EmbeddedSqlFileFacts {
     /// Fragments attached to unanalyzable executor calls, keyed by call span.
     pub call_fragments: crate::fx::FxHashMap<(u32, u32), Vec<CallSqlFragment>>,
     /// Appended SQL fragments on builder parameters (e.g. `q: SQLStatement`).
+    /// Fragments appended to an outer SQL builder from a runtime for-of loop.
+    pub runtime_loop_appends: Vec<CallSqlFragment>,
     pub param_append_fragments: Vec<CallSqlFragment>,
     /// Configured `executor_factory_names` this file imports from the configured module.
     pub matched_factory_names: Vec<String>,

@@ -1,8 +1,10 @@
 use super::{statement_shapes, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::postgres_sql_paths;
+use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::postgres::{postgres_sql_paths, statements::SqlFactSite};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Context;
+use no_mistakes_rule_kernel::source_access::read_language_source;
 use std::path::{Path, PathBuf};
 mod call_fallback;
 mod diagnostic;
@@ -23,10 +25,7 @@ pub(super) fn scan(
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     let mut fragment_findings = fragments::Findings::default();
     let mut fallback_findings = Vec::new();
-    for path in files
-        .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
-    {
+    for path in files.iter().filter(|path| is_indexable(path)) {
         let file = prepared
             .embedded_sql(path, &opts.embedded)
             .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
@@ -36,8 +35,11 @@ pub(super) fn scan(
         }
         let rel = relative_slash_path(root, &file.path);
         unknown::record(&rel, &mut findings, file, opts);
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
+        let source = read_language_source(sources, path);
         super::audit::observe_source(opts, source.as_deref());
+        if opts.shapes.union_arm_per_item {
+            super::union_per_item::record(&rel, file, opts, facts, source.as_deref(), &mut findings);
+        }
         let fragments = prepared.postgres_fragments(path, &opts.embedded)?;
         fallback_findings.extend(
             fragments
@@ -64,7 +66,7 @@ pub(super) fn scan(
             ) {
                 fragment_findings.push(
                     fragment,
-                    crate::codebase::postgres::statements::SqlFactSite::Function(index),
+                    SqlFactSite::Function(index),
                     source.as_deref(),
                     finding,
                 );
@@ -72,7 +74,7 @@ pub(super) fn scan(
             if opts.fail_unanalyzable && statements.parse_failed {
                 fragment_findings.push(
                     fragment,
-                    crate::codebase::postgres::statements::SqlFactSite::Origin,
+                    SqlFactSite::Origin,
                     source.as_deref(),
                     finding(
                         &rel,
@@ -107,15 +109,14 @@ pub(super) fn scan(
     let projections = sql_paths.iter().map(|path| (path, None)).chain(
         files
             .iter()
-            .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+            .filter(|path| is_indexable(path))
             .map(|path| (path, Some(&opts.embedded))),
     );
     for (path, profile) in projections {
         for file in prepared.postgres_statements(path, profile)? {
             super::audit::observe_statements(opts, file);
             let rel = relative_slash_path(root, &file.path);
-            let source =
-                no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
+            let source = read_language_source(sources, path);
             super::audit::observe_source(opts, source.as_deref());
             for (index, finding) in super::functions::located_findings(
                 &rel,
@@ -127,7 +128,7 @@ pub(super) fn scan(
                 fragment_findings.push_complete(
                     &mut findings,
                     file,
-                    crate::codebase::postgres::statements::SqlFactSite::Function(index),
+                    SqlFactSite::Function(index),
                     source.as_deref(),
                     finding,
                     &mut dedup,

@@ -22,6 +22,7 @@ pub(crate) struct CollectedCalls {
     pub(crate) fragment_variants: Vec<Vec<EmbeddedSqlVariant>>,
     pub(crate) call_fragments:
         crate::fx::FxHashMap<(u32, u32), Vec<crate::embedded::CallSqlFragment>>,
+    pub(crate) runtime_loop_appends: Vec<crate::embedded::CallSqlFragment>,
     pub(crate) param_append_fragments: Vec<crate::embedded::CallSqlFragment>,
     pub(crate) pending_calls: Vec<PendingRelativeCall>,
     pub(crate) diagnostic_member_sequences: Vec<u32>,

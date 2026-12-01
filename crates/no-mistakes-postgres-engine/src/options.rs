@@ -60,6 +60,8 @@ pub struct EmbeddedSqlOptions {
     #[serde(skip)]
     pub track_share_lock_writes: bool,
     #[serde(skip)]
+    pub track_runtime_loop_appends: bool,
+    #[serde(skip)]
     pub track_redundant_prelocks: bool,
     #[doc(hidden)]
     #[serde(skip)]
@@ -93,6 +95,7 @@ impl EmbeddedSqlOptions {
             sql_literal_helpers: Vec::new(),
             track_transaction_helpers: false,
             track_share_lock_writes: false,
+            track_runtime_loop_appends: false,
             track_redundant_prelocks: false,
             exact_constant_origins: false,
         }

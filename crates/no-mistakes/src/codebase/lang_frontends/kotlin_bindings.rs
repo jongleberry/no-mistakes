@@ -64,6 +64,14 @@ fn regular_binding_scope(node: Node<'_>) -> Option<(Node<'_>, usize)> {
                 | "catch_block"
         )
     })?;
+    let scope = if scope.kind() == "block" {
+        scope
+            .parent()
+            .filter(|parent| parent.kind() == "do_while_statement")
+            .unwrap_or(scope)
+    } else {
+        scope
+    };
     let from = match scope.kind() {
         "source_file" | "class_body" | "enum_class_body" => 0,
         "catch_block" => node.end_byte(),

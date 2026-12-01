@@ -119,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "kotlin/src/main/kotlin/example/ConstructorShadow.kt"
         },
         {
+          "file": "kotlin/src/test/kotlin/example/DoWhileShadowTest.kt",
+          "line": 1,
+          "message": "kotlin/src/test/kotlin/example/DoWhileShadowTest.kt: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example",
+          "target": "kotlin/src/main/kotlin/example/DoWhileShadow.kt"
+        },
+        {
           "file": "kotlin/src/test/kotlin/example/EnumShadowTest.kt",
           "line": 1,
           "message": "kotlin/src/test/kotlin/example/EnumShadowTest.kt: test must use its corresponding source module",

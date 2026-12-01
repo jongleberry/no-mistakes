@@ -137,3 +137,24 @@ fn catch_parameter_shadows_only_inside_its_catch() {
         .calls
         .contains("OutsideValue"));
 }
+
+#[test]
+fn do_while_bindings_cover_condition_but_not_nested_or_outer_scopes() {
+    let shadow = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/DoWhileShadowTest.kt"));
+    assert!(!collect(shadow).expect("symbols").calls.contains("loopFlag"));
+    let nested = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/frontends/kotlin/src/test/kotlin/example/DoWhileNestedTest.kt"));
+    assert!(collect(nested)
+        .expect("symbols")
+        .calls
+        .contains("nestedFlag"));
+    let initializer = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/test-correspondence/kotlin-scope-regressions/do_while_initializer.kt"));
+    assert!(collect(initializer)
+        .expect("symbols")
+        .calls
+        .contains("initialFlag"));
+    let after = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/kotlin-scope-regressions/do_while_after.kt"
+    ));
+    assert!(collect(after).expect("symbols").calls.contains("afterFlag"));
+}

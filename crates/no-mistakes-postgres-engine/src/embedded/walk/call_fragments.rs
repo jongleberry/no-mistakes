@@ -5,14 +5,17 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
+mod append_pieces;
 mod collect;
 mod inline;
 mod inline_append;
 mod partial;
+mod relation_slot;
 mod runtime_loop;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 mod trace;
+use append_pieces::{append_pieces, AppendPieces};
 pub(crate) use trace::publish_call_fragments;
 use trace::BuilderTrace;
 
@@ -122,72 +125,51 @@ impl ScopeVisitor<'_> {
         if !known_builder {
             return;
         }
-        let (context, alt_prefixes, decl_depth) =
-            self.call_fragment_state.builders.get(&key).map_or_else(
-                || {
-                    (
-                        binding.sql.filter(|sql| sql.len() <= MAX_PREFIX_BYTES),
-                        Vec::new(),
-                        (0, 0),
-                    )
-                },
-                |trace| {
-                    (
-                        trace.prefix.clone(),
-                        trace.alt_prefixes.clone(),
-                        trace.decl_depth,
-                    )
-                },
-            );
+        let (context, alt_prefixes, decl_depth) = self.builder_context(&key, binding.sql);
         let deferred = self.append_crosses_function(receiver);
-        let Some(arg) = arg else {
-            if binding.initialized {
-                self.push_opaque_marker(
-                    key,
-                    call.span.start,
-                    (!deferred).then_some(context).flatten(),
-                );
-            }
-            return;
-        };
         let straight_line = !deferred && (self.control_depth, self.loop_depth) == decl_depth;
-        if !deferred
-            && binding.initialized
-            && partial::try_relation_append(
-                self,
-                &key,
-                context.as_deref(),
-                arg,
-                straight_line,
-                call.span.start,
-            )
-        {
-            return;
+        if let Some(arg) = arg {
+            if !deferred
+                && binding.initialized
+                && partial::try_relation_append(
+                    self,
+                    &key,
+                    context.as_deref(),
+                    arg,
+                    straight_line,
+                    call.span.start,
+                )
+            {
+                return;
+            }
         }
-        let mut added = inline::expand_with_context(
-            self,
-            arg,
-            context.as_deref(),
-            &alt_prefixes,
-            call.span.start,
-            straight_line,
-        );
+        let mut recovered = arg.map_or_else(Vec::new, |arg| {
+            inline::expand_with_context(
+                self,
+                arg,
+                context.as_deref(),
+                &alt_prefixes,
+                call.span.start,
+                straight_line,
+            )
+        });
         if deferred {
-            for fragment in &mut added {
+            for fragment in &mut recovered {
                 fragment.deferred_append = true;
             }
         }
         let runtime_append = self.runtime_loop_append(&key, receiver, decl_depth, param_builder);
-        if !runtime_loop::keep_unknown(self, call, &mut added, runtime_append) {
-            if binding.initialized {
-                self.push_opaque_marker(
-                    key,
-                    call.span.start,
-                    (!deferred).then_some(context).flatten(),
-                );
+        runtime_loop::keep_unknown(self, call, &mut recovered, runtime_append);
+        let added = match append_pieces(self.source, call.span.start, recovered) {
+            AppendPieces::Opaque(marker) => {
+                if binding.initialized {
+                    let prefix = (!deferred).then_some(context).flatten();
+                    self.push_opaque_marker(key, marker, prefix);
+                }
+                return;
             }
-            return;
-        }
+            AppendPieces::Recovered(added) => added,
+        };
         if runtime_append {
             self.call_fragment_state
                 .runtime_loop_appends

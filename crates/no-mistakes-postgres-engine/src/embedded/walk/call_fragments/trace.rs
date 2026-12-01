@@ -170,17 +170,13 @@ impl ScopeVisitor<'_> {
     pub(super) fn push_opaque_marker(
         &mut self,
         key: (usize, String),
-        site: u32,
+        marker: CallSqlFragment,
         prefix: Option<String>,
     ) {
-        let line =
-            no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(self.source, site as usize);
         let trace = self.call_fragment_state.builders.entry(key).or_default();
         if trace.prefix.is_none() {
             trace.prefix = prefix;
         }
-        trace
-            .fragments
-            .push(CallSqlFragment::opaque_marker(line, site));
+        trace.fragments.push(marker);
     }
 }

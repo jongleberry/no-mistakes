@@ -1,5 +1,5 @@
 use super::ScopeVisitor;
-use crate::embedded::CallSqlFragment;
+use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
@@ -51,7 +51,7 @@ pub(super) fn unknown_fragment(
         context_sql: None,
         append_site: Some(call.span.start),
         deferred_append: false,
-        assembly: Default::default(),
+        assembly: CallSqlFragmentAssembly::Opaque,
         source_origins: Default::default(),
         preceding_tokens: None,
     }

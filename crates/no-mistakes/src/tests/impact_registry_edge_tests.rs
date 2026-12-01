@@ -1,3 +1,4 @@
+use super::registry::is_runtime_registration_edge;
 use super::*;
 
 #[test]

@@ -36,6 +36,7 @@ fn explicit_ignored_changed_sources_impact_visible_tests_without_ignored_shadows
             limit_percent: None,
             limit_files: None,
             global_config_fallback: None,
+            unresolved_config: None,
             direct_test_owner: false,
             format: None,
             json: false,

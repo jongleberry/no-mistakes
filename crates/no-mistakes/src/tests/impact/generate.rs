@@ -1,0 +1,188 @@
+use super::*;
+
+/// Project an impact plan from a request-scoped graph prepared by the caller.
+/// The caller owns the graph's discovery snapshot, facts, and canonical graph.
+pub(crate) fn generate_impact_plan_with_prepared(
+    args: &ImpactArgs,
+    root: &Path,
+    config: &NoMistakesConfig,
+    impact_graph: crate::tests::impact_graph::ImpactGraph,
+) -> Result<TestPlan> {
+    let graph = &impact_graph.graph;
+    let test_filter = &impact_graph.test_filter;
+    let registry_set = compile_registry_globset(&config.tests.impact.registries);
+
+    let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
+    let mut warnings = Vec::new();
+    let mut warnings_seen: HashSet<WarningKey> = HashSet::new();
+    let mut registry_seen: HashSet<(String, String)> = HashSet::new();
+    let mut changed_files = Vec::new();
+    let mut deleted_files = Vec::new();
+
+    for (index, raw) in args.entrypoints.iter().enumerate() {
+        let structured_symbol = args.entrypoint_symbols.get(index).cloned().flatten();
+        let structured_entrypoint = structured_symbol.is_some();
+        let (raw_file, parsed_symbol) = if structured_entrypoint {
+            (PathBuf::from(raw), None)
+        } else {
+            parse_entrypoint(raw)
+        };
+        let symbol = structured_symbol
+            .filter(|symbol| !symbol.is_empty())
+            .or(parsed_symbol);
+        if symbol.is_some() && !args.include_symbols {
+            anyhow::bail!(
+                "Entrypoint `{}` uses `#symbol`; pass --symbols to enable symbol traversal.",
+                raw
+            );
+        }
+        let file = if raw_file.is_absolute() {
+            raw_file
+        } else {
+            root.join(&raw_file)
+        };
+        let normalized = no_mistakes::codebase::ts_resolver::normalize_path(&file);
+        if impact_graph.visible_files.contains(&normalized) {
+            changed_files.push(normalized.clone());
+        } else {
+            deleted_files.push(normalized.clone());
+        }
+        let start_nodes =
+            symbol_aware_start_nodes(graph, &normalized, symbol.as_ref(), args.include_symbols);
+        let rel_changed = symbol
+            .as_ref()
+            .filter(|_| args.include_symbols)
+            .map_or_else(
+                || relative_path(root, &normalized),
+                |symbol| format!("{}#{}", relative_path(root, &normalized), symbol),
+            );
+
+        // A dynamic resource call has no edge to traverse, but a directly
+        // changed consumer is still relevant to this impact query.
+        push_resource_diagnostics(graph, root, &normalized, &mut warnings, &mut warnings_seen);
+
+        // Registry hints are file-level ("this file is registered in X"); a
+        // symbol-scoped entrypoint asks about one export, so a file-level hint
+        // could be unrelated. Only emit for whole-file entrypoints.
+        if symbol.is_none() {
+            if let Some(registry_set) = registry_set.as_ref() {
+                push_registry_hints(
+                    graph,
+                    &normalized,
+                    root,
+                    registry_set,
+                    &mut warnings,
+                    &mut registry_seen,
+                );
+            }
+        }
+
+        if test_filter.is_match(root, &normalized) {
+            let rel_test = relative_path(root, &normalized);
+            let entry = selected_map
+                .entry(normalized.clone())
+                .or_insert_with(|| SelectedTest {
+                    test_file: rel_test,
+                    confidence: Confidence::High,
+                    targets: Vec::new(),
+                    reasons: Vec::new(),
+                });
+            entry.confidence = Confidence::High;
+            let reason = ImpactReason {
+                changed_file: rel_changed.clone(),
+                path: vec![rel_changed.clone()],
+                via: vec!["self".to_string()],
+                via_details: Vec::new(),
+            };
+            if !entry.reasons.contains(&reason) {
+                entry.reasons.push(reason);
+            }
+            continue;
+        }
+
+        for start_node in start_nodes {
+            let (reachable_tests, path_parents) =
+                bfs_path_find(graph, &start_node, test_filter, root);
+
+            for (test_node, edge_path) in reachable_tests {
+                let test_path = match &test_node {
+                    NodeId::File(p) => p.to_path_buf(),
+                    _ => continue,
+                };
+                let rel_test = relative_path(root, &test_path);
+                let path_conf = path_confidence(&edge_path);
+
+                let mut node_chain = Vec::new();
+                let mut reverse_details = Vec::new();
+                let mut curr = test_node.clone();
+                node_chain.push(slash_node_name(&curr, root));
+
+                while let Some((parent, kind)) = path_parents.get(&curr) {
+                    if let Some(file) = curr.as_file() {
+                        push_resource_diagnostics(
+                            graph,
+                            root,
+                            file,
+                            &mut warnings,
+                            &mut warnings_seen,
+                        );
+                    }
+                    node_chain.push(slash_node_name(parent, root));
+                    reverse_details.push(resource_edge_detail(graph, &curr, parent, *kind, root));
+                    crate::tests::push_edge_warning(
+                        root,
+                        &curr,
+                        parent,
+                        *kind,
+                        &mut warnings,
+                        &mut warnings_seen,
+                    );
+                    curr = parent.clone();
+                }
+                if let Some(file) = curr.as_file() {
+                    push_resource_diagnostics(graph, root, file, &mut warnings, &mut warnings_seen);
+                }
+                node_chain.reverse();
+                reverse_details.reverse();
+
+                let via_strings: Vec<String> = edge_path
+                    .iter()
+                    .map(|k| crate::tests::plan::impact_reason_label(*k).to_string())
+                    .collect();
+
+                let reason = ImpactReason {
+                    changed_file: rel_changed.clone(),
+                    path: node_chain,
+                    via: via_strings,
+                    via_details: reverse_details,
+                };
+
+                let entry = selected_map
+                    .entry(test_path)
+                    .or_insert_with(|| SelectedTest {
+                        test_file: rel_test,
+                        confidence: path_conf,
+                        targets: Vec::new(),
+                        reasons: Vec::new(),
+                    });
+
+                if path_conf > entry.confidence {
+                    entry.confidence = path_conf;
+                }
+                if !entry.reasons.contains(&reason) {
+                    entry.reasons.push(reason);
+                }
+            }
+        }
+    }
+
+    Ok(finish::finish(
+        root,
+        &impact_graph,
+        &changed_files,
+        &deleted_files,
+        selected_map,
+        warnings,
+        warnings_seen,
+    ))
+}

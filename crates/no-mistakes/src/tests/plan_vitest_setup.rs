@@ -27,7 +27,7 @@ pub(super) fn apply_union_fallback(
         .values()
         .map(|test| test.test_file.clone())
         .collect::<HashSet<_>>();
-    let Some((reason, picked)) = configured_plan::vitest_setup_fallback::selection(
+    let Some(fallback) = configured_plan::vitest_setup_fallback::selection(
         root,
         changed_files,
         deleted_files,
@@ -38,7 +38,7 @@ pub(super) fn apply_union_fallback(
     ) else {
         return Ok(None);
     };
-    for test in picked {
+    for test in fallback.picked {
         selected_map
             .entry(root.join(&test.test_file))
             .and_modify(|existing| {
@@ -46,5 +46,6 @@ pub(super) fn apply_union_fallback(
             })
             .or_insert(test);
     }
-    Ok(Some(reason))
+    warnings.extend(fallback.diagnostics);
+    Ok(Some(fallback.reason))
 }

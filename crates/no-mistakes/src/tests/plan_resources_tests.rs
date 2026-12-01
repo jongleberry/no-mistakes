@@ -28,6 +28,7 @@ fn resource_plan_args(root: &Path, changed: PathBuf) -> PlanArgs {
         limit_percent: None,
         limit_files: None,
         global_config_fallback: None,
+        unresolved_config: None,
         direct_test_owner: false,
         format: None,
         json: true,

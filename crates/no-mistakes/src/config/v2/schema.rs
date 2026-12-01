@@ -2,7 +2,7 @@ pub use super::test_plan::{
     NamedFullSuiteTrigger, TestPlanConfig, TestPlanDependencies, TestPlanEnvironment,
     TestPlanFrameworkConfig, TestPlanGroup, TestPlanGroupType,
     TestPlanIgnoredChangedTestsFramework, TestPlanLimit, TestPlanPercent,
-    TestPlanProjectDependency, TestPlanTargetedProjectDependency,
+    TestPlanProjectDependency, TestPlanTargetedProjectDependency, UnresolvedTestConfig,
 };
 pub use crate::changes::config::{ChangeCategory, ChangeRule, ChangesConfig, IdRule, KeysOf};
 use serde::{Deserialize, Serialize};

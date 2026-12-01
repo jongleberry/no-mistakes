@@ -29,6 +29,7 @@ fn setup(specifier: Option<&str>) -> VitestSetupDependency {
     VitestSetupDependency {
         field: VitestSetupField::SetupFiles,
         specifier: specifier.map(str::to_string),
+        dynamic_expression: None,
         needs_final_catalog_reparse: false,
         unresolved_config_extends: None,
         config_extends_provenance: false,
@@ -77,10 +78,10 @@ fn dynamic_setup_falls_back_to_its_owner_scope() {
         10,
     )
     .expect("owner-scope change must be conservative");
-    assert!(result.0.contains("owning project"));
+    assert!(result.reason.contains("owning project"));
     assert_eq!(
         result
-            .1
+            .picked
             .iter()
             .map(|test| test.test_file.as_str())
             .collect::<Vec<_>>(),
@@ -101,8 +102,8 @@ fn unresolved_literal_matches_deleted_extension_candidate() {
         10,
     )
     .expect("deleted literal candidate must trigger fallback");
-    assert_eq!(result.1.len(), 1);
-    assert_eq!(result.1[0].test_file, "unit/a.test.ts");
+    assert_eq!(result.picked.len(), 1);
+    assert_eq!(result.picked[0].test_file, "unit/a.test.ts");
 }
 
 #[test]
@@ -123,8 +124,8 @@ fn dynamic_setup_tracks_imported_helper_outside_owner_scope() {
         10,
     )
     .expect("a dynamic setup helper must trigger the owning fallback");
-    assert_eq!(result.1.len(), 1);
-    assert_eq!(result.1[0].test_file, "unit/a.test.ts");
+    assert_eq!(result.picked.len(), 1);
+    assert_eq!(result.picked[0].test_file, "unit/a.test.ts");
 
     let deleted = selection(
         root,
@@ -136,8 +137,8 @@ fn dynamic_setup_tracks_imported_helper_outside_owner_scope() {
         10,
     )
     .expect("a deleted dynamic setup helper must trigger the owning fallback");
-    assert_eq!(deleted.1.len(), 1);
-    assert_eq!(deleted.1[0].test_file, "unit/a.test.ts");
+    assert_eq!(deleted.picked.len(), 1);
+    assert_eq!(deleted.picked[0].test_file, "unit/a.test.ts");
 }
 
 #[test]
@@ -160,9 +161,9 @@ fn mixed_unresolved_and_deleted_resolved_setup_reasons_are_truthful() {
         10,
     )
     .expect("both setup fallback triggers must select the owner scope");
-    assert!(result.0.contains("could not be resolved statically"));
+    assert!(result.reason.contains("could not be resolved statically"));
     assert!(result
-        .0
+        .reason
         .contains("transitive dependency of a resolved setup was deleted"));
 }
 
@@ -216,7 +217,7 @@ fn resolved_config_trigger_mixes_truthfully_with_unsafe_and_deleted_setups() {
             10,
         )
         .expect("mixed configuration fallback must be conservative");
-        assert!(result.0.contains(expected), "{result:#?}");
+        assert!(result.reason.contains(expected), "{result:#?}");
     }
 }
 
@@ -235,8 +236,8 @@ fn known_owner_without_eligible_tests_does_not_widen_to_framework() {
         10,
     )
     .expect("known owner-scope change must still record fallback");
-    assert!(result.0.contains("owning project"));
-    assert!(result.1.is_empty(), "{result:#?}");
+    assert!(result.reason.contains("owning project"));
+    assert!(result.picked.is_empty(), "{result:#?}");
 }
 
 #[test]
@@ -257,8 +258,8 @@ fn missing_owner_identity_uses_framework_fallback() {
         10,
     )
     .expect("unknown ownership should use framework fallback");
-    assert!(result.0.contains("discovered Vitest tests"));
-    assert_eq!(result.1.len(), 2);
+    assert!(result.reason.contains("discovered Vitest tests"));
+    assert_eq!(result.picked.len(), 2);
 }
 
 #[test]
@@ -284,7 +285,7 @@ fn unnamed_vitest_owner_uses_its_include_scope() {
     .expect("an unnamed owner still has a project filter");
     assert_eq!(
         result
-            .1
+            .picked
             .iter()
             .map(|test| test.test_file.as_str())
             .collect::<Vec<_>>(),
@@ -316,7 +317,7 @@ fn unnamed_vitest_owner_does_not_cross_select_an_overlapping_config() {
     )
     .expect("the setup still has a known owner");
     assert!(
-        result.1.is_empty(),
+        result.picked.is_empty(),
         "wrong config target must not be selected"
     );
 }

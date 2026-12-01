@@ -118,6 +118,7 @@ fn add_unresolved_config_extends(
     let fallback = VitestSetupDependency {
         field: VitestSetupField::SetupFiles,
         specifier: None,
+        dynamic_expression: None,
         needs_final_catalog_reparse: false,
         unresolved_config_extends: Some(specifier),
         config_extends_provenance: false,
@@ -143,6 +144,7 @@ fn add_config_extends_provenance(
     let provenance = VitestSetupDependency {
         field: VitestSetupField::SetupFiles,
         specifier: None,
+        dynamic_expression: None,
         needs_final_catalog_reparse: false,
         unresolved_config_extends: None,
         config_extends_provenance: true,

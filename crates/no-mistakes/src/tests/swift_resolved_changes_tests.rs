@@ -25,6 +25,7 @@ fn plan_args(root: &Path, changed: PathBuf, base: Option<&str>, fallback: bool) 
         limit_percent: None,
         limit_files: None,
         global_config_fallback: Some(fallback),
+        unresolved_config: None,
         direct_test_owner: false,
         format: None,
         json: false,

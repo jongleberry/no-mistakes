@@ -7,6 +7,8 @@ pub use named_triggers::NamedFullSuiteTrigger;
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct TestPlanConfig {
+    #[serde(skip_serializing_if = "is_warn")]
+    pub unresolved_config: UnresolvedTestConfig,
     pub dotnet: TestPlanFrameworkConfig,
     pub playwright: TestPlanFrameworkConfig,
     pub vitest: TestPlanFrameworkConfig,
@@ -21,6 +23,18 @@ pub struct TestPlanConfig {
     pub elixir: TestPlanFrameworkConfig,
     pub dart: TestPlanFrameworkConfig,
     pub jest: TestPlanFrameworkConfig,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, Default, PartialEq, Eq, clap::ValueEnum)]
+#[serde(rename_all = "kebab-case")]
+pub enum UnresolvedTestConfig {
+    #[default]
+    Warn,
+    Error,
+}
+
+fn is_warn(value: &UnresolvedTestConfig) -> bool {
+    *value == UnresolvedTestConfig::Warn
 }
 
 /// Raw deserialization target that accepts both `fullSuiteTriggers` (current)

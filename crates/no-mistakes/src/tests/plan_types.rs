@@ -1,0 +1,134 @@
+use super::PlanIncompleteness;
+use no_mistakes::codebase::test_discovery::TestExecutionTarget;
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
+pub struct TestPlan {
+    /// Complete normalized changed-file inventory used to prepare this plan.
+    #[serde(default)]
+    pub changed_files: Vec<String>,
+    pub selected_tests: Vec<SelectedTest>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<TestPlanGroupResult>,
+    pub warnings: Vec<Warning>,
+    pub fallback_triggered: bool,
+    pub fallback_reason: Option<String>,
+    /// Dependency coverage this plan could not finish. `fallback_triggered` is
+    /// not a completeness guarantee: a scoped setup fallback can still be true
+    /// while manifest or lockfile baselines are missing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete: Vec<PlanIncompleteness>,
+    /// Selected tests grouped by runner/config/project for CI command assembly.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub execution_targets: Vec<GroupedExecutionTarget>,
+    /// Markdown comment, present when `includeComment` / `--include-comment` is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comment: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
+pub struct GroupedExecutionTarget {
+    pub runner: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    /// Path-prefix display name, such as a Swift package root.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub base_command: Vec<String>,
+    /// Runner flags without test file paths.
+    pub runner_args: Vec<String>,
+    pub test_files: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct SelectedTest {
+    pub test_file: String,
+    pub confidence: Confidence,
+    pub reasons: Vec<ImpactReason>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<TestExecutionTarget>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct TestPlanGroupResult {
+    pub r#type: String,
+    pub selected: Vec<String>,
+    pub remaining: usize,
+    pub limit: Option<usize>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "lowercase")]
+pub enum Confidence {
+    Low = 0,
+    Medium = 1,
+    High = 2,
+}
+
+impl Confidence {
+    pub fn display_emoji(self) -> &'static str {
+        match self {
+            Confidence::Low => "🔴 Low",
+            Confidence::Medium => "🟡 Medium",
+            Confidence::High => "🟢 High",
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct ImpactReason {
+    pub changed_file: String,
+    pub path: Vec<String>,
+    pub via: Vec<String>,
+    /// Optional metadata for the corresponding `via` entry.  This stays
+    /// absent for existing edge kinds so historical plan JSON is unchanged.
+    #[serde(default, skip_serializing_if = "all_via_details_none")]
+    pub via_details: Vec<Option<ImpactEdgeDetail>>,
+}
+
+fn all_via_details_none(details: &[Option<ImpactEdgeDetail>]) -> bool {
+    details.iter().all(Option::is_none)
+}
+
+/// Debug provenance for an edge in a selected test-impact path.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum ImpactEdgeDetail {
+    Resource {
+        consumer_file: String,
+        call_sites: Vec<ResourceCallSite>,
+    },
+    VitestSetup {
+        field: String,
+    },
+}
+
+/// One static resource API call that contributed to a resource graph edge.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct ResourceCallSite {
+    pub call_kind: String,
+    pub line: u32,
+}
+
+impl Ord for ResourceCallSite {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        (self.line, &self.call_kind).cmp(&(other.line, &other.call_kind))
+    }
+}
+
+impl PartialOrd for ResourceCallSite {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct Warning {
+    pub r#type: String,
+    pub message: String,
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+}

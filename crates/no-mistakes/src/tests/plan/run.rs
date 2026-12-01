@@ -12,6 +12,9 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     };
     let output = super::super::plan_output::render(&plan, format, "tests plan")?;
     crate::invocation::commit_timeout()?;
+    for warning in super::super::unresolved_config::diagnostics(&plan) {
+        eprintln!("Warning: {warning}");
+    }
     print!("{output}");
     Ok(ExitCode::SUCCESS)
 }

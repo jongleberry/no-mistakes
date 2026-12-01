@@ -140,9 +140,13 @@ fn setup_dependency(
     } else {
         BTreeSet::from([ctx.path.to_path_buf()])
     };
+    let dynamic_expression = specifier
+        .is_none()
+        .then(|| expression.span().source_text(ctx.source).to_string());
     VitestSetupDependency {
         field,
         specifier,
+        dynamic_expression,
         needs_final_catalog_reparse: false,
         unresolved_config_extends: None,
         config_extends_provenance: false,

@@ -15,6 +15,9 @@ pub(super) fn resolve_args(args: &PlanArgs) -> Result<PlanArgs> {
     {
         anyhow::bail!("--direct-test-owner conflicts with --limit-percent, --limit-files, and --global-config-fallback; remove those policy overrides because direct ownership bypasses configured plan policy");
     }
+    if args.direct_test_owner && args.unresolved_config.is_some() {
+        anyhow::bail!("--direct-test-owner conflicts with --unresolved-config");
+    }
     if args.direct_test_owner && args.changes.is_some() {
         anyhow::bail!("--direct-test-owner conflicts with --changes");
     }

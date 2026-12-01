@@ -31,7 +31,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
         global_limit,
         has_global_limit,
         lockfile_seed_result,
-        vitest_setup_fallback,
+        mut vitest_setup_fallback,
         selection,
     } = inputs;
     let all_tests = &discovered_tests.tests;
@@ -163,6 +163,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
         );
     }
 
+    warnings.extend(vitest_setup_fallback.diagnostics);
     let mut plan = TestPlan {
         changed_files: Vec::new(),
         selected_tests: sorted_selected_tests(selected_map),

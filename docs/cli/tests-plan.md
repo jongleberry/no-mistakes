@@ -147,6 +147,20 @@ confidence, edge kinds, edge provenance when available, fallback state, and
 warnings. Self-selected tests are rendered as node provenance rather than a
 dangling edge. Use JSON when another program needs the same structured fields.
 
+## Fallback from an unresolved runner config
+
+When an unresolved Vitest setup or config `extends` declaration causes a
+fallback, or the plan selects tests using fallback Playwright matchers, the
+planner prints a warning to stderr. The warning names the file, line, and
+expression and suggests a static rewrite. JSON on stdout retains its existing
+fields and includes a `test-config-fallback` entry in `warnings`.
+`--format explain` shows the same diagnostic in the plan.
+
+Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
+to `error` in CI for a non-zero exit and an empty stdout. Pass
+`--unresolved-config warn` or `--unresolved-config error` to override the
+config for a single command. The default is `warn`.
+
 The configured `direct` group selects changed tests (`via: self`) and tests
 one reverse import-family or same-directory `TestOf` edge away from a changed
 file. Those 1-hop importers consume the environment budget before the
@@ -161,7 +175,7 @@ that framework plus only framework-owned tests connected by exactly one reverse
 canonical graph edge, then attaches their execution targets. It ignores the
 selected environment's groups, includes/excludes, limits, samples, and fallback
 policy; `--entrypoint`, `--limit-percent`, `--limit-files`, and
-`--global-config-fallback` therefore conflict with it. Direct-owner selection
+`--global-config-fallback` conflict with it, as does `--unresolved-config`. Direct-owner selection
 is intentionally bounded to changed files and one reverse canonical graph edge;
 use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Its result contains one `direct-test-owner` group and never reports

@@ -21,6 +21,7 @@ pub(crate) fn generate_plan_with_prepared(
     if args.framework.is_none() || args.direct_test_owner {
         retain_include_glob(&mut plan, &args.include_glob)?;
     }
+    super::super::unresolved_config::apply(args, prepared, &mut plan)?;
     plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
     Ok(plan)
 }

@@ -38,6 +38,7 @@ fn setup(
     VitestSetupDependency {
         field,
         specifier: None,
+        dynamic_expression: None,
         needs_final_catalog_reparse: false,
         unresolved_config_extends: None,
         config_extends_provenance: extends,
@@ -89,9 +90,19 @@ fn catalog_error_without_a_file_uses_vitest_config() {
 fn config_failures_keep_the_earliest_path_over_setup_holes() {
     let middle = project(Some("m.ts"), "[");
     let mut earliest = project(Some("a.ts"), "**/*.mts");
-    earliest.matcher_warnings.push("dynamic".to_string());
+    earliest.matcher_warnings.push(crate::codebase::playwright_facts::test_patterns::PatternWarning {
+        path: "dynamic.ts".into(),
+        line: 1,
+        property: "testMatch".into(),
+        expression: "pattern()".into(),
+    });
     let mut later = project(Some("z.ts"), "**/*.mts");
-    later.matcher_warnings.push("other".to_string());
+    later.matcher_warnings.push(crate::codebase::playwright_facts::test_patterns::PatternWarning {
+        path: "other.ts".into(),
+        line: 1,
+        property: "testMatch".into(),
+        expression: "pattern()".into(),
+    });
     let mut hole = project(Some("hole.ts"), "**/*.mts");
     hole.vitest_setup.push(setup(
         VitestSetupField::SetupFiles,

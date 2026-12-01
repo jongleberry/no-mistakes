@@ -34,6 +34,7 @@ fn plan(root: &Path, base: Option<&str>, changed_file: Vec<PathBuf>) -> crate::t
         limit_percent: None,
         limit_files: None,
         global_config_fallback: Some(false),
+        unresolved_config: None,
         direct_test_owner: false,
         format: None,
         json: false,

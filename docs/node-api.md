@@ -1392,6 +1392,17 @@ appears as an `invalid-baseline` finding. See the
 [command](cli/postgres-lock-inventory.md) for keys and baseline workflow.
 
 
+## Test plan fallback policy
+
+`testsPlan({ root, framework: "vitest", changedFiles, unresolvedConfig: "error" })`
+rejects with the config file, line, expression, and suggested rewrite if an
+unresolved runner config causes fallback. The exported `UnresolvedTestConfig`
+type is `"warn" | "error"`. Omit the option to use
+[`testPlan.unresolvedConfig`](configuration/test-plan.md#unresolved-runner-config),
+which defaults to `"warn"` and returns the plan with a structured
+`test-config-fallback` warning.
+
+
 ## Categorized local changes
 
 `changesDiff({ baseRoot, headRoot, config })` asynchronously compares two local

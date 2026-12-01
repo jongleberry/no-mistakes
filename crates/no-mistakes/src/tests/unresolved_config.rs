@@ -1,0 +1,113 @@
+use super::prepared_plan::PreparedTestPlanRequest;
+use super::{PlanArgs, TestFramework, TestPlan, Warning};
+use crate::config::v2::schema::UnresolvedTestConfig;
+use anyhow::Result;
+use std::collections::BTreeSet;
+
+const WARNING_TYPE: &str = "test-config-fallback";
+
+pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
+    Warning {
+        r#type: WARNING_TYPE.into(),
+        file,
+        line: Some(line),
+        message: format!(
+            "Test plan fell back because a runner config could not be read statically. {message}"
+        ),
+    }
+}
+
+pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
+    plan.warnings
+        .iter()
+        .filter(|warning| warning.r#type == WARNING_TYPE)
+        .map(|warning| {
+            format!(
+                "{}:{}: {}",
+                warning.file,
+                warning.line.unwrap_or(1),
+                warning.message
+            )
+        })
+}
+
+pub(super) fn apply(
+    args: &PlanArgs,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) -> Result<()> {
+    if args.direct_test_owner {
+        return Ok(());
+    }
+    if matches!(args.framework, None | Some(TestFramework::Playwright)) {
+        let warnings = prepared.playwright_matcher_fallbacks(plan)?;
+        if !warnings.is_empty() {
+            plan.fallback_triggered = true;
+            let reason = "Playwright test matchers could not be resolved statically";
+            let combined = plan.fallback_reason.take().map_or_else(
+                || reason.to_string(),
+                |existing| format!("{existing}; {reason}"),
+            );
+            plan.fallback_reason = Some(combined);
+            plan.warnings.extend(warnings);
+        }
+    }
+    if args
+        .unresolved_config
+        .unwrap_or(prepared.config.test_plan.unresolved_config)
+        == UnresolvedTestConfig::Error
+    {
+        let diagnostics = diagnostics(plan).collect::<Vec<_>>();
+        if !diagnostics.is_empty() {
+            anyhow::bail!("{}", diagnostics.join("\n"));
+        }
+    }
+    Ok(())
+}
+
+impl PreparedTestPlanRequest {
+    fn playwright_matcher_fallbacks(&self, plan: &TestPlan) -> Result<Vec<Warning>> {
+        let Some(projects) = self.playwright_projects() else {
+            return Ok(Vec::new());
+        };
+        if plan.selected_tests.is_empty()
+            || projects
+                .iter()
+                .all(|project| project.matcher_warnings.is_empty())
+        {
+            return Ok(Vec::new());
+        }
+        let discovered = self.discover_tests(TestFramework::Playwright)?;
+        let targets = plan
+            .selected_tests
+            .iter()
+            .flat_map(|test| {
+                discovered
+                    .targets_by_path
+                    .get(&self.root.join(&test.test_file))
+            })
+            .flatten()
+            .map(|target| (target.config.as_deref(), target.project.as_deref()))
+            .collect::<BTreeSet<_>>();
+        let warnings = projects
+            .iter()
+            .filter(|project| targets.contains(&(project.config.as_deref(), project.runner_project_arg.as_deref())))
+            .flat_map(|project| &project.matcher_warnings)
+            .map(|pattern| {
+                (
+                    super::plan::relative_path(&self.root, &pattern.path),
+                    pattern.line as u32,
+                    format!(
+                        "Playwright `{}` expression `{}` could not be resolved statically. Use literal string globs or supported regular expression literals.",
+                        pattern.property,
+                        pattern.expression.escape_debug(),
+                    ),
+                )
+            })
+            .collect::<BTreeSet<_>>();
+        Ok(warnings
+            .into_iter()
+            .map(|(file, line, message)| warning(file, line, message))
+            .collect())
+    }
+}

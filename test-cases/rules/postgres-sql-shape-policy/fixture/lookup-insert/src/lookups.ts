@@ -284,3 +284,13 @@ export async function schemaQualifiedKeyWithAlias(name: string) {
   await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
   return await query('SELECT t.id FROM public.event_types AS t WHERE public.event_types.name = $1', [name])
 }
+
+export async function boundedInsertSource(name: string) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) LIMIT 0 ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT id FROM public.event_types WHERE name = $1', [name])
+}
+
+export async function sampledRead(name: string) {
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+  return await query('SELECT id FROM public.event_types TABLESAMPLE SYSTEM (0) WHERE name = $1', [name])
+}

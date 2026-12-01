@@ -57,6 +57,9 @@ fn insertion(insert: &Insert, positions: PlaceholderPositions<'_>) -> Option<Loo
                 .is_some_and(|ident| ident_key(ident) == column))
     })?;
     let query = insert.source.as_deref()?;
+    if query.limit_clause.is_some() || query.fetch.is_some() {
+        return None;
+    }
     let SetExpr::Values(values) = query.body.as_ref() else {
         return None;
     };
@@ -98,6 +101,13 @@ fn read(query: &Query, positions: PlaceholderPositions<'_>) -> Option<LookupStep
         return None;
     };
     if !table.joins.is_empty()
+        || matches!(
+            &table.relation,
+            TableFactor::Table {
+                sample: Some(_),
+                ..
+            }
+        )
         || select.selection.is_none()
         || select.into.is_some()
         || select.having.is_some()

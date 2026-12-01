@@ -75,7 +75,8 @@ fn owner_only_parse_count_ignores_other_threads() {
     let registry = ParseCountRegistry::default();
     registry.record(&file);
     registry.begin(&root);
-    registry.record(Path::new("/virtual/unrelated.ts"));
+    let unrelated = std::env::current_dir().unwrap().join("unrelated.ts");
+    registry.record(&unrelated);
     assert!(registry.finish(&root).is_empty());
 }
 

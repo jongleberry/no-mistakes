@@ -56,8 +56,8 @@ pub const TRANSACTION_CONTROL_KINDS: &[&str] = &[
 pub(in super::super) fn record(
     sql: &str,
     facts: &mut SqlSchemaFileFacts,
-) -> Vec<sqlparser::tokenizer::Location> {
-    let do_positions = direct(sql, false, facts);
+) -> Vec<sqlparser::tokenizer::Span> {
+    let do_spans = direct(sql, false, facts);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
     for body in super::super::dynamic::peeled_schema_bodies(sql) {
@@ -77,22 +77,22 @@ pub(in super::super) fn record(
             facts.setting_uses.push(setting);
         }
     }
-    do_positions
+    do_spans
 }
 
 fn direct(
     sql: &str,
     procedural: bool,
     facts: &mut SqlSchemaFileFacts,
-) -> Vec<sqlparser::tokenizer::Location> {
-    let mut do_positions = Vec::new();
+) -> Vec<sqlparser::tokenizer::Span> {
+    let mut do_spans = Vec::new();
     let normalized = normalize_copy_data_for_tokens(sql);
     let tokens = tokenize_raw_unicode(sql);
     for code in significant_chunks(&tokens) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
-        if !procedural && statement.first().is_some_and(|token| word(token, "DO")) {
-            do_positions.push(statement[0].span.start);
+        if let Some(span) = do_span(statement, procedural) {
+            do_spans.push(span);
         }
         if let Some(kind) = new_kind(statement) {
             facts.statement_kinds.push(SqlStatementKind {
@@ -118,7 +118,13 @@ fn direct(
     } else {
         atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     }
-    do_positions
+    do_spans
+}
+
+fn do_span(statement: &[&TokenWithSpan], procedural: bool) -> Option<sqlparser::tokenizer::Span> {
+    let (first, last) = statement.first().zip(statement.last())?;
+    (!procedural && word(first, "DO"))
+        .then(|| sqlparser::tokenizer::Span::new(first.span.start, last.span.end))
 }
 
 fn significant_chunks(tokens: &[TokenWithSpan]) -> impl Iterator<Item = Vec<&TokenWithSpan>> {

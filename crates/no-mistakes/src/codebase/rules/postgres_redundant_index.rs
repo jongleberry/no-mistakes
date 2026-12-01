@@ -12,6 +12,7 @@ mod allow;
 mod catalog;
 #[path = "postgres_redundant_index/scan/findings.rs"]
 mod findings;
+mod migration_definitions;
 mod order;
 mod redundancy;
 mod scan;
@@ -31,6 +32,7 @@ pub(crate) struct Options {
     pub(crate) allowed_indexes: Vec<String>,
     pub(crate) advise_narrower_partial_twins: bool,
     pub(crate) narrower_partial_twin_reasons: BTreeMap<String, String>,
+    pub(crate) detect_repeated_definitions: bool,
 }
 
 struct CompiledOptions {
@@ -39,6 +41,7 @@ struct CompiledOptions {
     allowed_indexes: BTreeSet<String>,
     sql_allowed_index_names: BTreeMap<String, Vec<String>>,
     narrower_partial_twin_reasons: BTreeMap<String, String>,
+    detect_repeated_definitions: bool,
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
@@ -62,6 +65,10 @@ pub(crate) fn check_with_files_sources_and_facts(
         anyhow::ensure!(
             !options.advise_narrower_partial_twins || options.use_schema_catalog,
             "{RULE_ID}: adviseNarrowerPartialTwins requires useSchemaCatalog"
+        );
+        anyhow::ensure!(
+            !options.detect_repeated_definitions || !options.use_schema_catalog,
+            "{RULE_ID}: detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)"
         );
         anyhow::ensure!(
             options
@@ -123,6 +130,7 @@ fn compile_options(opts: &Options) -> CompiledOptions {
         allowed_indexes: opts.allowed_indexes.iter().cloned().collect(),
         sql_allowed_index_names,
         narrower_partial_twin_reasons: opts.narrower_partial_twin_reasons.clone(),
+        detect_repeated_definitions: opts.detect_repeated_definitions,
     }
 }
 

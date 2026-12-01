@@ -1,4 +1,5 @@
-use super::{leading_index_column, qualified_relation};
+use super::qualified_relation;
+use crate::schema::index_column_name;
 use crate::types::{SqlCreateIndexMetadata, SqlDropIndexMetadata, SqlIndexParam};
 use crate::{idents::object_name_identity, order_by_ascending};
 use sqlparser::ast::{ColumnOption, IndexColumn, IndexType, ObjectName, TableConstraint};
@@ -138,7 +139,7 @@ fn index_params(columns: &[IndexColumn]) -> Vec<SqlIndexParam> {
 
 fn index_param(column: &IndexColumn) -> SqlIndexParam {
     SqlIndexParam {
-        name: leading_index_column(column),
+        name: index_column_name(column),
         expression: column.column.expr.to_string(),
         opclass: column.operator_class.as_ref().map(qualified_relation),
         ordering: match order_by_ascending(&column.column.options) {

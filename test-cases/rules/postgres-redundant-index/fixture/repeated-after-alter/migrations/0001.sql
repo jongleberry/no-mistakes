@@ -1,0 +1,13 @@
+CREATE TABLE public.items (id integer, old_value text, keep_value text);
+CREATE INDEX items_old_idx ON public.items (lower(old_value));
+CREATE INDEX items_keep_idx ON public.items (keep_value);
+CREATE INDEX items_id_idx ON public.items (id);
+CREATE FUNCTION public.item_count() RETURNS bigint LANGUAGE SQL AS 'SELECT COUNT(*) FROM public.items';
+CREATE TABLE public.parent_items (removed text, stable text);
+CREATE TABLE public.child_items () INHERITS (public.parent_items);
+CREATE TABLE public.unrelated_items (removed text);
+CREATE INDEX child_removed_idx ON public.child_items (removed);
+CREATE INDEX unrelated_removed_idx ON public.unrelated_items (removed);
+CREATE TABLE public.constraint_items (key_value integer, another_key integer);
+CREATE UNIQUE INDEX items_promoted_idx ON public.constraint_items (key_value);
+CREATE FUNCTION public.inspect_item(value public.items[]) RETURNS integer LANGUAGE SQL AS 'SELECT cardinality(value)';

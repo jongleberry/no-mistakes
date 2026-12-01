@@ -29,7 +29,7 @@ pub(super) fn scan(
     let indexes = live_indexes(root, &facts, &index_drops, &table_drops);
     let groups = CaseGroups::collect(indexes.values().flatten().map(|live| live.index));
     let mut used = BTreeSet::new();
-    let mut findings = Vec::new();
+    let mut findings = super::migration_definitions::scan(root, &facts, opts);
     for table_indexes in indexes.values() {
         findings.extend(scan_table(
             root,

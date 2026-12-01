@@ -1,7 +1,7 @@
 use crate::types::SqlSchemaFileFacts;
 use sqlparser::{
     ast::Statement,
-    tokenizer::{Location, TokenWithSpan},
+    tokenizer::{Location, Span, TokenWithSpan},
 };
 
 enum Transaction {
@@ -21,11 +21,12 @@ pub(in crate::migration) fn record_migration_policy(
     sql: &str,
     facts: &mut SqlSchemaFileFacts,
     sources: Option<Sources<'_>>,
-) {
-    let do_positions = super::record_new(sql, facts);
+) -> Vec<Span> {
+    let do_spans = super::record_new(sql, facts);
     if let Some((statements, tokens, locations)) = sources {
-        record_transactions(facts, statements, tokens, locations, &do_positions);
+        record_transactions(facts, statements, tokens, locations, &do_spans);
     }
+    do_spans
 }
 
 fn record_transactions(
@@ -33,7 +34,7 @@ fn record_transactions(
     statements: &[Statement],
     tokens: &[&[TokenWithSpan]],
     locations: Option<&[Location]>,
-    do_positions: &[Location],
+    do_spans: &[Span],
 ) {
     use Transaction::{OneStatement, Other, Outside, Started};
 
@@ -78,9 +79,8 @@ fn record_transactions(
                 },
             ) => {
                 let commit = statement_position(index, statement);
-                let next_do =
-                    do_positions.get(do_positions.partition_point(|position| *position < start));
-                if next_do.is_none_or(|position| *position > commit) {
+                let next_do = do_spans.get(do_spans.partition_point(|span| span.start < start));
+                if next_do.is_none_or(|span| span.start > commit) {
                     facts
                         .single_statement_transactions
                         .push(start.line.max(1) as usize);

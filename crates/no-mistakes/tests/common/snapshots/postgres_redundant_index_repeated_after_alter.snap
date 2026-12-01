@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "alter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0003.sql",
+          "line": 2,
+          "message": "index \"public\".\"items_keep_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_keep_idx ON public.current_items (keep_value);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0003.sql",
+          "line": 3,
+          "message": "index \"public\".\"items_id_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_id_idx ON public.current_items (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0003.sql",
+          "line": 4,
+          "message": "function \"public\".\"item_count\"() was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION public.item_count() RETURNS bigint LANGUAGE SQL AS 'SELECT COUNT(*) FROM public.current_items';",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0003.sql",
+          "line": 6,
+          "message": "index \"public\".\"unrelated_removed_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX unrelated_removed_idx ON public.unrelated_items (removed);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

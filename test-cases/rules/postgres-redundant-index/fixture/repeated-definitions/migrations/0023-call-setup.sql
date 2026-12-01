@@ -1,0 +1,1 @@
+CREATE FUNCTION call_rebuild() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;

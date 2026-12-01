@@ -32,6 +32,61 @@ pub struct SqlDeclaredIdentifier {
     pub line: usize,
 }
 
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SqlMigrationDefinition {
+    pub name: Vec<String>,
+    pub argument_types: Option<Vec<String>>,
+}
+
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SqlMigrationDefinitionEvent {
+    Create {
+        definition: SqlMigrationDefinition,
+        unqualified_index_table: Option<String>,
+        index_owner: Option<SqlMigrationIndexOwner>,
+        line: usize,
+    },
+    Drop(SqlMigrationDefinition),
+    DropIndex(Vec<String>),
+    DropTable {
+        table: [String; 2],
+        qualified: bool,
+    },
+    DropFunction(Vec<String>),
+    ResetDefinitions,
+    ResetFunctions,
+    ResetIndexes,
+    TableInheritance {
+        table: [String; 2],
+        parent: [String; 2],
+        add: bool,
+        partition: bool,
+        qualified: bool,
+    },
+    AlterIndexOwner {
+        table: [String; 2],
+        effect: SqlMigrationIndexEffect,
+        qualified: bool,
+    },
+    SearchPath {
+        default: bool,
+        assignment: bool,
+        local: bool,
+    },
+    TemporaryTable {
+        name: String,
+        on_commit_drop: bool,
+    },
+    TransactionStart,
+    TransactionEnd {
+        chain: bool,
+        rolled_back: bool,
+    },
+    Reset,
+}
+
 /// One SQL chunk that lenient parsing recovered partially or could not recover.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlUnanalyzableStatement {
@@ -87,6 +142,8 @@ pub struct SqlSchemaFileFacts {
     pub not_valid_constraints: Vec<SqlNamedConstraint>,
     pub validated_constraints: Vec<SqlNamedConstraint>,
     pub declared_identifiers: Vec<SqlDeclaredIdentifier>,
+    #[doc(hidden)]
+    pub definition_events: Vec<SqlMigrationDefinitionEvent>,
 }
 
 impl SqlSchemaFileFacts {
@@ -100,4 +157,20 @@ impl SqlSchemaFileFacts {
         }
         self.path = path;
     }
+}
+
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlMigrationIndexOwner {
+    pub table: [String; 2],
+    pub columns: std::collections::BTreeSet<String>,
+}
+
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SqlMigrationIndexEffect {
+    DropColumns { names: Vec<String>, only: bool },
+    RenameColumn { from: String, to: String },
+    RenameTable([String; 2]),
+    InvalidateName(String),
 }

@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION lookup_status(STATUS) RETURNS integer LANGUAGE sql AS $$ SELECT 3 $$;
+CREATE OR REPLACE FUNCTION lookup_status(public."status") RETURNS integer LANGUAGE sql AS $$ SELECT 4 $$;
+CREATE OR REPLACE FUNCTION lookup_status(EVENTS_SCHEMA.STATUS) RETURNS integer LANGUAGE sql AS $$ SELECT 5 $$;
+CREATE FUNCTION lookup_status("Status") RETURNS integer LANGUAGE sql AS $$ SELECT 6 $$;

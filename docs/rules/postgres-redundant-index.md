@@ -121,8 +121,49 @@ Unique shorter indexes remain meaningful and are not flagged.
 
 ## Options and defaults
 
+Set `detectRepeatedDefinitions: true` to review repeated top-level index
+or function definitions across selected migration files. This option applies
+only in SQL-file mode (`useSchemaCatalog: false`); combining it with
+`useSchemaCatalog: true` is a configuration error. The check compares
+fully qualified index names and function signatures in migration order.
+Unqualified names use the default `public` schema. Unquoted identifiers
+fold to lowercase and quoted identifiers retain their case. Argument type
+modifiers do not affect a signature, and equivalent built-in spellings such
+as `int[]`, `integer[]`, and `pg_catalog._int4` share a key. A definition
+with an unresolved key is skipped.
+
+An explicit drop allows a later definition. When a tracked partitioned index
+is dropped, the comparison clears indexes on its known descendants because
+their attachment may be implicit. Detached partitions and ordinary inheritance
+are unaffected by that drop. Adding a column preserves earlier definitions.
+Dropping a column removes tracked indexes that depend on that column on the
+altered table and any descendants identified in the migrations.
+Table and column renames preserve index names and update their tracked owners
+or column references. A table rename also clears function signatures using
+its old row type. Operations whose effects on tracked
+identities are uncertain clear the comparison. A resolved table drop preserves
+unrelated relationships. Altering a function clears tracked function
+identities, and renaming an index clears tracked index identities. Non-cascading
+view, materialized view, or type drops, view renames or schema moves, and type
+renames clear tracked definitions while preserving resolved table relationships.
+Broader boundaries include schema renames or drops, cascading
+drops, executable `DO` blocks, and
+`EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
+as well. Indexes on temporary tables and functions in temporary schemas (`pg_temp`,
+`pg_temp_*`) are excluded from cross-migration comparison.
+A change to `search_path` suspends tracking across files until the default
+path is restored. Resetting the path preserves previously resolved table
+inheritance and partition relationships. Explicitly schema-qualified
+relationships remain trackable while the active path is unknown. A rollback
+restores the relationship state from the start of the transaction. A
+transaction-local change restores the earlier session path when the
+transaction ends. Review intentional
+`CREATE OR REPLACE` statements and record the reason next to their disable
+directives.
+
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to
-`redundant-index-allow`; `allowedIndexes` defaults to an empty list. Entries use
+`redundant-index-allow`; `allowedIndexes` defaults to an empty list, and
+`detectRepeatedDefinitions` defaults to `false`. Entries use
 `table.index`, including schema qualifiers; stale entries are findings.
 `schemaCatalogPath` is unset by default. `adviseNarrowerPartialTwins` defaults
 to `false`, and `narrowerPartialTwinReasons` defaults to an empty map.

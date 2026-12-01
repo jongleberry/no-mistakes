@@ -207,10 +207,41 @@ requires the test and source to be selected by the same application.
 | `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |
 | `direction` | `both` (default), `test-to-source`, or `source-to-test` for location. |
 | `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
+| `baselineFile` | Analysis-root-relative JSON file of existing findings to suppress by file, message, and target. |
 | `unanalyzable` | Reports files with unavailable syntax facts, and a Rust `Cargo.toml` that cannot be parsed so its crate is not checked, by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
 
 [`vitest-test-correspondence`](vitest-test-correspondence.md) runs separately
 with its own options and findings.
+
+## Baseline
+
+Use `baselineFile` when adopting the rule in an existing repository. The file
+contains a JSON array of triples with the finding file, message, and target
+(`null` when the finding has no target). Each row suppresses one finding across
+all scopes that share the file. The key tolerates line edits and leaves added
+findings visible. Remove rows as the corresponding tests are fixed.
+
+A row that no longer matches a finding is reported as an `unused-allow-entry`
+diagnostic where the JSON row starts, including when several rows share a line.
+A stale row could otherwise suppress a new finding with the same file and
+message. Every rule application that names the baseline can consume its rows,
+so a row counts as used when any of them reports the finding. A row for an existing file stays
+silent when no application checks it, including
+when a layout filter excludes it or its analysis is unavailable. No row is
+reported when an application failed, because that application could not consume
+it. A completed check can still audit its rows when a different check cannot
+analyze the file. A row with a standard diagnostic for a disabled check or
+direction stays silent until an application checks that kind of finding. This
+includes subject parse errors when only location checks run. Rows for deleted
+files can still be reported as unused.
+Policy follows
+[`reportUnusedAllowEntries`](../configuration/suppressions.md#allow-entry-hygiene):
+advisory by default, failing with `report`, omitted with `ignore`.
+
+This repository enables both checks for Rust and TS/JS tests in the configured
+scopes. The `test-to-source` direction checks existing and new tests. AST
+analysis compares the repository baseline with the change's base commit and
+rejects any added entries.
 
 ## Suppression
 

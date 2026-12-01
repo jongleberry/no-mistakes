@@ -1,0 +1,9 @@
+rules:
+  - rule: test-correspondence
+    scope: repository
+    exclude: [ignored.test.ts]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: existing.json

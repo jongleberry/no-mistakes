@@ -1,12 +1,7 @@
 use super::*;
+use crate::codebase::ts_source::relative_slash_path;
 
 impl Application<'_> {
-    pub(super) fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
-        let mut finding = self.finding(file, 1, message, None);
-        finding.target = Some("unanalyzable".to_owned());
-        finding
-    }
-
     fn test_project_source(&self, package: &Path) -> Option<&Path> {
         if self.layout.options.language == Language::Csharp {
             self.dotnet_subjects.get(package).map(PathBuf::as_path)
@@ -91,7 +86,7 @@ impl Application<'_> {
         findings: &mut Vec<RuleFinding>,
     ) {
         if let Some(error) = self.graph.parse_error(file) {
-            findings.push(self.unanalyzable(file, &format!("could not analyze test subject: {error}")));
+            findings.push(self.unanalyzable(file, &format!("{}{error}", messages::SUBJECT_PARSE_FAILURE)));
             return;
         }
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
@@ -103,11 +98,11 @@ impl Application<'_> {
             let target = foreign[0];
             let package = self.package(target).unwrap();
             let destination = relative_slash_path(self.root, self.subject_package(package, target));
-            findings.push(self.finding(file, 1, &format!("test subject lives in another package; move the test to {destination}"), Some(target)));
+            findings.push(self.finding(file, 1, &format!("{}{destination}", messages::FOREIGN_SUBJECT), Some(target)));
         } else if (test.integration && local.is_empty())
             || (!expected.is_empty() && expected.iter().all(|source| !local.contains(source)))
         {
-            findings.push(self.finding(file, 1, "test must use its corresponding source module", expected.first().copied()));
+            findings.push(self.finding(file, 1, messages::TEST_SUBJECT, expected.first().copied()));
         }
     }
 
@@ -135,5 +130,25 @@ fn subject_edge(language: Language, kind: EdgeKind) -> bool {
             | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
             | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
         _ => language.frontend().is_some_and(|profile| profile.edges.contains(&kind)),
+    }
+}
+
+impl Application<'_> {
+    pub(super) fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
+        let mut finding = self.finding(file, 1, message, None);
+        finding.target = Some("unanalyzable".to_owned());
+        finding
+    }
+
+    pub(super) fn finding(&self, file: &Path, line: usize, message: &str, target: Option<&Path>) -> RuleFinding {
+        let file = relative_slash_path(self.root, file);
+        RuleFinding {
+            rule: RULE_ID.to_owned(),
+            message: format!("{file}: {message}"),
+            file, line,
+            import: None,
+            target: target.map(|target| relative_slash_path(self.root, target)),
+            causes: Vec::new(),
+        }
     }
 }

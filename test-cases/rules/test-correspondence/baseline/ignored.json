@@ -1,0 +1,12 @@
+[
+  [
+    "existing.test.ts",
+    "existing.test.ts: test has no corresponding source in its expected location",
+    null
+  ],
+  [
+    "ignored.test.ts",
+    "ignored.test.ts: test has no corresponding source in its expected location",
+    null
+  ]
+]

@@ -1013,6 +1013,7 @@ test("test correspondence exports its configuration types", () => {
   ]) {
     assert.match(declarations, new RegExp(`"${language}"`));
   }
+  assert.match(declarations, /baselineFile\?: string;/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/test-correspondence-types";/,

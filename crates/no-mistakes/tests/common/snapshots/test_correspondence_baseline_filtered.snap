@@ -1,0 +1,230 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "external-owner": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "baseline.json: unused test-correspondence baselineFile row `crate/Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "crate/Cargo.toml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "filtered": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 17,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/lib.rs: historical finding` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/lib.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "baseline.json: unused test-correspondence baselineFile row `Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "Cargo.toml"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 22,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/deleted.rs: source has no corresponding test` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/deleted.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 32,
+          "message": "baseline.json: unused test-correspondence baselineFile row `workspace/Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "workspace/Cargo.toml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "location-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 17,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/lib.rs: historical finding` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/lib.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "baseline.json: unused test-correspondence baselineFile row `Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "Cargo.toml"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 22,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/deleted.rs: source has no corresponding test` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/deleted.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 27,
+          "message": "baseline.json: unused test-correspondence baselineFile row `src/lib.rs: test must use its corresponding source module` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "src/lib.rs"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 32,
+          "message": "baseline.json: unused test-correspondence baselineFile row `workspace/Cargo.toml: could not parse Cargo.toml, so its crate is not checked` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "workspace/Cargo.toml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "subject-enabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "baseline.json: unused test-correspondence baselineFile row `widget.test.ts: could not analyze test subject: previous parser error` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"widget.test.ts\", \"widget.test.ts: could not analyze test subject: previous parser error\", \"unanalyzable\"]",
+          "target": "widget.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "subject-parse-combined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "overlap.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "overlap.json: unused test-correspondence baselineFile row `broken.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"broken.test.ts\", \"broken.test.ts: test has no corresponding source in its expected location\", null],",
+          "target": "broken.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.test.ts",
+          "line": 1,
+          "message": "broken.test.ts: could not analyze test subject: parsing broken.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 19, end: 19 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "rule": "test-correspondence",
+          "sourceLine": "const unfinished =",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "subject-parse-overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "overlap.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "overlap.json: unused test-correspondence baselineFile row `broken.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"broken.test.ts\", \"broken.test.ts: test has no corresponding source in its expected location\", null],",
+          "target": "broken.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.test.ts",
+          "line": 1,
+          "message": "broken.test.ts: could not analyze test subject: parsing broken.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 19, end: 19 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "rule": "test-correspondence",
+          "sourceLine": "const unfinished =",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

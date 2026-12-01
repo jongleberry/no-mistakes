@@ -194,8 +194,11 @@ configuration file and entry line in `file` and `line`, the checked rule ID in
 `import`, and the selector in `target`. Entry lines refer to the authored
 sequence item under that rule option, even when an earlier rule has already
 been checked or contains the same string. Their message names the rule and option.
-Remove an obsolete entry, or correct its selector if the exception is still
-needed. Reporting unused exceptions prevents obsolete intent from silently
+The [`test-correspondence`](../rules/test-correspondence.md#baseline)
+`baselineFile` rows use the same diagnostic: `file` and `line` locate the row in
+the baseline JSON, `import` is `test-correspondence`, and `target` is the row's
+finding file. Remove an obsolete entry, or correct its selector if the
+exception is still needed. Reporting unused exceptions prevents obsolete intent from silently
 hiding future violations.
 
 Set the repository policy independently of disable-comment hygiene, or override

@@ -450,6 +450,7 @@ fn test_correspondence_documents_configuration_and_check_surfaces() {
         "## Fix",
         "## Options",
         "## Suppression",
+        "## Baseline",
     ] {
         assert!(page.contains(section), "{section}");
     }

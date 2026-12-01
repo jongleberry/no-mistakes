@@ -1,0 +1,15 @@
+rules:
+  - rule: test-correspondence
+    name: complete
+    scope: repository
+    include: [existing.test.ts]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: stale.json
+  - rule: test-correspondence
+    name: unconfigured-language
+    scope: repository
+    options:
+      language: python

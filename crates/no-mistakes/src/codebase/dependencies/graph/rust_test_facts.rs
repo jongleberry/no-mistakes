@@ -23,6 +23,7 @@ pub(crate) struct RustTestFacts {
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) failed: PathSet,
     pub(crate) failed_manifests: PathSet,
+    pub(crate) parsed_manifest_dirs: PathSet,
 }
 
 pub(crate) struct InlineTest {
@@ -58,6 +59,7 @@ pub(super) fn collect(
     let mut roots = PathSet::default();
     let (manifests, failed_manifests) = manifest_files::load(files, sources);
     facts.failed_manifests = failed_manifests;
+    facts.parsed_manifest_dirs.extend(manifests.keys().cloned());
     let inherited_editions: FxHashMap<_, _> = manifests
         .iter()
         .filter_map(|(directory, manifest)| {

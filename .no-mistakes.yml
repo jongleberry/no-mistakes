@@ -277,6 +277,24 @@ rules:
     options:
       excludes:
         - test-cases/
+  - rule: test-correspondence
+    name: rust-test-correspondence
+    scope: repository
+    include: ["crates/**/*.rs"]
+    exclude: *fixture_excludes
+    options:
+      language: rust
+      direction: test-to-source
+      baselineFile: .test-correspondence-baseline.json
+  - rule: test-correspondence
+    name: javascript-test-correspondence
+    scope: repository
+    include: ["packages/**", ".github/scripts/**", "tests/js/**"]
+    exclude: *fixture_excludes
+    options:
+      language: typescript
+      direction: test-to-source
+      baselineFile: .test-correspondence-baseline.json
   - rule: agents-md-max-size
     scope: repository
     exclude: *fixture_excludes

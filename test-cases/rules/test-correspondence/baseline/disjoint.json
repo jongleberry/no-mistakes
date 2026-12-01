@@ -1,0 +1,17 @@
+[
+  [
+    "existing.test.ts",
+    "existing.test.ts: test has no corresponding source in its expected location",
+    null
+  ],
+  [
+    "new.spec.ts",
+    "new.spec.ts: test has no corresponding source in its expected location",
+    null
+  ],
+  [
+    "new.spec.ts",
+    "new.spec.ts: stale message that matches nothing",
+    null
+  ]
+]

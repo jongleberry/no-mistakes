@@ -294,3 +294,205 @@ fn test_correspondence_python_source_root_wins_over_an_indexed_root_module() {
     let result = &report["python-source-root"];
     assert_eq!(result["exitCode"], 0, "{result}");
 }
+
+#[test]
+fn test_correspondence_baseline_reports_new_findings() {
+    let root = "test-cases/rules/test-correspondence/baseline";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline",
+        &[
+            case("baseline", root, ".no-mistakes.yml"),
+            case("overlap", root, "overlapping.yml"),
+            case("stale", root, "stale.yml"),
+            case("compact", root, "compact.yml"),
+            case("invalid-path", root, "invalid-baseline-path.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let result = &report["baseline"];
+    assert_eq!(result["exitCode"], 1, "{result}");
+    let findings = result["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{result}");
+    assert_eq!(findings[0]["file"], "new.spec.ts", "{result}");
+    let overlapping = &report["overlap"];
+    assert_eq!(overlapping["exitCode"], 1, "{overlapping}");
+    let findings = overlapping["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{overlapping}");
+    assert_eq!(findings[0]["file"], "existing.test.ts", "{overlapping}");
+    let stale = &report["stale"];
+    assert_eq!(stale["exitCode"], 0, "{stale}");
+    assert!(
+        stale["report"]["rules"].as_array().unwrap().is_empty(),
+        "{stale}"
+    );
+    let advisories = stale["report"]["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 2, "{stale}");
+    for advisory in advisories {
+        assert_eq!(advisory["rule"], "unused-allow-entry", "{stale}");
+        assert_eq!(advisory["file"], "stale.json", "{stale}");
+    }
+    let mut lines: Vec<_> = advisories
+        .iter()
+        .map(|advisory| advisory["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [7, 12], "{stale}");
+    let compact = &report["compact"]["report"]["advisories"];
+    assert_eq!(compact.as_array().unwrap().len(), 1, "{compact}");
+    assert_eq!(compact[0]["line"], 1, "{compact}");
+    let invalid = &report["invalid-path"];
+    assert_eq!(invalid["exitCode"], 2, "{invalid}");
+    assert!(
+        invalid["stderr"]
+            .as_str()
+            .unwrap()
+            .contains("baselineFile must be a nonempty path relative to the analysis root"),
+        "{invalid}"
+    );
+}
+
+#[test]
+fn test_correspondence_baseline_audits_only_analyzable_files() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline_audit",
+        &[case(
+            "audit",
+            "test-cases/rules/test-correspondence/baseline-audit",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["audit"];
+    let advisories = result["report"]["advisories"].as_array().unwrap();
+    let targets: std::collections::BTreeSet<_> = advisories
+        .iter()
+        .filter(|finding| finding["rule"] == "unused-allow-entry")
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        std::collections::BTreeSet::from(["ts/deleted.test.ts", "ts/stale.test.ts"]),
+        "{result}"
+    );
+    let findings = result["report"]["rules"].as_array().unwrap();
+    for file in [
+        "rust/bad/Cargo.toml",
+        "rust/good/partial/Cargo.toml",
+        "rust/good/tests/broken.rs",
+    ] {
+        assert!(
+            findings
+                .iter()
+                .any(|finding| finding["file"] == file && finding["target"] == "unanalyzable"),
+            "{result}"
+        );
+    }
+}
+
+#[test]
+fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests() {
+    let filter_root = "test-cases/rules/test-correspondence/baseline-filter";
+    let subject_root = "test-cases/rules/test-correspondence/baseline-subject-coverage";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline_filtered",
+        &[
+            case("filtered", filter_root, ".no-mistakes.yml"),
+            case("overlap", filter_root, "overlap.yml"),
+            case("location-only", subject_root, "location.yml"),
+            case("subject-enabled", subject_root, "subject.yml"),
+            case("subject-parse-overlap", subject_root, "overlap.yml"),
+            case("subject-parse-combined", subject_root, "combined.yml"),
+            case(
+                "external-owner",
+                "test-cases/rules/test-correspondence/baseline-external-owner",
+                ".no-mistakes.yml",
+            ),
+        ],
+        &[],
+        &[],
+    );
+    for case in ["filtered", "overlap"] {
+        let result = &report[case];
+        let mut lines: Vec<_> = result["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["rule"] == "unused-allow-entry")
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        let expected: &[u64] = if case == "filtered" {
+            &[2, 17, 22, 32]
+        } else {
+            &[2, 17, 22, 27, 32]
+        };
+        assert_eq!(lines, expected, "{result}");
+    }
+    let external = &report["external-owner"]["report"]["advisories"];
+    assert_eq!(external.as_array().unwrap().len(), 1, "{external}");
+    assert_eq!(external[0]["target"], "crate/Cargo.toml", "{external}");
+    let location = &report["location-only"]["report"]["advisories"];
+    assert!(location.as_array().unwrap().is_empty(), "{location}");
+    let subject = &report["subject-enabled"]["report"]["advisories"];
+    assert_eq!(subject.as_array().unwrap().len(), 1, "{subject}");
+    assert_eq!(subject[0]["target"], "widget.test.ts", "{subject}");
+    for key in ["subject-parse-overlap", "subject-parse-combined"] {
+        let parse_failure = &report[key]["report"];
+        let advisories = parse_failure["advisories"].as_array().unwrap();
+        assert_eq!(advisories.len(), 1, "{parse_failure}");
+        assert_eq!(advisories[0]["line"], 2, "{parse_failure}");
+        let findings = &parse_failure["rules"];
+        assert_eq!(findings[0]["target"], "unanalyzable", "{parse_failure}");
+    }
+}
+
+#[test]
+fn test_correspondence_baseline_locates_each_row_in_mixed_json() {
+    let root = "test-cases/rules/test-correspondence/baseline";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline_mixed_lines",
+        &[
+            case("mixed", root, "mixed-lines.yml"),
+            case("invalid", root, "invalid-row.yml"),
+            case("missing-file", root, "missing-file.yml"),
+            case("invalid-document", root, "invalid-document.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let result = &report["mixed"];
+    let lines: std::collections::BTreeMap<_, _> = result["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["rule"] == "unused-allow-entry")
+        .map(|finding| {
+            (
+                finding["target"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        lines,
+        std::collections::BTreeMap::from([
+            ("gone1.ts", 2),
+            ("gone2.ts", 2),
+            ("gone3.ts", 3),
+            ("gone4.ts", 4),
+        ]),
+        "{result}"
+    );
+    for (key, expected) in [
+        ("invalid", "row starts at line 3"),
+        ("missing-file", "read test correspondence baseline"),
+        ("invalid-document", "parse test correspondence baseline"),
+    ] {
+        let invalid = &report[key];
+        assert_eq!(invalid["exitCode"], 1, "{invalid}");
+        let message = &invalid["report"]["incomplete"][0]["message"];
+        assert!(message.as_str().unwrap().contains(expected), "{invalid}");
+    }
+}

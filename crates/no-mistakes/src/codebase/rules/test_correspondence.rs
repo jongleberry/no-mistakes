@@ -1,6 +1,5 @@
 use super::RuleFinding;
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
-use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use anyhow::Result;
@@ -8,7 +7,11 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod baseline;
+mod baseline_audit;
+pub(super) use baseline::Baselines;
 mod layout;
+mod messages;
 mod options;
 mod profiles;
 mod subject;
@@ -48,6 +51,8 @@ pub(super) fn check(
     config: &NoMistakesConfig,
     graph: &DepGraph,
     all_files: &[PathBuf],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    baselines: &mut Baselines,
 ) -> Result<AnalysisDiagnostics> {
     let package_roots: PathSet = all_files.iter()
         .filter(|file| file.ends_with("package.json"))
@@ -81,8 +86,14 @@ pub(super) fn check(
         for file in support {
             analysis.inventory.remove(file);
         }
-        let findings = analysis.run();
-        diagnostics.append(super::file_diagnostics::route_application(config, rule, findings, |_| true)?);
+        let raw = analysis.run();
+        let audit = options.baseline_file.as_deref()
+            .map(|path| (path, baseline_audit::classify(&analysis, &raw)));
+        let mut application = super::file_diagnostics::route_application(config, rule, raw, |_| true)?;
+        if let Some((path, audit)) = audit {
+            baselines.apply(root, sources, path, audit, all_files, &mut application)?;
+        }
+        diagnostics.append(application);
     }
     Ok(super::file_diagnostics::sorted(diagnostics))
 }
@@ -129,14 +140,14 @@ impl<'a> Application<'a> {
             for &file in &self.inventory {
                 if !tests.contains_key(file) && !covered.contains_key(file) && self.package(file).is_some()
                     && !self.graph.rust_test_facts.failed.contains(file) {
-                    findings.push(self.finding(file, 1, "source has no corresponding test", None));
+                    findings.push(self.finding(file, 1, messages::SOURCE_LOCATION, None));
                 }
             }
         }
         if self.layout.options.language == Language::Rust {
             for manifest in &self.graph.rust_test_facts.failed_manifests {
                 if manifest.parent().is_some_and(|dir| self.inventory.iter().any(|file| file.starts_with(dir))) {
-                    findings.push(self.unanalyzable(manifest, "could not parse Cargo.toml, so its crate is not checked"));
+                    findings.push(self.unanalyzable(manifest, messages::MANIFEST_PARSE_FAILURE));
                 }
             }
         }
@@ -162,7 +173,7 @@ impl<'a> Application<'a> {
         {
             coverage.push(file.to_path_buf());
             if self.layout.options.checks(Check::Subject) && !test.uses_parent {
-                findings.push(self.finding(file, test.line, "inline test module must use its parent module", None));
+                findings.push(self.finding(file, test.line, messages::INLINE_SUBJECT, None));
             }
         }
         let Some(test) = test_location else { return (coverage, findings) };
@@ -172,24 +183,12 @@ impl<'a> Application<'a> {
         if expected.is_empty() && !test.integration && self.layout.options.checks(Check::Location)
             && self.layout.options.direction != Direction::SourceToTest
         {
-            findings.push(self.finding(file, 1, "test has no corresponding source in its expected location", None));
+            findings.push(self.finding(file, 1, messages::TEST_LOCATION, None));
         }
         if self.layout.options.checks(Check::Subject) {
             self.check_subject(file, &node, test, &expected, &mut findings);
         }
         (coverage, findings)
-    }
-
-    fn finding(&self, file: &Path, line: usize, message: &str, target: Option<&Path>) -> RuleFinding {
-        let file = relative_slash_path(self.root, file);
-        RuleFinding {
-            rule: RULE_ID.to_owned(),
-            message: format!("{file}: {message}"),
-            file, line,
-            import: None,
-            target: target.map(|target| relative_slash_path(self.root, target)),
-            causes: Vec::new(),
-        }
     }
 }
 

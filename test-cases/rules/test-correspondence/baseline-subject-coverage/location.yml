@@ -1,0 +1,8 @@
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: [widget.ts, widget.test.ts]
+    options:
+      language: typescript
+      checks: [location]
+      baselineFile: baseline.json

@@ -1,0 +1,8 @@
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: [existing.test.ts]
+    options:
+      language: typescript
+      checks: [location]
+      baselineFile: invalid-document.json

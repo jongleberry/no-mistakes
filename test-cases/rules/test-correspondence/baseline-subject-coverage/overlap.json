@@ -1,0 +1,4 @@
+[
+  ["broken.test.ts", "broken.test.ts: test has no corresponding source in its expected location", null],
+  ["broken.test.ts", "broken.test.ts: could not analyze test subject: previous parser error", "unanalyzable"]
+]

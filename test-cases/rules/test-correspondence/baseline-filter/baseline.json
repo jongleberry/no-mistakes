@@ -1,0 +1,37 @@
+[
+  [
+    "Cargo.toml",
+    "Cargo.toml: could not parse Cargo.toml, so its crate is not checked",
+    "unanalyzable"
+  ],
+  [
+    "src/lib.rs",
+    "src/lib.rs: inline test module must use its parent module",
+    null
+  ],
+  [
+    "src/lib.rs",
+    "src/lib.rs: source has no corresponding test",
+    null
+  ],
+  [
+    "src/lib.rs",
+    "src/lib.rs: historical finding",
+    null
+  ],
+  [
+    "src/deleted.rs",
+    "src/deleted.rs: source has no corresponding test",
+    null
+  ],
+  [
+    "src/lib.rs",
+    "src/lib.rs: test must use its corresponding source module",
+    null
+  ],
+  [
+    "workspace/Cargo.toml",
+    "workspace/Cargo.toml: could not parse Cargo.toml, so its crate is not checked",
+    "unanalyzable"
+  ]
+]

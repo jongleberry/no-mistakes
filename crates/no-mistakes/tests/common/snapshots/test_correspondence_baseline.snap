@@ -1,0 +1,102 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "new.spec.ts",
+          "line": 1,
+          "message": "new.spec.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "compact": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "compact.json",
+          "import": "test-correspondence",
+          "line": 1,
+          "message": "compact.json: unused test-correspondence baselineFile row `removed.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[[\"removed.test.ts\",\"removed.test.ts: test has no corresponding source in its expected location\",null],[\"existing.test.ts\",\"existing.test.ts: test has no corresponding source in its expected location\",null]]",
+          "target": "removed.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid-path": {
+    "exitCode": 2,
+    "stderr": "error: invalid-baseline-path.yml:5: invalid options for rule `test-correspondence`: baselineFile must be a nonempty path relative to the analysis root\n"
+  },
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "existing.test.ts",
+          "line": 1,
+          "message": "existing.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stale": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "stale.json",
+          "import": "test-correspondence",
+          "line": 12,
+          "message": "stale.json: unused test-correspondence baselineFile row `existing.test.ts: stale message that matches nothing` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "existing.test.ts"
+        },
+        {
+          "file": "stale.json",
+          "import": "test-correspondence",
+          "line": 7,
+          "message": "stale.json: unused test-correspondence baselineFile row `removed.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "removed.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

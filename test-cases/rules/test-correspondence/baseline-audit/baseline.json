@@ -1,0 +1,42 @@
+[
+  [
+    "rust/good/tests/broken.rs",
+    "rust/good/tests/broken.rs: historical finding",
+    null
+  ],
+  [
+    "rust/good/tests/support/helper.rs",
+    "rust/good/tests/support/helper.rs: historical finding",
+    null
+  ],
+  [
+    "rust/bad/tests/unowned.rs",
+    "rust/bad/tests/unowned.rs: historical finding",
+    null
+  ],
+  [
+    "rust/good/partial/src/unowned.rs",
+    "rust/good/partial/src/unowned.rs: historical finding",
+    null
+  ],
+  [
+    "ts/types.d.ts",
+    "ts/types.d.ts: historical finding",
+    null
+  ],
+  [
+    "ts/stale.test.ts",
+    "ts/stale.test.ts: historical finding",
+    null
+  ],
+  [
+    "ts/deleted.test.ts",
+    "ts/deleted.test.ts: historical finding",
+    null
+  ],
+  [
+    "ts/suppressed.test.ts",
+    "ts/suppressed.test.ts: test has no corresponding source in its expected location",
+    null
+  ]
+]

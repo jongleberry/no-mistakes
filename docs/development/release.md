@@ -33,11 +33,12 @@ strings, so no repository is named in the source. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
-It builds the CLI once with the profile the Linux x86_64 release job ships
-(`CARGO_PROFILE_RELEASE_LTO=thin`, 16 code generation units) rather than the
-manifest's fat LTO with one unit, which does not finish in the job's bound on a
-cold cache. No other workflow builds a release binary per commit, so there is
-nothing to reuse; `main` pushes save the Rust cache. It checks every consumer in
+It builds the CLI once with the unoptimized `dev` profile, because the check
+judges rule output rather than runtime speed and the release profile's fat LTO
+did not finish in the job's bound on a cold cache. The check therefore does not
+cover differences that only appear in optimized code. No other workflow builds
+a release binary per commit, so there is nothing to reuse; `main` pushes save
+the Rust cache. It checks every consumer in
 parallel, and reports one summary status. Each run logs the consumer commit it checked. Every push to
 `main` gets its own run of the pushed tip, and nothing cancels it; the merge
 queue pushes one squashed commit at a time. See the workflow file for the job

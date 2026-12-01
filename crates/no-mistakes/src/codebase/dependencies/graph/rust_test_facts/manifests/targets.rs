@@ -81,29 +81,31 @@ pub(super) fn target_sources(
     let Some(name) = target.name else {
         return Vec::new();
     };
-    let mut candidates = conventional_targets(owner, directory, package, &name);
-    if legacy {
-        let matches = candidates
+    let candidates = conventional_targets(owner, directory, package, &name);
+    if !legacy
+        || candidates
             .iter()
             .filter(|path| files.contains(*path))
-            .count();
-        if directory == "src/bin" && matches != 1 {
+            .count()
+            == 1
+    {
+        return candidates;
+    }
+    let fallback = match directory {
+        "src/bin" => {
             let named = (!has_library).then(|| owner.join("src").join(format!("{name}.rs")));
-            let fallback = named
+            named
                 .into_iter()
                 .chain([owner.join("src/main.rs"), owner.join("src/bin/main.rs")])
-                .find(|source| files.contains(source));
-            if let Some(source) = fallback {
-                return vec![source];
-            }
-        } else if matches == 0 && directory == "benches" && name == "bench" {
-            let source = owner.join("src/bench.rs");
-            if files.contains(&source) {
-                candidates.push(source);
-            }
+                .find(|source| files.contains(source))
         }
-    }
-    candidates
+        "benches" if name == "bench" => {
+            let source = owner.join("src/bench.rs");
+            files.contains(&source).then_some(source)
+        }
+        _ => None,
+    };
+    fallback.map_or(candidates, |source| vec![source])
 }
 
 pub(super) fn conventional_targets(

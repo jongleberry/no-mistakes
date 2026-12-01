@@ -39,7 +39,8 @@ different module or only reference sources in another crate or package.
 A Rust scenario test counts toward its parent module. An inline module also
 qualifies when its compound `cfg` predicate requires `test`. Cargo package manifests
 identify crate boundaries and explicitly configured target paths. For implicit
-edition-2015 binary paths, the rule follows Cargo's fallback order.
+edition-2015 binary and benchmark paths, the rule follows Cargo's fallback
+order when conventional paths are missing or ambiguous.
 Integration helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
 This also applies to modules declared by explicitly configured Cargo test targets.
 A module loaded through `#[path]` can live outside the package directory when

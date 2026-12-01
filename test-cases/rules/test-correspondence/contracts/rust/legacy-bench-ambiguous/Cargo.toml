@@ -1,0 +1,9 @@
+[package]
+name = "legacy-bench-ambiguous"
+version = "0.1.0"
+edition = "2015"
+
+[[bench]]
+name = "bench"
+
+[workspace]

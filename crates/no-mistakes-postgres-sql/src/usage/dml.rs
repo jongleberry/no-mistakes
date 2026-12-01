@@ -61,6 +61,12 @@ impl SqlCatalogUsage {
                 }
             }
             Statement::Merge(merge) => {
+                if let sqlparser::ast::TableFactor::NestedJoin {
+                    table_with_joins, ..
+                } = &merge.source
+                {
+                    super::details::join_reads(table_with_joins, &mut self.columns);
+                }
                 star.extend(bindings.factor(
                     &merge.source,
                     &self.scope,

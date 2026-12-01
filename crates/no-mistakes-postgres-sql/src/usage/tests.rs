@@ -251,4 +251,8 @@ fn merge_distinct_table_function_and_alias_forms_are_classified() {
     assert!(has(9, "targets"));
     assert!(usage[10].enums.contains("app.record_kind"));
     assert!(!has(11, "targets"));
+    assert!(usage[12].functions.contains("public.normalize_payload"));
+    assert!(usage[13].columns.contains("merge_key"));
+    assert!(has(14, "targets"));
+    assert!(has(15, "targets"));
 }

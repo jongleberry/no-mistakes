@@ -10,3 +10,7 @@ SELECT json_object(key_expr VALUE 1) FROM targets;
 SELECT 1 FROM targets AS t(renamed);
 SELECT * FROM json_to_record('{}') AS r(status app.record_kind);
 SELECT 1 FROM targets AS generate_series WHERE EXISTS (SELECT generate_series.* FROM generate_series(1, 1));
+CALL public.consume(public.normalize_payload('x'));
+MERGE INTO targets AS t USING (left_rows JOIN right_rows USING (merge_key)) AS s ON t.id = s.left_id WHEN MATCHED THEN DO NOTHING;
+SELECT 1 FROM (targets AS j JOIN owners AS o ON to_jsonb(j.*) IS NOT NULL) AS r;
+SELECT r.renamed FROM (targets CROSS JOIN owners) AS r(renamed);

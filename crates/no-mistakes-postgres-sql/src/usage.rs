@@ -62,6 +62,7 @@ impl SqlCatalogUsage {
                     | Statement::Update(_)
                     | Statement::Delete(_)
                     | Statement::Merge(_)
+                    | Statement::Call(_)
                     | Statement::Execute { .. }
                     | Statement::Copy { .. }
                     | Statement::Truncate(_)

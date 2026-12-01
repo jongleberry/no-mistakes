@@ -98,8 +98,15 @@ impl Bindings {
                 alias,
             } => {
                 if let Some(alias) = alias {
-                    let tables = Self::default().joined(table_with_joins, scope, wildcard);
+                    let mut inner = Self::default();
+                    let tables = inner.joined(table_with_joins, scope, wildcard);
                     self.bind(&alias.name, &tables);
+                    for (name, targets) in inner.names {
+                        self.names.entry(name).or_default().extend(targets);
+                    }
+                    if !alias.columns.is_empty() {
+                        wildcard.extend(tables.iter().cloned());
+                    }
                     self.tables.extend(tables.iter().cloned());
                     tables
                 } else {

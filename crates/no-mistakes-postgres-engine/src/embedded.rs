@@ -155,6 +155,8 @@ mod resolution_gaps_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod scoped_bindings_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod spliced_names_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod trusted_sql_tag_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod undeclared_tests;

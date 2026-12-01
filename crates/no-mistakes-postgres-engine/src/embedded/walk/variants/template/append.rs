@@ -24,8 +24,21 @@ pub(super) fn recover(
         return None;
     }
     for link in links.into_iter().rev() {
-        let mut suffix =
-            expression::recover(visitor, first_call_argument(link)?, depth, constraints)?;
+        let arg = first_call_argument(link)?;
+        let mut suffix = expression::recover(visitor, arg, depth, constraints)
+            .or_else(|| {
+                let Expression::TemplateLiteral(template) = unwrap_ts_wrappers(arg) else {
+                    return None;
+                };
+                super::clauses::recover(
+                    visitor,
+                    template,
+                    depth,
+                    constraints,
+                    super::ClauseMode::Append,
+                )
+            })
+            .or_else(|| super::relation_name(visitor, arg, &versions))?;
         visitor.mark_append(&mut suffix, link.span.start);
         versions = combine(versions, suffix)?;
     }

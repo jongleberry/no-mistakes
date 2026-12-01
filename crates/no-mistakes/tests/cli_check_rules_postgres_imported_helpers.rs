@@ -214,9 +214,10 @@ fn caller_directives_still_suppress_sql_reported_in_the_helper() {
 
 #[test]
 fn module_level_string_constants_are_judged_and_computed_forms_stay_unanalyzable() {
-    // `nameOfTable` returns only the literal `orders`, so line 100 is judged.
-    // That query already constrains `account_id`.
-    let unknown = [69, 86, 92, 106, 112, 118, 124, 129, 133, 137, 141, 146, 151];
+    // `nameOfTable` returns only the literal `orders` (line 100), and `list[0]`
+    // indexes an immutable local literal array (line 118). Both queries already
+    // constrain `account_id`.
+    let unknown = [69, 86, 92, 106, 112, 124, 129, 133, 137, 141, 146, 151];
     let mut rows = vec![("src/caller.mts", 74, "orders")];
     rows.extend(
         unknown

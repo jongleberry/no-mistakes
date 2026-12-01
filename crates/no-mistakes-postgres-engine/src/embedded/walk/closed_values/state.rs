@@ -109,6 +109,16 @@ impl ScopeVisitor<'_> {
         name: &str,
     ) {
         super::relation::note_const_relation_and_array(self, type_annotation, init, scope, name);
+        if type_annotation.is_none() {
+            if let Some(keys) = super::lookup_keys::record_keys(init) {
+                self.literal_objects.closed.const_record_keys[scope].insert(name.to_string(), keys);
+            }
+        }
+        if let Some(index) = super::lookup_keys::literal_index(init) {
+            self.literal_objects.closed.relation_frames[scope]
+                .insert(name.to_string(), vec![index]);
+            return;
+        }
         if let Expression::Identifier(id) = unwrap_ts_wrappers(init) {
             self.invalidate_record_object(id.name.as_str());
         }

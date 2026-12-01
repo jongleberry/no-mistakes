@@ -10,6 +10,26 @@ pub(super) mod clauses;
 mod effects;
 mod piece;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ClauseMode {
+    Plain,
+    RawTag,
+    Append,
+}
+
+fn relation_name(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+    prefixes: &[Recovered],
+) -> Option<Vec<Recovered>> {
+    prefixes
+        .iter()
+        .all(|prefix| {
+            crate::embedded::helpers::sentinel::in_relation_slot(&prefix.sql, prefix.sql.len())
+        })
+        .then(|| super::super::closed_values::recover_relation(visitor, expr))?
+}
+
 pub(super) fn recover(
     visitor: &ScopeVisitor<'_>,
     template: &TemplateLiteral<'_>,

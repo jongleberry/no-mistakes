@@ -20,7 +20,7 @@ use super::super::super::super::ScopeVisitor;
 use super::super::super::conditions::{choice_id, truth};
 use super::super::super::limit::binary_alternatives;
 use super::super::super::{combine, Recovered, ValueKind};
-use super::super::{effects, piece};
+use super::super::{effects, piece, ClauseMode};
 use crate::embedded::{source_positions, EmbeddedSqlKind};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{ConditionalExpression, Expression, TemplateLiteral};
@@ -30,15 +30,16 @@ use oxc_syntax::number::ToJsString;
 mod logic;
 mod finite_member;
 mod value_text;
-
-pub(in crate::embedded::walk::variants) fn recover(visitor: &ScopeVisitor<'_>, template: &TemplateLiteral<'_>, depth: u8, constraints: &[(u64, u32)], bind_values: bool) -> Option<Vec<Recovered>> {
+pub(in crate::embedded::walk::variants) fn recover(visitor: &ScopeVisitor<'_>, template: &TemplateLiteral<'_>, depth: u8, constraints: &[(u64, u32)], mode: ClauseMode) -> Option<Vec<Recovered>> {
     if depth == 0 || effects::mutates_captured_fragment(visitor, template) { return None; }
     let line = byte_offset_to_line(visitor.source, template.span.start as usize);
     let mut versions = vec![Recovered::empty(line)];
     for (index, quasi) in template.quasis.iter().enumerate() {
         versions = combine(versions, vec![piece::quasi(visitor, quasi)])?;
         if let Some(expr) = template.expressions.get(index) {
-            let mut values = value_text::bind(bind_values, visitor, expr, &versions).or_else(|| clause(visitor, expr, depth - 1, constraints))?;
+            let mut values = value_text::bind(mode == ClauseMode::RawTag, visitor, expr, &versions)
+                .or_else(|| clause(visitor, expr, depth - 1, constraints))
+                .or_else(|| (mode == ClauseMode::Append).then(|| super::super::relation_name(visitor, expr, &versions)).flatten())?;
             if !plain(&values) { return None; }
             for value in &mut values { value.value = ValueKind::Sql; }
             versions = combine(versions, values)?;
@@ -83,7 +84,7 @@ fn clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, depth: u8, constrai
             for value in &mut values { value.value = ValueKind::Number(literal.value != 0.0); }
             Some(values)
         }
-        Expression::TemplateLiteral(template) => recover(visitor, template, depth - 1, constraints, false),
+        Expression::TemplateLiteral(template) => recover(visitor, template, depth - 1, constraints, ClauseMode::Plain),
         Expression::Identifier(id) => super::super::super::guarded::recover(visitor, expr, id)
             .or_else(|| constant(visitor, expr, constraints)),
         Expression::ConditionalExpression(branch) => conditional(visitor, branch, depth, constraints),
@@ -93,7 +94,6 @@ fn clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, depth: u8, constrai
         _ => None,
     }
 }
-
 
 fn conditional(visitor: &ScopeVisitor<'_>, branch: &ConditionalExpression<'_>, depth: u8, constraints: &[(u64, u32)]) -> Option<Vec<Recovered>> {
     if visitor.expression_mutates_builder(&branch.test) { return None; }
@@ -190,7 +190,6 @@ fn call_clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, call: &oxc_ast
     for sql in strings { values.extend(text(visitor, expr, sql, line)?); }
     super::super::super::limit::bounded(values)
 }
-
 }
 
 pub(in crate::embedded::walk::variants) use literal::{observe_const, recover};

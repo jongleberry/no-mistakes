@@ -108,7 +108,10 @@ fn primitive(ty: &TSType<'_>, extra_ok: &impl Fn(&TSType<'_>) -> bool) -> bool {
     match ty {
         TSType::TSParenthesizedType(inner) => primitive(&inner.type_annotation, extra_ok),
         TSType::TSUnionType(union) => union.types.iter().all(|t| primitive(t, extra_ok)),
-        TSType::TSLiteralType(literal) => matches!(literal.literal, TSLiteral::StringLiteral(_)),
+        TSType::TSLiteralType(literal) => matches!(
+            literal.literal,
+            TSLiteral::StringLiteral(_) | TSLiteral::NumericLiteral(_)
+        ),
         TSType::TSStringKeyword(_)
         | TSType::TSNumberKeyword(_)
         | TSType::TSBigIntKeyword(_)

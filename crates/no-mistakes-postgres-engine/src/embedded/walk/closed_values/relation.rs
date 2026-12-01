@@ -7,6 +7,13 @@ pub(in crate::embedded::walk) fn recover_relation(
     if let Some(values) = super::recover(visitor, expr) {
         return Some(values);
     }
+    super::materialize_arms(visitor, expr, annotated_values(visitor, expr)?)
+}
+
+pub(super) fn annotated_values(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+) -> Option<Vec<Arm>> {
     let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
         return None;
     };
@@ -14,14 +21,13 @@ pub(in crate::embedded::walk) fn recover_relation(
         .scopes
         .iter()
         .rposition(|scope| scope.contains_key(id.name.as_str()))?;
-    let arms = visitor
+    visitor
         .literal_objects
         .closed
         .relation_frames
         .get(i)?
-        .get(id.name.as_str())?
-        .clone();
-    super::materialize_arms(visitor, expr, arms)
+        .get(id.name.as_str())
+        .cloned()
 }
 
 pub(super) fn indexed_array_strings(
@@ -149,7 +155,9 @@ fn is_as_const(ty: &TSType<'_>) -> bool {
     )
 }
 
-fn unwrap_const_preserving<'a>(mut expr: &'a Expression<'a>) -> (&'a Expression<'a>, bool) {
+pub(super) fn unwrap_const_preserving<'a>(
+    mut expr: &'a Expression<'a>,
+) -> (&'a Expression<'a>, bool) {
     let mut saw_as_const = false;
     loop {
         match expr {

@@ -207,3 +207,12 @@ fn postgres_no_test_state_mutation_helper_scope_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_no_test_state_mutation_spliced_names_check_json_snapshot() {
+    let root = fixture().join("spliced-names");
+    assert_saved_fixture(
+        "postgres_no_test_state_mutation_spliced_names",
+        &[("spliced_names", root.clone(), root.join("config.yml"))],
+    );
+}

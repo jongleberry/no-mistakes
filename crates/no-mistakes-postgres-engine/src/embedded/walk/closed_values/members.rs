@@ -18,7 +18,7 @@ impl ScopeVisitor<'_> {
         &mut self,
         member: &ComputedMemberExpression<'_>,
     ) {
-        let keys = expression(self, &member.expression, 8);
+        let keys = super::expression::lookup_key(self, &member.expression, 8);
         self.use_closed_member(member.span, &member.object, keys);
     }
     fn use_closed_member(
@@ -36,7 +36,7 @@ impl ScopeVisitor<'_> {
         let roots = source
             .iter()
             .filter(|arm| match &arm.node {
-                Node::Text(_) => false,
+                Node::Text(_) | Node::Index(_) => false,
                 Node::Array(items) => items.iter().any(|item| !matches!(item, Node::Text(_))),
                 Node::Object(_) => true,
             })

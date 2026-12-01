@@ -49,8 +49,33 @@ scanning raw `.sql` files.
 
 At max effort, [closed identifier values](../postgres-facts/closed-identifiers.md)
 can supply finite SQL alternatives through raw append operations and untagged
-templates. Direct stable literal-union parameters, complete literal-return
-switches, immutable lookup records, and a module-private frozen literal record
+templates. Const strings, immutable object and tuple lookups with finite keys,
+and stable string-literal union parameters can supply table or column names.
+In fluent `.append()` chains, relation positions such as `FROM`, `JOIN`,
+`UPDATE`, and `INTO` also support local aliases for string-literal unions and
+`keyof typeof` on a local const object literal. The same key can select a
+column from that object.
+
+```ts
+import { read, sql } from "@example/db";
+
+const COLUMNS = { runs_a: "result", runs_b: "output" } as const;
+type RunTable = keyof typeof COLUMNS;
+
+function readRun(table: RunTable, id: string) {
+  return read(sql`SELECT status, `
+    .append(`${COLUMNS[table]} IS NOT NULL AS has_result FROM ${table} WHERE id = `)
+    .append(sql`${id}`));
+}
+```
+
+A configured identifier assertion with a literal allowlist can also supply
+the name in `.append(safeTable)`. An arbitrary string or a helper with an
+unresolved return stays unanalyzable, even after `FROM`. Rewrite it to select
+from a local literal lookup with a finite key, or use a supported assertion
+with a literal allowlist.
+
+Complete literal-return switches and a module-private frozen literal record
 returned through an `Object.hasOwn` guard are supported, including a nested
 `Object.freeze` of literal fields. The guard may also test `typeof key !== 'string'`
 and may throw or return early. A string record with more than 16 entries stays

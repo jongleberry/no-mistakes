@@ -55,6 +55,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "select-star"
         },
         {
+          "file": "src/helper-appends.ts",
+          "line": 61,
+          "message": "src/helper-appends.ts:61: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `users` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = counts.user_id) c ON TRUE`);",
+          "target": "select-star"
+        },
+        {
           "file": "src/inline-spread.ts",
           "line": 10,
           "message": "src/inline-spread.ts:10: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `users` may be narrowed by SQL the analyzer cannot see in this builder",
@@ -218,6 +226,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/helper-appends.ts:37: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = o.user_id) c ON TRUE`);",
+          "target": "users"
+        },
+        {
+          "file": "src/helper-appends.ts",
+          "line": 48,
+          "message": "src/helper-appends.ts:48: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM users c WHERE c.id = counts.user_id) c ON TRUE WHERE`);",
           "target": "users"
         },
         {

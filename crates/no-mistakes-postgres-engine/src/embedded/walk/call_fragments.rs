@@ -167,6 +167,8 @@ impl ScopeVisitor<'_> {
                 if binding.initialized {
                     let prefix = (!deferred).then_some(context).flatten();
                     self.push_opaque_marker(key, marker, prefix);
+                } else if param_builder {
+                    append_pieces::note_param_pieces(self, vec![marker]);
                 }
                 return;
             }
@@ -184,9 +186,7 @@ impl ScopeVisitor<'_> {
                     .fragments
                     .extend(added.iter().cloned());
             }
-            self.call_fragment_state
-                .param_appends
-                .extend(append_pieces::owned_by_function(self, added));
+            append_pieces::note_param_pieces(self, added);
             return;
         }
         let trace = self.call_fragment_state.builders.entry(key).or_default();

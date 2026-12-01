@@ -36,7 +36,7 @@ pub(super) fn narrowing(
     let opaque = fragments
         .iter()
         .any(|f| f.assembly == CallSqlFragmentAssembly::Opaque);
-    if opaque && (unseen_head || !opaque_only_in_select_lists(fragments)) {
+    if opaque && !opaque_only_in_select_lists(fragments, unseen_head) {
         return Narrowing::default();
     }
     Narrowing {
@@ -45,8 +45,8 @@ pub(super) fn narrowing(
     }
 }
 
-fn opaque_only_in_select_lists(fragments: &[CallSqlFragment]) -> bool {
-    let mut head = String::new();
+fn opaque_only_in_select_lists(fragments: &[CallSqlFragment], unseen_head: bool) -> bool {
+    let mut head = String::from(if unseen_head { "SELECT 1 " } else { "" });
     for fragment in fragments {
         if fragment.assembly == CallSqlFragmentAssembly::Opaque && !ends_in_select_list(&head) {
             return false;
@@ -78,6 +78,11 @@ fn ends_in_select_list(head: &str) -> bool {
                 match word.keyword {
                     Keyword::SELECT => *top = true,
                     Keyword::FROM if !after_distinct => *top = false,
+                    Keyword::WHERE
+                    | Keyword::GROUP
+                    | Keyword::HAVING
+                    | Keyword::ORDER
+                    | Keyword::LIMIT => *top = false,
                     _ => {}
                 }
                 after_distinct = word.keyword == Keyword::DISTINCT;

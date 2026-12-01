@@ -10,7 +10,7 @@ git update-ref refs/no-mistakes/coverage-base "$(git rev-parse --verify --end-of
 
 reports=(.coverage-patch/javascript/lcov.info)
 if [[ "$RUST_REQUIRED" == true ]]; then
-  reports+=(.coverage-patch/rust/lcov.info)
+  reports+=(.coverage-patch/rust/lcov.info .coverage-patch/rust/tests-dir.lcov)
 fi
 for report in "${reports[@]}"; do
   test -s "$report" || { echo "Missing or empty LCOV report: $report" >&2; exit 1; }

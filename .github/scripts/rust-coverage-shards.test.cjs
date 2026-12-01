@@ -271,6 +271,13 @@ function binaryMetadata(env) {
     mkdirSync(require("node:path").dirname(file), { recursive: true });
     copyFileSync(join(fixtures, "archive.fixture"), file);
   }
+  for (const binaries of Object.values(metadata["rust-build-meta"]["non-test-binaries"] || {})) {
+    for (const binary of binaries) {
+      const file = join(env.CARGO_LLVM_COV_TARGET_DIR, binary.path);
+      mkdirSync(require("node:path").dirname(file), { recursive: true });
+      copyFileSync(join(fixtures, "archive.fixture"), file);
+    }
+  }
   return metadata;
 }
 
@@ -290,14 +297,18 @@ test("report object response file includes every archived Cargo v2 test harness 
         .map((binary) => `-object=${binary["binary-path"]}`)
         .sort(),
     );
+    const manifest = JSON.parse(
+      readFileSync(join(env.GITHUB_WORKSPACE, "target/llvm-cov/nextest-objects.json"), "utf8"),
+    );
     assert.deepEqual(
-      JSON.parse(
-        readFileSync(join(env.GITHUB_WORKSPACE, "target/llvm-cov/nextest-objects.json"), "utf8"),
-      ).objects,
+      manifest.objects,
       Object.values(metadata["rust-binaries"])
         .map((binary) => binary["binary-path"])
         .sort(),
     );
+    assert.deepEqual(manifest.nonTestObjects, [
+      join(env.CARGO_LLVM_COV_TARGET_DIR, "debug/no-mistakes"),
+    ]);
   }));
 
 test("report object paths retain spaces and quotes through LLVM response-file quoting", () =>
@@ -343,6 +354,11 @@ test("report object preparation rejects stale metadata, outside objects and conf
     copyFileSync(join(fixtures, "archive.fixture"), binary["binary-path"]);
     assert.throws(() => reportObjects(bundle, metadata, env), /outside the target/);
     assert.equal(existsSync(join(root, "target/llvm-cov/nextest-objects.rsp")), false);
+    const badNonTest = binaryMetadata(env);
+    const nonTestList = Object.values(badNonTest["rust-build-meta"]["non-test-binaries"])[0];
+    nonTestList[0].path = "../outside-non-test";
+    copyFileSync(join(fixtures, "archive.fixture"), join(root, "coverage/outside-non-test"));
+    assert.throws(() => reportObjects(bundle, badNonTest, env), /outside the target/);
   }));
 
 test("split PR archives validate both groups and retain distinct profile identities", () =>

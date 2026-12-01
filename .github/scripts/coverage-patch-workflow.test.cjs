@@ -30,6 +30,15 @@ test("the patch gate consumes the tested revision's coverage on PR and merge que
     const producer = jobs[job].steps.find((step) => step.with?.name === name);
     assert.match(producer.with.path, /lcov\.info/);
   }
+  const rustUpload = jobs.tests.steps.find(
+    (step) => step.with?.name === "rust-quality-diagnostics",
+  );
+  assert.match(rustUpload.with.path, /target\/llvm-cov\/tests-dir\.lcov/);
+  const testsDirExport = jobs.tests.steps.find((step) =>
+    step.run?.includes(".github/scripts/export-tests-dir-lcov.cjs"),
+  );
+  assert.ok(testsDirExport, "tests job must export crates/no-mistakes/src/tests patch LCOV");
+  assert.doesNotMatch(testsDirExport.run, /--ignore-filename-regex/);
   assert.equal(patch.steps.at(-1).env.MERGE_GROUP_BASE, "${{ github.event.merge_group.base_sha }}");
   assert.equal(gate.name, "Tests with coverage");
   assert.ok(gate.needs.includes("coverage-patch"));
@@ -71,18 +80,36 @@ test("Linux patch coverage skips Windows-only modules and still requires Linux L
   assert.equal(rule.options.unanalyzable ?? "report", "report");
 });
 
-test("directories cargo-llvm-cov never reports stay out of patch scope", () => {
+test("production src/tests files stay in patch scope while test directories stay excluded", () => {
   const {
     rules: [rule],
   } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
   const scoped = (file) =>
     rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
     !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
-  assert.equal(scoped("crates/no-mistakes/src/tests/plan.rs"), false);
-  assert.equal(scoped("crates/no-mistakes/src/tests/why_tests.rs"), false);
-  assert.equal(scoped("crates/no-mistakes/src/tests.rs"), false);
-  assert.equal(scoped("crates/no-mistakes/src/plan.rs"), true);
-  assert.equal(scoped("crates/no-mistakes-napi/src/filesystem/tasks.rs"), false);
+  for (const production of [
+    "crates/no-mistakes/src/tests/mod.rs",
+    "crates/no-mistakes/src/tests/plan.rs",
+    "crates/no-mistakes/src/tests/impact.rs",
+    "crates/no-mistakes/src/tests/graph.rs",
+    "crates/no-mistakes/src/tests/plan/generate.rs",
+    "crates/no-mistakes/src/plan.rs",
+  ]) {
+    assert.equal(scoped(production), true, production);
+  }
+  for (const excluded of [
+    "crates/no-mistakes/src/tests/why_tests.rs",
+    "crates/no-mistakes/src/tests/args/tests.rs",
+    "crates/no-mistakes/src/tests/configured_plan/tests/changed_test_policy.rs",
+    "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs",
+    "crates/no-mistakes/src/ci/tests/foo.rs",
+    "crates/no-mistakes/src/codebase/rules/coverage_patch/tests/foo.rs",
+    "crates/no-mistakes-napi/src/tests/check.rs",
+    "crates/no-mistakes/src/tests.rs",
+    "crates/no-mistakes-napi/src/filesystem/tasks.rs",
+  ]) {
+    assert.equal(scoped(excluded), false, excluded);
+  }
 });
 
 const gateFixture = path.join(__dirname, "fixtures/coverage-patch-gate");
@@ -123,6 +150,10 @@ function gateRepository() {
     path.join(gateFixture, "reports/rust.lcov"),
     path.join(repo, ".coverage-patch/rust/lcov.info"),
   );
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/tests-dir.lcov"),
+    path.join(repo, ".coverage-patch/rust/tests-dir.lcov"),
+  );
   return { repo, base };
 }
 
@@ -146,6 +177,7 @@ test("the gate script picks the base per event and merges both reports", () => {
     const seen = fs.readFileSync(path.join(repo, ".coverage-patch/seen.lcov"), "utf8");
     assert.match(seen, /SF:\/repo\/web\.js/);
     assert.match(seen, /SF:\/repo\/other\.rs/);
+    assert.match(seen, /SF:\/repo\/crates\/no-mistakes\/src\/tests\/plan\.rs/);
     assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`), label);
     for (const empty of ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"]) {
       assert.ok(
@@ -178,6 +210,17 @@ test("the gate script fails closed on missing input", () => {
   const empty = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
   assert.equal(empty.status, 1, empty.stderr);
   assert.match(empty.stderr, /Missing or empty LCOV report: \.coverage-patch\/rust\/lcov\.info/);
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/rust.lcov"),
+    path.join(repo, ".coverage-patch/rust/lcov.info"),
+  );
+  fs.writeFileSync(path.join(repo, ".coverage-patch/rust/tests-dir.lcov"), "");
+  const emptyTestsDir = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+  assert.equal(emptyTestsDir.status, 1, emptyTestsDir.stderr);
+  assert.match(
+    emptyTestsDir.stderr,
+    /Missing or empty LCOV report: \.coverage-patch\/rust\/tests-dir\.lcov/,
+  );
   const optional = runGate(repo, { GITHUB_EVENT_NAME: "pull_request", RUST_REQUIRED: "false" });
   assert.equal(optional.status, 0, optional.stderr);
 });

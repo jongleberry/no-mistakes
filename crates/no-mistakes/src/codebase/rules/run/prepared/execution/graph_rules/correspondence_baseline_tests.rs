@@ -19,7 +19,15 @@ fn run(config_name: &str, skip_application: bool) -> Vec<(String, String)> {
     let graph = DepGraph::build_with_plan(&root, &tsconfig, plan).unwrap();
     let files = vec![root.join("existing.test.ts"), root.join("new.spec.ts")];
     let mut inventory = files.clone();
-    inventory.extend(["existing.json", "stale.json", "disjoint.json"].map(|name| root.join(name)));
+    inventory.extend(
+        [
+            "existing.json",
+            "stale.json",
+            "disjoint.json",
+            "ignored.json",
+        ]
+        .map(|name| root.join(name)),
+    );
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&inventory)));
     let shared = crate::codebase::check_facts::CheckFactMap {
         files,
@@ -101,4 +109,9 @@ fn skipped_application_does_not_report_its_baseline_rows_as_unused() {
 #[test]
 fn failed_application_does_not_report_unused_baseline_rows() {
     assert!(run("failed.yml", false).is_empty());
+}
+
+#[test]
+fn baseline_row_for_an_existing_file_outside_the_rule_universe_stays_silent() {
+    assert!(run("ignored.yml", false).is_empty());
 }

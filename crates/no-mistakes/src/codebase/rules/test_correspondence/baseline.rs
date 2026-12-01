@@ -14,6 +14,7 @@ struct Row {
 }
 
 struct Loaded {
+    root: PathBuf,
     display: String,
     rows: FxHashMap<String, Vec<Row>>,
     universe: FxHashSet<String>,
@@ -45,6 +46,7 @@ impl Baselines {
                 let rows = read(sources, entry.key())?;
                 let display = relative_slash_path(root, entry.key());
                 entry.insert(Loaded {
+                    root: root.to_path_buf(),
                     display,
                     rows,
                     universe: FxHashSet::default(),
@@ -90,7 +92,9 @@ impl Baselines {
                 std::mem::take(&mut loaded.checked),
             );
             for (file, rows) in std::mem::take(&mut loaded.rows) {
-                if universe.contains(&file) && !checked.contains(&file) {
+                if !checked.contains(&file)
+                    && (universe.contains(&file) || loaded.root.join(&file).exists())
+                {
                     continue;
                 }
                 findings.extend(rows.into_iter().map(|row| RuleFinding {
@@ -125,9 +129,11 @@ fn read(sources: &SourceStore, path: &Path) -> Result<FxHashMap<String, Vec<Row>
     let mut rows = fx_map();
     for (index, (file, message, target)) in recorded.into_iter().enumerate() {
         let line = if located { lines[index] } else { 1 };
-        rows.entry(file)
-            .or_insert_with(Vec::new)
-            .push(Row { message, target, line });
+        rows.entry(file).or_insert_with(Vec::new).push(Row {
+            message,
+            target,
+            line,
+        });
     }
     Ok(rows)
 }

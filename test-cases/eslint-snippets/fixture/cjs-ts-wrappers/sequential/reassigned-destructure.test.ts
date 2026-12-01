@@ -17,3 +17,9 @@ function nestedRegistration() {
   const local = relayed;
   local.sequential("function-local reassigned runner relay", () => {});
 }
+const memberRelay = run;
+memberRelay.sequential("module reassigned member relay", () => {});
+function nestedMemberRegistration() {
+  const local = run;
+  local.sequential("function-local reassigned member relay", () => {});
+}

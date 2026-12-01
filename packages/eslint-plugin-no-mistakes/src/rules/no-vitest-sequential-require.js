@@ -26,6 +26,7 @@ function reassignedVitestRequire(callee, context, seen = new Set()) {
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return false;
   const init = unwrapExpression(def.node.init);
   if (def.node.parent?.kind === "const" && def.node.init) {
+    if (!isModuleExecutionScope(variable.scope?.variableScope)) return false;
     seen.add(variable);
     return reassignedVitestRequire(def.node.init, context, seen);
   }

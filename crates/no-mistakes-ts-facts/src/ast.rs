@@ -8,7 +8,6 @@ use std::{cell::RefCell, path::Path, sync::Arc};
 mod expression;
 mod js_string;
 mod module_names;
-#[cfg(any(test, feature = "parse-count"))]
 mod parse_count;
 mod parsed_cache;
 pub use expression::{binary_concat_path_text, expression_path, span_text, template_literal_text};
@@ -16,6 +15,8 @@ pub use js_string::{
     computed_property_name, js_literal, js_literal_has_lone_surrogate, member_property_name,
     module_export_name, property_key_name, template_quasi_text,
 };
+#[doc(hidden)]
+pub use parse_count::ParseCountRegistry;
 #[cfg(any(test, feature = "parse-count"))]
 pub use parse_count::{begin_parse_count, begin_parse_count_this_thread, finish_parse_count};
 pub use parsed_cache::{legacy_symbols_share_standard_parse, ParsedProgramCache};

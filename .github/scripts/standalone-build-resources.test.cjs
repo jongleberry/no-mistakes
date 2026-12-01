@@ -162,6 +162,7 @@ test("library tests do not activate a second dependency configuration", () => {
     [],
   );
   assert.ok(!dependencies.includes("assert_cmd"), "assert_cmd enables additional regex features");
+  assert.ok(!dependencies.includes("predicates"), "CLI tests should use std::process::Command");
 });
 
 test("nested test modules inherit the parent shard", () => {

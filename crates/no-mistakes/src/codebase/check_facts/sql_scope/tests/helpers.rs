@@ -16,12 +16,18 @@ pub(super) fn assert_embedded_collections(actual: u64, expected: u64, context: &
     #[cfg(feature = "test-instrumentation")]
     assert_eq!(actual, expected, "{context}");
     #[cfg(not(feature = "test-instrumentation"))]
-    let _ = (actual, expected, context);
+    {
+        let _ = expected;
+        assert_eq!(actual, 0, "{context}");
+    }
 }
 
 pub(super) fn assert_embedded_collections_opt(actual: Option<u64>, expected: u64, context: &str) {
     #[cfg(feature = "test-instrumentation")]
     assert_eq!(actual, Some(expected), "{context}");
     #[cfg(not(feature = "test-instrumentation"))]
-    let _ = (actual, expected, context);
+    {
+        let _ = expected;
+        assert_eq!(actual, None, "{context}");
+    }
 }

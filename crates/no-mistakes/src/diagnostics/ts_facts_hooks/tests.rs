@@ -21,4 +21,12 @@ fn ts_facts_hooks_handle_disabled_and_active_observers() {
         observer.snapshot().work["facts.call_arguments.collections"],
         2
     );
+
+    let root = std::path::PathBuf::from("/virtual/ts-facts-hooks-non-parse");
+    let file = root.join("value-flow.ts");
+    crate::ast::begin_parse_count_this_thread(&root);
+    assert_eq!(trace_file(FilePass::ValueFlowExtract, &file, 4, || 9), 9);
+    assert_eq!(trace_file(FilePass::Parse, &file, 4, || 11), 11);
+    let counts = crate::ast::finish_parse_count(&root);
+    assert_eq!(counts.get(&file), Some(&1));
 }

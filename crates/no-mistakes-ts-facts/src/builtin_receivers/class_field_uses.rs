@@ -100,7 +100,7 @@ impl<'a> Visit<'a> for Unproven<'_> {
             walk::walk_method_definition(self, method);
         } else {
             self.visit_decorators(&method.decorators);
-            if method.computed {
+            if method.key.is_computed() {
                 self.visit_property_key(&method.key);
             }
         }
@@ -111,7 +111,7 @@ impl<'a> Visit<'a> for Unproven<'_> {
             walk::walk_property_definition(self, property);
         } else {
             self.visit_decorators(&property.decorators);
-            if property.computed {
+            if property.key.is_computed() {
                 self.visit_property_key(&property.key);
             }
         }
@@ -122,7 +122,7 @@ impl<'a> Visit<'a> for Unproven<'_> {
             walk::walk_accessor_property(self, accessor);
         } else {
             self.visit_decorators(&accessor.decorators);
-            if accessor.computed {
+            if accessor.key.is_computed() {
                 self.visit_property_key(&accessor.key);
             }
         }

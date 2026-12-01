@@ -39,3 +39,33 @@ class Runner {
   static stat() { this.items.map((item: string) => item) }
 }
 class Child { run() { this.items.map((item: string) => item) } }
+
+class NestedStaticMethod {
+  items: string[] = []
+  run() {
+    class Inner {
+      static [(escape(this.items), 'method')]() {}
+    }
+    this.items.push('method')
+  }
+}
+
+class NestedStaticField {
+  items: string[] = []
+  run() {
+    class Inner {
+      static [(escape(this.items), 'field')] = 0
+    }
+    this.items.push('field')
+  }
+}
+
+class NestedStaticAccessor {
+  items: string[] = []
+  run() {
+    class Inner {
+      static accessor [(escape(this.items), 'accessor')] = 0
+    }
+    this.items.push('accessor')
+  }
+}

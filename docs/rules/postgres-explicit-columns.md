@@ -146,7 +146,7 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     and does not stop narrowing. Neither do `null`, a boolean, or the global
     `undefined`, inside or outside a loop; a local binding named `undefined` is
     an ordinary value and stops narrowing. `q += false` and `q += null` are not
-    blank: `+=` appends their text (`false`, `null`), so they stop narrowing.
+    blank: `+=` appends their text (`false`, `null`), so they stop narrowing. So is `q += false && ""`, which appends `false`.
   - A `TABLESAMPLE` argument cannot see the other items of its own FROM clause
     (PostgreSQL does not make it LATERAL), so a name in it is the outer row.
   - When the consumer lives only in a fragment that cannot be parsed, the star is

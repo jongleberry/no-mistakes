@@ -80,7 +80,8 @@ pub(super) fn blank_expr(
                 && blank_expr(visitor, &cond.alternate, inert_primitives)
         }
         Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
-            blank_expr(visitor, &logic.right, inert_primitives)
+            (inert_primitives || blank_expr(visitor, &logic.left, false))
+                && blank_expr(visitor, &logic.right, inert_primitives)
         }
         Expression::LogicalExpression(logic) => {
             blank_expr(visitor, &logic.left, inert_primitives)

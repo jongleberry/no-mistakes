@@ -294,6 +294,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/plus-equals-primitive.ts",
+          "line": 11,
+          "message": "src/plus-equals-primitive.ts:11: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "let q = \"SELECT falsenull.id FROM LATERAL (SELECT * FROM posts) AS falsenull WHERE \";",
+          "target": "posts"
+        },
+        {
+          "file": "src/plus-equals-primitive.ts",
           "line": 4,
           "message": "src/plus-equals-primitive.ts:4: SELECT * reads every column of posts, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",

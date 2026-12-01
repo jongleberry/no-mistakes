@@ -199,15 +199,18 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
         &[],
         &[],
     );
-    assert_eq!(report["dotnet-projects"]["exitCode"], 0, "{report}");
-    assert_eq!(
-        report["dotnet-solution-projects"]["exitCode"], 0,
-        "{report}"
-    );
+    let import_only = "csharp/tests/Library.Tests/ImportOnlyTests.cs";
+    for key in ["dotnet-projects", "dotnet-solution-projects"] {
+        let projects = &report[key];
+        assert_eq!(projects["exitCode"], 1, "{projects}");
+        let findings = projects["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{projects}");
+        assert_eq!(findings[0]["file"], import_only, "{projects}");
+    }
     let mixed = &report["dotnet-mixed"];
     assert_eq!(mixed["exitCode"], 1, "{mixed}");
     let mixed_findings = mixed["report"]["rules"].as_array().unwrap();
-    assert_eq!(mixed_findings.len(), 1, "{mixed}");
+    assert_eq!(mixed_findings.len(), 2, "{mixed}");
     assert_eq!(
         mixed_findings[0]["file"], "csharp/src/Library/Uncovered.cs",
         "{mixed}"
@@ -222,6 +225,7 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
     assert_eq!(
         paths,
         std::collections::BTreeSet::from([
+            import_only,
             "python/tests/test_foreign.py",
             "python/tests/test_other.py",
             "python/tests/test_orphan.py",

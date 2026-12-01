@@ -59,8 +59,7 @@ impl<'a> Layout<'a> {
     pub(super) fn handles(&self, path: &Path) -> bool {
         let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
         let extension = path.extension().and_then(|extension| extension.to_str());
-        let bootstrap = self.options.language.bootstrap_files().contains(&name)
-            && (name != "__init__.py" || path.components().any(|part| self.directories.iter().any(|dir| part.as_os_str() == *dir)));
+        let bootstrap = self.options.language.bootstrap_files().contains(&name);
         let declaration = self.options.language == Language::TypeScript && [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| name.ends_with(suffix));
         extension.is_some_and(|extension| self.extensions.contains(&extension)) && !bootstrap && !declaration
     }
@@ -137,13 +136,17 @@ impl<'a> Layout<'a> {
     pub(super) fn is_test_support(&self, file: &Path, package: &Path, project_source: Option<&Path>) -> bool {
         let Some(name) = file.file_name().and_then(|name| name.to_str()) else { return false };
         let Some(directory) = file.parent() else { return false };
+        let matching_test_directory = || self.directories.iter().any(|marker| {
+            remove_directory(package, directory, Path::new(marker)).is_some()
+        });
+        if self.options.language == Language::Python && name == "__init__.py" && matching_test_directory() {
+            return true;
+        }
         self.options.language != Language::Rust
             && self.integration_relative(file, package).is_none()
             && self.test_stems(name).next().is_none()
             && (project_source.is_some_and(|_| directory.starts_with(package))
-                || self.directories.iter().any(|marker| {
-                    remove_directory(package, directory, Path::new(marker)).is_some()
-                }))
+                || matching_test_directory())
     }
 
     fn test_stems<'n>(&'n self, name: &'n str) -> impl Iterator<Item = &'n str> + 'n {

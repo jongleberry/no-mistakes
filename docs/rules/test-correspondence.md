@@ -90,8 +90,11 @@ configuration error: the rule would otherwise report nothing for every file.
 Files in a test directory whose names match no test pattern, such as
 `conftest.py`, `Usings.cs`, or shared helpers, are neither tests nor sources.
 An import of a support file supplies no subject evidence.
-Bootstrap files such as Python `__init__.py`, Ruby `spec_helper.rb`, Elixir
-`test_helper.exs` and `mix.exs`, and Swift `Package.swift` are also excluded.
+Python `__init__.py` files are excluded inside the package's test directories.
+Other excluded bootstrap files include Ruby `spec_helper.rb`, Elixir
+`test_helper.exs` and `mix.exs`, and Swift `Package.swift`.
+C# subject matching uses type-name references from the .NET graph. A namespace
+import alone supplies no subject evidence.
 
 Kotlin subject matching recognizes calls, `::name` callable references, and
 types qualified with the file's own package. A call resolves through an
@@ -118,8 +121,9 @@ expected source to share the test's package directory. A Go local binding
 hides a name only after its declaration, and type aliases and range variables
 count as declarations. Type parameters of a generic type or alias stay within
 its declaration. A type-switch alias binds within its case bodies. A select
-receive using `=` can reference an existing package variable. A parameter name
-in an interface method signature has scope only within that signature. Python
+receive or range assignment using `=` can reference an existing package
+variable. A parameter name in an interface method signature has scope only
+within that signature. Python
 import lookup uses the application’s
 `sourceDirectories` alongside existing package-qualified modules, and a module
 indexed in another package does not hide the application's own source root.

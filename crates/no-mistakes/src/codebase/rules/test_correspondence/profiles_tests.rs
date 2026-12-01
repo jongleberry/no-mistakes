@@ -160,7 +160,17 @@ fn python_init_files_are_bootstrap_only_inside_test_directories() {
         ..Default::default()
     };
     let layout = super::super::layout::Layout::new(&options);
-    assert!(layout.handles(Path::new("src/acme/__init__.py")));
-    assert!(!layout.handles(Path::new("tests/acme/__init__.py")));
-    assert!(!layout.handles(Path::new("tests/conftest.py")));
+    let package = Path::new("/checkout/tests/work");
+    let production = package.join("src/acme/__init__.py");
+    assert!(layout.handles(&production));
+    assert!(!layout.is_test_support(&production, package, None));
+    assert!(layout.is_test_support(&package.join("tests/acme/__init__.py"), package, None));
+    assert!(!layout.handles(&package.join("tests/conftest.py")));
+}
+
+#[test]
+fn csharp_namespace_imports_do_not_prove_subject_use() {
+    let profile = Language::Csharp.frontend().unwrap();
+    assert!(profile.edges.contains(&EdgeKind::DotnetReference));
+    assert!(!profile.edges.contains(&EdgeKind::DotnetUsing));
 }

@@ -134,7 +134,8 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
                     | "type_switch_statement"
             ) || (container.child_by_field_name("left") != Some(parent)
                 && container.child_by_field_name("alias") != Some(parent))
-                || (container.kind() == "receive_statement" && !declares_range_variables(container))
+                || (matches!(container.kind(), "receive_statement" | "range_clause")
+                    && !declares_range_variables(container))
         }),
         "binary_expression"
         | "unary_expression"

@@ -148,6 +148,15 @@ fn go_select_receive_assignment_references_its_left_side() {
 }
 
 #[test]
+fn go_range_assignment_references_its_left_side() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-correspondence/frontends/go/assign_test.go"
+    ));
+    assert!(go(source).expect("symbols").references.contains("assigned"));
+}
+
+#[test]
 fn go_type_switch_alias_binds_only_case_bodies() {
     let guard = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

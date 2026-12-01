@@ -17,32 +17,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "csharp/src/Library/Uncovered.cs: source has no corresponding test",
           "rule": "test-correspondence",
           "sourceLine": "public sealed class Uncovered { }"
+        },
+        {
+          "file": "csharp/tests/Library.Tests/ImportOnlyTests.cs",
+          "line": 1,
+          "message": "csharp/tests/Library.Tests/ImportOnlyTests.cs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "using Example;",
+          "target": "csharp/src/Library/ImportOnly.cs"
         }
       ],
       "warnings": []
     }
   },
   "dotnet-projects": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "csharp/tests/Library.Tests/ImportOnlyTests.cs",
+          "line": 1,
+          "message": "csharp/tests/Library.Tests/ImportOnlyTests.cs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "using Example;",
+          "target": "csharp/src/Library/ImportOnly.cs"
+        }
+      ],
       "warnings": []
     }
   },
   "dotnet-solution-projects": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "csharp/tests/Library.Tests/ImportOnlyTests.cs",
+          "line": 1,
+          "message": "csharp/tests/Library.Tests/ImportOnlyTests.cs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "using Example;",
+          "target": "csharp/src/Library/ImportOnly.cs"
+        }
+      ],
       "warnings": []
     }
   },
@@ -55,6 +81,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "csharp/tests/Library.Tests/ImportOnlyTests.cs",
+          "line": 1,
+          "message": "csharp/tests/Library.Tests/ImportOnlyTests.cs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "using Example;",
+          "target": "csharp/src/Library/ImportOnly.cs"
+        },
         {
           "file": "go/generic_test.go",
           "line": 1,

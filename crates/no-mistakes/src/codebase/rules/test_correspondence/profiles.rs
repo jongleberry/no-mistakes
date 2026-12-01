@@ -61,7 +61,7 @@ impl Language {
             Self::Csharp => Profile {
                 extensions: &["cs"], patterns: &["*Tests.cs", "*Test.cs"],
                 directories: &["tests", "Tests"], sources: &["src", "Sources"],
-                edges: &[DotnetUsing, DotnetReference],
+                edges: &[DotnetReference],
             },
         };
         Some(profile)
@@ -102,7 +102,7 @@ impl Language {
 
     pub(super) fn bootstrap_files(self) -> &'static [&'static str] {
         match self {
-            Self::Python => &["conftest.py", "__init__.py"],
+            Self::Python => &["conftest.py"],
             Self::Ruby => &["spec_helper.rb", "rails_helper.rb", "test_helper.rb"],
             Self::Elixir => &["test_helper.exs", "mix.exs"],
             Self::Swift => &["Package.swift"],

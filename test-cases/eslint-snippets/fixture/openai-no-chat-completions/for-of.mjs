@@ -73,3 +73,20 @@ function localRows() {
 for (const { chat: { completions } } of localRows()) {
   completions.create({});
 }
+
+const arrowClients = () => [new OpenAI()];
+for (const { chat: { completions } } of arrowClients()) {
+  completions.create({});
+}
+
+function either(flag) {
+  return flag ? [new OpenAI()] : [];
+}
+for (const { chat: { completions } } of either()) {
+  completions.create({});
+}
+
+const extra = [];
+for (const { chat: { completions } } of [new OpenAI(), ...extra]) {
+  completions.create({});
+}

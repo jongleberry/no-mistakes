@@ -81,19 +81,30 @@ function constructorReturns(classNode, context) {
   return { values, fallThrough: instance || uncertain || !tailObject };
 }
 
-function classIdentity(classNode, context, modules, seen, classify) {
+function classIdentity(classNode, context, modules, seen, classify, callable, functionResult) {
   if (!classNode.superClass) return other();
+  // `function Base() { return new OpenAI(); }` supplies that returned instance.
+  const local = callable(unwrap(classNode.superClass), context);
+  if (local?.kind === "function") return functionResult(local.node, context, modules, seen);
   const superOrigin = classify(classNode.superClass, context, modules, seen);
   if (superOrigin.status === SDK) return sdk();
   return superOrigin.status === OTHER ? other() : unknown();
 }
 
-function classOrigin(classNode, context, modules, seen, classify) {
+function classOrigin(classNode, context, modules, seen, classify, callable, functionResult) {
   // `class C extends C` is already on this chain.
   if (!classNode || seen.has(classNode)) return unknown();
   const next = new Set(seen);
   next.add(classNode);
-  const identity = classIdentity(classNode, context, modules, next, classify);
+  const identity = classIdentity(
+    classNode,
+    context,
+    modules,
+    next,
+    classify,
+    callable,
+    functionResult,
+  );
   const returned = constructorReturns(classNode, context);
   if (!returned) return identity;
   const pieces = returned.values.map((value) => classify(value, context, modules, next));

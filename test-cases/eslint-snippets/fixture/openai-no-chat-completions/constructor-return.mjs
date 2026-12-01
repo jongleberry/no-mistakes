@@ -50,3 +50,40 @@ class Local {
   }
 }
 new Local().chat.completions.create({});
+
+class Tagged extends OpenAI {
+  constructor(flag) {
+    super();
+    if (flag === 1) return `kept`;
+    if (flag === 2) return 1 + 0;
+    if (flag === 3) return void 0;
+    if (flag === 4) return ++flag;
+    return undefined;
+  }
+}
+new Tagged(1).chat.completions.create({});
+
+class Bare extends OpenAI {
+  constructor() {
+    super();
+    return;
+  }
+}
+new Bare().chat.completions.create({});
+
+class Shadowed extends OpenAI {
+  constructor() {
+    super();
+    const undefined = {};
+    return undefined;
+  }
+}
+new Shadowed().chat.completions.create({});
+
+class Pattern extends OpenAI {
+  constructor() {
+    super();
+    return /kept/;
+  }
+}
+new Pattern().chat.completions.create({});

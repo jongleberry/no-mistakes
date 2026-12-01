@@ -1,10 +1,16 @@
 "use strict";
 
 const { isTransparentExpression, unwrapExpression } = require("./async-ast");
-const { literalString } = require("./ast-property-name");
 const { ruleSuppression } = require("../rule-suppression");
-const { forOfBinding, nestedObjectPatterns } = require("./openai-chat-iterable");
-const { OTHER, SDK, UNKNOWN, classify, constString, pathOf } = require("./openai-chat-origin");
+const {
+  bindingPattern,
+  elementOrigin,
+  forOfBinding,
+  nestedObjectPatterns,
+  patternSegment,
+} = require("./openai-chat-iterable");
+const { objectPath } = require("./openai-chat-object");
+const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
 const { isProperPrefix, matchKind, missingHead } = require("./openai-chat-match");
 
 const DEFAULT_CHAIN = ["chat", "completions"];
@@ -61,37 +67,16 @@ function anchor(node) {
   }
 }
 
-function objectPattern(node) {
-  let current = node;
-  while (current?.type === "AssignmentPattern") current = current.left;
-  return current?.type === "ObjectPattern" ? current : null;
-}
-
-function patternSegment(prop, context) {
-  if (!prop.computed) {
-    if (prop.key.type === "Identifier") return prop.key.name;
-    if (prop.key.type === "Literal" && typeof prop.key.value === "string")
-      return String(prop.key.value);
-    return undefined;
-  }
-  const property = unwrapExpression(prop.key);
-  const literal = literalString(property);
-  if (literal != null) return literal;
-  if (
-    property?.type === "Literal" &&
-    (typeof property.value === "number" || typeof property.value === "boolean")
-  ) {
-    return String(property.value);
-  }
-  const resolved = constString(property, context);
-  return resolved == null ? null : resolved;
-}
-
 function combine(node, context, modules) {
   const peeled = pathOf(node, context, true);
-  const origin = classify(peeled.root, context, modules, new Set());
+  const seen = new Set();
+  const origin = classify(peeled.root, context, modules, seen);
   if (origin.status === SDK) {
     return { status: SDK, segments: origin.segments.concat(peeled.segments) };
+  }
+  if (origin.status === OTHER && peeled.segments.length > 0) {
+    const member = objectPath(peeled.root, peeled.segments, context, modules, seen, classify);
+    if (member) return member;
   }
   return { status: origin.status, segments: peeled.segments };
 }
@@ -143,6 +128,14 @@ module.exports = {
     }
 
     function walk(pattern, segments, status) {
+      if (pattern.type === "ArrayPattern") {
+        for (const element of pattern.elements) {
+          if (!element || element.type === "RestElement") continue;
+          const nested = bindingPattern(element);
+          if (nested) walk(nested, segments, status);
+        }
+        return;
+      }
       for (const prop of pattern.properties) {
         if (prop.type === "RestElement") {
           if (status !== OTHER && isProperPrefix(segments, chain)) emit(prop, "hole", status);
@@ -155,7 +148,7 @@ module.exports = {
         if (kind === "none" && status === UNKNOWN && missingHead(next, chain)) {
           emit(prop, "hole", UNKNOWN);
         } else if (kind !== "none") emit(prop, kind, status);
-        const nested = objectPattern(prop.value);
+        const nested = bindingPattern(prop.value);
         if (nested && kind === "none") walk(nested, next, status);
       }
     }
@@ -164,6 +157,15 @@ module.exports = {
       const combined = combine(receiver, context, modules);
       if (matchKind(combined.segments, chain) !== "none") return;
       walk(pattern, combined.segments, combined.status);
+    }
+
+    function checkBinding(id, receiver) {
+      const pattern = bindingPattern(id);
+      if (!pattern) return;
+      if (pattern.type === "ObjectPattern") return checkPattern(pattern, receiver);
+      const origin = elementOrigin(receiver, context, modules, new Set(), classify);
+      if (origin.status === OTHER) return;
+      walk(pattern, origin.segments, origin.status);
     }
 
     function isParameter(node) {
@@ -188,8 +190,7 @@ module.exports = {
       CallExpression: consider,
       NewExpression: consider,
       VariableDeclarator(node) {
-        const pattern = objectPattern(node.id);
-        if (pattern && node.init) checkPattern(pattern, node.init);
+        if (node.init) checkBinding(node.id, node.init);
       },
       ForOfStatement(node) {
         const binding = forOfBinding(node, context, modules, classify);
@@ -197,13 +198,11 @@ module.exports = {
       },
       AssignmentExpression(node) {
         if (node.operator !== "=") return;
-        const pattern = objectPattern(node.left);
-        if (pattern) checkPattern(pattern, node.right);
+        checkBinding(node.left, node.right);
       },
       AssignmentPattern(node) {
         if (isParameter(node)) return;
-        const pattern = objectPattern(node.left);
-        if (pattern) checkPattern(pattern, node.right);
+        checkBinding(node.left, node.right);
       },
       CatchClause(node) {
         for (const pattern of nestedObjectPatterns(node.param)) walk(pattern, [], UNKNOWN);

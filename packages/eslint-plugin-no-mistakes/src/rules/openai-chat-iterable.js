@@ -2,7 +2,8 @@
 
 const { traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { localCallable } = require("./openai-chat-origin");
+const { literalString } = require("./ast-property-name");
+const { constString, localCallable } = require("./openai-chat-origin");
 const { OTHER, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
 
 function unwrap(node) {
@@ -55,9 +56,7 @@ function returnedElements(node, context, modules, seen, classify) {
   const next = new Set(seen);
   next.add(local.node);
   if (local.node.body?.type !== "BlockStatement") {
-    return local.node.body
-      ? elementOrigin(local.node.body, context, modules, next, classify)
-      : unknown();
+    return elementOrigin(local.node.body, context, modules, next, classify);
   }
   const values = [];
   traverse(
@@ -130,6 +129,33 @@ function elementOrigin(node, context, modules, seen, classify) {
   return acc;
 }
 
+function bindingPattern(node) {
+  let current = node;
+  while (current?.type === "AssignmentPattern") current = current.left;
+  if (current?.type === "ObjectPattern" || current?.type === "ArrayPattern") return current;
+  return null;
+}
+
+function patternSegment(prop, context) {
+  if (!prop.computed) {
+    if (prop.key.type === "Identifier") return prop.key.name;
+    if (prop.key.type === "Literal" && typeof prop.key.value === "string")
+      return String(prop.key.value);
+    return undefined;
+  }
+  const property = unwrapExpression(prop.key);
+  const literal = literalString(property);
+  if (literal != null) return literal;
+  if (
+    property?.type === "Literal" &&
+    (typeof property.value === "number" || typeof property.value === "boolean")
+  ) {
+    return String(property.value);
+  }
+  const resolved = constString(property, context);
+  return resolved == null ? null : resolved;
+}
+
 function objectPattern(node) {
   let current = node;
   while (current?.type === "AssignmentPattern") current = current.left;
@@ -147,4 +173,10 @@ function forOfBinding(statement, context, modules, classify) {
   return { pattern, status: origin.status, segments: origin.segments };
 }
 
-module.exports = { forOfBinding, nestedObjectPatterns };
+module.exports = {
+  bindingPattern,
+  elementOrigin,
+  forOfBinding,
+  nestedObjectPatterns,
+  patternSegment,
+};

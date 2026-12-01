@@ -4,6 +4,7 @@ const { isFunction, traverse, unwrapExpression, unwrapSequence } = require("./as
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { classOrigin: originOfClass } = require("./openai-chat-class");
 const { resolveModuleBinding } = require("./module-binding");
+const { memberOrigin } = require("./openai-chat-object");
 const {
   SDK,
   OTHER,
@@ -58,11 +59,12 @@ function localCallable(node, context, seen = new Set()) {
 }
 
 function classOrigin(classNode, context, modules, seen) {
-  return originOfClass(classNode, context, modules, seen, classify);
+  return originOfClass(classNode, context, modules, seen, classify, localCallable, functionResult);
 }
 
 function functionResult(fn, context, modules, seen) {
-  if (seen.has(fn)) return unknown();
+  // `declare function` has a name and no body.
+  if (seen.has(fn) || !fn.body) return unknown();
   const next = new Set(seen);
   next.add(fn);
   if (fn.body.type !== "BlockStatement") return classify(fn.body, context, modules, next);
@@ -192,10 +194,7 @@ function classify(node, context, modules, seen = new Set()) {
   }
   if (node.type === "ImportExpression") return importOrigin(node, modules);
   if (node.type === "MemberExpression") {
-    const peeled = pathOf(node, context, false);
-    const origin = classify(peeled.root, context, modules, seen);
-    if (origin.status !== SDK) return origin;
-    return sdk(origin.segments.concat(peeled.segments));
+    return memberOrigin(node, context, modules, seen, classify);
   }
   if (concreteOther(node) || isFunction(node)) return other();
   if (node.type === "ClassExpression") return classOrigin(node, context, modules, seen);

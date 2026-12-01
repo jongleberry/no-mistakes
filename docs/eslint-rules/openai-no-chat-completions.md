@@ -113,7 +113,9 @@ element (`[client.chat]`) stays part of that access. A local generator's
 elements are the values it yields. A function that returns an array uses those
 elements. `yield*` is unknown. An iterable this file cannot trace reports
 `unanalyzable`. A local array of other objects, or an iterable traced to
-another library, stays quiet. `import OpenAI = require("openai")`,
+another library, stays quiet. An array pattern reads those elements, including
+`const [{ chat: { completions } }] = [new OpenAI()]`. An object pattern nested
+under an array parameter is unknown. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed. A named export keeps that name, so
 `import { chat } from "openai"` starts at `chat`. The default export stays
@@ -130,11 +132,18 @@ A rest of a local object stays quiet.
 
 A value traced to a different bare package stays quiet, including a direct
 `require("other-library")` call. A dynamic or shadowed `require` stays
-unknown. A local object, a local function that returns one, or a class that
-does not extend the SDK stays quiet. A constructor that returns an object is
-that object, so `return new OpenAI()` is the SDK. A stable alias of that
-function or class (`const Alias = Factory`) is the same value, including a
-chain of aliases. An alias cycle is unknown. A return the rule cannot
+unknown. A local `chat.completions` implementation stays quiet, including a
+local function that returns one and a class that does not extend the SDK. A
+property of a fresh object is that property's value, so
+`{ client: new OpenAI() }` then `holder.client.chat.completions` is the SDK.
+A spread from a value this file cannot see is unknown. A constructor that
+returns an object is that object, so `return new OpenAI()` is the SDK. A
+class that extends a function uses the object that function returns, so
+`function Base() { return new OpenAI(); }` then `class Client extends Base`
+is the SDK. A function with no body, such as `declare function getClient()`,
+is unknown. A stable alias of that function or class (`const Alias = Factory`)
+is the same value, including a chain of aliases. An alias cycle is unknown.
+A return the rule cannot
 trace, a constructor that only sometimes returns, and a class that extends
 itself are unknown. An object pattern on a function parameter is an unknown
 receiver, with or without a default; the default is not the receiver. An

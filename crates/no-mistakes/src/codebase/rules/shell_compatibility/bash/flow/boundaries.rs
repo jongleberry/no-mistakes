@@ -159,17 +159,16 @@ impl<'a> Flow<'a> {
             if let Some(saved) = group.saved_fns.take() {
                 self.restore_fns(saved);
             }
-            if let Some(name) = group.definition_name.filter(|name| {
-                self.frames.is_empty() && !self.redefined_functions.contains(name)
-            }) {
+            if let Some(name) = group
+                .definition_name
+                .filter(|name| self.frames.is_empty() && !self.redefined_functions.contains(name))
+            {
                 self.deferred_expansions.insert(
                     group.open_index,
                     std::mem::take(&mut group.deferred_expansions),
                 );
                 if group.function.is_some() {
-                    self.record_function_summary(
-                        name, &group, index, redirected, write_sets,
-                    );
+                    self.record_function_summary(name, &group, index, redirected, write_sets);
                 } else {
                     self.isolated_deferred.insert(name, group.open_index);
                 }
@@ -185,19 +184,5 @@ impl<'a> Flow<'a> {
         self.incoming = Boundary::End;
         self.pending = None;
         self.pending_cond = None;
-    }
-
-    pub(super) fn record_function_return(&mut self) {
-        for frame in self.frames.iter_mut().rev() {
-            if let Frame::Group(group) = frame {
-                if group.function.is_some() {
-                    group.record_return(&self.state);
-                    return;
-                }
-                if group.isolated {
-                    return;
-                }
-            }
-        }
     }
 }

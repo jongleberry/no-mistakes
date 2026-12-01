@@ -17,7 +17,7 @@ impl Flow<'_> {
         conditional: bool,
         write_sets: &WriteSets,
     ) {
-        if super::super::dead_arm(&self.frames) {
+        if super::super::super::frames::has_dead_arm(&self.frames) {
             return;
         }
         let Some(Frame::Group(group)) = self

@@ -15,14 +15,6 @@ pub(in super::super::super) struct DeferredExpansions<'a> {
     callees: FxHashMap<(&'a str, usize, Option<bool>), FxHashSet<String>>,
 }
 
-pub(in super::super::super) fn dead_arm(frames: &[Frame<'_>]) -> bool {
-    frames.iter().any(|frame| match frame {
-        Frame::Case(case) => case.arm_is_dead(),
-        Frame::If(branch) => branch.arm_is_dead(),
-        _ => false,
-    })
-}
-
 pub(in super::super::super) fn enclosing_function<'a, 'f>(
     frames: &'f mut [Frame<'a>],
 ) -> Option<&'f mut Group<'a>> {
@@ -69,7 +61,7 @@ impl<'a> Flow<'a> {
         let Some((name, index)) = self.diagnostic_function(called) else {
             return;
         };
-        if dead_arm(&self.frames) {
+        if super::super::frames::has_dead_arm(&self.frames) {
             return;
         }
         if let Some(group) = enclosing_function(&mut self.frames) {

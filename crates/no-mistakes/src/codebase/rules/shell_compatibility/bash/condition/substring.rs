@@ -1,3 +1,5 @@
+use super::super::super::lex::child_substitution_len;
+
 pub(super) fn expression(raw: &str, mut i: usize) -> Option<&str> {
     let bytes = raw.as_bytes();
     if bytes.get(i) != Some(&b':')
@@ -9,6 +11,12 @@ pub(super) fn expression(raw: &str, mut i: usize) -> Option<&str> {
     let start = i;
     let mut depth = 1usize;
     while i < bytes.len() && depth > 0 {
+        if matches!(bytes[i], b'$' | b'`') {
+            if let Some(len) = child_substitution_len(&raw[i..]) {
+                i += len;
+                continue;
+            }
+        }
         if bytes[i] == b'{' {
             depth += 1;
         } else if bytes[i] == b'}' {

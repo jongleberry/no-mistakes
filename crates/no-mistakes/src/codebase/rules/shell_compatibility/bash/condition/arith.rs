@@ -6,8 +6,8 @@ use super::super::assign::single_word;
 
 pub(super) fn scan_subscript_writes(
     words: &[Word<'_>],
-    on_write: &mut dyn FnMut(&str),
-    mut scan: impl FnMut(&str, &mut dyn FnMut(&str)),
+    on_write: &mut dyn FnMut(Option<&str>),
+    mut scan: impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) {
     let mut cmd = command_words(words).peekable();
     while let Some(word) = cmd.peek() {
@@ -85,8 +85,8 @@ pub(super) fn indexed_subscript(raw: &str) -> Option<&str> {
 
 pub(super) fn scan_inline_arith_writes(
     raw: &str,
-    on_write: &mut dyn FnMut(&str),
-    mut scan: impl FnMut(&str, &mut dyn FnMut(&str)),
+    on_write: &mut dyn FnMut(Option<&str>),
+    mut scan: impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) {
     let bytes = raw.as_bytes();
     let (mut i, mut double_quoted) = (0, false);
@@ -148,7 +148,7 @@ pub(super) fn scan_inline_arith_writes(
                     && (bytes.get(i) == Some(&b'=') && bytes.get(i + 1) != Some(&b'=')
                         || bytes.get(i..i + 2) == Some(b":="))
                 {
-                    on_write(name);
+                    on_write(Some(name));
                 }
             }
             b'`' | b'$' => i += child_substitution_len(&raw[i..]).unwrap_or(1),
@@ -163,6 +163,10 @@ pub(super) fn matching_arith_end(body: &str) -> Option<usize> {
     let mut index = 0;
     while index < bytes.len() {
         match bytes[index] {
+            b'$' | b'`' => {
+                index += child_substitution_len(&body[index..]).unwrap_or(1);
+                continue;
+            }
             b'(' => depth += 1,
             b')' if depth == 0 => {
                 return (bytes.get(index + 1) == Some(&b')')).then_some(index);

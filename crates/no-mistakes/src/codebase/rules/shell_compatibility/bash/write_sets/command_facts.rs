@@ -19,7 +19,7 @@ pub(super) fn collect(commands: &[Command<'_>]) -> (FxHashSet<String>, Arithmeti
                 ..
             } => {
                 if isolated_depth == 0 {
-                    if let Some((name, true)) = function {
+                    if let Some((name, _)) = function {
                         names.insert(name.to_owned());
                     }
                 }

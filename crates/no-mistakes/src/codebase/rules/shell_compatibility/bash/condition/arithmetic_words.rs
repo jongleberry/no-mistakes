@@ -7,7 +7,7 @@ pub(in super::super) fn collect_arithmetic_writes(
     words: &[Word<'_>],
     mut on_write: impl FnMut(Option<&str>),
 ) {
-    let opaque = visit_arithmetic(words, &mut |name| on_write(Some(name)), scan_arith_writes);
+    let opaque = visit_arithmetic(words, &mut on_write, scan_arith_writes);
     if opaque {
         on_write(None);
     }
@@ -15,8 +15,8 @@ pub(in super::super) fn collect_arithmetic_writes(
 
 pub(super) fn visit_arithmetic(
     words: &[Word<'_>],
-    on_write: &mut dyn FnMut(&str),
-    mut scan: impl FnMut(&str, &mut dyn FnMut(&str)),
+    on_write: &mut dyn FnMut(Option<&str>),
+    mut scan: impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) -> bool {
     let mut opaque_operand = false;
     let mut cmd = command_words(words).skip_while(|word| assignment(word.raw).is_some());
@@ -27,12 +27,17 @@ pub(super) fn visit_arithmetic(
             if let Some(expr) = cmd.next().and_then(|w| arith_body(w.raw)) {
                 scan(expr, on_write);
             }
-        } else if first.raw == "[[" {
-            let rest: Vec<&str> = cmd.map(|w| w.raw).collect();
-            for triple in rest.windows(3) {
-                if binary_comparison(triple[0], triple[1], triple[2]) {
-                    opaque_operand |= scan_operand(triple[0], on_write, &mut scan);
-                    opaque_operand |= scan_operand(triple[2], on_write, &mut scan);
+        } else if matches!(first.raw, "[[" | "[" | "test") {
+            let arguments: Vec<_> = std::iter::once(first).chain(cmd).collect();
+            opaque_operand |=
+                visit_variable_test_subscripts(&arguments, |expr| scan(expr, on_write));
+            if first.raw == "[[" {
+                for triple in arguments[1..].windows(3) {
+                    let [left, operator, right] = [triple[0].raw, triple[1].raw, triple[2].raw];
+                    if binary_comparison(left, operator, right) {
+                        opaque_operand |= scan_operand(left, on_write, &mut scan);
+                        opaque_operand |= scan_operand(right, on_write, &mut scan);
+                    }
                 }
             }
         } else if first.raw == "let" {
@@ -55,8 +60,8 @@ pub(super) fn binary_comparison(left: &str, op: &str, right: &str) -> bool {
 
 fn scan_operand(
     raw: &str,
-    on_write: &mut dyn FnMut(&str),
-    scan: &mut impl FnMut(&str, &mut dyn FnMut(&str)),
+    on_write: &mut dyn FnMut(Option<&str>),
+    scan: &mut impl FnMut(&str, &mut dyn FnMut(Option<&str>)),
 ) -> bool {
     if numeric_expansion(raw) {
         return false;

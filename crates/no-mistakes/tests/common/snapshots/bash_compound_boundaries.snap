@@ -524,6 +524,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "generated-arithmetic-substitution.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: array `items` safety could not be proved after arithmetic array write; guard with ${items[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed-variable-test-subscript-write.sh",
+          "line": 6,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
           "file": "inner-definition.sh",
           "line": 11,
           "message": "Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
@@ -649,6 +665,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `items` safety could not be proved after dynamic `unset`; guard with ${items[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "substring-child-substitution.sh",
+          "line": 7,
+          "message": "Cannot prove bash array safety: array `arr` safety could not be proved after arithmetic array write; guard with ${arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${arr[@]}\"",
           "target": "unanalyzable"
         },
         {

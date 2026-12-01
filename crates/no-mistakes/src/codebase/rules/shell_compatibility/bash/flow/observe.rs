@@ -2,7 +2,7 @@ use super::{
     super::{
         super::lex::Boundary,
         case_unset::CaseUnsetCtx,
-        frames::Frame,
+        frames::{has_dead_arm, Frame},
         guard::Leave,
         state::{ArrayState, State},
         write_sets::WriteSets,
@@ -32,6 +32,9 @@ impl<'a> Flow<'a> {
     }
 
     pub(super) fn report_nested_function_definition(&mut self, line: usize, called: &str) {
+        if has_dead_arm(&self.frames) {
+            return;
+        }
         self.unanalyzable.push((
             line,
             format!("call to `{called}` may define nested functions at runtime; move the nested definitions to the enclosing shell scope to analyze their effects"),
@@ -45,6 +48,20 @@ impl<'a> Flow<'a> {
             Some(Frame::Repeat(repeat)) => repeat.command(leave),
             Some(Frame::Group(group)) => group.leave = group.leave.combine(leave),
             None => {}
+        }
+    }
+
+    fn record_function_return(&mut self) {
+        for frame in self.frames.iter_mut().rev() {
+            if let Frame::Group(group) = frame {
+                if group.function.is_some() {
+                    group.record_return(&self.state);
+                    return;
+                }
+                if group.isolated {
+                    return;
+                }
+            }
         }
     }
 
@@ -79,7 +96,7 @@ impl<'a> Flow<'a> {
             self.state.mark_guarded_maybe();
         }
         analyze(&mut self.state, &mut self.frames);
-        if returning && !super::dead_arm(&self.frames) {
+        if returning && !has_dead_arm(&self.frames) {
             self.record_function_return();
         }
         let call_touches = write_sets.call_touches(index);

@@ -71,10 +71,14 @@ impl ArithmeticValues {
                 .extend(referenced);
         }
         scan_arith_writes(value, &mut |written| {
-            self.writes
-                .entry(name.to_owned())
-                .or_default()
-                .insert(written.to_owned());
+            if let Some(written) = written {
+                self.writes
+                    .entry(name.to_owned())
+                    .or_default()
+                    .insert(written.to_owned());
+            } else {
+                self.opaque.insert(name.to_owned());
+            }
         });
     }
 
@@ -84,22 +88,11 @@ impl ArithmeticValues {
             .any(|name| self.writes.contains_key(name) || self.opaque.contains(name))
     }
 
-    pub fn written_by(&self, words: &[Word<'_>], mut on_write: impl FnMut(Option<&str>)) {
-        let mut refs = FxHashSet::default();
-        if command_words(words)
-            .next()
-            .is_some_and(|word| matches!(word.raw, "!" | "[[" | "[" | "test"))
-        {
-            let arguments: Vec<_> = command_words(words).collect();
-            if visit_variable_test_subscripts(&arguments, |expr| {
-                collect_arithmetic_reads(expr, &mut refs)
-            }) {
-                on_write(None);
-            }
-        }
+    pub fn written_by(&self, words: &[Word<'_>], on_write: impl FnMut(Option<&str>)) {
         if self.writes.is_empty() && self.opaque.is_empty() {
             return;
         }
+        let mut refs = FxHashSet::default();
         visit_arithmetic(words, &mut |_| {}, |expr, _| {
             collect_arithmetic_reads(expr, &mut refs)
         });

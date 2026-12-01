@@ -18,18 +18,13 @@ impl WriteSets {
         match command.boundary {
             Boundary::CasePattern => {
                 let mut state = State::collect_writes();
-                let mut write = |name: &str| {
-                    state.touch(name);
-                    cases.invalidate_pattern_var(Some(name));
+                let mut write = |name: Option<&str>| {
+                    state.apply_arithmetic_write(name, |name| cases.invalidate_pattern_var(name));
                 };
                 condition::vars::collect_pattern_writes(&command.words, &mut write);
                 for word in command.words.iter().take_while(|word| word.raw != "*") {
                     self.arithmetic_dependencies
-                        .inline_written_by(word, |name| {
-                            state.apply_arithmetic_write(name, |name| {
-                                cases.invalidate_pattern_var(name)
-                            });
-                        });
+                        .inline_written_by(word, &mut write);
                 }
                 let cmd = state.into_writes();
                 let dynamic =

@@ -19,7 +19,7 @@ mod pending_calls;
 mod prefix;
 mod unset_fn;
 
-pub(in super::super) use deferred_expansions::{dead_arm, enclosing_function, DeferredExpansions};
+pub(in super::super) use deferred_expansions::{enclosing_function, DeferredExpansions};
 pub(super) use fn_summary::FnSummaries;
 
 pub(super) struct Flow<'a> {

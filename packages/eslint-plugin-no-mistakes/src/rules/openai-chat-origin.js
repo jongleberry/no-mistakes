@@ -135,7 +135,7 @@ function classifyIdentifier(node, context, modules, seen) {
     return unknown();
   }
   if (def.type === "FunctionName") return other();
-  if (def.type === "ClassName") return classOrigin(def.node, context, modules, seen);
+  if (def.type === "ClassName") return other();
   const fact = resolveModuleBinding(node, context);
   if (fact) return moduleOrigin(fact, modules);
   if (def.type === "Parameter" || def.type === "CatchClause") return unknown();
@@ -197,7 +197,7 @@ function classify(node, context, modules, seen = new Set()) {
     return memberOrigin(node, context, modules, seen, classify);
   }
   if (concreteOther(node) || isFunction(node)) return other();
-  if (node.type === "ClassExpression") return classOrigin(node, context, modules, seen);
+  if (node.type === "ClassExpression") return other();
   if (node.type === "Identifier") return classifyIdentifier(node, context, modules, seen);
   return unknown();
 }

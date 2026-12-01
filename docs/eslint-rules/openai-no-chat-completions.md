@@ -119,8 +119,13 @@ a rest element reads those same elements, as in
 `const [...[{ chat: { completions } }]] = [new OpenAI()]`. An object pattern
 in that rest stays quiet. A `for...of` array pattern on an iterable this file
 cannot trace is unknown. The same pattern on a known client stays quiet,
-because it matches each element and does not read that client's `chat`. An
-object pattern nested under an array parameter is unknown. `import OpenAI = require("openai")`,
+because it matches each element and does not read that client's `chat`.
+An array of arrays is one level deeper, so
+`for (const [{ chat }] of [[new OpenAI()]])` reads the inner client. A local
+object in that inner array stays quiet. An object property that holds an
+array uses those elements, so
+`const { clients: [{ chat }] } = { clients: [new OpenAI()] }` is the SDK.
+An object pattern nested under an array parameter is unknown. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed. A named export keeps that name, so
 `import { chat } from "openai"` starts at `chat`. The default export stays
@@ -155,8 +160,13 @@ own property. A spread of an arrow that returns an object uses that object, so
 `...(() => ({ client: new OpenAI() }))()` is the SDK. Any other call spread,
 and a spread from a value this file cannot see, is unknown.
 A constructor that returns an object is that object, so `return new OpenAI()`
-is the SDK. A
-class that extends a function uses the object that function returns, so
+is the SDK. The class binding itself is not that instance.
+`class Factory { constructor() { return new OpenAI(); } static chat = {} }`
+then `new Factory()` is the SDK and `Factory.chat` is the static property.
+A static local object stays quiet. A static property this file cannot see,
+including one inherited from the SDK, is unknown. A class expression used
+as a value follows the same split. A class that extends a function uses
+the object that function returns, so
 `function Base() { return new OpenAI(); }` then `class Client extends Base`
 is the SDK. A function with no body, such as `declare function getClient()`,
 is unknown. A stable alias of that function or class (`const Alias = Factory`)

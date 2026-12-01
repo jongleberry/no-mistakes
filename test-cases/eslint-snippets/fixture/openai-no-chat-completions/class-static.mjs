@@ -1,0 +1,88 @@
+import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
+
+class Parent {
+  static ready = true;
+  static chat = { completions: { create() {} } };
+}
+class Child extends Parent {}
+Child.chat.completions.create({});
+
+class Plain {}
+Plain.chat.completions.create({});
+
+class Getter {
+  static get chat() {
+    return { completions: { create() {} } };
+  }
+}
+Getter.chat.completions.create({});
+
+const key = "chat";
+class Computed {
+  static chat = { completions: { create() {} } };
+  static [key] = { completions: { create() {} } };
+}
+Computed.chat.completions.create({});
+
+class Quoted {
+  static "chat" = { completions: { create() {} } };
+}
+Quoted.chat.completions.create({});
+
+class Setter {
+  static set chat(value) {}
+  static chat = { completions: { create() {} } };
+}
+Setter.chat.completions.create({});
+
+class Bare {
+  static chat;
+}
+Bare.chat.completions.create({});
+
+class Foreign extends Anthropic {}
+new Foreign().chat.completions.create({});
+Foreign.chat.completions.create({});
+
+const Alias = class {
+  static chat = new OpenAI().chat;
+};
+const Renamed = Alias;
+Renamed.chat.completions.create({});
+
+class Dynamic {
+  static chat = { completions: { create() {} } };
+}
+function name() {
+  return "chat";
+}
+Dynamic[name()].completions.create({});
+
+function localFn() {}
+localFn.chat.completions.create({});
+
+class Loop extends Loop {}
+Loop.chat.completions.create({});
+
+class Box extends (function box() {}) {}
+Box.chat.completions.create({});
+
+class Block {
+  static {}
+  static chat = { completions: { create() {} } };
+}
+Block.chat.completions.create({});
+
+class Hidden {
+  static #chat = {};
+}
+Hidden.chat.completions.create({});
+
+class Indexed {
+  static 1 = true;
+}
+Indexed.chat.completions.create({});
+
+class Missing extends NotAClient {}
+Missing.chat.completions.create({});

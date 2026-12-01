@@ -100,3 +100,36 @@ function read(batches) {
 for (const [{ chat: { completions: fromClient } }] of [new OpenAI()]) {
   fromClient.create({});
 }
+
+for (const [{ chat: { completions: nestedClient } }] of [[new OpenAI()]]) {
+  nestedClient.create({});
+}
+
+const wrappedLocal = [[{ chat: { completions: { create() {} } } }]];
+for (const [{ chat: { completions: nestedLocal } }] of wrappedLocal) {
+  nestedLocal.create({});
+}
+
+for (const [[{ chat: { completions: deep } }]] of [[new OpenAI()]]) {
+  void deep;
+}
+
+const extraRows = [];
+for (const [{ chat: { completions: spreadRows } }] of [[new OpenAI()], ...extraRows]) {
+  spreadRows.create({});
+}
+
+for (const [{ chat: { completions: none } }] of []) {
+  none.create({});
+}
+
+for (const [{ chat: { completions: mixedRow } }] of [[new OpenAI()], new OpenAI()]) {
+  mixedRow.create({});
+}
+
+for (const [{ chat: { completions: mixedInner } }] of [
+  [new OpenAI()],
+  [{ chat: { completions: { create() {} } } }],
+]) {
+  mixedInner.create({});
+}

@@ -3,6 +3,7 @@
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
+const { classStaticMember } = require("./openai-chat-class");
 const { propertyBlocked } = require("./openai-chat-writes");
 const { OTHER, SDK, UNKNOWN, sdk, other, unknown, pathOf } = require("./openai-chat-path");
 
@@ -158,10 +159,18 @@ function tracedProperty(source, name, segments, status, tools) {
   return { segments: combined.segments, status: combined.status, source: property };
 }
 
+function classStaticPath(root, segments, context, modules, seen, classify) {
+  const found = classStaticMember(root, segments[0], context, modules, seen, classify);
+  if (!found) return null;
+  if (found.state === "unknown") return unresolved(segments);
+  if (found.state !== "value") return other();
+  return read(unwrap(found.node), segments, 1, context, modules, seen, classify, null);
+}
+
 function objectPath(root, segments, context, modules, seen, classify) {
   const found = objectExpression(root, context, seen);
-  if (!found) return null;
-  return read(found.object, segments, 0, context, modules, seen, classify, found);
+  if (found) return read(found.object, segments, 0, context, modules, seen, classify, found);
+  return classStaticPath(root, segments, context, modules, seen, classify);
 }
 
 function memberOrigin(node, context, modules, seen, classify) {

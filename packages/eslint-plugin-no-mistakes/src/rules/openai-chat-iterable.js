@@ -1,10 +1,11 @@
 "use strict";
 
-const { traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
+const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
-const { constString, localCallable } = require("./openai-chat-origin");
+const { constString } = require("./openai-chat-origin");
 const { OTHER, UNKNOWN, merge, other, unknown } = require("./openai-chat-path");
+const { returnedElements, yieldedOrigin } = require("./openai-chat-yield");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
@@ -16,65 +17,6 @@ function stableInit(node, context) {
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
   return def.node.init ?? null;
-}
-
-// `for...of` binds elements. A generator's elements are its yields, not its
-// return value. An SDK instance is not itself a list of elements.
-function yieldedOrigin(node, context, modules, seen, classify) {
-  const local = localCallable(unwrap(node.callee), context);
-  if (local?.kind !== "function" || !local.node.generator) return null;
-  if (seen.has(local.node) || local.node.body?.type !== "BlockStatement") return unknown();
-  const next = new Set(seen);
-  next.add(local.node);
-  const values = [];
-  let delegated = false;
-  traverse(
-    context,
-    local.node.body,
-    (child) => {
-      if (child.type !== "YieldExpression") return;
-      if (child.delegate) delegated = true;
-      else values.push(child.argument || null);
-    },
-    local.node,
-  );
-  if (delegated) return unknown();
-  if (values.length === 0) return other();
-  let acc = null;
-  for (const value of values) {
-    const origin = value ? classify(value, context, modules, next) : other();
-    acc = acc ? merge(acc, origin) : origin;
-    if (acc.status === UNKNOWN) return acc;
-  }
-  return acc;
-}
-
-function returnedElements(node, context, modules, seen, classify) {
-  const local = localCallable(unwrap(node.callee), context);
-  if (!local || local.kind !== "function" || local.node.generator) return null;
-  if (seen.has(local.node)) return unknown();
-  const next = new Set(seen);
-  next.add(local.node);
-  if (local.node.body?.type !== "BlockStatement") {
-    return elementOrigin(local.node.body, context, modules, next, classify);
-  }
-  const values = [];
-  traverse(
-    context,
-    local.node.body,
-    (child) => {
-      if (child.type === "ReturnStatement") values.push(child.argument || null);
-    },
-    local.node,
-  );
-  if (values.length === 0) return null;
-  let acc = null;
-  for (const value of values) {
-    const origin = value ? elementOrigin(value, context, modules, next, classify) : other();
-    acc = acc ? merge(acc, origin) : origin;
-    if (acc.status === UNKNOWN) return acc;
-  }
-  return acc;
 }
 
 function nestedObjectPatterns(pattern, found = []) {
@@ -101,7 +43,7 @@ function elementOrigin(node, context, modules, seen, classify) {
   if (node.type === "CallExpression") {
     const yielded = yieldedOrigin(node, context, modules, seen, classify);
     if (yielded) return yielded;
-    const returned = returnedElements(node, context, modules, seen, classify);
+    const returned = returnedElements(node, context, modules, seen, classify, elementOrigin);
     if (returned) return returned;
   }
   if (node.type === "ConditionalExpression") {
@@ -160,20 +102,71 @@ function patternSegment(prop, context) {
   return resolved == null ? null : resolved;
 }
 
+function arrayExpression(node, context, seen) {
+  node = unwrap(node);
+  if (!node || seen.has(node)) return null;
+  if (node.type === "ArrayExpression") return node;
+  if (node.type !== "Identifier") return null;
+  const init = stableInit(node, context);
+  if (!init) return null;
+  const next = new Set(seen);
+  next.add(node);
+  return arrayExpression(init, context, next);
+}
+
+function arrayElementOrigin(node, context, modules, classify) {
+  const array = arrayExpression(node, context, new Set());
+  if (!array) return null;
+  return elementOrigin(array, context, modules, new Set(), classify);
+}
+
+function readsInnerElements(pattern) {
+  for (const element of pattern.elements) {
+    if (!element || element.type === "RestElement") continue;
+    const nested = bindingPattern(element);
+    if (nested?.type === "ArrayPattern") return false;
+  }
+  return true;
+}
+
+function nestedArrayOrigin(node, context, modules, classify) {
+  const array = arrayExpression(node, context, new Set());
+  if (!array || array.elements.length === 0) return null;
+  let acc = null;
+  for (const element of array.elements) {
+    if (!element || element.type === "SpreadElement") return null;
+    const inner = arrayExpression(element, context, new Set());
+    if (!inner) return null;
+    const origin = elementOrigin(inner, context, modules, new Set(), classify);
+    acc = acc ? merge(acc, origin) : origin;
+    if (acc.status === UNKNOWN) return acc;
+  }
+  return acc;
+}
+
 function forOfBinding(statement, context, modules, classify) {
   const left = statement.left;
   const pattern = bindingPattern(
     left?.type === "VariableDeclaration" ? left.declarations[0]?.id : left,
   );
   if (!pattern) return null;
+  // `[[client]]` with `[{ chat }]` reads the inner client. A further array pattern does not.
+  if (pattern.type === "ArrayPattern" && readsInnerElements(pattern)) {
+    const nested = nestedArrayOrigin(statement.right, context, modules, classify);
+    if (nested) {
+      if (nested.status === OTHER) return null;
+      return { pattern, status: nested.status, segments: nested.segments };
+    }
+  }
   const origin = elementOrigin(statement.right, context, modules, new Set(), classify);
   if (origin.status === OTHER) return null;
-  // The pattern matches each element. An array pattern on a known client does not read that client.
+  // An array pattern on a known client does not read that client.
   if (pattern.type === "ArrayPattern" && origin.status !== UNKNOWN) return null;
   return { pattern, status: origin.status, segments: origin.segments };
 }
 
 module.exports = {
+  arrayElementOrigin,
   bindingPattern,
   elementOrigin,
   forOfBinding,

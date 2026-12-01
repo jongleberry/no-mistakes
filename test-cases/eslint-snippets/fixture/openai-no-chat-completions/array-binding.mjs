@@ -29,3 +29,22 @@ fromRest.create({});
 
 const [...{ chat: { completions: fromObjectRest } }] = [new OpenAI()];
 void fromObjectRest;
+
+const { clients: [{ chat: { completions: fromClients } }] } = { clients: [new OpenAI()] };
+fromClients.create({});
+
+const { clients: [{ chat: { completions: fromLocalClients } }] } = {
+  clients: [{ chat: { completions: { create() {} } } }],
+};
+void fromLocalClients;
+
+const { client: [{ chat: { completions: fromKnown } }] } = { client: new OpenAI() };
+void fromKnown;
+
+const { rows: [[{ chat: { completions: innerRow } }]] } = { rows: [new OpenAI()] };
+void innerRow;
+
+const { client: [{ chat: { completions: fromLocal } }] } = {
+  client: { chat: { completions: { create() {} } } },
+};
+void fromLocal;

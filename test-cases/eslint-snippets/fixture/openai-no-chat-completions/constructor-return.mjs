@@ -87,3 +87,26 @@ class Pattern extends OpenAI {
   }
 }
 new Pattern().chat.completions.create({});
+
+class Factory {
+  constructor() {
+    return new OpenAI();
+  }
+  static chat = { completions: { create() {} } };
+}
+Factory.chat.completions.create({});
+new Factory().chat.completions.create({});
+
+class StaticSdk {
+  static chat = new OpenAI().chat;
+}
+StaticSdk.chat.completions.create({});
+
+const Value = class {
+  constructor() {
+    return new OpenAI();
+  }
+  static chat = { completions: { create() {} } };
+};
+Value.chat.completions.create({});
+new Value().chat.completions.create({});

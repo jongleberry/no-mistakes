@@ -86,6 +86,10 @@ function classIdentity(classNode, context, modules, seen, classify, callable, fu
   // `function Base() { return new OpenAI(); }` supplies that returned instance.
   const local = callable(unwrap(classNode.superClass), context);
   if (local?.kind === "function") return functionResult(local.node, context, modules, seen);
+  // `class Child extends Parent` uses the instance Parent constructs.
+  if (local?.kind === "class") {
+    return classOrigin(local.node, context, modules, seen, classify, callable, functionResult);
+  }
   const superOrigin = classify(classNode.superClass, context, modules, seen);
   if (superOrigin.status === SDK) return sdk();
   return superOrigin.status === OTHER ? other() : unknown();
@@ -112,4 +116,76 @@ function classOrigin(classNode, context, modules, seen, classify, callable, func
   return pieces.reduce(merge);
 }
 
-module.exports = { classOrigin };
+function staticName(member) {
+  if (member.computed) return undefined;
+  if (member.key.type === "Identifier") return member.key.name;
+  if (member.key.type !== "Literal") return undefined;
+  if (typeof member.key.value !== "string") return undefined;
+  return member.key.value;
+}
+
+function scanStatic(classNode, name) {
+  let value = null;
+  let blocked = false;
+  let found = false;
+  for (const member of classNode.body.body) {
+    if (!member.static || member.kind === "constructor") continue;
+    const key = staticName(member);
+    if (key !== name) {
+      if (key === undefined) blocked = true;
+      continue;
+    }
+    if (member.kind === "get") {
+      value = null;
+      blocked = true;
+      found = false;
+      continue;
+    }
+    if (member.kind === "set") continue;
+    value = member.value ? member.value : null;
+    blocked = false;
+    found = true;
+  }
+  if (blocked) return { state: "unknown" };
+  if (!found) return { state: "absent" };
+  if (!value) return { state: "missing" };
+  return { state: "value", node: value };
+}
+
+function resolveClass(node, context, seen) {
+  node = unwrap(node);
+  if (!node || seen.has(node)) return null;
+  if (node.type === "ClassDeclaration" || node.type === "ClassExpression") return node;
+  if (node.type !== "Identifier") return null;
+  const variable = resolveVariable(node, context);
+  if (!variable || variable.defs.length !== 1) return null;
+  const def = variable.defs[0];
+  if (def.type === "ClassName") return def.node;
+  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
+  const next = new Set(seen);
+  next.add(node);
+  return resolveClass(def.node.init, context, next);
+}
+
+function inheritedStatic(classNode, name, context, modules, seen, classify) {
+  if (!classNode || seen.has(classNode)) return { state: "unknown" };
+  const next = new Set(seen);
+  next.add(classNode);
+  const owned = scanStatic(classNode, name);
+  if (owned.state !== "absent") return owned;
+  if (!classNode.superClass) return { state: "missing" };
+  const parent = resolveClass(classNode.superClass, context, next);
+  if (parent) return inheritedStatic(parent, name, context, modules, next, classify);
+  const origin = classify(classNode.superClass, context, modules, next);
+  if (origin.status === OTHER) return { state: "missing" };
+  return { state: "unknown" };
+}
+
+function classStaticMember(root, name, context, modules, seen, classify) {
+  const classNode = resolveClass(root, context, seen);
+  if (!classNode) return null;
+  if (typeof name !== "string") return { state: "unknown" };
+  return inheritedStatic(classNode, name, context, modules, seen, classify);
+}
+
+module.exports = { classOrigin, classStaticMember };

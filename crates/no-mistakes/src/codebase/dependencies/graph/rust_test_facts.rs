@@ -3,13 +3,14 @@ use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
+mod manifest_files;
 mod manifests;
 mod modules;
 mod owners;
 use owners::find_owner;
 mod resolution;
 mod syntax;
-use manifests::{Manifest, Package};
+use manifests::Package;
 use modules::Modules;
 use resolution::Resolver;
 
@@ -21,6 +22,7 @@ pub(crate) struct RustTestFacts {
     test_helpers: PathSet,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) failed: PathSet,
+    pub(crate) failed_manifests: PathSet,
 }
 
 pub(crate) struct InlineTest {
@@ -54,14 +56,8 @@ pub(super) fn collect(
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut roots = PathSet::default();
-    let manifests: FxHashMap<PathBuf, Manifest> = files
-        .iter()
-        .filter(|path| path.ends_with("Cargo.toml"))
-        .filter_map(|path| {
-            let source = sources.read_path(path).ok()?;
-            Some((path.parent()?.to_path_buf(), toml::from_str(&source).ok()?))
-        })
-        .collect();
+    let (manifests, failed_manifests) = manifest_files::load(files, sources);
+    facts.failed_manifests = failed_manifests;
     let inherited_editions: FxHashMap<_, _> = manifests
         .iter()
         .filter_map(|(directory, manifest)| {

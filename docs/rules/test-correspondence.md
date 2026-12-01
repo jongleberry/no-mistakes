@@ -49,6 +49,8 @@ block apply within that block. Cargo target editions determine how Rust resolves
 imports. Use a direct module path or named
 import when a glob re-export hides the subject of an associated path. References to another package whose library
 name is shared by multiple packages require an unambiguous path.
+A Vitest test that calls `vi.importActual` or `vi.importMock` must also
+have a static `import` of the subject; the dynamic call alone does not count.
 The nearest `package.json` identifies TS/JS package
 boundaries. For TS/JS files outside a package, the analysis root acts as the
 package boundary.
@@ -117,7 +119,7 @@ requires the test and source to be selected by the same application.
 | `inlineTestModules` | Replaces the Rust inline module names. The default is `[tests]`. |
 | `direction` | `both` (default), `test-to-source`, or `source-to-test` for location. |
 | `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
-| `unanalyzable` | Reports files with unavailable syntax facts by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
+| `unanalyzable` | Reports files with unavailable syntax facts, and a Rust `Cargo.toml` that cannot be parsed so its crate is not checked, by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
 
 The existing [`vitest-test-correspondence`](vitest-test-correspondence.md)
 alias uses its original Vitest options and findings.

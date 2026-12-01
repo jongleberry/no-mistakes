@@ -107,6 +107,13 @@ impl<'a> Application<'a> {
                 }
             }
         }
+        if self.layout.options.language == Language::Rust {
+            for manifest in &self.graph.rust_test_facts.failed_manifests {
+                if manifest.parent().is_some_and(|dir| self.inventory.iter().any(|file| file.starts_with(dir))) {
+                    findings.push(self.unanalyzable(manifest, "could not parse Cargo.toml, so its crate is not checked"));
+                }
+            }
+        }
         findings
     }
 

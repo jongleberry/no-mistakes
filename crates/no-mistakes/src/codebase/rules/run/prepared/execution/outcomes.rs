@@ -157,6 +157,7 @@ fn register_value_flow_failures(
         let consumers = consumers.get_or_insert_with(|| {
             configured_graph_consumers(config)
                 .filter(|consumer| *consumer != FORBIDDEN_DEPENDENCIES || !complete_imports)
+                .filter(|consumer| *consumer != crate::codebase::rules::TEST_CORRESPONDENCE)
                 .collect::<Vec<_>>()
         });
         for &consumer in consumers.iter() {

@@ -135,6 +135,7 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
             "rust/app/src/feature_api_tests.rs",
             "rust/conflicting-layout/integration/ambiguous_subject.rs",
             "rust/cyclic-layout/integration/cyclic_target.rs",
+            "rust/invalid/Cargo.toml",
             "rust/missing-target/integration/missing_subject.rs",
             "rust/shared-module/src/shared.rs",
             "ts/ready.test.ts",

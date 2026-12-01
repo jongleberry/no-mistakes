@@ -62,6 +62,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[path = \"helper.rs\"]"
         },
         {
+          "file": "rust/invalid/Cargo.toml",
+          "line": 1,
+          "message": "rust/invalid/Cargo.toml: could not parse Cargo.toml, so its crate is not checked",
+          "rule": "test-correspondence",
+          "sourceLine": "[package",
+          "target": "unanalyzable"
+        },
+        {
           "file": "rust/missing-target/integration/missing_subject.rs",
           "line": 1,
           "message": "rust/missing-target/integration/missing_subject.rs: test must use its corresponding source module",

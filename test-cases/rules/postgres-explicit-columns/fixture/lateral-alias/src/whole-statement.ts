@@ -51,3 +51,7 @@ export function outerWholeRowBehindNonLateralBody(extra: SQLStatement) {
   return query(sql`SELECT u.id, l.j FROM (SELECT * FROM users) u
     CROSS JOIN LATERAL (SELECT z.j FROM posts u CROSS JOIN (SELECT row_to_json(u) AS j) z) l`.append(extra));
 }
+
+export function narrowedAndKeptStarsShareALine(extra: SQLStatement) {
+  return query(sql`SELECT u.id, v.* FROM (SELECT * FROM users) u, (SELECT * FROM users) v`.append(extra));
+}

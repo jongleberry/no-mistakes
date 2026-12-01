@@ -139,6 +139,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(sql`SELECT u.id, l.j FROM (SELECT * FROM users) u",
           "target": "users"
+        },
+        {
+          "file": "src/whole-statement.ts",
+          "line": 56,
+          "message": "src/whole-statement.ts:56: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(sql`SELECT u.id, v.* FROM (SELECT * FROM users) u, (SELECT * FROM users) v`.append(extra));",
+          "target": "users"
         }
       ],
       "warnings": []

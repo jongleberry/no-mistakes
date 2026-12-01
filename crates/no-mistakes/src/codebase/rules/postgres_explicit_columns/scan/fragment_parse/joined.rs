@@ -1,6 +1,6 @@
 use super::super::fragment_ast;
 use super::super::fragment_ast::FragmentStar;
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashMap;
 use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 
 /// Identity of a star in a joined statement: its line and what it resolves to.
@@ -17,10 +17,11 @@ pub(in super::super) fn star_key(star: &FragmentStar) -> StarKey {
 }
 
 /// Stars that only the narrowing rules remove, when `sql`, the pieces of one
-/// builder joined in order, parses as a statement. Opaque holes are
-/// whitespace, `sql_placeholder_N` markers may be dropped, and a clause left
-/// open at the end may be closed with `TRUE`.
-pub(in super::super) fn narrowed_stars(sql: &str) -> Option<FxHashSet<StarKey>> {
+/// builder joined in order, parses as a statement: each such star key maps to
+/// how many stars with that key survive. Opaque holes are whitespace,
+/// `sql_placeholder_N` markers may be dropped, and a clause left open at the
+/// end may be closed with `TRUE`.
+pub(in super::super) fn narrowed_stars(sql: &str) -> Option<FxHashMap<StarKey, usize>> {
     let stripped = strip_placeholders(sql);
     let statements = [
         sql.to_string(),
@@ -47,8 +48,10 @@ pub(in super::super) fn narrowed_stars(sql: &str) -> Option<FxHashSet<StarKey>> 
     Some(
         counts(false)
             .into_iter()
-            .filter(|(key, all)| *all > kept.get(key).copied().unwrap_or(0))
-            .map(|(key, _)| key)
+            .filter_map(|(key, all)| {
+                let surviving = kept.get(&key).copied().unwrap_or(0);
+                (all > surviving).then_some((key, surviving))
+            })
             .collect(),
     )
 }

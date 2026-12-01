@@ -1,13 +1,14 @@
 use super::super::fragment_ast::FragmentStar;
 use super::super::fragment_parse::{self, FragmentContext, StarKey};
 use crate::codebase::postgres::embedded::CallSqlFragment;
-use crate::fx::FxHashSet;
+use crate::fx::FxHashMap;
+use std::cell::RefCell;
 
 /// The pieces of one assembled statement read together. A piece alone cannot
 /// see the alias that consumes its star or the CTE that a later piece names.
 pub(super) struct JoinedPieces {
     starts: Vec<usize>,
-    narrowed: FxHashSet<StarKey>,
+    survivors: RefCell<FxHashMap<StarKey, usize>>,
     context: FragmentContext,
     own_ctes: Vec<Vec<String>>,
 }
@@ -25,7 +26,7 @@ impl JoinedPieces {
         }
         Self {
             starts,
-            narrowed: fragment_parse::narrowed_stars(&text).unwrap_or_default(),
+            survivors: RefCell::new(fragment_parse::narrowed_stars(&text).unwrap_or_default()),
             context: fragment_parse::parse_context(&text),
             own_ctes: fragments
                 .iter()
@@ -37,17 +38,26 @@ impl JoinedPieces {
     pub(super) fn standalone() -> Self {
         Self {
             starts: vec![1],
-            narrowed: FxHashSet::default(),
+            survivors: RefCell::default(),
             context: FragmentContext::default(),
             own_ctes: Vec::new(),
         }
     }
 
+    /// Whether `star` survives. For a key the joined statement narrows, only
+    /// as many pieces' stars as the joined statement keeps are reported.
     pub(super) fn keeps(&self, index: usize, star: &FragmentStar) -> bool {
         let start = self.starts.get(index).copied().unwrap_or(1);
         let mut key = fragment_parse::star_key(star);
         key.0 = start + star.line.max(1) - 1;
-        !self.narrowed.contains(&key)
+        match self.survivors.borrow_mut().get_mut(&key) {
+            Some(left) if *left > 0 => {
+                *left -= 1;
+                true
+            }
+            Some(_) => false,
+            None => true,
+        }
     }
 
     /// A CTE declared in another piece. A piece that declares the name itself

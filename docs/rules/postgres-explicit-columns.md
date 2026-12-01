@@ -126,8 +126,11 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   body, and the components of an aliased JOIN group do not hide the outer
   name there, so an inner `x.*` still counts as the outer `x` returning
   the row. Stars are matched between pieces and the joined statement by line and
-  resolved relation, so a narrowed star that shares a line with another
-  piece's star is still told apart. Where the consumer lives only in a fragment that cannot be
+  resolved relation, with counts: a narrowed star is dropped only as many times
+  as the joined statement removes it, so `(SELECT * FROM users) u, (SELECT *
+  FROM users) v` still reports the kept `v` star. Which of two stars with the
+  same line and relation is the narrowed one is not tracked, so the report
+  names the line, not the alias. Where the consumer lives only in a fragment that cannot be
   parsed, the star is judged as before.
 
 ## Options and defaults

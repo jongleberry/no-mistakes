@@ -12,7 +12,9 @@ destructured `const` bindings. The supported empty-result tests are `!x`,
 `x === 0`, and `0 === x`; loose equality such as `rowCount == 0` is not
 recognized, so that loop is not checked. The guard must be an `if` whose only
 statement is `break`, so `if (!rowCount) { cleanup(); break; }` is not checked.
-An `else` branch on the guard does not change the result.
+An `else` branch on the guard is checked like the rest of the body: it
+keeps the loop in this check unless it contains a separate exit, such as a
+deadline `break`.
 
 Any exit other than an empty-result break leaves the loop outside this check:
 a `break`, `return`, or uncaught `throw`, or a labeled `continue` that targets

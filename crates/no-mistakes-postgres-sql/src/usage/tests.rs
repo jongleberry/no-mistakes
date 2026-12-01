@@ -304,3 +304,26 @@ fn an_unaliased_unnest_binds_its_implicit_name() {
     let usage = SqlCatalogUsage::collect(&statements);
     assert!(usage.wildcard_relations.is_empty());
 }
+
+#[test]
+fn a_join_using_alias_shadows_an_outer_alias() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-join-using-alias.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect(&statements);
+    assert!(usage.wildcard_relations.is_empty());
+}
+
+#[test]
+fn routine_signature_types_count_as_enum_usage() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-routine-signature-enums.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect_with_routines(&statements).unwrap();
+    assert!(usage.enums.contains("public.job_status"));
+    assert!(usage.enums.contains("public.job_priority"));
+}

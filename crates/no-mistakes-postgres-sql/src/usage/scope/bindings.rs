@@ -43,11 +43,14 @@ impl Bindings {
         let mut tables = self.factor(&source.relation, scope, wildcard);
         for join in &source.joins {
             let right = self.factor(&join.relation, scope, wildcard);
-            if matches!(
-                crate::usage::details::join_constraint(&join.join_operator),
-                Some(sqlparser::ast::JoinConstraint::Natural)
-            ) {
-                wildcard.extend(tables.iter().chain(&right).cloned());
+            match crate::usage::details::join_constraint(&join.join_operator) {
+                Some(sqlparser::ast::JoinConstraint::Natural) => {
+                    wildcard.extend(tables.iter().chain(&right).cloned());
+                }
+                Some(sqlparser::ast::JoinConstraint::UsingAlias(_, alias)) => {
+                    self.bind(alias, &BTreeSet::new());
+                }
+                _ => {}
             }
             tables.extend(right);
         }

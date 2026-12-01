@@ -1,4 +1,4 @@
-use sqlparser::ast::{DataType, SetExpr, Statement, Visit};
+use sqlparser::ast::{DataType, FunctionReturnType, SetExpr, Statement, Visit};
 use std::collections::BTreeSet;
 
 mod details;
@@ -79,8 +79,18 @@ impl SqlCatalogUsage {
         for statement in statements {
             if let Statement::CreateFunction(function) = statement {
                 usage.merge(&details::routine(function)?);
+                let returned = function.return_type.iter().map(|kind| match kind {
+                    FunctionReturnType::DataType(kind) | FunctionReturnType::SetOf(kind) => kind,
+                });
+                let arguments = function.args.iter().flatten().map(|arg| &arg.data_type);
+                for kind in arguments.chain(returned) {
+                    usage.data_type(kind);
+                }
             }
             if let Statement::CreateProcedure { params, body, .. } = statement {
+                for param in params.iter().flatten() {
+                    usage.data_type(&param.data_type);
+                }
                 let _ = params.visit(&mut usage);
                 let _ = body.visit(&mut usage);
             }

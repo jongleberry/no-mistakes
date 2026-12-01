@@ -175,6 +175,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(ids.slice(i, i + MAX_CHUNK));",
           "target": "postgres: controlClampLiteralEnd → read"
+        },
+        {
+          "file": "entry.mts",
+          "import": "read",
+          "line": 98,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMathMinReplaced → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));",
+          "target": "postgres: controlMathMinReplaced → read"
         }
       ],
       "warnings": []

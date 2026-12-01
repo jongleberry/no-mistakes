@@ -54,7 +54,7 @@ impl ImportCollector {
             Expression::Identifier(id) => vec![id.name.to_string()],
             Expression::CallExpression(call) => self
                 .clamp_call(call)
-                .map(|(_, operands)| operands)
+                .map(|(_, operands)| ["Math".to_string()].into_iter().chain(operands).collect())
                 .unwrap_or_default(),
             _ => Vec::new(),
         };

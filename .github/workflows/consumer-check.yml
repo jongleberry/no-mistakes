@@ -5,6 +5,11 @@ name: Consumer check
 # docs/development/release.md.
 on:
   workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Commit, tag, or branch of no-mistakes to build and check, such as a release tag that predates this workflow. Empty checks the dispatched ref.
+        required: false
+        default: ''
   push:
     branches:
       - main
@@ -15,7 +20,7 @@ permissions:
 # One group per commit: a shared group keeps only one pending run and cancels it
 # when a newer one queues, so a burst of merges would skip commits.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.sha }}
+  group: ${{ github.workflow }}-${{ inputs.source_ref || github.sha }}
   cancel-in-progress: false
 
 env:
@@ -63,12 +68,23 @@ jobs:
     name: Build no-mistakes
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
     steps:
       - name: Checkout
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.source_ref || github.sha }}
           persist-credentials: false
+      - name: Record no-mistakes commit
+        id: source
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "no-mistakes: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Install Rust
         timeout-minutes: 5
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
@@ -125,7 +141,7 @@ jobs:
         shell: bash
         env:
           CONSUMER_REPO: ${{ matrix.repo }}
-          NO_MISTAKES_SHA: ${{ github.sha }}
+          NO_MISTAKES_SHA: ${{ needs.build.outputs.sha }}
         run: |
           set -euo pipefail
           echo "no-mistakes commit: $NO_MISTAKES_SHA"

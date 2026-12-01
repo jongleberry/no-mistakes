@@ -53,6 +53,7 @@ pub enum SqlMigrationDefinitionEvent {
     SearchPath {
         default: bool,
         assignment: bool,
+        local: bool,
     },
     TemporaryTableOnCommitDrop(String),
     TransactionStart,

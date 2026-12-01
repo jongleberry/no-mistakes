@@ -1,3 +1,6 @@
+mod search_path;
+
+use self::search_path::SearchPath;
 use super::{findings::finding, order::cmp_sql_rel, sql_rel, CompiledOptions};
 use crate::codebase::postgres::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::types::{
@@ -22,11 +25,9 @@ pub(super) fn scan(
     files.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
     let mut live = BTreeMap::<&SqlMigrationDefinition, &str>::new();
     let mut findings = Vec::new();
-    let mut search_path_known = true;
-    let mut transaction_open = false;
-    let mut pending_default_path = false;
-    let mut temporary_tables = BTreeSet::new();
+    let mut search_path = SearchPath::default();
     for (rel, file) in &files {
+        let mut temporary_tables = BTreeSet::new();
         let search_path_settings = file
             .setting_uses
             .iter()
@@ -49,36 +50,38 @@ pub(super) fn scan(
         let skip_definitions = unmodeled_setting || !file.unanalyzable_statements.is_empty();
         if skip_definitions {
             live.clear();
-            search_path_known &= !unmodeled_setting && modeled_settings == 0;
-            pending_default_path = false;
+            if unmodeled_setting || modeled_settings != 0 {
+                search_path.invalidate();
+            } else {
+                search_path.barrier();
+            }
         }
         for event in &file.definition_events {
             match event {
-                Event::SearchPath { default, .. } => {
+                Event::SearchPath { default, local, .. } => {
                     live.clear();
-                    search_path_known = !skip_definitions && *default && !transaction_open;
-                    pending_default_path = !skip_definitions && *default && transaction_open;
-                }
-                Event::TransactionStart => transaction_open = true,
-                Event::TransactionEnd { chain, rolled_back } => {
-                    if transaction_open && pending_default_path && !*rolled_back {
-                        search_path_known = true;
+                    if skip_definitions {
+                        search_path.invalidate();
+                    } else {
+                        search_path.set(*default, *local);
                     }
-                    transaction_open = *chain;
+                }
+                Event::TransactionStart => search_path.begin(),
+                Event::TransactionEnd { chain, rolled_back } => {
+                    search_path.end(*chain, *rolled_back);
                     temporary_tables.clear();
-                    pending_default_path = false;
                     if *rolled_back {
                         live.clear();
                     }
                 }
                 Event::Reset => {
                     live.clear();
-                    pending_default_path = false;
+                    search_path.barrier();
                 }
                 Event::TemporaryTableOnCommitDrop(name) => {
                     temporary_tables.insert(name);
                 }
-                _ if skip_definitions || !search_path_known => {}
+                _ if skip_definitions || !search_path.known() => {}
                 Event::Create {
                     definition,
                     unqualified_index_table,
@@ -106,6 +109,7 @@ pub(super) fn scan(
                 }
             }
         }
+        search_path.finish_file();
     }
     findings
 }

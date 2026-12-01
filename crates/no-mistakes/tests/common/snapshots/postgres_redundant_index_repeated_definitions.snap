@@ -146,6 +146,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS permanent_scratch_idx ON permanent_scratch (id);",
           "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0028-local-path-rollback.sql",
+          "line": 1,
+          "message": "function \"public\".\"path_after_local_commit\"() was already created in migrations/0027-local-path-commit.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION path_after_local_commit() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0029-session-path-rollback.sql",
+          "line": 1,
+          "message": "function \"public\".\"path_after_local_rollback\"() was already created in migrations/0028-local-path-rollback.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION path_after_local_rollback() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0030-path-and-implicit-temp.sql",
+          "line": 1,
+          "message": "function \"public\".\"path_after_session_rollback\"() was already created in migrations/0029-session-path-rollback.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE OR REPLACE FUNCTION path_after_session_rollback() RETURNS int LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0032-permanent-index-repeat.sql",
+          "line": 1,
+          "message": "index \"public\".\"file_scratch_idx\" was already created in migrations/0031-permanent-after-temp.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS file_scratch_idx ON file_scratch (id);",
+          "target": "repeated-migration-definition"
         }
       ],
       "warnings": []

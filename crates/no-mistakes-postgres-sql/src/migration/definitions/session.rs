@@ -9,12 +9,12 @@ pub(super) fn record(statement: &Statement) -> Option<Event> {
             values,
             ..
         }) if is_search_path(variable) => {
-            let default = *scope != Some(ContextModifier::Local)
-                && matches!(values.as_slice(), [Expr::Identifier(ident)]
+            let default = matches!(values.as_slice(), [Expr::Identifier(ident)]
                     if ident.quote_style.is_none() && ident.value.eq_ignore_ascii_case("default"));
             Some(Event::SearchPath {
                 default,
                 assignment: true,
+                local: *scope == Some(ContextModifier::Local),
             })
         }
         Statement::Reset(reset)
@@ -24,6 +24,7 @@ pub(super) fn record(statement: &Statement) -> Option<Event> {
             Some(Event::SearchPath {
                 default: true,
                 assignment: false,
+                local: false,
             })
         }
         Statement::StartTransaction { .. } => Some(Event::TransactionStart),

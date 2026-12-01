@@ -137,7 +137,8 @@ schema moves, type renames, cascading drops, executable `DO` blocks, and
 as well. Indexes on `ON COMMIT DROP` temporary tables are excluded from
 cross-migration comparison.
 A change to `search_path` suspends tracking across files until the default
-path is restored. Review intentional `CREATE OR REPLACE` statements and
+path is restored. A transaction-local change restores the earlier session
+path when the transaction ends. Review intentional `CREATE OR REPLACE` statements and
 record the reason next to their disable directives.
 
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to

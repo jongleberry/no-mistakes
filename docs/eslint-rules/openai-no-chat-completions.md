@@ -114,11 +114,13 @@ elements are the values it yields. A function that returns an array uses those
 elements. `yield*` is unknown. An iterable this file cannot trace reports
 `unanalyzable`. A local array of other objects, or an iterable traced to
 another library, stays quiet. An array pattern reads those elements, including
-`const [{ chat: { completions } }] = [new OpenAI()]`. A `for...of` array
-pattern on an iterable this file cannot trace is unknown. The same pattern on
-a known client stays quiet, because it matches each element and does not read
-that client's `chat`. An object pattern nested
-under an array parameter is unknown. `import OpenAI = require("openai")`,
+`const [{ chat: { completions } }] = [new OpenAI()]`. An array pattern inside
+a rest element reads those same elements, as in
+`const [...[{ chat: { completions } }]] = [new OpenAI()]`. An object pattern
+in that rest stays quiet. A `for...of` array pattern on an iterable this file
+cannot trace is unknown. The same pattern on a known client stays quiet,
+because it matches each element and does not read that client's `chat`. An
+object pattern nested under an array parameter is unknown. `import OpenAI = require("openai")`,
 `require("openai")`, and `await import("openai")` are the same module when
 the specifier is listed. A named export keeps that name, so
 `import { chat } from "openai"` starts at `chat`. The default export stays
@@ -142,11 +144,16 @@ property of a fresh object is that property's value, so
 `{ client: new OpenAI() }` then `holder.client.chat.completions` is the SDK.
 Nested destructuring reads that property, so
 `const { client: { chat: { completions } } } = { client: new OpenAI() }` is
-the SDK. A nested local object stays quiet.
+the SDK. A nested local object stays quiet. A numeric key is that decimal
+string, so `{ 0: new OpenAI() }` then `const { 0: { chat: { completions } } }`
+is the SDK.
 A later assignment to that property, including a destructuring target such as
 `({ client: holder.client } = { client: new OpenAI() })`, a getter, or a later
-spread this file cannot see makes it unknown. An earlier spread still loses to
-a later own property. A spread from a value this file cannot see is unknown.
+spread this file cannot see makes it unknown. A setter does not replace a
+getter, so that read stays unknown. An earlier spread still loses to a later
+own property. A spread of an arrow that returns an object uses that object, so
+`...(() => ({ client: new OpenAI() }))()` is the SDK. Any other call spread,
+and a spread from a value this file cannot see, is unknown.
 A constructor that returns an object is that object, so `return new OpenAI()`
 is the SDK. A
 class that extends a function uses the object that function returns, so

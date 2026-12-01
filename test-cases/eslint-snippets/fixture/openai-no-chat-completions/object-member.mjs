@@ -24,7 +24,7 @@ copied.chat.completions.create({});
 
 const quoted = { "client": new OpenAI() };
 quoted.client.chat.completions.create({});
-const indexed = { 1: true, client: new OpenAI() };
+const indexed = { 1: true, 1n: false, client: new OpenAI() };
 indexed.client.chat.completions.create({});
 
 function through(box) {
@@ -161,3 +161,28 @@ for (const item of iterated.client) {
   void item;
 }
 iterated.client.chat.completions.create({});
+
+const viaAccessor = {
+  get client() {
+    return new OpenAI();
+  },
+  set client(value) {},
+};
+viaAccessor.client.chat.completions.create({});
+
+const viaSetter = {
+  set client(value) {},
+};
+viaSetter.client.chat.completions.create({});
+
+const spreadCall = {
+  client: {},
+  ...(() => ({ client: new OpenAI() }))(),
+};
+spreadCall.client.chat.completions.create({});
+
+function hiddenClient() {
+  return { client: new OpenAI() };
+}
+const hiddenSpread = { client: {}, ...hiddenClient() };
+hiddenSpread.client.chat.completions.create({});

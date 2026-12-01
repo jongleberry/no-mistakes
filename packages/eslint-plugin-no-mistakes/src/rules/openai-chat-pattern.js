@@ -8,7 +8,14 @@ const { OTHER, UNKNOWN } = require("./openai-chat-path");
 function walkPattern(pattern, segments, status, source, tools) {
   if (pattern.type === "ArrayPattern") {
     for (const element of pattern.elements) {
-      if (!element || element.type === "RestElement") continue;
+      if (!element) continue;
+      if (element.type === "RestElement") {
+        // The rest array's elements are the same values. An object pattern is not.
+        if (element.argument.type === "ArrayPattern") {
+          walkPattern(element.argument, segments, status, null, tools);
+        }
+        continue;
+      }
       const nested = bindingPattern(element);
       if (nested) walkPattern(nested, segments, status, null, tools);
     }

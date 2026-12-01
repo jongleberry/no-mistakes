@@ -30,11 +30,24 @@ function staticKey(prop) {
     return literal == null ? undefined : literal;
   }
   if (prop.key.type === "Identifier") return prop.key.name;
-  if (prop.key.type === "Literal" && typeof prop.key.value === "string") return prop.key.value;
+  if (
+    prop.key.type === "Literal" &&
+    (typeof prop.key.value === "string" || typeof prop.key.value === "number")
+  ) {
+    return String(prop.key.value);
+  }
   return undefined;
 }
 
-// A later own property wins. A getter, a write, or a later unseen spread does not.
+function arrowObject(node, context, seen) {
+  node = unwrap(node);
+  if (node?.type !== "CallExpression") return null;
+  const callee = unwrap(node.callee);
+  if (callee?.type !== "ArrowFunctionExpression") return null;
+  return objectExpression(callee.body, context, seen);
+}
+
+// A later data property wins. A getter, a setter, a write, or an unseen spread does not.
 function lookup(found, name, context, modules, seen, classify) {
   const objectNode = found.object;
   const path = found.base.concat(name);
@@ -45,7 +58,8 @@ function lookup(found, name, context, modules, seen, classify) {
   next.add(objectNode);
   for (const prop of objectNode.properties) {
     if (prop.type === "SpreadElement") {
-      const inner = objectExpression(prop.argument, context, next);
+      const inner =
+        objectExpression(prop.argument, context, next) || arrowObject(prop.argument, context, next);
       if (inner) {
         if (next.has(inner.object)) blocked = true;
         else {
@@ -56,6 +70,10 @@ function lookup(found, name, context, modules, seen, classify) {
             blocked = false;
           }
         }
+        continue;
+      }
+      if (unwrap(prop.argument)?.type === "CallExpression") {
+        blocked = true;
         continue;
       }
       const origin = classify(prop.argument, context, modules, next);
@@ -71,7 +89,7 @@ function lookup(found, name, context, modules, seen, classify) {
       if (prop.kind === "get") {
         value = null;
         blocked = true;
-      } else {
+      } else if (prop.kind !== "set") {
         value = prop.value;
         blocked = false;
       }
@@ -120,7 +138,8 @@ function read(node, segments, index, context, modules, seen, classify, binding) 
 }
 
 function propertyValue(root, name, context, modules, classify) {
-  if (!root || typeof name !== "string") return null;
+  if (!root) return null;
+  if (typeof name !== "string") return null;
   const found = objectExpression(root, context, new Set());
   if (!found) return null;
   const value = lookup(found, name, context, modules, new Set(), classify);

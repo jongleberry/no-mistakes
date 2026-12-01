@@ -8,7 +8,7 @@ const {
 } = client;
 ({ completions: assigned } = client.chat);
 function send({ completions: param } = client.chat) {}
-const { "completions": quoted } = client.chat;
+const { 1n: skipped, "completions": quoted } = client.chat;
 
 const {
   client: {
@@ -46,3 +46,10 @@ const {
   },
 } = client;
 void nestedCreate;
+
+const {
+  0: {
+    chat: { completions: indexed },
+  },
+} = { 0: new OpenAI() };
+indexed.create({});

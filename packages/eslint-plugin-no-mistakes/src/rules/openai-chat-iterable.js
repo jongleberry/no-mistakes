@@ -139,8 +139,12 @@ function bindingPattern(node) {
 function patternSegment(prop, context) {
   if (!prop.computed) {
     if (prop.key.type === "Identifier") return prop.key.name;
-    if (prop.key.type === "Literal" && typeof prop.key.value === "string")
+    if (
+      prop.key.type === "Literal" &&
+      (typeof prop.key.value === "string" || typeof prop.key.value === "number")
+    ) {
       return String(prop.key.value);
+    }
     return undefined;
   }
   const property = unwrapExpression(prop.key);

@@ -23,3 +23,9 @@ function use({
 const [kept, , ...rest] = [new OpenAI()];
 void kept;
 void rest;
+
+const [...[{ chat: { completions: fromRest } }]] = [new OpenAI()];
+fromRest.create({});
+
+const [...{ chat: { completions: fromObjectRest } }] = [new OpenAI()];
+void fromObjectRest;

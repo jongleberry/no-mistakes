@@ -1,12 +1,12 @@
 use sqlparser::ast::Statement;
-use sqlparser::parser::ParserError;
-use std::fmt;
 
 mod copy_data;
 mod ddl_compat;
 pub(crate) use ddl_compat::normalize_inherited_alter_table;
 mod derived_table;
 mod distinct_group;
+mod error;
+pub use error::PostgresParseError;
 pub(super) mod fetch_expression;
 mod function_sources;
 pub(crate) use function_sources::orphan_chunk_tokens;
@@ -55,30 +55,6 @@ pub(super) fn is_plpgsql_language(token: &sqlparser::tokenizer::Token) -> bool {
     matches!(token, sqlparser::tokenizer::Token::Word(language)
         if language.value == "plpgsql"
             || language.quote_style.is_none() && language.value.eq_ignore_ascii_case("plpgsql"))
-}
-
-/// Parse failure for PostgreSQL SQL. Never panics.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PostgresParseError {
-    pub message: String,
-}
-
-impl fmt::Display for PostgresParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
-    }
-}
-
-impl std::error::Error for PostgresParseError {}
-
-impl From<ParserError> for PostgresParseError {
-    fn from(error: ParserError) -> Self {
-        let message = match error {
-            ParserError::ParserError(message) | ParserError::TokenizerError(message) => message,
-            ParserError::RecursionLimitExceeded => error.to_string(),
-        };
-        Self { message }
-    }
 }
 
 /// Parse `sql` with the PostgreSQL dialect.

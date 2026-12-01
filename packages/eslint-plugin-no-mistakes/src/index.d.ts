@@ -170,7 +170,7 @@ declare namespace plugin {
 
   export type PostgresUnanalyzable = "advise" | "report" | "ignore";
 
-  export interface NoUnboundedDrainLoopOptions {
+  export interface PostgresExecutorOptions {
     importSpecifier?: string;
     executorNames?: string[];
     executorFactoryNames?: string[];
@@ -178,6 +178,8 @@ declare namespace plugin {
     trustedSqlTags?: { module: string; name: string }[];
     unanalyzable?: PostgresUnanalyzable;
   }
+
+  export type NoUnboundedDrainLoopOptions = PostgresExecutorOptions;
 
   export interface PostgresNonWritingCallee {
     module: string;
@@ -195,15 +197,9 @@ declare namespace plugin {
     unanalyzable?: PostgresUnanalyzable;
   }
 
-  export interface PostgresNoUnboundedQueryFanoutOptions {
-    importSpecifier?: string;
-    executorNames?: string[];
-    executorFactoryNames?: string[];
-    executorTypeNames?: string[];
+  export interface PostgresNoUnboundedQueryFanoutOptions extends PostgresExecutorOptions {
     chunkFunctionNames?: string[];
     transactionCallbackNames?: string[];
-    trustedSqlTags?: { module: string; name: string }[];
-    unanalyzable?: PostgresUnanalyzable;
   }
 
   export interface PostgresPoolRequiresErrorListenerOptions {

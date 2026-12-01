@@ -98,14 +98,10 @@ impl ClosedValues {
     }
     pub(super) fn remove_at(&mut self, index: usize, name: &str) {
         for frames in [&mut self.frames, &mut self.relation_frames] {
-            if let Some(frame) = frames.get_mut(index) {
-                frame.remove(name);
-            }
+            frames[index].remove(name);
         }
         for frames in [&mut self.const_literal_arrays, &mut self.const_record_keys] {
-            if let Some(frame) = frames.get_mut(index) {
-                frame.remove(name);
-            }
+            frames[index].remove(name);
         }
     }
 }

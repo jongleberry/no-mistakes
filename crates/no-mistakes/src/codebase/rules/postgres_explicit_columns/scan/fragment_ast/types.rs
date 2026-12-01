@@ -9,7 +9,7 @@ pub(in crate::codebase::rules::postgres_explicit_columns::scan) struct FragmentS
     pub(in crate::codebase::rules::postgres_explicit_columns::scan) column: usize,
 }
 
-pub(super) fn span_pos(
+pub(in crate::codebase::rules::postgres_explicit_columns::scan) fn span_pos(
     loc: sqlparser::tokenizer::Location,
     fallback: (usize, usize),
 ) -> (usize, usize) {

@@ -14,6 +14,8 @@ use exprs::walk_subqueries;
 use factors::order_subqueries;
 use factors::{collect_rels, collect_select_rels, extend_outer};
 use items::collect_items;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+pub(super) use types::span_pos;
 pub(super) use types::{FragmentStar, Rel, Scope};
 
 pub(super) const SYNTHETIC_TARGET: &str = "__nm_frag_target";

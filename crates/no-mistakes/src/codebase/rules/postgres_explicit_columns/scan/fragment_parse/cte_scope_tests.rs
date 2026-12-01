@@ -164,4 +164,14 @@ fn visible_ctes_handles_resets_non_cte_with_and_nested_recursive_scopes() {
     assert_eq!(wrapped_multiline.len(), 1);
     assert_eq!(wrapped_multiline[0].line, 2);
     assert_eq!(wrapped_multiline[0].column, 2);
+
+    // Fallback position is preserved when sqlparser emits an empty location.
+    assert_eq!(
+        super::super::fragment_ast::span_pos(sqlparser::tokenizer::Location::empty(), (2, 5)),
+        (2, 5)
+    );
+    assert_eq!(
+        super::super::fragment_ast::span_pos(sqlparser::tokenizer::Location::new(3, 4), (2, 5)),
+        (3, 4)
+    );
 }

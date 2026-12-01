@@ -1,0 +1,59 @@
+use super::{Module, Resolver, ScopedPath};
+use std::ops::ControlFlow;
+use std::path::Path;
+
+pub(super) struct LexicalPath<'s> {
+    pub(super) head: &'s str,
+    pub(super) rest: &'s [String],
+    pub(super) segments: &'s [String],
+    pub(super) path: &'s ScopedPath,
+    pub(super) aliases_left: usize,
+}
+
+impl<'a> Resolver<'a, '_> {
+    pub(super) fn is_legacy_import(&self, file: &'a Path, head: &str, path: &ScopedPath) -> bool {
+        let package = self
+            .modules
+            .owner(file)
+            .and_then(|owner| self.packages.get(owner));
+        path.import.is_some_and(|import| import || path.absolute)
+            && package.is_some_and(|package| {
+                package.legacy(|| self.modules.crate_root(file).map(|root| root.file))
+            })
+            && !matches!(head, "self" | "super" | "crate")
+    }
+
+    pub(super) fn resolve_lexical(
+        &self,
+        current: Module<'a>,
+        lexical: LexicalPath<'_>,
+    ) -> ControlFlow<Option<Module<'a>>> {
+        let LexicalPath {
+            head,
+            rest,
+            segments,
+            path,
+            aliases_left,
+        } = lexical;
+        if let Some(binding) = self.modules.block_binding(&current, path.block, head) {
+            let Some(binding) = binding else {
+                return ControlFlow::Break(None);
+            };
+            if !std::ptr::eq(path, binding) {
+                return ControlFlow::Break(self.resolve_binding(
+                    current,
+                    binding,
+                    rest,
+                    aliases_left,
+                ));
+            }
+        }
+        if matches!(head, "self" | "super" | "crate") || self.has_local_name(&current, head) {
+            let local = self.local_path(current, head, rest, segments);
+            return ControlFlow::Break(
+                local.and_then(|(module, suffix)| self.resolve_in(module, suffix, aliases_left)),
+            );
+        }
+        ControlFlow::Continue(())
+    }
+}

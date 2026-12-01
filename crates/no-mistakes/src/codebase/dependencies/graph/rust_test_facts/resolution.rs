@@ -2,7 +2,11 @@ use super::manifests::Package;
 use super::modules::{Module, Modules};
 use super::syntax::ScopedPath;
 use crate::fx::FxHashMap;
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
+
+mod lexical;
+use lexical::LexicalPath;
 
 pub(super) struct Resolver<'a, 'facts> {
     pub(super) modules: &'facts Modules<'a>,
@@ -27,38 +31,29 @@ impl<'a> Resolver<'a, '_> {
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         let (head, rest) = segments.split_first()?;
-        let package = self
-            .modules
-            .owner(current.file)
-            .and_then(|owner| self.packages.get(owner));
-        let legacy_import = path.import.is_some_and(|import| import || path.absolute)
-            && package.is_some_and(|package| {
-                package.legacy(|| self.modules.crate_root(current.file).map(|root| root.file))
-            })
-            && !matches!(head.as_str(), "self" | "super" | "crate");
-        if legacy_import {
+        if self.is_legacy_import(current.file, head, path) {
             let root = self.modules.crate_root(current.file)?;
             if self.has_local_name(&root, head) {
                 return self.resolve_in(root, segments, aliases_left);
             }
-        }
-        if !path.absolute && !legacy_import {
-            if let Some(binding) = self.modules.block_binding(&current, path.block, head) {
-                let binding = binding?;
-                if !std::ptr::eq(path, binding) {
-                    return self.resolve_binding(current, binding, rest, aliases_left);
+        } else {
+            if !path.absolute {
+                let lexical = LexicalPath {
+                    head,
+                    rest,
+                    segments,
+                    path,
+                    aliases_left,
+                };
+                if let ControlFlow::Break(resolved) = self.resolve_lexical(current.clone(), lexical)
+                {
+                    return resolved;
                 }
             }
-            if matches!(head.as_str(), "self" | "super" | "crate")
-                || self.has_local_name(&current, head)
-            {
-                let (module, suffix) = self.local_path(current, head, rest, segments)?;
-                return self.resolve_in(module, suffix, aliases_left);
-            }
-        }
-        if path.import.is_some() && !legacy_import {
-            if let Some((root, binding)) = self.extern_prelude(current.file, head) {
-                return self.resolve_binding(root, binding?, rest, aliases_left);
+            if path.import.is_some() {
+                if let Some((root, binding)) = self.extern_prelude(current.file, head) {
+                    return self.resolve_binding(root, binding?, rest, aliases_left);
+                }
             }
         }
         self.resolve_crate(current.file, head, rest, aliases_left)

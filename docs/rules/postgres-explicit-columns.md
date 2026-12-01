@@ -153,6 +153,15 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     derived table that the helper's own text does not read whole (`c.*`, in this
     or another of its appends) is an advisory, not an error. A helper that
     appends `, c.*` keeps the error.
+  - A helper whose appends sit on different branches (`if`/`else`, an early
+    `return`) does not join into one statement, so each append is also read
+    alone behind that assumed projection. A star in a `LATERAL` or derived table
+    that an append's own clause consumes explicitly is an advisory, not an
+    error. This applies only when narrowing was attempted and the joined text did not parse
+    (not when a raw-text hole or an unrecoverable append refused it), no later append
+    is unrecoverable, and no other append of the helper reads a row whole
+    (`c.*`, a bare alias such as `c IS NOT NULL`, `ORDER BY c` or
+    `to_jsonb(c)`, or a `NATURAL` join); otherwise the star stays an error.
   - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
     `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
     unknown text and can change the projection, so any such hole anywhere in

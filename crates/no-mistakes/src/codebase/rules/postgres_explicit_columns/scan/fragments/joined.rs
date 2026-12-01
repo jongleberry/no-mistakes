@@ -45,7 +45,11 @@ impl JoinedPieces {
             text.push_str(&fragment.sql);
             text.push('\n');
         }
-        let narrowing = super::opaque::narrowing(fragments, &text, unseen_head);
+        let mut narrowing = super::opaque::narrowing(fragments, &text, unseen_head);
+        if unseen_head && narrowing.attempted && narrowing.unparsed {
+            narrowing.stars = super::piece_narrowing::narrowed_alone(fragments, &starts);
+            narrowing.assumed = true;
+        }
         Self {
             starts,
             survivors: RefCell::new(narrowing.stars),

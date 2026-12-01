@@ -123,7 +123,7 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     hides a name only for the pieces after the one that declares it, and only
     until the `)` that closes the derived table holding its `WITH`, or the `;`
     that ends its statement. A piece the extractor could not recover may hold
-    either, so a CTE does not hide a name across one. A qualified
+    either, so a CTE does not hide a name across one, nor across a raw-text interpolation. A qualified
     star (`x.*` for `FROM users x`) reads the table its alias binds to, so a
     derived alias that merely shares the table's name does not hide it.
   - An alias hides an outer name only where it is in scope. An inner `x.*` inside

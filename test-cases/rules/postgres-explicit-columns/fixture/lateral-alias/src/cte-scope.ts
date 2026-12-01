@@ -36,3 +36,12 @@ export function opaquePieceMayCloseTheScope(filter: SQLStatement) {
   q.append(sql`SELECT * FROM users`);
   return query(q);
 }
+
+export function rawHoleMayCloseTheScope(tail: string) {
+  const q = sql`SELECT id, name FROM (`;
+  q.append(sql`WITH users AS (SELECT id, name FROM users)
+  SELECT id, name FROM users`);
+  q.append(" WHERE TRUE " + tail);
+  q.append(sql`SELECT * FROM users`);
+  return query(q);
+}

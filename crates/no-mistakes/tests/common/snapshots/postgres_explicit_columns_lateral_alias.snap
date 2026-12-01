@@ -126,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/cte-scope.ts",
+          "line": 45,
+          "message": "src/cte-scope.ts:45: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`SELECT * FROM users`);",
+          "target": "users"
+        },
+        {
+          "file": "src/cte-scope.ts",
           "line": 8,
           "message": "src/cte-scope.ts:8: SELECT * reads every column of users, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",

@@ -42,7 +42,9 @@ impl JoinedPieces {
             depths: fragments
                 .iter()
                 .map(|fragment| {
-                    if fragment.assembly == CallSqlFragmentAssembly::Opaque {
+                    if fragment.assembly == CallSqlFragmentAssembly::Opaque
+                        || fragment_parse::has_raw_hole(&fragment.sql)
+                    {
                         super::scope::PieceDepth::unknown()
                     } else {
                         super::scope::PieceDepth::of(&fragment.sql)
@@ -109,6 +111,9 @@ impl JoinedPieces {
             .match_indices('\n')
             .nth(line.saturating_sub(1))
             .map_or(text.len(), |(at, _)| at);
+        if fragment_parse::has_raw_hole(&text[..end]) {
+            return super::scope::PieceDepth::unknown();
+        }
         super::scope::PieceDepth::of(&text[..end])
     }
 

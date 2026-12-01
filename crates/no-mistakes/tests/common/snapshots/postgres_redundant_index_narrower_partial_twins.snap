@@ -1,0 +1,413 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default_sql_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/001.sql",
+          "line": 13,
+          "message": "migrations/001.sql:13: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.unreviewed_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX unreviewed_owner ON events (owner) WHERE active AND tier = 10;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 15,
+          "message": "migrations/001.sql:15: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.tier_premium has the same keys and a strictly narrower predicate than tier_active. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX tier_premium ON events (tier) INCLUDE (active, owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 16,
+          "message": "migrations/001.sql:16: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.upper_report_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX UPPER_REPORT_OWNER ON events (owner) WHERE active AND tier = 13; CREATE INDEX UPPER_REASON_OWNER ON events (owner) WHERE active AND tier = 14; -- redundant-index-allow: The second lookup needs a measured index.",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 18,
+          "message": "migrations/001.sql:18: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events_reporting.events_reporting_premium has the same keys and a strictly narrower predicate than events_reporting_active. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX events_reporting_premium ON public.events_reporting (owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 20,
+          "message": "migrations/001.sql:20: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.foo_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX foo_owner ON events (owner) WHERE active AND tier = 32;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 21,
+          "message": "migrations/001.sql:21: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.\"Daily.Owner\" has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"Daily.Owner\" ON events (owner) WHERE active AND tier = 33;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 26,
+          "message": "migrations/001.sql:26: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.unnamed_neighbor_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX ON events (tier); CREATE INDEX unnamed_neighbor_owner ON events (owner) WHERE active AND tier = 44;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "migrations/001.sql:3: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.premium_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX premium_owner ON events (owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 7,
+          "message": "migrations/001.sql:7: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.legacy_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX legacy_owner ON events (owner) WHERE active AND tier = 4;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 8,
+          "message": "migrations/001.sql:8: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.excluded_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX excluded_owner ON events (owner) WHERE active AND tier = 5;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.multiple_index_statements for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.non_index_definition for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.unparsed_definition for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.unparsed_predicate for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.generated_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 29,
+          "message": "migrations/001.sql:29: SQL statement `SELECT U&'/q' UESCAPE '!'` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "SELECT U&'\\q' UESCAPE '!';",
+          "target": "SELECT U&'/q' UESCAPE '!'"
+        },
+        {
+          "file": "other/malformed.sql",
+          "line": 1,
+          "message": "other/malformed.sql:1: SQL statement `CREATE TABLE invalid_creator (` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE TABLE invalid_creator (",
+          "target": "CREATE TABLE invalid_creator ("
+        },
+        {
+          "file": "schema.json",
+          "line": 685,
+          "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"missing_index_inventory\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.collated_owner: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.multiple_index_statements: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.non_index_definition: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.pattern_owner: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.unparsed_definition: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.unparsed_predicate: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "excluded_catalog_skips_creator_scan": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "narrower": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/001.sql",
+          "line": 13,
+          "message": "migrations/001.sql:13: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.unreviewed_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX unreviewed_owner ON events (owner) WHERE active AND tier = 10;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 15,
+          "message": "migrations/001.sql:15: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.tier_premium has the same keys and a strictly narrower predicate than tier_active. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX tier_premium ON events (tier) INCLUDE (active, owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 16,
+          "message": "migrations/001.sql:16: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.upper_report_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX UPPER_REPORT_OWNER ON events (owner) WHERE active AND tier = 13; CREATE INDEX UPPER_REASON_OWNER ON events (owner) WHERE active AND tier = 14; -- redundant-index-allow: The second lookup needs a measured index.",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 18,
+          "message": "migrations/001.sql:18: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events_reporting.events_reporting_premium has the same keys and a strictly narrower predicate than events_reporting_active. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX events_reporting_premium ON public.events_reporting (owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 20,
+          "message": "migrations/001.sql:20: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.foo_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX foo_owner ON events (owner) WHERE active AND tier = 32;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 21,
+          "message": "migrations/001.sql:21: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.\"Daily.Owner\" has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"Daily.Owner\" ON events (owner) WHERE active AND tier = 33;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 26,
+          "message": "migrations/001.sql:26: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.unnamed_neighbor_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX ON events (tier); CREATE INDEX unnamed_neighbor_owner ON events (owner) WHERE active AND tier = 44;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "migrations/001.sql:3: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.premium_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX premium_owner ON events (owner) WHERE active AND tier = 2;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 7,
+          "message": "migrations/001.sql:7: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.legacy_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX legacy_owner ON events (owner) WHERE active AND tier = 4;",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.multiple_index_statements for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.non_index_definition for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.unparsed_definition for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index has unresolved SQL for narrower-partial-twin: Cannot analyze partial index events.unparsed_predicate for narrower twins: its catalog predicate or definition could not be parsed.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json:8: postgres-redundant-index reports an advisory violation for narrower-partial-twin: events.generated_owner has the same keys and a strictly narrower predicate than active_owner. Measure whether the narrower index helps and record a reason to keep it.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "narrower-partial-twin"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 29,
+          "message": "migrations/001.sql:29: SQL statement `SELECT U&'/q' UESCAPE '!'` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "SELECT U&'\\q' UESCAPE '!';",
+          "target": "SELECT U&'/q' UESCAPE '!'"
+        },
+        {
+          "file": "schema.json",
+          "line": 685,
+          "message": "missing_index_inventory: the catalog does not record indexes for this materialized view. Regenerate it with no-mistakes postgres catalog --coverage complete.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"missing_index_inventory\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.collated_owner: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.multiple_index_statements: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.non_index_definition: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.pattern_owner: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.unparsed_definition: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "events.unparsed_predicate: cannot verify the partial-index predicate; regenerate the catalog or review its predicate.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

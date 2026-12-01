@@ -1,4 +1,6 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+#[cfg(unix)]
+use super::saved_fixture;
 
 #[test]
 fn postgres_redundant_index_check_json_snapshot() {
@@ -29,6 +31,45 @@ fn postgres_redundant_index_check_json_snapshot() {
                 "allowed_index",
                 fixture("fail"),
                 config("allowed-topic.yml"),
+            ),
+            (
+                "mixed_case_allowed_indexes",
+                fixture("mixed-case-allow-list"),
+                config("allowed-mixed-case.yml"),
+            ),
+            (
+                "mixed_case_allowed_indexes_main_parity",
+                fixture("mixed-case-allow-list"),
+                config("allowed-mixed-case-parity.yml"),
+            ),
+            // Only "Events" exists, so the unquoted entry still names it, as on main.
+            (
+                "quoted_table_allowed_indexes",
+                fixture("quoted-table-allow-list"),
+                config("allowed-quoted-table.yml"),
+            ),
+            // A primary key on "Events" carries no table identity and is not a second table.
+            (
+                "quoted_table_primary_key_allowed_index",
+                fixture("quoted-table-primary-key"),
+                config("allowed-events-idx-a.yml"),
+            ),
+            // events was dropped before "Events" was created, so they never coexist.
+            (
+                "dropped_case_variant_table_allowed_index",
+                fixture("dropped-case-variant-table"),
+                config("allowed-events-idx-a.yml"),
+            ),
+            // "Events" and events coexist: an unquoted entry is ambiguous.
+            (
+                "case_variant_tables_unquoted_entry",
+                fixture("case-variant-tables"),
+                config("allowed-case-variant-unquoted.yml"),
+            ),
+            (
+                "case_variant_tables_quoted_entry",
+                fixture("case-variant-tables"),
+                config("allowed-case-variant-quoted.yml"),
             ),
             // Some message contains "stale".
             (
@@ -183,4 +224,73 @@ fn postgres_redundant_index_catalog_opt_in_check_json_snapshot() {
             ),
         ],
     );
+}
+
+#[test]
+fn postgres_redundant_index_narrower_partial_twins_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    let root = rules_path(rule, "fixture", "narrower-partial-twins");
+    assert_saved_fixture(
+        "postgres_redundant_index_narrower_partial_twins",
+        &[
+            (
+                "narrower",
+                root.clone(),
+                rules_path(rule, "configs", "narrower-partial-twins.yml"),
+            ),
+            (
+                "default_sql_scope",
+                root.clone(),
+                rules_path(rule, "configs", "narrower-partial-twins-default-scope.yml"),
+            ),
+            (
+                "excluded_catalog_skips_creator_scan",
+                root,
+                rules_path(
+                    rule,
+                    "configs",
+                    "narrower-partial-twins-excluded-catalog.yml",
+                ),
+            ),
+        ],
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn postgres_redundant_index_unreadable_creator_check_json_snapshot() {
+    let rule = "postgres-redundant-index";
+    let fixture =
+        saved_fixture::materialize_path(&rules_path(rule, "fixture", "narrower-partial-twins"));
+    let root = fixture.path();
+    use std::os::unix::fs::PermissionsExt;
+    let unreadable = root.join("unreadable.sql");
+    std::fs::rename(root.join("unreadable.fixture"), &unreadable).unwrap();
+    std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&unreadable).is_ok() {
+        eprintln!(
+            "skipping postgres_redundant_index_unreadable_creator: mode 0o000 is still readable (running as root or a filesystem that ignores mode bits), so the unreadable-creator path cannot be exercised here"
+        );
+        return;
+    }
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_redundant_index_unreadable_creator",
+        &[(
+            "unreadable_creator",
+            root.to_path_buf(),
+            rules_path(rule, "configs", "narrower-partial-twins-default-scope.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let findings = report["unreadable_creator"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(findings
+        .iter()
+        .any(|finding| finding["file"] == "unreadable.sql"
+            && finding["target"] == "unanalyzable"
+            && finding["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("cannot read source"))));
 }

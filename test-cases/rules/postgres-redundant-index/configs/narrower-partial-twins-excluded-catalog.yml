@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    exclude: [schema.json]
+    options:
+      schemaCatalogPath: schema.json
+      useSchemaCatalog: true
+      adviseNarrowerPartialTwins: true
+      unanalyzable: report

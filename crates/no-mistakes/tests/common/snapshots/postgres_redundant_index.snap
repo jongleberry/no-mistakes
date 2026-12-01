@@ -14,6 +14,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "case_variant_tables_quoted_entry": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "case_variant_tables_unquoted_entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Events.idx_a",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a (ambiguous: tables \"Events\", events differ only in case; write the quoted target, for example \"Events\".idx_a)",
+          "rule": "postgres-redundant-index",
+          "target": "Events.idx_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 1,
+          "message": "\"Events\".idx_a: redundant index — its columns are a strict prefix of idx_a_b with the same predicate; drop it. An allowedIndexes entry without quotes is ambiguous here: tables \"Events\", events differ only in case; allow it as \"Events\".idx_a",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX idx_a ON \"Events\" (a);",
+          "target": "\"Events\".idx_a"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "concurrent_drop": {
     "exitCode": 0,
     "report": {
@@ -113,6 +153,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dropped_case_variant_table_allowed_index": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "earlier_drop_keeps_later_create": {
     "exitCode": 1,
     "report": {
@@ -158,6 +210,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mixed_case_allowed_indexes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "events.Idx_Events_Uncovered: redundant index — its columns are a strict prefix of events_owner_time_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"Idx_Events_Uncovered\" ON events (owner_id);",
+          "target": "events.Idx_Events_Uncovered"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed_case_allowed_indexes_main_parity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "events.Idx_Events_Uncovered: redundant index — its columns are a strict prefix of events_owner_time_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"Idx_Events_Uncovered\" ON events (owner_id);",
+          "target": "events.Idx_Events_Uncovered"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "multiline_create_index": {
     "exitCode": 0,
     "report": {
@@ -183,6 +277,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "predicate_string_literals": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quoted_table_allowed_indexes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quoted_table_primary_key_allowed_index": {
     "exitCode": 0,
     "report": {
       "advisories": [],

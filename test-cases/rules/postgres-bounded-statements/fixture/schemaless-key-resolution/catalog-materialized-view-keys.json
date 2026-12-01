@@ -1,0 +1,9 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {},
+  "views": {
+    "public.mat_view": {"materialized": true, "definition": "SELECT 1"},
+    "public.plain_view": {"materialized": false, "definition": "SELECT 1"}
+  }
+}

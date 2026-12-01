@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      useSchemaCatalog: true
+      sqlInclude: [migrations/*.sql]
+      adviseNarrowerPartialTwins: true
+      allowedIndexes: [events.MixedCaseOwner]
+      narrowerPartialTwinReasons:
+        events.excluded_owner: The legacy lookup plan uses this index.

@@ -1,0 +1,1 @@
+CREATE INDEX unreadable_twin_creator ON events (owner) WHERE active;

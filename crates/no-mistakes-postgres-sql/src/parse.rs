@@ -34,6 +34,7 @@ pub use prepared::PreparedSql;
 mod radix_numbers;
 mod recursive_view;
 pub(crate) use recursive_view::RecursiveViews;
+pub mod source_comments;
 mod source_escape;
 mod source_unicode;
 mod sql_text;

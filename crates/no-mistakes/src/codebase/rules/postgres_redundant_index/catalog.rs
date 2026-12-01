@@ -1,3 +1,4 @@
+use super::allow::CaseGroups;
 use super::findings::{finding, stale_allowlist};
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::postgres::{CatalogCoverage, RelationKind, SchemaCatalog};
@@ -6,10 +7,12 @@ use std::collections::BTreeSet;
 
 mod indexes;
 mod partial;
+pub(super) mod twins;
 
 pub(super) struct Diagnostic {
     target: String,
     allow_target: Option<String>,
+    raw_target: Option<String>,
     line: usize,
     message: String,
 }
@@ -66,9 +69,15 @@ fn partition_coverage(omitted: Option<u32>, has_descendants: Option<bool>) -> Op
 }
 
 impl Diagnostic {
-    fn unanalyzable_index(line: usize, target: String, message: String) -> Self {
+    fn unanalyzable_index(
+        line: usize,
+        target: String,
+        raw_target: String,
+        message: String,
+    ) -> Self {
         Self {
             allow_target: Some(target),
+            raw_target: Some(raw_target),
             ..Self::unanalyzable(line, message)
         }
     }
@@ -77,6 +86,7 @@ impl Diagnostic {
         Self {
             target: "unanalyzable".into(),
             allow_target: None,
+            raw_target: None,
             line,
             message,
         }
@@ -92,8 +102,14 @@ pub(super) fn findings(
     let mut findings = Vec::new();
     for index in diagnostics {
         let target = index.allow_target.as_ref().unwrap_or(&index.target);
-        if opts.allowed_indexes.contains(target) {
-            used.insert(target.clone());
+        let mut allowed = false;
+        for target in std::iter::once(target).chain(index.raw_target.iter()) {
+            if opts.allowed_indexes.contains(target) {
+                used.insert(target.clone());
+                allowed = true;
+            }
+        }
+        if allowed {
             continue;
         }
         findings.push(finding(
@@ -107,7 +123,7 @@ pub(super) fn findings(
         .iter()
         .all(|index| index.target != "unanalyzable")
     {
-        findings.extend(stale_allowlist(opts, &used));
+        findings.extend(stale_allowlist(opts, &used, &CaseGroups::default()));
     } else {
         findings.extend(opts.allowed_indexes.difference(&used).map(|entry| {
             finding(

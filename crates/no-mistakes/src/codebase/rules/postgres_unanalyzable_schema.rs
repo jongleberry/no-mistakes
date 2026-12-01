@@ -1,4 +1,5 @@
 //! Diagnostics for migration chunks dropped by lenient PostgreSQL parsing.
+use super::path_filter::{retain_scoped, RulePathFilter};
 use super::selected_rule_files;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::postgres_sql_paths;
@@ -30,12 +31,13 @@ pub const RULE_IDS: &[&str] = &[
 #[serde(default, rename_all = "camelCase")]
 struct ScopeOptions {
     use_schema_catalog: bool,
+    schema_catalog_path: String,
+    advise_narrower_partial_twins: bool,
     sql_include: Vec<String>,
     sql_include_locked: bool,
     include: Vec<String>,
     exclude: Vec<String>,
 }
-
 pub fn diagnostics(
     root: &Path,
     config: &NoMistakesConfig,
@@ -44,7 +46,6 @@ pub fn diagnostics(
 ) -> Result<AnalysisDiagnostics> {
     diagnostics_for_ids(root, config, files, facts, RULE_IDS, false)
 }
-
 pub(crate) fn diagnostics_for_rule(
     root: &Path,
     config: &NoMistakesConfig,
@@ -83,8 +84,12 @@ fn diagnostics_for_ids(
                 continue;
             }
             let options: ScopeOptions = rule.try_rule_options()?;
-            if *rule_id == super::postgres_redundant_index::RULE_ID
-                && options.use_schema_catalog
+            let catalog_mode = *rule_id == super::postgres_redundant_index::RULE_ID
+                && options.use_schema_catalog;
+            let catalog = &options.schema_catalog_path;
+            if catalog_mode
+                && !(options.advise_narrower_partial_twins
+                    && RulePathFilter::matches_path(root, config, rule, catalog)?)
             {
                 continue;
             }
@@ -93,19 +98,13 @@ fn diagnostics_for_ids(
                 *rule_id,
                 "postgres-idempotent-insert" | "postgres-sql-statement-policy"
             ) {
-                let include = super::path_filter::GlobMatcher::new(
+                retain_scoped(
+                    root,
+                    rule_id,
                     &options.include,
-                    &format!("{rule_id} include"),
-                )?;
-                let exclude = super::path_filter::GlobMatcher::new(
                     &options.exclude,
-                    &format!("{rule_id} exclude"),
+                    &mut selected,
                 )?;
-                selected.retain(|path| {
-                    let rel = relative_slash_path(root, path);
-                    (include.is_empty() || include.is_match(&rel))
-                        && (exclude.is_empty() || !exclude.is_match(&rel))
-                });
             }
             let schema = super::schema_options(&options.sql_include, options.sql_include_locked);
             let paths = postgres_sql_paths(root, &selected, &schema)?;
@@ -113,6 +112,12 @@ fn diagnostics_for_ids(
                 || rule.options.get("unanalyzableSql").is_some()
                 || config.unanalyzable.is_some()
                 || config.unanalyzable_sql.is_some();
+            let tolerate_source_failure = catalog_mode
+                || (!strict_read_errors
+                    && matches!(
+                        *rule_id,
+                        "postgres-idempotent-insert" | "postgres-no-generated-column-writes"
+                    ));
             append_rule(
                 root,
                 rule_id,
@@ -120,7 +125,7 @@ fn diagnostics_for_ids(
                 &paths,
                 facts,
                 &mut output,
-                strict_read_errors,
+                tolerate_source_failure,
             )?;
         }
     }
@@ -136,15 +141,11 @@ fn append_rule(
     paths: &[PathBuf],
     facts: &CheckFactMap,
     output: &mut AnalysisDiagnostics,
-    strict_read_errors: bool,
+    tolerate_source_failure: bool,
 ) -> Result<()> {
     let (policy, explicit_policy) = policy;
     for path in paths {
-        let file = if !strict_read_errors
-            && matches!(
-                rule_id,
-                "postgres-idempotent-insert" | "postgres-no-generated-column-writes"
-            ) {
+        let file = if tolerate_source_failure {
             // These scans tolerate recorded source failures but still reject missing fact demand.
             let Some(file) = facts.postgres_readable_schema(path)? else {
                 continue;

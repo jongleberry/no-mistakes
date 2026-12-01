@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      sqlInclude: [migrations/001.sql]
+      allowedIndexes:
+        - Events.idx_a

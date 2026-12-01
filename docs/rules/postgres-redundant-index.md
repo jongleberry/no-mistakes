@@ -37,7 +37,8 @@ index's included columns. Catalog findings identify the index in
 index-specific analysis failures. An unused entry is unverified when catalog
 analysis is incomplete. Expression keys and keys with unsupported ordering,
 operator classes, or collations report as unanalyzable. Migration directives
-apply to SQL-file mode.
+suppress SQL-file findings and may suppress a narrower-partial-twin advisory
+when its creator is identified in the configured migration files.
 
 `vacuous-partial-predicate` reports an `IS NOT NULL` conjunct on a catalog
 column declared `NOT NULL` with a known non-row type. For example, given
@@ -68,7 +69,19 @@ Skip unnamed/implicit indexes; they cannot be dropped with `DROP INDEX`.
 Same-line `-- allowDirective:` comments (default `redundant-index-allow`) skip
 that create (the comment must sit on the `CREATE INDEX` keyword line, which
 may be above a wrapped name). `allowedIndexes` entries are `table.index`,
-including any schema qualifier. Stale allowlist entries are findings.
+including any schema qualifier. In SQL-file mode, unquoted identifiers fold
+to lowercase and double-quoted identifiers keep their case. An entry written
+without quotes still names a quoted table when it uses the table's exact
+case, so `Events.idx_a` suppresses an index on `"Events"` but `events.idx_a`
+does not. Case is ignored only to detect ambiguity: when the checked SQL has
+indexes on more than one table that differ only in case (for example
+`"Events"` and `events`), an unquoted entry is ambiguous and does not match
+the case-variant table. Write the exact quoted form, `"Events".idx_a`.
+The finding names that quoted target and says the entry is ambiguous, and a
+stale unquoted entry gets the same explanation. Ambiguity is detected from
+tables that still have a `CREATE INDEX` after later drops, so a table
+dropped before its case variant is created does not count. Stale allowlist entries are
+findings.
 
 Counterexample: `events.idx_events__topic_id` is a prefix of
 `idx_events__topic_id__created_at`.
@@ -90,8 +103,7 @@ Use `no-mistakes-disable-next-line postgres-redundant-index` for a one-off, or
 the configured SQL comment directive when the exemption should stay next to
 the DDL.
 
-v1 does not model quoted mixed-case identifier quote semantics (`"Events"`
-versus `Events`), implicit constraint indexes at line 1,
+v1 does not model implicit constraint indexes at line 1,
 `CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME TO`,
 `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
 COLUMN` invalidating indexes.
@@ -112,6 +124,8 @@ Unique shorter indexes remain meaningful and are not flagged.
 `sqlInclude` defaults to `**/*.sql`; `allowDirective` defaults to
 `redundant-index-allow`; `allowedIndexes` defaults to an empty list. Entries use
 `table.index`, including schema qualifiers; stale entries are findings.
+`schemaCatalogPath` is unset by default. `adviseNarrowerPartialTwins` defaults
+to `false`, and `narrowerPartialTwinReasons` defaults to an empty map.
 
 ## Valid example
 
@@ -213,7 +227,7 @@ uncertain or partial selector coverage cannot prove staleness. See
 
 Schema SQL is decoded lossily through the source store, so a stray byte does not drop the file's indexes. Allow-directive text uses that same decode.
 
-An unreadable selected migration fails the rule and reports no findings. The error is `postgres-redundant-index failed to collect PostgreSQL facts`. Exclude the path until it can be opened:
+In SQL-file mode, an unreadable selected migration fails the rule and reports no findings. The error is `postgres-redundant-index failed to collect PostgreSQL facts`. Exclude the path until it can be opened:
 
 ```yaml
 rules:
@@ -222,3 +236,46 @@ rules:
 ```
 
 When prepared facts already exist and the source store cannot re-open a file that has a redundant index pair, the rule reports one finding at line 1 with target `unanalyzable`. The message is `cannot verify postgres-redundant-index: cannot read source: <error>; restore read access and save valid UTF-8 source so this check can verify the file`. A disable comment in that file is not applied. The same `exclude` skips the file.
+
+### Narrower partial indexes
+
+Set `adviseNarrowerPartialTwins: true` with `useSchemaCatalog: true` and `schemaCatalogPath` to review
+live B-tree indexes with equal keys, operator classes, collations, sort
+order, and included columns. The advisory flags a non-unique index whose
+predicate contains every conjunct of another partial index's predicate
+and at least one extra conjunct. Measure both plans before deciding
+whether to keep the narrower index. If the catalog predicate or definition
+cannot be parsed, a separate advisory names the index and explains why
+it was skipped.
+
+The second index below is a narrower twin of the first.
+
+```sql
+CREATE INDEX events_active ON events (owner_id) WHERE active;
+CREATE INDEX events_active_trial ON events (owner_id) WHERE active AND trial;
+```
+
+An index on the same key with `WHERE trial` alone is a counterexample. Its
+predicate does not contain the `active` conjunct, so the rule reports no twin
+for that pair. The check covers tables and materialized views.
+
+Compare the plans for the queries that use the narrower index. Drop it when
+the broader index serves those queries just as well. Keep it when its measured
+benefit warrants the extra write and storage cost. Record that reason if its
+creator is generated.
+
+```yaml
+narrowerPartialTwinReasons:
+  events.events_active_trial: The trial dashboard reads fewer buffers with this index.
+```
+
+For a uniquely identified creator in `sqlInclude`, put
+`-- redundant-index-allow: <measured reason>` on the creator line or
+on a comment-only line directly above it. If a line creates several indexes,
+a trailing reason applies to the last index and a reason directly above
+applies to the first. Use the configured `allowDirective`
+name when it differs. For generated indexes whose creator cannot be identified
+in the selected SQL files, provide the reason in `narrowerPartialTwinReasons`,
+keyed by the catalog table and index name, for example `events.trial_owner`.
+
+With `schemaCatalogPath`, an unreadable creator file does not fail the rule. The rule reports an `unanalyzable` finding at line 1 for that file and still reports the other findings. A rule whose `include` or `exclude` filters out the catalog path skips this creator scan entirely.

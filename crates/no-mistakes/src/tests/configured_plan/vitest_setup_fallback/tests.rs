@@ -332,3 +332,35 @@ fn warnings_name_the_config_field_project_and_location() {
     assert!(warnings[0].message.contains("project `unit`"));
     assert!(warnings[0].message.contains("config/setup.ts"));
 }
+
+#[test]
+fn unresolved_config_extends_emits_extends_fallback_diagnostic() {
+    let root = Path::new("/repo");
+    let mut extends_setup = setup(None);
+    extends_setup.unresolved_config_extends = Some("./missing.config.ts".to_string());
+    let project = project(Some("unit"), extends_setup);
+
+    let warnings = warnings(root, Some(std::slice::from_ref(&project)));
+    assert_eq!(warnings[0].r#type, "vitest-config-extends-unresolved");
+    assert!(warnings[0].message.contains("./missing.config.ts"));
+
+    let result = selection(
+        root,
+        &[root.join("config/setup.ts")],
+        &[],
+        Some(&[project]),
+        &discovered(),
+        &HashSet::new(),
+        10,
+    )
+    .expect("unresolved extends change must trigger fallback");
+    assert_eq!(result.diagnostics.len(), 1);
+    assert_eq!(result.diagnostics[0].r#type, "test-config-fallback");
+    assert!(result.diagnostics[0].message.contains("Vitest `extends`"));
+    assert!(result.diagnostics[0]
+        .message
+        .contains("./missing.config.ts"));
+    assert!(result.diagnostics[0]
+        .message
+        .contains("Use a relative path to a readable config file or inline the config object."));
+}

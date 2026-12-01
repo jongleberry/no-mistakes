@@ -39,7 +39,7 @@ did not finish in the job's bound on a cold cache. The check therefore does not
 cover differences that only appear in optimized code. The build is the one the
 `Test CI` Linux CLI job makes, with the same `RUSTFLAGS` and toolchain, and it
 restores the caches that job saves on `main` pushes without saving its own, so
-it recompiles only the changed crates. A `source_ref` whose commit predates a
+it rebuilds only the changed crates. A `source_ref` whose commit predates a
 dependency or toolchain change falls back to a colder build. The build is not
 reused from `Test CI` because that workflow skips superseded `main` runs, and
 the check runs for every `main` commit. It checks every consumer in

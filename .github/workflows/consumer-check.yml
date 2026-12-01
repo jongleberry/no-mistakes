@@ -1,0 +1,179 @@
+name: Consumer check
+
+# Advisory, never a required check, and never run on pull requests. A red run
+# means main would break a consumer repository; it blocks the next release. See
+# docs/development/release.md.
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Commit, tag, or branch of no-mistakes to build and check, such as a release tag that predates this workflow. Empty checks the dispatched ref.
+        required: false
+        default: ''
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# One group per commit: a shared group keeps only one pending run and cancels it
+# when a newer one queues, so a burst of merges would skip commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.source_ref || github.sha }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  setup:
+    name: Resolve consumer repositories
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      repos: ${{ steps.repos.outputs.repos }}
+    steps:
+      - name: Validate CONSUMER_REPOS
+        id: repos
+        timeout-minutes: 2
+        shell: bash
+        env:
+          CONSUMER_REPOS: ${{ vars.CONSUMER_REPOS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CONSUMER_REPOS//[[:space:]]/}" ]]; then
+            echo "::error::The CONSUMER_REPOS repository variable is empty or unset. Set it to a JSON array of owner/repo strings; this workflow fails instead of passing with no consumers."
+            exit 1
+          fi
+          if ! jq -e 'type == "array" and length > 0 and all(.[]; type == "string" and test("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))' <<<"$CONSUMER_REPOS" >/dev/null; then
+            echo "::error::CONSUMER_REPOS must be a non-empty JSON array of owner/repo strings."
+            exit 1
+          fi
+          # Consumer checkouts use this repository's token, which reads only public repositories.
+          while IFS= read -r repo; do
+            visibility=$(curl -fsS --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$repo" | jq -r .visibility) || visibility=unknown
+            if [[ "$visibility" != public ]]; then
+              echo "::error::CONSUMER_REPOS entry $repo is not a public repository (visibility: $visibility). Consumer checks support public repositories only."
+              exit 1
+            fi
+          done < <(jq -r '.[]' <<<"$CONSUMER_REPOS")
+          echo "repos=$(jq -c . <<<"$CONSUMER_REPOS")" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build no-mistakes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+          persist-credentials: false
+      - name: Record no-mistakes commit
+        id: source
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "no-mistakes: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Cache release build artifacts
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: consumer-check-release-v1
+          cache-workspace-crates: false
+          cache-on-failure: false
+          workspaces: . -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build release CLI
+        timeout-minutes: 20
+        run: cargo build --release --locked -p no-mistakes --bin no-mistakes
+      - name: Upload CLI
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: consumer-check-cli
+          path: target/release/no-mistakes
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 1
+
+  check:
+    name: Consumer (${{ matrix.repo }})
+    needs: [setup, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: ${{ fromJSON(needs.setup.outputs.repos) }}
+    steps:
+      - name: Download CLI
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: consumer-check-cli
+          path: ${{ runner.temp }}/cli
+      - name: Checkout consumer default branch
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.repo }}
+          path: consumer
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Record consumer commit
+        timeout-minutes: 1
+        shell: bash
+        env:
+          CONSUMER_REPO: ${{ matrix.repo }}
+          NO_MISTAKES_SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+          echo "no-mistakes commit: $NO_MISTAKES_SHA"
+          echo "consumer: $CONSUMER_REPO@$(git -C consumer rev-parse HEAD)"
+          chmod +x "$RUNNER_TEMP/cli/no-mistakes"
+          "$RUNNER_TEMP/cli/no-mistakes" --version
+      - name: Run no-mistakes check
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd consumer
+          "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root .
+
+  summary:
+    name: Consumer check summary
+    if: ${{ always() }}
+    needs: [setup, build, check]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Require every consumer to pass
+        timeout-minutes: 1
+        shell: bash
+        env:
+          SETUP_RESULT: ${{ needs.setup.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          CHECK_RESULT: ${{ needs.check.result }}
+        run: |
+          set -euo pipefail
+          echo "setup=$SETUP_RESULT build=$BUILD_RESULT check=$CHECK_RESULT"
+          if [[ "$SETUP_RESULT" != success || "$BUILD_RESULT" != success || "$CHECK_RESULT" != success ]]; then
+            echo "::error::A consumer repository failed no-mistakes check with this commit, or setup or the build failed. This is a release blocker; see the failed job above."
+            exit 1
+          fi

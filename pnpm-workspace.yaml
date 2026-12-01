@@ -7,7 +7,7 @@ allowBuilds:
 linkWorkspacePackages: true
 
 overrides:
-  minimatch: 11.0.4
+  minimatch: ^11.0.8
 
 # cross-spawn 7.1.x fixes GHSA-ghv9-86vm-4v8m, but every patched release is
 # newer than the 7-day minimumReleaseAge, so installs refuse the lockfile.

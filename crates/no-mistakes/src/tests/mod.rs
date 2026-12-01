@@ -40,7 +40,7 @@ pub use args::*;
 mod plan_types;
 pub use plan_types::*;
 
-pub use crate::test_plan::warnings::{
+pub use crate::playwright::plan_warnings::{
     push_edge_warning, push_resource_diagnostics, via_details_from_edges, warning_key, WarningKey,
 };
 

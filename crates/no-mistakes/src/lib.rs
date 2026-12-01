@@ -55,7 +55,6 @@ pub mod rsc_callers_query;
 pub mod server_routes;
 pub mod swift_api;
 pub mod terraform_api;
-pub(crate) mod test_plan;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub mod test_support;

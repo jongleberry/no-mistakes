@@ -16,3 +16,22 @@ export function unresolvedLoopAppend(ids: string[], arm: SQLStatement) {
   }
   return query(statement)
 }
+
+export function splitLoopAppend(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(' UNION ALL SELECT ')
+    statement.append(sql`${id}`)
+    statement.append(' AS owner_id')
+  }
+  return query(statement)
+}
+
+export function blankLoopAppends(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE true`
+  for (const id of ids) {
+    statement.append(' ')
+    statement.append('')
+  }
+  return query(statement)
+}

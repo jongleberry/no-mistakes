@@ -98,3 +98,32 @@ export function partlySuppressedExecutors(ids: string[], flag: boolean) {
   }
   return query(statement)
 }
+
+export function splitAppend(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE false`
+  for (const id of ids) {
+    statement.append(' UNION ALL SELECT ')
+    statement.append(sql`${id}`)
+    statement.append(' AS owner_id')
+  }
+  return query(statement)
+}
+
+export function splitAppendWithoutUnion(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE true`
+  for (const id of ids) {
+    statement.append(' AND owner_id = ')
+    statement.append(sql`${id}`)
+  }
+  return query(statement)
+}
+
+export function blankAppends(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE true`
+  for (const id of ids) {
+    statement.append(' ')
+    statement.append('')
+    statement.append(sql` `)
+  }
+  return query(statement)
+}

@@ -3,7 +3,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "invalid_advise": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -27,7 +27,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "src/invalid.ts",
+          "line": 23,
+          "message": "src/invalid.ts:23: A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(' UNION ALL SELECT ')",
+          "target": "union-arm-per-item"
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +69,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/invalid.ts",
           "line": 17,
           "message": "src/invalid.ts:17: executed SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(statement)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 23,
+          "message": "src/invalid.ts:23: A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(' UNION ALL SELECT ')",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 23,
+          "message": "src/invalid.ts:23: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(' UNION ALL SELECT ')",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 25,
+          "message": "src/invalid.ts:25: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(' AS owner_id')",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 27,
+          "message": "src/invalid.ts:27: executed SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(statement)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 36,
+          "message": "src/invalid.ts:36: executed SQL is not statically recoverable for shape policy",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(statement)",
           "target": "union-arm-per-item"
@@ -101,14 +150,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "invalid_ignore": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "src/invalid.ts",
+          "line": 23,
+          "message": "src/invalid.ts:23: A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(' UNION ALL SELECT ')",
+          "target": "union-arm-per-item"
+        }
+      ],
       "warnings": []
     }
   },
@@ -121,6 +179,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 105,
+          "message": "src/queries.ts:105: A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(' UNION ALL SELECT ')",
+          "target": "union-arm-per-item"
+        },
         {
           "file": "src/queries.ts",
           "line": 61,

@@ -1,6 +1,6 @@
 use super::ScopeVisitor;
 use crate::embedded::CallSqlFragment;
-use oxc_ast::ast::CallExpression;
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl ScopeVisitor<'_> {
@@ -29,7 +29,7 @@ pub(super) fn keep_unknown(
     added: &mut Vec<CallSqlFragment>,
     runtime_append: bool,
 ) -> bool {
-    if added.is_empty() && runtime_append {
+    if added.is_empty() && runtime_append && !blank_argument(call) {
         added.push(unknown_fragment(visitor, call));
     }
     !added.is_empty()
@@ -55,4 +55,28 @@ pub(super) fn unknown_fragment(
         source_origins: Default::default(),
         preceding_tokens: None,
     }
+}
+
+/// A literal append with only whitespace adds no SQL, so it is not an unrecoverable append.
+fn blank_argument(call: &CallExpression<'_>) -> bool {
+    let Some(arg) = crate::embedded::first_call_argument(call) else {
+        return false;
+    };
+    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(arg) {
+        Expression::StringLiteral(text) => text
+            .value
+            .as_str()
+            .is_some_and(|value| value.trim().is_empty()),
+        Expression::TemplateLiteral(template) => blank_template(template),
+        Expression::TaggedTemplateExpression(tagged) => blank_template(&tagged.quasi),
+        _ => false,
+    }
+}
+
+fn blank_template(template: &oxc_ast::ast::TemplateLiteral<'_>) -> bool {
+    template.expressions.is_empty()
+        && template
+            .quasis
+            .iter()
+            .all(|part| part.value.raw.trim().is_empty())
 }

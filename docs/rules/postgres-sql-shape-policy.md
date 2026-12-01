@@ -388,6 +388,12 @@ A `UNION ALL` anywhere along the top-level set-operation chain counts, so
 `UNION ALL SELECT 1 EXCEPT SELECT 2` is flagged. A `UNION ALL` inside a
 subquery does not.
 
+Appends in a loop that feed the same executor are read as one statement,
+so `append(' UNION ALL SELECT ')` followed by ``append(sql`${id}`)`` is flagged,
+and a split append with no `UNION ALL` is not reported as unresolved. An
+append of only whitespace, such as `append(' ')` or `append('')`, adds no
+SQL and is ignored.
+
 A loop append that reaches an executor but whose SQL cannot be recovered
 or parsed follows `unanalyzableSql`. This covers an argument that is a plain
 variable or an unresolved call, such as `statement.append(arm)`.

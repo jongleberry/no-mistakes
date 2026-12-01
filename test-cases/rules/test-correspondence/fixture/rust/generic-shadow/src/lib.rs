@@ -31,6 +31,18 @@ mod tests {
 
     impl LocalReader<Example> for Example {}
 
+    trait LocalAlias = Local;
+
+    trait Carrier {
+        type Item;
+        carrier_items!();
+    }
+
+    impl Carrier for Example {
+        type Item = u8;
+        carrier_items!();
+    }
+
     #[test]
     fn checks_local_generics() {
         assert_eq!(generic_helper::<Example>(), 1);

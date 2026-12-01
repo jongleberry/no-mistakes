@@ -42,6 +42,18 @@ fn configured_imports_use_static_urls_and_respect_bindings() {
         );
         assert_eq!(visitor.fetches[0].cache_kind, CacheKind::ReactCache);
         assert_eq!(visitor.fetches[1].method, "POST");
+
+        let mut helpers_only = FetchVisitor::new(source, "client.ts", false, false);
+        helpers_only.helpers_only = true;
+        helpers_only.configure_helpers(program, &helpers);
+        assert!(helpers_only.has_helper_references());
+        helpers_only.visit_program(program);
+        let helper_paths: Vec<_> = helpers_only
+            .fetches
+            .iter()
+            .map(|fetch| fetch.path.as_str())
+            .collect();
+        assert_eq!(helper_paths, ["/api/users", "/api/save", "/api/default"]);
     })
     .unwrap();
 }

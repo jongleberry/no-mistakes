@@ -15,20 +15,21 @@ fn collect_project_http_edges(
     }) else {
         return Vec::new();
     };
-    let mut by_method: HashMap<String, ProjectHttpRoutes<'_>> = HashMap::new();
+    let mut by_method: HashMap<String, ProjectHttpRoutes> = HashMap::new();
     for route in routes {
+        let pattern =
+            crate::server_routes::normalize::normalize_route_for_matching(&route.raw_path);
         let index = by_method
             .entry(route.method.to_ascii_uppercase())
             .or_default();
         let file = root.join(&route.file);
-        if route
-            .route
+        if pattern
             .split('/')
             .any(|part| part.starts_with(':') || matches!(part, "*" | "**"))
         {
-            index.patterns.push((&route.route, file));
+            index.patterns.push((pattern, file));
         } else {
-            index.exact.entry(&route.route).or_default().push(file);
+            index.exact.entry(pattern).or_default().push(file);
         }
     }
     if by_method.is_empty() {
@@ -75,7 +76,7 @@ fn collect_project_http_edges(
 }
 
 #[derive(Default)]
-struct ProjectHttpRoutes<'a> {
-    exact: HashMap<&'a str, Vec<PathBuf>>,
-    patterns: Vec<(&'a str, PathBuf)>,
+struct ProjectHttpRoutes {
+    exact: HashMap<String, Vec<PathBuf>>,
+    patterns: Vec<(String, PathBuf)>,
 }

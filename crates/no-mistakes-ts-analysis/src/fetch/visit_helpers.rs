@@ -14,7 +14,9 @@ pub fn try_extract_fetch<'a>(
 ) -> Option<FetchOccurrence> {
     let helper = match &expr.callee {
         Expression::Identifier(ident)
-            if ident.name.as_ref() == "fetch" && !visitor.is_fetch_shadowed() =>
+            if !visitor.helpers_only
+                && ident.name.as_ref() == "fetch"
+                && !visitor.is_fetch_shadowed() =>
         {
             None
         }
@@ -41,8 +43,19 @@ pub fn try_extract_fetch<'a>(
     let mut cache_kind = CacheKind::None;
     let line = byte_offset_to_line(visitor.source, expr.span().start as usize) as usize;
 
+    let url_index = helper.map_or(0, |(_, index)| *index);
+    if helper.is_some()
+        && expr
+            .arguments
+            .iter()
+            .take(url_index)
+            .any(|arg| matches!(arg, Argument::SpreadElement(_)))
+    {
+        return None;
+    }
+
     let (path, raw_path, is_dynamic, is_unsupported) =
-        if let Some(arg) = expr.arguments.get(helper.map_or(0, |(_, index)| *index)) {
+        if let Some(arg) = expr.arguments.get(url_index) {
             let result = extract_url_from_argument(arg, visitor.source);
             (
                 result.path,

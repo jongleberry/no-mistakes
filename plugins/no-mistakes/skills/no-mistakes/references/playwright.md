@@ -209,4 +209,4 @@ and mixed arrays. Regexes match absolute paths within `testDir`. Inspect aggrega
 `check` warnings for unsupported matchers: they name the config and property line,
 and coverage remains uncertain until those matchers use supported literals.
 
-Configure static client calls with [HTTP client helpers](../../../../../docs/configuration/tests.md#http-client-helpers) so Playwright impact can follow backend route dependencies.
+Configure static client calls with [HTTP client helpers](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/tests.md#http-client-helpers) so Playwright impact can follow backend route dependencies.

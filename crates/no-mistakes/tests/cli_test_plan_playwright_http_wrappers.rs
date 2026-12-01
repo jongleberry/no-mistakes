@@ -1,8 +1,8 @@
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
-fn report(args: &[&str]) -> Value {
-    let root = fixture("playwright-http-wrappers");
+fn report_in(fixture_name: &str, args: &[&str]) -> Value {
+    let root = fixture(fixture_name);
     let mut args = args.to_vec();
     args.extend(["--root", root.to_str().unwrap(), "--json"]);
     let output = run(&args);
@@ -12,6 +12,10 @@ fn report(args: &[&str]) -> Value {
         String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn report(args: &[&str]) -> Value {
+    report_in("playwright-http-wrappers", args)
 }
 
 #[test]
@@ -86,4 +90,43 @@ fn warns_when_a_playwright_project_has_multiple_unbound_apps() {
     assert_eq!(plan["fallback_triggered"], false);
     assert_eq!(plan["warnings"][0]["type"], "playwright-app-binding-ambiguous");
     assert_eq!(plan["warnings"][0]["file"], "ambiguous.yml");
+}
+
+#[test]
+fn single_segment_params_do_not_match_multi_segment_calls_and_native_fetch_is_excluded() {
+    let matched_param = report_in(
+        "playwright-http-wrappers-boundaries",
+        &["tests", "plan", "playwright", "--changed-file", "backend/user.ts"],
+    );
+    assert_eq!(matched_param["groups"][0]["selected"], json!(["e2e/users.spec.ts"]));
+
+    let matched_wildcard = report_in(
+        "playwright-http-wrappers-boundaries",
+        &["tests", "plan", "playwright", "--changed-file", "backend/files.ts"],
+    );
+    assert_eq!(matched_wildcard["groups"][0]["selected"], json!(["e2e/users.spec.ts"]));
+
+    let unmatched_extra_segment = report_in(
+        "playwright-http-wrappers-boundaries",
+        &["tests", "plan", "playwright", "--changed-file", "backend/item.ts"],
+    );
+    assert_eq!(unmatched_extra_segment["groups"][0]["selected"], json!([]));
+    assert!(unmatched_extra_segment["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning["type"] == "playwright-backend-unreachable"
+            && warning["file"] == "backend/item.ts"));
+
+    let http_deps = report_in(
+        "playwright-http-wrappers-boundaries",
+        &["dependencies", "--relationship", "http", "web/http/users.ts"],
+    );
+    let http_targets: Vec<_> = http_deps["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(http_targets, vec!["backend/files.ts", "backend/user.ts"]);
 }

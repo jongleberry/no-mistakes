@@ -12,10 +12,14 @@ pub(super) fn collect(
     scoping: Option<&Scoping>,
 ) -> Vec<(String, String)> {
     let mut visitor = FetchVisitor::new(source, file, false, false);
+    visitor.helpers_only = true;
     if let Some(scoping) = scoping {
         visitor.configure_helpers_with_scoping(program, &context.http_client_helpers, scoping);
     } else {
         visitor.configure_helpers(program, &context.http_client_helpers);
+    }
+    if !visitor.has_helper_references() {
+        return Vec::new();
     }
     visitor.visit_program(program);
     crate::diagnostics::record_ast_walk();

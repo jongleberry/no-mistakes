@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::*;
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.

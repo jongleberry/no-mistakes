@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::*;
 
 pub(super) fn resolved_config_trigger_paths(

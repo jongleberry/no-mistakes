@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::PlanIncompleteness;
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use serde::{Deserialize, Serialize};

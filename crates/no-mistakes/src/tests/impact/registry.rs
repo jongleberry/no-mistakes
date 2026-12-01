@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::*;
 
 /// Compile the opt-in registry glob list. Returns `None` when unconfigured or

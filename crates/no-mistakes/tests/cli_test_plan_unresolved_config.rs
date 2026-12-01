@@ -1,4 +1,6 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{run, stdout};
+use no_mistakes::tests::TestPlan;
 use std::path::PathBuf;
 use std::process::Output;
 
@@ -25,12 +27,9 @@ fn vitest_unresolved_config_warns_outside_json_by_default() {
     let output = plan("vitest", "unit/setup.ts", &["--format", "json"]);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
-    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(report["fallback_triggered"], true);
-    assert_eq!(
-        report["selected_tests"][0]["test_file"],
-        "unit/example.test.ts"
-    );
+    let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(report.fallback_triggered);
+    assert_eq!(report.selected_tests[0].test_file, "unit/example.test.ts");
     assert!(stderr.contains("Warning: vitest.config.ts:14:"), "{stderr}");
     assert!(stderr.contains("readSetupFiles()"), "{stderr}");
     assert!(stderr.contains("Use a literal array"), "{stderr}");
@@ -76,17 +75,16 @@ fn playwright_unresolved_config_warns_and_errors_for_selected_project() {
     );
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
-    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(report["fallback_triggered"], true);
+    let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(report.fallback_triggered);
     assert_eq!(
-        report["fallback_reason"],
-        "Playwright test matchers could not be resolved statically"
+        report.fallback_reason.as_deref(),
+        Some("Playwright test matchers could not be resolved statically")
     );
-    assert!(report["warnings"]
-        .as_array()
-        .unwrap()
+    assert!(report
+        .warnings
         .iter()
-        .any(|warning| warning["type"] == "test-config-fallback"));
+        .any(|warning| warning.r#type == "test-config-fallback"));
     assert!(
         stderr.contains("Warning: playwright.config.ts:9:"),
         "{stderr}"
@@ -112,12 +110,9 @@ fn playwright_unresolved_config_warns_and_errors_for_selected_project() {
     );
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
-    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(report["fallback_triggered"], false);
-    assert_eq!(
-        report["selected_tests"][0]["test_file"],
-        "safe/example.spec.ts"
-    );
+    let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(!report.fallback_triggered);
+    assert_eq!(report.selected_tests[0].test_file, "safe/example.spec.ts");
 }
 
 #[test]

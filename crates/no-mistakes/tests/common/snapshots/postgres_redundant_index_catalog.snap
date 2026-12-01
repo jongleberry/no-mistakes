@@ -13,7 +13,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
-          "line": 1131,
+          "line": 1198,
           "message": "nested_events_2026: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"nested_events_2026\": {",
@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 1315,
+          "line": 1391,
           "message": "order_lines.order_lines_order_idx: redundant index — its keys are a strict prefix of order_lines_pkey with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"order_lines\": {",
@@ -29,7 +29,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 1424,
+          "line": 1505,
           "message": "orders.orders_id_vacuous_idx: vacuous-partial-predicate — account_id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"orders\": {",
@@ -37,7 +37,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 41,
+          "line": 47,
           "message": "accounts.accounts_id_reverse_idx: redundant index — its key is covered by accounts_pkey with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"accounts\": {",
@@ -45,7 +45,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 545,
+          "line": 579,
           "message": "events: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events\": {",

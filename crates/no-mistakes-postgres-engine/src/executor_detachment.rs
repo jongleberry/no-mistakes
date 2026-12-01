@@ -67,7 +67,7 @@ pub fn executor_bindings<'e, 'a>(
         .properties
         .iter()
         .filter_map(|property| {
-            let key = if property.computed {
+            let key = if property.key.is_computed() {
                 property.key.as_expression().and_then(literal_name)
             } else {
                 no_mistakes_ts_facts::ast::property_key_name(&property.key)

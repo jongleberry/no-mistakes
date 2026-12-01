@@ -42,7 +42,7 @@ pub(super) fn inert_rhs(
                     let ObjectPropertyKind::ObjectProperty(property) = property else {
                         return false;
                     };
-                    if property.computed
+                    if property.key.is_computed()
                         || property.kind != oxc_ast::ast::PropertyKind::Init
                         || crate::syntax_helpers::static_property_key_name(&property.key).as_deref()
                             == Some("__proto__")

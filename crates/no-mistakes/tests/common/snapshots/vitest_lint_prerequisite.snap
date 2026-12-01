@@ -1,0 +1,295 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advisory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "vitest-default-excludes",
+              "detail": "The Vitest exclude spread is unanalyzable without the no-var prerequisite.",
+              "file": "vitest.config.mjs",
+              "kind": "lint-prerequisite",
+              "line": 5,
+              "sourceLine": "exclude: [...exclusions],"
+            }
+          ],
+          "file": "vitest.config.mjs",
+          "import": "warn.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in warn.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "var exclusions = [\"**/node_modules/**\", \"**/.git/**\"];",
+          "target": "no-var"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vitest.config.mjs",
+          "line": 5,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: [...exclusions],",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "before": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vitest.config.mjs",
+          "line": 5,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: [...exclusions],",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "enforced": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "enforced-mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "enforced-mixed.mjs",
+          "line": 8,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...exclusions, ...missing] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enforced-mixed.mjs",
+          "line": 9,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...exclusions, ...runtimeExclusions()] } },",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "factories": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "causes": [
+            {
+              "callee": "vitest-default-excludes",
+              "detail": "The Vitest exclude spread is unanalyzable without the no-var prerequisite.",
+              "file": "factories.mjs",
+              "kind": "lint-prerequisite",
+              "line": 7,
+              "sourceLine": "{ test: { exclude: [...exclusions] } },"
+            },
+            {
+              "callee": "vitest-default-excludes",
+              "detail": "The Vitest exclude spread is unanalyzable without the no-var prerequisite.",
+              "file": "factories.mjs",
+              "kind": "lint-prerequisite",
+              "line": 9,
+              "sourceLine": "{ test: { exclude: [...exclusions, ...fixtureExclusions] } },"
+            }
+          ],
+          "file": "factories.mjs",
+          "import": "warn.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in warn.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "import { externalExclusions } from \"./external-exclusions.mjs\";",
+          "target": "no-var"
+        },
+        {
+          "file": "factories.mjs",
+          "line": 11,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...defaultExclusions] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factories.mjs",
+          "line": 12,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...unresolvedGlobal] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factories.mjs",
+          "line": 13,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [...[, \"tmp/**\"]] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factories.mjs",
+          "line": 8,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "[{ test: { exclude: [...exclusions] } }, { test: { exclude: [...exclusions, ...externalExclusions] } }],",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-lint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "causes": [
+            {
+              "callee": "vitest-default-excludes",
+              "detail": "The Vitest exclude spread is unanalyzable without the no-var prerequisite.",
+              "file": "vitest.config.mjs",
+              "kind": "lint-prerequisite",
+              "line": 5,
+              "sourceLine": "exclude: [...exclusions],"
+            }
+          ],
+          "file": "vitest.config.mjs",
+          "import": "missing-lint.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in missing-lint.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "var exclusions = [\"**/node_modules/**\", \"**/.git/**\"];",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "other-rule": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vitest.config.mjs",
+          "import": "warn.json",
+          "line": 1,
+          "message": "Required lint rule `no-eval` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in warn.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "var exclusions = [\"**/node_modules/**\", \"**/.git/**\"];",
+          "target": "no-eval"
+        },
+        {
+          "file": "vitest.config.mjs",
+          "line": 5,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: [...exclusions],",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "suppressed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "suppressed.vitest.config.mjs",
+          "line": 6,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: [...exclusions],",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unproven": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "causes": [
+            {
+              "callee": "vitest-default-excludes",
+              "detail": "The Vitest exclude spread is unanalyzable without the no-var prerequisite.",
+              "file": "vitest.config.mjs",
+              "kind": "lint-prerequisite",
+              "line": 5,
+              "sourceLine": "exclude: [...exclusions],"
+            }
+          ],
+          "file": "vitest.config.mjs",
+          "import": "warn.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in warn.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "var exclusions = [\"**/node_modules/**\", \"**/.git/**\"];",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

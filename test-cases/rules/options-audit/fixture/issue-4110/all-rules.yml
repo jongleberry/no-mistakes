@@ -7,6 +7,7 @@ rules:
   - {rule: banned-renamed-files, scope: repository, options: {bogusOption: true}}
   - {rule: bash-empty-array-nounset, scope: repository, options: {bogusOption: true}}
   - {rule: complexity, scope: repository, options: {bogusOption: true}}
+  - {rule: coverage-patch, scope: repository, options: {base: HEAD, lcovFiles: [coverage.lcov], min: 90, bogusOption: true}}
   - {rule: crap, scope: repository, options: {bogusOption: true}}
   - {rule: duplication, scope: repository, options: {bogusOption: true}}
   - {rule: config-path-references, scope: repository, options: {bogusOption: true}}
@@ -22,6 +23,7 @@ rules:
   - {rule: forbidden-calls, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-dependencies, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-lint-suppressions, scope: repository, options: {bogusOption: true}}
+  - {rule: lint-rule-enforcement, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-workspace-closure, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-action-input-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-action-timeout-pair, scope: repository, options: {bogusOption: true}}
@@ -40,6 +42,7 @@ rules:
   - {rule: github-actions-no-poll-wait-job, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-no-required-pr-path-filters, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-pinned-hash, scope: repository, options: {bogusOption: true}}
+  - {rule: github-actions-reusable-workflow-permissions, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-pr-diff-range, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-run-command-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-script-expressions, scope: repository, options: {bogusOption: true}}
@@ -113,6 +116,7 @@ rules:
   - {rule: postgres-no-unbounded-sql-identifier, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-object-naming, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-polymorphic-target, scope: repository, options: {bogusOption: true}}
+  - {rule: postgres-relational-storage, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-catalog-counts, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-redundant-index, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-require-fk-on-delete, scope: repository, options: {bogusOption: true}}

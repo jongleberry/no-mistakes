@@ -1,0 +1,8 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["src/clean.js"]
+    options:
+      linter: oxlint
+      configFile: configs/parents/project.json
+      requiredRules: [no-var]

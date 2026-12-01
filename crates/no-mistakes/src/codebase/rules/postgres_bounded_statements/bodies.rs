@@ -34,6 +34,7 @@ pub(super) fn message(body: &str, table: &str) -> String {
 pub(super) fn advise(
     facts: &dyn SqlFactContext,
     opts: &CompiledOptions,
+    subcheck: &str,
     file: &str,
     source: Option<&str>,
     line: usize,
@@ -49,7 +50,7 @@ pub(super) fn advise(
         profile: opts.embedded.clone(),
         rule: RULE_ID.into(),
         application: None,
-        subcheck: "materialized-body".into(),
+        subcheck: subcheck.into(),
         file: file.into(),
         span: (start, start),
         status: SqlVerdictStatus::Violation,
@@ -92,12 +93,15 @@ pub(super) fn finish(
                 return true;
             }
             let finding = &located.finding;
-            let source =
-                no_mistakes_rule_kernel::source_access::read_language_source(sources, &root.join(&finding.file));
+            let source = no_mistakes_rule_kernel::source_access::read_language_source(
+                sources,
+                &root.join(&finding.file),
+            );
             let prefix = format!("{}:{}: ", finding.file, finding.line);
             advise(
                 facts,
                 opts,
+                "materialized-body",
                 &finding.file,
                 source.as_deref(),
                 finding.line,

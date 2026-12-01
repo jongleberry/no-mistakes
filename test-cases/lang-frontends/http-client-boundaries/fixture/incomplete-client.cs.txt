@@ -1,0 +1,5 @@
+class Reports {
+    void Load(HttpClient client) {
+        client.GetAsync("/before-incomplete-type");
+        client.GetFromJsonAsync<Report+Other>("/invalid-type");
+        client.GetFromJsonAsync<List<Report

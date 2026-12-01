@@ -1,8 +1,8 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -39,6 +39,7 @@ pub(in crate::codebase::rules) struct Options {
     trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
     unanalyzable_sql: String,
     schema_catalog_path: String,
+    check_transformed_joins: bool,
 }
 pub(in crate::codebase::rules) struct CompiledOptions {
     include: GlobMatcher,
@@ -46,6 +47,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     schema: PostgresSchemaOptions,
     embedded: EmbeddedSqlOptions,
     schema_catalog_path: String,
+    check_transformed_joins: bool,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
 }
@@ -66,6 +68,8 @@ pub(crate) fn check_with_files_sources_and_facts(
         .map(|(index, rule)| {
             crate::diagnostics::with_observer(observer.clone(), || {
                 let opts = compile_options(&rule.try_rule_options()?)?;
+                let low_effort =
+                    config.effective_rule_analysis(rule)?.effort == crate::config::v2::Effort::Low;
                 let files = super::selected_rule_files(root, config, rule, all_files)?;
                 let sql_paths =
                     crate::codebase::postgres::postgres_sql_paths(root, &files, &opts.schema)?;
@@ -76,13 +80,16 @@ pub(crate) fn check_with_files_sources_and_facts(
                         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
                         (opts.exclude.is_empty() || !opts.exclude.is_match(&rel))
                             && (sql_files.contains(path)
-                                || (crate::codebase::dependencies::extract::is_indexable(path)
+                                || ((crate::codebase::dependencies::extract::is_indexable(path)
+                                    || (!low_effort
+                                        && crate::codebase::postgres::supports_non_ts_sql(
+                                            path,
+                                            &opts.embedded,
+                                        )))
                                     && (opts.include.is_empty() || opts.include.is_match(&rel))))
                     })
                     .collect::<Vec<_>>();
-                let mut findings = if config.effective_rule_analysis(rule)?.effort
-                    == crate::config::v2::Effort::Low
-                {
+                let mut findings = if low_effort {
                     low::scan(root, &opts, &files, sources, facts, index, rule)?
                 } else {
                     let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
@@ -121,6 +128,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
             .with_trusted_sql_tags(&opts.trusted_sql_tags),
         schema_catalog_path: opts.schema_catalog_path.clone(),
+        check_transformed_joins: opts.check_transformed_joins,
         fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
             RULE_ID,
             &opts.unanalyzable_sql,

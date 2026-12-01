@@ -1,0 +1,5 @@
+runs:
+  using: Composite
+  steps:
+    - run: scripts/leaf.sh
+      shell: bash

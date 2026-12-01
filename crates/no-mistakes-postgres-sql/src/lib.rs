@@ -24,6 +24,7 @@ pub mod schema;
 pub mod source;
 pub mod sql_include_policy;
 pub mod sql_names;
+pub mod star_projection;
 pub mod statement_facts;
 pub mod statements;
 pub mod types;

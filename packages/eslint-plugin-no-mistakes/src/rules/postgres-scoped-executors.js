@@ -205,6 +205,7 @@ function collectScopedExecutors(program, options, filename, context) {
 
 module.exports = {
   collectScopedExecutors,
+  isRelativeSpecifier,
   isScopedExecutor,
   isScopedMember,
   matchesConfiguredModule,

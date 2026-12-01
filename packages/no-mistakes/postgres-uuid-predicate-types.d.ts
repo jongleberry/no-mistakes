@@ -20,6 +20,8 @@ export interface PostgresNoTransformedUuidPredicatesOptions {
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
   trustedSqlTags?: { module: string; name: string }[];
+  /** Also report comparisons between wrapped columns on different relations. */
+  checkTransformedJoins?: boolean;
   effort?: Effort;
   unanalyzable?: Unanalyzable;
   unanalyzableSql?: PostgresUuidPredicateUnanalyzableSql;

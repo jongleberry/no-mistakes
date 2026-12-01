@@ -10,6 +10,7 @@ mod body_reads;
 mod correlated;
 mod driven;
 mod keys;
+pub(super) use keys::{check_qualifiers, names_column};
 mod lateral;
 pub(super) mod lookup;
 mod outer_reads;
@@ -31,6 +32,7 @@ pub(super) use view_key::visible_key;
 /// A catalog relation that a statement can read or change in unbounded numbers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Offender {
+    pub(super) complete_set_input: bool,
     /// The catalog's name for the table.
     pub(super) table: String,
     pub(super) object: CatalogObjectRef,

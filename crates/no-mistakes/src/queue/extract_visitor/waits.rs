@@ -31,7 +31,7 @@ impl<'a> QueueVisitor<'a> {
                 }
                 BindingPattern::ObjectPattern(object) => {
                     for property in &object.properties {
-                        if property.computed
+                        if property.key.is_computed()
                             && !matches!(
                                 property.key,
                                 PropertyKey::StringLiteral(_) | PropertyKey::TemplateLiteral(_)

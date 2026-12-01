@@ -39,7 +39,7 @@ no-mistakes resolve-check <file...> --format json
 no-mistakes check --format json
 ```
 
-`no-mistakes check --include-sql-verdicts --format json` adds the opt-in SQL verdict ledger and does not change findings.
+`no-mistakes check --include-sql-verdicts --format json` adds the opt-in SQL verdict ledger and per-rule `sqlSkippedStatements` counts for unresolved executor sites.
 `no-mistakes check --effort low --format json` requests low effort for rules
 that implement it; adoption is rule-specific and documented in each rule's
 Effort section. Examples include PostgreSQL SQL checks, Next.js checks, and
@@ -273,6 +273,17 @@ groups, limits, diffs, and deleted-file behavior.
 - [limits-and-fallbacks.md](references/limits-and-fallbacks.md): unsupported
   forms, confidence limits, and `rg` fallbacks.
 
+For Rust SQLx, configure `postgres-bounded-statements`, `postgres-explicit-columns`,
+`postgres-no-offset`, or `postgres-no-transformed-uuid-predicates` at max effort.
+Use a qualified SQLx path or explicit import for the configured function or macro.
+`postgres-sql-statement-policy` only scans embedded SQL in TypeScript and
+JavaScript. See the
+[Rust executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#rust-sqlx-executors).
+
+For Python PostgreSQL statement checks, configure the driver import, select
+`executorNames: [execute]`, and include the intended Python sources. See the
+[Python executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#python-psycopg-executors).
+
 For the schema catalog that PostgreSQL rules read through `schemaCatalogPath`, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; add `--coverage ordering` for only the facts conflict and lock ordering need. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 
 To enforce primary-key and foreign-key column types, configure the
@@ -450,6 +461,12 @@ Use `postgres-polymorphic-target` with a catalog path to flag `<x>_type` /
 `<x>_id` (or configured `typeSuffix` / `idSuffix`) column pairs whose id column
 lacks a foreign key. Exceptions need an exact `table.column` and reason. See
 [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-polymorphic-target.md).
+
+Use `postgres-relational-storage` with a catalog path to flag unknown column
+types, `uuid[]` columns, UUID or encoded-id columns without a foreign key, and
+`json` / `jsonb` columns that have not been reviewed. Exceptions need an exact
+`column:<table>.<column>` object and a reason. See
+[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-relational-storage.md).
 
 Use `postgres-materialized-view-shape` to require refresh and read indexes and
 bounded base-table reads. Adopt with application-level `severity: advisory`;

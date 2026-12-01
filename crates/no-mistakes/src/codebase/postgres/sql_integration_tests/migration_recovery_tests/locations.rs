@@ -49,41 +49,6 @@ fn parse_failure_locations_match_direct_and_prepared_facts_without_rereading() {
     assert_eq!(sources.physical_read_count(), 1);
 }
 #[test]
-fn parse_failure_locations_rebase_through_the_existing_embedded_provenance() {
-    let path = fixture("failures.ts");
-    let source = std::fs::read_to_string(&path).unwrap();
-    let embedded = crate::codebase::postgres::extract_embedded_sql_from_source(
-        &path,
-        &source,
-        &crate::codebase::postgres::EmbeddedSqlOptions::configured("db", &["query".into()]),
-    );
-    let facts = no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_demand(
-        &embedded,
-        true,
-        false,
-        crate::codebase::postgres::statement_facts::SqlLocationDemand::Full,
-    );
-    assert_eq!(facts.len(), 1);
-    assert_eq!(
-        facts[0]
-            .parse_failures
-            .iter()
-            .map(|failure| failure.line)
-            .collect::<Vec<_>>(),
-        [4, 7]
-    );
-    let locations = facts[0].variant_locations.as_ref().unwrap();
-    for (index, line) in [4, 7].into_iter().enumerate() {
-        assert_eq!(
-            locations
-                .position(SqlFactSite::ParseFailure(index))
-                .unwrap()
-                .source_line,
-            line
-        );
-    }
-}
-#[test]
 fn parse_failure_locations_keep_insert_relevance_per_failed_chunk() {
     let facts = extract_sql_statement_facts(
         &std::fs::read_to_string(fixture("insert-failures.sql")).unwrap(),
@@ -123,47 +88,4 @@ fn parse_failure_locations_retain_a_lexically_invalid_later_statement() {
         .parse_failures
         .iter()
         .all(|failure| failure.insert_keyword_count == 0));
-}
-
-#[test]
-fn parse_failure_locations_preserve_columns_and_composed_lexical_origins() {
-    for (name, column) in [("lexical-same-line.sql", 11), ("lexical-unicode.sql", 13)] {
-        let facts = extract_sql_statement_facts(&std::fs::read_to_string(fixture(name)).unwrap());
-        assert_eq!(
-            facts
-                .parse_failures
-                .iter()
-                .map(|failure| (failure.line, failure.column))
-                .collect::<Vec<_>>(),
-            [(1, column)]
-        );
-    }
-    let path = fixture("lexical-composed.ts");
-    let source = std::fs::read_to_string(&path).unwrap();
-    let embedded = crate::codebase::postgres::extract_embedded_sql_from_source(
-        &path,
-        &source,
-        &crate::codebase::postgres::EmbeddedSqlOptions::configured("db", &["query".into()]),
-    );
-    let facts = no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_demand(
-        &embedded,
-        true,
-        false,
-        crate::codebase::postgres::statement_facts::SqlLocationDemand::Full,
-    );
-    assert_eq!(
-        facts[0]
-            .parse_failures
-            .iter()
-            .map(|failure| failure.line)
-            .collect::<Vec<_>>(),
-        [3]
-    );
-    let at = facts[0]
-        .variant_locations
-        .as_ref()
-        .unwrap()
-        .position(SqlFactSite::ParseFailure(0))
-        .unwrap();
-    assert_eq!((at.sql_line, at.sql_column, at.source_line), (1, 11, 3));
 }

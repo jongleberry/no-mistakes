@@ -183,3 +183,17 @@ empty stdout, and prints semantic option diagnostics sorted to stderr (naming
 the config file, rule, option path, rejected value, and constraint). No partial
 report or `incomplete` entry is emitted, and the async Node API rejects with the
 same message.
+
+### Lint prerequisite for local `var` spreads
+
+In JavaScript configs, the check excludes arrays that spread a local `var`
+binding when [`lint-rule-enforcement`](lint-rule-enforcement.md) proves
+`no-var` for that file. Without an opt-in, the existing unanalyzable finding
+still applies. Where an opted-in prerequisite is unproven and the `var` spread
+is the only unknown, a blocking lint prerequisite finding carries the analyzer
+ID and exclude array line in its `causes`. The analyzer keeps its own fallback
+for other unknown entries and when the lint finding is absent, suppressed, or
+advisory.
+
+The standalone Rust `check_with_files` call keeps its own unanalyzable
+finding when the prerequisite is unproven.

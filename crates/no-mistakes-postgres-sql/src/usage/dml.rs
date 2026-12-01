@@ -50,12 +50,14 @@ impl SqlCatalogUsage {
                 {
                     for table in from {
                         bindings.joined(table, &self.scope, &mut self.wildcard_relations);
+                        super::details::join_reads(table, &mut self.columns);
                     }
                 }
             }
             Statement::Delete(delete) => {
                 for table in delete.using.iter().flatten() {
                     bindings.joined(table, &self.scope, &mut self.wildcard_relations);
+                    super::details::join_reads(table, &mut self.columns);
                 }
             }
             Statement::Merge(merge) => {

@@ -8,6 +8,9 @@ pub(super) const CONSTANT_MATERIALIZED_CTE: &str = "constant-materialized-cte";
 pub(super) const COUNT_BOOLEAN_EXPRESSION: &str = "count-boolean-expression";
 pub(super) const LITERAL_LIMIT: &str = "literal-limit";
 pub(super) const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
+pub(super) const DISJOINT_TARGET_OR: &str = "disjoint-target-or";
+pub(super) const VACUOUS_NOT_NULL_OR: &str = "vacuous-not-null-or";
+pub(super) const UPSERT_OVERWRITES_ALL: &str = "upsert-overwrites-all";
 pub(super) const BANNED_FUNCTION_CALL: &str = "banned-function-call";
 pub(super) const NOOP_UPSERT: &str = "noop-upsert";
 pub(super) const SELF_ASSIGNMENT_UPDATE: &str = "self-assignment-update";
@@ -24,6 +27,9 @@ pub(crate) struct BannedShapes {
     pub(super) banned_function_call: bool,
     pub(super) noop_upsert: bool,
     pub(super) self_assignment_update: bool,
+    pub(super) disjoint_target_or: bool,
+    pub(super) vacuous_not_null_or: bool,
+    pub(super) upsert_overwrites_all: bool,
 }
 
 impl BannedShapes {
@@ -46,6 +52,12 @@ impl BannedShapes {
             NOOP_UPSERT
         } else if self.self_assignment_update {
             SELF_ASSIGNMENT_UPDATE
+        } else if self.disjoint_target_or {
+            DISJOINT_TARGET_OR
+        } else if self.vacuous_not_null_or {
+            VACUOUS_NOT_NULL_OR
+        } else if self.upsert_overwrites_all {
+            UPSERT_OVERWRITES_ALL
         } else {
             BANNED_FUNCTION_CALL
         }
@@ -80,6 +92,12 @@ pub(super) fn banned_shapes(values: &[String]) -> Result<BannedShapes> {
             shapes.noop_upsert = true;
         } else if shape.eq_ignore_ascii_case(SELF_ASSIGNMENT_UPDATE) {
             shapes.self_assignment_update = true;
+        } else if shape.eq_ignore_ascii_case(DISJOINT_TARGET_OR) {
+            shapes.disjoint_target_or = true;
+        } else if shape.eq_ignore_ascii_case(VACUOUS_NOT_NULL_OR) {
+            shapes.vacuous_not_null_or = true;
+        } else if shape.eq_ignore_ascii_case(UPSERT_OVERWRITES_ALL) {
+            shapes.upsert_overwrites_all = true;
         } else {
             anyhow::bail!("{RULE_ID}: unknown bannedShapes value `{shape}`");
         }

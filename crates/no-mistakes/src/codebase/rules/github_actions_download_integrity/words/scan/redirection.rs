@@ -1,5 +1,7 @@
-use super::{flush_command, HeredocBody, Scan};
-use crate::codebase::command_lex::heredoc::{self as shell_heredoc, CarriageReturn, Document, Operator};
+use super::{HeredocBody, Scan};
+use crate::codebase::command_lex::heredoc::{
+    self as shell_heredoc, CarriageReturn, Document, Operator,
+};
 
 impl Scan<'_> {
     pub(super) fn redirection(&mut self) -> bool {
@@ -9,6 +11,7 @@ impl Scan<'_> {
         }
         if let Some(opener) = shell_heredoc::operator(remaining, false) {
             self.flush_before_redirect();
+            self.wordless_stage = true;
             let operand = self.index + opener.width();
             match opener {
                 Operator::HereString => {
@@ -19,10 +22,14 @@ impl Scan<'_> {
                     let (delimiter, width, quoted) =
                         shell_heredoc::char_delimiter_quoted(&self.chars[operand..]);
                     let end = operand + width;
-                    flush_command(&mut self.current, &mut self.commands);
-                    self.current.anchor = self.index + 1;
                     self.heredoc_ranges.push(self.index..end);
-                    self.pending.push((Document { delimiter, strip_tabs }, quoted));
+                    self.pending.push((
+                        Document {
+                            delimiter,
+                            strip_tabs,
+                        },
+                        quoted,
+                    ));
                     self.index = end;
                 }
             }
@@ -40,6 +47,7 @@ impl Scan<'_> {
             self.flush_before_redirect();
         }
         self.redirect_operand = true;
+        self.wordless_stage = true;
         self.index += length;
         true
     }

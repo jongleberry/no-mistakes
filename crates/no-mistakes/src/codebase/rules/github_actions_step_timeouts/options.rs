@@ -96,7 +96,9 @@ pub(super) fn compile_options(
             "{RULE_ID}: options.actionCaps[{index}].maxMinutes must be between 1 and {GITHUB_MAX_MINUTES}"
         );
         ensure!(
-            action_caps.insert(family.clone(), entry.max_minutes).is_none(),
+            action_caps
+                .insert(family.clone(), entry.max_minutes)
+                .is_none(),
             "{RULE_ID}: options.actionCaps[{index}] duplicates action family `{family}`"
         );
     }
@@ -149,10 +151,13 @@ pub(super) fn family_of(uses: &str) -> Option<String> {
     if trimmed.is_empty() || trimmed.contains("${{") {
         return None;
     }
-    let family = trimmed
-        .split_once('@')
-        .map(|(family, _)| family)
-        .unwrap_or(trimmed);
+    let family = if trimmed.starts_with(['.', '/']) {
+        trimmed
+    } else {
+        trimmed
+            .split_once('@')
+            .map_or(trimmed, |(family, _)| family)
+    };
     if family.is_empty() || family.contains(['*', '?', '[']) {
         return None;
     }

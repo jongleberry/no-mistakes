@@ -70,6 +70,7 @@ pub(super) fn extract_from_parsed_and_sources(
         let mut table_cursor = (has_table_token || source_has_table)
             .then(|| table_tokens.map(|index| index.cursor_at(source_statement.span().start)))
             .flatten();
+        let first_select = out.selects.len();
         let mut executed = Vec::new();
         wrappers::walk_executed(source_statement, &mut executed);
         for statement in executed {
@@ -94,15 +95,16 @@ pub(super) fn extract_from_parsed_and_sources(
             {
                 super::super::keyed_lookups::collect(statement, &mut duplicate_keyed_lookups);
             }
+            let location_tokens = sources.location_tokens(index, tokens.all());
             super::super::transformed_predicates::collect(
                 statement,
                 placeholder_positions,
-                sources.location_tokens(index, tokens.all()),
+                location_tokens,
                 &mut transformed_column_uses,
             );
             collect_one(
                 sql,
-                sources.location_tokens(index, tokens.all()),
+                location_tokens,
                 statement,
                 placeholder_positions,
                 table_cursor.as_mut(),
@@ -129,6 +131,7 @@ pub(super) fn extract_from_parsed_and_sources(
                 );
             }
         }
+        sources.retain_complete_selects(index, first_select, out.selects);
         if scope.is_some() {
             prepared.record(source_statement);
             lifecycle.finish_batch(source_statement);
@@ -178,12 +181,7 @@ pub(super) fn extract_from_parsed_and_sources(
         has_top_level_not_exists: not_exists::has_top_level_conjunctive_not_exists(&masked),
         ..Default::default()
     };
-    (
-        facts.statement_kinds,
-        facts.setting_uses,
-        facts.clause_uses,
-        facts.function_calls,
-    ) = policy::collect(sql, prepared_sql, statements, sources.policy);
+    policy::apply(sql, prepared_sql, statements, sources.policy, &mut facts);
     Collector::finish_projection(lock_inventory, &mut facts, statements);
     facts.variant_locations = locations.map(|locations| {
         locations::finish(

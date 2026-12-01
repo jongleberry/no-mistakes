@@ -7,7 +7,7 @@ pub(super) fn visit_statement_with_type_binding<'a>(
     let previous = collector.collect_value_flow.then(|| {
         #[cfg(feature = "test-instrumentation")]
         {
-            collector.value_flow.replacement_statement_checks += 1;
+            collector.value_flow.replacement_checks.statement_checks += 1;
         }
         if matches!(
             statement,

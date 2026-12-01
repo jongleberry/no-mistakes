@@ -3,3 +3,4 @@ runs:
   using: composite
   steps:
     - uses: ./.github/actions/leaf
+    - uses: ./.github/actions/only-deep

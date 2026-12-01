@@ -22,13 +22,21 @@ mod bindings;
 mod byte_origins;
 mod call;
 #[cfg(test)]
+mod configured_sql_tag_tests;
+#[cfg(test)]
+mod statement_api_tests;
+#[cfg(test)]
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::MAX_FROZEN_OBJECT_SQL_VARIANTS;
 pub use call::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant, MAX_EMBEDDED_SQL_VARIANTS};
 mod dml_kind;
 pub mod helpers;
+#[cfg(test)]
+mod nullable_executor_tests;
 mod options;
+#[cfg(test)]
+mod parent_fields_tests;
 mod placeholders;
 pub use placeholders::{
     count_placeholders, internal_bind, publish_placeholders_with_positions, renumber_placeholders,
@@ -98,7 +106,7 @@ pub use projection::extract_embedded_sql_from_program_with_projections;
 pub use projection::extract_with_scopes;
 
 mod fragment_debug;
-pub use fragment_debug::CallSqlFragment;
+pub use fragment_debug::{CallSqlFragment, CallSqlFragmentAssembly, CallSqlPrefixEnd};
 pub use fragment_debug::{EmbeddedSqlFileFacts, EmbeddedSqlFragment};
 
 pub(super) fn first_call_argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {

@@ -1,0 +1,89 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "rust_sqlx": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.rs",
+          "line": 10,
+          "message": "src/queries.rs:10: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query(dynamic).fetch_all(db).await?;",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-explicit-columns",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-no-offset",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-no-transformed-uuid-predicates",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.rs",
+          "line": 14,
+          "message": "src/queries.rs:14: WHERE applies cast to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "::sqlx::query(\"SELECT email FROM accounts WHERE id::text = $1 LIMIT 10\").fetch_all(db).await?;",
+          "target": "accounts.id"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 19,
+          "message": "src/queries.rs:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query(\"SELECT id\\nFROM accounts",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 3,
+          "message": "src/queries.rs:3: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "r#\"SELECT *",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 4,
+          "message": "src/queries.rs:4: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM accounts",
+          "target": "table:accounts"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 5,
+          "message": "src/queries.rs:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 2\"#",
+          "target": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

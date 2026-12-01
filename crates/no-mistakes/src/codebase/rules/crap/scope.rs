@@ -1,5 +1,5 @@
-use anyhow::{Context, Result};
-use git2::{Delta, DiffOptions, Repository};
+use super::super::changed_lines::ChangedLines;
+use anyhow::Result;
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rules_quality::crap::CrapScope;
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,10 +11,12 @@ pub(super) enum Selection {
     Diff(BTreeMap<String, ChangedLines>),
 }
 
-#[derive(Default)]
-pub(super) struct ChangedLines {
-    added: BTreeSet<u32>,
-    deletion_anchors: BTreeSet<u32>,
+fn changed_lines(
+    root: &Path,
+    base: &str,
+    paths: &[PathBuf],
+) -> Result<BTreeMap<String, ChangedLines>> {
+    super::super::changed_lines::changed_lines(root, base, paths, "CRAP")
 }
 
 impl Selection {
@@ -88,80 +90,6 @@ impl Selection {
             _ => true,
         }
     }
-}
-
-fn changed_lines(
-    root: &Path,
-    base: &str,
-    paths: &[PathBuf],
-) -> Result<BTreeMap<String, ChangedLines>> {
-    if paths.is_empty() {
-        return Ok(BTreeMap::new());
-    }
-    let repo = Repository::discover(root).context("open repository for CRAP diff scope")?;
-    let workdir = repo
-        .workdir()
-        .context("CRAP diff scope requires a Git worktree")?;
-    let canonical_workdir = workdir.canonicalize()?;
-    let canonical_root = root.canonicalize()?;
-    let prefix = canonical_root
-        .strip_prefix(&canonical_workdir)
-        .context("CRAP diff root is outside the Git worktree")?;
-    let base = repo
-        .revparse_single(base)
-        .context("resolve CRAP diff base")?
-        .peel_to_commit()?;
-    let head = repo.head()?.peel_to_commit()?;
-    let merge_base = repo
-        .find_commit(repo.merge_base(base.id(), head.id())?)?
-        .tree()?;
-    let mut options = DiffOptions::new();
-    options
-        .disable_pathspec_match(true)
-        .context_lines(0)
-        .include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .show_untracked_content(true);
-    for path in paths {
-        let relative = path
-            .strip_prefix(root)
-            .context("CRAP diff target is outside its root")?;
-        options.pathspec(prefix.join(relative));
-    }
-    let diff = repo.diff_tree_to_workdir_with_index(Some(&merge_base), Some(&mut options))?;
-    let mut changed: BTreeMap<String, ChangedLines> = BTreeMap::new();
-    diff.foreach(
-        &mut |_, _| true,
-        None,
-        None,
-        Some(&mut |delta, hunk, line| {
-            let position = match (line.origin(), hunk) {
-                ('+', _) => line.new_lineno().map(|number| (number, false)),
-                ('-', Some(hunk)) if delta.status() != Delta::Deleted && hunk.new_lines() == 0 => {
-                    // A deletion-only hunk is anchored at its preceding surviving line.
-                    Some((hunk.new_start(), true))
-                }
-                _ => None,
-            };
-            let path = delta
-                .new_file()
-                .path()
-                .and_then(|path| path.strip_prefix(prefix).ok());
-            if let (Some(path), Some((number, deletion))) = (path, position) {
-                let file = path
-                    .to_string_lossy()
-                    .replace(std::path::MAIN_SEPARATOR, "/");
-                let lines = changed.entry(file).or_default();
-                if deletion {
-                    lines.deletion_anchors.insert(number);
-                } else {
-                    lines.added.insert(number);
-                }
-            }
-            true
-        }),
-    )?;
-    Ok(changed)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -13,7 +13,7 @@ fn strip_comments(source: &str, rust_apostrophe: bool, go_backticks: bool) -> St
     let mut out = String::with_capacity(source.len());
     let mut chars = source.chars().peekable();
     while let Some(ch) = chars.next() {
-        if ch == '#' && chars.peek() != Some(&'[') {
+        if !rust_apostrophe && ch == '#' && chars.peek() != Some(&'[') {
             skip_line(&mut chars);
             out.push('\n');
             continue;
@@ -26,7 +26,7 @@ fn strip_comments(source: &str, rust_apostrophe: bool, go_backticks: bool) -> St
         }
         if ch == '/' && chars.peek() == Some(&'*') {
             chars.next();
-            skip_block(&mut chars, &mut out);
+            skip_block(&mut chars, &mut out, rust_apostrophe);
             continue;
         }
         if go_backticks && ch == '`' {
@@ -80,16 +80,28 @@ fn skip_line(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) {
     }
 }
 
-fn skip_block(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, out: &mut String) {
-    let mut previous = '\0';
-    for ch in chars.by_ref() {
-        if ch == '\n' {
-            out.push('\n');
+fn skip_block(
+    chars: &mut std::iter::Peekable<std::str::Chars<'_>>,
+    out: &mut String,
+    nested: bool,
+) {
+    let mut depth = 1;
+    while let Some(ch) = chars.next() {
+        match (ch, chars.peek()) {
+            ('/', Some('*')) if nested => {
+                depth += 1;
+                chars.next();
+            }
+            ('*', Some('/')) => {
+                depth -= 1;
+                chars.next();
+                if depth == 0 {
+                    break;
+                }
+            }
+            ('\n', _) => out.push('\n'),
+            _ => {}
         }
-        if previous == '*' && ch == '/' {
-            break;
-        }
-        previous = ch;
     }
 }
 
@@ -115,84 +127,8 @@ fn copy_quoted(
     }
 }
 
-/// Replace triple-quoted contents so docstring examples are not routes.
-pub(crate) fn mask_triple_quoted_strings(source: &str) -> String {
-    let chars: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len());
-    let mut i = 0;
-    while i < chars.len() {
-        let ch = chars[i];
-        if (ch == '"' || ch == '\'')
-            && chars.get(i + 1) == Some(&ch)
-            && chars.get(i + 2) == Some(&ch)
-        {
-            i = mask_quoted(&chars, &mut out, i, ch);
-            continue;
-        }
-        out.push(ch);
-        i += 1;
-    }
-    out
-}
+#[path = "strip_strings.rs"]
+mod strings;
 
-/// Replace string contents with spaces so docstring examples are not symbols.
-pub(crate) fn mask_strings(source: &str) -> String {
-    let chars: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len());
-    let mut i = 0;
-    while i < chars.len() {
-        let ch = chars[i];
-        if ch == '"' || ch == '\'' || ch == '`' {
-            i = mask_quoted(&chars, &mut out, i, ch);
-            continue;
-        }
-        out.push(ch);
-        i += 1;
-    }
-    out
-}
-
-fn mask_quoted(chars: &[char], out: &mut String, start: usize, quote: char) -> usize {
-    let triple = chars.get(start + 1) == Some(&quote) && chars.get(start + 2) == Some(&quote);
-    let width = if triple { 3 } else { 1 };
-    for _ in 0..width {
-        out.push(quote);
-    }
-    let mut i = start + width;
-    let mut escaped = false;
-    while i < chars.len() {
-        if !triple && escaped {
-            push_masked(out, chars[i]);
-            escaped = false;
-            i += 1;
-            continue;
-        }
-        if !triple && chars[i] == '\\' {
-            out.push(' ');
-            escaped = true;
-            i += 1;
-            continue;
-        }
-        if triple && chars.get(i..i + 3) == Some(&[quote, quote, quote]) {
-            out.push(quote);
-            out.push(quote);
-            out.push(quote);
-            return i + 3;
-        }
-        if !triple && chars[i] == quote {
-            out.push(quote);
-            return i + 1;
-        }
-        push_masked(out, chars[i]);
-        i += 1;
-    }
-    i
-}
-
-fn push_masked(out: &mut String, ch: char) {
-    if ch == '\n' {
-        out.push('\n');
-    } else {
-        out.push(' ');
-    }
-}
+pub(super) use strings::mask_strings_with_backticks;
+pub(crate) use strings::{mask_strings, mask_triple_quoted_strings};

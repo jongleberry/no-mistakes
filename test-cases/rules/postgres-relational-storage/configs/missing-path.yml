@@ -1,0 +1,4 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options: {}

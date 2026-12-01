@@ -21,6 +21,18 @@ impl ImportCollector {
         let Some(target) = arguments.first() else {
             return;
         };
+        for source in raw.iter().skip(1) {
+            match source {
+                Argument::SpreadElement(spread) => {
+                    self.note_callback_store(completed, &spread.argument)
+                }
+                argument => {
+                    if let Some(source) = argument.as_expression() {
+                        self.note_callback_store(completed, source);
+                    }
+                }
+            }
+        }
         let sources = super::receiver_escapes::assign_sources(self, arguments, raw, completed);
         let mut destinations: Vec<nested::ReceiverWrite> = Vec::new();
         nested::write_receiver_references(target, &[], &[], &mut destinations);

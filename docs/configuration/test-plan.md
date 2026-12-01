@@ -71,11 +71,17 @@ testPlan:
 when a trigger has them, and off the trigger `name` only when `targets` is
 empty. Do not list both the alias and the runner project for the same paths.
 
-The object form `fullSuiteTriggers.projects.<name>` still works and still
-requires a matching top-level `projects:` key. Treat it as deprecated for
-dummy `root: .` buckets. Its path patterns are resolved relative to the
-referenced project's `root`; named `fullSuiteTriggers` list entries remain
-repository-relative.
+The object form `fullSuiteTriggers.projects.<name>` still works. Treat it as
+deprecated for dummy `root: .` buckets. Its path patterns are resolved relative
+to the referenced project's `root`; named `fullSuiteTriggers` list entries
+remain repository-relative.
+
+A boolean or path-list entry whose name has no matching top-level `projects:`
+key loads, has no effect on test plans, and prints a deprecation warning. This
+is the behavior of v0.109.124. Move its paths to a named
+`fullSuiteTriggers` list entry to make them apply. A target-scoped entry
+(`paths` and `targets`) with no matching top-level project is a configuration
+error.
 
 Named triggers with non-empty `targets` are structured triggers. When a
 matching changed file is itself a discovered test, the planner runs that test
@@ -217,8 +223,8 @@ source-graph targeting.
 test_plan:
   swift:
     fullSuiteTriggers:
-      projects:
-        swift-clients:
+      - name: swift-clients
+        paths:
           - core/Package.swift
           - ui/Package.swift
     environments:

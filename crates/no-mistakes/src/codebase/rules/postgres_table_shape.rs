@@ -21,6 +21,8 @@ pub(in crate::codebase::rules) struct Options {
     sql_include: Vec<String>,
     report_unreferenced_objects: bool,
     report_write_only_columns: bool,
+    report_discriminant_triggers: bool,
+    report_duplicate_count_owners: bool,
     banned_table_patterns: Vec<BannedOptions>,
     allow: Vec<AllowEntry>,
 }
@@ -73,6 +75,8 @@ pub(crate) struct Compiled {
     schema_catalog_path: String,
     shapes: Vec<compile::Shape>,
     usage: usage::Options,
+    report_discriminant_triggers: bool,
+    report_duplicate_count_owners: bool,
     banned: Vec<compile::Banned>,
     allow: AllowList,
     message: Option<String>,

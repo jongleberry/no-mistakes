@@ -1,5 +1,4 @@
 use super::*;
-use crate::codebase::lang_frontends::tests_kafka::extract_kafka_topics;
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -32,26 +31,6 @@ fn all_files(root: &std::path::Path) -> Vec<PathBuf> {
         })
         .filter(|path| path.starts_with(root))
         .collect()
-}
-
-#[test]
-fn kafka_extracts_static_topics_and_skips_dynamic() {
-    let (produces, consumes) = extract_kafka_topics(
-        r#"
-        producer.send({ topic: "mail.welcome" });
-        consumer.subscribe({ topic: "mail.welcome" });
-        producer.send({ topic: prefix + name });
-        // producer.send({ topic: "mail.commented" });
-        "#,
-    );
-    assert_eq!(produces, vec!["mail.welcome".to_string()]);
-    assert_eq!(consumes, vec!["mail.welcome".to_string()]);
-    let (commented, _) = extract_kafka_topics("// producer.send({ topic: \"mail.commented\" });");
-    assert!(commented.is_empty());
-    assert_eq!(
-        topic_identity(Some("orders"), "mail.welcome"),
-        "orders:mail.welcome"
-    );
 }
 
 #[test]
@@ -112,6 +91,10 @@ fn strip_and_kafka_identity_cover_comment_and_empty_cluster_paths() {
     assert!(unclosed.starts_with("const s = \""));
     let triple = super::strip::mask_triple_quoted_strings("'''keep\ncode''' after");
     assert!(triple.contains("'''"));
+    assert_eq!(
+        topic_identity(Some("orders"), "mail.welcome"),
+        "orders:mail.welcome"
+    );
     assert_eq!(topic_identity(None, "mail.welcome"), "mail.welcome");
     assert_eq!(topic_identity(Some(""), "mail.welcome"), "mail.welcome");
 }

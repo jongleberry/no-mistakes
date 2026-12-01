@@ -126,7 +126,6 @@ for (const name of ["quality", "tests-gate"]) {
             ...process.env,
             MACOS_REQUIRED: "",
             MACOS_EVENT: dependency === "standalone-pr" ? "pull_request" : "push",
-            MACOS_REF: "",
             RESULTS: JSON.stringify(input),
           },
         });

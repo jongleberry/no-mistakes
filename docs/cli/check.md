@@ -26,6 +26,9 @@ cyclomatic complexity caps across TS/JS (reusing the shared `oxc` parse) and
 Rust (`syn`), with per-folder `thresholds`, committed `baselineFile` and inline
 `exceptions` ratchets, and optional `countOptionalChaining`.
 
+Enable [`coverage-patch`](../rules/coverage-patch.md) to enforce changed-line
+coverage against merged LCOV.
+
 Enable [`crap`](../rules/crap.md) to score functions using complexity and LCOV
 line coverage in project, file, or diff scope.
 
@@ -66,6 +69,10 @@ Use `reportDuplicateColumnSets` on a
 [PostgreSQL table shape](../rules/postgres-table-shape.md#duplicate-column-sets)
 to flag matching tables with identical column names in a catalog.
 
+Set `reportUnverifiedColumnBounds` on
+[`postgres-bounded-statements`](../rules/postgres-bounded-statements.md#per-column-bounds)
+to review declarations that carry a reason alone.
+
 The `postgres-sql-statement-policy` rule can ban extension version pins and
 cascading drops through `options.bannedClauses`. The setting applies to matching
 SQL files and configured executor calls. See the
@@ -74,6 +81,11 @@ SQL files and configured executor calls. See the
 For standalone SQL files, set `options.singleStatementTransactions: true` on
 an advisory statement-policy application to flag redundant transaction wrappers.
 [Single-statement transactions](../rules/postgres-sql-statement-policy.md#single-statement-transactions)
+
+Configure the statement policy's `planEvidence` option to require a readable
+JSON plan for selected query shapes in standalone SQL files. Commit the plans
+so the same check can find them in CI.
+[Plan scenario evidence](../rules/postgres-sql-statement-policy.md#plan-scenario-evidence)
 
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and
 callback forwarding. Unknown leading SQL reports by default; use the rule option
@@ -164,6 +176,11 @@ and [`postgres-required-predicates`](../rules/postgres-required-predicates.md#ef
 also support `low` with the bounded SQL helper subset. Unsupported shapes follow
 the shared unanalyzable policy; selected `.sql` files retain their existing
 analysis. See the [bounded helper contract](../postgres-facts/low-helper-recovery.md).
+Configure [SQLx executors](../configuration/rules.md#rust-sqlx-executors) for Rust
+or [Python executors](../configuration/rules.md#python-psycopg-executors) for Python.
+The statement rules report findings at the Rust source line through the same
+`check --format json` output used for SQL files and TS/JS.
+
 The opt-in [`postgres-no-duplicate-keyed-lookups`](../rules/postgres-no-duplicate-keyed-lookups.md)
 rule runs on configured embedded TS/JS SQL and `sqlInclude` files, using the
 same shared prepared SQL facts, disable directives, and `unanalyzable` policy.
@@ -189,7 +206,12 @@ JSON/YAML output without changing the default report schema.
 Each entry names the configured executor profile, source file and byte span,
 rule subcheck, proof status (`violation`, `proven-clear`, or `abstain`), and any
 remaining uncertainty reasons. This diagnostic field does not change findings
-or the check exit code.
+or the check exit code. When a whole-statement check abstains because it
+cannot recover or parse the SQL, `sqlSkippedStatements` counts that executor
+site for `postgres-no-offset`, `postgres-sql-shape-policy`, or
+`postgres-explicit-columns`. Each source span counts once per rule. Catalog
+and fragment advisories are separate, and a fragment finding can coexist
+with a skipped whole-statement check.
 For a PostgreSQL rule application, `unanalyzableSql: advise` reports residual
 uncertainty in non-failing `advisories`, including its reason, known SQL prefix,
 and helper lines when available. Existing `fail`/`ignore` behavior and defaults
@@ -367,6 +389,8 @@ unresolved refs/repositories use the shared policy. Configure `defaultBranch`
 in rule YAML for literal default-branch names. Separate credential and ref risks
 can produce separate rows on one checkout.
 
+`github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../rules/github-actions-reusable-workflow-permissions.md).
+
 `github-actions-job-permissions` reports jobs that inherit an explicit workflow
 write grant, including `id-token: write` and reusable-workflow callers. Explicit
 job permissions replace the workflow grant. Unknown declarations follow
@@ -474,3 +498,8 @@ default-plus-extra selection and suppress omitted-default warnings for those
 names. `check` warns when an exclusion is not a default name or is never imported
 from the configured module and called in scoped files. See
 [executor selection](../configuration/rules.md#postgresql-executor-selection).
+
+Use [`lint-rule-enforcement`](../rules/lint-rule-enforcement.md) to verify
+error-level lint prerequisites for the selected JavaScript and TypeScript
+files. The JSON finding includes the lint rule in `target` and configuration
+path in `import`.

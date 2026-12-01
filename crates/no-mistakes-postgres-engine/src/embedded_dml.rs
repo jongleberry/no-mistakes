@@ -6,6 +6,8 @@ use no_mistakes_postgres_sql::statements::StatementPolicySources;
 
 mod embedded;
 mod rebase;
+#[cfg(test)]
+mod tests;
 
 pub use rebase::rebase_embedded_lines;
 

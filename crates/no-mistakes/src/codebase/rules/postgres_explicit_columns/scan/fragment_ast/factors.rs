@@ -1,8 +1,9 @@
 use super::dml::{visit_join_constraint, visit_table_args};
 use super::ident_ref;
-use super::{collect_query, FragmentStar, Rel, Scope};
+use super::{collect_query_projection, FragmentStar, Rel, Scope};
 use no_mistakes_postgres_sql::idents::{object_name_ident, object_name_identity};
-use sqlparser::ast::{TableFactor, TableWithJoins};
+use no_mistakes_postgres_sql::star_projection::WholeRowUses;
+use sqlparser::ast::{OrderByExpr, Select, TableFactor, TableWithJoins};
 
 pub(super) fn extend_outer(local: &[Rel], outer: &[Rel]) -> Vec<Rel> {
     let mut combined = Vec::with_capacity(local.len() + outer.len());
@@ -22,11 +23,31 @@ pub(super) fn collect_rels(
     scope: Scope<'_>,
     out: &mut Vec<FragmentStar>,
 ) -> Vec<Rel> {
+    collect_from(from, scope, None, out)
+}
+
+pub(super) fn collect_select_rels(
+    select: &Select,
+    scope: Scope<'_>,
+    narrowed: bool,
+    order: &[OrderByExpr],
+    out: &mut Vec<FragmentStar>,
+) -> Vec<Rel> {
+    let whole_rows = WholeRowUses::for_derived(select, narrowed, order);
+    collect_from(&select.from, scope, whole_rows.as_ref(), out)
+}
+
+fn collect_from(
+    from: &[TableWithJoins],
+    scope: Scope<'_>,
+    whole_rows: Option<&WholeRowUses>,
+    out: &mut Vec<FragmentStar>,
+) -> Vec<Rel> {
     let mut rels = Vec::new();
     for table in from {
-        push_factor(&table.relation, scope, &mut rels, out);
+        push_factor(&table.relation, scope, &mut rels, whole_rows, out);
         for join in &table.joins {
-            push_factor(&join.relation, scope, &mut rels, out);
+            push_factor(&join.relation, scope, &mut rels, whole_rows, out);
             let outer = extend_outer(&rels, scope.outer_rels);
             let join_scope = Scope {
                 ctes: scope.ctes,
@@ -38,10 +59,11 @@ pub(super) fn collect_rels(
     rels
 }
 
-pub(super) fn push_factor(
+fn push_factor(
     factor: &TableFactor,
     scope: Scope<'_>,
     rels: &mut Vec<Rel>,
+    whole_rows: Option<&WholeRowUses>,
     out: &mut Vec<FragmentStar>,
 ) {
     match factor {
@@ -92,15 +114,16 @@ pub(super) fn push_factor(
             alias,
             ..
         } => {
+            let narrowed = whole_rows.is_some_and(|uses| uses.narrows_derived(factor));
             if *lateral && !rels.is_empty() {
                 let outer = extend_outer(rels, scope.outer_rels);
                 let lat_scope = Scope {
                     ctes: scope.ctes,
                     outer_rels: &outer,
                 };
-                collect_query(subquery, lat_scope, false, out);
+                collect_query_projection(subquery, lat_scope, false, narrowed, &[], out);
             } else {
-                collect_query(subquery, scope, false, out);
+                collect_query_projection(subquery, scope, false, narrowed, &[], out);
             }
             rels.push(Rel {
                 table: String::new(),
@@ -116,7 +139,12 @@ pub(super) fn push_factor(
             table_with_joins,
             alias,
         } => {
-            let mut inner = collect_rels(std::slice::from_ref(table_with_joins), scope, out);
+            let mut inner = collect_from(
+                std::slice::from_ref(table_with_joins),
+                scope,
+                whole_rows.filter(|_| alias.is_none()),
+                out,
+            );
             if let Some(alias) = alias {
                 let name = ident_ref(&alias.name);
                 for r in &mut inner {
@@ -127,5 +155,24 @@ pub(super) fn push_factor(
             rels.extend(inner);
         }
         _ => {}
+    }
+}
+
+pub(super) fn order_subqueries(
+    order: &[OrderByExpr],
+    rels: &[Rel],
+    scope: Scope<'_>,
+    out: &mut Vec<FragmentStar>,
+) {
+    if order.is_empty() {
+        return;
+    }
+    let outer_rels = extend_outer(rels, scope.outer_rels);
+    let scope = Scope {
+        outer_rels: &outer_rels,
+        ..scope
+    };
+    for order in order {
+        super::walk_subqueries(&order.expr, scope, out);
     }
 }

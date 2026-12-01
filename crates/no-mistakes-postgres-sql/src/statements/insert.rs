@@ -37,12 +37,22 @@ pub(super) fn from_insert_prepared(
     executed: bool,
     positions: super::value::PlaceholderPositions<'_>,
 ) -> SqlInsertFact {
-    let table = match &insert.table {
-        TableObject::TableName(name) => relation_name(name),
-        _ => String::new(),
+    let (table, catalog_table) = match &insert.table {
+        TableObject::TableName(name) => (
+            relation_name(name),
+            crate::idents::catalog_object_name(name).unwrap_or_default(),
+        ),
+        _ => (String::new(), String::new()),
     };
+    let target_columns: Vec<_> = insert
+        .columns
+        .iter()
+        .map(super::value::column_name)
+        .collect();
+    let assignments = insert_assignments(sources, insert, n, positions, &target_columns);
     SqlInsertFact {
         table,
+        catalog_table,
         line: sources.line(insert, n),
         column: sources.column(insert, n),
         executed,
@@ -54,7 +64,9 @@ pub(super) fn from_insert_prepared(
             Some(OnInsert::OnConflict(conflict)) => Some(from_conflict(conflict, positions)),
             _ => None,
         },
-        assignments: insert_assignments(sources, insert, n, positions),
+        target_columns,
+        overwritten_columns: overwritten_columns(insert),
+        assignments,
     }
 }
 
@@ -93,6 +105,7 @@ fn insert_assignments(
     insert: &Insert,
     n: usize,
     positions: super::value::PlaceholderPositions<'_>,
+    target_columns: &[String],
 ) -> Vec<super::SqlAssignmentFact> {
     if has_overriding_user_value(sources, insert, n) {
         return Vec::new();
@@ -103,7 +116,7 @@ fn insert_assignments(
         .map(|assignment| super::value::from_assignment_at(assignment, positions))
         .collect();
     if set.is_empty() {
-        super::insert_source::from_insert_at(insert, positions)
+        super::insert_source::from_insert_at(insert, target_columns, positions)
     } else {
         set
     }
@@ -121,4 +134,25 @@ fn has_overriding_user_value(
         .collect::<Vec<_>>()
         .join(" ");
     tokens.contains("overriding user value")
+}
+
+fn overwritten_columns(insert: &Insert) -> Vec<String> {
+    if insert
+        .columns
+        .iter()
+        .any(|name| !matches!(name.0.as_slice(), [part] if part.as_ident().is_some()))
+    {
+        return Vec::new();
+    }
+    let Some(OnInsert::OnConflict(conflict)) = &insert.on else {
+        return Vec::new();
+    };
+    let OnConflictAction::DoUpdate(update) = &conflict.action else {
+        return Vec::new();
+    };
+    update
+        .assignments
+        .iter()
+        .flat_map(super::value::overwritten_columns)
+        .collect()
 }

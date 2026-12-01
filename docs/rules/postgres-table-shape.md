@@ -426,7 +426,15 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 
 ### Unanalyzable inputs
 
-Following recall over precision ([how analysis works](../../README.md#how-analysis-works)), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+An unreadable, empty, or invalid JSONC catalog is a hard error. Ordinary shape
+checks use the catalog's structured entries. With `reportDuplicateCountOwners`,
+the rule also parses catalog trigger functions and view definitions. An
+unresolvable trigger, unsupported trigger body or language, or write through a
+view produces an
+advisory on the trigger and suppresses count ownership recommendations for
+that catalog. An unparseable regular view produces an advisory on the view
+and is skipped. These advisories use the count ownership option's advisory
+severity. The repository-level `unanalyzable` default does not change it.
 
 ## Suppression
 
@@ -473,7 +481,48 @@ the application’s repository or project file inventory. Use
   column name is treated conservatively. Column reads are matched by name,
   including qualified reads. Wildcards and whole-row expressions protect the
   columns of their bound relations. A `NATURAL JOIN` protects both sides of
-  the join because the database can read any same-named column.
+  the join because the database can read any same-named column. `JOIN ...
+  USING` columns count as reads in `SELECT`, `UPDATE ... FROM`, and
+  `DELETE ... USING`. An `ORDER BY` name that matches a select-list output
+  alias, and a `name => value` argument label, are not column reads.
+  A `PREPARE` parameter type and `EXECUTE` argument expressions count as
+  references.
+  A `sql` or `plpgsql` routine whose body is missing from the catalog or
+  fails to parse fails the check with "could not verify column reads in
+  function" rather than reporting advisories the routine might contradict.
+  Fix the routine definition, or turn the option off.
 
 Set an exact catalog-object entry in `allow` for a preserved audit column or
 an object whose caller lives outside the selected SQL scope.
+
+## Parent discriminant triggers
+
+Set `reportDiscriminantTriggers: true` in a catalog application to review row-level
+`BEFORE INSERT` and `BEFORE UPDATE` triggers that reject a row with one
+`IF NOT EXISTS` lookup. The lookup must compare the parent `id` to
+`NEW.<column>` and one parent column to a literal. The rule requires a
+single `RAISE EXCEPTION` with a literal message on failure and `RETURN NEW` on success.
+
+Where a composite foreign key can preserve the same invariant, reference
+`(parent_id, kind)` and constrain the child's kind with a `CHECK`. Review
+nullability and the timing of constraint enforcement before migrating. A
+trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
+`allow`.
+
+## Insert counters and grouped views
+
+Set `reportDuplicateCountOwners: true` on an application with `severity: advisory`
+to find overlap between an insert-maintained counter and a regular view. The check follows an
+`AFTER INSERT FOR EACH ROW` trigger that increments a column
+on a schema-qualified regular parent table by one through a validated,
+non-deferrable foreign key. Inherited and partitioned counter tables are skipped. It
+looks for an unconditional `count(*)` grouped by that same foreign key, with
+projections limited to the key and count. A filtered view or a different
+grouping key is a separate count. Materialized views hold counts as of their
+last refresh. The check requires a single writer to the stored count and skips
+advice when a trigger's writes cannot be determined. The counter column must be an integer or numeric type, and the parent table must have no row-level `BEFORE UPDATE` trigger, because such a trigger can cancel the counter update.
+
+Review the counter's meaning and writer coverage before changing either object.
+The views count current rows. The matched trigger counts inserts, so deletes
+and foreign-key updates can make the results diverge. Use a
+`column:<table>.<column>` allow entry when the overlap is intentional.

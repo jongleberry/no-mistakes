@@ -1,20 +1,19 @@
 use super::value::{form_is_stable, from_expr_at, PlaceholderPositions};
 use super::{SqlAssignmentFact, SqlValueForm};
-use crate::schema::relation_name;
 use sqlparser::ast::{Insert, Query, Select, SelectItem, SetExpr, Values};
 
 pub(super) fn from_insert_at(
     insert: &Insert,
+    columns: &[String],
     positions: PlaceholderPositions<'_>,
 ) -> Vec<SqlAssignmentFact> {
-    let columns: Vec<String> = insert.columns.iter().map(relation_name).collect();
     if columns.is_empty() {
         return Vec::new();
     }
     insert
         .source
         .as_deref()
-        .map(|query| from_query(&columns, query, positions))
+        .map(|query| from_query(columns, query, positions))
         .unwrap_or_default()
 }
 

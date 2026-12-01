@@ -1,0 +1,6 @@
+{
+  "rules": { "no-var": "error" },
+  "overrides": [
+    { "files": ["**/nested.js"], "rules": { "no-var": "off" } }
+  ]
+}

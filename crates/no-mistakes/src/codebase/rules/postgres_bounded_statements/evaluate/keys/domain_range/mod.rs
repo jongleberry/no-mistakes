@@ -2,6 +2,7 @@
 mod dnf;
 mod parse;
 use crate::codebase::postgres::canonical_bound_expr;
+pub(in crate::codebase::rules::postgres_bounded_statements) use parse::names_column;
 use sqlparser::ast::{Expr, TableConstraint};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;

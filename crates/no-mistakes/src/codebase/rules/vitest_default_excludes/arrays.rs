@@ -20,6 +20,7 @@ impl VitestImports<'_, '_> {
         let mut spreads_config_defaults = false;
         let mut imports = Vec::new();
         let mut unknown = false;
+        let mut var_spread = false;
         let mut has_spread = false;
         for element in &array.elements {
             if let ArrayExpressionElement::SpreadElement(spread) = element {
@@ -31,6 +32,7 @@ impl VitestImports<'_, '_> {
                 match spreads::read(&spread.argument, self.semantic, &self.relative) {
                     spreads::Spread::Literal(items) => globs.extend(items),
                     spreads::Spread::Imported(import) => imports.push(import),
+                    spreads::Spread::Var => var_spread = true,
                     spreads::Spread::Unknown => unknown = true,
                 }
             } else if let Some(glob) = element.as_expression().and_then(literal_glob) {
@@ -45,6 +47,7 @@ impl VitestImports<'_, '_> {
             spreads_config_defaults,
             imports,
             unknown,
+            var_spread,
         })
     }
 

@@ -22,4 +22,5 @@ pub(crate) struct ExcludeArray {
     pub(crate) spreads_config_defaults: bool,
     pub(crate) imports: Vec<SpreadImport>,
     pub(crate) unknown: bool,
+    pub(crate) var_spread: bool,
 }

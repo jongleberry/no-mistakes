@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      reportDiscriminantTriggers: true
+      shapes:
+        - name: job-schema
+          tablePattern: '^jobs$'
+          requiredColumns:
+            - namePattern: '['

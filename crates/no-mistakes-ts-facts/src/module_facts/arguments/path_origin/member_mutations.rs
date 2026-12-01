@@ -1,7 +1,7 @@
 use oxc_ast::{ast::UnaryOperator, AstKind};
 use oxc_span::GetSpan;
 
-pub(super) fn member_assignment_target(
+pub(in crate::module_facts::arguments) fn member_assignment_target(
     nodes: &oxc_semantic::AstNodes<'_>,
     member: oxc_semantic::NodeId,
 ) -> bool {

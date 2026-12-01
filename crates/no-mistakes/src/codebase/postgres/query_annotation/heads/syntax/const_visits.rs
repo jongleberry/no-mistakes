@@ -89,7 +89,7 @@ impl Syntax {
         };
         let mut candidates = Vec::new();
         for property in &object.properties {
-            if property.computed {
+            if property.key.is_computed() {
                 return;
             }
             let Some(exported) = crate::ast::property_key_name(&property.key) else {

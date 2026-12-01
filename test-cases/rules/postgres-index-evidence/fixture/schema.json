@@ -1,0 +1,106 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false },
+        "parent_id": { "dataType": "integer", "nullable": false },
+        "code": { "dataType": "text", "nullable": false },
+        "label": { "dataType": "text", "nullable": false }
+      },
+      "indexes": {
+        "entries_id": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "entries_parent": {
+          "accessMethod": "btree",
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [{ "column": "parent_id", "expression": "parent_id" }]
+        }
+      }
+    },
+    "slots": {
+      "columns": {
+        "parent_id": { "dataType": "integer", "nullable": false },
+        "rank": { "dataType": "integer", "nullable": false },
+        "label": { "dataType": "text", "nullable": false }
+      },
+      "indexes": {
+        "slots_parent_rank": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            { "column": "parent_id", "expression": "parent_id" },
+            { "column": "rank", "expression": "rank" }
+          ]
+        }
+      },
+      "checkConstraints": {
+        "slots_rank_check": {
+          "definition": "CHECK (rank >= -10 AND rank <= 10 AND -2 <= slots.rank AND 2 >= slots.rank)"
+        },
+        "slots_unterminated": { "definition": "CHECK (rank = 'unterminated)" },
+        "slots_wrong_constraint": { "definition": "UNIQUE (rank)" },
+        "slots_unenforced": { "definition": "CHECK (rank BETWEEN 0 AND 1) NOT ENFORCED" }
+      }
+    },
+    "wide_slots": {
+      "columns": {
+        "parent_id": { "dataType": "integer", "nullable": false },
+        "rank": { "dataType": "bigint", "nullable": false },
+        "label": { "dataType": "text", "nullable": false }
+      },
+      "indexes": {
+        "wide_slots_parent_rank": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            { "column": "parent_id", "expression": "parent_id" },
+            { "column": "rank", "expression": "rank" }
+          ]
+        }
+      },
+      "checkConstraints": {
+        "wide_rank_check": {
+          "definition": "CHECK (rank BETWEEN -9223372036854775807 AND 9223372036854775807)"
+        }
+      }
+    },
+    "labels": {
+      "columns": {
+        "code": { "dataType": "text", "nullable": false },
+        "label": { "dataType": "text", "nullable": false }
+      },
+      "indexes": {
+        "labels_lower": {
+          "accessMethod": "btree",
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [{ "expression": "lower(label)" }]
+        }
+      }
+    }
+  },
+  "views": {
+    "label_view": {
+      "materialized": false,
+      "definition": "SELECT code, label FROM labels"
+    }
+  }
+}

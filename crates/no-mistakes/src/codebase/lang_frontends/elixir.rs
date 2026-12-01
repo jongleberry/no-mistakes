@@ -42,7 +42,7 @@ fn parse_elixir_file(
     let type_name = primary_module(&names, path.file_stem().and_then(|stem| stem.to_str()));
     declarations::add_short_names(&mut declaration_lines, names);
     let (route_handlers, http_calls) =
-        http::routes_and_clients(&text, elixir_test_tree(path, roots));
+        http::routes_and_clients(&source, &text, elixir_test_tree(path, roots));
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     Some(LangFileFacts {
         path: path.to_path_buf(),

@@ -93,8 +93,8 @@ rules:
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
 `literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
-`self-assignment-update`, `constant-materialized-cte`, and
-`count-boolean-expression` are opt-in.
+`self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
+`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all` are opt-in.
 Numeric digit separators in literal limits are decoded (`LIMIT 1_000` is
 `LIMIT 1000`). Unknown `bannedShapes` values are a configuration error.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
@@ -153,13 +153,21 @@ Use `allowedValues` to configure exceptions for `literalLimit`.
 
 `unanalyzableSql: advise` reports residual uncertainty in non-failing advisories.
 `--include-sql-verdicts` adds [per-subcheck SQL verdicts](../postgres-sql-verdicts.md).
+For a dynamic executor argument, a recovered fragment can still establish
+`not-in-subquery`, `count-for-existence`, or `banned-function-call`. For example,
+an intact `AND id NOT IN (SELECT id FROM retired_entries)` suffix is checked
+after an opaque string append. Before rewriting it as a correlated
+`NOT EXISTS`, check the nullability of both compared values. `NOT IN` can
+filter rows when the subquery returns NULL, while `NOT EXISTS` with an
+equality predicate can keep those rows. Preserve the intended NULL behavior.
 
 `include` / `exclude` select source files (empty include means all files).
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. Also accepted, and off unless listed:
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
 `banned-function-call`, `noop-upsert`, `self-assignment-update`,
-`constant-materialized-cte`, and `count-boolean-expression`.
+`constant-materialized-cte`, `count-boolean-expression`,
+`disjoint-target-or`, `vacuous-not-null-or`, and `upsert-overwrites-all`.
 Unknown `bannedShapes` values are a configuration error. `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`;
 other values are a configuration error). `importSpecifier` has no default. `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
 
@@ -307,3 +315,59 @@ low effort that falls back to the full `max` analysis can establish complete sco
 ## Invalid UTF-8
 
 Source text this rule reads, including standalone SQL, is decoded lossily, so a stray byte does not drop the file or replace it with an encoding failure. Other read errors contribute no source text. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
+
+## Catalog-backed predicates
+
+Set `schemaCatalogPath` to a complete generated PostgreSQL catalog when
+enabling any of these shapes in `bannedShapes`.
+
+- `disjoint-target-or` flags a single-relation `WHERE` disjunction when
+  every arm compares the same parameter with a distinct column and each
+  column has a validated single-column foreign key to a different table.
+  Verify whether the input is intended to match both referenced tables.
+- `vacuous-not-null-or` advises removing an `IS NULL` arm from a
+  single-relation `WHERE` disjunction when the catalog proves the column
+  is a non-nullable scalar or array. Row-valued columns have different
+  null-test semantics. An unresolved relation or column, or an unverified
+  type, produces a non-failing advisory.
+- `upsert-overwrites-all` advises reviewing an upsert that copies each
+  explicitly inserted non-key column from its matching `EXCLUDED` column.
+  The check uses the INSERT target column list, including for sources that
+  use `SELECT *` or `UNION`.
+  Update the fields the writer owns, or record whole-row ownership by
+  adding a nonempty reason under `upsertOverwriteReasons` keyed by the
+  catalog's schema-qualified table name. For example,
+  `upsertOverwriteReasons: { public.events: The event ingestion process owns the entire row. }`.
+
+### Disjunctions across foreign-key targets
+
+Suppose `events.user_id` references `users.id` and `events.item_id`
+references `items.id`. The first query reuses the same parameter across
+those two targets. The second uses separate inputs and passes this check.
+
+```sql
+SELECT id FROM events WHERE user_id = $1 OR item_id = $1;
+SELECT id FROM events WHERE user_id = $1 OR item_id = $2;
+```
+
+When the inputs identify different entities, bind each ID to its own
+parameter as in the second query. If the same ID is deliberately searched
+across both targets, keep the query and document that intent with a
+suppression.
+
+### Vacuous null tests
+
+If `events.user_id` is a `NOT NULL` UUID and `reviewer_id` is nullable,
+the first query gets an advisory. The second can match rows without a
+reviewer, so its null test stays.
+
+```sql
+SELECT id FROM events WHERE user_id IS NULL OR item_id = $1;
+SELECT id FROM events WHERE reviewer_id IS NULL OR item_id = $1;
+```
+
+Remove the impossible arm from the first query.
+
+```sql
+SELECT id FROM events WHERE item_id = $1;
+```

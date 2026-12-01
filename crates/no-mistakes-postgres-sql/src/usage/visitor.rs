@@ -1,7 +1,7 @@
 use super::{details, scope::Bindings, SqlCatalogUsage};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
-    Expr, FunctionArguments, ObjectName, Query, Select, SelectItem,
+    Expr, FunctionArg, FunctionArguments, ObjectName, Query, Select, SelectItem,
     SelectItemQualifiedWildcardKind, Statement, TableFactor, Visitor,
 };
 use std::{collections::BTreeSet, ops::ControlFlow};
@@ -83,6 +83,7 @@ impl Visitor for SqlCatalogUsage {
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.scope.enter_query(query);
         self.collect_select(&query.body);
+        self.skip_output_aliases(query);
         ControlFlow::Continue(())
     }
 
@@ -110,6 +111,10 @@ impl Visitor for SqlCatalogUsage {
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         match expr {
+            Expr::Identifier(_)
+                if self
+                    .non_column_refs
+                    .contains(&std::ptr::from_ref(expr).addr()) => {}
             Expr::Identifier(name) => {
                 let name = ident_key(name);
                 self.mark_whole_row(&relation_part_key(&name));
@@ -123,6 +128,11 @@ impl Visitor for SqlCatalogUsage {
             Expr::Function(function) => {
                 self.functions.insert(object_name_identity(&function.name));
                 if let FunctionArguments::List(args) = &function.args {
+                    for arg in &args.args {
+                        if let FunctionArg::ExprNamed { name, .. } = arg {
+                            self.non_column_refs.insert(std::ptr::from_ref(name).addr());
+                        }
+                    }
                     self.mark_wildcard_arguments(&args.args);
                 }
             }

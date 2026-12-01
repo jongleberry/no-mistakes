@@ -180,6 +180,14 @@ fn apply_relation_append(
             span: (append_start, append_start),
             context_sql: None,
             append_site: Some(append_start),
+            deferred_append: false,
+            assembly: Default::default(),
+            source_origins: Default::default(),
+            preceding_tokens: None,
         });
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "relations_tests.rs"]
+mod tests;

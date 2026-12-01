@@ -125,7 +125,7 @@ fn object_string_property(
         let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.computed || property.method {
+        if property.key.is_computed() || property.method {
             return None;
         }
         let key = crate::codebase::ts_source::static_property_key_name(&property.key)?;

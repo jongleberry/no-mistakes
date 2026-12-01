@@ -69,10 +69,16 @@ for (const id of userIds) {
   package. If the package root cannot be determined, relative imports do not match.
 - `chunkFunctionNames` lists approved chunk helpers and defaults to
   `["chunkArray"]`.
+- `transactionCallbackNames` lists transaction-wrapper exports of
+  `importSpecifier` and defaults to `[]`.
 - `unanalyzable` is `advise` (the default), `report`, or `ignore`. A dynamic
   module whose mapped callback calls a configured executor is reported as
   `unanalyzable` instead of `unboundedFanout`. `advise` and `report` use the
-  same message. `ignore` omits only that finding. A traced local stays quiet.
+  same message. A direct call of a helper that maps a callback parameter also
+  reports when the helper can be reassigned or an argument spread obscures the
+  parameter positions. An unresolved transaction wrapper reports when two batch
+  items share its executor, including wrappers imported via a relative module.
+  `ignore` omits these findings. A traced local stays quiet.
 
 ## Limits
 
@@ -105,6 +111,21 @@ An executor reference passed directly to `map` is checked, including `db.read`.
 Passing `query.call` or `query.apply` as an unbound callback does not establish
 an executor invocation. Direct local callback bodies are also scanned for executor calls; that existing check does
 not need to recover SQL arguments through the callback's parameters.
+
+A local wrapper can take the mapped callback as a plain parameter. The rule
+follows direct calls to a stable local function when `map` receives that
+parameter or invokes it from an inline callback. It reports at the call that
+supplies the configured executor. A statically bounded collection supplied
+through another parameter in the same call still passes. Optional calls and
+literal array spreads preserve argument positions. The rule checks work the
+supplied callback invokes, including immediately invoked functions.
+
+```ts
+async function runBatch(ids: string[], update: (id: string) => Promise<unknown>) {
+  await Promise.all(ids.map((id) => update(id)));
+}
+await runBatch(userIds, (id) => query("UPDATE users SET ready = true WHERE id = $1", [id]));
+```
 
 `Promise["all"]` and a no-expression ``Promise[`all`]`` are `Promise.all`.
 Static `.call` and literal-array `.apply` wrappers on both `Promise.all` and
@@ -182,3 +203,26 @@ selection. Pass the pool to `function run(db: Pool) { db.query(sql); }` and
 configure `executorTypeNames: ["Pool", "Client"]` alongside
 `importSpecifier: "pg"` to restore reporting. For a client from
 `await pool.connect()`, use a parameter annotated `db: Client` instead.
+
+
+## Queries sharing a transaction
+
+Set `transactionCallbackNames` to the transaction-wrapper exports of
+`importSpecifier`. Wrapper matching requires `importSpecifier` for both named
+imports and namespace member calls. The list defaults to empty. The rule reports
+`Promise.all([…])` when two calls use the same inline transaction callback's
+first parameter, either directly through `session.query` or through a literal
+`{ query }` argument forwarded by a single-call local helper. TypeScript
+assertions preserve read-only references to `session.query`. A helper with
+default parameters is checked when the caller supplies the executor explicitly.
+
+```ts
+import { withTransaction } from "@example/db";
+
+await withTransaction(async ({ query }) => {
+  await Promise.all([claimBatch({ query }), recordBatch({ query })]);
+});
+```
+
+Await the helper calls individually in the transaction, or combine their SQL.
+Separate transactions retain separate executor scopes.

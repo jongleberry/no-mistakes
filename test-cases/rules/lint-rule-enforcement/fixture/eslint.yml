@@ -1,0 +1,8 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["src/bom.js", "src/clean.js", "src/off.js", "src/oxlint-only.js"]
+    options:
+      linter: eslint
+      configFile: configs/eslint.config.mjs
+      requiredRules: [no-var]

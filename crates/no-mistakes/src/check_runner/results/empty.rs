@@ -45,6 +45,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         analysis_fallbacks: Vec::new(),
         advisories: Vec::new(),
         sql_verdicts: Vec::new(),
+        sql_skipped_statements: Default::default(),
         include_sql_verdicts: false,
         suppressed: Vec::new(),
         include_suppressed: false,

@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 pub(super) struct Columns<'a> {
     catalog: &'a SchemaCatalog,
     expression_indexes: expression_indexes::IndexCache,
+    check_transformed_joins: bool,
     tables: BTreeMap<&'a str, BTreeMap<String, bool>>,
 }
 impl<'a> Columns<'a> {
@@ -35,12 +36,30 @@ impl<'a> Columns<'a> {
             catalog,
             tables,
             expression_indexes: Default::default(),
+            check_transformed_joins: false,
         }
     }
+    pub(super) fn with_transformed_joins(mut self, enabled: bool) -> Self {
+        self.check_transformed_joins = enabled;
+        self
+    }
+
     pub(super) fn resolve(
         &self,
         use_: &SqlTransformedColumnUseFact,
     ) -> Result<(&'a str, bool), &'static str> {
+        if let Some(peer) = &use_.comparison_peer {
+            if !self.check_transformed_joins {
+                return Ok(("", false));
+            }
+            let table = self.resolve_expression_owner(use_)?;
+            let other_table = self.resolve_expression_owner(peer)?;
+            let supported = (use_.index_operand && self.anchored(use_))
+                || (peer.index_operand && self.anchored(peer))
+                || self.expression_indexed(use_, table)
+                || self.expression_indexed(peer, other_table);
+            return Ok((table, !supported));
+        }
         let (table, uuid) =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
         let drives_uuid_probe = use_.driving_probe.as_ref().is_some_and(|probe| {
@@ -66,6 +85,31 @@ impl<'a> Columns<'a> {
         }
         Ok((table, !self.expression_indexed(use_, table)))
     }
+    fn resolve_expression_owner(
+        &self,
+        use_: &SqlTransformedColumnUseFact,
+    ) -> Result<&'a str, &'static str> {
+        let (table, _) =
+            self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
+        if self.references_match(use_, table) {
+            Ok(table)
+        } else {
+            Err("unresolved-column-owner")
+        }
+    }
+
+    fn references_match(&self, use_: &SqlTransformedColumnUseFact, table: &str) -> bool {
+        !use_.expression_relations.is_empty()
+            && use_.expression_relations.iter().all(|reference| {
+                self.resolve_owner(
+                    &reference.table,
+                    &reference.column,
+                    reference.candidate_tables.as_deref(),
+                )
+                .is_ok_and(|(owner, _)| owner == table)
+            })
+    }
+
     fn resolve_owner(
         &self,
         table: &str,

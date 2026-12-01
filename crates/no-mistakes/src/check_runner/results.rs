@@ -54,6 +54,7 @@ pub struct CheckResults {
     pub analysis_fallbacks: Vec<no_mistakes::config::v2::AnalysisFallback>,
     pub advisories: Vec<RuleFinding>,
     pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
+    pub sql_skipped_statements: std::collections::BTreeMap<String, usize>,
     pub include_sql_verdicts: bool,
     pub suppressed: Vec<no_mistakes::codebase::rules::SuppressedFinding>,
     pub include_suppressed: bool,
@@ -150,6 +151,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         &mut codebase.findings,
         &mut advisories,
     );
+    no_mistakes::codebase::rules::lint_rule_enforcement::coalesce(&mut rules.findings);
     let codebase_findings = codebase.findings.into_iter().map(|p| p.finding).collect();
     Ok(CheckResults {
         incomplete: Vec::new(),
@@ -174,6 +176,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         analysis_fallbacks: config.analysis_fallbacks.clone(),
         advisories,
         sql_verdicts,
+        sql_skipped_statements: facts.sql_skipped_statements(),
         include_sql_verdicts,
         suppressed,
         include_suppressed,

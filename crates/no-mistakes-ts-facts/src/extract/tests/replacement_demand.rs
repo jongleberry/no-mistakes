@@ -4,10 +4,10 @@ use super::*;
 fn replacement_work(facts: &ImportFacts) -> [usize; 5] {
     let flow = &facts.value_flow;
     [
-        flow.replacement_statement_checks,
-        flow.replacement_expression_checks,
-        flow.replacement_region_frames,
-        flow.replacement_loop_classifications,
+        flow.replacement_checks.statement_checks,
+        flow.replacement_checks.expression_checks,
+        flow.replacement_checks.region_frames,
+        flow.replacement_checks.loop_classifications,
         flow.callable_assignment_name_clones,
     ]
 }
@@ -100,16 +100,25 @@ fn receiver_and_callable_facts_share_conservative_capsule() {
 fn for_of_callable_proofs_keep_opaque_and_noncallable_fallbacks_conservative() {
     let facts = saved_assignment_facts("replacement-loop-fallbacks.mts", true);
     let assignments = facts.value_flow.callable_assignments();
-    for (name, guaranteed) in [("fromNonliteral", false), ("fromHole", false), ("accepted", true)] {
-        let assignment = assignments.iter().find(|assignment| assignment.name == name).unwrap();
+    for (name, guaranteed) in [
+        ("fromNonliteral", false),
+        ("fromHole", false),
+        ("accepted", true),
+    ] {
+        let assignment = assignments
+            .iter()
+            .find(|assignment| assignment.name == name)
+            .unwrap();
         assert_eq!(assignment.guaranteed, guaranteed, "{name}");
     }
-    assert!(!assignments.iter().any(|assignment| assignment.name == "scalar"));
+    assert!(!assignments
+        .iter()
+        .any(|assignment| assignment.name == "scalar"));
     let capsule = facts.value_flow.replacements.as_ref().unwrap();
     assert!(capsule.requires_receiver_proof());
     assert!(!capsule.writes.is_empty());
     #[cfg(feature = "test-instrumentation")]
-    assert_eq!(facts.value_flow.replacement_loop_classifications, 5);
+    assert_eq!(facts.value_flow.replacement_checks.loop_classifications, 5);
 }
 
 #[test]
@@ -151,7 +160,7 @@ fn ordinary_import_fixtures_skip_per_expression_replacement_guards() {
         #[cfg(feature = "test-instrumentation")]
         entries.push((
             relative,
-            facts.value_flow.replacement_expression_guard_entries,
+            facts.value_flow.replacement_checks.expression_guard_entries,
         ));
     }
     #[cfg(feature = "test-instrumentation")]
@@ -166,16 +175,22 @@ fn typed_invalidations_preserve_owner_semantics_and_ordinary_unary_walks() {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
     assert!(parsed.diagnostics.is_empty());
-    let extract = |demand| extract_import_facts_from_program_with_source_and_demands(
-        &parsed.program, &source, false, false, demand,
-    );
+    let extract = |demand| {
+        extract_import_facts_from_program_with_source_and_demands(
+            &parsed.program,
+            &source,
+            false,
+            false,
+            demand,
+        )
+    };
     let imports = extract(false);
     let values = extract(true);
     assert_eq!(imports.imports, values.imports);
     assert_eq!(imports.function_calls, values.function_calls);
     assert_eq!(imports.callable_scope_ids, values.callable_scope_ids);
     #[cfg(feature = "test-instrumentation")]
-    assert_eq!(values.value_flow.replacement_expression_checks, 3);
+    assert_eq!(values.value_flow.replacement_checks.expression_checks, 3);
     let capsule = values.value_flow.replacements.as_ref().unwrap();
     assert_eq!(capsule.writes.len(), 4);
     for (name, invalidated) in [
@@ -189,10 +204,18 @@ fn typed_invalidations_preserve_owner_semantics_and_ordinary_unary_walks() {
             .iter()
             .find(|(_, scope)| scope == name)
             .unwrap();
-        let write = capsule.writes.iter().find(|write| write.owner == Some(*owner)).unwrap();
+        let write = capsule
+            .writes
+            .iter()
+            .find(|write| write.owner == Some(*owner))
+            .unwrap();
         assert_eq!(write.unconditional, !invalidated, "{name}");
         // Cold await precedes capsule creation; warm yield/delete also record unsafe ownership.
-        assert_eq!(capsule.unsafe_owners.contains(owner), invalidated && name != "awaited", "{name}");
+        assert_eq!(
+            capsule.unsafe_owners.contains(owner),
+            invalidated && name != "awaited",
+            "{name}"
+        );
     }
 }
 

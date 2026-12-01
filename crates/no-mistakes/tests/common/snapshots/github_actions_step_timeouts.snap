@@ -852,6 +852,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "duplicate_local_action_family": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/duplicate-local-action-family.yml:8: invalid options for rule `github-actions-step-timeouts` at options.actionCaps[1]: duplicates an action family\n"
+  },
   "explicit-inline-parallel": {
     "exitCode": 1,
     "report": {
@@ -2230,6 +2234,108 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "review-hardening": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 24,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"below-global\" uses dynamic action `${{ inputs.action }}`, which cannot be statically matched against configured actionCaps; use a concrete action reference or set timeout-minutes within the strictest action cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: below-global",
+          "target": ".github/workflows/ci.yml#build#below-global"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 30,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"non-string-action\" uses dynamic action `non-string`, which cannot be statically matched against configured actionCaps; use a concrete action reference or set timeout-minutes within the strictest action cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: non-string-action",
+          "target": ".github/workflows/ci.yml#build#non-string-action"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#invalid`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "on: push",
+          "target": ".github/workflows/ci.yml#build#invalid"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#redundant`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "on: push",
+          "target": ".github/workflows/ci.yml#build#redundant"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 12,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"local\" timeout-minutes is 9, over the 5-minute cap for `./.github/actions/release@tools`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: local",
+          "target": ".github/workflows/ci.yml#build#local"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 21,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"over-allow\" timeout-minutes is 7, over the 3-minute cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: over-allow",
+          "target": ".github/workflows/ci.yml#build#over-allow"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 27,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"over-global\" timeout-minutes is 11, over the 10-minute cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: over-global",
+          "target": ".github/workflows/ci.yml#build#over-global"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml: allow entry `.github/workflows/ci.yml#build#blank-allow` needs a reason",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: blank-allow",
+          "target": ".github/workflows/ci.yml#build#blank-allow"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"blank-allow\" timeout-minutes is 11, over the 7-minute cap",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: blank-allow",
+          "target": ".github/workflows/ci.yml#build#blank-allow"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 36,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"remote-subpath\" timeout-minutes is 9, over the 6-minute cap for `example/repo/scripts/Deploy`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: remote-subpath",
+          "target": ".github/workflows/ci.yml#build#remote-subpath"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 6,
+          "message": ".github/workflows/ci.yml: job \"build\" step \"invalid\" timeout-minutes must be a positive literal number (expressions need a reasoned allow entry)",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- id: invalid",
+          "target": ".github/workflows/ci.yml#build#invalid"
+        }
+      ],
       "warnings": []
     }
   },

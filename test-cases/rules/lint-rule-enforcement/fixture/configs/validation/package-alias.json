@@ -1,0 +1,1 @@
+{"rules":{"no-var":"error"},"overrides":[{"files":["**/*.js"],"rules":{"eslint-plugin-eslint/no-var":"off"}}]}

@@ -1,5 +1,9 @@
 # `postgres-bounded-statements`
 
+Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
+[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors),
+and [configured Python executors](../configuration/rules.md#python-psycopg-executors).
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement
@@ -230,6 +234,22 @@ remains unknown; use the qualified relation name.
 `allow` and line/file suppressions apply to view findings using `view:<name>`.
 See the [saved policy example](../../test-cases/rules/postgres-bounded-statements/fixture/catalog-resolution/view-bounds.yml).
 
+### Complete child sets
+
+Use `completeSetWrites` when an `UPDATE` or `DELETE` has to cover all
+children of one parent. Map the catalog table name to its parent column.
+The column must lead a valid, ready, live, non-partial B-tree index.
+
+```yaml
+completeSetWrites:
+  public.entries: parent_id
+```
+
+`DELETE FROM entries WHERE parent_id = $1 AND code <> $2` satisfies the
+declaration. A missing parent predicate, a range, or `= ANY($1)` still
+requires a separate bound. The rule keeps checking inputs outside the target
+write.
+
 ### Per-column bounds
 
 `columnBounds` defaults to `{}`. It declares an application-owned maximum fan-out
@@ -249,6 +269,21 @@ remaining fan-out is bounded. These proofs apply to `UPDATE` and `DELETE`
 targets as well as `SELECT` inputs. This is an unchecked assertion about
 fan-out; the rule does not enforce the application policy. Keep a concrete
 maximum in that policy and explain it in the required nonempty `reason`.
+
+Attach `proof: {kind: unique-index, name: orders_account_id_key}` to
+verify the declared key against a catalog object. Supported evidence kinds:
+
+- `unique-index` verifies a usable, unconditional, immediate single-column
+  unique or primary index on the declared column.
+- `check` verifies a validated check constraint that references the declared
+  column.
+- `trigger-cap` verifies an unconditional before-insert row trigger on the
+  declared table.
+
+A check constraint or trigger is evidence supporting the written bound. State
+the maintained fan-out limit in the `reason`. Options that name unavailable or
+inapplicable objects fail the check. Set `reportUnverifiedColumnBounds: true`
+to list reason-only entries in one advisory per rule application.
 
 A non-unique column without a declaration still produces a finding. A declared
 column does not make `WHERE account_id > $1` bounded, exempt an unrestricted

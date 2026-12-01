@@ -51,7 +51,7 @@ fn statement_outline_preserves_whole_import_facts_for_every_demand() {
                         old, new,
                         "{relative}: values={values}, resources={resources}, per_item={per_item}"
                     );
-                    let entries = new.value_flow.replacement_statement_checks;
+                    let entries = new.value_flow.replacement_checks.statement_checks;
                     if values {
                         assert!(entries > 0);
                     } else {
@@ -59,7 +59,7 @@ fn statement_outline_preserves_whole_import_facts_for_every_demand() {
                     }
                     println!(
                         "STATEMENT_OUTLINE_ORACLE {}",
-                        serde_json::json!({"fixture":relative,"values":values,"resources":resources,"per_item":per_item,"old_checks":old.value_flow.replacement_statement_checks,"new_checks":entries,"complete_facts_equal":true})
+                        serde_json::json!({"fixture":relative,"values":values,"resources":resources,"per_item":per_item,"old_checks":old.value_flow.replacement_checks.statement_checks,"new_checks":entries,"complete_facts_equal":true})
                     );
                     pairs += 1;
                 }

@@ -82,7 +82,7 @@ fn plain(pattern: &BindingPattern<'_>) -> bool {
             object
                 .properties
                 .iter()
-                .all(|property| !property.computed && plain(&property.value))
+                .all(|property| !property.key.is_computed() && plain(&property.value))
                 && object
                     .rest
                     .as_ref()

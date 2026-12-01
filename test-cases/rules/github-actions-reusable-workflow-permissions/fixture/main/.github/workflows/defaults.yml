@@ -1,0 +1,5 @@
+name: Use repository defaults
+on: push
+jobs:
+  unstated:
+    uses: ./.github/workflows/release.yml

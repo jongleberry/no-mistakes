@@ -11,6 +11,18 @@ pub enum SqlQueryComplexity {
     RecursiveCte,
 }
 
+impl SqlQueryComplexity {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Materialized => "materialized",
+            Self::Lateral => "lateral",
+            Self::Union => "union",
+            Self::Distinct => "distinct",
+            Self::RecursiveCte => "recursive-cte",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SqlComplexQuery {
     pub line: usize,

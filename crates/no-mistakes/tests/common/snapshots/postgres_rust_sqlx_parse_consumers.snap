@@ -1,0 +1,33 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "consumers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/statement.ts",
+          "line": 3,
+          "message": "src/statement.ts:3: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"TRUNCATE accounts\");",
+          "target": "TRUNCATE"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

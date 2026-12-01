@@ -86,7 +86,7 @@ Conditional framework dispatch needs fixture coverage for every supported branch
 even when its cyclomatic complexity is below 30.
 
 Check coverage of added lines separately from whole-project coverage. Passing the
-project floor does not establish the Codecov patch floor; inspect the changed
+project floor does not establish the changed-line patch floor; inspect the changed
 lines in LCOV and cover error diagnostics with saved invalid fixtures before
 handoff. Wait for the patch check to finish after the workflow coverage job passes.
 
@@ -228,6 +228,18 @@ entry points. The contract builds debug artifacts locally and uses the existing
 Linux runtime artifacts in CI. The dedicated lockfile CI job feeds
 `Tests with coverage`, and the instrumented workspace suite still supplies
 lockfile coverage.
+
+Changes under `crates/no-mistakes-postgres-sql/` select
+`cargo test --locked -p no-mistakes-postgres-sql` plus
+`cargo test --locked -p no-mistakes --test suite_contracts postgres_sql_contract::`,
+which runs one saved SQL fixture through the rule runner. The crate's saved
+fixtures under `fixtures/postgres*` and `test-cases/rules/postgres-*` select the crate suite too.
+
+Changes under `crates/no-mistakes-postgres-engine/` select
+`cargo test --locked -p no-mistakes-postgres-engine --features test-instrumentation`
+plus `cargo test --locked -p no-mistakes --test suite_contracts postgres_engine_contract::`,
+which projects one saved TypeScript fixture through the executed-SQL API. Engine
+behavior tests, including the embedded statement API, live in the crate.
 
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared

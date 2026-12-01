@@ -138,6 +138,9 @@ impl ImportCollector {
                 ..Default::default()
             };
         } else {
+            for values in self.value_flow.callbacks.escapes.values_mut() {
+                values.sort_by_key(|value| value.offset);
+            }
             self.finish_default_mutations();
             finish_callable_assignment_facts(self);
             self.finalize_text_parameter_defaults();

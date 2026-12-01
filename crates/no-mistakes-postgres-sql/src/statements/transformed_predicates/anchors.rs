@@ -2,7 +2,7 @@ use super::super::row_variant::is_row_variant;
 use super::super::select::uses::{columns::bare, scope::BaseRel};
 use super::super::value::PlaceholderPositions;
 use super::super::SqlTransformedColumnProbeFact as Probe;
-use super::scope::{base_relations, owner, push_factor, qualifier};
+use super::scope::{base_relations, outer_column, owner, push_factor, qualifier};
 use sqlparser::ast::{
     visit_expressions, BinaryOperator as Op, Expr, InTarget, JoinOperator, TableWithJoins,
 };
@@ -11,17 +11,24 @@ use std::ops::ControlFlow;
 pub(super) struct Anchor {
     occurrence: String,
     probe: Probe,
+    correlated: bool,
 }
 
 pub(super) fn collect(
-    tables: &[TableWithJoins],
+    tables: &[&TableWithJoins],
     selection: Option<&Expr>,
     ctes: &[String],
+    outer: &[BaseRel],
     positions: PlaceholderPositions<'_>,
 ) -> Vec<Anchor> {
     let mut out = Vec::new();
     if let Some(expr) = selection {
-        conjuncts(expr, &base_relations(tables, ctes), positions, &mut out);
+        conjuncts(
+            expr,
+            (&base_relations(tables, ctes), outer),
+            positions,
+            &mut out,
+        );
     }
     for table in tables {
         let mut visible = Vec::new();
@@ -40,7 +47,7 @@ pub(super) fn collect(
             }
             if let Some(expr) = super::super::select::join_expr(&join.join_operator) {
                 let mut joined = Vec::new();
-                conjuncts(expr, &visible, positions, &mut joined);
+                conjuncts(expr, (&visible, outer), positions, &mut joined);
                 out.extend(joined.into_iter().filter(|anchor| {
                     visible[start..]
                         .iter()
@@ -54,27 +61,28 @@ pub(super) fn collect(
 
 fn conjuncts(
     expr: &Expr,
-    rels: &[BaseRel],
+    (rels, outer): (&[BaseRel], &[BaseRel]),
     positions: PlaceholderPositions<'_>,
     out: &mut Vec<Anchor>,
 ) {
     match expr {
-        Expr::Nested(inner) => conjuncts(inner, rels, positions, out),
+        Expr::Nested(inner) => conjuncts(inner, (rels, outer), positions, out),
         Expr::BinaryOp {
             left,
             op: Op::And,
             right,
         } => {
-            conjuncts(left, rels, positions, out);
-            conjuncts(right, rels, positions, out);
+            conjuncts(left, (rels, outer), positions, out);
+            conjuncts(right, (rels, outer), positions, out);
         }
         Expr::BinaryOp {
             left,
-            op: Op::Eq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq,
+            op: op @ (Op::Eq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq),
             right,
         } => {
-            record(left, right, rels, positions, out);
-            record(right, left, rels, positions, out);
+            let outer = if *op == Op::Eq { outer } else { &[] };
+            record(left, right, (rels, outer), positions, out);
+            record(right, left, (rels, outer), positions, out);
         }
         Expr::AnyOp {
             left,
@@ -82,7 +90,7 @@ fn conjuncts(
             right,
             ..
         } => {
-            record(left, right, rels, positions, out);
+            record(left, right, (rels, &[]), positions, out);
         }
         Expr::Between {
             expr,
@@ -90,7 +98,7 @@ fn conjuncts(
             low,
             high,
         } if independent(low, occurrence(rels, expr), rels, positions) => {
-            record(expr, high, rels, positions, out);
+            record(expr, high, (rels, &[]), positions, out);
         }
         _ => {}
     }
@@ -99,7 +107,7 @@ fn conjuncts(
 fn record(
     expr: &Expr,
     other: &Expr,
-    rels: &[BaseRel],
+    (rels, outer): (&[BaseRel], &[BaseRel]),
     positions: PlaceholderPositions<'_>,
     out: &mut Vec<Anchor>,
 ) {
@@ -109,12 +117,14 @@ fn record(
     let Some(occurrence) = occurrence(rels, expr) else {
         return;
     };
-    if !independent(other, Some(occurrence), rels, positions) {
+    let correlated = outer_column(other, rels, outer, positions);
+    if !correlated && !independent(other, Some(occurrence), rels, positions) {
         return;
     }
     let (table, candidate_tables) = owner(rels, qualifier(expr).as_deref());
     out.push(Anchor {
         occurrence: occurrence.to_string(),
+        correlated,
         probe: Probe {
             table,
             column,
@@ -173,13 +183,18 @@ fn occurrence<'a>(rels: &'a [BaseRel], expr: &Expr) -> Option<&'a str> {
     }
 }
 
-pub(super) fn for_column(anchors: &[Anchor], rels: &[BaseRel], expr: &Expr) -> Vec<Probe> {
+pub(super) fn for_column(
+    anchors: &[Anchor],
+    rels: &[BaseRel],
+    expr: &Expr,
+    comparison: bool,
+) -> Vec<Probe> {
     let Some(occurrence) = occurrence(rels, expr) else {
         return Vec::new();
     };
     anchors
         .iter()
-        .filter(|anchor| anchor.occurrence == occurrence)
+        .filter(|anchor| anchor.occurrence == occurrence && (comparison || !anchor.correlated))
         .map(|anchor| anchor.probe.clone())
         .collect()
 }

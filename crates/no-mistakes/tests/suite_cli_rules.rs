@@ -62,6 +62,8 @@ mod cli_check_react_empty_components;
 mod cli_postgres_snapshot_column_check_constraints;
 #[path = "cli_postgres_snapshot_polymorphic_target.rs"]
 mod cli_postgres_snapshot_polymorphic_target;
+#[path = "cli_postgres_snapshot_relational_storage.rs"]
+mod cli_postgres_snapshot_relational_storage;
 #[path = "common/git_tracked_rule.rs"]
 mod git_tracked_rule;
 #[path = "common/gitignore_fixture.rs"]
@@ -197,6 +199,8 @@ mod cli_gha_snapshot_no_poll_wait_job;
 mod cli_gha_snapshot_pinned_hash;
 #[path = "cli_gha_snapshot_pr_diff_range.rs"]
 mod cli_gha_snapshot_pr_diff_range;
+#[path = "cli_gha_snapshot_reusable_workflow_permissions.rs"]
+mod cli_gha_snapshot_reusable_workflow_permissions;
 #[path = "cli_gha_snapshot_run_command_policy.rs"]
 mod cli_gha_snapshot_run_command_policy;
 #[path = "cli_gha_snapshot_script_expressions.rs"]
@@ -324,6 +328,8 @@ mod cli_snapshot_dependabot_cooldown_policy;
 
 #[path = "cli_snapshot_complexity.rs"]
 mod cli_snapshot_complexity;
+#[path = "cli_snapshot_coverage_patch.rs"]
+mod cli_snapshot_coverage_patch;
 #[path = "cli_snapshot_crap.rs"]
 mod cli_snapshot_crap;
 #[path = "cli_snapshot_duplication.rs"]

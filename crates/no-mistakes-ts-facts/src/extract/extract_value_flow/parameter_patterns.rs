@@ -39,7 +39,7 @@ impl ImportCollector {
             }
             BindingPattern::ObjectPattern(object) => {
                 for property in &object.properties {
-                    if !property.computed {
+                    if !property.key.is_computed() {
                         if let Some(key) = write_targets::property_key(&property.key) {
                             let mut steps = projection.clone();
                             steps.push(ValueProjection::Member(key));

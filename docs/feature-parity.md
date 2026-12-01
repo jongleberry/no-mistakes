@@ -12,6 +12,18 @@ complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) shares the same prepared token analysis in CLI and Node check reports.
 
+The PostgreSQL statement family also checks configured Rust SQLx functions
+and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,
+no offset, and transformed UUID predicates share the prepared PostgreSQL
+statement facts used for SQL files and TypeScript and JavaScript executors.
+Rust-specific transaction, helper-flow, and annotation proofs are outside
+this frontend. See [Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
+
+The same four PostgreSQL statement rules also check
+[configured Python executors](configuration/rules.md#python-psycopg-executors)
+through the CLI and async Node API. This covers SQL literals on proven
+PostgreSQL driver connections and cursors.
+
 The opt-in [`package-json-export-target-prefix`](rules/package-json-export-target-prefix.md)
 rule checks Node package export target syntax in both CLI and async Node reports.
 
@@ -648,7 +660,10 @@ Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
 `DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, and
 `new HttpRequestMessage(HttpMethod.Get, "/users")` literals emit `http` edges
 to the file that already stores the matching route, and `client-call` edges in
-`server edges`. Interpolated `$"..."` URLs stay non-edges.
+`server edges`. The client call may include explicit type arguments, such as
+`GetFromJsonAsync<Report>("/reports")`. Standalone optional route parameters
+such as `{id?}` may be omitted, and catch-all parameters such as `{**path}`
+match the remaining path. Interpolated `$"..."` URLs stay non-edges.
 
 ```csharp
 app.MapGet("/users", UserHandlers.ListUsers);
@@ -752,6 +767,12 @@ by the configured producer and consumer globs. It emits the existing
 `queue-enqueue` and `queue-worker` edges. For example, a Java producer calling
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
+Rust record constructors and Ruby and Dart named producers decode supported
+string escapes. Static subscription literals in those languages use the same
+decoding when matching topics. Raw Rust and Dart literals preserve their
+backslashes. The scanner abstains when it cannot decode a literal.
+Ruby producers use the last proven topic in keyword order. A later unresolved
+keyword splat makes the topic uncertain.
 The virtual job identity is `<cluster>:<topic>` when a configured logical
 cluster or broker namespace is present and non-empty, and the bare topic
 otherwise. The queue name falls back to `default` when no cluster is set; that
@@ -772,17 +793,20 @@ consumer.subscribe(["mail.welcome"])
 ```go
 _ = &Writer{Topic: "mail.welcome"}
 _ = ProducerMessage{Topic: "mail.welcome"}
-consumer.SubscribeTopics([]string{"mail.welcome"}, nil)
+consumer.SubscribeTopics([]string{`mail.welcome`}, nil)
 ```
 
 ```rust
 FutureRecord::to("mail.welcome")
-BaseRecord::to("mail.welcome")
+BaseRecord::to(r#"mail.welcome"#)
 consumer.subscribe(&["mail.welcome"])
 ```
 
 ```ruby
-producer.produce(payload, topic: "mail.welcome")
+producer.produce(
+  JSON.generate(payload),
+  topic: "mail.welcome"
+)
 consumer.subscribe("mail.welcome")
 ```
 
@@ -929,8 +953,9 @@ and `$bus->dispatch($message)` lookups are non-edges. Static
 `Route::resource` / `Route::apiResource` forms with an `only` or `except`
 list (an options array or `->only([...])` / `->except([...])`, including
 after `->names([...])`), nested dotted names such as `photos.comments`,
-named `name:` / `controller:` arguments, and `Route::apiResources` maps
-emit one route fact per remaining standard action and omit excluded actions.
+named `name:` / `controller:` arguments (with optional `options:`), and
+`Route::apiResources` maps of complete literal-path/controller pairs emit one
+route fact per remaining standard action and omit excluded actions.
 `Route::apiResource` omits `create` and `edit`. Computed prefixes, computed
 names, nested routes using `->shallow()`, and `__DIR__` concatenation stay
 non-edges. A call that sets both
@@ -1042,8 +1067,9 @@ action (`index`, `create`, `new`, `show`, `edit`, `update`, `delete`). A
 trailing comment does not change those actions. Configured `test` trees
 contribute static HTTP client facts, with route extraction disabled there.
 Computed `scope path` blocks stay non-edges, including a `resources` macro
-nested inside one. A `resources` call with options such as `only:` stays a
-non-edge.
+nested inside one. A `resources` call with options such as `only:`, and a
+nested `resources ... do` block (including child resources or routes inside
+it), stay non-edges.
 
 | Feature          | TS/JS reference     | Elixir equivalent                                                                                                            |
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -1072,8 +1098,8 @@ end
 
 Nested brace aliases, wildcard imports, same-package refs without
 `alias`/`import`/`use`, computed `scope path` blocks (including a nested
-`resources` macro), `resources` calls with options, and `mix.lock` /
-`config.exs` native fallback are non-edges. The Elixir queue cell is declined because no
+`resources` macro), `resources` calls with options, nested `resources ... do`
+blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `mix.exs` plus non-test `.ex` files under configured apps. Any `.ex`/`.exs`
@@ -1232,7 +1258,7 @@ Queue cells that say `declined` are closed. Do not invent a framework for them.
 
 Keep using `rg` for holes the status table still marks `no` or later:
 Laravel resource routes with computed options or arguments, Phoenix resource
-routes with options, Kafka calls outside the documented literal shapes, and rule
+routes with options or nested `resources ... do` blocks, Kafka calls outside the documented literal shapes, and rule
 families that apply only to TS/JS or `.sql`
 ([#4740](https://github.com/jongleberry/no-mistakes/issues/4740)).
 
@@ -1476,6 +1502,13 @@ async Node `check()`, and prepared `analyzeProject()` check reports, flagging
 `<x>_type`/`<x>_id` (or configured suffix) pairs whose identifier column has no
 foreign key.
 
+The opt-in [`postgres-relational-storage`](rules/postgres-relational-storage.md)
+rule shares schema-catalog relational storage checks across Rust, CLI `check`,
+async Node `check()`, and prepared `analyzeProject()` check reports. It flags
+unknown column types, `uuid[]` columns, UUID and encoded-id columns without a
+foreign key, `json` / `jsonb` columns that have not been reviewed, and stale
+exceptions.
+
 The opt-in [grouping advice](rules/postgres-grouping-not-aggregation.md) shares
 prepared catalog and statement facts between selected raw PostgreSQL and embedded
 TS/JS SQL, including recovered template and `.append` fragments. All five shape
@@ -1507,3 +1540,7 @@ Categorized local changes have CLI and async Node parity:
 `testsPlan({ changes })`. The shared engine supports JavaScript package locks,
 SwiftPM versions 1–3, NuGet framework keys, JSON, Apple strings and .NET resource
 catalogs. Unsafe report input selects the full test suite.
+
+The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
+error-level lint prerequisites for JavaScript and TypeScript. CLI and Node
+check reports share the same static Oxlint and ESLint configuration support.

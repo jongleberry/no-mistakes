@@ -1,0 +1,9 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/**/*.rs']
+      executorNames: [query, query_as]
+      unanalyzableSql: advise

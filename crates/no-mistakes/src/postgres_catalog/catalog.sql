@@ -64,6 +64,10 @@ WITH selected AS (
       'constraintBacked', EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = i.indexrelid AND c.contype IN ('p', 'u', 'x')),
       'valid', i.indisvalid, 'ready', i.indisready, 'live', i.indislive, 'immediate', i.indimmediate,
       'predicate', pg_get_expr(i.indpred, i.indrelid), 'definition', pg_get_indexdef(i.indexrelid),
+      -- INCLUDE columns follow the key columns in indkey and are never expressions.
+      'includedColumns', COALESCE((SELECT jsonb_agg(ia.attname ORDER BY k.n)
+        FROM generate_series(i.indnkeyatts + 1, i.indnatts) k(n)
+        JOIN pg_attribute ia ON ia.attrelid = r.oid AND ia.attnum = i.indkey[k.n - 1]), '[]'::jsonb),
       'keys', (SELECT jsonb_agg(jsonb_build_object(
         'column', a.attname,
         'opclass', quote_ident(opns.nspname) || '.' || quote_ident(op.opcname),
@@ -92,14 +96,20 @@ WITH selected AS (
       'defaultExpression', CASE WHEN a.attgenerated = '' THEN pg_get_expr(d.adbin, d.adrelid) END,
       'generated', CASE a.attgenerated WHEN 's' THEN 'stored' WHEN 'v' THEN 'virtual' END,
       'generatedExpression', CASE WHEN a.attgenerated <> '' THEN pg_get_expr(d.adbin, d.adrelid) END,
-      'identity', NULLIF(a.attidentity, '')
+      'identity', NULLIF(a.attidentity, ''),
+      -- Only a collation other than the type's default; a type with no collation never has one.
+      'collation', (SELECT quote_ident(cn.nspname) || '.' || quote_ident(co.collname)
+        FROM pg_collation co JOIN pg_namespace cn ON cn.oid = co.collnamespace
+        WHERE co.oid = a.attcollation
+          AND a.attcollation <> (SELECT t.typcollation FROM pg_type t WHERE t.oid = a.atttypid))
     ) || CASE WHEN __COMPLETE__ THEN jsonb_build_object('comment', col_description(r.oid, a.attnum))
               ELSE '{}'::jsonb END)
       FROM (SELECT attrelid, attnum, attname, atttypid, atttypmod, attnotnull, attgenerated,
-              attidentity, row_number() OVER (ORDER BY attnum) AS position
+              attidentity, attcollation, row_number() OVER (ORDER BY attnum) AS position
             FROM pg_attribute WHERE attrelid = r.oid AND attnum > 0 AND NOT attisdropped) a
       LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum), '{}'::jsonb),
-    'primaryKey', (SELECT jsonb_build_object('columns', c.columns) FROM constraints c
+    'primaryKey', (SELECT jsonb_build_object('columns', c.columns, 'definition', c.definition)
+                   FROM constraints c
                    WHERE c.conrelid = r.oid AND c.contype = 'p'),
     'uniqueConstraints', COALESCE((SELECT jsonb_object_agg(c.name,
       jsonb_build_object('columns', c.sql_columns)) FROM constraints c
@@ -116,7 +126,8 @@ WITH selected AS (
     'foreignKeys', COALESCE((SELECT jsonb_object_agg(c.name, jsonb_build_object(
       'columns', c.columns, 'referencedTable', c.referenced_table,
       'referencedColumns', c.referenced_columns, 'onDelete', c.on_delete,
-      'onUpdate', c.on_update, 'validated', c.validated, 'deferrable', c.deferrable)) FROM constraints c
+      'onUpdate', c.on_update, 'validated', c.validated, 'deferrable', c.deferrable,
+       'definition', c.definition)) FROM constraints c
       WHERE c.conrelid = r.oid AND c.contype = 'f'), '{}'::jsonb),
     'checkConstraints', COALESCE((SELECT jsonb_object_agg(c.name, jsonb_build_object(
       'definition', c.definition, 'validated', c.validated)) FROM constraints c
@@ -156,6 +167,12 @@ WITH selected AS (
         AND r.relkind IN ('r', 'p')))
     AND NOT EXISTS (SELECT 1 FROM extension_members e
                                         WHERE e.classid = 'pg_type'::regclass AND e.objid = t.oid)
+), extensions AS (
+  -- Database-wide, keyed by name: drift in an installed extension or its version shows here.
+  -- Objects an extension owns stay excluded from every other section.
+  SELECT quote_ident(e.extname) AS key,
+    jsonb_build_object('schema', n.nspname, 'version', e.extversion) AS value
+  FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
 ), views AS (
   SELECT quote_ident(r.relname) AS key, jsonb_build_object('materialized', r.relkind = 'm',
     'definition', pg_get_viewdef(r.oid, true), 'comment', obj_description(r.oid, 'pg_class'),
@@ -168,6 +185,7 @@ SELECT jsonb_build_object('formatVersion', 2, 'coverage', __COVERAGE__, 'schema'
   || CASE WHEN __COMPLETE__ THEN jsonb_build_object(
     'functions', COALESCE((SELECT jsonb_object_agg(key, value) FROM functions), '{}'::jsonb),
     'enums', COALESCE((SELECT jsonb_object_agg(key, value) FROM enums), '{}'::jsonb),
+    'extensions', COALESCE((SELECT jsonb_object_agg(key, value) FROM extensions), '{}'::jsonb),
     'views', COALESCE((SELECT jsonb_object_agg(key, value) FROM views), '{}'::jsonb)
   ) ELSE '{}'::jsonb END
   __SEARCH_PATH_EVIDENCE__

@@ -41,3 +41,35 @@ fn sql_verdict_reports_have_independent_opt_in_sinks() {
     );
     assert_eq!(*first, standalone);
 }
+
+#[test]
+fn assembled_fragment_skip_counts_match_standalone_check() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "rules",
+        "postgres-no-offset",
+        "fixture",
+        "assembled-fragments",
+    ]);
+    let standalone = parse_json(
+        crate::check_json_impl(crate::options::test_json_arg(json!({
+            "root": root,
+            "config": ".no-mistakes.yml",
+            "includeSqlVerdicts": true
+        })))
+        .unwrap(),
+    );
+    assert_eq!(
+        standalone["sqlSkippedStatements"],
+        json!({"postgres-no-offset": 3, "postgres-sql-shape-policy": 3})
+    );
+    let aggregate = parse_json(
+        analyze_project_json_impl(crate::options::test_json_arg(json!({
+            "root": root,
+            "config": ".no-mistakes.yml",
+            "reports": [{"type": "check", "includeSqlVerdicts": true}]
+        })))
+        .unwrap(),
+    );
+    assert_eq!(aggregate["reports"][0]["result"], standalone);
+}

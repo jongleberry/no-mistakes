@@ -31,6 +31,9 @@ pub(super) fn is_anonymous_class(expr: &Expression<'_>) -> bool {
 }
 
 pub(super) fn property_key_name(key: &PropertyKey<'_>, source: &str) -> Option<String> {
+    if let PropertyKey::StaticNumericLiteral(literal) | PropertyKey::NumericLiteral(literal) = key {
+        return Some(literal.value.to_string());
+    }
     if let Some(name) = key.static_name().and_then(|n| n.into_cow_str()) {
         return Some(name.into_owned());
     }

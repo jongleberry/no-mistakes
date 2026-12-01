@@ -90,7 +90,7 @@ impl ScopeVisitor<'_> {
             let TSSignature::TSPropertySignature(property) = signature else {
                 continue;
             };
-            if property.computed || property.optional {
+            if property.key.is_computed() || property.optional {
                 continue;
             }
             let Some(key) =

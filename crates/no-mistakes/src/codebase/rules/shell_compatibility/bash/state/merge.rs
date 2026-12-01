@@ -118,6 +118,7 @@ impl State {
         self.active |= other.active;
         self.nocasematch |= other.nocasematch;
         self.nounset_effect = merge_nounset_effect(self.nounset_effect, other.nounset_effect);
+        self.nounset_revision = self.nounset_revision.max(other.nounset_revision);
         self.must_locals
             .retain(|name| other.must_locals.contains(name));
         self.may_locals.extend(other.may_locals.iter().cloned());

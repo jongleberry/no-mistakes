@@ -2,6 +2,24 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "bodyless": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "bodyless-routine-catalog.json: could not verify column reads in function bodyless_reader"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "incomplete": {
     "exitCode": 1,
     "report": {

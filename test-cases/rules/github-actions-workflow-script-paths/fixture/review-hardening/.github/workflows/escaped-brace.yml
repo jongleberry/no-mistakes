@@ -1,0 +1,9 @@
+on:
+  push:
+    paths: ['scripts/\{build\}.sh']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash 'scripts/{build}.sh'
+      - run: bash scripts/uncovered.sh

@@ -1,10 +1,14 @@
 use super::{
-    extract_dotnet, extract_elixir, extract_go, extract_jvm, extract_php, extract_ruby,
-    extract_rust, normalize_route_pattern,
+    extract_dotnet, extract_elixir, extract_jvm, extract_php, extract_ruby, extract_rust,
+    normalize_route_pattern,
 };
 
 fn python_paths(source: &str) -> Vec<String> {
     super::extract_python(source, &super::super::strip::mask_strings(source))
+}
+
+fn extract_go(source: &str) -> Vec<String> {
+    super::extract_go(source, &super::go_in_code(source))
 }
 
 #[test]
@@ -120,4 +124,51 @@ fn client_argument_boundaries_preserve_static_literals() {
     ));
     assert_eq!(extract_ruby(ruby), ["/bare", "/users", "/wrapped"]);
     assert!(extract_ruby(computed_ruby).is_empty());
+}
+
+#[test]
+fn go_client_calls_in_raw_string_examples_are_not_edges() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/client.go"
+    ));
+    assert_eq!(extract_go(source), ["/exports", "/reports"]);
+}
+
+#[path = "http_client_recovery_tests.rs"]
+mod recovery;
+
+#[test]
+fn opposite_quotes_do_not_end_static_url_literals() {
+    let python = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/client.py"
+    ));
+    let ruby = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/client.rb"
+    ));
+    let php = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/client.php"
+    ));
+    assert_eq!(
+        python_paths(python),
+        ["/escaped-python", "/teams", "/users"]
+    );
+    assert_eq!(
+        extract_ruby(ruby),
+        [
+            "/escaped-bare",
+            "/escaped-net",
+            "/escaped-ruby",
+            "/exports",
+            "/teams",
+            "/users"
+        ]
+    );
+    assert_eq!(
+        extract_php(php),
+        ["/escaped-php", "/escaped-request", "/teams", "/users"]
+    );
 }

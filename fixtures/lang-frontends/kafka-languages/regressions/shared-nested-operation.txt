@@ -1,0 +1,1 @@
+client.send({ docs: 'example.send("ghost.nested")', topic: "mail.welcome" });

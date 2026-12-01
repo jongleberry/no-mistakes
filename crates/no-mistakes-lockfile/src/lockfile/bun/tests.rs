@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_support::fixture_text;
 
 const SAMPLE: &str = r#"{
   "lockfileVersion": 0,
@@ -76,40 +77,67 @@ fn parse_empty_specifier_version() {
 }
 
 #[test]
-fn parse_jsonc_line_comment() {
-    let content = "{\n  // lockfileVersion comment\n  \"packages\": {\n    \"pkg\": [\"pkg@1.0.0\", {}, {\"integrity\": \"sha512-x\"}]\n  }\n}";
-    let pkgs = parse(content);
-    assert_eq!(pkgs.len(), 1);
-    assert_eq!(pkgs[0].name, "pkg");
+fn parse_bun_jsonc_with_comments_after_trailing_commas() {
+    let content = fixture_text("fixtures/lockfile/bun-jsonc/comments/bun.lock");
+    let packages = parse_checked(&content).expect("valid Bun JSONC");
+    assert_eq!(parse(&content), packages);
+    assert_eq!(packages.len(), 1);
+    assert_eq!(packages[0].name, "pkg");
+    assert_eq!(packages[0].version, "1.0.0");
+    assert_eq!(
+        packages[0].fingerprint,
+        "https://packages.example/pkg?label=\"value\"/*inside*/"
+    );
 }
 
 #[test]
-fn parse_jsonc_block_comment() {
-    let content = "{\n  /* a block comment */\n  \"packages\": {\n    \"pkg\": [\"pkg@2.0.0\", {}, {\"integrity\": \"sha512-y\"}]\n  }\n}";
-    let pkgs = parse(content);
-    assert_eq!(pkgs[0].version, "2.0.0");
+fn parse_bun_jsonc_keeps_rejecting_malformed_documents() {
+    for fixture in [
+        "missing-comma",
+        "loose-key",
+        "unterminated-comment",
+        "raw-newline",
+        "unicode-whitespace",
+    ] {
+        let content = fixture_text(format!("fixtures/lockfile/bun-jsonc/{fixture}/bun.lock"));
+        assert!(parse(&content).is_empty(), "{fixture}");
+        assert_eq!(
+            parse_checked(&content),
+            Err(BunValidationError::Malformed),
+            "{fixture}"
+        );
+    }
 }
 
 #[test]
-fn parse_jsonc_trailing_comma() {
-    let content = "{\n  \"packages\": {\n    \"pkg\": [\"pkg@3.0.0\", {}, {\"integrity\": \"sha512-z\"}],\n  }\n}";
-    let pkgs = parse(content);
-    assert_eq!(pkgs[0].version, "3.0.0");
+fn parse_bun_jsonc_rejects_non_json_control_whitespace() {
+    let template = fixture_text("fixtures/lockfile/bun-jsonc/control-whitespace/bun.lock");
+    for whitespace in ["\u{000b}", "\u{000c}"] {
+        let content = template.replace("__JSON_GAP__", whitespace);
+        assert!(parse(&content).is_empty());
+        assert_eq!(parse_checked(&content), Err(BunValidationError::Malformed));
+    }
 }
 
 #[test]
-fn strip_jsonc_preserves_slash_in_string() {
+fn parse_bun_jsonc_accepts_an_escaped_newline_in_a_string() {
+    let content = fixture_text("fixtures/lockfile/bun-jsonc/escaped-newline/bun.lock");
+    let packages = parse_checked(&content).expect("valid JSON escape");
+    assert_eq!(packages[0].fingerprint, "first\nsecond");
+}
+
+#[test]
+fn parse_bun_jsonc_accepts_json_tabs_and_comment_whitespace() {
+    let content = fixture_text("fixtures/lockfile/bun-jsonc/tab-whitespace/bun.lock");
+    let packages = parse_checked(&content).expect("valid Bun JSONC whitespace");
+    assert_eq!(packages[0].name, "pkg");
+}
+
+#[test]
+fn parse_preserves_slash_in_string() {
     let content = r#"{"packages": {"pkg": ["https://example.com/pkg@1.0.0", {}, {"integrity": "sha512-x"}]}}"#;
     let pkgs = parse(content);
     assert_eq!(pkgs[0].version, "1.0.0");
-}
-
-#[test]
-fn strip_jsonc_block_comment_preserves_newlines() {
-    // Block comment spanning multiple lines — newlines preserved so line numbers stay intact.
-    let content = "{\n  /*\n   multi-line\n   comment\n  */\n  \"packages\": {}\n}";
-    let pkgs = parse(content);
-    assert!(pkgs.is_empty());
 }
 
 #[test]
@@ -132,24 +160,6 @@ fn parse_real_bun_lock_four_element_tuple() {
     assert_eq!(pkgs[0].name, "is-fullwidth-code-point");
     assert_eq!(pkgs[0].version, "3.0.0");
     assert_eq!(pkgs[0].fingerprint, "sha512-zqk+299z");
-}
-
-#[test]
-fn strip_jsonc_string_with_escape() {
-    // A backslash-escape inside a JSON string (e.g. \") must pass through intact
-    // and must not confuse the state machine into ending the string early.
-    let input = r#"{"key": "a\"b"}"#; // literally: {"key": "a\"b"}
-    let out = strip_jsonc(input);
-    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(v["key"], "a\"b");
-}
-
-#[test]
-fn strip_jsonc_lone_slash_passes_through() {
-    // A "/" followed by something other than "/" or "*" passes through unchanged.
-    // Uses " / " so the slash is not the last byte (which would skip the inner check).
-    let out = strip_jsonc("{} / {}");
-    assert!(out.contains('/'), "lone slash should be preserved: {out:?}");
 }
 
 #[test]

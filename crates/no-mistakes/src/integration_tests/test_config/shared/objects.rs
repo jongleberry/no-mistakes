@@ -80,7 +80,7 @@ fn property_expression_deep_inner<'a>(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                if property.computed || property.method {
+                if property.key.is_computed() || property.method {
                     continue;
                 }
                 if property_key_name(&property.key).as_deref() == Some(name) {

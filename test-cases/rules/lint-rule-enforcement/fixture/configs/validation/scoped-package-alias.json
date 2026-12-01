@@ -1,0 +1,1 @@
+{"rules":{"no-redeclare":"error"},"overrides":[{"files":["**/*.js"],"rules":{"@typescript-eslint/oxlint-plugin/no-redeclare":"off"}}]}

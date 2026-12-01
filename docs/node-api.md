@@ -13,11 +13,20 @@ directly; `ComplexityRuleOptions`, `ComplexityFolderThreshold`,
 `ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
 exported from `no-mistakes`.
 
+The opt-in [`coverage-patch`](rules/coverage-patch.md) rule runs through async
+`check()` and `analyzeProject()` with the same diff and LCOV inputs as the CLI.
+The package exports `CoveragePatchRuleOptions`.
+
 The opt-in [`crap`](rules/crap.md) rule uses the same LCOV inputs and score
 limits in CLI `check`, async Node `check()`, and `analyzeProject()`.
 The package exports `CrapRuleOptions` and `CrapScope`.
 
 [`duplication`](rules/duplication.md) also runs in async check reports. The package exports its rule options.
+
+With `includeSqlVerdicts: true`, async `check()` and the check reports in
+`analyzeProject()` expose `sqlSkippedStatements` when the SQL verdict ledger
+contains unresolved executor sites. The counts match
+[the CLI report](cli/check.md).
 
 The opt-in [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
 rule uses the same YAML configuration and report fields in CLI `check`,
@@ -52,8 +61,8 @@ an explicit empty array bans no statement kinds. `bannedSettings` and
 `bannedClauses` apply independently. `PostgresSqlStatementPolicyOptions` describes
 the YAML rule options, including the values of `PostgresSqlStatementPolicyClause`
 accepted by `bannedClauses`. Set these options in the configuration file selected
-by `config`. The same type exposes `singleStatementTransactions` for selected
-standalone SQL files.
+by `config`. The same type exposes `singleStatementTransactions` and
+`planEvidence` for standalone SQL files.
 
 `check()` and check reports in `analyzeProject()` share the CLI's
 [integration annotation discovery scope](cli/check.md#integration-annotation-discovery).
@@ -120,6 +129,8 @@ unresolved refs/repositories use the shared policy. Configure the optional
 can have separate credential and ref rows. See the
 [rule contract](rules/github-actions-checkout-credentials.md#analysis).
 
+Configured [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.
+
 The configured [`github-actions-job-permissions`](rules/github-actions-job-permissions.md)
 rule also runs through the existing asynchronous `check()` and
 `analyzeProject()` check-report APIs, with the same findings, advisories, and
@@ -136,11 +147,18 @@ and pattern selection. The exported `NoSingleEnqueueInLoopOptions` and
 the runtime entrypoints and report fields are unchanged. See the
 [target selection contract](rules/no-single-enqueue-in-loop.md#options-and-defaults).
 
+The `postgres-bounded-statements` application accepts named catalog evidence
+through `PostgresColumnBoundEvidence` and can report reason-only declarations
+with `reportUnverifiedColumnBounds`.
+[Column bounds](rules/postgres-bounded-statements.md#per-column-bounds)
+
 [`postgres-table-shape`](rules/postgres-table-shape.md) accepts `matchColumns`,
 `commentReasonTokens`, `matchDefaultOnlyRangePartition`, and `reportDuplicateColumnSets` in the config loaded by asynchronous `check()` and
 `analyzeProject()` check reports. The package exports `PostgresTableShapeOptions`
 and `PostgresTableShape` for consumers authoring these configurations.
 The options support `sqlInclude`, `reportUnreferencedObjects`, and `reportWriteOnlyColumns` for catalog usage checks.
+The options support `reportDiscriminantTriggers` for single-lookup parent guards.
+The options support `reportDuplicateCountOwners` for advisory review of stored counts that a catalog view also computes.
 
 `queue-rate-limit-error-delay` runs through async `check({ root, config })` and
 `analyzeProject()` check reports with the same findings, advisories,
@@ -548,7 +566,7 @@ and `importers` stay TypeScript.
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
 | Global `--verbose-timings` | `collectDiagnostics(operation, ...args)` returns `{ result, diagnostics }` without stderr |
 | Global `--progress` | Pass `diagnosticsId` and poll `diagnosticsSnapshot({ id })`; stderr-free live snapshots |
-| `check` | `check(options)`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
+| `check` | `check(options)`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
 | `config resolve [--view declared]`           | `resolveConfig(options)`                                                                                                                                                                                                                                                   |
 | `lock status` | `lockStatus()` (shared-lock probe of the selected location without waiting) |
 | `data-pw`                                  | `dataPw(options)`                                                                                                                                                                                                                                                          |
@@ -585,7 +603,7 @@ queue facts as the CLI. See [feature parity](feature-parity.md).
 
 `queueCheck()` reports `shared-queue-rate-limit` when a processor throws `RateLimitError` or calls `.rateLimit()` on a queue that carries more than one known job name, and abstains when that set is unknown.
 `queueCheck()` also reports `worker-rate-limit-per-process` when `.rateLimit()` is called on a binding that resolves to a `Worker`, a `Worker` subclass, or a configured worker factory, and abstains with a diagnostic on `QueueReport.diagnostics` only when an unresolved receiver's binding originates from a queue module or worker construction. On a multi-job queue, calling `worker.rateLimit()` inside a processor emits both `shared-queue-rate-limit` and `worker-rate-limit-per-process`.
-Pass `{ includeDiagnostics: true }` to `queueCheck()` (or `{ type: "queueCheck", includeDiagnostics: true }` in `analyzeProject()`, typed by `QueueCheckOptions` and `BatchedQueueCheckOptions`) to receive a `QueueCheckReport` (`{ findings, diagnostics }`) instead of the default bare `QueueCheckFinding[]` array.
+Pass `{ includeDiagnostics: true }` to `queueCheck()` (or `{ type: "queueCheck", includeDiagnostics: true }` in `analyzeProject()`, typed by `QueueCheckOptions` and `BatchedQueueCheckOptions`) to receive a `QueueCheckReport` (`{ findings, diagnostics }`) instead of the default bare `QueueCheckFinding[]` array. The diagnostics include `debounce-ttl` abstentions when deduplication options are dynamic.
 Aggregate `check()` also surfaces unresolved `worker-rate-limit-per-process` receiver diagnostics in `CheckReport.warnings` without turning a clean run into a failure.
 Source directives for `queues-check` suppress these warnings in aggregate `check()` and batched `check` queries. Set `includeSuppressed: true` to see matching warnings in the suppression ledger.
 Import the exported `QueueRateLimitFindingKind` type for the rate-limit-specific values `"shared-queue-rate-limit" | "worker-rate-limit-per-process"`.
@@ -1148,6 +1166,10 @@ in `CheckReport.rules` and unprovable trigger or script diagnostics appear in
 `GithubActionsStepTimeoutsAllowEntry`, including per-action `actionCaps` and
 `onlyConfiguredActions`. Dynamic `uses:` steps that cannot be proved within the
 strictest configured action cap appear in `CheckReport.advisories` by default.
+Without an explicit cap override, a literal timeout above `maxMinutes` appears
+in `CheckReport.rules` for steps the rule checks, including dynamic action
+references. With `onlyConfiguredActions: true`, static action references must
+match an `actionCaps` family to be checked.
 
 The opt-in [`github-actions-no-poll-wait-job`](rules/github-actions-no-poll-wait-job.md)
 runs through async `check()` and `analyzeProject()` check reports with the same
@@ -1256,6 +1278,12 @@ files. Excluded defaults suppress those warnings; exclusions that are not
 default names or are never imported from the configured module and called in
 scoped files produce unused-entry warnings. See [executor selection](configuration/rules.md#postgresql-executor-selection).
 
+Async `check()` also returns statement rule findings for
+[configured Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
+It also recognizes [configured Python executors](configuration/rules.md#python-psycopg-executors).
+The same `RuleFinding` report identifies the source path and line.
+
+
 The opt-in [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
 rule runs through the existing asynchronous `check()` API and the same rule
 configuration as `no-mistakes check`; it adds no runtime export. Its public
@@ -1301,6 +1329,12 @@ The [`postgres-polymorphic-target`](rules/postgres-polymorphic-target.md)
 catalog rule runs through async `check()` and `analyzeProject()` check reports;
 it adds no runtime export. Import `PostgresPolymorphicTargetOptions` and
 `PostgresPolymorphicTargetAllowEntry` from `no-mistakes`.
+
+The [`postgres-relational-storage`](rules/postgres-relational-storage.md)
+catalog rule runs through async `check()` and `analyzeProject()` check reports;
+it adds no runtime export. Import `PostgresRelationalStorageOptions`,
+`PostgresRelationalStorageTypeEntry`, and
+`PostgresRelationalStorageColumnEntry` from `no-mistakes`.
 
 The always-advisory [`postgres-grouping-not-aggregation`](rules/postgres-grouping-not-aggregation.md)
 rule runs through the existing asynchronous `check()` and `analyzeProject()` check
@@ -1378,3 +1412,14 @@ uses `attributePaths` to narrow matching fixture tests when it can trace their
 reads and all loader uses in the file; by default it selects all matching
 tests. Configured matchers reuse prepared source contents. See
 [changes configuration](configuration/changes.md).
+
+Configured [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) applications
+run through `check()` and `analyzeProject()` check reports. Use
+`LintRuleEnforcementOptions` and `LintRuleEnforcementLinter` for configuration.
+The existing asynchronous `checkJson` binding returns the same `RuleFinding`
+rows as the CLI.
+
+When `lint-rule-enforcement` reports an unproven `no-var` prerequisite
+that caused `vitest-default-excludes` to abstain, the finding's
+`FindingCause.kind` is `lint-prerequisite` and `callee` is the dependent
+analyzer ID.

@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      encodedIdTypes:
+        - type: user_id
+          reason: prefixed user identifiers stored as text
+        - type: USER_ID
+          reason: same type written again

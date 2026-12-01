@@ -10,6 +10,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 
 mod boundaries;
 mod default;
+mod deferred_expansions;
 mod fn_summary;
 mod loops;
 mod observe;
@@ -17,10 +18,14 @@ mod pending_calls;
 mod prefix;
 mod unset_fn;
 
+pub(in super::super) use deferred_expansions::{dead_arm, enclosing_function, DeferredExpansions};
 pub(super) use fn_summary::FnSummaries;
 
 pub(super) struct Flow<'a> {
     pub state: State,
+    pub call_time_hits: FxHashSet<(&'a str, usize)>,
+    isolated_deferred: FxHashMap<&'a str, usize>,
+    deferred_advisory_offsets: FxHashMap<usize, usize>,
     pub unanalyzable: Vec<(usize, String)>,
     frames: Vec<Frame<'a>>,
     incoming: Boundary<'a>,
@@ -30,6 +35,7 @@ pub(super) struct Flow<'a> {
     live_functions: FxHashMap<&'a str, usize>,
     active_functions: FxHashMap<&'a str, usize>,
     redefined_functions: FxHashSet<&'a str>,
+    deferred_expansions: FxHashMap<usize, DeferredExpansions<'a>>,
     fn_exits: FxHashSet<&'a str>,
     fn_nonempty: FxHashMap<&'a str, FxHashSet<String>>,
     fn_must_empty: FxHashMap<&'a str, FxHashSet<String>>,
@@ -95,7 +101,21 @@ impl<'a> Flow<'a> {
             || self.in_conditional_frame();
         self.forget_function_unset(words, conditional_unset);
         self.record_pending_call(index, &command.words, words, conditional_unset, write_sets);
-        self.run_command(index, outgoing, redirected, leave, write_sets, analyze);
+        let returning = words.first().is_some_and(|word| word.raw == "return")
+            && (leave == Leave::Flow
+                || (redirected
+                    && self.compute_leave(words, command.scope, outgoing, false) == Leave::Flow));
+        self.run_command(
+            index,
+            outgoing,
+            redirected,
+            (leave, returning),
+            write_sets,
+            analyze,
+        );
+        if write_sets.called_function(index).is_none() {
+            self.record_isolated_call(&command.words, write_sets);
+        }
         self.update_pending(words, incoming, outgoing, compound, redirected, leave);
         None
     }
@@ -118,26 +138,6 @@ impl<'a> Flow<'a> {
         }
     }
 
-    fn compute_leave(
-        &self,
-        words: &[&super::super::lex::Word<'a>],
-        scope: usize,
-        outgoing: Boundary<'a>,
-        redirected: bool,
-    ) -> Leave {
-        if !redirected && matches!(outgoing, Boundary::End | Boundary::CaseArm(_)) {
-            super::guard::leaves(
-                words,
-                scope,
-                &self.frames,
-                &self.fn_exits,
-                &self.live_functions,
-            )
-        } else {
-            Leave::None
-        }
-    }
-
     fn record_jump(
         &mut self,
         words: &[&super::super::lex::Word<'a>],
@@ -146,12 +146,8 @@ impl<'a> Flow<'a> {
         redirected: bool,
     ) {
         let head = words.first().map(|w| w.raw);
-        if leave == Leave::Flow {
-            if head == Some("return") {
-                self.record_function_return();
-            } else {
-                self.record_loop_jump(loop_levels(words), head == Some("break"));
-            }
+        if leave == Leave::Flow && head != Some("return") {
+            self.record_loop_jump(loop_levels(words), head == Some("break"));
         } else if !redirected
             && matches!(outgoing, Boundary::End | Boundary::CaseArm(_))
             && matches!(head, Some("break" | "continue"))

@@ -124,7 +124,7 @@ fn origin(expr: &Expression<'_>, value: &ValueExpression) -> Option<TextOrigin> 
                 if property.method || property.kind != oxc_ast::ast::PropertyKind::Init {
                     return None;
                 }
-                if property.computed {
+                if property.key.is_computed() {
                     fields.clear();
                     continue;
                 }

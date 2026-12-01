@@ -1,6 +1,6 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const { repoRelativeFilename } = require("./module-mock-helpers");
 const postgresExecutor = require("./postgres-executor");
 const postgresQueryText = require("./postgres-query-text");
@@ -119,14 +119,21 @@ function mapCallArgument(node) {
   };
 }
 
-function databaseCallStatus(node, bindings) {
+function databaseCallStatus(node, bindings, invokedOnly = false) {
   let unresolved = false;
   const visit = (current) => {
     if (!current || typeof current !== "object") return null;
+    if (invokedOnly && current !== node && isFunction(current)) {
+      const argument = unwrapTransparentParent(current);
+      const call = argument.parent;
+      if (call?.type !== "CallExpression" || !call.arguments.includes(argument)) return null;
+    }
     if (current.type === "CallExpression") {
       const disposition = callDisposition(current, bindings);
       if (disposition === "call") return "call";
       if (disposition === "unresolved") unresolved = true;
+      const callee = unwrapExpression(current.callee);
+      if (invokedOnly && isFunction(callee) && visit(callee.body) === "call") return "call";
     }
     for (const child of childNodes(current)) {
       if (visit(child) === "call") return "call";
@@ -163,7 +170,7 @@ function functionFromDefinition(def) {
   return null;
 }
 
-function callbackContainsExecutor(callback, bindings, context) {
+function callbackContainsExecutor(callback, bindings, context, invokedOnly = false) {
   callback = unwrapExpression(callback);
   if (!callback) return false;
   if (
@@ -171,7 +178,7 @@ function callbackContainsExecutor(callback, bindings, context) {
     callback.type === "FunctionExpression" ||
     callback.type === "FunctionDeclaration"
   ) {
-    const status = databaseCallStatus(callback, bindings);
+    const status = databaseCallStatus(callback, bindings, invokedOnly);
     if (status === "call") return true;
     return status === "unresolved" ? "unresolved" : false;
   }
@@ -190,7 +197,7 @@ function callbackContainsExecutor(callback, bindings, context) {
     return false;
   for (const def of variable?.defs ?? []) {
     const fn = functionFromDefinition(def);
-    const status = fn ? databaseCallStatus(fn, bindings) : null;
+    const status = fn ? databaseCallStatus(fn, bindings, invokedOnly) : null;
     if (status === "call") return true;
     if (status === "unresolved") return "unresolved";
   }

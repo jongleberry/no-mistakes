@@ -1,43 +1,22 @@
 use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
-use sqlparser::ast::{Query, Select, SetExpr, Statement};
+use no_mistakes_postgres_sql::star_projection::{
+    keeps_narrowing, narrowed_ctes, query_order, visible_items,
+};
+use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, SetOperator, Statement};
 
 mod dml;
 mod exprs;
 mod factors;
 mod items;
+mod types;
 use dml::{collect_delete, collect_insert, collect_table_expr, collect_update};
 use exprs::walk_subqueries;
-use factors::{collect_rels, extend_outer};
+use factors::order_subqueries;
+use factors::{collect_rels, collect_select_rels, extend_outer};
 use items::collect_items;
+pub(super) use types::{FragmentStar, Rel, Scope};
 
 pub(super) const SYNTHETIC_TARGET: &str = "__nm_frag_target";
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct FragmentStar {
-    pub(super) returning: bool,
-    pub(super) physical_target: bool,
-    pub(super) qualifier: Option<String>,
-    pub(super) relation: Option<String>,
-    pub(super) within_function: Option<String>,
-    pub(super) line: usize,
-}
-
-#[derive(Clone)]
-pub(super) struct Rel {
-    pub(super) table: String,
-    pub(super) alias: Option<String>,
-    pub(super) join_aliases: Vec<String>,
-    pub(super) is_local_derived: bool,
-    pub(super) physical_target: bool,
-    pub(super) hidden_by_join_alias: bool,
-    pub(super) depth: usize,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct Scope<'a> {
-    pub(super) ctes: &'a [String],
-    pub(super) outer_rels: &'a [Rel],
-}
 
 pub(super) fn collect_statements(
     statements: &[Statement],
@@ -75,6 +54,17 @@ pub(super) fn collect_query(
     in_exists: bool,
     out: &mut Vec<FragmentStar>,
 ) {
+    collect_query_projection(query, scope, in_exists, false, &[], out);
+}
+
+fn collect_query_projection(
+    query: &Query,
+    scope: Scope<'_>,
+    in_exists: bool,
+    narrowed: bool,
+    outer_order: &[OrderByExpr],
+    out: &mut Vec<FragmentStar>,
+) {
     let mut ctes = scope.ctes.to_vec();
     if let Some(with) = &query.with {
         if with.recursive {
@@ -82,12 +72,20 @@ pub(super) fn collect_query(
                 ctes.push(ident_ref(&cte.alias.name));
             }
         }
+        let narrowed_ctes = narrowed_ctes(query);
         for cte in &with.cte_tables {
             let cte_scope = Scope {
                 ctes: &ctes,
                 outer_rels: scope.outer_rels,
             };
-            collect_query(&cte.query, cte_scope, false, out);
+            collect_query_projection(
+                &cte.query,
+                cte_scope,
+                false,
+                narrowed_ctes.contains(&ident_key(&cte.alias.name)),
+                &[],
+                out,
+            );
             if !with.recursive {
                 ctes.push(ident_ref(&cte.alias.name));
             }
@@ -97,47 +95,46 @@ pub(super) fn collect_query(
         ctes: &ctes,
         outer_rels: scope.outer_rels,
     };
-    let simple_rels = collect_set(&query.body, body_scope, in_exists, out);
-    if let Some(order_by) = &query.order_by {
-        if let sqlparser::ast::OrderByKind::Expressions(exprs) = &order_by.kind {
-            let order_outer = extend_outer(&simple_rels, body_scope.outer_rels);
-            let order_scope = Scope {
-                ctes: body_scope.ctes,
-                outer_rels: if simple_rels.is_empty() {
-                    body_scope.outer_rels
-                } else {
-                    &order_outer
-                },
-            };
-            for expr in exprs {
-                walk_subqueries(&expr.expr, order_scope, out);
-            }
-        }
-    }
+    let order = query_order(query);
+    let merged: Vec<OrderByExpr> = order.iter().chain(outer_order).cloned().collect();
+    let set_order = if outer_order.is_empty() {
+        order
+    } else {
+        &merged
+    };
+    let simple_rels = collect_set(&query.body, body_scope, in_exists, narrowed, set_order, out);
+    order_subqueries(order, &simple_rels, body_scope, out);
 }
 
 fn collect_set(
     expr: &SetExpr,
     scope: Scope<'_>,
     in_exists: bool,
+    narrowed: bool,
+    order: &[OrderByExpr],
     out: &mut Vec<FragmentStar>,
 ) -> Vec<Rel> {
     match expr {
-        SetExpr::Select(select) => return collect_select(select, scope, in_exists, out),
-        SetExpr::Query(query) => collect_query(query, scope, in_exists, out),
+        SetExpr::Select(select) => {
+            return collect_select(select, scope, in_exists, narrowed, order, out)
+        }
+        SetExpr::Query(query) => {
+            collect_query_projection(query, scope, in_exists, narrowed, order, out)
+        }
         SetExpr::Insert(stmt) | SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
             collect_statement(stmt, scope, false, out);
         }
         SetExpr::SetOperation {
-            op, left, right, ..
+            op,
+            set_quantifier,
+            left,
+            right,
         } => {
-            let child_exists = in_exists
-                && !matches!(
-                    op,
-                    sqlparser::ast::SetOperator::Intersect | sqlparser::ast::SetOperator::Except
-                );
-            collect_set(left, scope, child_exists, out);
-            collect_set(right, scope, child_exists, out);
+            let narrowed = narrowed && keeps_narrowing(op, set_quantifier);
+            let child_exists =
+                in_exists && !matches!(op, SetOperator::Intersect | SetOperator::Except);
+            collect_set(left, scope, child_exists, narrowed, &[], out);
+            collect_set(right, scope, child_exists, narrowed, &[], out);
         }
         SetExpr::Table(table) if !in_exists => collect_table_expr(table, scope.ctes, out),
         SetExpr::Values(values) => {
@@ -156,11 +153,15 @@ fn collect_select(
     select: &Select,
     scope: Scope<'_>,
     in_exists: bool,
+    narrowed: bool,
+    order: &[OrderByExpr],
     out: &mut Vec<FragmentStar>,
 ) -> Vec<Rel> {
-    let rels = collect_rels(&select.from, scope, out);
+    let rels = collect_select_rels(select, scope, narrowed, order, out);
     if !in_exists {
-        collect_items(&select.projection, &rels, scope, false, out);
+        for item in visible_items(select, narrowed) {
+            collect_items(std::slice::from_ref(item), &rels, scope, false, out);
+        }
     }
     let child_outer = extend_outer(&rels, scope.outer_rels);
     let child_scope = Scope {

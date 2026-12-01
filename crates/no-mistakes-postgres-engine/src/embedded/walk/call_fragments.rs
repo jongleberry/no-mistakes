@@ -64,6 +64,10 @@ impl ScopeVisitor<'_> {
                 span: (span.start, span.end),
                 context_sql: None,
                 append_site: None,
+                deferred_append: false,
+                assembly: Default::default(),
+                source_origins: Default::default(),
+                preceding_tokens: None,
             }]
         } else {
             from_expr
@@ -132,8 +136,10 @@ impl ScopeVisitor<'_> {
                     )
                 },
             );
-        let straight_line = (self.control_depth, self.loop_depth) == decl_depth;
-        if binding.initialized
+        let deferred = self.append_crosses_function(receiver);
+        let straight_line = !deferred && (self.control_depth, self.loop_depth) == decl_depth;
+        if !deferred
+            && binding.initialized
             && partial::try_relation_append(
                 self,
                 &key,
@@ -145,7 +151,7 @@ impl ScopeVisitor<'_> {
         {
             return;
         }
-        let added = inline::expand_with_context(
+        let mut added = inline::expand_with_context(
             self,
             arg,
             context.as_deref(),
@@ -153,6 +159,11 @@ impl ScopeVisitor<'_> {
             call.span.start,
             straight_line,
         );
+        if deferred {
+            for fragment in &mut added {
+                fragment.deferred_append = true;
+            }
+        }
         if added.is_empty() {
             return;
         }
@@ -161,7 +172,7 @@ impl ScopeVisitor<'_> {
             return;
         }
         let trace = self.call_fragment_state.builders.entry(key).or_default();
-        if trace.prefix.is_none() {
+        if !deferred && trace.prefix.is_none() {
             trace.prefix = context;
         }
         trace::extend_prefix(trace, &added, straight_line);

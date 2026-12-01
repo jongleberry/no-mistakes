@@ -1,7 +1,11 @@
 use super::super::lex::{assignment, identifier, skip_ansi_quote_bytes, Word};
-use super::case_unset::{extract_derivation, extract_single_var, CaseUnsetCtx};
+use super::case_unset::{extract_derivation, CaseUnsetCtx};
 use super::state::{ArrayState, State};
 use crate::codebase::command_lex::words::{split_quoted_words, Whitespace};
+
+mod unset;
+
+pub(super) use unset::forget_unset;
 
 pub(super) fn remember_array<'a>(
     state: &mut State,
@@ -66,104 +70,40 @@ pub(super) fn array_assignment(word: &str) -> Option<(&str, bool)> {
         let open = word.find('[')?;
         let name = &word[..open];
         let mut depth = 0usize;
-        for (i, byte) in word.bytes().enumerate().skip(open).filter(|_| identifier(name)) {
-            depth = if byte == b'[' { depth + 1 } else if byte == b']' { depth - 1 } else { depth };
+        for (i, byte) in word
+            .bytes()
+            .enumerate()
+            .skip(open)
+            .filter(|_| identifier(name))
+        {
+            depth = if byte == b'[' {
+                depth + 1
+            } else if byte == b']' {
+                depth - 1
+            } else {
+                depth
+            };
             if depth == 0 {
                 let rest = &word[i + 1..];
                 let append = rest.starts_with("+=");
-                return (i > open + 1 && (append || rest.starts_with('='))).then_some((name, append));
+                return (i > open + 1 && (append || rest.starts_with('=')))
+                    .then_some((name, append));
             }
         }
         None
     })
 }
 
-pub(super) fn forget_unset<'w, 'a: 'w>(
-    words: impl Iterator<Item = &'w Word<'a>>,
-    state: &mut State,
-    case_ctx: &mut dyn CaseUnsetCtx,
-) {
-    let mut end_opts = false;
-    let mut dynamic = false;
-    for word in words {
-        let parsed = single_word(word.raw);
-        if !end_opts {
-            if let Some(flag) = parsed.as_deref() {
-                if !has_expansion(word.raw) {
-                    if flag == "-v" {
-                        continue;
-                    }
-                    if flag == "--" {
-                        end_opts = true;
-                        continue;
-                    }
-                    if flag.starts_with('-') {
-                        return;
-                    }
-                }
-            }
-        }
-        end_opts = true;
-        match parsed {
-            Some(operand) => {
-                if let Some(name) = indexed_name(&operand) {
-                    unset_element(state, name, case_ctx);
-                } else if identifier(&operand) {
-                    unset_name(state, &operand, case_ctx);
-                } else if word.dynamic || has_expansion(word.raw) {
-                    if let Some(resolved) =
-                        extract_single_var(word.raw).and_then(|var| case_ctx.resolve(var))
-                    {
-                        let case_insensitive = resolved.case_insensitive;
-                        let single = resolved.names.len() == 1 && !case_insensitive;
-                        for name in resolved.names {
-                            if case_insensitive {
-                                state.touch_ci_empty(&name);
-                            }
-                            if single {
-                                unset_name(state, &name, case_ctx);
-                            } else {
-                                unset_element(state, &name, case_ctx);
-                            }
-                        }
-                    } else {
-                        dynamic = true;
-                    }
-                }
-            }
-            None => dynamic = true,
-        }
+pub(super) fn static_command_name(word: &Word<'_>) -> Option<String> {
+    if word.dynamic || has_expansion(word.raw) {
+        return None;
     }
-    if dynamic {
-        state.record_dynamic_unset();
-    }
+    single_word(word.raw)
 }
 
 pub(super) fn single_word(raw: &str) -> Option<String> {
     let mut parts = split_quoted_words(raw, Whitespace::Ascii)?;
     (parts.len() == 1).then(|| parts.swap_remove(0))
-}
-
-fn unset_element(state: &mut State, name: &str, case_ctx: &mut dyn CaseUnsetCtx) {
-    state.touch_empty(name);
-    state.conditional.remove(name);
-    if state
-        .arrays
-        .get(name)
-        .is_some_and(|s| *s != ArrayState::Empty)
-    {
-        state.set_known(name, ArrayState::MaybeEmpty);
-    }
-    case_ctx.invalidate(name);
-}
-
-fn unset_name(state: &mut State, name: &str, case_ctx: &mut dyn CaseUnsetCtx) {
-    if state.arrays.contains_key(name) {
-        state.write(name, false);
-    } else {
-        state.touch_empty(name);
-    }
-    case_ctx.invalidate(name);
 }
 
 pub(super) fn has_expansion(raw: &str) -> bool {

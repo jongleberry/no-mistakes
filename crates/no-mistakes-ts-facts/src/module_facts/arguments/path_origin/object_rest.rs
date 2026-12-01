@@ -37,7 +37,7 @@ impl<'a> Projector<'a, '_> {
             return false;
         }
         pattern.properties.iter().any(|property| {
-            !property.computed
+            !property.key.is_computed()
                 && crate::ast::property_key_name(&property.key).as_deref() == Some(key)
         })
     }
@@ -70,7 +70,7 @@ impl<'a> Projector<'a, '_> {
             return None;
         }
         if pattern.properties.iter().any(|property| {
-            property.computed
+            property.key.is_computed()
                 || crate::ast::property_key_name(&property.key).as_deref() == Some(key)
         }) {
             return None;

@@ -184,6 +184,17 @@ declare namespace plugin {
     unanalyzable?: PostgresUnanalyzable;
   }
 
+  export interface PostgresNoUnboundedQueryFanoutOptions {
+    importSpecifier?: string;
+    executorNames?: string[];
+    executorFactoryNames?: string[];
+    executorTypeNames?: string[];
+    chunkFunctionNames?: string[];
+    transactionCallbackNames?: string[];
+    trustedSqlTags?: { module: string; name: string }[];
+    unanalyzable?: PostgresUnanalyzable;
+  }
+
   export interface PostgresPoolRequiresErrorListenerOptions {
     extraModules?: string[];
     unanalyzable?: PostgresUnanalyzable;

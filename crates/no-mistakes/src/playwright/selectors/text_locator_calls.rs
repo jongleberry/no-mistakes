@@ -106,7 +106,7 @@ fn object_string_property(argument: &Argument<'_>, name: &str, source: &str) -> 
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             continue;
         };
-        if property.computed
+        if property.key.is_computed()
             || property.method
             || property_key_name(&property.key).as_deref() != Some(name)
         {
@@ -143,7 +143,9 @@ fn property_key_name<'a>(key: &PropertyKey<'a>) -> Option<std::borrow::Cow<'a, s
         PropertyKey::StaticIdentifier(identifier) => {
             Some(std::borrow::Cow::Borrowed(identifier.name.as_str()))
         }
-        PropertyKey::StringLiteral(literal) => Some(js_literal(literal)),
+        PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal) => {
+            Some(js_literal(literal))
+        }
         _ => None,
     }
 }

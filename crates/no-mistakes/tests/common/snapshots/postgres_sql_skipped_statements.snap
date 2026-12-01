@@ -1,0 +1,37 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advisory_and_skip": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/query.ts",
+          "line": 4,
+          "message": "src/query.ts:4: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT * FROM missing_relation\");",
+          "target": "select-star"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "message": "src/query.ts:5: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(sql);",
+          "target": "returning-star, select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlSkippedStatements": {
+        "postgres-explicit-columns": 1
+      },
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,5 @@
+package reports
+
+func load(ctx context.Context) {
+    http.Get("/before-eof")
+    http.NewRequestWithContext(ctx

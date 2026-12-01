@@ -32,6 +32,16 @@ pub(super) fn closed_literal(
     Some(text)
 }
 
+pub(super) fn go_raw_topic(literal: &str) -> Option<String> {
+    let inner = literal.strip_prefix('`')?.strip_suffix('`')?;
+    (!inner.is_empty() && !inner.contains(['`', '\n', '\r'])).then(|| inner.to_string())
+}
+
+pub(super) fn static_topic(literal: &str, scope: DollarScope) -> Option<String> {
+    let topic = quoted_element(literal, scope)?;
+    (!literal.starts_with('"') || !ruby_interpolation(&topic)).then_some(topic)
+}
+
 pub(super) fn quoted_element(element: &str, dollar_scope: DollarScope) -> Option<String> {
     let quote = element.chars().next()?;
     if quote != '"' && quote != '\'' {
@@ -49,11 +59,7 @@ pub(super) fn quoted_element(element: &str, dollar_scope: DollarScope) -> Option
 }
 
 pub(super) fn bare_subscribe_literal(element: &str, dollar_scope: DollarScope) -> Option<String> {
-    let quote = element.chars().next()?;
-    let inner = quoted_element(element, dollar_scope)?;
-    if quote == '"' && ruby_interpolation(&inner) {
-        return None;
-    }
+    let inner = static_topic(element, dollar_scope)?;
     if inner.starts_with('^') || inner.contains('*') {
         return None;
     }

@@ -346,7 +346,6 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
           ...process.env,
           MACOS_REQUIRED: "",
           MACOS_EVENT: event,
-          MACOS_REF: "",
           RESULTS: JSON.stringify(results),
         },
       });

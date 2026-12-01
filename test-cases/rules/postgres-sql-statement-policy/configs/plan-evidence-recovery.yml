@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      sqlInclude: [recovery-sql/*.sql]
+      bannedStatements: []
+      planEvidence:
+        directory: plans
+        shapes: [materialized, lateral, union, distinct, recursive-cte]

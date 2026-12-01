@@ -163,6 +163,89 @@ fn postgres_table_shape_duplicate_column_sets_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_table_shape_discriminant_triggers_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "discriminant-triggers");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_discriminant_triggers",
+        &[("guards", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["guards"]["report"]["rules"].as_array().unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "trigger:jobs.bare_reversed_guard",
+            "trigger:jobs.dollar_guard",
+            "trigger:jobs.escaped_guard",
+            "trigger:jobs.raise_alias_guard",
+            "trigger:jobs.typed_guard"
+        ]
+    );
+}
+
+#[test]
+fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "count-owners");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_duplicate_count_owners",
+        &[
+            ("counts", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "unknown-writer",
+                root.clone(),
+                root.join("unknown-writer.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let advisories = report["counts"]["report"]["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1);
+    assert_eq!(advisories[0]["target"], "column:projects.live_count");
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("trigger live_count_task on tasks"));
+    assert_eq!(report["counts"]["exitCode"], 0);
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("deletes and key changes can make these counts diverge"));
+    let diagnostics = report["unknown-writer"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let targets: std::collections::BTreeSet<_> = diagnostics
+        .iter()
+        .map(|advisory| {
+            assert!(advisory["message"]
+                .as_str()
+                .unwrap()
+                .contains("is unanalyzable"));
+            advisory["target"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        std::collections::BTreeSet::from([
+            "trigger:issues.declared_writer",
+            "trigger:issues.exception_writer",
+            "trigger:issues.foreign_writer",
+            "trigger:issues.function_writer",
+            "trigger:issues.opaque_writer",
+            "trigger:issues.qualified_view_writer",
+            "trigger:issues.unqualified_view_writer",
+            "trigger:issues.unresolved_writer",
+            "view:broken_totals",
+        ])
+    );
+}
+
+#[test]
 fn postgres_table_shape_catalog_usage_check_json_snapshot() {
     let root = rules_path("postgres-table-shape", "fixture", "catalog-usage");
     let report = super::check_json_snapshot::assert_saved_fixture_report(
@@ -238,6 +321,7 @@ fn postgres_table_shape_catalog_usage_errors_check_json_snapshot() {
             ("invalid", root.clone(), root.join("invalid-queries.yml")),
             ("missing", root.clone(), root.join("missing-queries.yml")),
             ("routine", root.clone(), root.join("broken-routine.yml")),
+            ("bodyless", root.clone(), root.join("bodyless-routine.yml")),
             (
                 "unspecified",
                 root.clone(),
@@ -247,7 +331,7 @@ fn postgres_table_shape_catalog_usage_errors_check_json_snapshot() {
         &[],
         &[],
     );
-    for case in ["incomplete", "missing", "routine"] {
+    for case in ["incomplete", "missing", "routine", "bodyless"] {
         assert_eq!(report[case]["exitCode"], 1, "{case}: {}", report[case]);
         assert_eq!(
             report[case]["report"]["incomplete"][0]["consumer"],

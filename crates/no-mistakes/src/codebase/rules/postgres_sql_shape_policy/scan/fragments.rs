@@ -1,7 +1,7 @@
 use crate::codebase::postgres::prepared::PreparedSqlFragment;
 use crate::codebase::postgres::statements::SqlFactSite;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
 type Key = (String, usize, String, Option<String>);
 
@@ -92,7 +92,7 @@ impl Findings {
         source: Option<&str>,
         mut finding: RuleFinding,
     ) {
-        let offset = fragment.physical_sites.get(&site).copied();
+        let offset = fragment.fragment_source_position(source, site);
         let disabled_host = fragment.enumerated
             && source.is_some_and(|source| {
                 crate::codebase::ts_source::matching_disable_directive(
@@ -102,7 +102,7 @@ impl Findings {
                 )
                 .is_some()
             });
-        if fragment.enumerated {
+        if fragment.enumerated || offset.is_some() {
             if let Some(source) = source {
                 let line = if disabled_host {
                     fragment.original_line as usize
@@ -126,7 +126,7 @@ impl Findings {
                 .filter(|_| !disabled_host)
                 .map(|offset| key(&finding, offset)),
             append_site: fragment.append_site,
-            source_offset: fragment.enumerated.then_some(offset).flatten(),
+            source_offset: offset,
             finding,
         });
     }

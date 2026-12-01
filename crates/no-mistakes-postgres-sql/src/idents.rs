@@ -1,8 +1,8 @@
 mod identity;
 #[doc(hidden)]
 pub use identity::{
-    object_name_identity, parse_relation_identity, relation_part_key, relation_suffix_key,
-    relation_suffix_name, resolve_relation_key,
+    catalog_name_key, object_name_identity, parse_relation_identity, relation_part_key,
+    relation_suffix_key, relation_suffix_name, resolve_relation_key,
 };
 use sqlparser::ast::{Expr, Visit, Visitor};
 use std::collections::HashSet;
@@ -101,6 +101,24 @@ pub fn ident_key(ident: &sqlparser::ast::Ident) -> String {
     } else {
         ident.value.to_ascii_lowercase()
     }
+}
+
+/// SQL spelling for catalog lookup. Keep qualification and preserve quoted case.
+pub fn catalog_object_name(name: &sqlparser::ast::ObjectName) -> Option<String> {
+    let parts = name
+        .0
+        .iter()
+        .map(|part| {
+            let ident = part.as_ident()?;
+            let key = ident_key(ident);
+            Some(if ident.quote_style.is_some() {
+                format!("\"{}\"", key.replace('"', "\"\""))
+            } else {
+                key
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    (!parts.is_empty()).then(|| parts.join("."))
 }
 
 #[doc(hidden)]

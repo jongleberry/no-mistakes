@@ -2,7 +2,7 @@ use super::super::select::uses::scope::{self, BaseRel};
 use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
 use sqlparser::ast::{Expr, TableFactor, TableWithJoins};
 
-pub(super) fn base_relations(tables: &[TableWithJoins], ctes: &[String]) -> Vec<BaseRel> {
+pub(super) fn base_relations(tables: &[&TableWithJoins], ctes: &[String]) -> Vec<BaseRel> {
     let mut out = Vec::new();
     for table in tables {
         push_factor(&table.relation, ctes, &mut out);
@@ -18,7 +18,7 @@ pub(super) fn push_factor(factor: &TableFactor, ctes: &[String], out: &mut Vec<B
         alias: None,
     } = factor
     {
-        out.extend(base_relations(std::slice::from_ref(table_with_joins), ctes));
+        out.extend(base_relations(&[table_with_joins], ctes));
         return;
     }
     let start = out.len();
@@ -59,12 +59,9 @@ pub(super) fn owner(
                 .then(|| relations.iter().map(|rel| rel.table.clone()).collect()),
         );
     };
-    let mut matches = relations.iter().filter(|rel| {
-        rel.alias.as_deref().map_or_else(
-            || rel.table == qualifier || relation_suffix_key(&rel.table) == qualifier,
-            |alias| alias == qualifier,
-        )
-    });
+    let mut matches = relations
+        .iter()
+        .filter(|rel| matches_qualifier(rel, qualifier));
     match (matches.next(), matches.next()) {
         (Some(relation), None) if !relation.unknown => {
             (relation.table.clone(), Some(vec![relation.table.clone()]))
@@ -85,4 +82,29 @@ pub(super) fn qualifier(expr: &Expr) -> Option<String> {
         ),
         _ => None,
     }
+}
+
+pub(super) fn matches_qualifier(relation: &BaseRel, qualifier: &str) -> bool {
+    relation.alias.as_deref().map_or_else(
+        || relation.table == qualifier || relation_suffix_key(&relation.table) == qualifier,
+        |alias| alias == qualifier,
+    )
+}
+
+pub(super) fn outer_column(
+    expr: &Expr,
+    local: &[BaseRel],
+    outer: &[BaseRel],
+    positions: super::super::value::PlaceholderPositions<'_>,
+) -> bool {
+    use super::super::select::uses::columns::bare;
+    if outer.is_empty() || bare(expr, positions).is_none() {
+        return false;
+    }
+    qualifier(expr).is_some_and(|qualifier| {
+        !local
+            .iter()
+            .any(|rel| (rel.unknown && rel.alias.is_none()) || matches_qualifier(rel, &qualifier))
+            && !owner(outer, Some(&qualifier)).0.is_empty()
+    })
 }

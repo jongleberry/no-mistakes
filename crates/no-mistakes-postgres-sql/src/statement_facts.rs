@@ -1,6 +1,7 @@
 mod bounds;
 mod debug;
 mod grouping;
+mod insert;
 mod iteration;
 mod json_writes;
 mod keyed_lookups;
@@ -16,6 +17,7 @@ pub use bounds::{
 };
 #[doc(hidden)]
 pub use grouping::SqlGroupingQuery;
+pub use insert::SqlInsertFact;
 pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlSweepFact};
 pub use json_writes::SqlJsonWriteFact;
 pub use keyed_lookups::SqlDuplicateKeyedLookupFact;
@@ -23,8 +25,8 @@ pub use keyed_lookups::SqlDuplicateKeyedLookupFact;
 pub use locations::SqlLocationDemand;
 pub use locations::{SqlFactPosition, SqlFactSite, SqlVariantLocations};
 pub use select::{
-    SqlColumnClause, SqlColumnUseFact, SqlCountExistenceFact, SqlExistsSetOpFact,
-    SqlRelationPredicateFact, SqlSelectFact, SqlStarProjectionFact,
+    SqlCatalogPredicate, SqlColumnClause, SqlColumnUseFact, SqlCountExistenceFact,
+    SqlExistsSetOpFact, SqlRelationPredicateFact, SqlSelectFact, SqlStarProjectionFact,
 };
 use std::path::PathBuf;
 pub use transformed::{
@@ -100,19 +102,6 @@ pub struct SqlStatementFileFacts {
     pub has_top_level_not_exists: bool,
     pub origin_line: usize,
 }
-/// One executed `INSERT` recovered from PostgreSQL SQL.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlInsertFact {
-    pub table: String,
-    pub line: usize,
-    pub column: usize,
-    pub executed: bool,
-    pub on_conflict: Option<SqlOnConflictFact>,
-    pub guarded_select: bool,
-    /// INSERT `SET` assignments, or column/value forms from `VALUES` / `SELECT`.
-    pub assignments: Vec<SqlAssignmentFact>,
-}
-
 /// `ON CONFLICT` action recovered from an INSERT.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlOnConflictFact {

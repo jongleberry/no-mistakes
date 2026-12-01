@@ -1,0 +1,8 @@
+name: Reusable read
+on: workflow_call
+permissions: read-all
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo inspect

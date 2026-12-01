@@ -182,3 +182,6 @@ fn owned_pairs(pairs: Vec<(&str, &str)>) -> Vec<(String, String)> {
     pairs.sort();
     pairs
 }
+
+#[path = "php_http_resource_boundary_tests.rs"]
+mod resource_boundaries;

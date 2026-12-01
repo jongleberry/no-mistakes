@@ -77,7 +77,7 @@ impl ImportCollector {
                         let BindingPattern::BindingIdentifier(local) = &property.value else {
                             continue;
                         };
-                        if property.computed {
+                        if property.key.is_computed() {
                             continue;
                         }
                         let Some(imported) =

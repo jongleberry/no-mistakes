@@ -3,7 +3,11 @@ use super::{days_from_civil, Literal};
 use crate::codebase::postgres::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{BinaryOperator, DataType, Expr, UnaryOperator, Value};
 
-pub(super) fn names_column(expr: &Expr, column: &str, qualifiers: &[Vec<String>]) -> bool {
+pub(in crate::codebase::rules::postgres_bounded_statements) fn names_column(
+    expr: &Expr,
+    column: &str,
+    qualifiers: &[Vec<String>],
+) -> bool {
     match unwrap_expr(expr) {
         Expr::Identifier(ident) => ident_key(ident) == column,
         Expr::CompoundIdentifier(parts) => qualified_column(parts, column, qualifiers),

@@ -99,7 +99,9 @@ fn push_helper_refs_from_expression(
 fn property_key_is_pathname(key: &PropertyKey<'_>) -> bool {
     match key {
         PropertyKey::StaticIdentifier(id) => id.name == "pathname",
-        PropertyKey::StringLiteral(s) => s.value == "pathname",
+        PropertyKey::StaticStringLiteral(s) | PropertyKey::StringLiteral(s) => {
+            s.value == "pathname"
+        }
         _ => false,
     }
 }

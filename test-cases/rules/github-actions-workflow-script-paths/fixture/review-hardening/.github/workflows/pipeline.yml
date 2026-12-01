@@ -1,0 +1,325 @@
+on:
+  push:
+    paths: ['src/**', 'scripts/[{}].sh']
+jobs:
+  bash:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          true |
+            pushd scripts
+          bash scripts/after-continuation.sh
+      - run: python3 -BW ignore scripts/cluster.py
+      - run: |
+          pushd scripts
+          pushd +1
+          bash scripts/rotation.sh
+      - run: |
+          pushd -n scripts
+          bash scripts/unchanged.sh
+          popd
+          bash scripts/after-pop.sh
+      - run: |
+          true | ((1))
+          cd scripts
+          ./arithmetic.sh
+      - run: perl -wI lib scripts/cluster.pl
+      - run: |
+          pushd other
+          pushd "$flag" ..
+          popd
+          bash scripts/from-unknown-stack.sh
+      - run: |
+          true | cd scripts
+          ./lastpipe.sh
+        shell: bash -O lastpipe {0}
+      - run: |
+          true | cd scripts
+          ./scripts/lastpipe-disabled.sh
+        shell: bash -O lastpipe +O lastpipe {0}
+      - run: |
+          true | { cd scripts; ./grouped.sh; }
+          ./scripts/after-group.sh
+      - run: |
+          { cd scripts; ./first-stage.sh; } | cat
+          ./scripts/after-first-stage.sh
+      - run: ruby -wI lib scripts/cluster.rb
+      - run: "bash -O lastpipe -c ': | cd scripts; ./nested-lastpipe.sh'"
+      - run: perl -pI lib scripts/print-loop.pl
+      - run: |
+          cd scripts
+          pushd ../other
+          popd -n
+          cd -
+          ./stack-only.sh
+      - run: |
+          cd scripts
+          pushd ../other
+          popd +3
+          cd -
+          ./scripts/uncertain-stack.sh
+      - run: |
+          shopt -s lastpipe
+          true | cd scripts
+          ./set-from-script.sh
+          cd ..
+          shopt -u lastpipe
+          true | cd scripts
+          ./scripts/unset-from-script.sh
+      - run: |
+          { cd scripts | cat; bash scripts/piped-cd.sh; }
+          true | { cd scripts | cat; bash scripts/piped-group-cd.sh; }
+      - run: ts-node -TP tsconfig.json scripts/cluster.ts
+      - run: perl -fI lib scripts/disable-startup.pl
+      - run: |
+          cd scripts
+          pushd "$flag" ..
+          cd -
+          ./scripts/after-unknown-pushd.sh
+      - run: |
+          echo "$(true | cd scripts; ./scripts/before-lastpipe.sh)"
+          shopt -qs lastpipe
+          echo "$(true | cd scripts; ./after-lastpipe.sh)"
+          shopt -q lastpipe
+          echo "$(true | cd scripts; ./after-query.sh)"
+          shopt -qu lastpipe
+          echo "$(true | cd scripts; ./scripts/after-unset.sh)"
+      - run: |
+          true | >output
+          cd scripts
+          bash after-redirection.sh
+      - run: |
+          true | { shopt -s lastpipe; true | cd scripts; bash inside-lastpipe.sh; }
+          true | cd scripts
+          bash scripts/outside-lastpipe.sh
+      - run: |
+          { true | cat; cd scripts; }
+          bash after-child-pipe.sh
+      - run: |
+          cd scripts
+          cd ../other
+          pushd || true
+          cd -
+          bash scripts/empty-pushd.sh
+      - run: |
+          true | cd scripts
+          bash shell-operands.sh
+        shell: bash -O lastpipe {0} +O lastpipe
+      - run: |
+          true | { { cd scripts; }; ./nested-braces.sh; }
+          ./scripts/after-nested-braces.sh
+      - run: |
+          true | >output
+          {
+            cd scripts
+          }
+          ./after-wordless-stage.sh
+      - run: |
+          cd .. <<EOF | cat
+          EOF
+          ./after-heredoc.sh
+        working-directory: scripts
+      - run: |
+          if true; then shopt -s lastpipe; fi
+          true | cd scripts
+          ./conditional-lastpipe.sh
+      - run: |
+          pushd .
+          dirs -c
+          cd scripts
+          popd || true
+          bash after-clearing-stack.sh
+      - run: |
+          true | cd scripts
+          bash clustered-lastpipe.sh
+        shell: bash -eO lastpipe {0}
+      - run: |
+          ! { cd scripts; ./negated-stage.sh; } | cat
+          ./scripts/after-negated-stage.sh
+      - run: |
+          time { cd scripts; ./timed-stage.sh; } | cat
+          ./scripts/after-timed-stage.sh
+      - run: |
+          true | { { cd ..; } | cat; bash shared-brace-start.sh; }
+          bash after-shared-brace-start.sh
+        working-directory: scripts
+  zsh:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          true |
+            cd scripts
+          bash zsh-last.sh
+        shell: zsh {0}
+      - run: |
+          pushd scripts
+          pushd --
+          bash scripts/after-stack-swap.sh
+        shell: zsh {0}
+      - run: |
+          cd scripts
+          pushd scripts other
+          bash ../scripts/after-directory-replacement.sh
+        shell: zsh {0}
+  bash-options:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          opt=lastpipe
+          shopt -s "$opt"
+          true | cd scripts
+          ./dynamic-shopt.sh
+      - run: |
+          opt=lastpipe
+          bash -O "$opt" -c 'true | cd scripts; ./dynamic-invocation.sh'
+      - run: |
+          shopt -s lastpipe
+          set -m
+          true | cd scripts
+          ./scripts/monitor-mode.sh
+      - run: |
+          opt=lastpipe
+          shopt -q "$opt"
+          ./scripts/query-only-shopt.sh
+      - run: |
+          true | cd scripts
+          ./scripts/invocation-monitor.sh
+        shell: bash -O lastpipe -o monitor {0}
+      - run: bash -eO lastpipe -mc 'true | cd scripts; ./scripts/nested-monitor.sh'
+      - run: |
+          true | cd scripts
+          ./scripts/cleared-lastpipe.sh
+        shell: bash -eO lastpipe +eO lastpipe {0}
+      - run: |
+          shopt -s nullglob
+          ./scripts/unrelated-option.sh
+      - run: |
+          shopt -s lastpipe
+          shopt -so monitor
+          true | cd ..
+          bash shopt-monitor.sh
+        working-directory: scripts
+      - run: |
+          opt=monitor
+          shopt -s lastpipe
+          set -o "$opt"
+          true | cd ..
+          bash set-dynamic-monitor.sh
+        working-directory: scripts
+      - run: |
+          shopt -qo monitor
+          bash query-monitor.sh
+        working-directory: scripts
+      - run: |
+          opt=monitor
+          set -- -o "$opt"
+          bash positional-monitor.sh
+        working-directory: scripts
+      - run: |
+          shopt -ps lastpipe
+          true | cd scripts
+          bash print-and-set-lastpipe.sh
+      - run: |
+          shopt -p lastpipe
+          true | cd scripts
+          bash scripts/print-only-lastpipe.sh
+      - run: |
+          mode=-s
+          shopt "$mode" lastpipe
+          true | cd scripts
+          bash dynamic-shopt-mode.sh
+      - run: |
+          false && shopt -s lastpipe
+          true | cd scripts
+          bash scripts/skipped-and.sh
+      - run: |
+          cond || shopt -s lastpipe
+          true | cd scripts
+          bash scripts/conditional-or.sh
+      - run: |
+          { shopt -s lastpipe; }
+          true | cd scripts
+          bash compound-braces.sh
+      - run: |
+          (shopt -s lastpipe)
+          true | cd scripts
+          bash scripts/subshell-setting.sh
+      - run: |
+          shopt -s lastpipe && true
+          true | cd scripts
+          bash compound-left-operand.sh
+      - run: |
+          shopt -s lastpipe &
+          true | cd scripts
+          bash scripts/background-setting.sh
+      - run: |
+          configure() { shopt -s lastpipe; }
+          true | cd scripts
+          bash scripts/uncalled-function-setting.sh
+      - run: |
+          echo 'false && shopt -s lastpipe'
+          true | cd scripts
+          bash scripts/quoted-setting-control.sh
+      - run: |
+          echo 'café'; shopt -ps lastpipe
+          true | cd scripts
+          bash after-unicode-setting.sh
+      - run: |
+          false &&
+            sho"pt" -s lastpipe
+          true | cd scripts
+          bash scripts/multiline-and.sh
+      - run: |
+          shopt -s lastpipe
+          true |& cd scripts
+          bash pipe-ampersand.sh
+      - run: |
+          pushd scripts
+          flag=-c
+          dirs "$flag"
+          popd || true
+          bash maybe-cleared-stack.sh
+      - run: |
+          pushd scripts
+          dirs
+          popd
+          bash scripts/displayed-stack.sh
+      - run: |
+          pushd scripts
+          pushd ../missing || true
+          popd
+          bash maybe-restored-stack.sh
+      - run: |
+          pushd scripts
+          pushd ../other
+          popd
+          bash restored-stack.sh
+      - run: |
+          shopt -s lastpipe | true
+          true | cd scripts
+          bash scripts/left-stage-option.sh
+      - run: |
+          true | shopt -s lastpipe
+          true | cd scripts
+          bash scripts/right-stage-option.sh
+      - run: |
+          builtin -- shopt -s lastpipe
+          true | cd scripts
+          bash builtin-wrapper-option.sh
+      - run: |
+          command -p shopt -s lastpipe
+          true | cd scripts
+          bash command-wrapper-option.sh
+      - run: |
+          command -v shopt
+          bash scripts/query-wrapper.sh
+      - run: |
+          mode=-m
+          shopt -s lastpipe
+          set "$mode"
+          true | cd scripts
+          bash scripts/dynamic-set-flag.sh
+      - run: |
+          mode=-m
+          set -- "$mode"
+          bash scripts/set-operand-control.sh

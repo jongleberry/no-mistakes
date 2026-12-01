@@ -6,6 +6,8 @@ use crate::config::v2::schema::{
 };
 use std::path::{Path, PathBuf};
 
+#[path = "legacy_project_trigger_tests.rs"]
+mod legacy_project_trigger_tests;
 #[path = "repository_rule_excludes_tests.rs"]
 mod repository_rule_excludes_tests;
 

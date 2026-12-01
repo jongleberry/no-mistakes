@@ -7,7 +7,7 @@ fn replacement_for_of_execution(
     }
     #[cfg(feature = "test-instrumentation")]
     {
-        collector.value_flow.replacement_loop_classifications += 1;
+        collector.value_flow.replacement_checks.loop_classifications += 1;
     }
     let simple_left = matches!(&statement.left, ForStatementLeft::VariableDeclaration(declaration)
         if declaration.declarations.len() == 1
@@ -47,9 +47,7 @@ fn replacement_for_of_execution(
                                     AssignmentTarget::AssignmentTargetIdentifier(_)
                                 )
                                 && matches!(
-                                    crate::syntax_helpers::unwrap_ts_wrappers(
-                                        &assignment.right
-                                    ),
+                                    crate::syntax_helpers::unwrap_ts_wrappers(&assignment.right),
                                     Expression::FunctionExpression(_)
                                         | Expression::ArrowFunctionExpression(_)
                                 ) =>

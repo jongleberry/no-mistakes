@@ -20,6 +20,8 @@ on:
         type: boolean
         default: false
   pull_request:
+  merge_group:
+    types: [checks_requested]
   push:
     branches:
       - main
@@ -32,16 +34,13 @@ permissions:
 
 # PRs share a group per PR so superseded runs are cancelled. Manual dispatches
 # use a per-run group (`dispatch-<run_id>`) so a push never replaces a pending
-# dispatch. Push runs group by ref and never cancel a started run: a main run
-# that has started completes, and GitHub keeps only the newest waiting main run,
-# so commits pushed in between get no Test CI run.
-# macOS jobs add a job-level group. A push to main shares
-# ci-macos-main-<job>-<shard> for each build-and-test job, with
-# cancel-in-progress false: a newer main push drops the
-# older pending job in that slot, and a running job finishes. The group uses
-# the literal job id because github.job is unset outside a step. Pull requests,
-# dispatch, and other branches use a per-run slot, so they never join
-# ci-macos-main.
+# dispatch. Merge queue groups run on their own temporary ref, so each gets its
+# own group. Pushes, main included, group by ref without cancelling: the merge
+# queue already tested the commit, and a main run exists to save the caches pull
+# requests restore. A started main run finishes and saves them, and GitHub keeps
+# only the newest waiting run, so superseded main runs are skipped. macOS jobs
+# add a per-run job-level group; the group uses the literal job id because
+# github.job is unset outside a step.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -54,7 +53,7 @@ env:
   REUSE_BUILD_RUN_ID: ${{ inputs.reuse_build_run || '' }}
   # Quote "no": a bare YAML no is a boolean. Snapshot tests must fail on drift.
   INSTA_UPDATE: "no"
-  # Rust coverage floor percentages. Keep codecov.yml rust `target` in sync.
+  # Rust coverage floor percentages.
   RUST_COVERAGE_FAIL_UNDER_LINES: "98"
   RUST_COVERAGE_FAIL_UNDER_FUNCTIONS: "98"
   RUST_COVERAGE_FAIL_UNDER_REGIONS: "98"
@@ -288,9 +287,6 @@ jobs:
       - name: Install pnpm dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Validate Codecov config
-        timeout-minutes: 2
-        run: curl --data-binary @codecov.yml https://codecov.io/validate
       - name: Check Rust validation parity
         timeout-minutes: 2
         run: node --test .github/scripts/coverage-build-resources.test.cjs .github/scripts/release-rust-resources.test.cjs .github/scripts/release-rust-split.test.cjs .github/scripts/release-rust-split-workflow.test.cjs .github/scripts/rust-validation.test.cjs .github/scripts/rust-coverage-floors.test.cjs .github/scripts/preserve-rust-profiles.test.cjs .github/scripts/publish-npm.test.cjs .github/scripts/build-native.test.cjs
@@ -360,7 +356,7 @@ jobs:
         run: node --test .github/scripts/benchmark-handoff.test.cjs .github/scripts/benchmark-rustflags.test.cjs
       - name: Test parallel CI contracts
         timeout-minutes: 2
-        run: node --test .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/vitest-shard.config.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/javascript-coverage-upload-budget.test.cjs .github/scripts/ci-no-serialization.test.cjs
+        run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/vitest-shard.config.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs
       - name: Check repository documentation and consumer identifiers
         timeout-minutes: 2
         run: node --test .github/scripts/repository-doc-policy.test.cjs
@@ -428,7 +424,7 @@ jobs:
       - name: Install nextest
         if: ${{ matrix.name == 'PostgreSQL source identities' }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
@@ -827,7 +823,6 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -879,16 +874,16 @@ jobs:
         env:
           SHARDS: ${{ needs.javascript-shards.result }}
         run: test "$SHARDS" = success
-      - name: Upload JavaScript coverage to Codecov
-        timeout-minutes: 2
-        continue-on-error: true
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - name: Upload JavaScript LCOV for the patch gate
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          use_oidc: true
-          files: coverage/lcov.info
-          disable_search: true
-          flags: javascript
-          fail_ci_if_error: true
+          name: javascript-patch-lcov
+          path: coverage/lcov.info
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
   linux-api-tests:
     name: Linux N-API tests (${{ matrix.shard }}/2)
     needs: linux-runtime
@@ -979,7 +974,6 @@ jobs:
             target/native-api-tests-durations.csv
             target/native-api-tests-summary.md
 
-      # Codecov is reporting only; an outage must not block merges.
   timeout-policy-browser-tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -1276,7 +1270,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.macos == 'true' }}
     concurrency:
-      group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && format('ci-macos-main-native-rust-tests-macos-{0}', matrix.shard) || format('ci-macos-{0}-native-rust-tests-macos-{1}', github.run_id, matrix.shard) }}
+      group: ${{ format('ci-macos-{0}-native-rust-tests-macos-{1}', github.run_id, matrix.shard) }}
       cancel-in-progress: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -1689,7 +1683,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.macos == 'true' }}
     concurrency:
-      group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && format('ci-macos-main-native-api-tests-macos-{0}', matrix.shard) || format('ci-macos-{0}-native-api-tests-macos-{1}', github.run_id, matrix.shard) }}
+      group: ${{ format('ci-macos-{0}-native-api-tests-macos-{1}', github.run_id, matrix.shard) }}
       cancel-in-progress: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 65
@@ -1987,7 +1981,7 @@ jobs:
       - name: Install nextest
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: &standalone-nextest
           tool: cargo-nextest@0.9.151
       - name: Build standalone library without a CLI
@@ -2109,7 +2103,7 @@ jobs:
         with: *standalone-cache
       - name: Install nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: *standalone-nextest
       - name: Restore cached Cargo input timestamps
         if: ${{ steps.standalone-lib-workspace-cache.outputs.cache-matched-key != '' }}
@@ -2140,7 +2134,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       - name: Download standalone library archive
@@ -2177,7 +2171,7 @@ jobs:
     timeout-minutes: 50
     env:
       COVERAGE_GROUP: ${{ github.event_name == 'pull_request' && 'lib' || 'all' }}
-      CARGO_BUILD_JOBS: ${{ github.event_name == 'pull_request' && '2' || '1' }}
+      CARGO_BUILD_JOBS: ${{ vars.COVERAGE_CARGO_BUILD_JOBS || (github.event_name == 'pull_request' && '4' || '2') }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
       CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
     outputs:
@@ -2223,11 +2217,16 @@ jobs:
         with: &coverage-cache
           key: coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
           # Avoid extracting a different source tree's multi-GB archive on PR runners.
-          restore-keys: >-
+          # Second prefix drops the manifest hash so a dependency bump reuses compiled
+          # dependencies; cargo fingerprints rebuild only what changed.
+          restore-keys: |-
             ${{ github.event_name != 'pull_request' &&
                 format('coverage-workspace-v3-{0}-{1}-{2}-{3}-{4}-',
                   runner.os, runner.arch, steps.coverage-rust-toolchain.outputs.cachekey, env.RUSTFLAGS,
                   hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml')) || '' }}
+            ${{ github.event_name != 'pull_request' &&
+                format('coverage-workspace-v3-{0}-{1}-{2}-{3}-',
+                  runner.os, runner.arch, steps.coverage-rust-toolchain.outputs.cachekey, env.RUSTFLAGS) || '' }}
           path: |
             target/coverage/target/debug
             target/coverage/target/.rustc_info.json
@@ -2242,7 +2241,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Test Rust coverage sharding
@@ -2254,7 +2253,7 @@ jobs:
         timeout-minutes: 40
         shell: bash
         env:
-          RUSTC_WRAPPER: ${{ github.event_name == 'pull_request' && format('{0}/.github/scripts/coverage-rustc.sh', github.workspace) || '' }}
+          RUSTC_WRAPPER: ${{ format('{0}/.github/scripts/coverage-rustc.sh', github.workspace) }}
           CACHE_PRIMARY_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
           CACHE_MATCHED_KEY: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key || '' }}
           CACHE_HIT: ${{ steps.coverage-workspace-cache.outputs.cache-hit }}
@@ -2362,7 +2361,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with: *coverage-tools
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
       - name: Build and archive instrumented Rust tests
@@ -2423,7 +2422,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2494,7 +2493,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2554,7 +2553,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      id-token: write
     env:
       COVERAGE_SPLIT: ${{ github.event_name == 'pull_request' }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2573,7 +2571,7 @@ jobs:
           components: llvm-tools-preview
       - name: Install coverage tools
         timeout-minutes: 5
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151,cargo-crap
       - name: Download instrumented Rust tests
@@ -2624,7 +2622,7 @@ jobs:
         timeout-minutes: 2
         run: node .github/scripts/rust-snapshot-references.cjs target/coverage-shards/references.txt
       # Append existing report, CRAP 30, cyclomatic complexity 30, 98% line/function/region
-      # gates, profile preservation, uncovered-region details, quality uploads and Codecov steps.
+      # gates, profile preservation, uncovered-region details, and quality uploads.
       # Give report/diagnostic steps !cancelled() guards so failed shards still render coverage.
       # Finish with this step even if collection/reporting failed; no partial run can pass.
       - name: Write Rust coverage report
@@ -2746,17 +2744,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # Codecov is reporting only; the floors above gate coverage, so an outage must not block merges.
-      - name: Upload Rust coverage to Codecov
-        timeout-minutes: 5
-        continue-on-error: true
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          use_oidc: true
-          files: target/llvm-cov/lcov.info
-          flags: rust
-          fail_ci_if_error: true
-
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2
@@ -2817,6 +2804,53 @@ jobs:
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust doctest job failure" target/doctests
 
+  coverage-patch:
+    name: Changed-line coverage
+    needs: [changes, linux-runtime, javascript-coverage, tests]
+    if: >-
+      ${{ !cancelled() &&
+          (github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
+          needs.changes.result == 'success' &&
+          needs.linux-runtime.result == 'success' &&
+          needs.javascript-coverage.result == 'success' &&
+          (needs.tests.result == 'success' ||
+           (needs.tests.result == 'skipped' && needs.changes.outputs.rust == 'false')) }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 12
+    steps:
+      - name: Checkout tested revision
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download Linux CLI
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: linux-runtime-cli
+          path: .coverage-patch/runtime
+      - name: Download JavaScript LCOV
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: javascript-patch-lcov
+          path: .coverage-patch/javascript
+      - name: Download Rust LCOV
+        if: ${{ needs.changes.outputs.rust == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: rust-quality-diagnostics
+          path: .coverage-patch/rust
+      - name: Enforce patch coverage
+        timeout-minutes: 2
+        shell: bash
+        env:
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+        run: bash .github/scripts/check-coverage-patch.sh
+
   tests-gate:
     name: Tests with coverage
     needs:
@@ -2826,6 +2860,7 @@ jobs:
         docs-tests,
         packages,
         javascript-coverage,
+        coverage-patch,
         linux-api-tests,
         timeout-policy-browser-tests,
         native-test-build,
@@ -2855,10 +2890,10 @@ jobs:
         timeout-minutes: 1
         env:
           RESULTS: ${{ toJSON(needs) }}
+          PATCH_REQUIRED: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
           MACOS_EVENT: ${{ github.event_name }}
-          MACOS_REF: ${{ github.ref }}
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
         run: node .github/scripts/tests-gate.cjs
   ast-analysis:
@@ -2885,15 +2920,48 @@ jobs:
         timeout-minutes: 2
         run: target/debug/no-mistakes check
 
+      - name: Restore ast-grep release zip
+        id: ast-grep-cache
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ast-grep-zip-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+          path: ${{ runner.temp }}/ast-grep-zip
+
       - name: Install ast-grep
         timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -sSfL -o ast-grep.zip https://github.com/ast-grep/ast-grep/releases/download/0.44.1/app-x86_64-unknown-linux-gnu.zip
-          echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  ast-grep.zip" | sha256sum -c -
-          unzip -o ast-grep.zip ast-grep
-          chmod +x ast-grep
-          sudo mv ast-grep /usr/local/bin/ast-grep
-          rm ast-grep.zip
+          dir="$RUNNER_TEMP/ast-grep-zip"
+          zip="$dir/ast-grep.zip"
+          if [ ! -f "$zip" ]; then
+            mkdir -p "$dir"
+            for attempt in 1 2; do
+              timeout 60 gh release download 0.44.1 -R ast-grep/ast-grep -p app-x86_64-unknown-linux-gnu.zip -O "$zip" --clobber 2>"$dir/err" && break
+              cat "$dir/err" >&2
+              if grep -qE 'release not found|no assets match|HTTP (401|403|404)' "$dir/err"; then
+                echo "ast-grep release download failed permanently; check the tag and asset name" >&2
+                exit 1
+              fi
+              [ "$attempt" -lt 2 ] || { echo "ast-grep release download failed after $attempt attempts" >&2; exit 1; }
+              sleep 3
+            done
+            rm -f "$dir/err"
+          fi
+          echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  $zip" | sha256sum -c -
+          unzip -o "$zip" ast-grep -d "$RUNNER_TEMP/ast-grep-bin"
+          sudo install -m 0755 "$RUNNER_TEMP/ast-grep-bin/ast-grep" /usr/local/bin/ast-grep
+
+      - name: Save ast-grep release zip
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.ast-grep-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ast-grep-zip-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+          path: ${{ runner.temp }}/ast-grep-zip
 
       - name: Run ast-grep rule tests
         timeout-minutes: 2

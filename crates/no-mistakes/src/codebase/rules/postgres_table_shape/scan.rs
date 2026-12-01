@@ -11,8 +11,34 @@ pub(super) fn scan(
     catalog: &SchemaCatalog,
     mut findings: Vec<RuleFinding>,
 ) -> Vec<RuleFinding> {
+    if compiled.report_duplicate_count_owners {
+        let analysis = catalog.count_owners();
+        findings.extend(analysis.findings.iter().map(|count| {
+            report(
+                &compiled.schema_catalog_path,
+                &CatalogObjectRef::Column { table: count.table.clone(), column: count.column.clone() },
+                &format!("trigger {} on {} increments this column on insert, grouped by {}; view {} counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge", count.trigger, count.source, count.key, count.view),
+            )
+        }));
+        findings.extend(analysis.unanalyzable.iter().map(|(object, reason)| {
+            report(
+                &compiled.schema_catalog_path,
+                object,
+                &format!("count ownership is unanalyzable: {reason}"),
+            )
+        }));
+    }
     for table in catalog.logical_tables() {
         let object = CatalogObjectRef::Table(table.name.clone());
+        if compiled.report_discriminant_triggers {
+            findings.extend(catalog.discriminant_triggers(table).map(|trigger| {
+                report(
+                    &compiled.schema_catalog_path,
+                    &CatalogObjectRef::Trigger { table: table.name.clone(), trigger: trigger.into() },
+                    "trigger checks a parent discriminant with a single lookup; use a composite foreign key and a CHECK constraint where they preserve the same invariant",
+                )
+            }));
+        }
         for shape in &compiled.shapes {
             if matches_shape(shape, table)
                 && partitions::matches(

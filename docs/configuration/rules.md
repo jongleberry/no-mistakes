@@ -102,6 +102,9 @@ Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
 `options.exceptions` ratchets, and `options.countOptionalChaining` (default
 `false`).
 
+[`coverage-patch`](../rules/coverage-patch.md) checks the instrumented changed
+lines using a Git base, merged LCOV inputs, and a minimum percentage per file.
+
 [`crap`](../rules/crap.md) combines complexity with the merged LCOV files in
 `options.lcovFiles`. Its score ceilings use `max`, first-match `thresholds`,
 `baselineFile`, and `exceptions`. Choose project, file, or diff scope.
@@ -253,12 +256,22 @@ contain, and a bare name shared by a table and a view, remain unknown.
 See [catalog views](../rules/postgres-bounded-statements.md#catalog-views) for
 identity validation, examples and suppression.
 
+`postgres-bounded-statements` accepts `options.completeSetWrites`, a map from
+catalog tables to parent columns. A parent column must lead a usable
+non-partial B-tree index. An equality to one parent can bound the complete
+target child set of an `UPDATE` or `DELETE`. Other inputs still need a bound.
+See [complete child sets](../rules/postgres-bounded-statements.md#complete-child-sets).
+
 `postgres-bounded-statements` accepts application-local `options.columnBounds`,
-a map from catalog `table.column` names to `{reason: "..."}` entries. Each
-nonempty reason declares bounded fan-out per key; a caller-bounded equality or
-key array can then bound the statement without a unique constraint. This does
-not exempt other predicates or SQL-derived unbounded key sets. See
-[per-column bounds](../rules/postgres-bounded-statements.md#per-column-bounds).
+a map from catalog `table.column` names to entries with a required nonempty
+`reason` and an optional `proof` object with `kind` and `name` fields. The reason
+declares bounded fan-out per key for caller-bounded equality and key-array
+predicates. A proof names a catalog object on the bound table, with kind
+`unique-index`, `check`, or `trigger-cap`. Set
+`options.reportUnverifiedColumnBounds: true` to get an advisory for entries
+with only a reason. See
+[per-column bounds](../rules/postgres-bounded-statements.md#per-column-bounds)
+for the evidence requirements and predicate limits.
 
 `postgres-bounded-statements` accepts `options.maxDomainRows`, a non-negative
 integer that defaults to unset. When set, a lookup whose free unique-key
@@ -519,6 +532,11 @@ or arrays use `options.unanalyzable`; document integrity and reference/configura
 errors remain failures under every policy. See its
 [Effort section](../rules/declared-payload-compatibility.md#effort).
 
+For [`github-actions-job-permissions`](../rules/github-actions-job-permissions.md),
+`options.requireWorkflowPermissions` defaults to `false`. Enable it to
+require an explicit workflow-level permissions declaration, even when all
+jobs declare their own scopes.
+
 For [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md),
 `options.rejectJobAtOrAboveStepSum` defaults to `false`. Enable it to require a
 job timeout below the sum of at least two steps' supported literal timeout
@@ -623,6 +641,10 @@ which reports nothing. Workflow, job, step and composite `runs.steps` scopes are
 read. A required value written as `${{ }}` cannot be judged statically and
 follows `options.unanalyzable` (default `advise`). See the
 [env policy options](../rules/github-actions-env-policy.md#options-and-defaults).
+
+Use [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md)
+to check the grants of jobs that call local reusable workflows. It follows the
+shared `options.unanalyzable` policy when it cannot compare grants.
 
 For [`github-actions-checkout-credentials`](../rules/github-actions-checkout-credentials.md),
 `options.assumeWriteWhenUnspecified` defaults to `false`. Leave it off unless
@@ -762,6 +784,9 @@ For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exa
 requires `schemaCatalogPath` and explicit executor selection (`importSpecifier`
 or `executorNames`; use `executorNames: []` for SQL files only).
 It supports `effort: low` for literal SQL and the common `unanalyzable` policy.
+Set `options.checkTransformedJoins: true` to check comparisons whose operands
+wrap columns from different input relations. The option defaults to `false`.
+See [transformed joins](../rules/postgres-no-transformed-uuid-predicates.md).
 
 ### Coverage producer assertion ownership
 
@@ -951,6 +976,73 @@ exports treated as Playwright's `test` when a wrapper cannot be followed
 statically, and `options.allowlist` entries with a `path` glob or a `project`
 name and a required `reason`.
 
+### Rust SQLx executors
+<!-- cspell:ignore sqlx -->
+
+Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,
+`postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
+`postgres-sql-statement-policy` only scans embedded SQL in TypeScript and
+JavaScript.
+
+For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names
+to check, and an `include` matching the Rust sources. For example, use
+`executorNames: [query, query_as]` and `include: ['src/**/*.rs']` with
+`postgres-no-offset` and `effort: max`. Rust SQLx analysis requires max effort.
+At low effort these rules skip Rust files. The extractor recognizes absolute
+SQLx paths and unambiguous `sqlx::` paths such as `sqlx::query("SELECT id FROM accounts LIMIT 10")` and
+`sqlx::query!("SELECT id FROM accounts LIMIT 10")`. A file's explicit
+`use sqlx as db` and `use sqlx::query as run` imports work in that module,
+including grouped imports and `use sqlx::{self, …}`. Inline modules resolve
+their own imports. Configure the original function or macro name
+in `executorNames`. The inline `query_as!` variants read SQL after the
+output type. Other supported inline query macros read SQL first.
+
+The extractor skips relative names when an import or a same-name binding
+in the containing function or module makes attribution ambiguous. A glob
+import can obscure all relative names in that scope. The extractor does not
+expand macros, follow re-exports across files, or read files named by the
+`query_file!` family.
+A confirmed call whose SQL argument cannot be recovered follows the rule's
+`unanalyzableSql` policy. Use an ordinary or raw Rust string literal. Inline
+SQLx macros also accept strings joined with `+`. Findings point to the
+source line of the contributing literal.
+Findings on raw multiline literals point to the Rust line with the SQL token.
+Cooked multiline literals with escapes report at the opening literal line. Rust
+files rejected by the parser appear under incomplete analysis. Scope the rules
+to PostgreSQL calls when the application also uses SQLx with another backend.
+
+### Python Psycopg executors
+
+<!-- cspell:ignore psycopg -->
+
+Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
+`include` matching the Python sources. Use `effort: max` for the statement
+checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
+imports, direct `connect` calls, simple and annotated assignments, and connection,
+cursor, or transaction context managers in the same straight-line scope. A
+transaction block retains unchanged bindings on exit. Unrelated augmented
+assignments and deletions preserve receiver proof. An assertion preserves
+unchanged bindings while its expressions are visited. The analyzer visits calls
+inside expressions, including comprehensions and Python 3.12 f-string
+interpolations. It visits statement headers, including conditions, iterables,
+context expressions, exception types, match guards, decorators, defaults, and
+annotations. Import the driver inside each function or method to analyze its
+body. Calls on arbitrary parameters, module-global imports used from a
+function, and receivers reassigned to an unknown value have no executor proof.
+
+The analyzer visits function and class definitions inside `if`, `try`, `with`,
+`for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
+body and derives proof from imports and assignments inside it.
+
+Pass a literal SQL string as the only argument or as `query=`. Adjacent
+string literals and triple-quoted plain strings retain physical line reporting.
+Dynamic SQL, multiline escape
+sequences without a direct source map, and calls with Psycopg bind arguments
+follow the rule's `unanalyzableSql` policy. The frontend does not translate
+Psycopg bind markers or infer driver types across function boundaries. Python
+files rejected by the parser appear under incomplete analysis alongside findings
+from the other files.
+
 ### PostgreSQL executor selection
 
 For every PostgreSQL rule accepting `executorNames`, that option **replaces**
@@ -1054,6 +1146,13 @@ requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgr
 defaults `typeSuffix` to `"_type"` and `idSuffix` to `"_id"`, and accepts
 reasoned `allow` entries naming exact `table.column` exceptions.
 
+[`postgres-relational-storage`](../rules/postgres-relational-storage.md)
+requires `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
+and accepts reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
+and `opaqueJson` entries. It reports unknown column types, `uuid[]` columns,
+identifiers without a foreign key, `json` / `jsonb` columns that have not been
+reviewed, and stale exceptions.
+
 `postgres-bounded-statements.options.materializedBodies` is `ignore` by default.
 `require-bound` / `advise` adds non-failing advisories for unbounded MATERIALIZED
 CTE and pool-building subquery bodies; `report` makes them findings. Existence
@@ -1122,3 +1221,11 @@ so missing or incomplete `lock-reason:` comments report without failing `check`
 until raised to `severity: error`. `options.unanalyzable` (`report`, `advise`,
 or `ignore`; default `advise`) controls unresolved SQL, parse errors, stored
 routine bodies, and unresolved executor receivers.
+
+### Lint rule enforcement
+
+Opt in once per lint scope with
+[`lint-rule-enforcement`](../rules/lint-rule-enforcement.md). Set `linter` to
+`oxlint` or `eslint`, `configFile` to the repository-relative config path, and
+`requiredRules` to the rule IDs to verify. The application include and exclude
+filters select the files over which the guarantee is checked.

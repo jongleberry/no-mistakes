@@ -84,7 +84,11 @@ pub(in crate::embedded::walk) fn receiver<'a>(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return Some(None);
         };
-        let Some(name) = property.key.static_name().filter(|_| !property.computed) else {
+        let Some(name) = property
+            .key
+            .static_name()
+            .filter(|_| !property.key.is_computed())
+        else {
             return Some(None);
         };
         if !properties

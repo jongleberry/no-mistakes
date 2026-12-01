@@ -3,7 +3,7 @@ use super::super::PathProvenance;
 use oxc_ast::ast::*;
 
 pub(super) fn from_property(property: &ObjectProperty<'_>, out: &mut PathProvenance) {
-    if !property.computed {
+    if !property.key.is_computed() {
         return;
     }
     match property

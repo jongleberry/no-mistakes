@@ -14,6 +14,7 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         analysis_fallbacks,
         advisories,
         sql_verdicts,
+        sql_skipped_statements,
         include_sql_verdicts,
         suppressed,
         include_suppressed,
@@ -44,6 +45,9 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
     if *include_sql_verdicts {
         value["sqlVerdicts"] = serde_json::to_value(sql_verdicts)
             .expect("SQL verdicts contain only serializable evidence");
+        if !sql_skipped_statements.is_empty() {
+            value["sqlSkippedStatements"] = serde_json::json!(sql_skipped_statements);
+        }
     }
     if *include_suppressed {
         value["suppressed"] = serde_json::to_value(suppressed)

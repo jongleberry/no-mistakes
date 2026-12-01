@@ -39,7 +39,7 @@ pub fn collect_object_string_values(expr: &Expression<'_>) -> Vec<String> {
     let mut values = Vec::new();
     for prop in &obj.properties {
         if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) = prop {
-            if prop.computed {
+            if prop.key.is_computed() {
                 continue;
             }
             if let Expression::StringLiteral(lit) = &prop.value {

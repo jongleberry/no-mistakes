@@ -74,3 +74,72 @@ export function run(
         .as_deref()
         .is_none_or(|s| !s.contains("note = 'wide'"))));
 }
+
+#[test]
+fn nested_identifier_appends_do_not_extend_the_outer_query() {
+    let source = include_str!("../../../../../../test-cases/rules/postgres-no-offset/fixture/assembled-fragment-context/query.ts");
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(Path::new("src/query.ts"), source, &options);
+    let function = source.find("export function deferredIdentifier").unwrap();
+    let query = function + source[function..].find("query(q)").unwrap();
+    let span = facts
+        .call_spans
+        .iter()
+        .find(|&&(start, _)| start as usize == query)
+        .unwrap();
+    let fragments = &facts.call_fragments[span];
+    assert!(fragments.iter().any(|fragment| fragment.sql == "entries"));
+    assert!(fragments.iter().all(|fragment| {
+        !fragment.sql.starts_with("SELECT id FROM retired_entries")
+            && !fragment.sql.starts_with("SELECT id FROM ignored_entries")
+    }));
+}
+
+#[test]
+fn trailing_recovery_does_not_change_the_builder_prefix() {
+    use super::trace::{extend_prefix, BuilderTrace};
+    use crate::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+
+    let sql = include_str!(
+        "../../../../../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/prefix-alternatives.sql"
+    );
+    let (base, other) = sql.trim_end().split_once('\n').unwrap();
+    let fragment = |sql: &str, context: Option<&str>, assembly| CallSqlFragment {
+        sql: sql.into(),
+        line: 1,
+        span: (0, sql.len() as u32),
+        context_sql: context.map(str::to_owned),
+        append_site: Some(0),
+        deferred_append: false,
+        assembly,
+        source_origins: Default::default(),
+        preceding_tokens: None,
+    };
+    let trailing = fragment(other, Some(base), CallSqlFragmentAssembly::TrailingPiece);
+    let mut trace = BuilderTrace::from_fragments(vec![
+        fragment(base, None, CallSqlFragmentAssembly::Whole),
+        trailing.clone(),
+    ]);
+    assert_eq!(trace.prefix.as_deref(), Some(base));
+    extend_prefix(&mut trace, std::slice::from_ref(&trailing), true);
+    assert_eq!(trace.prefix.as_deref(), Some(base));
+
+    let mut trace = BuilderTrace {
+        alt_prefixes: vec![base.into(), other.into()],
+        ..Default::default()
+    };
+    let suffix = fragment(sql, Some(base), CallSqlFragmentAssembly::Whole);
+    extend_prefix(&mut trace, &[suffix.clone(), suffix, trailing], true);
+    assert_eq!(
+        trace.alt_prefixes,
+        [format!("{base}{sql}"), other.to_owned()]
+    );
+
+    let over_budget = sql.repeat(super::MAX_PREFIX_BYTES / sql.len() + 1);
+    let bounded = BuilderTrace::from_fragments(vec![
+        fragment(&over_budget, None, CallSqlFragmentAssembly::Whole),
+        fragment(base, None, CallSqlFragmentAssembly::TrailingPiece),
+    ]);
+    assert!(bounded.prefix.is_none());
+    assert!(bounded.alt_prefixes.is_empty());
+}

@@ -42,6 +42,8 @@ export interface PostgresTableShapeOptions {
   sqlInclude?: string[];
   reportUnreferencedObjects?: boolean;
   reportWriteOnlyColumns?: boolean;
+  reportDiscriminantTriggers?: boolean;
+  reportDuplicateCountOwners?: boolean;
   shapes?: PostgresTableShape[];
   bannedTablePatterns?: { pattern: string; message: string }[];
   allow?: { object: string; reason: string }[];

@@ -50,8 +50,10 @@ fn split_identifier_words(name: &str) -> Vec<String> {
 
 fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
     match key {
-        PropertyKey::StringLiteral(lit) => Some(crate::ast::js_literal(lit)),
-        PropertyKey::StaticIdentifier(ident) => Some(std::borrow::Cow::Borrowed(ident.name.as_str())),
+        PropertyKey::StaticStringLiteral(lit) => Some(crate::ast::js_literal(lit)),
+        PropertyKey::StaticIdentifier(ident) => {
+            Some(std::borrow::Cow::Borrowed(ident.name.as_str()))
+        }
         _ => None,
     }
 }
@@ -63,7 +65,7 @@ pub(super) fn is_csp_header_name(raw: &str) -> bool {
 pub(super) fn object_is_csp_source_map(obj: &ObjectExpression<'_>) -> bool {
     obj.properties.iter().any(|prop| match prop {
         ObjectPropertyKind::ObjectProperty(prop) => {
-            !prop.computed
+            !prop.key.is_computed()
                 && property_key_text(&prop.key)
                     .is_some_and(|key| CspDirective::parse(key.trim()).is_some())
         }
@@ -80,7 +82,7 @@ pub(super) fn csp_header_object_value<'a>(
         let ObjectPropertyKind::ObjectProperty(prop) = prop else {
             continue;
         };
-        if prop.computed {
+        if prop.key.is_computed() {
             continue;
         }
         let Some(key) = property_key_text(&prop.key) else {

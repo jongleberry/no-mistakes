@@ -42,7 +42,7 @@ defaults are outside this check.
 
 ## Configuration
 
-There are no rule-specific options. The shared `scope`, `projects`, `include`,
+The shared `scope`, `projects`, `include`,
 and `exclude` fields select applications. By default the rule selects direct
 workflow YAML files under `.github/workflows/`.
 The shared `message` field replaces diagnostic text without changing its file,
@@ -54,6 +54,13 @@ rules:
   - rule: github-actions-job-permissions
     scope: repository
 ```
+
+Set `options.requireWorkflowPermissions: true` to require a top-level
+`permissions:` declaration. The default is `false`. A workflow with
+permissions declared only on jobs still reports a finding. Add
+`permissions: {}` at the workflow level and grant the required scopes to
+each job. The finding attaches to the top-level `jobs:` line so a YAML
+suppression can target it.
 
 ## Valid example
 

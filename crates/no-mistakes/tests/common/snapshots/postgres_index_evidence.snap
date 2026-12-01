@@ -1,0 +1,373 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "joins.sql",
+          "line": 1,
+          "message": "joins.sql:1: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN entries b ON COALESCE(a.label, a.code) = COALESCE(b.label, b.code);",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 11,
+          "message": "joins.sql:11: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN LATERAL (SELECT b.code FROM labels b WHERE LOWER(b.code) = LOWER(a.code)) x ON TRUE;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 12,
+          "message": "joins.sql:12: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a, LATERAL (SELECT b.code FROM labels b WHERE LOWER(a.code) = LOWER(b.code)) x;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 13,
+          "message": "joins.sql:13: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a LEFT JOIN labels b ON LOWER(a.code) = LOWER(b.code) WHERE a.parent_id = $1;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 15,
+          "message": "joins.sql:15: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "UPDATE entries e SET label = (SELECT b.label FROM labels b WHERE LOWER(b.code) = LOWER(e.code)) WHERE e.parent_id = $1;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 2,
+          "message": "joins.sql:2: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN labels b ON CAST(a.code AS text) = CAST(b.code AS text);",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 7,
+          "message": "joins.sql:7: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN entries b ON a.parent_id + 1 = b.parent_id + 1;",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 8,
+          "message": "joins.sql:8: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a JOIN labels b ON (CASE WHEN a.code = 'active' THEN a.label ELSE a.code END) = LOWER(b.code);",
+          "target": "transformed-join"
+        },
+        {
+          "file": "joins.sql",
+          "line": 9,
+          "message": "joins.sql:9: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT a.code FROM entries a WHERE EXISTS (SELECT 1 FROM labels b WHERE LOWER(b.code) = LOWER(a.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "writes.sql",
+          "line": 3,
+          "message": "writes.sql:3: DELETE can remove every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries WHERE code = $1;",
+          "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 4,
+          "message": "writes.sql:4: UPDATE can change every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE entries SET label = $2 WHERE parent_id > $1;",
+          "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 5,
+          "message": "writes.sql:5: DELETE can remove every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries WHERE parent_id = ANY($1);",
+          "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 6,
+          "message": "writes.sql:6: DELETE can remove every row of entries; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries WHERE parent_id = $1 OR code = $2;",
+          "target": "table:entries"
+        },
+        {
+          "file": "writes.sql",
+          "line": 7,
+          "message": "writes.sql:7: UPDATE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE entries SET label = labels.label FROM labels WHERE entries.code = labels.code AND entries.parent_id = $1;",
+          "target": "table:labels"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "coverage": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "coverage-joins.sql",
+          "line": 4,
+          "message": "coverage-joins.sql:4: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.code FROM entries p WHERE EXISTS (SELECT 1 FROM labels c WHERE c.code = p.code AND lower(c.code) = lower(p.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "coverage-joins.sql",
+          "line": 5,
+          "message": "coverage-joins.sql:5: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.code FROM entries p WHERE EXISTS (SELECT 1 FROM entries c WHERE c.parent_id = c.id AND lower(c.code) = lower(p.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "coverage-joins.sql",
+          "line": 6,
+          "message": "coverage-joins.sql:6: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.code FROM entries p WHERE EXISTS (SELECT 1 FROM entries c WHERE c.parent_id > p.id AND lower(c.code) = lower(p.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "coverage-joins.sql",
+          "line": 7,
+          "message": "coverage-joins.sql:7: WHERE compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT q.code FROM entries q CROSS JOIN entries p WHERE EXISTS (SELECT 1 FROM entries c CROSS JOIN (SELECT 1 AS id) p WHERE c.parent_id = p.id AND lower(c.code) = lower(q.code));",
+          "target": "transformed-join"
+        },
+        {
+          "file": "coverage-writes.sql",
+          "line": 3,
+          "message": "coverage-writes.sql:3: UPDATE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE wide_slots SET label = labels.label FROM labels WHERE wide_slots.parent_id = $1 AND wide_slots.label = labels.label;",
+          "target": "table:labels"
+        },
+        {
+          "file": "coverage-writes.sql",
+          "line": 4,
+          "message": "coverage-writes.sql:4: UPDATE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE wide_slots SET label = labels.label FROM labels WHERE wide_slots.parent_id = $1 AND wide_slots.label = labels.label AND wide_slots.rank BETWEEN 0 AND 9223372036854775807;",
+          "target": "table:labels"
+        },
+        {
+          "file": "coverage-writes.sql",
+          "line": 5,
+          "message": "coverage-writes.sql:5: DELETE can read unbounded rows from labels; bound the input with a row cap or a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM entries USING labels WHERE entries.parent_id = $1 AND entries.code = labels.code;",
+          "target": "table:labels"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default_joins": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "duplicate_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option completeSetWrites: public.entries resolves to a duplicate catalog table"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "low.ts",
+          "line": 5,
+          "message": "low.ts:5: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.missing) = lower(b.code)\");",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "low.ts",
+          "line": 6,
+          "message": "low.ts:6: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.code) = lower(b.missing)\");",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "low.ts",
+          "line": 7,
+          "message": "low.ts:7: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(coalesce(a.code, a.missing)) = lower(b.code)\");",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "low.ts",
+          "line": 3,
+          "message": "low.ts:3: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN labels b ON lower(a.code) = lower(b.code)\");",
+          "target": "transformed-join"
+        },
+        {
+          "file": "low.ts",
+          "line": 8,
+          "message": "low.ts:8: JOIN ON compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT a.code FROM entries a JOIN label_view b ON lower(a.label) = lower(b.label)\");",
+          "target": "transformed-join"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "proof_unenforced": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: public.slots.rank cannot verify check evidence \"slots_unenforced\" on table slots"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "proof_unterminated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: public.slots.rank cannot verify check evidence \"slots_unterminated\" on table slots"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "proof_wrong_constraint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: public.slots.rank cannot verify check evidence \"slots_wrong_constraint\" on table slots"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unindexed_parent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option completeSetWrites: public.entries.code must lead a usable non-partial B-tree index"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unknown_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option completeSetWrites: public.missing does not resolve to a catalog table"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

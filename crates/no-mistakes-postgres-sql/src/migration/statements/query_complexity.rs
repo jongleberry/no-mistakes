@@ -68,6 +68,7 @@ pub fn collect(
     statements: &[Statement],
     tokens: &[&[TokenWithSpan]],
     locations: Option<&[Location]>,
+    file_tokens: &[TokenWithSpan],
 ) -> Vec<SqlComplexQuery> {
     statements
         .iter()
@@ -82,7 +83,7 @@ pub fn collect(
                 _ => crate::migration::locating::Locations::new(tokens)
                     .statement_line(statement, None),
             };
-            extract(line, statement, tokens)
+            extract(line, statement, file_tokens)
         })
         .collect()
 }

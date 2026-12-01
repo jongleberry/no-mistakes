@@ -1,5 +1,5 @@
 use super::*;
-use crate::codebase::lang_frontends::tests_kafka::extract_kafka_topics;
+use crate::codebase::lang_frontends::kafka::{extract_kafka_topics_for, KafkaFile};
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -88,10 +88,10 @@ fn php_reads_readonly_classes_and_leading_route_separators() {
     let files = all_files(&root);
     let store = store_for(&files);
     let facts = collect_php_facts(&root, &files, &[".".into()], Some("laravel"), &store);
-    assert!(facts
-        .declarations
-        .keys()
-        .any(|name| name == "App.Dto.UserDto" || name == "UserDto"));
+    let dto = root.join("app/Dto/UserDto.php");
+    for name in ["App.Dto.UserDto", "UserDto"] {
+        assert_eq!(facts.declarations.get(name), Some(&[dto.clone()].into()));
+    }
     let routes = facts
         .files
         .values()
@@ -105,11 +105,12 @@ fn php_reads_readonly_classes_and_leading_route_separators() {
 
 #[test]
 fn kafka_matches_python_send_and_reordered_subscribe() {
-    let (produces, consumes) = extract_kafka_topics(
+    let (produces, consumes) = extract_kafka_topics_for(
         r#"
         producer.send("mail.welcome", value=payload)
         consumer.subscribe({ fromBeginning: true, topic: "mail.welcome" })
         "#,
+        KafkaFile::Shared,
     );
     assert_eq!(produces, vec!["mail.welcome".to_string()]);
     assert_eq!(consumes, vec!["mail.welcome".to_string()]);

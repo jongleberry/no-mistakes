@@ -1,0 +1,7 @@
+name: Reusable inherited defaults
+on: [workflow_call]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo test

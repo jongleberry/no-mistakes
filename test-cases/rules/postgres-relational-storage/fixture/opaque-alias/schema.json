@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "sessions": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "token": { "dataType": "uuid", "generatedExpression": "now()", "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}

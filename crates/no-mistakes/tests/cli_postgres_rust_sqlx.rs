@@ -1,0 +1,190 @@
+use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+#[test]
+fn postgres_rust_sqlx_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx",
+        &[("rust_sqlx", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["rust_sqlx"]["report"]["rules"].as_array().unwrap();
+    let mut locations = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding["rule"].as_str().unwrap(),
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    locations.sort_unstable_by_key(|(_, _, line)| *line);
+    assert_eq!(
+        locations,
+        [
+            ("postgres-explicit-columns", "src/queries.rs", 3),
+            ("postgres-bounded-statements", "src/queries.rs", 4),
+            ("postgres-no-offset", "src/queries.rs", 5),
+            (
+                "postgres-no-transformed-uuid-predicates",
+                "src/queries.rs",
+                14
+            ),
+            ("postgres-no-offset", "src/queries.rs", 19),
+        ]
+    );
+    let advisories = report["rust_sqlx"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let incomplete = report["rust_sqlx"]["report"]["incomplete"]
+        .as_array()
+        .unwrap();
+    assert!(incomplete.iter().any(|entry| {
+        entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/invalid.rs"
+    }));
+    assert_eq!(advisories.len(), 1);
+    assert_eq!(advisories[0]["rule"], "postgres-no-offset");
+    assert_eq!(advisories[0]["line"], 10);
+}
+
+#[test]
+fn filesystem_rules_surface_selected_rust_parse_errors() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx");
+    let invalid = root.join("src/invalid.rs");
+    let error = no_mistakes::codebase::rules::run_filesystem_rules_with_files(
+        &root,
+        Some(&root.join(".no-mistakes.yml")),
+        std::slice::from_ref(&invalid),
+    )
+    .unwrap_err();
+    let diagnostic = error
+        .downcast_ref::<no_mistakes::codebase::check_outcome::CheckInputFailure>()
+        .unwrap();
+    assert!(diagnostic
+        .file
+        .as_ref()
+        .unwrap()
+        .ends_with("src/invalid.rs"));
+    assert!(diagnostic.message.contains("could not analyze Rust SQL"));
+}
+
+#[test]
+fn rust_sqlx_parentheses_and_multiline_literals_keep_the_sql_line() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-call-shapes");
+    let findings = no_mistakes::codebase::rules::run_filesystem_rules_with_files(
+        &root,
+        Some(&root.join(".no-mistakes.yml")),
+        &[root.join("src/queries.rs")],
+    )
+    .unwrap();
+    let mut sites = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding.file, "src/queries.rs");
+            (finding.line, finding.target.as_deref())
+        })
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(sites, [(3, Some("offset")), (7, Some("offset#2"))]);
+}
+
+#[test]
+fn postgres_rust_sqlx_parse_errors_reach_only_rust_consumers() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-parse-consumers");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_parse_consumers",
+        &[("consumers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["consumers"]["report"];
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 1, "{incomplete:?}");
+    assert_eq!(incomplete[0]["consumer"], "postgres-bounded-statements");
+    assert_eq!(incomplete[0]["file"], "src/invalid.rs");
+    assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
+        finding["rule"] == "postgres-sql-statement-policy" && finding["file"] == "src/statement.ts"
+    }));
+}
+
+#[test]
+fn postgres_rust_sqlx_macros_and_aliases_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-macros");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_macros_and_aliases",
+        &[("macros", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["macros"]["report"];
+    let mut sites = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            ("src/concat.rs", 4),
+            ("src/generic-shadow.rs", 8),
+            ("src/glob.rs", 5),
+            ("src/queries.rs", 6),
+            ("src/queries.rs", 7),
+            ("src/queries.rs", 8),
+            ("src/queries.rs", 12),
+            ("src/scopes.rs", 7),
+            ("src/scopes.rs", 12),
+            ("src/self-import.rs", 5),
+            ("src/self-import.rs", 6),
+            ("src/self-import.rs", 7),
+            ("src/self-import.rs", 18),
+            ("src/self-import.rs", 19),
+            ("src/shadow.rs", 8),
+            ("src/simple-import.rs", 5),
+        ]
+    );
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 2);
+    assert!(advisories
+        .iter()
+        .any(|entry| entry["file"] == "src/concat.rs" && entry["line"] == 6));
+    assert!(advisories
+        .iter()
+        .any(|entry| entry["file"] == "src/queries.rs" && entry["line"] == 14));
+}
+
+#[test]
+fn postgres_rust_sqlx_incomplete_macro_arguments_stay_unresolved() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-macro-errors");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_macro_errors",
+        &[("macros", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["macros"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    let mut finding_lines: Vec<_> = findings
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect();
+    finding_lines.sort_unstable();
+    assert_eq!(finding_lines, [7, 41]);
+    let mut lines: Vec<_> = report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [2, 3, 4, 5, 6, 27, 28, 29]);
+}

@@ -1,6 +1,6 @@
 use super::{ModeState, TtlState};
 use crate::queue::extract_visitor::QueueVisitor;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
 use oxc_span::GetSpan;
 
 pub(super) fn fold_dedup_object(
@@ -20,6 +20,12 @@ pub(super) fn fold_dedup_object(
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 match crate::ast::property_key_name(&property.key).as_deref() {
+                    Some("mode") if property.kind != PropertyKind::Init => {
+                        *mode = ModeState::Dynamic;
+                    }
+                    Some("ttl") if property.kind != PropertyKind::Init => {
+                        *ttl = TtlState::Dynamic;
+                    }
                     Some("mode") => *mode = super::eval_mode(visitor, &property.value),
                     Some("ttl") => *ttl = super::ttl::classify(visitor, &property.value),
                     Some(_) => {}
@@ -64,6 +70,10 @@ fn fold_spread(
     }
     *budget -= 1;
     match inner {
+        Expression::ObjectExpression(object) if has_effective_getter(object) => {
+            *mode = ModeState::Dynamic;
+            *ttl = TtlState::Dynamic;
+        }
         Expression::ObjectExpression(object) => {
             fold_dedup_object(visitor, object, mode, ttl, active, budget);
         }
@@ -109,4 +119,31 @@ fn fold_spread(
 
 fn noop_spread(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
     matches!(expr, Expression::NullLiteral(_)) || super::unbound_undefined(visitor, expr)
+}
+
+fn has_effective_getter(object: &ObjectExpression<'_>) -> bool {
+    let mut replaced = crate::fx::FxHashSet::default();
+    for property in object.properties.iter().rev() {
+        let ObjectPropertyKind::ObjectProperty(property) = property else {
+            continue;
+        };
+        let key = crate::ast::property_key_name(&property.key);
+        if property.kind == PropertyKind::Get
+            && key.as_ref().is_none_or(|key| !replaced.contains(key))
+        {
+            return true;
+        }
+        // A setter preserves a getter for the same key, and a prototype
+        // initializer is not an own property.
+        if let Some(key) = key.filter(|key| {
+            property.kind == PropertyKind::Init
+                && (key != "__proto__"
+                    || property.key.is_computed()
+                    || property.shorthand
+                    || property.method)
+        }) {
+            replaced.insert(key);
+        }
+    }
+    false
 }

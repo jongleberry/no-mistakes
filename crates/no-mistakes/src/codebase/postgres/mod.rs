@@ -177,12 +177,8 @@ mod catalog_table_scope_tests;
 mod collect_fixture_errors_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod configured_sql_tag_tests;
-#[cfg(test)]
-mod embedded_relative_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod parent_fields_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod scoped_bindings_nullable_tests;
 
 #[cfg(test)]
 mod sql_integration_tests;
+
+pub(crate) use prepared::supports_non_ts_sql;

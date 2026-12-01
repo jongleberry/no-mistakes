@@ -6,6 +6,8 @@ use std::path::Path;
 mod arbiter;
 mod bounded;
 mod build;
+mod count_owners;
+mod discriminant;
 mod enums;
 mod expressions;
 mod fallback;
@@ -20,6 +22,8 @@ mod function_outputs;
 mod function_quote;
 mod load;
 mod locations;
+#[cfg(test)]
+mod logical_scope_tests;
 mod model;
 mod names;
 mod nesting;
@@ -49,6 +53,7 @@ use arbiter::ArbiterTable;
 pub use arbiter::{CanonicalIndex, CanonicalOrderKey, ResolvedArbiter};
 pub use bounded::canonical_bound_expr;
 pub use bounded::BoundedUniqueIndex;
+pub use count_owners::{CatalogCountOwnerAnalysis, CatalogCountOwners};
 pub use expressions::{
     expression_matches, normalize_expression, order_prefix_matches, parse_postgres_expression,
 };

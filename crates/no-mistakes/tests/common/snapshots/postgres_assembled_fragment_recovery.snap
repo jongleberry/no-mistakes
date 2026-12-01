@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "recovery": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 11,
+          "message": "query.ts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + \" \" + \"OFFSET 10\");",
+          "target": "offset#2"
+        },
+        {
+          "file": "query.ts",
+          "line": 15,
+          "message": "query.ts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + filter + \" ORDER BY id OFFSET 20 LIMIT 2; SELECT * FROM \");",
+          "target": "offset#3"
+        },
+        {
+          "file": "query.ts",
+          "line": 27,
+          "message": "query.ts:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const tail = \" OFFSET 40\";",
+          "target": "offset#4"
+        },
+        {
+          "file": "query.ts",
+          "line": 33,
+          "message": "query.ts:33: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(\"SELECT id FROM entries WHERE active \" + prefix + filter + \" OFFSET 50\");",
+          "target": "offset#5"
+        },
+        {
+          "file": "query.ts",
+          "line": 6,
+          "message": "query.ts:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "q.append(\" AND true \" + filter + \" OFFSET 1\");",
+          "target": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

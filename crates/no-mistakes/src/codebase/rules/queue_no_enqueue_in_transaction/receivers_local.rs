@@ -56,9 +56,9 @@ pub(super) fn is_opaque_handle_result(env: &FileEnv<'_>, expr: &ValueExpression)
         other => other,
     };
     matches!(expr, ValueExpression::Call(start, end)
-        if env.calls_by_span.get(&(*start, *end)).is_some_and(|call| {
-            super::super::scoped::is_owned_handle_call(env, call, 0)
-        }))
+    if env.calls_by_span.get(&(*start, *end)).is_some_and(|call| {
+        super::super::scoped_escapes::is_owned_handle_call(env, call, 0)
+    }))
 }
 
 pub(super) fn inner_call_is_clean(
@@ -73,7 +73,7 @@ pub(super) fn inner_call_is_clean(
         .copied()
         .is_some_and(|inner| {
             is_callback_param_handle(Some(inner), tx_owner, &env.callback_params)
-                || super::super::scoped::is_owned_handle_call(env, inner, 0)
+                || super::super::scoped_escapes::is_owned_handle_call(env, inner, 0)
                 || env
                     .sites_by_key
                     .get(&(inner.offset, inner.source_callee.as_str()))

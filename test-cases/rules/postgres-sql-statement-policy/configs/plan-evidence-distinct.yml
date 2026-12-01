@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      sqlInclude: [sql/*.sql]
+      bannedStatements: []
+      planEvidence:
+        directory: missing
+        shapes: [distinct]

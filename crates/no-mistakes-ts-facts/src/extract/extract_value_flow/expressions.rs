@@ -137,7 +137,7 @@ impl ImportCollector {
     }
 }
 
-fn unwrap_value_wrappers<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
+pub(super) fn unwrap_value_wrappers<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
     loop {
         expr = match expr {
             Expression::ParenthesizedExpression(parenthesized) => &parenthesized.expression,

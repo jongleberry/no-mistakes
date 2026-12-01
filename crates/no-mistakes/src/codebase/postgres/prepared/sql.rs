@@ -114,8 +114,10 @@ pub(super) fn collect(
                                 );
                         }
                         if plan.postgres_query_complexity {
+                            let marker_tokens = prepared.tokens();
+                            value.query_marker_tokens_unavailable = marker_tokens.is_empty();
                             value.complex_queries = no_mistakes_postgres_sql::migration::collect_query_complexity(
-                                statements, &tokens, locs,
+                                statements, &tokens, locs, marker_tokens,
                             );
                         }
                         if plan.postgres_catalog_usage && failures.is_empty() {
@@ -152,6 +154,7 @@ pub(super) fn collect(
                                 collect_body_bounds: plan.postgres_body_bounds,
                                 share_lock_writes: false,
                                 redundant_prelocks: false,
+                                ..Default::default()
                             },
                         );
                         value.parse_failures = failures.iter()

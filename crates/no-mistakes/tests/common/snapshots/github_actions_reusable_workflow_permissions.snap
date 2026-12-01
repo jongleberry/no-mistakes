@@ -1,0 +1,192 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/defaults.yml",
+          "line": 4,
+          "message": ".github/workflows/defaults.yml:4: cannot compare permissions for job `unstated` calling `.github/workflows/release.yml` (caller permissions depend on repository or event defaults). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "unstated:",
+          "target": "unstated"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 29,
+          "message": ".github/workflows/publish.yml:29: cannot compare permissions for job `missing-local` calling `.github/workflows/missing.yml` (local workflow was not found). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "missing-local:",
+          "target": "missing-local"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 31,
+          "message": ".github/workflows/publish.yml:31: cannot compare permissions for job `dynamic-grant` calling `.github/workflows/release.yml` (permissions are not fully static). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "dynamic-grant:",
+          "target": "dynamic-grant"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 39,
+          "message": ".github/workflows/publish.yml:39: cannot compare permissions for job `not-callable` calling `.github/workflows/not-callable.yml` (called workflow does not declare workflow_call). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "not-callable:",
+          "target": "not-callable"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 41,
+          "message": ".github/workflows/publish.yml:41: cannot compare permissions for job `malformed-callee` calling `.github/workflows/invalid-callee.yml` (local workflow YAML could not be parsed). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "malformed-callee:",
+          "target": "malformed-callee"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 43,
+          "message": ".github/workflows/publish.yml:43: cannot compare permissions for job `malformed-callee-jobs` calling `.github/workflows/callee-job-sequence.yml` (called workflow jobs are not a mapping). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "malformed-callee-jobs:",
+          "target": "malformed-callee-jobs"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 45,
+          "message": ".github/workflows/publish.yml:45: cannot compare permissions for job `malformed-callee-job` calling `.github/workflows/callee-job-scalar.yml` (called workflow job is not a mapping). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "malformed-callee-job:",
+          "target": "malformed-callee-job"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 23,
+          "message": ".github/workflows/publish.yml:23: job `read-all-cannot-mint-token` calls `.github/workflows/release.yml` without granting id-token: write, packages: write. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "read-all-cannot-mint-token:",
+          "target": "read-all-cannot-mint-token"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 7,
+          "message": ".github/workflows/publish.yml:7: job `inherited-insufficient` calls `.github/workflows/release.yml` without granting id-token: write, packages: write. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "inherited-insufficient:",
+          "target": "inherited-insufficient"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 9,
+          "message": ".github/workflows/publish.yml:9: job `explicit-replacement` calls `.github/workflows/release.yml` without granting contents: read. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "explicit-replacement:",
+          "target": "explicit-replacement"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/defaults.yml",
+          "line": 4,
+          "message": ".github/workflows/defaults.yml:4: cannot compare permissions for job `unstated` calling `.github/workflows/release.yml` (caller permissions depend on repository or event defaults). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "unstated:",
+          "target": "unstated"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 23,
+          "message": ".github/workflows/publish.yml:23: job `read-all-cannot-mint-token` calls `.github/workflows/release.yml` without granting id-token: write, packages: write. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "read-all-cannot-mint-token:",
+          "target": "read-all-cannot-mint-token"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 29,
+          "message": ".github/workflows/publish.yml:29: cannot compare permissions for job `missing-local` calling `.github/workflows/missing.yml` (local workflow was not found). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "missing-local:",
+          "target": "missing-local"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 31,
+          "message": ".github/workflows/publish.yml:31: cannot compare permissions for job `dynamic-grant` calling `.github/workflows/release.yml` (permissions are not fully static). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "dynamic-grant:",
+          "target": "dynamic-grant"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 39,
+          "message": ".github/workflows/publish.yml:39: cannot compare permissions for job `not-callable` calling `.github/workflows/not-callable.yml` (called workflow does not declare workflow_call). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "not-callable:",
+          "target": "not-callable"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 41,
+          "message": ".github/workflows/publish.yml:41: cannot compare permissions for job `malformed-callee` calling `.github/workflows/invalid-callee.yml` (local workflow YAML could not be parsed). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "malformed-callee:",
+          "target": "malformed-callee"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 43,
+          "message": ".github/workflows/publish.yml:43: cannot compare permissions for job `malformed-callee-jobs` calling `.github/workflows/callee-job-sequence.yml` (called workflow jobs are not a mapping). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "malformed-callee-jobs:",
+          "target": "malformed-callee-jobs"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 45,
+          "message": ".github/workflows/publish.yml:45: cannot compare permissions for job `malformed-callee-job` calling `.github/workflows/callee-job-scalar.yml` (called workflow job is not a mapping). Use explicit permissions and a readable local workflow.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "malformed-callee-job:",
+          "target": "malformed-callee-job"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 7,
+          "message": ".github/workflows/publish.yml:7: job `inherited-insufficient` calls `.github/workflows/release.yml` without granting id-token: write, packages: write. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "inherited-insufficient:",
+          "target": "inherited-insufficient"
+        },
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 9,
+          "message": ".github/workflows/publish.yml:9: job `explicit-replacement` calls `.github/workflows/release.yml` without granting contents: read. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "explicit-replacement:",
+          "target": "explicit-replacement"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

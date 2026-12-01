@@ -1,0 +1,34 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/**/*.rs']
+      executorNames: [query, query_as]
+      unanalyzableSql: advise
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/**/*.rs']
+      executorNames: [query, query_as]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: ignore
+      relations: [accounts]
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/**/*.rs']
+      executorNames: [query, query_as]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: ignore
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/**/*.rs']
+      executorNames: [query, query_as]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: ignore

@@ -1,0 +1,8 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [src/outside.ts]
+    options:
+      base: HEAD
+      lcovFiles: [first.lcov, second.lcov]
+      min: 100

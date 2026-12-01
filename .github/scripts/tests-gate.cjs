@@ -8,19 +8,15 @@ const rustJobs = new Set([
   "complexity-tests",
 ]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
-const windowsJobs = new Set([
-  "native-test-build",
-  "native-rust-tests",
-  "native-api-tests",
-]);
+const windowsJobs = new Set(["native-test-build", "native-rust-tests", "native-api-tests"]);
 const jobs = JSON.parse(process.env.RESULTS);
-const mainPush = process.env.MACOS_EVENT === "push" && process.env.MACOS_REF === "refs/heads/main";
 
 for (const [name, { result }] of Object.entries(jobs)) {
   if (result === "success") continue;
   const macos = macosJobs.has(name);
   const windows = windowsJobs.has(name);
   if (result === "skipped") {
+    if (name === "coverage-patch" && process.env.PATCH_REQUIRED === "false") continue;
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
     if (name === "standalone-pr" && process.env.MACOS_EVENT !== "pull_request") continue;
     if (
@@ -31,7 +27,6 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (macos && process.env.MACOS_REQUIRED === "false") continue;
     if (windows && process.env.WINDOWS_REQUIRED === "false") continue;
   }
-  if (mainPush && macos && result === "cancelled") continue;
   console.error(`${name}: ${result}`);
   process.exitCode = 1;
 }

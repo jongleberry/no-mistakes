@@ -1,5 +1,4 @@
 use super::*;
-
 pub(super) fn last_argument_is_literal(arguments: &[oxc_ast::ast::Argument<'_>]) -> bool {
     expression_is_literal(
         arguments
@@ -15,6 +14,8 @@ pub(super) fn expression_is_literal(expression: Option<&Expression<'_>>) -> bool
 mod binding_patterns;
 #[path = "builtin_const_bindings.rs"]
 mod builtin_const_bindings;
+#[path = "callback_alternatives.rs"]
+mod callback_alternatives;
 #[path = "contextual_callbacks.rs"]
 mod contextual_callbacks;
 #[path = "for_of_value_binding.rs"]
@@ -45,6 +46,7 @@ impl ImportCollector {
                 self.value_expression(init)
             };
             if !immutable {
+                self.note_callback_binding(declarator, init, &value, true);
                 for name in binding_names(&declarator.id) {
                     if let Some(scope) = self.callee_binding_scope(&name) {
                         self.invalidate_value_write(scope, &name, declarator.span.start);
@@ -59,6 +61,7 @@ impl ImportCollector {
             }
             if immutable {
                 self.note_text_binding_origin(&declarator.id, init, declarator.span.start, &value);
+                self.note_callback_binding(declarator, init, &value, false);
             }
             self.record_value_pattern(&declarator.id, value, declarator.span.start, immutable);
             if immutable {

@@ -2,12 +2,12 @@ mod raw_advice;
 mod sites;
 use super::evaluate::Columns;
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::{
     SqlFactSite, SqlTransformedColumnClause as Clause, SqlTransformedColumnUseFact,
 };
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -25,7 +25,7 @@ pub(super) fn scan(
         &opts.embedded,
         Some(context),
     )?;
-    let columns = Columns::new(inputs.catalog);
+    let columns = Columns::new(inputs.catalog).with_transformed_joins(opts.check_transformed_joins);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut groups = super::groups::Groups::default();
     let mut attribution = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
@@ -58,7 +58,8 @@ pub(super) fn scan(
     for (execution, statement) in inputs.statements.into_iter().enumerate() {
         groups.begin_projection();
         let rel = relative_slash_path(root, &statement.path);
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, &statement.path);
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &statement.path);
         let mut residuals = std::collections::BTreeMap::new();
         for (site, line) in statement.parse_failure_sites() {
             residuals.insert(line, "invalid-sql");
@@ -123,6 +124,17 @@ pub(super) fn finding(file: &str, table: &str, use_: &SqlTransformedColumnUseFac
         Clause::Having => "HAVING",
     };
     let line = use_.line.max(1);
+    if use_.comparison_peer.is_some() {
+        return RuleFinding {
+            causes: Vec::new(),
+            rule: RULE_ID.into(),
+            file: file.into(),
+            line,
+            message: format!("{file}:{line}: {clause} compares wrapped columns from different relations; compare bare columns, use a guarded UNION ALL per key, or add a matching expression index"),
+            import: None,
+            target: Some("transformed-join".into()),
+        };
+    }
     let residual_rewrite = if use_.clause == Clause::Where
         && use_.transformation.eq_ignore_ascii_case("coalesce")
     {

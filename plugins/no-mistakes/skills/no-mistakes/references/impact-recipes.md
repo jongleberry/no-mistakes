@@ -460,3 +460,7 @@ For file-local API prevention policies, configure the opt-in
 ESLint/Oxlint rule with exact sources and exported-name patterns. Add a lexical
 call-name pattern only when all bindings with that spelling are intentionally
 restricted. Scope files and contract-test exclusions in the linter configuration.
+
+Use the opt-in `lint-rule-enforcement` check for analyzer lint prerequisites.
+Its findings identify the selected lint config and the rule that needs
+error-level enforcement.

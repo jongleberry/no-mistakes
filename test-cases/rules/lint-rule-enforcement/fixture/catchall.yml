@@ -1,0 +1,8 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["src/clean.js", "src/extension.ts"]
+    options:
+      linter: eslint
+      configFile: configs/catchall.mjs
+      requiredRules: [no-var]

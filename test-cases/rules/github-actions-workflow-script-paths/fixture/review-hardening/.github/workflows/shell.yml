@@ -1,0 +1,45 @@
+on:
+  push:
+    paths: ['src/**']
+defaults:
+  run:
+    shell: fish
+jobs:
+  inherited:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash -c -- 'scripts/build.sh'
+      - run: scripts/build.sh
+        shell: bash
+  override:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: bash -c -- 'scripts/build.sh'
+      - run: ruby -E UTF-8 scripts/build.rb
+      - run: perl -E 'print 1' scripts/build.pl
+      - run: node -xr scripts/build.js
+      - run: pnpm --cwd . exec bash scripts/build.sh
+      - run: |
+          pushd scripts
+          bash build.sh
+          popd
+          bash scripts/after.sh
+      - run: |
+          cd src
+          if test -n "$dir"; then cd ../scripts; fi
+          cd -
+          bash build.sh
+      - run: cd "$(scripts/dir.sh)"
+      - run: cd "`scripts/dir.sh`"
+      - run: |
+          cd src | cat
+          bash scripts/after-pipe.sh
+      - run: |
+          cd /tmp
+          cd ../project
+          bash scripts/reenter.sh
+      - run: bash "other/${segment}/../scripts/build.sh"
+      - uses: ./.github/actions/root

@@ -1,5 +1,9 @@
 # `postgres-no-offset`
 
+Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
+[configured Rust SQLx functions](../configuration/rules.md#rust-sqlx-executors),
+and [configured Python executors](../configuration/rules.md#python-psycopg-executors).
+
 Scalar holes in parameterized tags remain value binds in every expression
 position, including imported constants in `SELECT` and `CASE`. They retain
 exact SQL evidence, so an `OFFSET` finding cannot be hidden by a constant hole.
@@ -263,8 +267,11 @@ See [Unanalyzable SQL](postgres-no-offset-dynamic.md) and
 so `.sql` files are not scanned unless a glob selects them. `importSpecifier`
 has no module default, and `executorNames` defaults to `[query, read, write]`
 only when `importSpecifier` is configured.
-`unanalyzableSql` defaults to `fail`; `ignore` skips dynamic executor SQL that
-cannot be checked instead of reporting it.
+`unanalyzableSql` defaults to `fail`. At maximum effort, an intact fragment
+such as ``q.append(sql` ORDER BY id OFFSET 0`)`` can still report an offset when
+the whole executor call is dynamic. `ignore` suppresses the uncertainty about
+the rest of the call. The SQL verdict report includes a per-rule count of
+executor sites with unresolved checks.
 
 `OFFSET 0` is reported as an optimizer fence: use a `MATERIALIZED` CTE
 (`WITH x AS MATERIALIZED (...)`). Any other offset keeps the pagination

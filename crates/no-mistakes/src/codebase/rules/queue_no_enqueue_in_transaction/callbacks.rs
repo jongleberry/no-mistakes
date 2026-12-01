@@ -2,7 +2,7 @@ use super::builtins::{self, BuiltinCall, CallbackSlot};
 use super::callbacks_deferred::CallbackContext;
 use super::options::Api;
 use super::receivers::{is_param_expr, FileEnv};
-use super::reexports::{self, ResolvedApi};
+use super::reexports::{resolve_imported_expr, ResolvedApi};
 use super::{finding, scoped_finding, unanalyzable};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::ResolvedCallSite;
@@ -19,7 +19,12 @@ pub(super) struct CallbackWalk<'a> {
 }
 
 impl CallbackWalk<'_> {
-    pub(super) fn report_publish(&mut self, env: &FileEnv<'_>, site: &ResolvedCallSite, api: Api<'_>) {
+    pub(super) fn report_publish(
+        &mut self,
+        env: &FileEnv<'_>,
+        site: &ResolvedCallSite,
+        api: Api<'_>,
+    ) {
         let item = if self.defer_async {
             scoped_finding(env.ctx, site, api)
         } else {
@@ -64,7 +69,9 @@ impl CallbackWalk<'_> {
                     "built-in call inside transaction callback has a spread argument at or before its callback slot; pass arguments positionally so callbacks can be checked");
                 return;
             }
-            if let Some(arg) = call.arguments.get(index) {
+            if builtins::has_dynamic_member_argument(env, call, index) {
+                self.emit_unprovable(env, site);
+            } else if let Some(arg) = builtins::callback_argument(env, call, index) {
                 self.inspect_arg(env, site, arg, builtin.slot, context, 0);
             }
         }
@@ -90,11 +97,14 @@ impl CallbackWalk<'_> {
                         "built-in callback inside transaction is a generator function, whose execution timing cannot be proved; use a regular or async inline callback");
                     return;
                 }
-                let callback = (*cb, CallbackContext {
-                    tx_owner: context.tx_owner,
-                    promise_executor: slot == CallbackSlot::PromiseExecutor,
-                    deferred: self.site_is_deferred(env, site, context),
-                });
+                let callback = (
+                    *cb,
+                    CallbackContext {
+                        tx_owner: context.tx_owner,
+                        promise_executor: slot == CallbackSlot::PromiseExecutor,
+                        deferred: self.site_is_deferred(env, site, context),
+                    },
+                );
                 if self.visited.insert(callback) {
                     self.worklist.push(callback);
                 }
@@ -104,6 +114,11 @@ impl CallbackWalk<'_> {
             | ValueExpression::Array(..)
             | ValueExpression::Object(..) => {}
             ValueExpression::Unknown if slot == CallbackSlot::Optional => {}
+            ValueExpression::Either(left, right) => {
+                for arm in [left, right] {
+                    self.inspect_arg(env, site, arm, slot, context, depth + 1);
+                }
+            }
             ValueExpression::Derived(parts) if slot == CallbackSlot::Optional => {
                 for part in parts.iter() {
                     self.inspect_arg(env, site, part, slot, context, depth + 1);
@@ -144,13 +159,25 @@ impl CallbackWalk<'_> {
             }
             return;
         }
-        if let ValueExpression::Named { name, scope: Some(scope), .. } = arg {
+        if let ValueExpression::Named {
+            name,
+            scope: Some(scope),
+            ..
+        } = arg
+        {
             if env.invalidated_locals.contains(&(*scope, name.as_str())) {
                 self.emit_unprovable(env, site);
                 return;
             }
             if let Some(cb) = env.local_callable(*scope, name) {
-                self.inspect_arg(env, site, &ValueExpression::Callable(cb), slot, context, depth + 1);
+                self.inspect_arg(
+                    env,
+                    site,
+                    &ValueExpression::Callable(cb),
+                    slot,
+                    context,
+                    depth + 1,
+                );
                 return;
             }
             if let Some(bound) = env.local_bindings.get(&(*scope, name.as_str())) {
@@ -169,22 +196,4 @@ impl CallbackWalk<'_> {
         self.report_unanalyzable(env, site,
             "built-in callback inside transaction cannot be proved not to publish; pass an inline callback or move publishes after commit");
     }
-}
-
-fn resolve_imported_expr(env: &FileEnv<'_>, expr: &ValueExpression) -> Option<ResolvedApi> {
-    let mut parts = Vec::new();
-    let mut cur = expr;
-    while let ValueExpression::Member(inner, prop) = cur {
-        parts.push(prop.as_str());
-        cur = inner.as_ref();
-    }
-    let ValueExpression::Named { name, scope: None | Some(0), .. } = cur else {
-        return None;
-    };
-    let binding = env.imports.get(name.as_str())?;
-    parts.reverse();
-    let suffix = (!parts.is_empty()).then(|| parts.join("."));
-    reexports::resolve_binding_api(env.ctx, env.file, binding, suffix.as_deref(), |m, e| {
-        env.ctx.targets.publishers.contains(&(m, e))
-    })
 }

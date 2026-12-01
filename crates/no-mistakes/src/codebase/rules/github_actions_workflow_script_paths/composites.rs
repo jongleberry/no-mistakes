@@ -1,7 +1,7 @@
 use super::scripts::{self, ScriptHit, ScriptHitKind, WorkingDir};
 use crate::codebase::ts_source::SourceStore;
 use serde_yaml::{Mapping, Value};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 const MAX_ACTION_DEPTH: usize = 4;
@@ -18,7 +18,7 @@ pub(super) fn scan_local_action(
     script_dirs: &[String],
 ) -> Option<CompositeOutcome> {
     let rel_dir = normalize_local_uses(uses)?;
-    let mut visited = BTreeSet::new();
+    let mut visited = BTreeMap::new();
     let mut hits = Vec::new();
     let action_path = walk_action(
         root,
@@ -29,6 +29,14 @@ pub(super) fn scan_local_action(
         &mut visited,
         &mut hits,
     );
+    for (path, depth) in visited {
+        if depth >= MAX_ACTION_DEPTH {
+            hits.push(unanalyzable_hit(
+                &path,
+                &format!("calls local action `{path}` nested more than {MAX_ACTION_DEPTH} levels deep, so its repository scripts could not be checked against workflow path filters."),
+            ));
+        }
+    }
     Some(CompositeOutcome { action_path, hits })
 }
 
@@ -38,7 +46,7 @@ fn walk_action(
     rel_dir: &str,
     script_dirs: &[String],
     depth: usize,
-    visited: &mut BTreeSet<String>,
+    visited: &mut BTreeMap<String, usize>,
     hits: &mut Vec<ScriptHit>,
 ) -> String {
     let Some((action_path, full_path, source)) = read_action(root, sources, rel_dir) else {
@@ -58,19 +66,18 @@ fn walk_action(
         });
         return missing;
     };
-    if visited.contains(&action_path) {
+    if visited
+        .get(&action_path)
+        .is_some_and(|shallowest| *shallowest <= depth)
+    {
         return action_path;
     }
+    let scanned = visited
+        .insert(action_path.clone(), depth)
+        .is_some_and(|previous| previous < MAX_ACTION_DEPTH);
     if depth >= MAX_ACTION_DEPTH {
-        hits.push(unanalyzable_hit(
-            &action_path,
-            &format!(
-                "calls local action `{action_path}` nested more than {MAX_ACTION_DEPTH} levels deep, so its repository scripts could not be checked against workflow path filters."
-            ),
-        ));
         return action_path;
     }
-    visited.insert(action_path.clone());
     let Ok(value) = sources.parse_loaded_yaml(&full_path, &source, true) else {
         hits.push(ScriptHit {
             line: 1,
@@ -86,7 +93,10 @@ fn walk_action(
     let Some(runs) = value.get("runs").and_then(Value::as_mapping) else {
         return action_path;
     };
-    if mapping_get(runs, "using").and_then(Value::as_str) != Some("composite") {
+    if !mapping_get(runs, "using")
+        .and_then(Value::as_str)
+        .is_some_and(|using| using.eq_ignore_ascii_case("composite"))
+    {
         return action_path;
     }
     let Some(steps) = mapping_get(runs, "steps").and_then(Value::as_sequence) else {
@@ -96,7 +106,7 @@ fn walk_action(
         let Some(step) = step.as_mapping() else {
             continue;
         };
-        if let Some(run_val) = mapping_get(step, "run") {
+        if let Some(run_val) = mapping_get(step, "run").filter(|_| !scanned) {
             if let Some(script) = run_val.as_str() {
                 let dir = step_working_dir(step);
                 let shell = mapping_get(step, "shell").and_then(Value::as_str);

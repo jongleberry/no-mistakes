@@ -31,6 +31,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     settings: HashSet<String>,
     clauses: HashSet<SqlPolicyClause>,
     single_statement_transactions: bool,
+    plan_evidence: Option<scan::plan_evidence::Compiled>,
     embedded: EmbeddedSqlOptions,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
@@ -142,6 +143,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     Ok(CompiledOptions {
         clauses,
         single_statement_transactions: opts.single_statement_transactions,
+        plan_evidence: opts.plan_evidence.as_ref().map(scan::plan_evidence::compile).transpose()?,
         paths: super::RuleGlobFilter::new(RULE_ID, &opts.include, &opts.exclude)?,
         schema: PostgresSchemaOptions {
             sql_include: crate::codebase::postgres::effective_sql_include(

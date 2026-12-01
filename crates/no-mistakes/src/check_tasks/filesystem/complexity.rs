@@ -13,9 +13,10 @@ pub(super) fn run(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let complexity = enabled && config.rule_configured(rules::COMPLEXITY);
+    let coverage_patch = enabled && config.rule_configured(rules::COVERAGE_PATCH);
     let crap = enabled && config.rule_configured(rules::CRAP);
     let duplication = enabled && config.rule_configured(rules::DUPLICATION);
-    if !complexity && !crap && !duplication {
+    if !complexity && !crap && !duplication && !coverage_patch {
         return super::terraform::run(
             root,
             config,
@@ -41,6 +42,16 @@ pub(super) fn run(
                     defer_suppression,
                 )
             },
+        )?);
+    }
+    if coverage_patch {
+        output.append(rules::coverage_patch::diagnostics_prepared(
+            root,
+            config,
+            files,
+            &prepared.sources,
+            prepared.session,
+            defer_suppression,
         )?);
     }
     if crap {
@@ -77,7 +88,10 @@ pub(super) fn run(
     }
     let mut remaining = config.clone();
     super::handled::mark(&mut remaining, |id| {
-        matches!(id, rules::COMPLEXITY | rules::CRAP | rules::DUPLICATION)
+        matches!(
+            id,
+            rules::COMPLEXITY | rules::COVERAGE_PATCH | rules::CRAP | rules::DUPLICATION
+        )
     });
     let rest = super::terraform::run(
         root,

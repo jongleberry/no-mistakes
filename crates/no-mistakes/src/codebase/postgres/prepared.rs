@@ -10,7 +10,14 @@ use std::{
 
 mod embedded;
 mod explain_write_rollback;
+mod literal_sql;
+mod python_sql;
+pub(crate) mod rust_sql;
 mod sql;
+
+pub(crate) fn supports_non_ts_sql(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
+    rust_sql::supports(path, profile) || python_sql::supports(path, profile)
+}
 
 #[derive(Clone, Debug)]
 pub(crate) struct PreparationError {
@@ -27,7 +34,17 @@ pub(crate) struct PreparedPostgresFacts {
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,
+    pub(crate) embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
+    pub(crate) non_ts_embedded:
+        BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct EmbeddedSqlParseFailure {
+    pub(crate) application: Arc<crate::config::v2::schema::RuleDef>,
+    pub(crate) path: PathBuf,
+    pub(crate) message: String,
 }
 
 pub(crate) fn prepare(
@@ -53,7 +70,7 @@ pub(crate) fn prepare(
         sql::collect(root, files, sources, plan, &mut out);
     }
     if plan.postgres_dml || plan.postgres_fragments || plan.postgres_variants {
-        embedded::collect(root, files, plan, facts, demand, &mut out);
+        embedded::collect(root, files, sources, plan, facts, demand, &mut out);
     }
     out
 }

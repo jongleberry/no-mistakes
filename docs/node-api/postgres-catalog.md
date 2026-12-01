@@ -26,6 +26,14 @@ reports. Import `PostgresPolymorphicTargetOptions` and
 `schemaCatalogPath`, optional `typeSuffix` / `idSuffix` (default `"_type"` and
 `"_id"`), and reasoned `table.column` `allow` entries.
 
+The [`postgres-relational-storage`](../rules/postgres-relational-storage.md)
+rule also runs through async `check()` and prepared `analyzeProject()` check
+reports. It adds no runtime export. Import `PostgresRelationalStorageOptions`,
+`PostgresRelationalStorageTypeEntry`, and
+`PostgresRelationalStorageColumnEntry` for typed options. Configure
+`schemaCatalogPath`, scalar `allowedTypes` and `encodedIdTypes`, and reasoned
+`column:<table>.<column>` entries for `aliases`, `opaqueIds`, and `opaqueJson`.
+
 For SQL text without a database or repository, use async
 [`parsePostgresSql(source)`](../postgres-source-api.md), including typed INSERT/ON CONFLICT
 expression arbiters (including operator classes and typed parameters), mixed array/composite assignment
@@ -86,6 +94,12 @@ catalog contents and limitations.
 Complete catalogs expose optional `PostgresCompleteCatalogTable.hasDescendants`
 with explicit inheritance and partition evidence from PostgreSQL. Older
 catalogs omit it and retain unknown descendant scope.
+
+Generated catalogs also type `PostgresCatalogColumn.collation`,
+`PostgresCatalogIndex.includedColumns`, the primary key's `definition`, and
+`PostgresCatalogForeignKey.definition`. `PostgresCompleteCatalog.extensions` maps each
+installed extension to a `PostgresCatalogExtension` (`schema`, `version`). Hand-written
+or older catalogs may omit any of them; regenerate to get them.
 
 Both catalog types expose optional `currentDatabase`, the database name
 recorded in the catalog; older catalogs omit it and preserve conservative

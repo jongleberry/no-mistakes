@@ -1,0 +1,139 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "projects": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "live_count": {
+          "dataType": "integer"
+        }
+      }
+    },
+    "tasks": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "live_count_task": {
+          "definition": "CREATE TRIGGER live_count_task AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.increment_live()"
+        }
+      }
+    },
+    "issues": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "project_id": {
+          "dataType": "uuid"
+        },
+        "archived": {
+          "dataType": "boolean"
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_fkey": {
+          "columns": [
+            "project_id"
+          ],
+          "referencedColumns": [
+            "id"
+          ],
+          "referencedTable": "public.projects",
+          "onDelete": "RESTRICT",
+          "onUpdate": "RESTRICT",
+          "validated": true
+        }
+      },
+      "triggers": {
+        "opaque_writer": {
+          "definition": "CREATE TRIGGER opaque_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.opaque_writer()"
+        },
+        "unresolved_writer": {
+          "definition": "CREATE TRIGGER unresolved_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.unresolved_writer()"
+        },
+        "foreign_writer": {
+          "definition": "CREATE TRIGGER foreign_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.foreign_writer()"
+        },
+        "exception_writer": {
+          "definition": "CREATE TRIGGER exception_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.exception_writer()"
+        },
+        "function_writer": {
+          "definition": "CREATE TRIGGER function_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.function_writer()"
+        },
+        "qualified_view_writer": {
+          "definition": "CREATE TRIGGER qualified_view_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.qualified_view_writer()"
+        },
+        "unqualified_view_writer": {
+          "definition": "CREATE TRIGGER unqualified_view_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.unqualified_view_writer()"
+        },
+        "declared_writer": {
+          "definition": "CREATE TRIGGER declared_writer AFTER UPDATE ON public.issues FOR EACH ROW EXECUTE FUNCTION public.declared_writer()"
+        }
+      }
+    }
+  },
+  "functions": {
+    "increment_live()": {
+      "definition": "CREATE FUNCTION public.increment_live() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.projects p SET live_count = p.live_count + 1 WHERE NEW.project_id = p.id; RETURN NEW; END$$"
+    },
+    "opaque_writer()": {
+      "definition": "CREATE FUNCTION public.opaque_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN EXECUTE 'UPDATE public.projects SET live_count = 0'; RETURN NEW; END$$"
+    },
+    "foreign_writer()": {
+      "definition": "CREATE FUNCTION public.foreign_writer() RETURNS trigger LANGUAGE plpython3u AS $$return None$$"
+    },
+    "exception_writer()": {
+      "definition": "CREATE FUNCTION public.exception_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; EXCEPTION WHEN OTHERS THEN RETURN OLD; END$$"
+    },
+    "function_writer()": {
+      "definition": "CREATE FUNCTION public.function_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN SELECT public.change_counter(); RETURN NEW; END$$"
+    },
+    "qualified_view_writer()": {
+      "definition": "CREATE FUNCTION public.qualified_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE public.counter_view SET live_count = 0; RETURN NEW; END$$"
+    },
+    "unqualified_view_writer()": {
+      "definition": "CREATE FUNCTION public.unqualified_view_writer() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN UPDATE counter_view SET live_count = 0; RETURN NEW; END$$"
+    },
+    "declared_writer()": {
+      "definition": "CREATE FUNCTION public.declared_writer() RETURNS trigger LANGUAGE plpgsql AS $$DECLARE reset_to integer := 0; BEGIN UPDATE public.projects SET live_count = reset_to; RETURN NEW; END$$"
+    }
+  },
+  "views": {
+    "task_totals": {
+      "definition": "SELECT t.project_id, count(*) AS total FROM tasks t GROUP BY t.project_id ORDER BY t.project_id;"
+    },
+    "broken_totals": {
+      "definition": "SELECT FROM"
+    },
+    "counter_view": {
+      "definition": "SELECT id, live_count FROM projects"
+    }
+  }
+}

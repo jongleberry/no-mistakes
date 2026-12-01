@@ -50,7 +50,8 @@ impl ScopeVisitor<'_> {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return;
             };
-            if property.computed || property.method || property.kind != PropertyKind::Init {
+            if property.key.is_computed() || property.method || property.kind != PropertyKind::Init
+            {
                 return;
             }
             let Some(key) = static_property_key_name(&property.key) else {

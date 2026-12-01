@@ -155,6 +155,5 @@ fn dynamic_known_may_target(raw: &str, base: &str, script_dirs: &[String]) -> bo
     {
         return true;
     }
-    // A partial segment such as `scr${part}ipts` can still name `scripts`.
-    !head.ends_with('/') && script_dirs.iter().any(|dir| dir.starts_with(&resolved))
+    head.ends_with('/') || script_dirs.iter().any(|dir| dir.starts_with(&resolved))
 }

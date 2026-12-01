@@ -42,6 +42,17 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
         )
         .map(|output| output.findings);
     }
+    if rule_id == COVERAGE_PATCH {
+        return coverage_patch::diagnostics_prepared(
+            root,
+            config,
+            files,
+            sources,
+            session,
+            defer_suppression,
+        )
+        .map(|output| output.findings);
+    }
     if rule_id == CRAP {
         return crap::diagnostics_prepared(
             root,

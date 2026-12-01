@@ -1,0 +1,8 @@
+on:
+  push:
+    paths: ['{scripts,src}/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: scripts/build.sh

@@ -9,7 +9,7 @@ pub fn property_expression<'a>(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             continue;
         };
-        if property.computed || property.method {
+        if property.key.is_computed() || property.method {
             continue;
         }
         if property_key_name(&property.key).as_deref() == Some(name) {
@@ -22,7 +22,7 @@ pub fn property_expression<'a>(
 fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
-        PropertyKey::StringLiteral(literal) => Some(js_literal(literal).into_owned()),
+        PropertyKey::StaticStringLiteral(literal) => Some(js_literal(literal).into_owned()),
         _ => None,
     }
 }

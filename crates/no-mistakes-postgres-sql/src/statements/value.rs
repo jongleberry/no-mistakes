@@ -1,11 +1,9 @@
-use super::{SqlAssignmentFact, SqlValueForm};
-use crate::idents::unwrap_expr;
-use crate::schema::relation_name;
+use super::SqlValueForm;
+use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    Assignment, AssignmentTarget, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments,
-    Ident, ObjectNamePart, UnaryOperator, Value, ValueWithSpan,
+    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectNamePart,
+    UnaryOperator, Value, ValueWithSpan,
 };
-
 pub(crate) type PlaceholderPositions<'a> = Option<&'a [(u32, u32)]>;
 
 /// Whether this identifier is a bind for the current source mode.
@@ -29,16 +27,6 @@ const VOLATILE: &[&str] = &[
     "statement_timestamp", "transaction_timestamp", "current_timestamp",
     "current_date", "current_time", "localtime", "localtimestamp",
 ];
-
-pub(super) fn from_assignment_at(
-    assignment: &Assignment,
-    positions: PlaceholderPositions<'_>,
-) -> SqlAssignmentFact {
-    SqlAssignmentFact {
-        column: assignment_column(&assignment.target),
-        form: from_expr_at(&assignment.value, positions),
-    }
-}
 
 pub(super) fn from_expr_at(expr: &Expr, positions: PlaceholderPositions<'_>) -> SqlValueForm {
     match unwrap_expr(expr) {
@@ -111,9 +99,9 @@ fn is_relative_datetime(text: &str) -> bool {
 }
 
 fn compound_form(parts: &[sqlparser::ast::Ident]) -> SqlValueForm {
-    if parts.len() >= 2 && parts[0].value.eq_ignore_ascii_case("excluded") {
+    if parts.len() >= 2 && ident_key(&parts[0]) == "excluded" {
         return SqlValueForm::Excluded {
-            column: parts[parts.len() - 1].value.clone(),
+            column: ident_key(&parts[parts.len() - 1]),
         };
     }
     SqlValueForm::SelfRef {
@@ -170,16 +158,6 @@ fn named_or_unnamed_expr(arg: &FunctionArg) -> Option<&Expr> {
     }
 }
 
-fn assignment_column(target: &AssignmentTarget) -> String {
-    match target {
-        AssignmentTarget::ColumnName(name) => relation_name(name),
-        AssignmentTarget::Tuple(names) => names
-            .first()
-            .map(relation_name)
-            .unwrap_or_else(|| "?".to_string()),
-    }
-}
-
 pub(super) fn self_ref_column_at(
     expr: &Expr,
     positions: PlaceholderPositions<'_>,
@@ -218,3 +196,5 @@ pub fn form_is_stable(form: &SqlValueForm) -> bool {
         _ => false,
     }
 }
+mod conflict_assignment;
+pub(super) use conflict_assignment::{column_name, from_assignment_at, overwritten_columns};

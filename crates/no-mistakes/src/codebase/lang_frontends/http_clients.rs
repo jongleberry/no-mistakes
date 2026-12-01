@@ -1,7 +1,13 @@
 use regex::Regex;
 
+#[path = "http_dotnet.rs"]
+mod dotnet;
 #[path = "http_client_regex.rs"]
 mod regexes;
+pub(crate) use dotnet::extract_dotnet;
+#[path = "http_route_pattern.rs"]
+mod route_pattern;
+pub(crate) use route_pattern::normalize_route_pattern;
 
 pub(crate) fn extract_python(source: &str, masked: &str) -> Vec<String> {
     let mut positions = source.char_indices().zip(masked.chars());
@@ -12,11 +18,24 @@ pub(crate) fn extract_python(source: &str, masked: &str) -> Vec<String> {
     })
 }
 
-pub(crate) fn extract_go(source: &str) -> Vec<String> {
-    let mut paths = paths_from(source, &[regexes::go_get(), regexes::go_request()]);
+pub(super) fn go_in_code(source: &str) -> impl Fn(usize) -> bool + '_ {
+    let strings: Vec<_> = regexes::go_context_tokens()
+        .find_iter(source)
+        .filter(|token| token.len() > 1 && token.as_str().starts_with(['"', '\'', '`']))
+        .collect();
+    move |offset| {
+        let following = strings.partition_point(|token| token.start() <= offset);
+        following == 0 || strings[following - 1].end() <= offset
+    }
+}
+
+pub(super) fn extract_go(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {
+    let mut paths =
+        paths_from_matching(source, &[regexes::go_get(), regexes::go_request()], in_code);
     paths.extend(
         regexes::go_request_with_context()
             .find_iter(source)
+            .filter(|call| in_code(call.start()))
             .filter_map(|call| {
                 let arguments = after_context_argument(&source[call.end()..])?;
                 let method_and_url = regexes::go_method_and_url().captures(arguments)?;
@@ -66,8 +85,21 @@ pub(crate) fn extract_elixir(source: &str) -> Vec<String> {
     paths_from(source, &[regexes::elixir()])
 }
 
-pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
-    paths_from(source, &[regexes::dotnet(), regexes::dotnet_message()])
+pub(super) fn code_captures<'a>(
+    source: &'a str,
+    re: &'a Regex,
+    mut in_code: impl FnMut(usize) -> bool + 'a,
+) -> impl Iterator<Item = regex::Captures<'a>> + 'a {
+    let mut offset = 0;
+    std::iter::from_fn(move || loop {
+        let capture = re.captures_at(source, offset)?;
+        let matched = capture.get(0)?;
+        if in_code(matched.start()) {
+            offset = matched.end();
+            return Some(capture);
+        }
+        offset = matched.start() + source[matched.start()..].chars().next()?.len_utf8();
+    })
 }
 
 fn paths_from(source: &str, patterns: &[&Regex]) -> Vec<String> {
@@ -81,11 +113,10 @@ fn paths_from_matching(
 ) -> Vec<String> {
     let mut paths = Vec::new();
     for pattern in patterns {
-        paths.extend(pattern.captures_iter(source).filter_map(|cap| {
-            in_code(cap.get(0)?.start())
-                .then(|| static_path(first_group(&cap)))
-                .flatten()
-        }));
+        paths.extend(
+            code_captures(source, pattern, &mut in_code)
+                .filter_map(|cap| static_path(first_group(&cap))),
+        );
     }
     paths.sort();
     paths.dedup();
@@ -134,30 +165,6 @@ fn loopback_host(host: Option<url::Host<&str>>) -> bool {
         Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
         _ => false,
     }
-}
-
-pub(crate) fn normalize_route_pattern(raw: &str) -> String {
-    let path = raw.split(['?', '#']).next().unwrap_or(raw);
-    let path = if path.len() > 1 {
-        path.trim_end_matches('/')
-    } else {
-        path
-    };
-    let mut normalized = String::new();
-    for segment in path.trim_start_matches('/').split('/') {
-        normalized.push('/');
-        if let Some(parameter) = segment
-            .strip_prefix('{')
-            .and_then(|part| part.strip_suffix('}'))
-        {
-            let name = parameter.split(':').next().unwrap_or(parameter);
-            normalized.push(':');
-            normalized.push_str(name);
-        } else {
-            normalized.push_str(segment);
-        }
-    }
-    normalized
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -117,6 +117,10 @@ impl ScopeVisitor<'_> {
                             span: (call.span.start, call.span.end),
                             context_sql: None,
                             append_site: None,
+                            deferred_append: false,
+                            assembly: Default::default(),
+                            source_origins: Default::default(),
+                            preceding_tokens: None,
                         }];
                     }
                 }

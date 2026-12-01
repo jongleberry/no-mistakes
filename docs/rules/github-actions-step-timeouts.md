@@ -31,12 +31,14 @@ cap below GitHub's 360-minute maximum. The effective cap never exceeds 360.
 `actionCaps` sets per-action-family timeout caps (`{ uses, maxMinutes }`,
 `1..=360`) that tighten the cap for matching workflow `uses:` steps (for
 example setup actions such as `actions/checkout`, `actions/setup-node`,
-`pnpm/action-setup`, or `./.github/actions/setup-pnpm`). Action names match
-after stripping `@ref` and trailing slashes, case-insensitively for remote
-`owner/repo` actions and verbatim for local `./...` paths. Duplicate families,
-dynamic `uses` expressions, or out-of-range caps fail at configuration load.
+`pnpm/action-setup`, or `./.github/actions/setup-pnpm`). Remote action names
+match case-insensitively after stripping `@ref` and trailing slashes. Local
+`./...` and absolute paths retain `@` and match case-sensitively after trimming
+trailing slashes. Duplicate families, dynamic `uses` expressions, or
+out-of-range caps fail at configuration load.
 `onlyConfiguredActions` defaults to `false`; set it to `true` (with a non-empty
-`actionCaps`) to require timeouts only on steps matching `actionCaps`.
+`actionCaps`) to require timeouts on static action steps that match `actionCaps`. Dynamic
+action references are still checked as described below.
 `actionCaps[].uses` must name one concrete action family. Wildcards such as
 `actions/*` fail at configuration load. When `actionCaps` is configured and a
 workflow step has a dynamic `uses:` value (`${{ ... }}`), a literal timeout

@@ -44,7 +44,9 @@ table.
 `postgres-key-column-types` reads primary-key columns, foreign-key referencing
 columns, enum types, and partition relationships. `postgres-finite-text-columns` reads column types, foreign keys, and `CHECK`
 definitions from the catalog. `postgres-array-columns` reads column `data_type`
-values and enum names from it. A rule that needs more than ordering facts rejects an
+values and enum names from it. `postgres-relational-storage` reads column
+types, primary keys, foreign keys, identity, defaults, generated expressions,
+check constraints, and enums from it. A rule that needs more than ordering facts rejects an
 ordering catalog with `schemaCatalogPath <path> has ordering-only coverage; this
 rule requires a complete schema catalog`; `postgres-conflict-ordering`,
 `postgres-lock-ordering`, and `postgres-lock-written-rows-only` accept it. The
@@ -86,7 +88,12 @@ unique btree indexes), `triggers`, and `physicalPartition` (`null` means the
 table is not partitioned). Column objects carry `dataType` (verbatim, such
 as `timestamp with time zone` or `text[]`), `nullable`, `defaultExpression`,
 `generated` (`stored` or `virtual`), `generatedExpression`, `identity`,
-`comment`, and `ordinalPosition`. Columns are sorted by `ordinalPosition`,
+`comment`, `collation` (schema-qualified, only when not the type's default, else
+`null`), and `ordinalPosition`. `primaryKey` and each foreign key also carry
+`definition`, the `pg_get_constraintdef` text. An index carries `includedColumns`
+(raw `INCLUDE` column names, separate from `keys`). A complete catalog has a top-level
+`extensions` map of installed extensions (`schema`, `version`). The rules read none of
+these four facts; they exist for drift checks and downstream tools. Columns are sorted by `ordinalPosition`,
 then name. Foreign-key `onDelete` and `onUpdate` are stored lowercased. `deferrable` is
 true when PostgreSQL can postpone the check (`condeferrable`). An older snapshot
 that omits the field reads as false.
@@ -174,7 +181,6 @@ finding per unused entry:
 
 [PostgreSQL fact sources](../postgres-facts.md)
 
-
 `postgres-column-check-constraints` uses integer column types and validated CHECK
 constraints to prove configured lower bounds. It shares the prepared catalog and
 does not load or parse schema source separately.
@@ -182,3 +188,8 @@ does not load or parse schema source separately.
 `postgres-polymorphic-target` reads logical-table columns and foreign keys from
 the prepared complete catalog to flag `<x>_type`/`<x>_id` pairs lacking a
 foreign key on the id column.
+
+`postgres-relational-storage` reads logical-table columns, keys, identity,
+defaults, generated expressions, check constraints, and enums from the prepared
+complete catalog to flag unknown types, `uuid[]` columns, identifiers without a
+foreign key, JSON columns that have not been reviewed, and stale exceptions.

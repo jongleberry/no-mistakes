@@ -202,3 +202,207 @@ fn postgres_no_offset_check_json_snapshot() {
     ));
     assert_saved_fixture("postgres_no_offset", &cases);
 }
+
+#[test]
+fn postgres_assembled_fragments_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "assembled-fragments");
+    let report = super::check_json_snapshot::assert_saved_fixture_checked(
+        "postgres_assembled_fragments",
+        &[
+            ("assembled", root.clone(), root.join(".no-mistakes.yml")),
+            ("offset_only", root.clone(), root.join("offset-only.yml")),
+        ],
+        &[],
+        false,
+        &["--include-sql-verdicts"],
+        &mut |document| {
+            for case in ["assembled", "offset_only"] {
+                let report = document[case]["report"].as_object_mut().unwrap();
+                assert!(report.remove("sqlVerdicts").unwrap().is_array());
+            }
+        },
+    );
+    assert_eq!(
+        report["offset_only"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        report["offset_only"]["report"]["rules"][0]["target"],
+        "offset"
+    );
+    let report = &report["assembled"]["report"];
+    let targets: std::collections::BTreeSet<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["target"].as_str().unwrap())
+        .collect();
+    assert!(report["rules"].as_array().unwrap().iter().any(|row| {
+        row["target"] == "not-in-subquery"
+            && row["sourceLine"]
+                .as_str()
+                .is_some_and(|line| line.contains("archived_entries"))
+    }));
+    assert_eq!(
+        targets,
+        [
+            "banned-function-call",
+            "count-for-existence",
+            "not-in-subquery",
+            "offset"
+        ]
+        .into()
+    );
+    assert_eq!(report["sqlSkippedStatements"]["postgres-no-offset"], 3);
+    assert_eq!(
+        report["sqlSkippedStatements"]["postgres-sql-shape-policy"],
+        3
+    );
+}
+
+#[test]
+fn postgres_assembled_fragment_executor_directives_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "assembled-fragment-suppression",
+    );
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_fragment_executor_directives",
+        &[("suppressed", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-suppressed"],
+    );
+    assert_eq!(report["suppressed"]["exitCode"], 0);
+    let report = &report["suppressed"]["report"];
+    assert_eq!(report["rules"], serde_json::json!([]));
+    assert_eq!(report["advisories"], serde_json::json!([]));
+    assert_eq!(report["suppressed"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn postgres_assembled_fragment_occurrences_and_context_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "assembled-fragment-context",
+    );
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_fragment_occurrences_and_context",
+        &[("context", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["context"]["report"]["rules"].as_array().unwrap();
+    let targets: std::collections::BTreeSet<_> = findings
+        .iter()
+        .map(|row| row["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(findings.len(), 25);
+    assert_eq!(
+        targets,
+        [
+            "offset",
+            "offset#2",
+            "offset#3",
+            "offset#4",
+            "offset#5",
+            "offset#6",
+            "offset#7",
+            "offset#8",
+            "banned-function-call",
+            "count-for-existence",
+            "not-in-subquery"
+        ]
+        .into()
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|row| {
+                row["target"] == "banned-function-call"
+                    && row["sourceLine"].as_str().unwrap().contains("AND EXISTS")
+            })
+            .count(),
+        2
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|row| {
+                row["target"] == "banned-function-call"
+                    && row["sourceLine"]
+                        .as_str()
+                        .unwrap()
+                        .contains("lower(note) =")
+            })
+            .count(),
+        9
+    );
+    assert!(findings.iter().any(|row| {
+        row["target"] == "banned-function-call"
+            && row["sourceLine"]
+                .as_str()
+                .unwrap()
+                .contains("IS NULL; SELECT")
+    }));
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|row| row["target"] == "not-in-subquery")
+            .count(),
+        4
+    );
+}
+
+#[test]
+fn postgres_assembled_fragment_recovery_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "assembled-fragment-recovery",
+    );
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_fragment_recovery",
+        &[("recovery", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["recovery"]["report"]["rules"].as_array().unwrap();
+    let source_lines: Vec<_> = findings
+        .iter()
+        .map(|row| row["sourceLine"].as_str().unwrap())
+        .collect();
+    assert_eq!(source_lines.len(), 5, "{findings:?}");
+    for offset in [
+        "OFFSET 1\"",
+        "OFFSET 10\"",
+        "OFFSET 20 LIMIT",
+        "const tail = \" OFFSET 40",
+        "OFFSET 50",
+    ] {
+        assert!(source_lines.iter().any(|line| line.contains(offset)));
+    }
+}
+
+#[test]
+fn postgres_assembled_fragment_reports_only_complete_selects() {
+    let root = rules_path("postgres-no-offset", "fixture", "assembled-select-recovery");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_assembled_select_recovery",
+        &[("recovery", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = report["recovery"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{rules:?}");
+    assert_eq!(rules[0]["target"], "not-in-subquery");
+    assert_eq!(rules[0]["line"], 7);
+    assert!(rules[0]["sourceLine"]
+        .as_str()
+        .unwrap()
+        .contains("FROM blocked"));
+}

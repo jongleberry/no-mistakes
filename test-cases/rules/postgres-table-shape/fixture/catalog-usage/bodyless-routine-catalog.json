@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "secondary_items": {
+      "columns": { "id": { "dataType": "integer" } }
+    }
+  },
+  "functions": {
+    "bodyless_reader()": {
+      "definition": "CREATE FUNCTION public.bodyless_reader() RETURNS integer LANGUAGE SQL"
+    }
+  }
+}

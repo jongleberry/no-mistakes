@@ -106,7 +106,8 @@ fn classify_object_export(obj: &ObjectExpression<'_>, index: &ExportIndex) -> Ra
     for prop in &obj.properties {
         match prop {
             ObjectPropertyKind::ObjectProperty(prop) => {
-                let Some(key) = property_key_name(&prop.key).filter(|_| !prop.computed) else {
+                let Some(key) = property_key_name(&prop.key).filter(|_| !prop.key.is_computed())
+                else {
                     state = RateLimitExport::Opaque;
                     continue;
                 };

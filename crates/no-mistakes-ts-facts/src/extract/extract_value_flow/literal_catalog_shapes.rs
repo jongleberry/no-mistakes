@@ -60,7 +60,7 @@ fn object_paths(object: &ObjectExpression<'_>) -> Option<Paths> {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.computed
+        if property.key.is_computed()
             || property.method
             || property.shorthand
             || property.kind != PropertyKind::Init

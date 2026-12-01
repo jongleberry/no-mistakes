@@ -1,5 +1,6 @@
 use super::options::{self, Options};
-use super::scripts::{scan_script, ScriptHitKind, WorkingDir};
+use super::review_tests::scan_script;
+use super::scripts::{ScriptHitKind, WorkingDir};
 use super::triggers::parse_triggers;
 use serde_yaml::Value;
 

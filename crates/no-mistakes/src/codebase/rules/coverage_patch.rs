@@ -1,0 +1,137 @@
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use anyhow::{Context, Result};
+use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
+use std::path::{Path, PathBuf};
+
+pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
+
+pub fn check_with_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+) -> Result<Vec<RuleFinding>> {
+    diagnostics_prepared(
+        root,
+        config,
+        files,
+        &super::source_store_for_files(files),
+        None,
+        false,
+    )
+    .map(|output| output.findings)
+}
+
+#[doc(hidden)]
+pub fn diagnostics_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let root = normalize_path(root);
+    super::file_diagnostics::collect_prepared_applications(
+        RULE_ID,
+        &root,
+        config.rule_applications(RULE_ID),
+        sources,
+        session,
+        defer_suppression,
+        |rule| run_application(&root, config, files, sources, rule),
+    )
+}
+
+fn run_application(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    rule: &RuleDef,
+) -> Result<AnalysisDiagnostics> {
+    let options = rule
+        .strict_rule_options::<CoveragePatchRuleOptions>()?
+        .validate()?;
+    let paths = super::path_filter::filter_rule_files(root, config, rule, files)?;
+    let changed = super::changed_lines::changed_lines(root, &options.base, &paths, RULE_ID)?;
+    let mut output = AnalysisDiagnostics::default();
+    if !changed.values().any(|lines| !lines.added.is_empty()) {
+        return Ok(output);
+    }
+    let baseline = options
+        .baseline_file
+        .as_deref()
+        .map(|file| read_baseline_file(root, RULE_ID, file, sources))
+        .transpose()?;
+    let baseline = BaselineIndex::build(RULE_ID, baseline.as_ref(), &options.exceptions)?;
+    let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+    let mut coverage = PatchCoverage::new(&root.to_string_lossy());
+    let canonical_root = root.canonicalize()?;
+    for file in &options.lcov_files {
+        let path = root
+            .join(file)
+            .canonicalize()
+            .ok()
+            .filter(|path| path.starts_with(&canonical_root) && path.is_file())
+            .with_context(|| {
+                format!("{RULE_ID}: LCOV report {file} is missing or outside the repository")
+            })?;
+        let input = sources
+            .read_path(&path)
+            .with_context(|| format!("{RULE_ID}: read {file}"))?;
+        for diagnostic in coverage.add_lcov(input.as_bytes()) {
+            output.unanalyzable(
+                policy,
+                unavailable(
+                    file,
+                    diagnostic.line,
+                    &format!("invalid LCOV report: {}", diagnostic.message),
+                ),
+            );
+        }
+    }
+    for (file, lines) in changed {
+        let Some(&first) = lines.added.first() else {
+            continue;
+        };
+        match coverage.evaluate(
+            &file,
+            &lines.added,
+            options.min,
+            &baseline,
+            rule.message.as_deref(),
+        ) {
+            Some(findings) => output.findings.extend(findings),
+            None => output.unanalyzable(
+                policy,
+                unavailable(
+                    &file,
+                    first as usize,
+                    "no LCOV record for this changed file; include it in the coverage run",
+                ),
+            ),
+        }
+    }
+    Ok(output)
+}
+
+fn unavailable(file: &str, line: usize, message: &str) -> RuleFinding {
+    RuleFinding {
+        rule: RULE_ID.to_owned(),
+        file: file.to_owned(),
+        line,
+        message: message.to_owned(),
+        import: None,
+        target: Some("unanalyzable".to_owned()),
+        causes: Vec::new(),
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests;

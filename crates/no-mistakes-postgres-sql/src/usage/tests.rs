@@ -187,3 +187,43 @@ fn static_sql_function_bodies_produce_reads_while_c_functions_have_no_sql_ast() 
         ["app.atomic_rows", "app.expression_rows"],
     );
 }
+
+#[test]
+fn join_using_reads_and_output_aliases_are_classified_by_statement() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-join-using-and-aliases.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let columns: Vec<Vec<String>> = statements
+        .iter()
+        .map(|statement| {
+            SqlCatalogUsage::collect(std::slice::from_ref(statement))
+                .columns
+                .into_iter()
+                .collect()
+        })
+        .collect();
+    assert_eq!(columns[0], ["update_join_key"]);
+    assert_eq!(columns[1], ["delete_join_key"]);
+    assert_eq!(columns[2], ["id"]);
+    assert_eq!(columns[3], ["id", "output_alias"]);
+    assert_eq!(columns[4], ["id", "shadowed"]);
+    assert_eq!(columns[5], ["id"]);
+}
+
+#[test]
+fn prepare_parameter_types_and_execute_arguments_are_usage() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-table-shape/fixture/catalog-usage/usage-prepared-execute.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let usage = SqlCatalogUsage::collect(&statements);
+    assert!(usage.enums.contains("app.prepared_kind"));
+    assert!(usage.enums.contains("app.executed_kind"));
+    assert!(usage.relations.contains("exec_rows"));
+    assert!(usage.columns.contains("exec_col"));
+    assert!(!usage.relations.contains("typed_lookup"));
+    assert!(!usage.functions.contains("typed_lookup"));
+}

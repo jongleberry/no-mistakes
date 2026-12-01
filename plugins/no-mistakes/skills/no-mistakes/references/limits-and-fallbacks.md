@@ -108,7 +108,9 @@ count, while reusable-workflow calls and composite internals are not expanded.
 
 Use [`github-actions-job-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-job-permissions.md)
 to find jobs that inherit explicit workflow-level token write permissions,
-including `id-token: write` and reusable-workflow callers. The rule does not
+including `id-token: write` and reusable-workflow callers. Set
+`options.requireWorkflowPermissions: true` to require an explicit workflow
+permissions declaration even when every job declares one. The rule does not
 guess repository or organization defaults; unresolved permission declarations
 follow the shared `unanalyzable` policy.
 
@@ -216,6 +218,10 @@ It compares explicitly paired JSON Schema declarations, including required
 properties, primitive enums, and nested objects/arrays. Unsupported keywords and
 missing declarations are unproven findings. A passing declaration check does
 not prove runtime endpoints adopt the schemas.
+
+Use [`github-actions-reusable-workflow-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-reusable-workflow-permissions.md)
+to compare local reusable workflow requests against the grant on each calling
+job. Declare caller grants explicitly when repository defaults are unresolved.
 
 For `github-actions-local-action-checkout`, move a covering unconditional root
 checkout of the current repository before each unprepared local `uses: ./path`.

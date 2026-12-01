@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 
 mod details;
 mod dml;
+mod order;
 mod scope;
 mod visitor;
 
@@ -17,6 +18,7 @@ pub struct SqlCatalogUsage {
     pub writes: BTreeSet<(String, String)>,
     pub wildcard_relations: BTreeSet<String>,
     skip_table_relation: Option<String>,
+    non_column_refs: BTreeSet<usize>,
     scope: scope::Scope,
 }
 
@@ -25,14 +27,23 @@ impl SqlCatalogUsage {
         let mut usage = Self::default();
         for statement in statements {
             let mut statement = statement;
-            while let Statement::Explain {
-                statement: inner, ..
-            }
-            | Statement::Prepare {
-                statement: inner, ..
-            } = statement
-            {
-                statement = inner;
+            loop {
+                match statement {
+                    Statement::Explain {
+                        statement: inner, ..
+                    } => statement = inner,
+                    Statement::Prepare {
+                        data_types,
+                        statement: inner,
+                        ..
+                    } => {
+                        for kind in data_types {
+                            usage.data_type(kind);
+                        }
+                        statement = inner;
+                    }
+                    _ => break,
+                }
             }
             if let Statement::Declare { stmts, .. } = statement {
                 for query in stmts
@@ -51,6 +62,7 @@ impl SqlCatalogUsage {
                     | Statement::Update(_)
                     | Statement::Delete(_)
                     | Statement::Merge(_)
+                    | Statement::Execute { .. }
                     | Statement::Copy { .. }
                     | Statement::Truncate(_)
                     | Statement::Lock(_)

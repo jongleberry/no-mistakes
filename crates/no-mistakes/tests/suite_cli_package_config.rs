@@ -19,6 +19,10 @@ mod cli_pkgcfg_snapshot_forbidden_dependencies;
 mod cli_pkgcfg_snapshot_forbidden_lint_suppressions;
 #[path = "cli_pkgcfg_snapshot_forbidden_workspace_closure.rs"]
 mod cli_pkgcfg_snapshot_forbidden_workspace_closure;
+#[path = "cli_pkgcfg_snapshot_lint_prerequisite.rs"]
+mod cli_pkgcfg_snapshot_lint_prerequisite;
+#[path = "cli_pkgcfg_snapshot_lint_rule_enforcement.rs"]
+mod cli_pkgcfg_snapshot_lint_rule_enforcement;
 #[path = "cli_pkgcfg_snapshot_package_json_export_target_prefix.rs"]
 mod cli_pkgcfg_snapshot_package_json_export_target_prefix;
 #[path = "cli_pkgcfg_snapshot_package_json_nested_workspace_coverage.rs"]

@@ -30,7 +30,7 @@ impl Syntax {
         let mut text = None;
         let mut values = None;
         for property in &object.properties {
-            if property.computed || !property.shorthand {
+            if property.key.is_computed() || !property.shorthand {
                 return;
             }
             let BindingPattern::BindingIdentifier(local) = &property.value else {

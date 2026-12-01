@@ -5,9 +5,9 @@ function unanalyzablePolicy(options) {
   return policy === "report" || policy === "ignore" ? policy : "advise";
 }
 
-function reportUnanalyzable(context, node, policy) {
+function reportUnanalyzable(context, node, policy, messageId = "unanalyzable") {
   if (policy === "ignore" || !node) return;
-  context.report({ node, messageId: "unanalyzable" });
+  context.report({ node, messageId });
 }
 
 module.exports = {

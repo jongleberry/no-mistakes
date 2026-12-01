@@ -27,7 +27,8 @@ pub(crate) fn merge_sql(
                 &verdict.application,
                 &verdict.file,
                 verdict.span,
-                (verdict.subcheck == "materialized-body").then_some(&verdict.residual_reasons),
+                (verdict.subcheck == "materialized-body" || proved_shape_advice(verdict))
+                    .then_some(&verdict.residual_reasons),
             ))
             .or_insert_with(Vec::new)
             .push(verdict);
@@ -113,7 +114,13 @@ fn finding(
     let complete_policy_advice = (verdict.rule
         == no_mistakes::codebase::rules::postgres_lock_written_rows_only::RULE_ID
         || (verdict.rule == no_mistakes::codebase::rules::postgres_bounded_statements::RULE_ID
-            && rows.iter().all(|row| row.subcheck == "materialized-body")))
+            && rows.iter().all(|row| {
+                matches!(
+                    row.subcheck.as_str(),
+                    "materialized-body" | "column-bounds-evidence"
+                )
+            }))
+        || rows.iter().all(|row| proved_shape_advice(row)))
         && rows
             .iter()
             .all(|row| row.status == SqlVerdictStatus::Violation);
@@ -139,6 +146,14 @@ fn finding(
         import: None,
         target: Some(checks),
     }
+}
+
+fn proved_shape_advice(verdict: &SqlObligationVerdict) -> bool {
+    verdict.rule == no_mistakes::codebase::rules::postgres_sql_shape_policy::RULE_ID
+        && matches!(
+            verdict.subcheck.as_str(),
+            "vacuous-not-null-or" | "upsert-overwrites-all"
+        )
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

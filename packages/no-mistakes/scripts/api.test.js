@@ -15,6 +15,7 @@ require("./api-tests/declarations-mutable");
 require("./api-tests/declarations-test-state-mutation");
 require("./api-tests/declarations-live-repository-scan");
 require("./api-tests/declarations-postgres");
+require("./api-tests/declarations-postgres-catalog-facts");
 require("./api-tests/postgres-lock-inventory");
 require("./api-tests/declarations-grouping");
 require("./api-tests/declarations-duplicate-keyed-lookups");
@@ -238,6 +239,17 @@ test("forbidden lint suppression options expose exact directive choices", () => 
   );
 });
 
+test("lint rule enforcement exposes the shared check options", () => {
+  const declaration = readFileSync(join(packageRoot, "lint-suppression-types.d.ts"), "utf8");
+  const reportTypes = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  assert.match(reportTypes, /export interface FindingCause[\s\S]*"lint-prerequisite"/);
+  assert.match(declaration, /export type LintRuleEnforcementLinter = "eslint" \| "oxlint";/);
+  assert.match(
+    declaration,
+    /export interface LintRuleEnforcementOptions[\s\S]*linter: LintRuleEnforcementLinter;[\s\S]*configFile: string;[\s\S]*requiredRules: string\[\];/,
+  );
+});
+
 test("Dependabot cooldown policy has exported option types", () => {
   const declaration = readFileSync(
     join(packageRoot, "dependabot-cooldown-policy-types.d.ts"),
@@ -347,7 +359,12 @@ test("bounded statement options export key fan-out contracts", () => {
   assert.match(types, /export interface PostgresBoundedStatementsOptions/);
   assert.match(types, /export interface PostgresColumnBound \{\s*reason: string;/);
   assert.match(types, /export type PostgresViewBoundMode = "bounded" \| "unbounded";/);
+  assert.match(types, /bounded fan-out\. \*\/\s*export interface PostgresColumnBound \{/);
+  assert.match(types, /export interface PostgresColumnBoundEvidence \{/);
+  assert.match(types, /proof\?: PostgresColumnBoundEvidence;/);
+  assert.match(types, /reportUnverifiedColumnBounds\?: boolean;/);
   assert.match(types, /columnBounds\?: Record<string, PostgresColumnBound>;/);
+  assert.match(types, /completeSetWrites\?: Record<string, string>;/);
   assert.match(
     types,
     /export type PostgresMaterializedBodyPolicy = "ignore" \| "advise" \| "report" \| "require-bound";/,
@@ -428,6 +445,11 @@ test("accepted statement bounds are an exported check report field", () => {
   assert.match(report, /acceptedBounds\?: AcceptedStatementBound\[\];/);
   assert.match(report, /rows: number;/);
   assert.match(report, /justification: string;/);
+});
+
+test("SQL verdict reports expose per-rule skipped statement counts", () => {
+  const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  assert.match(report, /sqlSkippedStatements\?: Partial<Record<string, number>>;/);
 });
 
 test("check timings have named public types", () => {
@@ -627,6 +649,34 @@ test("column CHECK options export named predicates, requirements and exceptions"
   );
 });
 
+test("relational storage options export named type and column exception contracts", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "postgres-relational-storage-types.d.ts"),
+    "utf8",
+  );
+  for (const name of [
+    "PostgresRelationalStorageTypeEntry",
+    "PostgresRelationalStorageColumnEntry",
+    "PostgresRelationalStorageOptions",
+  ]) {
+    assert.match(declarations, new RegExp(`export interface ${name}\\b`));
+  }
+  assert.match(declarations, /schemaCatalogPath\?: string;/);
+  assert.match(declarations, /allowedTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
+  assert.match(declarations, /encodedIdTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
+  assert.match(declarations, /aliases\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /opaqueIds\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /opaqueJson\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /type: string;/);
+  assert.match(declarations, /object: string;/);
+  assert.match(declarations, /reason: string;/);
+  assert.ok(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
+      'export type * from "./postgres-relational-storage-types";',
+    ),
+  );
+});
+
 test("polymorphic target options export named suffix and exception contracts", () => {
   const declarations = readFileSync(
     join(packageRoot, "postgres-polymorphic-target-types.d.ts"),
@@ -678,6 +728,8 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /commentReasonTokens\?: string\[\];/);
   assert.match(types, /reportUnreferencedObjects\?: boolean;/);
   assert.match(types, /reportWriteOnlyColumns\?: boolean;/);
+  assert.match(types, /reportDiscriminantTriggers\?: boolean;/);
+  assert.match(types, /reportDuplicateCountOwners\?: boolean;/);
   const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
   assert.ok(exports.includes('export type * from "./postgres-table-shape-types";'));
 });

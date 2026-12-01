@@ -1,0 +1,5 @@
+name: only-deep
+runs:
+  using: composite
+  steps:
+    - run: scripts/deep.sh

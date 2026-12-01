@@ -48,7 +48,11 @@ fn github_actions_job_permissions_is_in_the_public_rule_inventory() {
     let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_JOB_PERMISSIONS;
     assert_eq!(rule, "github-actions-job-permissions");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
-    assert!(repo_root().join(format!("docs/rules/{rule}.md")).is_file());
+    let root = repo_root();
+    assert!(
+        read(&root.join(format!("docs/rules/{rule}.md"))).contains("requireWorkflowPermissions")
+    );
+    assert!(read(&root.join("docs/configuration/rules.md")).contains("requireWorkflowPermissions"));
 }
 
 #[test]
@@ -85,6 +89,39 @@ fn column_check_constraints_is_in_the_public_rule_inventory() {
         "reason:",
     ] {
         assert!(body.contains(option), "missing {option}");
+    }
+}
+
+#[test]
+fn postgres_relational_storage_is_in_the_public_rule_inventory() {
+    let rule = no_mistakes::codebase::rules::POSTGRES_RELATIONAL_STORAGE;
+    assert_eq!(rule, "postgres-relational-storage");
+    let root = repo_root();
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    for phrase in [
+        "schemaCatalogPath",
+        "allowedTypes",
+        "encodedIdTypes",
+        "aliases",
+        "opaqueIds",
+        "opaqueJson",
+        "reason",
+        "no-mistakes-disable-file",
+        "no-mistakes-disable-line",
+        "no-mistakes-disable-next-line",
+        "CHECK",
+    ] {
+        assert!(body.contains(phrase), "missing {phrase}");
+    }
+    for path in [
+        "docs/rules/README.md",
+        "docs/configuration/rules.md",
+        "docs/node-api.md",
+        "docs/node-api/postgres-catalog.md",
+        "docs/feature-parity.md",
+    ] {
+        assert!(read(&root.join(path)).contains(rule), "{path}");
     }
 }
 
@@ -326,6 +363,25 @@ fn transaction_enqueue_rule_is_documented_across_check_entry_points() {
         "docs/node-api.md",
         "docs/feature-parity.md",
         "plugins/no-mistakes/skills/no-mistakes/SKILL.md",
+    ] {
+        assert!(read(&root.join(path)).contains(rule), "{path}");
+    }
+}
+
+#[test]
+fn github_actions_reusable_workflow_permissions_is_documented() {
+    let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS;
+    let root = repo_root();
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    for heading in ["## Counterexample", "## Valid example", "## Suppression"] {
+        assert!(page.contains(heading), "{heading}");
+    }
+    for path in [
+        "docs/rules/README.md",
+        "docs/cli/check.md",
+        "docs/node-api.md",
+        "docs/configuration/rules.md",
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }

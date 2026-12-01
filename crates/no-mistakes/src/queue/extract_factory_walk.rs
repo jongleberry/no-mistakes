@@ -165,8 +165,8 @@ fn frame_from_pattern(pattern: &BindingPattern<'_>) -> Option<JobFrame> {
         BindingPattern::ObjectPattern(object) => {
             let mut frame = JobFrame::default();
             for property in &object.properties {
-                let Some(key) =
-                    crate::ast::property_key_name(&property.key).filter(|_| !property.computed)
+                let Some(key) = crate::ast::property_key_name(&property.key)
+                    .filter(|_| !property.key.is_computed())
                 else {
                     continue;
                 };

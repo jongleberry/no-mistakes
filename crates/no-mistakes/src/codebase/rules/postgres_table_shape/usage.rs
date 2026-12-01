@@ -94,10 +94,10 @@ pub(super) fn collect(
             let Some(language @ ("sql" | "plpgsql")) = function.language.as_deref() else {
                 continue;
             };
-            let Some(body) = &function.body else {
-                continue;
-            };
-            let body_usage = SqlCatalogUsage::body_reads(body, language == "plpgsql")
+            let body_usage = function
+                .body
+                .as_deref()
+                .and_then(|body| SqlCatalogUsage::body_reads(body, language == "plpgsql"))
                 .with_context(|| {
                     format!(
                         "{}: could not verify column reads in function {}",

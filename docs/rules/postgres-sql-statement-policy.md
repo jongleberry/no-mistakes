@@ -499,3 +499,38 @@ origin lines. The optional SQL verdict ledger still records every obligation.
 ## Invalid UTF-8
 
 Source text this rule reads, including standalone SQL, is decoded lossily, so a stray byte does not drop the file or replace it with an encoding failure. Other read errors contribute no source text. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
+
+## Plan scenario evidence
+
+Use `planEvidence` to require a checked-in JSON plan for selected query
+shapes in standalone SQL files. This check is opt-in.
+
+```yaml
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      sqlInclude: ['db/queries/**/*.sql']
+      bannedStatements: []
+      planEvidence:
+        directory: db/plans
+        shapes: [materialized, lateral, union, distinct, recursive-cte]
+```
+
+The line directly above each matching statement must contain a
+`-- plan-scenario: <id>` comment. The identifier may contain ASCII letters,
+digits, hyphens, or underscores. The file `<id>.json` must exist in the
+configured repository-relative directory and parse as JSON. Use a saved
+plan for the query and scenario under review. This check validates the
+reference and artifact syntax.
+
+```sql
+-- plan-scenario: pending-jobs-by-owner
+WITH candidates AS MATERIALIZED (SELECT id FROM jobs WHERE owner_id = $1 LIMIT 50)
+SELECT id FROM candidates;
+```
+
+With the configuration above, the example requires
+`db/plans/pending-jobs-by-owner.json`. Add the actual scenario plan or simplify
+the query. For an intentional exception, use file suppression or place the
+next-line suppression on the statement with the reason on the directive.

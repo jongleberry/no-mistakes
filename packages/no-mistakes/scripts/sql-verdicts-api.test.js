@@ -405,7 +405,8 @@ test(
     } finally {
       rmSync(runtime, { recursive: true, force: true });
     }
-    const { sqlVerdicts, ...otherFields } = first;
+    const { sqlVerdicts, sqlSkippedStatements, ...otherFields } = first;
+    assert.deepEqual(sqlSkippedStatements, { "postgres-explicit-columns": 1 });
     assert.deepEqual(otherFields, baseline);
     assert.equal(baseline.rules.length, 1);
     assert.equal(baseline.suppressed.length, 1);

@@ -1,0 +1,20 @@
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude: [queries/*.sql]
+      reportUnverifiedColumnBounds: true
+      columnBounds:
+        jobs.id:
+          reason: Database uniqueness bounds results to one row.
+          proof: {kind: unique-index, name: jobs_id_key}
+        jobs.account_id:
+          reason: Account slots are limited by the insertion trigger.
+          proof: {kind: trigger-cap, name: jobs_slots}
+        jobs.priority:
+          reason: A validated check and the dispatch policy bound pending jobs per priority.
+          proof: {kind: check, name: jobs_priority_range}
+        jobs.queue_id:
+          reason: The queue owner limits the number of pending jobs.

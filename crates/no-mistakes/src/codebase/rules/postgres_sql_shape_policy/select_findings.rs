@@ -1,13 +1,24 @@
 use super::scan::finding;
 use super::BannedShapes;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::statements::SqlFactSite;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(super) fn located_findings(
     file: &str,
     select: &crate::codebase::postgres::SqlSelectFact,
     shapes: &BannedShapes,
     select_index: usize,
     line_at: impl Fn(usize) -> usize,
+) -> Vec<(SqlFactSite, RuleFinding)> {
+    located_findings_with_count_scope(file, select, shapes, select_index, line_at, true)
+}
+
+pub(super) fn located_findings_with_count_scope(
+    file: &str,
+    select: &crate::codebase::postgres::SqlSelectFact,
+    shapes: &BannedShapes,
+    select_index: usize,
+    line_at: impl Fn(usize) -> usize,
+    allow_bare_count: bool,
 ) -> Vec<(SqlFactSite, RuleFinding)> {
     let mut findings = Vec::new();
     if shapes.correlated_exists_set_operation {
@@ -37,6 +48,9 @@ pub(super) fn located_findings(
     }
     if shapes.count_for_existence {
         for (index, count) in select.count_existence_checks.iter().enumerate() {
+            if !allow_bare_count && !count.scalar_subquery {
+                continue;
+            }
             findings.push((SqlFactSite::Count(select_index, index), finding(
                 file,
                 line_at(count.line),

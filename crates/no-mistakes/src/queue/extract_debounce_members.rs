@@ -64,7 +64,7 @@ where
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 let name = crate::ast::property_key_name(&property.key);
-                if property.computed && name.is_none() {
+                if property.key.is_computed() && name.is_none() {
                     unknown = true;
                 } else if name.as_deref() == Some(key) {
                     found = Some(&property.value);

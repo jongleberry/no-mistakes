@@ -90,7 +90,160 @@ fn executed_sql_suppression_matches_marker_provenance() {
         fragment.recovered_placeholder_positions.clone();
     let mut duplicate_facts = embedded.clone();
     duplicate_facts.calls.push(duplicate_call);
-    assert!(!fragments::collect(&duplicate_facts)
+    let after_deduplication = fragments::collect(&duplicate_facts);
+    assert_eq!(after_deduplication.len(), 1);
+    assert!(!after_deduplication
         .iter()
         .any(|prepared_fragment| prepared_fragment.line == fragment_line));
+    let independent_line = source
+        .lines()
+        .position(|line| line.contains("FROM audit_log"))
+        .unwrap()
+        + 1;
+    assert_eq!(after_deduplication[0].line as usize, independent_line);
+}
+
+#[test]
+fn fragment_origin_maps_unique_tokens_and_rejects_ambiguous_text() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/query.ts",
+    ));
+    let sql = " FROM café\n ORDER BY id OFFSET 10";
+    let unique = fragments::locations::FragmentOrigin {
+        span: (0, source.find("const ambiguous").unwrap() as u32),
+        sql: sql.into(),
+        prefix_size: "SELECT".len(),
+    };
+    assert_eq!(unique.position(source, 1, 8), source.find("FROM"));
+    assert_eq!(unique.position(source, 2, 14), source.find("OFFSET 10"));
+    assert_eq!(unique.position(source, 1, 1), None);
+    assert_eq!(unique.position(source, 0, 8), None);
+    let mid_character = source.find('é').unwrap() as u32 + 1;
+    let misaligned = fragments::locations::FragmentOrigin {
+        span: (mid_character, unique.span.1),
+        sql: sql.into(),
+        prefix_size: unique.prefix_size,
+    };
+    assert_eq!(misaligned.position(source, 1, 8), None);
+    assert_eq!(unique.position(source, 3, 1), None);
+    assert_eq!(unique.position(source, 2, 80), None);
+    let ambiguous = fragments::locations::FragmentOrigin {
+        span: (unique.span.1, source.len() as u32),
+        sql: " OFFSET 20".into(),
+        prefix_size: 0,
+    };
+    assert_eq!(ambiguous.position(source, 1, 2), None);
+    let wrong_span = fragments::locations::FragmentOrigin {
+        span: unique.span,
+        ..ambiguous
+    };
+    assert_eq!(wrong_span.position(source, 1, 2), None);
+}
+
+#[test]
+fn fragment_byte_origins_require_a_statement_location_projection() {
+    use crate::codebase::postgres::{SqlByteOrigins, SqlStatementFileFacts};
+
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/query.ts",
+    ));
+    let offset = source.find("OFFSET 10").unwrap();
+    let sql = &source[offset..offset + "OFFSET 10".len()];
+    let origins =
+        SqlByteOrigins::from((offset as u32..(offset + sql.len()) as u32).collect::<Vec<_>>());
+    assert!(fragments::locations::collect(
+        &SqlStatementFileFacts::default(),
+        sql,
+        sql,
+        &origins,
+        0,
+    )
+    .is_empty());
+}
+
+#[test]
+fn fragment_positions_fall_back_to_the_unique_authored_span() {
+    use crate::codebase::postgres::statements::SqlFactSite;
+
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/assembled-origin/query.ts",
+    ));
+    let start = source.find('`').unwrap() + 1;
+    let end = start + source[start..].find('`').unwrap();
+    let sql = &source[start..end];
+    let (statements, wrapped) = fragments::statement_facts(sql, &[], true, true);
+    assert!(!statements.parse_failed);
+    let fragment = fragments::PreparedSqlFragment {
+        line: 1,
+        original_line: 1,
+        append_site: None,
+        statements: Arc::new(statements),
+        enumerated: false,
+        executor_lines: Vec::new(),
+        synthetic_context: true,
+        origin: Some(fragments::locations::FragmentOrigin {
+            span: (start as u32, end as u32),
+            sql: sql.into(),
+            prefix_size: wrapped.len() - sql.len(),
+        }),
+        physical_sites: Default::default(),
+    };
+    let offset = SqlFactSite::Offset(0);
+    assert_eq!(
+        fragment.fragment_source_position(Some(source), offset.clone()),
+        source.find("OFFSET 10"),
+    );
+    assert_eq!(
+        fragment.fragment_source_position(None, offset.clone()),
+        None
+    );
+    assert_eq!(
+        fragment.fragment_source_position(Some(source), SqlFactSite::Offset(1)),
+        None
+    );
+    let missing_origin = fragments::PreparedSqlFragment {
+        origin: None,
+        ..fragment
+    };
+    assert_eq!(
+        missing_origin.fragment_source_position(Some(source), offset),
+        None
+    );
+}
+
+#[test]
+fn fragment_executor_suppression_requires_a_directive_on_every_call() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/assembled-fragment-suppression/query.ts",
+    ));
+    let call_line = |text| {
+        u32::try_from(source.lines().position(|line| line.trim() == text).unwrap() + 1).unwrap()
+    };
+    let suppressed_call = call_line("return query(statement);");
+    let shape_call = call_line("return query(");
+    let mut fragment = fragments::PreparedSqlFragment {
+        line: 1,
+        original_line: 1,
+        append_site: None,
+        statements: Arc::default(),
+        enumerated: false,
+        executor_lines: vec![suppressed_call],
+        synthetic_context: false,
+        origin: None,
+        physical_sites: Default::default(),
+    };
+    let rule = "postgres-no-offset";
+    assert_eq!(
+        fragment.suppressed_executor_line(Some(source), rule),
+        Some(suppressed_call as usize),
+    );
+    assert_eq!(fragment.suppressed_executor_line(None, rule), None);
+    fragment.executor_lines.push(shape_call);
+    assert_eq!(fragment.suppressed_executor_line(Some(source), rule), None);
+    fragment.executor_lines.clear();
+    assert_eq!(fragment.suppressed_executor_line(Some(source), rule), None);
 }

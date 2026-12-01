@@ -81,9 +81,13 @@ fn exists_count_and_whole_row_functions_are_distinguished() {
 }
 
 #[test]
-fn cte_and_derived_stars_are_not_base_relations() {
+fn cte_and_derived_stars_depend_on_the_consuming_projection() {
+    assert!(
+        stars("WITH recent AS (SELECT * FROM orders WHERE id > $1) SELECT id FROM recent")
+            .is_empty()
+    );
     assert_eq!(
-        stars("WITH recent AS (SELECT * FROM orders WHERE id > $1) SELECT id FROM recent"),
+        stars("WITH recent AS (SELECT * FROM orders) SELECT recent.* FROM recent"),
         vec![("orders".to_string(), false, None, 1)]
     );
     assert!(stars("WITH r AS (SELECT id, status FROM orders) SELECT * FROM r").is_empty());

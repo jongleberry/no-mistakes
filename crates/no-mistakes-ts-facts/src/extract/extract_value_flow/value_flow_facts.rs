@@ -1,3 +1,5 @@
+include!("flow_fact_groups.rs");
+
 /// Syntactic value flow retained by the import collector without reparsing.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ValueFlowFacts {
@@ -13,15 +15,7 @@ pub struct ValueFlowFacts {
     pub has_nullish_alternatives: bool,
     pub callable_value_uses: Option<std::sync::Arc<FxHashMap<usize, FxHashSet<String>>>>,
     #[cfg(feature = "test-instrumentation")]
-    pub replacement_statement_checks: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_expression_checks: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_expression_guard_entries: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_region_frames: usize,
-    #[cfg(feature = "test-instrumentation")]
-    pub replacement_loop_classifications: usize,
+    pub replacement_checks: ReplacementChecks,
     #[cfg(feature = "test-instrumentation")]
     pub callable_assignment_name_clones: usize,
     #[cfg(feature = "test-instrumentation")]
@@ -183,6 +177,7 @@ pub struct ValueFlowFacts {
     pub widened_string_assertions: FxHashMap<u32, Vec<ValueType>>,
     pub returns: Vec<(CallableId, ValueExpression)>,
     pub calls: Vec<ValueCall>,
+    pub callbacks: CallbackFacts,
     pub scoped_handles: super::extract_scoped_handles::ScopedHandles,
     pub deferred_calls: FxHashSet<u32>,
     pub type_exports: Vec<ExportedBinding>,

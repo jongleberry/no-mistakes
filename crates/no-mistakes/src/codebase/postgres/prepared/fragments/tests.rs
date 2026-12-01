@@ -70,17 +70,20 @@ fn a_clause_only_fragment_keeps_its_limit() {
         "OFFSET 10 LIMIT 5",
     ] {
         assert_eq!(
-            super::statement_facts(sql, &[], false).0.limit_uses.len(),
+            super::statement_facts(sql, &[], false, false)
+                .0
+                .limit_uses
+                .len(),
             1,
             "{sql}"
         );
     }
     // A predicate fragment is unchanged, and a word that merely starts like a clause is one.
-    assert!(super::statement_facts("AND id > $1", &[], false)
+    assert!(super::statement_facts("AND id > $1", &[], false, false)
         .0
         .limit_uses
         .is_empty());
-    assert!(super::statement_facts("limit_at > $1", &[], false)
+    assert!(super::statement_facts("limit_at > $1", &[], false, false)
         .0
         .limit_uses
         .is_empty());

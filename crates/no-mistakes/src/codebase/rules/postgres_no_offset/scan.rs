@@ -101,18 +101,11 @@ pub(super) fn scan(
                     .variant_locations
                     .as_ref()
                     .and_then(|locations| locations.position(site.clone()));
-                let occurrence = match position.and_then(|position| position.source_offset) {
-                    Some(source_offset) => {
-                        *variant_ordinals.entry(source_offset).or_insert_with(|| {
-                            ordinal += 1;
-                            ordinal
-                        })
-                    }
-                    None => {
-                        ordinal += 1;
-                        ordinal
-                    }
-                };
+                let occurrence = offset_ordinal(
+                    &mut variant_ordinals,
+                    &mut ordinal,
+                    position.and_then(|position| position.source_offset),
+                );
                 let mut offset = *offset;
                 if let Some(call) = disabled_call {
                     // Preserve existing executor directives through the common suppression pass.
@@ -127,9 +120,43 @@ pub(super) fn scan(
                 );
             }
         }
+        if let Some(profile) = profile {
+            for fragment in prepared.postgres_fragments(path, profile)? {
+                if !fragment.is_call_fallback() {
+                    continue;
+                }
+                let suppressed = fragment.suppressed_executor_line(source.as_deref(), RULE_ID);
+                for (index, offset) in fragment.statements.offset_uses.iter().enumerate() {
+                    let position = fragment.fragment_source_position(
+                        source.as_deref(),
+                        crate::codebase::postgres::statements::SqlFactSite::Offset(index),
+                    );
+                    let occurrence = offset_ordinal(&mut variant_ordinals, &mut ordinal, position);
+                    let mut offset = *offset;
+                    offset.line = suppressed.unwrap_or_else(|| {
+                        fragment.display_line(source.as_deref(), position, offset.line)
+                    });
+                    findings.push_at(finding(&rel, &offset, occurrence), position);
+                }
+            }
+        }
     }
     findings.sort();
     Ok(findings)
+}
+fn offset_ordinal(
+    ordinals: &mut FxHashMap<usize, usize>,
+    ordinal: &mut usize,
+    position: Option<usize>,
+) -> usize {
+    let mut add = || {
+        *ordinal += 1;
+        *ordinal
+    };
+    match position {
+        Some(position) => *ordinals.entry(position).or_insert_with(add),
+        None => add(),
+    }
 }
 
 fn dynamic_select_prefix(call: &EmbeddedSqlCall) -> bool {

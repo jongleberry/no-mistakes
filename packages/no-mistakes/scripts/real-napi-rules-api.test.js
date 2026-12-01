@@ -10,6 +10,7 @@ beforeAll(async () => {
 });
 
 require("./api-tests/forbidden-lint-suppressions-native");
+require("./api-tests/lint-rule-enforcement-native");
 require("./api-tests/pnpm-release-age-policy-native");
 require("./integration-route-coverage.test.js");
 require("./typescript-module-api.test.js");
@@ -41,6 +42,8 @@ require("./materialized-view-shape-api.test.js");
 require("./postgres-statement-policy-options-api.test.js");
 require("./postgres-returned-entrypoints-api.test.js");
 require("./postgres-helper-tracing-api.test.js");
+require("./postgres-python-psycopg-api.test.js");
+require("./postgres-rust-sqlx-api.test.js");
 require("./postgres-predicate-api.test.js");
 require("./postgres-cte-api.test.js");
 require("./postgres-cte-conflict-target.test.js");
@@ -67,3 +70,4 @@ require("./postgres-grouped-findings-api.test.js");
 require("./production-exports-test-only-api.test.js");
 require("./postgres-column-check-constraints-api.test.js");
 require("./postgres-polymorphic-target-api.test.js");
+require("./postgres-relational-storage-api.test.js");

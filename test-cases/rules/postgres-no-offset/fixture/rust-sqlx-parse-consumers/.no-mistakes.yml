@@ -1,0 +1,29 @@
+effort: max
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    include: ['src/**/*.rs']
+    exclude: ['src/unconsumed.rs']
+    options:
+      importSpecifier: sqlx
+      include: ['src/**/*.rs', 'outside/**/*.rs']
+      exclude: ['src/statement-policy-only.rs']
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      unanalyzableSql: ignore
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      effort: low
+      importSpecifier: sqlx
+      include: ['src/**/*']
+      executorNames: [query]
+      unanalyzable: ignore
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/**/*']
+      executorNames: [query]
+      bannedStatements: [TRUNCATE]
+      unanalyzableSql: ignore

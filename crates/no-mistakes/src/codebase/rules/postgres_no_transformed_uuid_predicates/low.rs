@@ -26,7 +26,8 @@ pub(super) fn scan(
         .collect::<Vec<_>>();
     let mut findings = super::scan::scan(root, opts, &sql_files, sources, &context)?;
     let mut groups = super::groups::Groups::default();
-    let columns = Columns::new(facts.postgres_schema_catalog(&opts.schema_catalog_path)?);
+    let columns = Columns::new(facts.postgres_schema_catalog(&opts.schema_catalog_path)?)
+        .with_transformed_joins(opts.check_transformed_joins);
     for path in files
         .iter()
         .filter(|file| crate::codebase::dependencies::extract::is_indexable(file))

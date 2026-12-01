@@ -1,16 +1,15 @@
 //! Syntactic calls shared by SQL policies; names and locations retain SQL identity.
-use super::idents::ident_key;
-use sqlparser::ast::{
-    Expr, ObjectName, OrderBy, Query, Select, Spanned, Statement, TableFactor, Visit, Visitor,
-};
+use sqlparser::ast::{Expr, OrderBy, Query, Select, Statement, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 
 mod clause;
 mod clauses;
 mod cte;
 mod fact;
+mod record;
 pub use clause::SqlFunctionClause;
 pub use fact::SqlFunctionCallFact;
+use record::record;
 
 pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>) {
     collect_projected(statement, out, false);
@@ -31,6 +30,15 @@ pub(super) fn collect_projected(
     out: &mut Vec<SqlFunctionCallFact>,
     synthetic_select: bool,
 ) {
+    collect_with_synthetic_where(statement, out, synthetic_select, false);
+}
+
+pub(super) fn collect_with_synthetic_where(
+    statement: &Statement,
+    out: &mut Vec<SqlFunctionCallFact>,
+    synthetic_select: bool,
+    synthetic_where: bool,
+) {
     let _ = statement.visit(&mut Calls {
         out,
         roots: clauses::Roots::default(),
@@ -38,6 +46,7 @@ pub(super) fn collect_projected(
         contexts: Vec::new(),
         synthetic_select,
         ctes: cte::Scopes::default(),
+        synthetic_where,
     });
 }
 
@@ -55,6 +64,7 @@ pub(super) fn collect_expression(
         contexts: Vec::new(),
         synthetic_select: false,
         ctes: cte::Scopes::for_expression(in_cte),
+        synthetic_where: false,
     });
 }
 
@@ -65,6 +75,7 @@ struct Calls<'a> {
     contexts: Vec<Option<SqlFunctionClause>>,
     synthetic_select: bool,
     ctes: cte::Scopes,
+    synthetic_where: bool,
 }
 
 impl Calls<'_> {
@@ -107,7 +118,9 @@ impl Visitor for Calls<'_> {
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        self.roots.select(select, !self.synthetic_select);
+        self.roots
+            .select(select, !self.synthetic_select, !self.synthetic_where);
+        self.synthetic_where = false;
         self.synthetic_select = false;
         ControlFlow::Continue(())
     }
@@ -144,31 +157,6 @@ impl Visitor for Calls<'_> {
             _ => {}
         }
         ControlFlow::Continue(())
-    }
-}
-
-fn record(
-    name: &ObjectName,
-    clause: Option<SqlFunctionClause>,
-    in_cte: bool,
-    out: &mut Vec<SqlFunctionCallFact>,
-) {
-    let parts: Option<Vec<_>> = name
-        .0
-        .iter()
-        .map(|part| part.as_ident().map(ident_key))
-        .collect();
-    if let Some(name_parts) = parts {
-        let start = name.span().start;
-        out.push(SqlFunctionCallFact {
-            in_cte,
-            ..SqlFunctionCallFact::new(
-                name_parts,
-                start.line.max(1) as usize,
-                start.column.max(1) as usize,
-                clause,
-            )
-        });
     }
 }
 

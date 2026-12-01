@@ -1,13 +1,16 @@
+mod push;
 use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
+use super::nested;
 use super::projection::Policy;
-use super::{from, nested, shapes, stars, uses};
-use sqlparser::ast::{OrderByExpr, Query, Select, SetExpr, Statement};
+use crate::star_projection::{keeps_narrowing, narrowed_ctes, query_order};
+use sqlparser::ast::{OrderByExpr, Query, SetExpr, Statement};
 
-struct Collector<'sql, 'positions, 'out, P> {
+pub(super) struct Collector<'sql, 'positions, 'out, P> {
     sql: &'sql str,
     policy: Policy<'positions, P>,
     out: &'out mut Vec<SqlSelectFact>,
+    narrowed: bool,
 }
 
 pub fn collect_query_projected(
@@ -19,7 +22,35 @@ pub fn collect_query_projected(
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
+    collect_ordered(
+        sql,
+        query,
+        outer_ctes,
+        in_insert_select,
+        in_exists,
+        policy,
+        &[],
+        out,
+    );
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors collect_query_projected plus the enclosing order"
+)]
+fn collect_ordered(
+    sql: &str,
+    query: &Query,
+    outer_ctes: &[String],
+    in_insert_select: bool,
+    in_exists: bool,
+    policy: Policy<'_, impl Projection>,
+    outer_order: &[OrderByExpr],
+    out: &mut Vec<SqlSelectFact>,
+) {
     policy.projection.inspect_query(query);
+    let narrowed = policy.narrowed;
+    let policy = policy.with_narrowed(false);
     let mut ctes = outer_ctes.to_vec();
     if let Some(with) = &query.with {
         if with.recursive {
@@ -29,29 +60,37 @@ pub fn collect_query_projected(
                     .map(|cte| crate::idents::ident_key(&cte.alias.name)),
             );
         }
+        let narrowed_ctes = narrowed_ctes(query);
         for cte in &with.cte_tables {
-            collect_query_projected(sql, &cte.query, &ctes, in_insert_select, false, policy, out);
+            let name = crate::idents::ident_key(&cte.alias.name);
+            collect_query_projected(
+                sql,
+                &cte.query,
+                &ctes,
+                in_insert_select,
+                false,
+                policy.with_narrowed(narrowed_ctes.contains(&name)),
+                out,
+            );
             if !with.recursive {
-                ctes.push(crate::idents::ident_key(&cte.alias.name));
+                ctes.push(name);
             }
         }
     }
     nested::collect_query_expressions_at(sql, query, &ctes, in_insert_select, policy, out);
-    let order = query_order(query);
-    Collector { sql, policy, out }.collect_set(
-        &query.body,
-        &ctes,
-        in_insert_select,
-        in_exists,
-        order,
-    );
-}
-
-fn query_order(query: &Query) -> &[sqlparser::ast::OrderByExpr] {
-    match query.order_by.as_ref().map(|order| &order.kind) {
-        Some(sqlparser::ast::OrderByKind::Expressions(exprs)) => exprs,
-        _ => &[],
+    let merged: Vec<OrderByExpr> = query_order(query)
+        .iter()
+        .chain(outer_order)
+        .cloned()
+        .collect();
+    let order = merged.as_slice();
+    Collector {
+        sql,
+        policy,
+        out,
+        narrowed,
     }
+    .collect_set(&query.body, &ctes, in_insert_select, in_exists, order);
 }
 
 impl<P: Projection> Collector<'_, '_, '_, P> {
@@ -67,18 +106,27 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
             SetExpr::Select(select) => {
                 self.push_select(select, ctes, in_insert_select, in_exists, order)
             }
-            SetExpr::Query(query) => collect_query_projected(
+            SetExpr::Query(query) => collect_ordered(
                 self.sql,
                 query,
                 ctes,
                 in_insert_select,
                 in_exists,
-                self.policy,
+                self.policy.with_narrowed(self.narrowed),
+                order,
                 self.out,
             ),
-            SetExpr::SetOperation { left, right, .. } => {
+            SetExpr::SetOperation {
+                op,
+                set_quantifier,
+                left,
+                right,
+            } => {
+                let narrowed = self.narrowed;
+                self.narrowed = narrowed && keeps_narrowing(op, set_quantifier);
                 self.collect_set(left, ctes, in_insert_select, in_exists, &[]);
                 self.collect_set(right, ctes, in_insert_select, in_exists, &[]);
+                self.narrowed = narrowed;
             }
             SetExpr::Table(_) => self.policy.projection.table_arm(),
             SetExpr::Values(values) => {
@@ -108,70 +156,5 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
             }
             _ => {}
         }
-    }
-
-    fn push_select(
-        &mut self,
-        select: &Select,
-        ctes: &[String],
-        in_insert_select: bool,
-        in_exists: bool,
-        order: &[OrderByExpr],
-    ) {
-        let sql = self.sql;
-        let policy = self.policy;
-        let out = &mut self.out;
-        let tables = from::table_names(&select.from, ctes);
-        let mut exists_set_operations = Vec::new();
-        super::super::exists::collect_from_select_at(
-            sql,
-            select,
-            policy.positions,
-            &mut exists_set_operations,
-        );
-        from::collect_derived_queries(sql, &select.from, ctes, in_insert_select, policy, out);
-        nested::collect_at(sql, select, ctes, in_insert_select, policy, out);
-        let relations = super::super::predicates::select_relations_projected(
-            sql,
-            select,
-            ctes,
-            policy.positions,
-            policy.projection,
-        );
-        let shapes = shapes::collect(select);
-        let line = super::line::select_line(select, &tables);
-        let star_projections = if in_exists {
-            Vec::new()
-        } else {
-            stars::collect(select, ctes, line)
-        };
-        let column_uses = uses::collect(select, order, ctes, line, policy.positions);
-        if tables.is_empty()
-            && exists_set_operations.is_empty()
-            && relations.is_empty()
-            && shapes.not_in_subqueries.is_empty()
-            && shapes.count_existence_checks.is_empty()
-            && star_projections.is_empty()
-            && column_uses.is_empty()
-        {
-            return;
-        }
-        out.push(SqlSelectFact {
-            sql_position: (
-                select.select_token.0.span.start.line as usize,
-                select.select_token.0.span.start.column as usize,
-            ),
-            line,
-            tables,
-            predicate_sql: from::predicate_text(select),
-            exists_set_operations,
-            relations,
-            in_insert_select,
-            not_in_subqueries: shapes.not_in_subqueries,
-            not_in_columns: shapes.not_in_columns,
-            count_existence_checks: shapes.count_existence_checks,
-            star_projections,
-            column_uses,
-        });
     }
 }

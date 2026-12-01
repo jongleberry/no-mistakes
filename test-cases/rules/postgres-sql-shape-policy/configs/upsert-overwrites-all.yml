@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: [query]
+      importSpecifier: "@data-stores/psql"
+      trustedSqlTags:
+        - module: "@example/db"
+          name: sql
+      sqlInclude: [upserts/*.sql]
+      bannedShapes: [upsert-overwrites-all]

@@ -25,10 +25,17 @@ struct BaseRel {
     alias: Option<String>,
 }
 
-pub(super) fn collect(select: &Select, ctes: &[String], line: usize) -> Vec<SqlStarProjectionFact> {
+pub(super) fn collect(
+    select: &Select,
+    ctes: &[String],
+    line: usize,
+    narrowed: bool,
+) -> Vec<SqlStarProjectionFact> {
     let rels = base_relations(&select.from, ctes);
     let mut out = Vec::new();
-    collect_items(&select.projection, &rels, line, &mut out);
+    for item in crate::star_projection::visible_items(select, narrowed) {
+        collect_items(std::slice::from_ref(item), &rels, line, &mut out);
+    }
     out
 }
 

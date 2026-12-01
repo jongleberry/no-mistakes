@@ -1,5 +1,7 @@
 mod package;
 mod project;
+#[cfg(test)]
+mod tests;
 mod types;
 
 pub use package::{package_name, package_root_for_specifier};

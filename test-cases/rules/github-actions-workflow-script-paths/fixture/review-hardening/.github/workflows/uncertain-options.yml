@@ -1,0 +1,97 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  bash:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cond || shopt -s lastpipe
+          ./scripts/uncovered-after-conditional.sh
+          true | bash scripts/uncovered-without-directory-change.sh
+      - run: |
+          shopt -s "$OPTION"
+          ./scripts/uncovered-after-dynamic.sh
+          echo "$(bash scripts/uncovered-in-substitution.sh)"
+          true | cd scripts
+          bash maybe-relative-after-pipeline.sh
+      - run: |
+          cond || shopt -s lastpipe
+          shopt -u lastpipe
+          true | cd scripts
+          ./scripts/uncovered-after-reset.sh
+      - run: |
+          cond || shopt -s lastpipe
+          true | { cd scripts; ./uncovered-inside-group.sh; }
+          bash maybe-relative-after-group.sh
+      - run: |
+          "$COMMAND" scripts/unresolved-command.sh
+          ./scripts/uncovered-after-dynamic-command.sh
+      - run: |
+          bash -c 'printf "unterminated'
+          ./scripts/uncovered-after-malformed-nested-shell.sh
+      - run: |
+          shopt -s -- lastpipe
+          shopt -s -o posix
+          true | cd scripts
+          bash uncovered-after-option-query.sh
+      - run: |
+          set -o errexit
+          true | shopt -s "$OPTION"
+          ./scripts/uncovered-after-isolated-setting.sh
+      - run: |
+          printf '%s\n' 'café'
+          cond && shopt -s lastpipe
+          true | cd scripts
+          bash maybe-relative-after-unicode.sh
+      - working-directory: scripts
+        run: |
+          bash "$FILE"
+          bash nested/*.sh
+      - working-directory: /tmp
+        run: |
+          bash "$FILE"
+          bash scripts/*.sh
+      - run: |
+          bash *.sh
+          bash /tmp/*.sh
+          bash "/tmp/${FILE}.sh"
+          bash "$FILE"
+      - run: |
+          true | ( cd scripts; bash uncovered-in-subshell.sh)
+          bash scripts/uncovered-after-subshell.sh
+      - run: |
+          (cd scripts; bash uncovered-in-producer.sh) | cat
+          bash scripts/uncovered-after-producer.sh
+      - run: |
+          set -- -s lastpipe
+          shopt "$@"
+          true | cd scripts
+          bash maybe-relative-after-variadics.sh
+      - run: |
+          bash +o errexit scripts/uncovered-after-plus-o.sh
+          bash +O lastpipe scripts/uncovered-after-plus-big-o.sh
+          bash +eo errexit scripts/uncovered-after-clustered-plus-o.sh
+          bash --init-file init.sh scripts/uncovered-after-init-file.sh
+          bash --init-file init.sh -c 'bash scripts/uncovered-after-init-inline.sh'
+      - run: |
+          pnpm --filter workspace exec bash scripts/uncovered-after-package-filter.sh
+          pnpm -C./ exec bash scripts/uncovered-after-root-directory-option.sh
+          pnpm -Cother exec bash scripts/unknown-after-directory-option.sh
+      - run: |
+          cd -- scripts
+          bash uncovered-after-cd-terminator.sh
+          cd --
+          bash scripts/unknown-after-cd-home.sh
+      - run: |
+          cond || shopt -s lastpipe
+          true | { pushd scripts; bash uncovered-after-pipeline-pushd.sh; }
+          popd
+          bash maybe-relative-after-group-popd.sh
+      - run: |
+          cd "$DIRECTORY"
+          bash nested/*.sh
+      - run: |
+          pnpm exec
+          pnpm --cwd
+          bash scripts/uncovered-after-incomplete-runners.sh

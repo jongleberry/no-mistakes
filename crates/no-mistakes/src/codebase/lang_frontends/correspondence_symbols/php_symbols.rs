@@ -96,9 +96,9 @@ fn collect_namespace(
                     "name" if !imported.contains(&value.to_ascii_lowercase()) => {
                         Some(qualified(namespace, value))
                     }
-                    "qualified_name" => value
-                        .strip_prefix('\\')
-                        .map(|full| full.replace('\\', ".").to_ascii_lowercase()),
+                    "qualified_name" | "relative_name" => {
+                        resolve_qualified(namespace, value, &imported)
+                    }
                     _ => None,
                 };
                 symbols.references.extend(reference);
@@ -107,7 +107,20 @@ fn collect_namespace(
     }
 }
 
+fn resolve_qualified(namespace: &str, value: &str, imported: &BTreeSet<String>) -> Option<String> {
+    if let Some(full) = value.strip_prefix('\\') {
+        return Some(full.replace('\\', ".").to_ascii_lowercase());
+    }
+    let relative = value.strip_prefix("namespace\\").unwrap_or(value);
+    let first = relative.split('\\').next().unwrap_or(relative);
+    if relative.len() == value.len() && imported.contains(&first.to_ascii_lowercase()) {
+        return None;
+    }
+    Some(qualified(namespace, relative))
+}
+
 fn qualified(namespace: &str, name: &str) -> String {
+    let name = name.replace('\\', ".");
     if namespace.is_empty() {
         name.to_ascii_lowercase()
     } else {

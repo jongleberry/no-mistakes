@@ -152,3 +152,15 @@ fn dotnet_subjects_skip_unresolvable_projects() {
     );
     assert!(ambiguous.is_empty());
 }
+
+#[test]
+fn python_init_files_are_bootstrap_only_inside_test_directories() {
+    let options = super::super::options::Options {
+        language: Language::Python,
+        ..Default::default()
+    };
+    let layout = super::super::layout::Layout::new(&options);
+    assert!(layout.handles(Path::new("src/acme/__init__.py")));
+    assert!(!layout.handles(Path::new("tests/acme/__init__.py")));
+    assert!(!layout.handles(Path::new("tests/conftest.py")));
+}

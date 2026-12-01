@@ -30,6 +30,9 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                     .children_by_field_name("name", &mut cursor)
                     .filter_map(|name| text(name, source))
                 {
+                    if is_function_type_parameter(node) {
+                        continue;
+                    }
                     if let Some(scope) = local_go_scope(node) {
                         bind(&mut bindings, scope, name, binding_start(node));
                     } else if node.kind() != "parameter_declaration" {
@@ -38,6 +41,18 @@ pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
                 }
             }
             "short_var_declaration" => {
+                if let (Some(scope), Some(left)) =
+                    (local_go_scope(node), node.child_by_field_name("left"))
+                {
+                    bind_identifiers(&mut bindings, scope, left, source, node.end_byte());
+                }
+            }
+            "type_switch_statement" => {
+                if let Some(alias) = node.child_by_field_name("alias") {
+                    bind_identifiers(&mut bindings, node, alias, source, alias.end_byte());
+                }
+            }
+            "receive_statement" if declares_range_variables(node) => {
                 if let (Some(scope), Some(left)) =
                     (local_go_scope(node), node.child_by_field_name("left"))
                 {
@@ -134,12 +149,18 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
         "expression_list" => parent.parent().is_some_and(|container| {
             !matches!(
                 container.kind(),
-                "short_var_declaration" | "assignment_statement" | "range_clause"
-            ) || container.child_by_field_name("left") != Some(parent)
+                "short_var_declaration"
+                    | "assignment_statement"
+                    | "range_clause"
+                    | "receive_statement"
+                    | "type_switch_statement"
+            ) || (container.child_by_field_name("left") != Some(parent)
+                && container.child_by_field_name("alias") != Some(parent))
         }),
         "binary_expression"
         | "unary_expression"
         | "index_expression"
+        | "slice_expression"
         | "parenthesized_expression"
         | "argument_list"
         | "return_statement" => parent.child_by_field_name("name") != Some(node),
@@ -147,6 +168,12 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
         "if_statement" | "for_statement" => parent.child_by_field_name("condition") == Some(node),
         _ => false,
     }
+}
+
+fn is_function_type_parameter(node: Node<'_>) -> bool {
+    node.parent()
+        .and_then(|list| list.parent())
+        .is_some_and(|owner| owner.kind() == "function_type")
 }
 
 fn local_go_scope(node: Node<'_>) -> Option<Node<'_>> {
@@ -161,6 +188,10 @@ fn local_go_scope(node: Node<'_>) -> Option<Node<'_>> {
                 | "for_statement"
                 | "expression_switch_statement"
                 | "type_switch_statement"
+                | "expression_case"
+                | "default_case"
+                | "type_case"
+                | "communication_case"
         )
     })
 }

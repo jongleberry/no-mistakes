@@ -11,6 +11,7 @@ pub(super) fn own_namespace_type<'a>(
 ) -> Option<&'a str> {
     let components: Vec<_> = named_children(node)
         .into_iter()
+        .filter(|child| child.kind() != "type_arguments")
         .map(|child| {
             (child.kind() == "identifier")
                 .then(|| text(child, source))
@@ -29,6 +30,7 @@ pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, na
                 | "function_declaration"
                 | "block"
                 | "class_body"
+                | "class_declaration"
                 | "lambda_literal"
                 | "for_statement"
                 | "catch_block"

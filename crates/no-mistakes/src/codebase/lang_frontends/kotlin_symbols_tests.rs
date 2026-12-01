@@ -56,3 +56,30 @@ fn source_without_declarations_has_empty_symbols() {
     assert!(symbols.namespace.is_empty());
     assert!(symbols.imports.is_empty());
 }
+
+#[test]
+fn kotlin_types_receivers_and_scopes_follow_the_grammar() {
+    let source = r#"
+package example
+
+class WidgetTest {
+    val value: example.Widget<Int> = build()
+    fun <Parameter> echo(item: Parameter): Parameter = item
+    fun check() { check(Subject.value() == 4) }
+}
+class Helper(val compute: () -> Int)
+fun other() { compute() }
+"#;
+    let symbols = collect(source).expect("symbols");
+    for name in ["Widget", "Subject"] {
+        assert!(
+            symbols.type_references.contains(name),
+            "{name}: {symbols:?}"
+        );
+    }
+    assert!(
+        !symbols.type_references.contains("Parameter"),
+        "{symbols:?}"
+    );
+    assert!(symbols.calls.contains("compute"), "{symbols:?}");
+}

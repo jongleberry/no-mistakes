@@ -82,6 +82,42 @@ func run(items []int, w Widget, args ...string) (int, error) {
 }
 
 #[test]
+fn go_scopes_declarations_and_operands_follow_the_grammar() {
+    let source = r#"
+package demo
+
+func run(n int, ch chan int) {
+    var callback func(typed int)
+    _ = callback
+    switch bound := any(n).(type) {
+    case int:
+        _ = bound
+    }
+    sliced(values[:])
+    select {
+    case received := <-ch:
+        _ = received
+    }
+    switch n {
+    case 0:
+        clause := func() int { return 0 }
+        _ = clause()
+    default:
+        _ = clause()
+    }
+    _ = typed()
+}
+"#;
+    let symbols = go(source).expect("symbols");
+    for name in ["typed", "values", "clause"] {
+        assert!(symbols.references.contains(name), "{name}: {symbols:?}");
+    }
+    for name in ["bound", "received"] {
+        assert!(!symbols.references.contains(name), "{name}: {symbols:?}");
+    }
+}
+
+#[test]
 fn php_tracks_namespaces_imports_and_inheritance() {
     let source = r#"<?php
 namespace Plain;
@@ -134,6 +170,21 @@ namespace Braced {
         "{symbols:?}"
     );
     assert!(!symbols.references.contains("braced.lib"), "{symbols:?}");
+}
+
+#[test]
+fn php_resolves_relative_and_unprefixed_qualified_names() {
+    let source = "<?php\nnamespace Acme;\nuse Lib\\Tool;\nnew namespace\\Widget();\nnew Domain\\Item();\nnew Tool\\Part();\n";
+    let symbols = php(source).expect("symbols");
+    assert!(symbols.references.contains("acme.widget"), "{symbols:?}");
+    assert!(
+        symbols.references.contains("acme.domain.item"),
+        "{symbols:?}"
+    );
+    assert!(
+        !symbols.references.contains("acme.tool.part"),
+        "{symbols:?}"
+    );
 }
 
 #[test]

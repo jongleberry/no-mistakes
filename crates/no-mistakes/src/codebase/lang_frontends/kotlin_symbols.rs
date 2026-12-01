@@ -1,5 +1,5 @@
 use super::super::facts::KotlinSymbols;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 #[path = "kotlin_bindings.rs"]
@@ -17,6 +17,8 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     declarations(root, source, &mut symbols)?;
     let mut local_bindings: Bindings = BTreeMap::new();
     let mut calls = Vec::new();
+    let mut types = Vec::new();
+    let mut type_parameters: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
     let mut nodes = vec![root];
     while let Some(node) = nodes.pop() {
         match node.kind() {
@@ -34,12 +36,32 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
             }
             "user_type" if !has_token(node, ".") => {
                 if let Some(name) = identifier_child(node, source) {
-                    symbols.type_references.insert(name.to_owned());
+                    types.push((node, name));
                 }
             }
             "user_type" => {
                 if let Some(name) = own_namespace_type(node, source, &symbols.namespace) {
-                    symbols.type_references.insert(name.to_owned());
+                    types.push((node, name));
+                }
+            }
+            "navigation_expression" => {
+                if let Some(name) = identifier_child(node, source)
+                    .filter(|name| name.starts_with(char::is_uppercase))
+                {
+                    types.push((node, name));
+                }
+            }
+            "type_parameter" => {
+                if let (Some(name), Some(owner)) = (
+                    identifier_child(node, source),
+                    ancestors(node).find(|ancestor| {
+                        matches!(
+                            ancestor.kind(),
+                            "function_declaration" | "class_declaration"
+                        )
+                    }),
+                ) {
+                    type_parameters.entry(owner.id()).or_default().insert(name);
                 }
             }
             "function_declaration"
@@ -71,6 +93,18 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
                 .filter(|child| !child.is_extra()),
         );
     }
+    symbols.type_references.extend(
+        types
+            .into_iter()
+            .filter(|(node, name)| {
+                !ancestors(*node).any(|ancestor| {
+                    type_parameters
+                        .get(&ancestor.id())
+                        .is_some_and(|names| names.contains(name))
+                })
+            })
+            .map(|(_, name)| name.to_owned()),
+    );
     symbols.calls.extend(
         calls
             .into_iter()

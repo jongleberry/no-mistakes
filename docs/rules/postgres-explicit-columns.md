@@ -157,7 +157,8 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     `return`) does not join into one statement, so each append is also read
     alone behind that assumed projection. A star in a `LATERAL` or derived table
     that an append's own clause consumes explicitly is an advisory, not an
-    error. This applies only when the joined text did not parse, no later append
+    error. This applies only when narrowing was attempted and the joined text did not parse
+    (not when a raw-text hole or an unrecoverable append refused it), no later append
     is unrecoverable, and no other append of the helper reads a row whole
     (`c.*`, a bare alias such as `c IS NOT NULL`, `ORDER BY c` or
     `to_jsonb(c)`, or a `NATURAL` join); otherwise the star stays an error.

@@ -53,6 +53,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         },
         {
+          "file": "src/refused-narrowing.ts",
+          "line": 16,
+          "message": "src/refused-narrowing.ts:16: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets k WHERE k.id = counts.widget_id) k ON TRUE WHERE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/refused-narrowing.ts",
+          "line": 6,
+          "message": "src/refused-narrowing.ts:6: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "JOIN LATERAL (SELECT * FROM widgets h WHERE h.id = counts.widget_id) h ON TRUE`);",
+          "target": "widgets"
+        },
+        {
           "file": "src/whole-row-forms.ts",
           "line": 11,
           "message": "src/whole-row-forms.ts:11: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",

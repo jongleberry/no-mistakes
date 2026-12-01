@@ -7,7 +7,7 @@ description: "Load before writing, reviewing, or de-flaking a Playwright or othe
 
 MUST NOT is a defect. SHOULD NOT needs a stated reason.
 
-- MUST NOT use `waitForTimeout` or other sleeps; wait for a URL, response, DOM state, or visible signal.
+- MUST NOT use `waitForTimeout` or other sleeps; wait for a URL, response, DOM state, or visible signal. Assert short-lived elements such as toasts with auto-waiting `expect(locator)` assertions, not a one-time `isVisible()`, `count()`, or `textContent()` read.
 - MUST NOT start a response or event wait after the action that triggers it; create the wait first.
 - MUST NOT depend on test order or state left by another test; create fresh entities for anything a test mutates.
 - SHOULD NOT run browser tests against a dev server; test a production build.

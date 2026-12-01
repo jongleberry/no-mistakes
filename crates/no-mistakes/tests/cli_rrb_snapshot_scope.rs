@@ -1,6 +1,9 @@
 use super::check_json_case::case;
 use super::check_json_snapshot::assert_saved_fixture;
 
+#[path = "cli_rrb_language_call_policy.rs"]
+mod cli_rrb_language_call_policy;
+
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
 fn rule(label: &'static str, dir: &str, config: &str) -> Case {

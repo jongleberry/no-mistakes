@@ -1,0 +1,17 @@
+version: 2
+effects:
+  store:
+    targets:
+      - { module: example.store, export: read_row, category: query }
+tests:
+  rails:
+    apps: [ruby]
+  elixir:
+    apps: [elixir]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      unanalyzable: advise
+      effects: [store]
+      languages: [rails, elixir]

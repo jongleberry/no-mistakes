@@ -1,0 +1,196 @@
+use super::regions::{display_name, split_separator, Scan};
+use super::{Ctx, Sink};
+use crate::codebase::rules::RuleFinding;
+use std::collections::HashMap;
+
+mod emit;
+mod helper_index;
+use emit::{proven, suppressed, suppressed_file, unproven};
+use helper_index::index_functions;
+
+pub(super) fn project(
+    file: &str,
+    text: Option<&str>,
+    extension: &str,
+    ctx: &Ctx<'_>,
+) -> Vec<RuleFinding> {
+    let Some(source) = text else {
+        return unreadable(file, ctx);
+    };
+    let scan = super::regions::scan(source, extension);
+    if scan.unparseable {
+        return unreadable(file, ctx);
+    }
+    project_scan(file, &scan, ctx)
+}
+
+fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
+    let functions = index_functions(scan);
+    let mut findings = Vec::new();
+    for call in &scan.loops {
+        let Some(outcome) = classify_loop(
+            &call.callee,
+            &call.function,
+            &functions,
+            &scan.shadows,
+            call.shadowed,
+            ctx.sinks,
+        ) else {
+            continue;
+        };
+        if suppressed(
+            ctx,
+            file,
+            &call.callee,
+            call.line,
+            display_name(&call.function),
+        ) {
+            continue;
+        }
+        match outcome {
+            Outcome::Proven { kind, path } => findings.push(proven(
+                file,
+                call.line,
+                &call.callee,
+                call.construct,
+                &kind,
+                &path,
+                ctx.message,
+            )),
+            Outcome::Unproven => {
+                findings.extend(unproven(file, call.line, &call.callee, call.construct, ctx));
+            }
+        }
+    }
+    findings
+}
+
+fn unreadable(file: &str, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
+    if suppressed_file(ctx, file) {
+        return Vec::new();
+    }
+    unproven(file, 1, file, "file", ctx).into_iter().collect()
+}
+
+enum Outcome {
+    Proven { kind: String, path: String },
+    Unproven,
+}
+
+fn classify_loop(
+    callee: &str,
+    function: &str,
+    functions: &HashMap<String, Result<Vec<String>, ()>>,
+    shadows: &[(String, Vec<String>)],
+    local_shadow: bool,
+    sinks: &[Sink],
+) -> Option<Outcome> {
+    match kind_of(callee, sinks) {
+        Kind::Sink { kind, export } => Some(Outcome::Proven {
+            kind: kind.to_string(),
+            path: format!("{} → {export}", display_name(function)),
+        }),
+        Kind::Clean => None,
+        Kind::Receiver => Some(Outcome::Unproven),
+        Kind::Bare if local_shadow || shadowed(shadows, function, callee) => {
+            Some(Outcome::Unproven)
+        }
+        Kind::Bare => match visible_function(functions, function, callee) {
+            Some(Ok(calls)) => match function_reach(calls, sinks) {
+                Reach::Sink { kind, export } => Some(Outcome::Proven {
+                    kind,
+                    path: format!("{} → {callee} → {export}", display_name(function)),
+                }),
+                Reach::Clean => None,
+                Reach::Unproven => Some(Outcome::Unproven),
+            },
+            Some(Err(())) | None => Some(Outcome::Unproven),
+        },
+    }
+}
+
+fn visible_function<'a>(
+    functions: &'a HashMap<String, Result<Vec<String>, ()>>,
+    caller: &str,
+    callee: &str,
+) -> Option<&'a Result<Vec<String>, ()>> {
+    if let Some((_, scope)) = caller.split_once("\0scope:") {
+        return functions.get(&format!("{callee}\0scope:{scope}"));
+    }
+    functions.get(callee)
+}
+
+fn shadowed(shadows: &[(String, Vec<String>)], function: &str, callee: &str) -> bool {
+    let mut rows = shadows.iter().filter(|(name, _)| name == function);
+    match (rows.next(), rows.next()) {
+        (Some((_, names)), None) => names.iter().any(|name| name == "*" || name == callee),
+        (Some(_), Some(_)) => true,
+        (None, _) => false,
+    }
+}
+
+enum Kind<'a> {
+    Sink { kind: &'a str, export: &'a str },
+    Clean,
+    Bare,
+    Receiver,
+}
+
+fn kind_of<'a>(callee: &'a str, sinks: &'a [Sink]) -> Kind<'a> {
+    if split_separator(callee).is_none() {
+        return Kind::Bare;
+    }
+    let normalized = normalize(callee);
+    let mut same_module = false;
+    for sink in sinks {
+        let Some(rest) = normalized
+            .strip_prefix(&normalize(&sink.module))
+            .and_then(|rest| rest.strip_prefix('.'))
+        else {
+            continue;
+        };
+        if rest == normalize(&sink.export) {
+            return Kind::Sink {
+                kind: &sink.kind,
+                export: &sink.export,
+            };
+        }
+        same_module = true;
+    }
+    if same_module {
+        Kind::Clean
+    } else {
+        Kind::Receiver
+    }
+}
+
+enum Reach {
+    Sink { kind: String, export: String },
+    Clean,
+    Unproven,
+}
+
+fn function_reach(calls: &[String], sinks: &[Sink]) -> Reach {
+    let mut unproven = false;
+    for callee in calls {
+        match kind_of(callee, sinks) {
+            Kind::Sink { kind, export } => {
+                return Reach::Sink {
+                    kind: kind.to_string(),
+                    export: export.to_string(),
+                };
+            }
+            Kind::Clean => {}
+            Kind::Bare | Kind::Receiver => unproven = true,
+        }
+    }
+    if unproven {
+        Reach::Unproven
+    } else {
+        Reach::Clean
+    }
+}
+
+fn normalize(head: &str) -> String {
+    head.replace("::", ".").replace(['\\', '/'], ".")
+}

@@ -1,0 +1,29 @@
+use super::super::selection::{filtered, rooted_files};
+use super::{ctx, sinks};
+use crate::codebase::rules::path_filter::RulePathFilter;
+use crate::config::v2::{
+    schema::{RuleDef, RuleScope},
+    NoMistakesConfig, Unanalyzable,
+};
+use std::path::PathBuf;
+
+#[test]
+fn a_path_filter_that_excludes_every_file_of_a_language_is_not_an_empty_root() {
+    let root = PathBuf::from("/repo");
+    let mut config = NoMistakesConfig::default();
+    config.tests.python.packages = vec!["python".into()];
+    let rule = RuleDef {
+        rule: "query-reached-per-item".into(),
+        scope: Some(RuleScope::Repository),
+        exclude: vec!["python/**".into()],
+        ..RuleDef::default()
+    };
+    let filter = RulePathFilter::new(&root, &config, &rule).unwrap();
+    let languages = ["python".to_string()];
+    let rooted = rooted_files(&root, &config, &languages, &[root.join("python/worker.py")]);
+    assert!(filtered(&rooted, &filter).is_empty());
+    let sinks = sinks();
+    let ctx = ctx(&sinks, Unanalyzable::Report);
+    let findings = super::super::empty_roots::unmatched(&languages, &rooted, &ctx);
+    assert!(findings.is_empty(), "{findings:#?}");
+}

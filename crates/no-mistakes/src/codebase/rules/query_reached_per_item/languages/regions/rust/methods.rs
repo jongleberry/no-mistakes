@@ -1,0 +1,83 @@
+use super::{expr_callee, unwrap_parens, Expr, RustVisitor};
+use syn::{spanned::Spanned, visit::Visit};
+
+impl RustVisitor {
+    pub(super) fn visit_unmodeled_argument(&mut self, arg: &Expr) {
+        let value = unwrap_parens(arg);
+        if matches!(value, Expr::Closure(_))
+            || expr_callee(value).is_some_and(|name| self.function_values.contains(&name))
+        {
+            self.loop_stack.push("each");
+            self.record_call("<callback>", arg.span().start().line as u32);
+            self.loop_stack.pop();
+        }
+        self.visit_expr(arg);
+    }
+
+    pub(super) fn visit_method_call(&mut self, node: &syn::ExprMethodCall) {
+        let method = node.method.to_string();
+        let line = node.method.span().start().line as u32;
+        if let Some(base) = expr_callee(&node.receiver) {
+            self.record_call(&format!("{base}.{method}"), line);
+        } else {
+            self.visit_expr(&node.receiver);
+            self.record_call(&format!("<expr>.{method}"), line);
+        }
+        let callback = super::super::iterators::rust_callback(&method)
+            .filter(|_| {
+                !matches!(method.as_str(), "map" | "filter" | "inspect")
+                    || collection_receiver(&node.receiver)
+            });
+        for (index, arg) in node.args.iter().enumerate() {
+            if callback != Some(index) {
+                if callback.is_some() {
+                    self.visit_expr(arg);
+                } else {
+                    self.visit_unmodeled_argument(arg);
+                }
+                continue;
+            }
+            let closure = match unwrap_parens(arg) {
+                Expr::Closure(closure) => Some(closure),
+                _ => {
+                    self.visit_expr(arg);
+                    None
+                }
+            };
+            self.loop_stack.push("each");
+            if let Some(closure) = closure {
+                self.record_closure_shadows(&closure.inputs);
+                self.visit_expr(&closure.body);
+            } else {
+                self.record_call("<callback>", arg.span().start().line as u32);
+            }
+            self.loop_stack.pop();
+        }
+    }
+}
+
+fn collection_receiver(receiver: &Expr) -> bool {
+    match unwrap_parens(receiver) {
+        Expr::Range(_) => true,
+        Expr::MethodCall(call) => {
+            matches!(
+                call.method.to_string().as_str(),
+                "iter"
+                    | "iter_mut"
+                    | "into_iter"
+                    | "chars"
+                    | "char_indices"
+                    | "bytes"
+                    | "lines"
+                    | "split_whitespace"
+                    | "windows"
+                    | "chunks"
+                    | "drain"
+                    | "keys"
+                    | "values"
+                    | "values_mut"
+            ) || collection_receiver(&call.receiver)
+        }
+        _ => false,
+    }
+}

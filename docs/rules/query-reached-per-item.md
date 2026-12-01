@@ -5,6 +5,9 @@ Flag per-item calls that transitively reach an explicitly configured effect sink
 This identifies repeated database or cache round trips hidden inside helpers,
 including concurrent array callbacks whose bodies contain no literal `await`.
 The rule uses prepared TypeScript/JavaScript facts and the canonical call graph.
+`options.languages` also projects the same per-item facts for the shipped
+language frontends named below. Omitting `languages` leaves the check
+TypeScript-only.
 
 ## Why and when
 
@@ -127,6 +130,7 @@ rules:
 | `effects` | Empty | Required non-empty list of configured effect family names. |
 | `allow` | Empty | Existing callsites to exempt by repository-relative `file`, optional `function`, optional `callee`, and optional one-based `line`. All supplied selectors must match. |
 | `exemptCappedCursorPageReads` | `false` | Exempt only proven sequential page reads in counted cursor loops. |
+| `languages` | Empty | Shipped frontends that also project per-item call-policy facts. TypeScript stays on when this is omitted. Each name needs its configured `tests` root. |
 
 Effect `targets` match resolved module/export bindings, including aliased
 imports, namespace members, static lexical aliases, and named callbacks. The
@@ -397,9 +401,70 @@ For transaction-client sinks, merge the statements or batch them on that client.
 
 Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
+### Other languages
+
+`options.languages` accepts `python`, `go`, `rust`, `rails`, `php`, `java`,
+`kotlin`, `elixir`, `dart`, `swift`, and `dotnet`. An unknown name fails
+configuration. Each name requires a non-empty tests root:
+`tests.python.packages`, `tests.go.modules`, `tests.rust.packages`,
+`tests.rails.apps`, `tests.php.apps`, `tests.java.packages`,
+`tests.kotlin.packages`, `tests.elixir.apps`, `tests.dart.packages`,
+`tests.swift.packages`, or a non-empty `tests.dotnet.projects.*.project`.
+Selected files are visible sources under that root matching the language's
+source extensions, after the rule's include and exclude filters.
+
+Python uses Ruff, Rust uses syn, and the other nine languages use Tree-sitter
+grammars. The frontends extract supported loops and calls from the syntax tree,
+including parenthesis-free Ruby and Elixir calls with arguments. Parse errors
+produce a file-level unanalyzable result, including when a parser recovers part
+of the syntax tree. Rust macro invocations are unanalyzable because their
+expansions are unavailable. Inline callbacks to recognized collection
+operations, such as Elixir `Enum.each` and `Enum.map`, Ruby `map`, Java
+`map`, C# `Select`, and Rust `map`, are per-item positions. A finding in a
+lazy adapter describes a call that can run per item if consumed. A callback
+value whose body cannot be inspected, or a call whose callee cannot be
+identified, follows `options.unanalyzable`. Calls outside the modeled iterator
+set also follow that policy when their arguments contain an identifiable
+function value. Python models callback positions in `map`, `filter`, and
+`reduce`. Bare helper proof requires a unique definition in the indexed
+scope. A name that could have another binding follows the unanalyzable
+policy. In Elixir, Kotlin, Ruby, and Swift, helper proof treats calls in defaults
+as potential calls at every invocation, including when the caller supplies an
+argument. Python defaults are analyzed at definition time. A bare Ruby
+identifier used as an expression in a loop or in a local helper body follows the
+unanalyzable policy when the parser cannot establish a local binding, so a
+helper that calls an unknown bare method is unproven rather than clean. Swift
+`do { } catch { }` is not a loop; `repeat { } while` is.
+All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
+`typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
+stay on the TypeScript path.
+
+- **Proven**: an explicit qualified call whose normalized path (converting `::`,
+  `\`, and `/` to `.`) matches a configured target `module` followed by `.` and
+  `export` (including dotted exports such as `client.query`, reported as
+  `enclosing → export`), or one bare local function hop whose body reaches such
+  a sink (`enclosing → local → export`), with `<module>` at file scope.
+- **Silent**: a qualified call on a configured target `module` whose export
+  does not match a configured sink, or a bare local helper proven clean.
+- **Unproven**: a member call on a receiver that is not a configured module (`item.fetch`,
+  `$item->fetch`), a bare call with a possible shadowing binding, a second hop, a
+  duplicate local function name, or an unreadable or unparseable file. Unproven
+  calls route through `options.unanalyzable` instead of passing silently. A
+  file-only `allow` entry suppresses unreadable-source findings as well as
+  per-item calls in that file; selector-narrowed entries (`callee`, `function`,
+  `line`) apply only to matching calls.
+
+See the saved fixtures in
+`test-cases/rules/query-reached-per-item/language-call-policy/` and the unit
+suite under `crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/tests/`
+for the covered language syntax shapes. The `call-sites` query stays
+TypeScript-only. No shipped language is declined.
+
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)); this rule has no unanalyzable inputs because it judges call shapes in parsed source against configured declarations, so `options.unanalyzable` has no effect on it.
+Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+
+A custom rule `message` prefixes proven findings only.
 
 ## Suppression
 

@@ -91,6 +91,7 @@ fn test_correspondence_check_json_snapshot() {
         "rust/custom/source/engine_tests.rs",
         "rust/custom/spec/integration/smoke.rs",
         "rust/shadow/tests/absolute.rs",
+        "ts/app/__tests__/helpers.ts",
         "ts/app/__tests__/panel.unit.test.ts",
         "ts/app/src/button.test.ts",
         "ts/app/src/input.spec.ts",

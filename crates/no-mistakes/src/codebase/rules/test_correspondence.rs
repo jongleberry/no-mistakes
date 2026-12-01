@@ -53,7 +53,9 @@ pub(super) fn check(
         let layout = Layout::new(&options);
         let files = super::selected_rule_files(root, config, rule, all_files)?;
         let inventory = files.iter().map(PathBuf::as_path).filter(|file| {
-            layout.handles(file) && !(options.language == Language::Rust && (
+            layout.handles(file) && !(options.language == Language::TypeScript
+                && ts_package(root, &package_roots, file).is_some_and(|package| layout.is_ts_test_support(file, package)))
+                && !(options.language == Language::Rust && (
                 graph.rust_test_facts.explicit_test_helper(file)
                 || graph.rust_test_facts.owner(file).is_some_and(|package| {
                     layout.auxiliary_integration(file, package, graph.rust_test_facts.explicit_test(file))
@@ -76,12 +78,16 @@ struct Application<'a> {
     package_roots: &'a PathSet,
 }
 
+fn ts_package<'a>(root: &'a Path, package_roots: &PathSet, file: &'a Path) -> Option<&'a Path> {
+    file.ancestors().find(|ancestor| package_roots.contains(*ancestor))
+        .or_else(|| file.ancestors().find(|ancestor| *ancestor == root))
+}
+
 impl<'a> Application<'a> {
     fn package<'p>(&'p self, file: &'p Path) -> Option<&'p Path> {
         match self.layout.options.language {
             Language::Rust => self.graph.rust_test_facts.owner(file),
-            Language::TypeScript => file.ancestors().find(|ancestor| self.package_roots.contains(*ancestor))
-                .or_else(|| file.ancestors().find(|ancestor| *ancestor == self.root)),
+            Language::TypeScript => ts_package(self.root, self.package_roots, file),
         }
     }
 

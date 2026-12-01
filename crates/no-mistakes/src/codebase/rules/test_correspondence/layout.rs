@@ -1,4 +1,4 @@
-use super::options::{Language, Options};
+use super::options::{configured, Language, Options};
 use std::path::{Path, PathBuf};
 
 const JS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
@@ -60,11 +60,7 @@ impl<'a> Layout<'a> {
         let directory = file.parent()?;
         let integration = explicit_test || self.integration_relative(file, package).is_some();
         let mirrored = self.mirrored_source_dirs(package, directory, integration);
-        let mut named = self.patterns.iter().filter_map(|pattern| {
-            let (prefix, suffix) = pattern.split_once('*')?;
-            let stem = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
-            (!stem.is_empty()).then_some(stem)
-        }).peekable();
+        let mut named = self.test_stems(name).peekable();
         let has_named = named.peek().is_some();
         let rust_parent = if self.options.language == Language::Rust {
             let is_test_module = |name: &std::ffi::OsStr| self.directories.iter().any(|dir| name == *dir);
@@ -85,7 +81,8 @@ impl<'a> Layout<'a> {
         } else {
             None
         };
-        if !integration && !has_named && mirrored.is_empty() && rust_parent.is_none() {
+        if !integration && !has_named && rust_parent.is_none()
+            && (self.options.language == Language::TypeScript || mirrored.is_empty()) {
             return None;
         }
         let mut expected = Vec::new();
@@ -118,6 +115,23 @@ impl<'a> Layout<'a> {
         }
         expected.retain(|path| path != file);
         Some(TestLocation { integration, expected, attached_sources, rust_child: rust_parent.is_some() })
+    }
+
+    pub(super) fn is_ts_test_support(&self, file: &Path, package: &Path) -> bool {
+        self.options.language == Language::TypeScript && self.integration_relative(file, package).is_none()
+            && file.file_name().and_then(|name| name.to_str()).is_some_and(|name| self.test_stems(name).next().is_none())
+            && file.parent().is_some_and(|directory| {
+                self.directories.iter().any(|marker| {
+                    remove_directory(package, directory, Path::new(marker)).is_some()
+                })
+            })
+    }
+
+    fn test_stems<'n>(&'n self, name: &'n str) -> impl Iterator<Item = &'n str> + 'n {
+        self.patterns.iter().filter_map(move |pattern| {
+            let (prefix, suffix) = pattern.split_once('*')?;
+            name.strip_prefix(prefix)?.strip_suffix(suffix).filter(|stem| !stem.is_empty())
+        })
     }
 
     fn mirrored_source_dirs(
@@ -168,12 +182,6 @@ impl<'a> Layout<'a> {
             }
         }
     }
-}
-
-fn configured<'a>(value: &'a Option<Vec<String>>, defaults: &[&'a str]) -> Vec<&'a str> {
-    value.as_ref().map_or_else(|| defaults.to_vec(), |values| {
-        values.iter().map(String::as_str).collect()
-    })
 }
 
 fn remove_directory(package: &Path, directory: &Path, marker: &Path) -> Option<PathBuf> {

@@ -105,4 +105,4 @@ That file is not reported when it has no sibling test.
 owner; [`require-test-per-subdir`](require-test-per-subdir.md) enforces a
 coarser directory-level test presence policy.
 
-For the Rust and TS/JS profiles with subject checks, see [`test-correspondence`](test-correspondence.md). This alias retains the Vitest configuration and diagnostics documented above.
+For Rust and TS/JS profiles with subject checks, see the separate [`test-correspondence`](test-correspondence.md) rule.

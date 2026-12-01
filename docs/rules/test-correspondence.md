@@ -44,6 +44,8 @@ Integration helpers such as `tests/common/mod.rs` belong to their integration en
 This also applies to modules declared by explicitly configured Cargo test targets.
 A module loaded through `#[path]` can live outside the package directory when
 the declaring crate owns that module unambiguously.
+The Rust profile checks files with a unique owning Cargo package. Files without
+an owner or with ambiguous ownership are skipped.
 Rust subject resolution understands direct module paths, named imports and
 re-exports, root extern crate aliases, and common assertion macros. Imports in a
 block apply within that block. Cargo target editions determine how Rust resolves
@@ -55,6 +57,8 @@ have a static `import` of the subject; the dynamic call alone does not count.
 The nearest `package.json` identifies TS/JS package
 boundaries. For TS/JS files outside a package, the analysis root acts as the
 package boundary.
+In mirrored test directories, only names that match a test pattern count as
+tests. Unmatched helpers are excluded from both directions and subject matching.
 
 ## Valid example
 
@@ -122,8 +126,8 @@ requires the test and source to be selected by the same application.
 | `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
 | `unanalyzable` | Reports files with unavailable syntax facts, and a Rust `Cargo.toml` that cannot be parsed so its crate is not checked, by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
 
-The existing [`vitest-test-correspondence`](vitest-test-correspondence.md)
-alias uses its original Vitest options and findings.
+[`vitest-test-correspondence`](vitest-test-correspondence.md) runs separately
+with its own options and findings.
 
 ## Suppression
 

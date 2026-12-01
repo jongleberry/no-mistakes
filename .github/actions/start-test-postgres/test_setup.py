@@ -101,6 +101,42 @@ class SetupTests(unittest.TestCase):
             (root / "share/postgresql/18/extension/citext.control").unlink()
             self.assertFalse(setup.installed(root, lambda *a, **k: completed(a[0], stdout="postgres (PostgreSQL) 18.6\n")))
 
+    def test_slow_version_probe_retries_once_with_a_longer_bound(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "usr"
+            shutil.copytree(FIXTURES / "preinstalled/usr", root)
+            timeouts = []
+
+            def slow_once(command, **kwargs):
+                timeouts.append(kwargs["timeout"])
+                if len(timeouts) == 1:
+                    raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+                return completed(command, stdout="postgres (PostgreSQL) 18.6\n")
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertTrue(setup.installed(root, slow_once))
+            self.assertEqual(timeouts, [5, 30])
+
+    def test_version_probe_timing_out_twice_fails_clearly_without_installing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            runner = FakeInstallerRunner()
+            installer = self.installer(temp, runner, installed=True)
+            calls = []
+
+            def always_slow(command, **kwargs):
+                calls.append((command, kwargs["timeout"]))
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+            installer.runner = always_slow
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaisesRegex(RuntimeError, "did not respond within 35s"):
+                        installer.install()
+            finally:
+                installer.close()
+            self.assertEqual([timeout for _, timeout in calls], [5, 30])
+            self.assertTrue(all(command[-1] == "--version" for command, _ in calls))
+
     def test_mirror_rewrite_handles_runner_mirror_list_sources_and_comments(self):
         mirror = (FIXTURES / "apt-mirrors.txt").read_text()
         sources = (FIXTURES / "ubuntu.sources").read_text()

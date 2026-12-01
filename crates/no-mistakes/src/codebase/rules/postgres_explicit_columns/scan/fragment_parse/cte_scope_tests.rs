@@ -20,14 +20,20 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
 
     // Non-recursive body hides nothing; closing paren exposes the CTE.
     assert_eq!(
-        visible_ctes_for_stars("WITH users AS (", "SELECT * FROM users", &[star_at(1, 8)]),
+        visible_ctes_for_stars(
+            "WITH users AS (",
+            "SELECT * FROM users",
+            &[star_at(1, 8)],
+            false
+        ),
         vec![empty.clone()]
     );
     assert_eq!(
         visible_ctes_for_stars(
             "WITH users AS (SELECT * FROM users",
             ") SELECT * FROM users",
-            &[star_at(1, 10)]
+            &[star_at(1, 10)],
+            false
         ),
         vec![vec!["users".to_string()]]
     );
@@ -35,7 +41,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH users AS (",
             "SELECT * FROM users) SELECT * FROM users",
-            &[star_at(1, 29), star_at(1, 8)]
+            &[star_at(1, 29), star_at(1, 8)],
+            false
         ),
         vec![vec!["users".to_string()], empty.clone()]
     );
@@ -45,7 +52,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH ",
             "users AS (SELECT * FROM users) SELECT * FROM users",
-            &[star_at(1, 18), star_at(1, 39)]
+            &[star_at(1, 18), star_at(1, 39)],
+            false
         ),
         vec![empty.clone(), vec!["users".to_string()]]
     );
@@ -53,7 +61,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH ",
             "RECURSIVE users AS (SELECT * FROM users)",
-            &[star_at(1, 28)]
+            &[star_at(1, 28)],
+            false
         ),
         vec![vec!["users".to_string()]]
     );
@@ -61,7 +70,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH RECURSIVE ",
             "users AS (SELECT * FROM users)",
-            &[star_at(1, 18)]
+            &[star_at(1, 18)],
+            false
         ),
         vec![vec!["users".to_string()]]
     );
@@ -69,7 +79,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH a AS (SELECT 1),",
             " users AS (SELECT * FROM users) SELECT * FROM users",
-            &[star_at(1, 19), star_at(1, 40)]
+            &[star_at(1, 19), star_at(1, 40)],
+            false
         ),
         vec![
             vec!["a".to_string()],
@@ -80,7 +91,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH RECURSIVE a AS (SELECT 1), ",
             "b AS (SELECT * FROM b)",
-            &[star_at(1, 14)]
+            &[star_at(1, 14)],
+            false
         ),
         vec![vec!["a".to_string(), "b".to_string()]]
     );
@@ -88,7 +100,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH users AS NOT MATERIALIZED ",
             "(SELECT * FROM users) SELECT * FROM users",
-            &[star_at(1, 9), star_at(1, 30)]
+            &[star_at(1, 9), star_at(1, 30)],
+            false
         ),
         vec![empty.clone(), vec!["users".to_string()]]
     );
@@ -96,7 +109,8 @@ fn visible_ctes_tracks_split_non_recursive_and_recursive_boundaries() {
         visible_ctes_for_stars(
             "WITH users AS ",
             "MATERIALIZED (SELECT * FROM users) SELECT * FROM users",
-            &[star_at(1, 22), star_at(1, 43)]
+            &[star_at(1, 22), star_at(1, 43)],
+            false
         ),
         vec![empty.clone(), vec!["users".to_string()]]
     );
@@ -111,11 +125,21 @@ fn visible_ctes_handles_resets_non_cte_with_and_nested_recursive_scopes() {
         .ctes
         .is_empty());
     assert_eq!(
-        visible_ctes_for_stars("WITH users AS", " g SELECT * FROM users", &[star_at(1, 11)]),
+        visible_ctes_for_stars(
+            "WITH users AS",
+            " g SELECT * FROM users",
+            &[star_at(1, 11)],
+            false
+        ),
         vec![empty.clone()]
     );
     assert_eq!(
-        visible_ctes_for_stars("WITH ", "ORDINALITY AS g SELECT * FROM g", &[star_at(1, 24)]),
+        visible_ctes_for_stars(
+            "WITH ",
+            "ORDINALITY AS g SELECT * FROM g",
+            &[star_at(1, 24)],
+            false
+        ),
         vec![empty.clone()]
     );
 
@@ -124,7 +148,8 @@ fn visible_ctes_handles_resets_non_cte_with_and_nested_recursive_scopes() {
         visible_ctes_for_stars(
             "WITH users AS (SELECT 1) SELECT 1",
             "; SELECT * FROM users",
-            &[star_at(1, 10)]
+            &[star_at(1, 10)],
+            false
         ),
         vec![empty.clone()]
     );
@@ -132,8 +157,42 @@ fn visible_ctes_handles_resets_non_cte_with_and_nested_recursive_scopes() {
 
     // Prefix with no WITH takes the fast path.
     assert_eq!(
-        visible_ctes_for_stars("SELECT 1 FROM other", "SELECT * FROM users", &[star_at(1, 8)]),
+        visible_ctes_for_stars(
+            "SELECT 1 FROM other",
+            "SELECT * FROM users",
+            &[star_at(1, 8)],
+            false
+        ),
         vec![empty.clone()]
+    );
+
+    // Opaque appends and raw holes drop nested CTEs but keep top-level CTEs.
+    assert_eq!(
+        visible_ctes_for_stars(
+            "SELECT id FROM (WITH users AS (SELECT id FROM users) SELECT id FROM users",
+            "SELECT * FROM users",
+            &[star_at(1, 8)],
+            true
+        ),
+        vec![empty.clone()]
+    );
+    assert_eq!(
+        visible_ctes_for_stars(
+            "SELECT id FROM (WITH users AS (SELECT id FROM users) SELECT id FROM users WHERE TRUE sql_placeholder_1",
+            "SELECT * FROM users",
+            &[star_at(1, 8)],
+            false
+        ),
+        vec![empty.clone()]
+    );
+    assert_eq!(
+        visible_ctes_for_stars(
+            "WITH users AS (SELECT id FROM users)",
+            "SELECT * FROM users",
+            &[star_at(1, 8)],
+            true
+        ),
+        vec![vec!["users".to_string()]]
     );
 
     // Nested WITH RECURSIVE stops at enclosing RParen; malformed comma stops cleanly.
@@ -155,7 +214,12 @@ fn visible_ctes_handles_resets_non_cte_with_and_nested_recursive_scopes() {
 
     // Star past end of fragment tokens still resolves cleanly.
     assert_eq!(
-        visible_ctes_for_stars("WITH users AS (SELECT 1)", "SELECT 1", &[star_at(9, 1)]),
+        visible_ctes_for_stars(
+            "WITH users AS (SELECT 1)",
+            "SELECT 1",
+            &[star_at(9, 1)],
+            false
+        ),
         vec![vec!["users".to_string()]]
     );
 

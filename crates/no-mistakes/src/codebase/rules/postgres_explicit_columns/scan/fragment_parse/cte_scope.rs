@@ -48,6 +48,12 @@ impl CteScopeTracker {
         out
     }
 
+    fn clear_nested_ctes(&mut self) {
+        for frame in self.frames.iter_mut().skip(1) {
+            frame.ctes_in_scope.clear();
+        }
+    }
+
     fn feed_tokens(&mut self, tokens: &[TokenWithSpan], limit: usize) {
         let mut index = 0;
         while let Some((i, token)) = next_code(tokens, index) {
@@ -70,6 +76,10 @@ impl CteScopeTracker {
 
     fn step(&mut self, tokens: &[TokenWithSpan], i: usize, token: &TokenWithSpan) -> usize {
         if self.step_delimiter(token) {
+            return i + 1;
+        }
+        if is_raw_hole_token(token) {
+            self.clear_nested_ctes();
             return i + 1;
         }
         let current = self.frames.last_mut().expect("frame stack non-empty");
@@ -140,10 +150,14 @@ pub(in super::super) fn visible_ctes_for_stars(
     context_sql: &str,
     fragment_sql: &str,
     stars: &[FragmentStar],
+    opaque_before: bool,
 ) -> Vec<Vec<String>> {
     let ctx_tokens = tokenize(context_sql);
     let mut tracker = CteScopeTracker::new();
     tracker.feed_tokens(&ctx_tokens, ctx_tokens.len());
+    if opaque_before {
+        tracker.clear_nested_ctes();
+    }
     if !tracker.has_any_cte() {
         return vec![Vec::new(); stars.len()];
     }
@@ -158,4 +172,11 @@ pub(in super::super) fn visible_ctes_for_stars(
         result[idx] = tracker.visible_ctes();
     }
     result
+}
+
+fn is_raw_hole_token(token: &TokenWithSpan) -> bool {
+    matches!(
+        &token.token,
+        Token::Word(word) if word.quote_style.is_none() && super::has_raw_hole(&word.value)
+    )
 }

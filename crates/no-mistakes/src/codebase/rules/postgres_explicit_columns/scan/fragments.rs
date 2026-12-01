@@ -120,10 +120,14 @@ impl FileScanner<'_> {
                 }
             })
             .unwrap_or_default();
-        let mut star_ctes = fragment
-            .context_sql
-            .as_deref()
-            .map(|ctx_sql| fragment_parse::visible_ctes_for_stars(ctx_sql, &fragment.sql, &stars));
+        let mut star_ctes = fragment.context_sql.as_deref().map(|ctx_sql| {
+            fragment_parse::visible_ctes_for_stars(
+                ctx_sql,
+                &fragment.sql,
+                &stars,
+                pieces.has_opaque_before(index),
+            )
+        });
         for (idx, star) in stars.iter().enumerate() {
             if star.returning && !self.opts.check_returning {
                 continue;

@@ -1,5 +1,8 @@
 fn configure_scopes(
-    context: (&no_mistakes::codebase::analysis_session::AnalysisSession, &Path),
+    context: (
+        &no_mistakes::codebase::analysis_session::AnalysisSession,
+        &Path,
+    ),
     prepared: &no_mistakes::check_runner::prepared::PreparedCheckInputs,
     config: &no_mistakes::config::v2::NoMistakesConfig,
     plan: &mut no_mistakes::codebase::check_facts::CheckFactPlan,
@@ -35,15 +38,17 @@ fn configure_scopes(
 }
 
 fn prepare_disable_directives(
+    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
     config: &no_mistakes::config::v2::NoMistakesConfig,
     files: &[PathBuf],
     prepared: &no_mistakes::check_runner::prepared::PreparedCheckInputs,
 ) -> Result<no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives> {
-    no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare(
+    no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare_with_session(
         root,
         config,
         files,
         &prepared.visible_paths.source_store_for(root),
+        Some(session),
     )
 }

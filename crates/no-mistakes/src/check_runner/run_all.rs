@@ -71,11 +71,8 @@ fn run(
     );
     let sources = prepared.visible_paths.source_store_for(&root);
     let disable_directives =
-        no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare(
-            &root,
-            config,
-            &views.filesystem,
-            &sources,
+        no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare_with_session(
+            &root, config, &views.filesystem, &sources, Some(&session),
         )?;
     let needs_shared_facts = fact_demand.needs_shared_facts();
     if finite_set_plan::no_analysis_requested(

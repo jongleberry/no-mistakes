@@ -31,4 +31,4 @@ git diff --name-only --diff-filter=AMR "$base" HEAD | { grep -E '^crates/.*/src/
 
 cli=.coverage-patch/runtime/no-mistakes
 chmod +x "$cli"
-"$cli" check --root "$PWD" --config .github/coverage-patch.yml --format json --profile ci
+"$cli" check --root "$PWD" --config .github/coverage-patch.yml --format json --profile ci --timings --progress

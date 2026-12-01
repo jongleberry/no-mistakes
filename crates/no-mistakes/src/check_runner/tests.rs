@@ -13,6 +13,7 @@ mod checkout_credentials;
 mod companion_redirect;
 mod config_path;
 mod consumers;
+mod coverage_patch_scope;
 mod domain_tasks;
 mod graph_scope;
 mod integration_gitignore;

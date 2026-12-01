@@ -1,0 +1,17 @@
+rules:
+  - rule: test-correspondence
+    name: location
+    scope: repository
+    include: [broken.ts, broken.test.ts]
+    options:
+      language: typescript
+      checks: [location]
+      baselineFile: overlap.json
+  - rule: test-correspondence
+    name: subject
+    scope: repository
+    include: [broken.ts, broken.test.ts]
+    options:
+      language: typescript
+      checks: [subject]
+      baselineFile: overlap.json

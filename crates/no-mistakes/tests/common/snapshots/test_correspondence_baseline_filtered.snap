@@ -164,5 +164,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "subject-parse-overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "overlap.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "overlap.json: unused test-correspondence baselineFile row `broken.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"broken.test.ts\", \"broken.test.ts: test has no corresponding source in its expected location\", null],",
+          "target": "broken.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.test.ts",
+          "line": 1,
+          "message": "broken.test.ts: could not analyze test subject: parsing broken.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 19, end: 19 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "rule": "test-correspondence",
+          "sourceLine": "const unfinished =",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

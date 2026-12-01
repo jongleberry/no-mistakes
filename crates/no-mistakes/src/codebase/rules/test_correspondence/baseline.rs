@@ -93,13 +93,12 @@ impl Baselines {
         for loaded in self.files.values_mut() {
             let universe = std::mem::take(&mut loaded.universe);
             for (file, rows) in std::mem::take(&mut loaded.rows) {
-                let exists = universe.contains(&file) || loaded.root.join(&file).exists();
-                if loaded.uncertain.contains(&file) {
-                    continue;
-                }
+                let deleted = !universe.contains(&file)
+                    && !loaded.root.join(&file).exists()
+                    && !loaded.uncertain.contains(&file);
                 let coverage = loaded.coverage.get(&file).copied().unwrap_or_default();
                 findings.extend(rows.into_iter().filter(|row| {
-                    !exists || coverage & row_coverage(&file, row) != 0
+                    deleted || coverage & row_coverage(&file, row) != 0
                 }).map(|row| RuleFinding {
                     rule: UNUSED_ALLOW_ENTRY.to_owned(),
                     message: format!(

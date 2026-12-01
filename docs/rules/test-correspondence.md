@@ -229,10 +229,11 @@ so a row counts as used when any of them reports the finding. A row for an exist
 silent when no application checks it, including
 when a layout filter excludes it or its analysis is unavailable. No row is
 reported when an application failed, because that application could not consume
-it. A row with a standard diagnostic for a disabled check or direction stays
-silent until an application checks that kind of finding. This includes subject
-parse errors when only location checks run. Rows for deleted files can still
-be reported as unused.
+it. A completed check can still audit its rows when a different check cannot
+analyze the file. A row with a standard diagnostic for a disabled check or
+direction stays silent until an application checks that kind of finding. This
+includes subject parse errors when only location checks run. Rows for deleted
+files can still be reported as unused.
 Policy follows
 [`reportUnusedAllowEntries`](../configuration/suppressions.md#allow-entry-hygiene):
 advisory by default, failing with `report`, omitted with `ignore`.

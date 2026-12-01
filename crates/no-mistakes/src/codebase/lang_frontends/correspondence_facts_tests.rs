@@ -1,4 +1,6 @@
-use super::*;
+use super::CorrespondenceFacts;
+use crate::codebase::lang_frontends::tests_collect::{all_files, fixture, store_for};
+use crate::codebase::lang_frontends::{collect_all_lang_facts, LangFrontendConfig};
 
 #[test]
 fn correspondence_facts_are_collected_only_on_demand() {
@@ -17,7 +19,7 @@ fn correspondence_facts_are_collected_only_on_demand() {
         assert!(!map.files.is_empty());
     }
     assert!(facts.correspondence.get().is_none());
-    let parsed = facts.correspondence(&store);
+    let parsed: &CorrespondenceFacts = facts.correspondence(&store);
     for map in [&facts.go, &facts.php, &facts.java] {
         assert!(map.files.keys().any(|path| parsed.subject(path).is_some()));
     }

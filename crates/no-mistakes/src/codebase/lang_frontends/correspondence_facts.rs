@@ -56,3 +56,7 @@ impl CorrespondenceFacts {
         self.kotlin.get(path)
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "correspondence_facts_tests.rs"]
+mod tests;

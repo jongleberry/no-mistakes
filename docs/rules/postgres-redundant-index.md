@@ -79,7 +79,8 @@ indexes on more than one table that differ only in case (for example
 the case-variant table. Write the exact quoted form, `"Events".idx_a`.
 The finding names that quoted target and says the entry is ambiguous, and a
 stale unquoted entry gets the same explanation. Ambiguity is detected from
-tables that have indexes in the checked SQL. Stale allowlist entries are
+tables that still have a `CREATE INDEX` after later drops, so a table
+dropped before its case variant is created does not count. Stale allowlist entries are
 findings.
 
 Counterexample: `events.idx_events__topic_id` is a prefix of

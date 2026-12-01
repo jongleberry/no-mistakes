@@ -48,6 +48,18 @@ fn postgres_redundant_index_check_json_snapshot() {
                 fixture("quoted-table-allow-list"),
                 config("allowed-quoted-table.yml"),
             ),
+            // A primary key on "Events" carries no table identity and is not a second table.
+            (
+                "quoted_table_primary_key_allowed_index",
+                fixture("quoted-table-primary-key"),
+                config("allowed-events-idx-a.yml"),
+            ),
+            // events was dropped before "Events" was created, so they never coexist.
+            (
+                "dropped_case_variant_table_allowed_index",
+                fixture("dropped-case-variant-table"),
+                config("allowed-events-idx-a.yml"),
+            ),
             // "Events" and events coexist: an unquoted entry is ambiguous.
             (
                 "case_variant_tables_unquoted_entry",

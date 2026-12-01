@@ -1,11 +1,11 @@
 use super::CompiledOptions;
-use crate::codebase::postgres::{SqlCreateIndexMetadata, SqlSchemaFileFacts};
+use crate::codebase::postgres::SqlCreateIndexMetadata;
 use no_mistakes_postgres_sql::idents::{
     catalog_name_key, parse_relation_identity, relation_suffix_key, relation_suffix_name,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Tables with indexes in the checked SQL that differ only in case, keyed by
+/// Tables with live indexes in the checked SQL that differ only in case, keyed by
 /// their lowercase identity. See docs/rules/postgres-redundant-index.md.
 #[derive(Default)]
 pub(super) struct CaseGroups(BTreeMap<String, BTreeSet<String>>);
@@ -19,10 +19,12 @@ fn table_identity(index: &SqlCreateIndexMetadata) -> &str {
 }
 
 impl CaseGroups {
-    pub(super) fn collect(facts: &[&SqlSchemaFileFacts]) -> Self {
+    pub(super) fn collect<'a>(indexes: impl Iterator<Item = &'a SqlCreateIndexMetadata>) -> Self {
         let mut groups = BTreeMap::<String, BTreeSet<String>>::new();
-        for index in facts.iter().flat_map(|file| &file.indexes) {
-            let identity = table_identity(index);
+        for index in indexes {
+            let Some(identity) = index.table_identity.as_deref() else {
+                continue;
+            };
             groups
                 .entry(fold(identity))
                 .or_default()

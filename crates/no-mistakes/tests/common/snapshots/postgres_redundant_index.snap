@@ -153,6 +153,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dropped_case_variant_table_allowed_index": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "earlier_drop_keeps_later_create": {
     "exitCode": 1,
     "report": {
@@ -277,6 +289,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "quoted_table_allowed_indexes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quoted_table_primary_key_allowed_index": {
     "exitCode": 0,
     "report": {
       "advisories": [],

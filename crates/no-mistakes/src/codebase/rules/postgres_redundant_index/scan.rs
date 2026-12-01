@@ -27,7 +27,7 @@ pub(super) fn scan(
     let index_drops = named_drops(root, &facts, |file| &file.dropped_indexes);
     let table_drops = named_drops(root, &facts, |file| &file.dropped_tables);
     let indexes = live_indexes(root, &facts, &index_drops, &table_drops);
-    let groups = CaseGroups::collect(&facts);
+    let groups = CaseGroups::collect(indexes.values().flatten().map(|live| live.index));
     let mut used = BTreeSet::new();
     let mut findings = Vec::new();
     for table_indexes in indexes.values() {

@@ -1,4 +1,4 @@
-use super::{AnalysisDiagnostics, RuleFinding};
+use super::{baseline_audit::AuditPaths, AnalysisDiagnostics, RuleFinding};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
@@ -19,6 +19,7 @@ struct Loaded {
     rows: FxHashMap<String, Vec<Row>>,
     universe: FxHashSet<String>,
     checked: FxHashSet<String>,
+    uncertain: FxHashSet<String>,
 }
 
 #[derive(Default)]
@@ -33,7 +34,7 @@ impl Baselines {
         root: &Path,
         sources: Option<&SourceStore>,
         path: &str,
-        checked: &[PathBuf],
+        audit: AuditPaths,
         universe: &[PathBuf],
         application: &mut AnalysisDiagnostics,
     ) -> Result<()> {
@@ -51,15 +52,15 @@ impl Baselines {
                     rows,
                     universe: FxHashSet::default(),
                     checked: FxHashSet::default(),
+                    uncertain: FxHashSet::default(),
                 })
             }
         };
         loaded
             .universe
             .extend(universe.iter().map(|file| relative_slash_path(root, file)));
-        loaded
-            .checked
-            .extend(checked.iter().map(|file| relative_slash_path(root, file)));
+        loaded.checked.extend(audit.checked);
+        loaded.uncertain.extend(audit.uncertain);
         for findings in [&mut application.findings, &mut application.advisories] {
             findings.retain(|finding| {
                 let Some(rows) = loaded.rows.get_mut(&finding.file) else {
@@ -92,7 +93,7 @@ impl Baselines {
                 std::mem::take(&mut loaded.checked),
             );
             for (file, rows) in std::mem::take(&mut loaded.rows) {
-                if !checked.contains(&file)
+                if loaded.uncertain.contains(&file) || !checked.contains(&file)
                     && (universe.contains(&file) || loaded.root.join(&file).exists())
                 {
                     continue;

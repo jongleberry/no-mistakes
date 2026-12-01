@@ -1,0 +1,68 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 27,
+          "message": "baseline.json: unused test-correspondence baselineFile row `ts/stale.test.ts: historical finding` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "ts/stale.test.ts"
+        },
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 32,
+          "message": "baseline.json: unused test-correspondence baselineFile row `ts/deleted.test.ts: historical finding` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "ts/deleted.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust/bad/Cargo.toml",
+          "line": 1,
+          "message": "rust/bad/Cargo.toml: could not parse Cargo.toml, so its crate is not checked",
+          "rule": "test-correspondence",
+          "sourceLine": "[package",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rust/good/partial/Cargo.toml",
+          "line": 1,
+          "message": "rust/good/partial/Cargo.toml: could not parse Cargo.toml, so its crate is not checked",
+          "rule": "test-correspondence",
+          "sourceLine": "[package",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rust/good/tests/broken.rs",
+          "line": 1,
+          "message": "rust/good/tests/broken.rs: could not parse Rust test correspondence source",
+          "rule": "test-correspondence",
+          "sourceLine": "fn broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ts/stale.test.ts",
+          "line": 1,
+          "message": "ts/stale.test.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

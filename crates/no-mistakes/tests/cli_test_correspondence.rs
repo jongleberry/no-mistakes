@@ -356,3 +356,42 @@ fn test_correspondence_baseline_reports_new_findings() {
     assert_eq!(compact.as_array().unwrap().len(), 1, "{compact}");
     assert_eq!(compact[0]["line"], 1, "{compact}");
 }
+
+#[test]
+fn test_correspondence_baseline_audits_only_analyzable_files() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_baseline_audit",
+        &[case(
+            "audit",
+            "test-cases/rules/test-correspondence/baseline-audit",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &report["audit"];
+    let advisories = result["report"]["advisories"].as_array().unwrap();
+    let targets: std::collections::BTreeSet<_> = advisories
+        .iter()
+        .filter(|finding| finding["rule"] == "unused-allow-entry")
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        std::collections::BTreeSet::from(["ts/deleted.test.ts", "ts/stale.test.ts"]),
+        "{result}"
+    );
+    let findings = result["report"]["rules"].as_array().unwrap();
+    for file in [
+        "rust/bad/Cargo.toml",
+        "rust/good/partial/Cargo.toml",
+        "rust/good/tests/broken.rs",
+    ] {
+        assert!(
+            findings
+                .iter()
+                .any(|finding| finding["file"] == file && finding["target"] == "unanalyzable"),
+            "{result}"
+        );
+    }
+}

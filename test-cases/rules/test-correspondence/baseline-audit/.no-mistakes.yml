@@ -1,0 +1,18 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["rust/**"]
+    options:
+      language: rust
+      direction: test-to-source
+      baselineFile: baseline.json
+  - rule: test-correspondence
+    scope: repository
+    include: ["ts/**"]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [location]
+      baselineFile: baseline.json

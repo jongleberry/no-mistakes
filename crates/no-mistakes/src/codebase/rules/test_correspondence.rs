@@ -1,6 +1,5 @@
 use super::RuleFinding;
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
-use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use anyhow::Result;
@@ -9,6 +8,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod baseline;
+mod baseline_audit;
 pub(super) use baseline::Baselines;
 mod layout;
 mod options;
@@ -85,9 +85,12 @@ pub(super) fn check(
         for file in support {
             analysis.inventory.remove(file);
         }
-        let mut application = super::file_diagnostics::route_application(config, rule, analysis.run(), |_| true)?;
-        if let Some(path) = &options.baseline_file {
-            baselines.apply(root, sources, path, &files, all_files, &mut application)?;
+        let raw = analysis.run();
+        let audit = options.baseline_file.as_deref()
+            .map(|path| (path, baseline_audit::classify(&analysis, &raw)));
+        let mut application = super::file_diagnostics::route_application(config, rule, raw, |_| true)?;
+        if let Some((path, audit)) = audit {
+            baselines.apply(root, sources, path, audit, all_files, &mut application)?;
         }
         diagnostics.append(application);
     }
@@ -185,18 +188,6 @@ impl<'a> Application<'a> {
             self.check_subject(file, &node, test, &expected, &mut findings);
         }
         (coverage, findings)
-    }
-
-    fn finding(&self, file: &Path, line: usize, message: &str, target: Option<&Path>) -> RuleFinding {
-        let file = relative_slash_path(self.root, file);
-        RuleFinding {
-            rule: RULE_ID.to_owned(),
-            message: format!("{file}: {message}"),
-            file, line,
-            import: None,
-            target: target.map(|target| relative_slash_path(self.root, target)),
-            causes: Vec::new(),
-        }
     }
 }
 

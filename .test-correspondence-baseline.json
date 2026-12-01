@@ -2368,6 +2368,7 @@
   ["crates/no-mistakes/tests/cli_postgres_snapshot_sql_fragment_escape.rs", "crates/no-mistakes/tests/cli_postgres_snapshot_sql_fragment_escape.rs: test must use its corresponding source module", null],
   ["crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy.rs", "crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy.rs: test must use its corresponding source module", null],
   ["crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy_bounded.rs", "crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy_bounded.rs: test must use its corresponding source module", null],
+  ["crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy_opt_in.rs", "crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy_opt_in.rs: test must use its corresponding source module", null],
   ["crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy_returns.rs", "crates/no-mistakes/tests/cli_postgres_snapshot_sql_shape_policy_returns.rs: test must use its corresponding source module", null],
   ["crates/no-mistakes/tests/cli_postgres_snapshot_sql_statement_policy.rs", "crates/no-mistakes/tests/cli_postgres_snapshot_sql_statement_policy.rs: test must use its corresponding source module", null],
   ["crates/no-mistakes/tests/cli_postgres_snapshot_sql_statement_policy_txn.rs", "crates/no-mistakes/tests/cli_postgres_snapshot_sql_statement_policy_txn.rs: test must use its corresponding source module", null],

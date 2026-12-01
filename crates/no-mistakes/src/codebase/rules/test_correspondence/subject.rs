@@ -1,12 +1,7 @@
 use super::*;
+use crate::codebase::ts_source::relative_slash_path;
 
 impl Application<'_> {
-    pub(super) fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
-        let mut finding = self.finding(file, 1, message, None);
-        finding.target = Some("unanalyzable".to_owned());
-        finding
-    }
-
     fn test_project_source(&self, package: &Path) -> Option<&Path> {
         if self.layout.options.language == Language::Csharp {
             self.dotnet_subjects.get(package).map(PathBuf::as_path)
@@ -135,5 +130,25 @@ fn subject_edge(language: Language, kind: EdgeKind) -> bool {
             | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
             | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
         _ => language.frontend().is_some_and(|profile| profile.edges.contains(&kind)),
+    }
+}
+
+impl Application<'_> {
+    pub(super) fn unanalyzable(&self, file: &Path, message: &str) -> RuleFinding {
+        let mut finding = self.finding(file, 1, message, None);
+        finding.target = Some("unanalyzable".to_owned());
+        finding
+    }
+
+    pub(super) fn finding(&self, file: &Path, line: usize, message: &str, target: Option<&Path>) -> RuleFinding {
+        let file = relative_slash_path(self.root, file);
+        RuleFinding {
+            rule: RULE_ID.to_owned(),
+            message: format!("{file}: {message}"),
+            file, line,
+            import: None,
+            target: target.map(|target| relative_slash_path(self.root, target)),
+            causes: Vec::new(),
+        }
     }
 }

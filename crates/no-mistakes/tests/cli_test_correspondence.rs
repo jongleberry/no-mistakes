@@ -393,19 +393,15 @@ fn test_correspondence_baseline_audits_only_analyzable_files() {
 
 #[test]
 fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests() {
+    let filter_root = "test-cases/rules/test-correspondence/baseline-filter";
+    let subject_root = "test-cases/rules/test-correspondence/baseline-subject-coverage";
     let report = assert_saved_fixture_report(
         "test_correspondence_baseline_filtered",
         &[
-            case(
-                "filtered",
-                "test-cases/rules/test-correspondence/baseline-filter",
-                ".no-mistakes.yml",
-            ),
-            case(
-                "overlap",
-                "test-cases/rules/test-correspondence/baseline-filter",
-                "overlap.yml",
-            ),
+            case("filtered", filter_root, ".no-mistakes.yml"),
+            case("overlap", filter_root, "overlap.yml"),
+            case("location-only", subject_root, "location.yml"),
+            case("subject-enabled", subject_root, "subject.yml"),
             case(
                 "external-owner",
                 "test-cases/rules/test-correspondence/baseline-external-owner",
@@ -435,23 +431,23 @@ fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests()
     let external = &report["external-owner"]["report"]["advisories"];
     assert_eq!(external.as_array().unwrap().len(), 1, "{external}");
     assert_eq!(external[0]["target"], "crate/Cargo.toml", "{external}");
+    let location = &report["location-only"]["report"]["advisories"];
+    assert!(location.as_array().unwrap().is_empty(), "{location}");
+    let subject = &report["subject-enabled"]["report"]["advisories"];
+    assert_eq!(subject.as_array().unwrap().len(), 1, "{subject}");
+    assert_eq!(subject[0]["target"], "widget.test.ts", "{subject}");
 }
 
 #[test]
 fn test_correspondence_baseline_locates_each_row_in_mixed_json() {
+    let root = "test-cases/rules/test-correspondence/baseline";
     let report = assert_saved_fixture_report(
         "test_correspondence_baseline_mixed_lines",
         &[
-            case(
-                "mixed",
-                "test-cases/rules/test-correspondence/baseline",
-                "mixed-lines.yml",
-            ),
-            case(
-                "invalid",
-                "test-cases/rules/test-correspondence/baseline",
-                "invalid-row.yml",
-            ),
+            case("mixed", root, "mixed-lines.yml"),
+            case("invalid", root, "invalid-row.yml"),
+            case("missing-file", root, "missing-file.yml"),
+            case("invalid-document", root, "invalid-document.yml"),
         ],
         &[],
         &[],
@@ -479,8 +475,14 @@ fn test_correspondence_baseline_locates_each_row_in_mixed_json() {
         ]),
         "{result}"
     );
-    let invalid = &report["invalid"];
-    assert_eq!(invalid["exitCode"], 1, "{invalid}");
-    let message = &invalid["report"]["incomplete"][0]["message"];
-    assert!(message.as_str().unwrap().contains("row starts at line 3"));
+    for (key, expected) in [
+        ("invalid", "row starts at line 3"),
+        ("missing-file", "read test correspondence baseline"),
+        ("invalid-document", "parse test correspondence baseline"),
+    ] {
+        let invalid = &report[key];
+        assert_eq!(invalid["exitCode"], 1, "{invalid}");
+        let message = &invalid["report"]["incomplete"][0]["message"];
+        assert!(message.as_str().unwrap().contains(expected), "{invalid}");
+    }
 }

@@ -73,6 +73,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "location-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "overlap": {
     "exitCode": 0,
     "report": {
@@ -121,6 +133,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "[",
           "target": "workspace/Cargo.toml"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "subject-enabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "baseline.json: unused test-correspondence baselineFile row `widget.test.ts: could not analyze test subject: previous parser error` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[\"widget.test.ts\", \"widget.test.ts: could not analyze test subject: previous parser error\", \"unanalyzable\"]",
+          "target": "widget.test.ts"
         }
       ],
       "codebase": [],

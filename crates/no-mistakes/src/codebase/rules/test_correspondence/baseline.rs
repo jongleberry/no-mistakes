@@ -164,7 +164,8 @@ fn row_coverage(file: &str, row: &Row) -> u8 {
     };
     match message {
         messages::INLINE_SUBJECT | messages::TEST_SUBJECT => SUBJECT,
-        message if message.starts_with(messages::FOREIGN_SUBJECT) => SUBJECT,
+        message if message.starts_with(messages::FOREIGN_SUBJECT)
+            || message.starts_with(messages::SUBJECT_PARSE_FAILURE) => SUBJECT,
         messages::TEST_LOCATION => TEST_LOCATION,
         messages::SOURCE_LOCATION => SOURCE_LOCATION,
         messages::MANIFEST_PARSE_FAILURE if row.target.as_deref() == Some("unanalyzable") => {

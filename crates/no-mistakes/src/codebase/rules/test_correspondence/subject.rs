@@ -86,7 +86,7 @@ impl Application<'_> {
         findings: &mut Vec<RuleFinding>,
     ) {
         if let Some(error) = self.graph.parse_error(file) {
-            findings.push(self.unanalyzable(file, &format!("could not analyze test subject: {error}")));
+            findings.push(self.unanalyzable(file, &format!("{}{error}", messages::SUBJECT_PARSE_FAILURE)));
             return;
         }
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()

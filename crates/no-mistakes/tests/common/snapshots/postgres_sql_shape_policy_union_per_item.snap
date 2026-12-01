@@ -16,6 +16,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/invalid.ts",
+          "line": 42,
+          "message": "src/invalid.ts:42: postgres-sql-shape-policy application #0 has unresolved SQL for union-arm-per-item: loop-appended SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(makeArm``)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
           "line": 7,
           "message": "src/invalid.ts:7: postgres-sql-shape-policy application #0 has unresolved SQL for union-arm-per-item: loop-appended SQL is not statically recoverable for shape policy",
           "rule": "postgres-sql-shape-policy",
@@ -109,6 +117,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/invalid.ts",
           "line": 36,
           "message": "src/invalid.ts:36: executed SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(statement)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 42,
+          "message": "src/invalid.ts:42: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(makeArm``)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 42,
+          "message": "src/invalid.ts:42: loop-appended SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "statement.append(makeArm``)",
+          "target": "union-arm-per-item"
+        },
+        {
+          "file": "src/invalid.ts",
+          "line": 44,
+          "message": "src/invalid.ts:44: executed SQL is not statically recoverable for shape policy",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(statement)",
           "target": "union-arm-per-item"

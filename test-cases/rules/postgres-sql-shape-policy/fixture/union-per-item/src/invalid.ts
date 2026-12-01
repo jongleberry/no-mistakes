@@ -35,3 +35,11 @@ export function blankLoopAppends(ids: string[]) {
   }
   return query(statement)
 }
+
+export function unknownTagAppend(ids: string[]) {
+  const statement = sql`SELECT owner_id FROM tasks WHERE true`
+  for (const id of ids) {
+    statement.append(makeArm``)
+  }
+  return query(statement)
+}

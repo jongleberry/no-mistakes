@@ -29,7 +29,7 @@ pub(super) fn keep_unknown(
     added: &mut Vec<CallSqlFragment>,
     runtime_append: bool,
 ) -> bool {
-    if added.is_empty() && runtime_append && !blank_argument(call) {
+    if added.is_empty() && runtime_append && !blank_argument(visitor, call) {
         added.push(unknown_fragment(visitor, call));
     }
     !added.is_empty()
@@ -58,7 +58,7 @@ pub(super) fn unknown_fragment(
 }
 
 /// A literal append with only whitespace adds no SQL, so it is not an unrecoverable append.
-fn blank_argument(call: &CallExpression<'_>) -> bool {
+fn blank_argument(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool {
     let Some(arg) = crate::embedded::first_call_argument(call) else {
         return false;
     };
@@ -68,7 +68,14 @@ fn blank_argument(call: &CallExpression<'_>) -> bool {
             .as_str()
             .is_some_and(|value| value.trim().is_empty()),
         Expression::TemplateLiteral(template) => blank_template(template),
-        Expression::TaggedTemplateExpression(tagged) => blank_template(&tagged.quasi),
+        Expression::TaggedTemplateExpression(tagged) => {
+            blank_template(&tagged.quasi)
+                && crate::embedded::tags::is_sql_tag(
+                    &tagged.tag,
+                    &mut |name| super::super::resolve::compose::tag_shadowed(name, visitor),
+                    visitor.functions.imported_sql_tags(),
+                )
+        }
         _ => false,
     }
 }

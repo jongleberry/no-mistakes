@@ -30,9 +30,10 @@ impl AllowList {
             let Some(target) = finding(finding_value).target.as_deref() else {
                 return true;
             };
+            let target = canonical_key(target);
             let mut matched = false;
             for (key, slot) in self.keys.iter().zip(&mut used) {
-                if *key == canonical_key(target) {
+                if *key == target {
                     *slot = true;
                     matched = true;
                 }

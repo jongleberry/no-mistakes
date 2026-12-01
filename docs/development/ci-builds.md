@@ -1604,10 +1604,16 @@ For pull requests the base is the first parent of the synthetic merge commit.
 For merge groups it is the queue event's base commit.
 
 The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
-LCOV. It feeds both into the rule and requires 90% coverage of changed,
-instrumented lines per scoped file. The
+LCOV plus the supplemental `tests-dir.lcov` report exported directly via
+`llvm-cov export` for `crates/no-mistakes/src/tests/` (using the same merged
+profile and binary inventory, without `--ignore-filename-regex` and without
+changing the repository-wide coverage-floor or CRAP reports). It feeds those
+reports into the rule and requires 90% coverage of changed, instrumented lines
+per scoped file. The
 [gate config](../../.github/coverage-patch.yml) selects Rust production sources
-and the JavaScript sources covered by Vitest. It lists Windows-only Rust
+(including `crates/no-mistakes/src/tests/`, while keeping nested `tests/`
+subdirectories and test-only files out of scope) and the JavaScript sources
+covered by Vitest. It lists Windows-only Rust
 modules outside Linux LCOV scope. Those modules still run through native
 Windows tests. Missing LCOV for an in-scope file fails the patch check.
 The existing

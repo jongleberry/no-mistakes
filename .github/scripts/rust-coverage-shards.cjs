@@ -236,23 +236,35 @@ function writeReportObjects(build, metadata, env) {
     return entries;
   });
   const canonicalTarget = realpathSync(build.target);
+  const validateBinary = (file, label) => {
+    if (typeof file !== "string" || !isAbsolute(file) || /[\x00-\x1f\x7f]/.test(file))
+      throw new Error(`Coverage ${label} binary must have an absolute regular path`);
+    const inside = relative(canonicalTarget, realpathSync(file));
+    if (
+      !inside ||
+      inside === ".." ||
+      inside.startsWith(`..${sep}`) ||
+      isAbsolute(inside) ||
+      !lstatSync(file).isFile()
+    )
+      throw new Error(`Coverage ${label} binary is outside the target or is not regular: ${file}`);
+    return file;
+  };
   const objects = [
+    ...new Set(binaries.map((binary) => validateBinary(binary["binary-path"], "test"))),
+  ].sort();
+  const nonTestObjects = [
     ...new Set(
-      binaries.map((binary) => {
-        const file = binary["binary-path"];
-        if (typeof file !== "string" || !isAbsolute(file) || /[\x00-\x1f\x7f]/.test(file))
-          throw new Error("Coverage test binary must have an absolute regular path");
-        const inside = relative(canonicalTarget, realpathSync(file));
-        if (
-          !inside ||
-          inside === ".." ||
-          inside.startsWith(`..${sep}`) ||
-          isAbsolute(inside) ||
-          !lstatSync(file).isFile()
-        )
-          throw new Error(`Coverage test binary is outside the target or is not regular: ${file}`);
-        return file;
-      }),
+      metadata.flatMap((entry) =>
+        Object.values(entry["rust-build-meta"]?.["non-test-binaries"] || {})
+          .flat()
+          .filter((binary) => binary?.kind === "bin-exe")
+          .map((binary) => {
+            if (typeof binary.path !== "string" || /[\x00-\x1f\x7f]/.test(binary.path))
+              throw new Error("Coverage non-test binary must have a valid path");
+            return validateBinary(resolve(build.target, binary.path), "non-test");
+          }),
+      ),
     ),
   ].sort();
   const responseName = "target/llvm-cov/nextest-objects.rsp";
@@ -262,7 +274,11 @@ function writeReportObjects(build, metadata, env) {
     response,
     `${objects.map((file) => JSON.stringify(`-object=${file}`)).join("\n")}\n`,
   );
-  writeJson(join(dirname(response), "nextest-objects.json"), { objects, response: responseName });
+  writeJson(join(dirname(response), "nextest-objects.json"), {
+    objects,
+    nonTestObjects,
+    response: responseName,
+  });
   return `LLVM_COV_FLAGS=${[previous, `@${responseName}`].filter(Boolean).join(" ")}`;
 }
 function collect(directory, input, total, env = process.env) {

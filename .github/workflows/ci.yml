@@ -2282,7 +2282,7 @@ jobs:
       - name: Test Rust coverage sharding
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-profile-pooling.test.cjs
+        run: node --test .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
       - name: Build and archive instrumented Rust tests
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -2685,6 +2685,18 @@ jobs:
           cargo llvm-cov report --show-missing-lines 2>&1 | tail -60
         continue-on-error: true
 
+      - name: Export Rust tests-command patch coverage
+        if: ${{ !cancelled() && steps.rust-coverage.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          # shellcheck disable=SC1090
+          source <(cargo llvm-cov show-env --sh)
+          node .github/scripts/export-tests-dir-lcov.cjs \
+            "$CARGO_LLVM_COV_TARGET_DIR" \
+            "$GITHUB_WORKSPACE" \
+            target/llvm-cov/nextest-objects.json \
+            target/llvm-cov/tests-dir.lcov
+
       - name: Enforce CRAP threshold
         id: rust-crap
         timeout-minutes: 2
@@ -2702,6 +2714,7 @@ jobs:
           path: |
             target/llvm-cov/crap-report.txt
             target/llvm-cov/lcov.info
+            target/llvm-cov/tests-dir.lcov
             target/llvm-cov/nextest-objects.json
             target/llvm-cov/nextest-objects.rsp
 

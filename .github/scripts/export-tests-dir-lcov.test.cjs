@@ -1,0 +1,144 @@
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const { test } = require("node:test");
+const { exportTestsDirLcov } = require("./export-tests-dir-lcov.cjs");
+
+const root = join(__dirname, "../..");
+const fixtureDir = join(__dirname, "fixtures/export-tests-dir-lcov");
+
+const rustc = (...args) => spawnSync("rustc", args, { encoding: "utf8" });
+const sysroot = rustc("--print", "sysroot").stdout?.trim();
+const host = rustc("-vV").stdout?.match(/^host: (.+)$/m)?.[1];
+const suffix = process.platform === "win32" ? ".exe" : "";
+const tools = sysroot && host ? join(sysroot, "lib/rustlib", host, "bin") : "";
+const profdata = join(tools, `llvm-profdata${suffix}`);
+const cov = join(tools, `llvm-cov${suffix}`);
+
+function runTool(command, args, options = {}) {
+  const result = spawnSync(command, args, { encoding: "utf8", ...options });
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  return result.stdout;
+}
+
+function buildInstrumentedScenario() {
+  assert.ok(existsSync(profdata) && existsSync(cov), "requires rustup llvm-tools-preview");
+  const temp = mkdtempSync(join(tmpdir(), "nm-export-tests-dir-"));
+  const workspace = join(temp, "no-mistakes");
+  const targetDir = join(workspace, "target/coverage/target");
+  const binDir = join(targetDir, "debug");
+  cpSync(fixtureDir, workspace, { recursive: true });
+  mkdirSync(binDir, { recursive: true });
+
+  const libBin = join(binDir, `lib_runner${suffix}`);
+  const cliBin = join(binDir, `no-mistakes${suffix}`);
+  const unrelatedBin = join(binDir, `unrelated_runner${suffix}`);
+  for (const [src, out] of [
+    ["lib_runner.rs", libBin],
+    ["cli_runner.rs", cliBin],
+    ["unrelated_runner.rs", unrelatedBin],
+  ]) {
+    runTool("rustc", ["-C", "instrument-coverage", src, "-o", out], { cwd: workspace });
+  }
+
+  const rawFiles = [libBin, cliBin, unrelatedBin].map((bin, index) => {
+    const raw = join(targetDir, `run-${index}.profraw`);
+    runTool(bin, [], { env: { ...process.env, LLVM_PROFILE_FILE: raw } });
+    return raw;
+  });
+  const merged = join(targetDir, "no-mistakes.profdata");
+  runTool(profdata, ["merge", "-sparse", ...rawFiles, "-o", merged]);
+
+  const objectsJson = join(workspace, "target/llvm-cov/nextest-objects.json");
+  mkdirSync(join(workspace, "target/llvm-cov"), { recursive: true });
+  writeFileSync(
+    objectsJson,
+    JSON.stringify({
+      // Place an unrelated binary first to verify multi-object export still loads coverage.
+      objects: [unrelatedBin, libBin],
+      nonTestObjects: [cliBin],
+      response: "target/llvm-cov/nextest-objects.rsp",
+    }),
+  );
+  return { temp, workspace, targetDir, objectsJson, merged, unrelatedBin };
+}
+
+test("exports merged LCOV records only for crates/no-mistakes/src/tests across test and CLI binaries", () => {
+  const scenario = buildInstrumentedScenario();
+  try {
+    const output = join(scenario.workspace, "target/llvm-cov/tests-dir.lcov");
+    exportTestsDirLcov(scenario.targetDir, scenario.workspace, scenario.objectsJson, output);
+    const lcov = readFileSync(output, "utf8");
+    const records = lcov
+      .split("\n")
+      .filter((line) => line.startsWith("SF:"))
+      .map((line) => line.slice(3));
+    assert.deepEqual(records, [join(scenario.workspace, "crates/no-mistakes/src/tests/plan.rs")]);
+    assert.match(lcov, /^DA:1,1$/m);
+    assert.match(lcov, /^DA:2,1$/m);
+    assert.match(lcov, /^DA:5,1$/m);
+    assert.match(lcov, /^DA:6,1$/m);
+    assert.doesNotMatch(lcov, /other\/util\.rs/);
+    assert.doesNotMatch(lcov, /runner\.rs/);
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});
+
+test("fails closed on missing profile, outside objects, missing source dir, or empty LCOV export", () => {
+  const scenario = buildInstrumentedScenario();
+  try {
+    const output = join(scenario.workspace, "target/llvm-cov/tests-dir.lcov");
+
+    // Empty LCOV when only an unrelated binary with no src/tests mappings is supplied.
+    const unrelatedOnly = join(scenario.workspace, "target/llvm-cov/unrelated-only.json");
+    writeFileSync(unrelatedOnly, JSON.stringify({ objects: [scenario.unrelatedBin] }));
+    assert.throws(
+      () => exportTestsDirLcov(scenario.targetDir, scenario.workspace, unrelatedOnly, output),
+      /no LCOV records under crates\/no-mistakes\/src\/tests/,
+    );
+    assert.equal(existsSync(output), false);
+
+    // Reject binaries outside the target directory.
+    const outsideBinary = join(scenario.temp, "outside-bin");
+    writeFileSync(outsideBinary, "");
+    const outsideJson = join(scenario.workspace, "target/llvm-cov/outside.json");
+    writeFileSync(outsideJson, JSON.stringify({ objects: [outsideBinary] }));
+    assert.throws(
+      () => exportTestsDirLcov(scenario.targetDir, scenario.workspace, outsideJson, output),
+      /outside the target/,
+    );
+
+    // Missing or empty merged profile fails closed.
+    writeFileSync(scenario.merged, "");
+    assert.throws(
+      () =>
+        exportTestsDirLcov(scenario.targetDir, scenario.workspace, scenario.objectsJson, output),
+      /merged Rust coverage profile is empty/,
+    );
+    rmSync(scenario.merged);
+    assert.throws(
+      () =>
+        exportTestsDirLcov(scenario.targetDir, scenario.workspace, scenario.objectsJson, output),
+      /merged Rust coverage profile is missing/,
+    );
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});
+
+test("CI wires export-tests-dir-lcov tests into the coverage build job without ignore regex flags", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.match(workflow, /node --test [^\n]*\.github\/scripts\/export-tests-dir-lcov\.test\.cjs/);
+  assert.doesNotMatch(workflow, /--ignore-filename-regex/);
+});

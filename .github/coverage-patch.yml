@@ -22,8 +22,13 @@ rules:
       - 'crates/no-mistakes-napi/src/filesystem/tasks.rs'
       - 'crates/**/src/**/tests.rs'
       - 'crates/**/src/**/*_tests.rs'
-      # cargo-llvm-cov's default ignore regex drops every path under tests/, so these never have LCOV records.
-      - 'crates/**/src/**/tests/**'
+      # cargo-llvm-cov's default ignore regex drops every path under tests/.
+      # Production code under crates/no-mistakes/src/tests/ is exported separately
+      # via llvm-cov for patch coverage; keep actual test directories out of scope.
+      - 'crates/**/src/?*/**/tests/**'
+      - 'crates/no-mistakes-napi/src/tests/**'
+      # Test submodule declared under cfg(test) in prepared_plan/tests.rs.
+      - 'crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs'
       - 'packages/no-mistakes/test-timeout-policy/*.test.mjs'
     options:
       base: refs/no-mistakes/coverage-base

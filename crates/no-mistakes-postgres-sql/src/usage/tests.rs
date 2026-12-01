@@ -268,6 +268,8 @@ fn usage_reads_procedure_bodies_and_function_argument_defaults() {
     assert!(usage.relations.contains("public.procedure_jobs"));
     assert!(usage.columns.contains("procedure_payload"));
     assert!(usage.functions.contains("public.normalize_payload"));
+    assert!(usage.functions.contains("public.procedure_default"));
+    assert!(usage.functions.contains("public.consume"));
 }
 
 #[test]

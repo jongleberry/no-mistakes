@@ -52,6 +52,9 @@ impl Visitor for SqlCatalogUsage {
 
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
         details::collect_writes(self, statement);
+        if let Statement::Call(function) = statement {
+            self.functions.insert(object_name_identity(&function.name));
+        }
         self.enter_statement(statement);
         ControlFlow::Continue(())
     }

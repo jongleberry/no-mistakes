@@ -80,7 +80,8 @@ impl SqlCatalogUsage {
             if let Statement::CreateFunction(function) = statement {
                 usage.merge(&details::routine(function)?);
             }
-            if let Statement::CreateProcedure { body, .. } = statement {
+            if let Statement::CreateProcedure { params, body, .. } = statement {
+                let _ = params.visit(&mut usage);
                 let _ = body.visit(&mut usage);
             }
         }

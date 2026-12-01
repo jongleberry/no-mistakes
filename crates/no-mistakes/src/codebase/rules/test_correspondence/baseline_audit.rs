@@ -1,4 +1,4 @@
-use super::{Application, Check, Direction, Language, Path, RuleFinding};
+use super::{messages, Application, Check, Direction, Language, Path, RuleFinding};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::{FxHashMap, FxHashSet};
 
@@ -15,11 +15,16 @@ pub(super) struct AuditPaths {
 }
 
 pub(super) fn classify(analysis: &Application<'_>, raw: &[RuleFinding]) -> AuditPaths {
-    let failed: FxHashSet<_> = raw
+    let mut subject_only_failures = FxHashMap::default();
+    for finding in raw
         .iter()
         .filter(|finding| finding.target.as_deref() == Some("unanalyzable"))
-        .map(|finding| finding.file.as_str())
-        .collect();
+    {
+        let subject_only = finding.message.strip_prefix(finding.file.as_str())
+            .and_then(|message| message.strip_prefix(": "))
+            .is_some_and(|message| message.starts_with(messages::SUBJECT_PARSE_FAILURE));
+        *subject_only_failures.entry(finding.file.as_str()).or_insert(true) &= subject_only;
+    }
     let failed_crates: FxHashSet<_> = if analysis.layout.options.language == Language::Rust {
         analysis
             .graph
@@ -57,13 +62,19 @@ pub(super) fn classify(analysis: &Application<'_>, raw: &[RuleFinding]) -> Audit
                     .filter(|dir| prepared.contains(*dir)),
             );
         }
+        let subject_only_failure = subject_only_failures.get(display.as_str()).copied();
         if package.is_none()
-            || failed.contains(display.as_str())
+            || subject_only_failure == Some(false)
             || below_failed_manifest(file, package, &failed_crates)
         {
             audit.uncertain.insert(display);
         } else {
-            audit.coverage.insert(display, coverage);
+            let completed = if subject_only_failure.is_some() {
+                coverage & (TEST_LOCATION | SOURCE_LOCATION)
+            } else {
+                coverage
+            };
+            audit.coverage.insert(display, completed);
         }
     }
     for directory in manifests {

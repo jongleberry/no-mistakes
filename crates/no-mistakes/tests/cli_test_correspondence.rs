@@ -403,6 +403,7 @@ fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests()
             case("location-only", subject_root, "location.yml"),
             case("subject-enabled", subject_root, "subject.yml"),
             case("subject-parse-overlap", subject_root, "overlap.yml"),
+            case("subject-parse-combined", subject_root, "combined.yml"),
             case(
                 "external-owner",
                 "test-cases/rules/test-correspondence/baseline-external-owner",
@@ -437,11 +438,14 @@ fn test_correspondence_baseline_respects_enabled_checks_and_repaired_manifests()
     let subject = &report["subject-enabled"]["report"]["advisories"];
     assert_eq!(subject.as_array().unwrap().len(), 1, "{subject}");
     assert_eq!(subject[0]["target"], "widget.test.ts", "{subject}");
-    let overlap = &report["subject-parse-overlap"]["report"];
-    let advisories = overlap["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 1, "{overlap}");
-    assert_eq!(advisories[0]["line"], 2, "{overlap}");
-    assert_eq!(overlap["rules"][0]["target"], "unanalyzable", "{overlap}");
+    for key in ["subject-parse-overlap", "subject-parse-combined"] {
+        let parse_failure = &report[key]["report"];
+        let advisories = parse_failure["advisories"].as_array().unwrap();
+        assert_eq!(advisories.len(), 1, "{parse_failure}");
+        assert_eq!(advisories[0]["line"], 2, "{parse_failure}");
+        let findings = &parse_failure["rules"];
+        assert_eq!(findings[0]["target"], "unanalyzable", "{parse_failure}");
+    }
 }
 
 #[test]

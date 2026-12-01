@@ -8,5 +8,15 @@
     "removed.test.ts",
     "removed.test.ts: test has no corresponding source in its expected location",
     null
+  ],
+  [
+    "existing.test.ts",
+    "existing.test.ts: stale message that matches nothing",
+    null
+  ],
+  [
+    "new.spec.ts",
+    "new.spec.ts: test has no corresponding source in its expected location",
+    null
   ]
 ]

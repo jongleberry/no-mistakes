@@ -146,14 +146,18 @@ fn collect_application(
         test_correspondence::RULE_ID,
         "analysis.rules.test-correspondence",
         |graph| {
-            test_correspondence::check(
+            let result = test_correspondence::check(
                 request.root,
                 request.config,
                 graph,
                 request.shared.graph_file_universe(),
                 request.sources,
                 correspondence_baselines,
-            )
+            );
+            if result.is_err() {
+                correspondence_baselines.fail();
+            }
+            result
         },
         findings,
         advisories,

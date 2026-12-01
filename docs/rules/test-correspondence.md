@@ -225,7 +225,10 @@ A row that no longer matches a finding is reported as an `unused-allow-entry`
 diagnostic at its line in the baseline file. A stale row could otherwise
 suppress a new finding that has the same file and message. The rows of one
 baseline are consumed by every rule application that names it, so a row counts
-as used when any of them reports the finding. Policy follows
+as used when any of them reports the finding. A row for a file that exists but
+is outside any application's `include` stays silent, and no row is reported
+when an application failed, because that application could not consume it.
+Policy follows
 [`reportUnusedAllowEntries`](../configuration/suppressions.md#allow-entry-hygiene):
 advisory by default, failing with `report`, omitted with `ignore`.
 

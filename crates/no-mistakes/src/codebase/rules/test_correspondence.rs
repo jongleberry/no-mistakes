@@ -87,7 +87,7 @@ pub(super) fn check(
         }
         let mut application = super::file_diagnostics::route_application(config, rule, analysis.run(), |_| true)?;
         if let Some(path) = &options.baseline_file {
-            baselines.apply(root, sources, path, &mut application)?;
+            baselines.apply(root, sources, path, &files, all_files, &mut application)?;
         }
         diagnostics.append(application);
     }

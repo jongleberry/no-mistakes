@@ -341,10 +341,17 @@ fn test_correspondence_baseline_reports_new_findings() {
         "{stale}"
     );
     let advisories = stale["report"]["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 1, "{stale}");
-    assert_eq!(advisories[0]["rule"], "unused-allow-entry", "{stale}");
-    assert_eq!(advisories[0]["file"], "stale.json", "{stale}");
-    assert_eq!(advisories[0]["line"], 7, "{stale}");
+    assert_eq!(advisories.len(), 2, "{stale}");
+    for advisory in advisories {
+        assert_eq!(advisory["rule"], "unused-allow-entry", "{stale}");
+        assert_eq!(advisory["file"], "stale.json", "{stale}");
+    }
+    let mut lines: Vec<_> = advisories
+        .iter()
+        .map(|advisory| advisory["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [7, 12], "{stale}");
     let compact = &report["compact"]["report"]["advisories"];
     assert_eq!(compact.as_array().unwrap().len(), 1, "{compact}");
     assert_eq!(compact[0]["line"], 1, "{compact}");

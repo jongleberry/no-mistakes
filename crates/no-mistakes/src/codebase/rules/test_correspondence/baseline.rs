@@ -1,7 +1,7 @@
 use super::{AnalysisDiagnostics, RuleFinding};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::fx::{fx_map, FxHashMap};
+use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY;
 use std::collections::hash_map::Entry;
@@ -16,11 +16,13 @@ struct Row {
 struct Loaded {
     display: String,
     rows: FxHashMap<String, Vec<Row>>,
+    excluded: FxHashSet<String>,
 }
 
 #[derive(Default)]
 pub(crate) struct Baselines {
     files: FxHashMap<PathBuf, Loaded>,
+    failed: bool,
 }
 
 impl Baselines {
@@ -29,6 +31,8 @@ impl Baselines {
         root: &Path,
         sources: Option<&SourceStore>,
         path: &str,
+        checked: &[PathBuf],
+        universe: &[PathBuf],
         application: &mut AnalysisDiagnostics,
     ) -> Result<()> {
         let path = normalize_path(&root.join(path));
@@ -39,9 +43,16 @@ impl Baselines {
                     .context("test correspondence baseline requires the prepared source store")?;
                 let rows = read(sources, entry.key())?;
                 let display = relative_slash_path(root, entry.key());
-                entry.insert(Loaded { display, rows })
+                entry.insert(Loaded { display, rows, excluded: FxHashSet::default() })
             }
         };
+        let checked: FxHashSet<&Path> = checked.iter().map(PathBuf::as_path).collect();
+        loaded.excluded.extend(
+            universe
+                .iter()
+                .filter(|file| !checked.contains(file.as_path()))
+                .map(|file| relative_slash_path(root, file)),
+        );
         for findings in [&mut application.findings, &mut application.advisories] {
             findings.retain(|finding| {
                 let Some(rows) = loaded.rows.get_mut(&finding.file) else {
@@ -59,10 +70,21 @@ impl Baselines {
         Ok(())
     }
 
+    pub(crate) fn fail(&mut self) {
+        self.failed = true;
+    }
+
     pub(crate) fn unused(&mut self) -> Vec<RuleFinding> {
         let mut findings = Vec::new();
+        if self.failed {
+            return findings;
+        }
         for loaded in self.files.values_mut() {
+            let excluded = std::mem::take(&mut loaded.excluded);
             for (file, rows) in std::mem::take(&mut loaded.rows) {
+                if excluded.contains(&file) {
+                    continue;
+                }
                 findings.extend(rows.into_iter().map(|row| RuleFinding {
                     rule: UNUSED_ALLOW_ENTRY.to_owned(),
                     message: format!(

@@ -78,11 +78,19 @@ fn partial_checks_share_baseline_rows_across_applications() {
 fn partial_checks_report_baseline_rows_once_after_every_application() {
     assert_eq!(
         run("stale.yml", false),
-        [("unused-allow-entry".to_owned(), "stale.json".to_owned())]
+        [
+            ("unused-allow-entry".to_owned(), "stale.json".to_owned()),
+            ("unused-allow-entry".to_owned(), "stale.json".to_owned())
+        ]
     );
 }
 
 #[test]
 fn skipped_application_does_not_report_its_baseline_rows_as_unused() {
     assert!(run("stale.yml", true).is_empty());
+}
+
+#[test]
+fn failed_application_does_not_report_unused_baseline_rows() {
+    assert!(run("failed.yml", false).is_empty());
 }

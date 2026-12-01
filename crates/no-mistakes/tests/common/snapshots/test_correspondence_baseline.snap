@@ -71,6 +71,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "stale.json",
           "import": "test-correspondence",
+          "line": 12,
+          "message": "stale.json: unused test-correspondence baselineFile row `existing.test.ts: stale message that matches nothing` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "existing.test.ts"
+        },
+        {
+          "file": "stale.json",
+          "import": "test-correspondence",
           "line": 7,
           "message": "stale.json: unused test-correspondence baselineFile row `removed.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
           "rule": "unused-allow-entry",
